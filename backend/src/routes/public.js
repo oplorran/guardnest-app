@@ -55,7 +55,7 @@ function _pruneNegativeCache() {
 async function _loadNegativeCacheFromDb() {
     try {
         const result = await pool.query(`
-            SELECT phone, name, about, is_business, face, osint, checked_at 
+            SELECT phone, name, about, is_business, face, osint, checked_at, expires_at, scraper_checked
             FROM whatsapp_negative_cache 
             WHERE expires_at > NOW()
             ORDER BY checked_at DESC
@@ -65,12 +65,20 @@ async function _loadNegativeCacheFromDb() {
             const checkedAt = new Date(row.checked_at).getTime();
             _negativeCache.set(row.phone, {
                 checkedAt,
-                expiresAt: checkedAt + NEGATIVE_CACHE_TTL_MS,
+                // Respeita o prazo que foi GRAVADO. Antes recalculava como 4h fixas,
+                // o que jogava fora a diferenciação de TTL: entrada de 10min (cota
+                // estourada, não sabemos se há foto) virava 4h, e entrada de 24h
+                // (404 confirmado) encurtava para 4h.
+                expiresAt: new Date(row.expires_at).getTime(),
                 name: row.name,
                 about: row.about,
                 isBusiness: row.is_business || false,
                 face: row.face,
-                osint: row.osint || _emptyOsint()
+                osint: row.osint || _emptyOsint(),
+                // Sem persistir isto, toda entrada voltava do banco sem a marca de
+                // completa e caía no BYPASS — ou seja, o cache negativo era descartado
+                // a cada deploy e os 3 provedores eram consultados de novo.
+                scraperChecked: row.scraper_checked === true
             });
         }
         if (result.rows.length > 0) {
@@ -84,15 +92,16 @@ async function _loadNegativeCacheFromDb() {
 async function _saveNegativeCacheToDb(phone, entry) {
     try {
         await pool.query(`
-            INSERT INTO whatsapp_negative_cache (phone, name, about, is_business, face, osint, checked_at, expires_at)
-            VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7/1000.0), to_timestamp($8/1000.0))
+            INSERT INTO whatsapp_negative_cache (phone, name, about, is_business, face, osint, checked_at, expires_at, scraper_checked)
+            VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7/1000.0), to_timestamp($8/1000.0), $9)
             ON CONFLICT (phone) DO UPDATE SET
                 name = EXCLUDED.name, about = EXCLUDED.about, is_business = EXCLUDED.is_business,
                 face = EXCLUDED.face, osint = EXCLUDED.osint,
-                checked_at = EXCLUDED.checked_at, expires_at = EXCLUDED.expires_at
+                checked_at = EXCLUDED.checked_at, expires_at = EXCLUDED.expires_at,
+                scraper_checked = EXCLUDED.scraper_checked
         `, [phone, entry.name || null, entry.about || null, entry.isBusiness || false,
             JSON.stringify(entry.face || null), JSON.stringify(entry.osint || _emptyOsint()),
-            entry.checkedAt, entry.expiresAt]);
+            entry.checkedAt, entry.expiresAt, entry.scraperChecked === true]);
     } catch (e) { /* silent — first call may fail if table doesn't exist */ }
 }
 
@@ -108,9 +117,11 @@ async function _saveNegativeCacheToDb(phone, entry) {
                 face JSONB,
                 osint JSONB,
                 checked_at TIMESTAMPTZ NOT NULL,
-                expires_at TIMESTAMPTZ NOT NULL
+                expires_at TIMESTAMPTZ NOT NULL,
+                scraper_checked BOOLEAN DEFAULT false
             )
         `);
+        await pool.query(`ALTER TABLE whatsapp_negative_cache ADD COLUMN IF NOT EXISTS scraper_checked BOOLEAN DEFAULT false`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_neg_cache_expires ON whatsapp_negative_cache (expires_at)`);
         await _loadNegativeCacheFromDb();
     } catch (e) {
