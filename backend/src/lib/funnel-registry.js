@@ -96,7 +96,43 @@ FUNNELS.push({
 
 const BY_KEY = new Map(FUNNELS.map((f) => [f.key, f]));
 
+/**
+ * Descobre a chave do funil a partir da URL da página.
+ *
+ * Existe porque metade dos eventos nascia sem as colunas `funnel` e `page_url`:
+ * o rastreador antigo (`POST /api/track-event`, em public.js) enfia a URL dentro
+ * do `metadata` e deixa as duas colunas nulas. Resultado: pra saber de que funil
+ * era o evento, o painel tinha que rodar ILIKE sobre `metadata->>'url'`, o que
+ * obriga o Postgres a descomprimir 289 MB de JSONB linha por linha. A conta que
+ * alimenta o card principal levava 31s contra um teto de 20s — o card 500ava.
+ *
+ * Com a chave calculada UMA vez na gravação, o filtro passa a ser `funnel = ?`
+ * num índice: a mesma pergunta cai pra ~4s.
+ *
+ * Prefere o idioma que está na própria URL; `langPadrao` é só desempate, porque
+ * o corpo da requisição manda 'en' por omissão e mentiria pros outros idiomas.
+ */
+function keyFromUrl(url, langPadrao) {
+  const u = String(url || '').toLowerCase();
+  if (!u) return null;
+
+  if (u.includes('/tinder-en/')) return 'tinder-en';
+
+  const bate = (p) => u.includes(String(p).toLowerCase());
+  // 1ª passada: idioma explícito na URL (mais confiável que o corpo).
+  for (const L of LANGS) {
+    if ([L.instaUrl, ...(L.instaUrlsExtra || [])].some(bate)) return `insta-${L.lang}`;
+    if ((L.waUrls || []).some(bate)) return `whatsapp-${L.lang}`;
+  }
+  // 2ª passada: URL sem marca de idioma (ex.: /conversas.html solto). Usa o
+  // idioma informado, mas só se ele existir no registro.
+  const L = LANGS.find((x) => x.lang === String(langPadrao || '').toLowerCase());
+  if (!L) return null;
+  return u.includes('/insta') || u.includes('/report-') ? `insta-${L.lang}` : `whatsapp-${L.lang}`;
+}
+
 module.exports = {
+  keyFromUrl,
   CAT_SQL,
   INSTA_TX,
   TINDER_TX,

@@ -2,6 +2,7 @@ const express = require('express');
 const util = require('util');
 const router = express.Router();
 const pool = require('../database');
+const funnelRegistry = require('../lib/funnel-registry');
 const { authenticateToken, requireAdmin, leadLimiter, apiLimiter, invalidateCache } = require('../middleware');
 const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransactionFbcFbp, enrichUserDataFromLead } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
@@ -1391,10 +1392,17 @@ router.post('/api/track', async (req, res) => {
             ...(host ? { host } : {})
         };
         
+        // Preenche `page_url` e `funnel`, que este INSERT deixava nulos. A URL
+        // ficava só dentro do `metadata`, então o painel era obrigado a rodar
+        // ILIKE sobre `metadata->>'url'` (289 MB de JSONB pra descomprimir) e a
+        // query do card principal estourava o teto de 20s. Ver keyFromUrl().
+        const pageUrl = (metadata && metadata.url) || req.headers['referer'] || null;
+        const funnelKey = funnelRegistry.keyFromUrl(pageUrl, language);
+
         await pool.queryRetry(
-            `INSERT INTO funnel_events (visitor_id, event, page, target_phone, target_gender, ip_address, user_agent, fbc, fbp, ab_test_id, ab_variant, metadata, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW())`,
-            [visitorId, event, page || null, targetPhone || null, targetGender || null, ipAddress, userAgent, fbc || null, fbp || null, ab_test_id || null, ab_variant || null, JSON.stringify(enrichedMetadata)]
+            `INSERT INTO funnel_events (visitor_id, event, page, page_url, funnel, target_phone, target_gender, ip_address, user_agent, fbc, fbp, ab_test_id, ab_variant, metadata, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW())`,
+            [visitorId, event, page || null, pageUrl, funnelKey, targetPhone || null, targetGender || null, ipAddress, userAgent, fbc || null, fbp || null, ab_test_id || null, ab_variant || null, JSON.stringify(enrichedMetadata)]
         );
         
         res.json({ success: true, language });
