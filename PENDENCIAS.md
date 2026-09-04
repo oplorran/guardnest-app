@@ -357,8 +357,8 @@ Insta tem tabela própria que eu não olhei. `insta_stalker_leads` só começa e
 > WhatsApp.
 >
 > **O gargalo do Insta é a captura, não a monetização:** 2 de cada 3 sessões
-> chegam ao funil e saem sem deixar e-mail. A tabela já tem as colunas pra achar
-> onde (`furthest_step`, `reached_*`) — é a análise mais barata em aberto.
+> chegam ao funil e saem sem deixar e-mail. **✅ RESPONDIDO abaixo — é o
+> formulário, e ele é pulável.**
 >
 > E **custo por lead não sai do banco**: `financial_costs` existe e está **vazia**
 > (0 linhas). Sem gasto de anúncio registrado, não há como comparar CPL entre
@@ -433,6 +433,51 @@ inteiro acumulado (`cloaking_daily_stats.by_reason` já grava sozinho).
 **Consequência pro plano:** a aquisição não está sendo barrada. Sobram as duas
 alavancas reais — o funil do Insta (maior produtor, mais novo, sem investimento
 dirigido) e calibrar o volume de e-mail à entrada de ~1.400/dia.
+
+### ✅ RESPONDIDO (4/set 03h50) — as sessões do Insta somem NO FORMULÁRIO, que é pulável
+
+A ordem real dos passos (por `furthest_step_rank`) é **analyzing(2) → feed(3) →
+direct(4) → lead_capture(5) → cta(6) → checkout(7)**. O formulário de e-mail vem
+**antes** do CTA, não depois — ler na ordem errada inverte a conclusão.
+
+**O funil, 14 dias:**
+
+| passo | chegaram | perdeu no caminho |
+|---|---|---|
+| viu `analyzing` | 7.751 | — |
+| viu o feed | 7.603 | 148 (2%) |
+| viu o `direct` | 7.446 | 157 (2%) |
+| **viu o FORMULÁRIO** | 5.978 | 1.468 (20%) |
+| **deixou e-mail** | 2.652 | **3.326 (56%)** |
+
+Os três primeiros passos praticamente não perdem ninguém (2% cada). **O funil
+inteiro do Insta se decide num único ponto: 3.326 pessoas veem o formulário e
+não preenchem — 43% de todo o tráfego.** É 2,3x maior que qualquer outra perda.
+
+**E o formulário não trava ninguém: dá pra seguir sem preencher.** 1.558 pessoas
+passaram direto pro CTA sem deixar e-mail, e 169 chegaram até o checkout assim.
+
+**Quem pula não vale quase nada hoje:**
+
+| grupo | sessões | chega no CTA | chega no checkout | **converte** |
+|---|---|---|---|---|
+| deixou e-mail | 2.642 | 2.640 (100%) | 1.004 (38%) | **252 (9,5%)** |
+| pulou o formulário | 3.336 | 1.558 (47%) | 169 (5%) | **29 (0,9%)** |
+
+**Quem deixa e-mail converte 10,5x mais.** E quem pula se perde duas vezes: não
+compra *e* não vira lead, então nem o e-mail de recuperação alcança.
+
+**Ressalva que impede virar decisão automática:** isto é correlação, não causa.
+Quem está disposto a dar e-mail já é mais motivado, então parte dos 9,5% é
+seleção, não efeito do formulário. **Fechar o formulário como muro não
+transforma 0,9% em 9,5%** — e pode espantar parte dos 169 que hoje chegam ao
+checkout pulando. O jeito honesto de decidir é **A/B**: gate obrigatório contra
+o atual, medindo venda por sessão (não captura por sessão, senão o gate "ganha"
+por definição).
+
+**Por que ainda assim é a maior alavanca em aberto:** são **238 pessoas/dia** que
+chegam ao passo do e-mail, não dão nada, e somem. Nenhum outro ponto do funil
+perde tanto num lugar só.
 
 ### 🆕 Três achados de 4/set (01h30–02h20), fora do assunto de e-mail
 
