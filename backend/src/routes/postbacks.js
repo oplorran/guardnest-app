@@ -11,7 +11,7 @@ const dispatchService = require('../services/email-dispatch');
 const deliveryService = require('../services/delivery');
 const { sendInstaReportWhatsApp } = require('../services/insta-whatsapp');
 const { resolveRealEmail, emailLookalike } = require('../lib/email-lookalike');
-const { isCreditProduct, isCreditRecharge, isCreditUpsell } = require('../lib/credit-product');
+const { isCreditProduct, isCreditRecharge, isCreditUpsell, classifica: classificaCredito } = require('../lib/credit-product');
 const { sendCreditRefusalRecovery } = require('../services/credit-refusal-recovery');
 const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
 const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
@@ -1552,9 +1552,23 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // OBS: os produtos de credito se chamam "N creditos gram espia" e colidiriam
         // com o detector de produto do Instagram (pixel Gram) — por isso a guarda
         // roda ANTES de qualquer selecao de pixel/CAPI.
-        const creditRecharge = isCreditRecharge({
-            productName, productCode, planCode, productExternalRef,
+        // `classifica` devolve o MOTIVO da decisão, não só o sim/não. Isso existe
+        // porque o incidente de 29/ago foi silencioso: a decisão dependia do nome
+        // do produto, o nome mudou por fora, e o comportamento do backend virou
+        // sem um erro em log. Quando o código do produto não está cadastrado e
+        // sobra só o nome para decidir, o aviso abaixo aparece — é o pedido de
+        // "cadastra o código em credit-product.js" antes que uma renomeação
+        // volte a mexer no fluxo sem ninguém ver.
+        const credito = classificaCredito({
+            productName, productCode, planCode, planName, productExternalRef,
         });
+        const creditRecharge = credito.credito;
+        if (credito.credito && credito.porNome) {
+            console.warn(`⚠️ Crédito reconhecido SÓ PELO NOME (${credito.motivo}) — `
+                + `product.code=${productCode || 'ausente'} plan.code=${planCode || 'ausente'} não estão em `
+                + `credit-product.js. Rode _scripts/_credito-codigos.js e cadastre, senão uma renomeação `
+                + `na PerfectPay muda este fluxo em silêncio.`);
+        }
 
         // Recarga de credito: encerra aqui. Sem Pixel/CAPI/Google, sem gravar venda
         // e sem atribuir a lead — CREDITO NAO E AQUISICAO. Vale para TODOS os idiomas,
@@ -1563,9 +1577,8 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // Antes o PT tinha excecao p/ disparar Purchase da recarga; removida a pedido —
         // a compra do credito nao deve aparecer como venda/otimizacao na campanha.
         if (creditRecharge) {
-            const creditUpsell = isCreditUpsell(productName, productCode)
-                || isCreditUpsell(planName, planCode);
-            console.log(`🚫 Credit-${creditUpsell ? 'upsell' : 'recharge'} sale detected (product="${productName}", code=${productCode || '?'}, ref=${productExternalRef || 'none'}) — skipping Pixel/CAPI/Google + lead/sale attribution.`);
+            const creditUpsell = credito.upsell;
+            console.log(`🚫 Credit-${creditUpsell ? 'upsell' : 'recharge'} sale detected (product="${productName}", code=${productCode || '?'}, ref=${productExternalRef || 'none'}, motivo=${credito.motivo}) — skipping Pixel/CAPI/Google + lead/sale attribution.`);
             pool.query(
                 `INSERT INTO postback_logs (content_type, body, created_at) VALUES ($1, $2, NOW())`,
                 [creditUpsell ? 'credit_upsell' : 'credit_recharge', JSON.stringify({

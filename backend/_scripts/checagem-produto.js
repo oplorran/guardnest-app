@@ -115,9 +115,13 @@ const RECARGA_OK = `lower(status) IN ('approved','paid','completed')`;
         console.log(`   ${r.faixa.padEnd(20)} contas=${n(r.contas, 5)}   creditos parados=${n(r.creditos, 8)}`);
 
     t('6) UPSELL DE CRÉDITOS — front de recarga → cu1..cu7');
-    console.log('   "tentou" = aprovado + recusado + cancelado. O upsell tem cloaking, então');
-    console.log('   quem CHEGA deveria gerar tentativa: chegou% muito abaixo de 100 no cu1');
-    console.log('   é vazamento (recarregou e não viu o upsell).\n');
+    console.log('   "tentou" = aprovado + recusado + cancelado.');
+    console.log('   ATENÇÃO ao ler chegou%: ele mede quem TENTOU COMPRAR, não quem VIU a');
+    console.log('   página. chegou%=61 no cu1 já foi lido como "39% não viram a oferta" e');
+    console.log('   está errado: medido pelo evento de página (filtrando /credits-*/upsell/,');
+    console.log('   porque upsell_N_view é compartilhado com o funil de insta), 283 recargas');
+    console.log('   aprovadas geraram 286 visualizações do cu1 — cobertura ~100%. O que');
+    console.log('   chegou% mostra é oferta: dos que veem, ~42% clicam em aceitar.\n');
     try {
         const { creditFunnelReport } = require('../src/lib/credit-funnel-report');
         const rep = await creditFunnelReport(pool, {});

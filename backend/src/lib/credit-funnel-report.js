@@ -13,34 +13,45 @@
  * OBS: postback_logs só existe a partir de 28/ago (resto perdido no Railway).
  */
 
+// `ppl` (plan.code) medido nos postbacks reais. Precisa estar aqui porque o
+// mapa de recarga é montado primeiro e o loop dos CU sobrescreve: sem o plano
+// listado, um CU identificado por plan.code seria contado como recarga.
 const CU = [
-  { step: 'cu1', ppp: 'PPPBFB5D', ppu: 'PPU38CQFJNL' },
-  { step: 'cu2', ppp: 'PPPBFB5E', ppu: 'PPU38CQFJNN' },
-  { step: 'cu3', ppp: 'PPPBFB5F', ppu: 'PPU38CQFJNP' },
-  { step: 'cu4', ppp: 'PPPBFB5G', ppu: 'PPU38CQFJNR' },
-  { step: 'cu5', ppp: 'PPPBFB5H', ppu: 'PPU38CQFJNT' },
-  { step: 'cu6', ppp: 'PPPBFB5I', ppu: 'PPU38CQFJO0' },
-  { step: 'cu7', ppp: 'PPPBFB5J', ppu: 'PPU38CQFJO2' },
+  { step: 'cu1', ppp: 'PPPBFB5D', ppu: 'PPU38CQFJNL', ppl: 'PPLQQQARP' },
+  { step: 'cu2', ppp: 'PPPBFB5E', ppu: 'PPU38CQFJNN', ppl: 'PPLQQQARQ' },
+  { step: 'cu3', ppp: 'PPPBFB5F', ppu: 'PPU38CQFJNP', ppl: 'PPLQQQARR' },
+  { step: 'cu4', ppp: 'PPPBFB5G', ppu: 'PPU38CQFJNR', ppl: 'PPLQQQARS' },
+  { step: 'cu5', ppp: 'PPPBFB5H', ppu: 'PPU38CQFJNT', ppl: 'PPLQQQART' },
+  { step: 'cu6', ppp: 'PPPBFB5I', ppu: 'PPU38CQFJO0', ppl: 'PPLQQQARU' },
+  { step: 'cu7', ppp: 'PPPBFB5J', ppu: 'PPU38CQFJO2', ppl: 'PPLQQQARV' },
 ];
 
 const up = (s) => String(s || '').toUpperCase();
 
-// Produtos de recarga (product.code) — cobre o que credit-product.js não lista
-// (ex.: PT "Créditos Gram Espião" = PPPBF78R).
-const RECHARGE_PRODUCT_CODES = ['PPPBF78L', 'PPPBF78P', 'PPPBF78R'];
+// Antes havia uma lista de produtos de recarga aqui, porque o
+// `credit-product.js` não listava o PT "Créditos Gram Espião" (PPPBF78R).
+// Duas listas para a mesma pergunta é como um código fica de fora da que
+// importa: o PPPBF78R estava só nesta, e no detector do postback aquele
+// produto era reconhecido apenas pelo nome. Agora o `credit-product.js` é a
+// fonte única e este módulo lê de lá.
 
 function buildCodeMap() {
-  let rechargeCheckout = [];
+  let recarga = [];
   try {
     const cp = require('./credit-product');
-    rechargeCheckout = [
-      ...(cp.CONSOLE_CREDIT_PRODUCT_CODES || []),
-      ...Array.from(cp.CREDIT_RECHARGE_CODES || []),
+    recarga = [
+      ...(cp.CREDIT_PRODUCT_CODES || cp.CONSOLE_CREDIT_PRODUCT_CODES || []),
+      ...(cp.CREDIT_PLAN_CODES || []),
+      ...(cp.CREDIT_CHECKOUT_CODES || []),
     ];
   } catch (_) { /* módulo opcional */ }
   const map = new Map();
-  for (const c of [...RECHARGE_PRODUCT_CODES, ...rechargeCheckout]) map.set(up(c), 'front (recarga)');
-  for (const c of CU) { map.set(up(c.ppp), c.step); map.set(up(c.ppu), c.step); }
+  for (const c of recarga) map.set(up(c), 'front (recarga)');
+  for (const c of CU) {
+    map.set(up(c.ppp), c.step);
+    map.set(up(c.ppu), c.step);
+    map.set(up(c.ppl), c.step);
+  }
   return map;
 }
 
