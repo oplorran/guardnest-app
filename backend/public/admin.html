@@ -563,6 +563,22 @@
                         </div>
                     </div>
                     
+                    <!-- Receita por canal: o e-mail somado num numero so -->
+                    <div class="chart-card" style="margin-bottom: 28px;">
+                        <div class="chart-header">
+                            <span class="chart-title">💰 Receita por Canal</span>
+                            <span class="info-tooltip" data-tip="Vendas aprovadas agrupadas por canal. O e-mail chega do postback com 14 nomes diferentes (email_blast_en, ac_blast_insta, ActiveCampaign...) e o afiliado como codigos PPA25xxx — aqui cada canal e um numero so. Credito/Console Boost e receita de margem cheia, sem comissao de afiliado.">?</span>
+                            <select id="canaisDias" onchange="carregaCanais()" style="background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12px;">
+                                <option value="7">7 dias</option>
+                                <option value="30" selected>30 dias</option>
+                                <option value="90">90 dias</option>
+                            </select>
+                        </div>
+                        <div id="canaisConteudo" style="padding: 8px 0;">
+                            <div style="color: var(--text-muted); font-size: 13px; padding: 12px;">Carregando...</div>
+                        </div>
+                    </div>
+
                     <!-- Heatmap Section with Filters -->
                     <div class="chart-card" style="margin-bottom: 28px;">
                         <div class="chart-header">
@@ -7106,6 +7122,7 @@ Estou aqui para esclarecer tudo! 😊`
             loadCountriesData();
             loadTrendsData();
             loadTrafficSources();
+            carregaCanais();
             loadTopCountriesChart();
             loadWeeklyPerformanceChart();
             loadConversionFunnel();
@@ -27849,6 +27866,90 @@ Posso ajudar em algo mais? 😊`
             });
         }
         
+        // Receita por canal. O ponto do card e somar: o e-mail chega do postback
+        // com 14 nomes distintos e por isso nunca aparecia como canal em lugar
+        // nenhum do painel.
+        async function carregaCanais() {
+            const alvo = document.getElementById('canaisConteudo');
+            if (!alvo) return;
+            const dias = document.getElementById('canaisDias')?.value || '30';
+            try {
+                const res = await fetch(`${API_URL}/api/admin/stats/canais?dias=${dias}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                if (!res.ok) {
+                    alvo.innerHTML = '<div style="color:#ef4444;font-size:13px;padding:12px;">Falha ao carregar canais.</div>';
+                    return;
+                }
+                const d = await res.json();
+                const canais = d.canais || [];
+                if (!canais.length) {
+                    alvo.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:12px;">Sem vendas na janela.</div>';
+                    return;
+                }
+                const dinheiro = (v) => 'US$ ' + Math.round(v || 0).toLocaleString('pt-BR');
+                const maiorReceita = Math.max(...canais.map(c => c.receita || 0), 1);
+                // Canais que o dono controla direto — margem cheia, sem comissao.
+                const NOSSOS = new Set(['E-mail', 'Crédito']);
+
+                let html = `<div style="display:flex;gap:20px;flex-wrap:wrap;margin:0 12px 16px;">
+                    <div><div style="font-size:11px;color:var(--text-muted);">RECEITA TOTAL</div><div style="font-size:20px;font-weight:600;">${dinheiro(d.total_receita)}</div></div>
+                    <div><div style="font-size:11px;color:var(--text-muted);">VENDAS APROVADAS</div><div style="font-size:20px;font-weight:600;">${(d.total_vendas || 0).toLocaleString('pt-BR')}</div></div>
+                </div>`;
+
+                html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+                html += `<thead><tr style="color:var(--text-muted);font-size:11px;text-align:right;">
+                    <th style="text-align:left;padding:6px 12px;">CANAL</th>
+                    <th style="padding:6px 8px;">RECEITA</th>
+                    <th style="padding:6px 8px;">VENDAS</th>
+                    <th style="padding:6px 8px;">COMPRADORES</th>
+                    <th style="padding:6px 8px;" title="Recusadas / (aprovadas + recusadas)">RECUSA</th>
+                    <th style="padding:6px 12px;" title="Quantos nomes crus de funnel_source este canal agrupa">NOMES</th>
+                </tr></thead><tbody>`;
+                for (const c of canais) {
+                    const tot = (c.vendas || 0) + (c.recusadas || 0);
+                    const recusa = tot ? Math.round((c.recusadas / tot) * 100) : 0;
+                    const barra = Math.round(((c.receita || 0) / maiorReceita) * 100);
+                    const nosso = NOSSOS.has(c.canal);
+                    html += `<tr style="border-top:1px solid var(--border);text-align:right;">
+                        <td style="text-align:left;padding:8px 12px;">
+                            <span style="font-weight:${nosso ? 600 : 400};">${c.canal}</span>
+                            ${nosso ? '<span style="font-size:10px;color:#10b981;margin-left:6px;">margem cheia</span>' : ''}
+                            <div style="height:3px;background:${nosso ? '#10b981' : 'var(--border)'};width:${barra}%;margin-top:5px;border-radius:2px;"></div>
+                        </td>
+                        <td style="padding:8px;font-weight:600;">${dinheiro(c.receita)}</td>
+                        <td style="padding:8px;">${(c.vendas || 0).toLocaleString('pt-BR')}</td>
+                        <td style="padding:8px;color:var(--text-muted);">${(c.compradores || 0).toLocaleString('pt-BR')}</td>
+                        <td style="padding:8px;color:${recusa >= 45 ? '#f59e0b' : 'var(--text-muted)'};">${recusa}%</td>
+                        <td style="padding:8px 12px;color:var(--text-muted);">${c.nomes_crus || 0}</td>
+                    </tr>`;
+                }
+                html += '</tbody></table>';
+
+                // Tendencia diaria dos dois canais proprios: e o que o dono olha
+                // para saber se o motor de e-mail esta caindo ou nao.
+                const serie = d.diario || [];
+                for (const canal of ['E-mail', 'Crédito']) {
+                    const pontos = serie.filter(p => p.canal === canal).slice(-14);
+                    if (!pontos.length) continue;
+                    const maxV = Math.max(...pontos.map(p => p.vendas || 0), 1);
+                    html += `<div style="margin:18px 12px 4px;font-size:11px;color:var(--text-muted);">${canal.toUpperCase()} — VENDAS/DIA (14 dias)</div>`;
+                    html += '<div style="display:flex;align-items:flex-end;gap:3px;height:52px;margin:0 12px;">';
+                    for (const p of pontos) {
+                        const alt = Math.max(Math.round(((p.vendas || 0) / maxV) * 100), 3);
+                        html += `<div title="${p.dia}: ${p.vendas} vendas / ${dinheiro(p.receita)}" style="flex:1;height:${alt}%;background:${canal === 'E-mail' ? '#8b5cf6' : '#10b981'};border-radius:2px 2px 0 0;min-width:6px;"></div>`;
+                    }
+                    html += '</div>';
+                    html += `<div style="display:flex;justify-content:space-between;margin:3px 12px 0;font-size:10px;color:var(--text-muted);">
+                        <span>${pontos[0].dia.slice(5)}</span><span>pico ${maxV}/dia</span><span>${pontos[pontos.length - 1].dia.slice(5)}</span>
+                    </div>`;
+                }
+                alvo.innerHTML = html;
+            } catch (e) {
+                alvo.innerHTML = `<div style="color:#ef4444;font-size:13px;padding:12px;">Erro: ${e.message}</div>`;
+            }
+        }
+
         async function loadTrafficSources() {
             try {
                 const res = await fetch(`${API_URL}/api/admin/stats/traffic-sources`, {

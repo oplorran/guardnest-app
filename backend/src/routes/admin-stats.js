@@ -1304,6 +1304,74 @@ router.get('/api/admin/stats/countries-sales', authenticateToken, async (req, re
     }
 });
 
+// Vendas e receita por CANAL, com o e-mail somado num número só.
+//
+// Antes disto o painel não media receita por canal em lugar nenhum: o card
+// "Fontes de Tráfego" conta LEAD (por utm_source/referrer), e o painel de blast
+// só usa `transactions` para excluir quem já comprou das listas. Resultado: o
+// e-mail — 860 vendas e US$ 41 mil em 30 dias — não tinha onde aparecer, e o
+// crédito muito menos, porque nem estava sendo gravado (ver 20440136).
+//
+// `?dias=` ajusta a janela (padrão 30, teto 180).
+router.get('/api/admin/stats/canais', authenticateToken, async (req, res) => {
+    try {
+        const dias = Math.min(Math.max(parseInt(req.query.dias || '30', 10) || 30, 1), 180);
+        const cacheKey = `canais-${dias}`;
+        const cached = getCached(cacheKey, 5 * 60 * 1000);
+        if (cached) return res.json(cached);
+
+        const { CANAL_SQL, ORDEM_CANAIS } = require('../lib/fonte-venda');
+        // `value` é varchar e vem com formatos mistos, daí a limpeza antes do cast.
+        const VALOR = `NULLIF(regexp_replace(value::text, '[^0-9.]', '', 'g'), '')::numeric`;
+        const APROVADA = `status = 'approved'`;
+        const JANELA = `created_at > NOW() - INTERVAL '${dias} days'`;
+
+        const totais = await pool.query(`
+            SELECT ${CANAL_SQL} AS canal,
+                   COUNT(*) FILTER (WHERE ${APROVADA})::int AS vendas,
+                   COUNT(DISTINCT CASE WHEN ${APROVADA} THEN LOWER(email) END)::int AS compradores,
+                   ROUND(COALESCE(SUM(CASE WHEN ${APROVADA} THEN ${VALOR} ELSE 0 END), 0), 2)::float AS receita,
+                   COUNT(*) FILTER (WHERE status = 'rejected')::int AS recusadas,
+                   COUNT(DISTINCT funnel_source)::int AS nomes_crus
+            FROM transactions
+            WHERE ${JANELA}
+            GROUP BY 1
+        `);
+
+        // Série diária só dos canais que o dono controla — é onde ele precisa ver
+        // tendência. Afiliado/Facebook ficam no total, sem poluir o gráfico.
+        const diario = await pool.query(`
+            SELECT (created_at AT TIME ZONE 'America/Sao_Paulo')::date::text AS dia,
+                   ${CANAL_SQL} AS canal,
+                   COUNT(*) FILTER (WHERE ${APROVADA})::int AS vendas,
+                   ROUND(COALESCE(SUM(CASE WHEN ${APROVADA} THEN ${VALOR} ELSE 0 END), 0), 2)::float AS receita
+            FROM transactions
+            WHERE ${JANELA} AND ${CANAL_SQL} IN ('E-mail', 'Crédito')
+            GROUP BY 1, 2
+            ORDER BY 1
+        `);
+
+        const porCanal = new Map(totais.rows.map((r) => [r.canal, r]));
+        const canais = ORDEM_CANAIS
+            .filter((c) => porCanal.has(c))
+            .map((c) => porCanal.get(c))
+            .concat(totais.rows.filter((r) => !ORDEM_CANAIS.includes(r.canal)));
+
+        const resposta = {
+            dias,
+            canais,
+            diario: diario.rows,
+            total_receita: canais.reduce((s, c) => s + (c.receita || 0), 0),
+            total_vendas: canais.reduce((s, c) => s + (c.vendas || 0), 0),
+        };
+        setCache(cacheKey, resposta);
+        res.json(resposta);
+    } catch (error) {
+        console.error('Erro em /stats/canais:', error);
+        res.status(500).json({ error: 'Falha ao apurar canais' });
+    }
+});
+
 // Get traffic sources from UTM and referrer data
 router.get('/api/admin/stats/traffic-sources', authenticateToken, async (req, res) => {
     try {
