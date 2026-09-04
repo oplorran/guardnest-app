@@ -132,18 +132,66 @@ recurso que perdeu a interface. Alterna a lista de clientes entre USD e BRL, mas
 `currencyToggleBtn` e `currencyToggleLabel` não existem mais no HTML. **Decisão
 do Pablo:** devolver o botão ou remover a função.
 
+### As duas variáveis do Render — resolvidas, com uma surpresa
+
+Ambas gravadas e no ar.
+
+- **`UPSELL_AD_TOKEN` = `zsk_9f3a1c`.** Não era segredo externo: é o marcador que
+  vai no parâmetro `atk` dos seus anúncios pagos, e ele **já estava em uso** —
+  4.989 leads em 30 dias chegaram com ele, único valor não vazio na coluna
+  `leads.ad_token`. Só faltava o Render saber qual era. O card respondeu na
+  hora: 1.847 vendas em 7 dias, 800 com token (43,3%).
+- **`PERFECTPAY_API_TOKEN` gravado (válido até 2031), mas o card ainda falha —
+  e agora sabemos por quê.** O erro mudou de "token ausente" para
+  `429 Acesso bloqueado por excesso de tentativas, entre em contato com
+  suporte`. Ou seja: o token é aceito, **a PerfectPay é que está nos
+  bloqueando**. Isso é do lado deles e precisa de contato com o suporte. Muito
+  provavelmente é a mesma parede que impedia buscar os links de checkout pra
+  recuperação de recusa de cartão — então destravar isso vale dinheiro.
+
+### O ruído: eram 50,4%, e havia um terceiro rastreador (`f1799b25`)
+
+Medido, não estimado: **282.472 dos 560.996 eventos de 7 dias são `scroll_*` e
+`time_on_page_*`** — metade da tabela. Nenhuma consulta do backend ou do painel
+lê esses eventos. Era esse peso que fazia as queries estourarem o teto de 20s
+(743 MB de tabela, 289 MB só de `metadata`).
+
+Vinham de **duas** fontes, ambas desligadas:
+
+- `js/funnel-tracking.js`, o rastreador antigo, um por idioma, carregado por 113
+  páginas: `trackScrollDepth()` e `trackTimeOnPage()` saíram do `init()`.
+- `cta-unified.html` (12 arquivos), que tinha um `trackMicro()` próprio montando
+  os nomes dinamicamente. O listener de rolagem era o pior: **sem throttle**,
+  reavaliava os quatro limites a cada evento de scroll.
+
+De brinde, dois defeitos no `trackMicro` — a "analytics em cima de analytics"
+que você tinha intuído:
+
+- **envio duplo**: mandava o mesmo evento pro **mesmo** endpoint duas vezes, uma
+  via `FunnelTracker.track()` e outra por um `fetch` direto pra `/api/track`,
+  que é justamente onde o `FunnelTracker` antigo posta.
+- o `fetch` direto usava `funnelVisitorId`, a identidade do rastreador antigo,
+  fragmentando a mesma pessoa em dois visitantes.
+
+Duas descobertas que mudaram o plano no meio do caminho:
+
+- **Existe um terceiro rastreador**, `js/tracking.js` (`WhatSpyTracking`), vivo e
+  carregado por páginas reais. **Não foi tocado, de propósito**: ele só alimenta
+  o Meta Pixel via `fbq` e nunca escreve no banco. Desligar prejudicaria a
+  otimização dos anúncios.
+- **Não dá pra separar os rastreadores pelo formato do `visitor_id`**: todos os
+  560.611 são `v_`. A ideia de filtrar por prefixo não funciona.
+
+Preservados: `faq_click` (1.065 eventos) e o listener de `cta_button_hover` —
+que aliás **nunca disparou**, zero eventos no banco, o seletor `.cta-button` não
+casa com nada na página.
+
 ### Ficou em aberto nesta rodada
 
 - **Conferência visual do painel no navegador.** Não fiz: exige login, e não vou
   manusear credencial no navegador. A varredura dos 101 endpoints cobre o lado
   dos dados, não o desenho da tela.
-- **Duas variáveis faltando no Render**, cada uma desligando um card:
-  `PERFECTPAY_API_TOKEN` (card de resumo PerfectPay — e provavelmente também
-  destrava os links de checkout que faltavam pra recuperação de recusa de
-  cartão) e `UPSELL_AD_TOKEN` (cobertura de token nas vendas aprovadas).
-- **Os 57% de ruído / desligar o rastreador antigo.** Continua em pé. Agora que
-  a gravação preenche as colunas certas, o custo caiu muito, mas o rastreador
-  antigo ainda gera a maioria dos eventos e duplica visitante.
+- **Falar com o suporte da PerfectPay** pra tirar o bloqueio de API (429).
 - **105 rotas `/api/admin/*` que o painel não chama.** Não toquei: a maioria é
   acionada por script de disparo, não pela tela. Precisa de conferência caso a
   caso.
