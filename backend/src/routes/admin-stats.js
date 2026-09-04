@@ -1678,13 +1678,7 @@ router.get('/api/admin/funnel', authenticateToken, async (req, res) => {
         //    esses dois: é a mesma pessoa com dois visitor_id (medido: das
         //    22.191 pessoas de `phone_view`, 22.169 também estão em
         //    `page_view_phone`). Ver src/lib/event-alias.js.
-        //
-        // As consultas desta rota são disparadas SEM `await` e esperadas juntas
-        // mais abaixo. São leituras independentes — todo filtro sai da query
-        // string, nenhuma usa resultado da outra — e rodavam em fila: medidas
-        // uma a uma, 9,4s + 7,9s + 7,4s, que é exatamente os 24s que o card
-        // levava. Em paralelo o custo passa a ser o da mais lenta.
-        const funnelStatsP = pool.query(`
+        const funnelStats = await pool.query(`
             SELECT 
                 ${eventoCanonicoSQL()} AS event,
                 COUNT(DISTINCT visitor_id) as unique_visitors,
@@ -1737,7 +1731,7 @@ router.get('/api/admin/funnel', authenticateToken, async (req, res) => {
             dailyDateCondition = `AND created_at >= CURRENT_DATE - INTERVAL '7 days'`;
         }
         
-        const dailyStatsP = pool.query(`
+        const dailyStats = await pool.query(`
             SELECT 
                 DATE(created_at) as date,
                 event,
@@ -1752,7 +1746,7 @@ router.get('/api/admin/funnel', authenticateToken, async (req, res) => {
         `);
         
         // Get visitor journeys (filtered by date range) with lead info
-        const journeysP = pool.query(`
+        const journeys = await pool.query(`
             SELECT 
                 fe.visitor_id,
                 fe.target_phone,
@@ -1774,14 +1768,6 @@ router.get('/api/admin/funnel', authenticateToken, async (req, res) => {
             LIMIT 100
         `);
 
-        // O `Promise.all` já anexa tratador nas três, e o `.catch` vazio marca o
-        // combinado como tratado. Sem isso, uma consulta que falhasse ENQUANTO o
-        // bloco de transações roda seria uma rejeição sem tratador no momento em
-        // que aconteceu — e o padrão do Node moderno pra isso é derrubar o
-        // processo. O erro continua chegando no `await` lá embaixo, dentro do
-        // `try` da rota.
-        const grandesP = Promise.all([funnelStatsP, dailyStatsP, journeysP]);
-        grandesP.catch(() => {});
 
         // Get transaction stats (approved/rejected) for the funnel visualization
         let transactionStats = { approved: 0, rejected: 0, pending: 0 };
@@ -1919,11 +1905,6 @@ router.get('/api/admin/funnel', authenticateToken, async (req, res) => {
             // Continue without transaction stats
         }
         
-        // As três grandes foram disparadas no começo da rota e só agora são
-        // esperadas: enquanto o bloco de transações rodava, elas já estavam em
-        // voo. O `try` de transações segue independente — se ele falhar, o card
-        // ainda responde com o funil e `transactionStats` zerado, como antes.
-        const [funnelStats, dailyStats, journeys] = await grandesP;
 
         res.json({
             funnelStats: funnelStats.rows,
