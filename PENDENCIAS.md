@@ -982,6 +982,55 @@ recuperável eram **2.023 pessoas**, já de volta na tabela. O que de fato
 explicava a "queima de lista" era outra perda da migração: a memória de quem já
 recebeu cada e-mail (ver "O bloqueio pra religar", abaixo — também resolvido).
 
+### Mais uma baixa da migração: a senha do link de afiliados (4/set)
+
+O Pablo reportou que `go.zappdetect.com/afiliados?k=88369807` parou de abrir.
+Causa: **`AFILIADOS_KEY` não existia na Render.** Ela era env do Railway e não
+veio na migração de 28/ago. Sem ela, o gate em `server.js` cai no default
+hardcoded (`AFILIADOS_KEY = process.env.AFILIADOS_KEY || '...'`), então a chave
+que estava nos links já distribuídos passou a dar 401.
+
+Medido em produção antes de mexer: `?k=88369807` → **HTTP 401**; a chave default
+do código → **HTTP 302** (aceita e grava o cookie `afl_ok` por 30 dias). Ou seja,
+a página nunca quebrou — só passou a responder a outra senha.
+
+Consertado gravando `AFILIADOS_KEY=88369807` na Render + redeploy manual
+(`dep-dad14am7bikc7397v7mg`), que é o que preserva os links que os afiliados já
+têm salvos. **Lembrete que vale pra toda env na Render: mudar pela API não
+dispara redeploy, e sem reiniciar o processo a variável não vale.**
+
+Nota de segurança, sem urgência: a página de afiliados embute o código de TODOS
+os afiliados no HTML, e enquanto a env estava ausente ela ficou protegida por uma
+senha que está no repositório. O repo é **privado** (a API do GitHub responde 404
+sem autenticação), então não houve exposição pública. Ainda assim, o próprio
+comentário no código avisa que depender do default é ruim — agora que a env está
+setada, não depende mais.
+
+**Confirmado no ar após o deploy:** `/afiliados?k=88369807` devolve 302, grava
+`afl_ok=88369807` e a página real carrega (HTTP 200, 37 KB, título "Gerador de
+link de afiliado"). Funciona com e sem a barra final. *Detalhe de diagnóstico:*
+nos primeiros segundos depois do deploy a chave ainda deu 401 — havia um 401
+recém-servido pela Cloudflare pra essa URL exata (`cf-cache-status: DYNAMIC`
+depois). Se acontecer de novo, testar com um parâmetro a mais (`&cb=1`) antes de
+suspeitar da env.
+
+### Varredura de envs perdidas na migração (feita 4/set) — o resto está OK
+
+Comparei as 382 envs referenciadas no código com as 62 setadas na Render. 323
+estão ausentes, mas **quase todas de propósito**: os pixels Meta/Insta têm
+default no `config.js`, o ZeroBounce foi descontinuado, o Monetizze foi removido
+em 28/ago, o Postmark e o Bouncer são opcionais gated, e o resto é flag de tuning
+com default. `UNSUB_SECRET` só é usado no `tinder-spy.js`, funil que ainda não
+tem tráfego, então não existe link antigo assinado pra quebrar. Nenhuma outra
+tem a assinatura do problema do afiliado (senha antiga em link já distribuído).
+
+**Uma vale registro: `SENTRY_DSN` não está setada, então o Sentry está desligado.**
+O código trata isso como no-op proposital (`src/sentry.js` loga "Sentry disabled
+(no SENTRY_DSN env var)"), mas o `HANDOFF.md` lista o Sentry como o sistema de
+erros do backend — ou seja, **a gente está cega pra exceção em produção** e o
+documento diz o contrário. Decidir: ligar o Sentry (é colar o DSN + redeploy) ou
+corrigir o HANDOFF pra não prometer o que não existe.
+
 ### O que a migração levou junto (inventário)
 
 `_scripts/_sobreviveu.js`, comparando o começo do histórico de cada tabela:
