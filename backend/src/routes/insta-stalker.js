@@ -113,11 +113,28 @@ function dbCacheTtlMs(operation) {
         const v = parseFloat(process.env[name]);
         return (Number.isFinite(v) && v > 0 ? v : def) * HOUR_MS;
     };
-    // Perfil muda devagar; listas/fotos idem para o funil. TTL longo = menos API.
-    if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
-        return h('INSTA_DBCACHE_TTL_PROFILE_H', 24 * 14); // 14 dias
+    // O TETO do TTL nao e "quando o dado envelhece", e quando o ENDERECO da foto
+    // morre. As URLs do CDN do Instagram vem assinadas com prazo no parametro `oe=`.
+    // Medido em 34.170 URLs do nosso proprio cache: minimo 32h, mediana 105h.
+    // Com o TTL antigo (168h nas listas, 336h no perfil) guardavamos o endereco por
+    // mais tempo do que ele existia, e o payload seguia "valido" servindo foto morta:
+    // 0% mortas ate 24h, 21,6% entre 36h e 48h, 80,3% acima de 96h (18,8% no geral).
+    // No fim da linha o /proxy-img devolve 502 e o navegador mostra foto quebrada.
+    //
+    // 24h fica 8h abaixo do pior caso medido. Custa pouco porque o cache longo quase
+    // nao era reaproveitado: 0,27 acesso extra por entrada, ou seja ~+17% de chamada
+    // na RapidAPI. Quando o cache de BYTES entrar, isto pode voltar a subir.
+    const TTL_TETO_URL_H = 24;
+
+    // `userid` so traduz usuario -> id numerico e nao carrega URL nenhuma
+    // (payload de bytes contados), entao nao esta preso a esse teto.
+    if (op === 'userid') {
+        return h('INSTA_DBCACHE_TTL_ID_H', 24 * 14); // 14 dias
     }
-    return h('INSTA_DBCACHE_TTL_LIST_H', 24 * 7); // 7 dias (following/followers/posts/similar/...)
+    if (op === 'userinfo_username' || op === 'userinfo') {
+        return h('INSTA_DBCACHE_TTL_PROFILE_H', TTL_TETO_URL_H);
+    }
+    return h('INSTA_DBCACHE_TTL_LIST_H', TTL_TETO_URL_H); // following/followers/posts/similar/...
 }
 let _apiCacheTableReady = false;
 async function ensureApiCacheTable() {
@@ -155,12 +172,15 @@ async function dbCacheGet(cacheKey, { allowStale = false } = {}) {
 // Corta do payload o que ninguem le, ANTES de gravar.
 //
 // Um payload de `userposts` chega com ~128 KB por post, e 112 KB disso (88%) e o
-// `carousel_media` inteiro: ate 20 imagens, cada uma com metadado completo. Só
-// que todo o codigo le exclusivamente `carousel_media[0]` — conferido nos 6
-// idiomas do frontend e aqui no backend, nao existe um unico acesso a outro
-// indice nem iteracao sobre o array (o `forEach` do normPost roda igual com um
-// item). Guardar os outros 19 e pagar armazenamento por dado que ninguem abre:
-// so esta operacao ocupava 3.254 MB, 44% do banco inteiro.
+// `carousel_media` inteiro: ate 20 imagens, cada uma com metadado completo.
+// Guardar as 20 e pagar armazenamento por dado que quase ninguem abre: so esta
+// operacao ocupava 3.254 MB, 44% do banco inteiro.
+//
+// O teto e 3, nao 1. O funil do Insta le so `carousel_media[0]` (conferido nos 6
+// idiomas), mas o Tinder Spy busca o MESMO `/userposts` e itera ate 3 itens em
+// `tinder-core.js` — uma primeira versao com teto 1 reduzia silenciosamente as
+// fotos daquele funil. Com 3, os dois consumidores ficam servidos e a economia
+// permanece praticamente igual (corta de 20 para 3).
 //
 // Nao muta o objeto original: ele e a mesma referencia que esta sendo devolvida
 // pro visitante neste instante.
@@ -171,6 +191,7 @@ async function dbCacheGet(cacheKey, { allowStale = false } = {}) {
 // pelo formato com `node`, entao aqui varremos a arvore e cortamos qualquer
 // `carousel_media` que apareca, onde quer que ele esteja.
 const PROF_MAX_ENXUGA = 8;
+const CARROSSEL_MANTER = 3;
 
 function enxugaParaCache(json) {
     let mexeu = false;
@@ -194,8 +215,8 @@ function enxugaParaCache(json) {
         for (const chave of Object.keys(no)) {
             const valor = no[chave];
             let novo = valor;
-            if (chave === 'carousel_media' && Array.isArray(valor) && valor.length > 1) {
-                novo = valor.slice(0, 1);
+            if (chave === 'carousel_media' && Array.isArray(valor) && valor.length > CARROSSEL_MANTER) {
+                novo = valor.slice(0, CARROSSEL_MANTER);
                 mexeu = true;
             } else {
                 novo = anda(valor, prof + 1);
