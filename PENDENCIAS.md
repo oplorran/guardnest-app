@@ -72,11 +72,34 @@ menos abertura.
 
 **Não é idioma.** EN 5,6% e ES 6,1% desabaram junto.
 
-**O que mudou junto com a abertura foi o volume:** 65 mil/mês em abril para 464
-mil em junho, 7x, e o bounce triplicou. É o retrato de reputação de domínio
-queimada por volume em cima de quem não engaja — e o sinal que fecha o
-diagnóstico é que **até o disparo pequeno piorou** (38% para 24,7%), o que só
-acontece quando o problema é o domínio, não a lista de cada campanha.
+**CORRIGIDO 1h depois — não é reputação, é a IDADE DO LEAD.** Eu tinha fechado
+em "reputação de domínio queimada por volume", porque o volume subiu 7x (65 mil
+para 464 mil/mês) junto com a queda. Errado: era correlação. O que prova é o
+Resend, onde temos webhook de tudo e um domínio **novo, limpo, com 99% de
+entrega e zero reclamação de spam**. Juntando todos os envios dele e cortando só
+por idade do lead no momento do disparo:
+
+| idade do lead | enviados | abertura |
+|---|---|---|
+| 0 a 7 dias | 259 | **44,0%** |
+| 7 a 15 dias | 330 | 27,9% |
+| 15 a 30 dias | 303 | 16,8% |
+| 30 a 45 dias | 521 | 12,5% |
+| 45 a 90 dias | 679 | **3,7%** |
+| mais de 90 dias | 583 | **2,6%** |
+
+Reputação não explica isso: é o **mesmo domínio, na mesma semana**, com a mesma
+autenticação. Um domínio impecável tira 44% de lead de 7 dias e 2,6% de lead de
+90. O que decide é há quanto tempo a pessoa entrou.
+
+**E metade do nosso disparo cai depois do precipício:** dos 498 mil envios de 30
+dias, **50,8% vão para lead com mais de 45 dias**, faixa que abre 2,6% a 3,7%.
+A base explica: 65,4% dela já passou dos 45 dias, e 45,4% passou dos 90.
+
+Isso explica sem sobra o resto: o blast de massa da AC abre 5% porque é
+dominado por lead velho; o disparo pequeno abre 24,7% porque pega quem entrou
+agora; e a "quebra de maio" é a base envelhecendo enquanto a gente segue
+mandando para todo mundo. O ponto de virada está entre 30-45 e 45-90 dias.
 
 **Onde está o teto:** e-mail para quem já clicou rende **US$ 1.096 por mil**,
 para quem já abriu US$ 174, contra **US$ 55 a US$ 83 por mil** dos blasts de
@@ -86,6 +109,33 @@ identificar quem engaja. O ciclo se fecha em cima da entregabilidade.
 
 Reprodução: `backend/_scripts/_ac-abertura.js` (abertura por era/tamanho, na API
 do AC) e `backend/_scripts/_email-rendimento.js` (receita por mil, por família).
+
+### Centralizar no Resend: por que não anda (4/set, 19h)
+
+Hoje, em 7 dias: **126.116 e-mails pela AC contra 2.675 pelo Resend**. A
+migração existe e está rodando, mas presa no piso.
+
+O desenho é este, e está certo: AC/`xaistalkers.com` toca o frio atual,
+Resend/`xaimonitor.com` é o transacional (acesso do comprador — 8.709 e-mails
+em 15 dias, e é o que aparece grande no painel do Resend), e
+`myperfil.com` + `agenciagram.com` são domínios **novos**, em aquecimento, para
+assumir o frio. Os dois foram criados em 28/ago.
+
+**Oito dias depois os dois seguem em `warmup_day=0`, teto de 50/dia.** O
+myperfil chegou ao dia 4 (800/dia) e hoje a rampa o devolveu ao piso: a nota
+gravada é `abertura 1,9% < 2% (colapso) — piso. dia 4->0`.
+
+E a rampa não está errada no que mede — a abertura caiu mesmo. Ela está errada
+no que **conclui**, porque a queda não veio do volume: veio de o disparo comer a
+base do lead mais novo para o mais velho. Idade média de quem recebeu, por dia:
+14 dias em 29/ago (35,7% de abertura), 33 dias em 31/ago (21,6%), 44 dias em
+1/set (2,7%), 103 dias em 3/set (0,9%). Entrega perfeita o tempo todo: bounce de
+0,3% a 1,5%, adiamento perto de zero, **zero spam**.
+
+Ou seja: a rampa sobe o teto, o teto obriga a cavar mais fundo na base, o lead
+velho não abre, a rampa lê "abertura baixa" e volta pro piso. Ela vai ficar
+presa em 50/dia enquanto o critério de subida for abertura medida sobre um
+público que muda de idade a cada passo.
 
 ### Duas contas antigas desta lista, corrigidas
 
