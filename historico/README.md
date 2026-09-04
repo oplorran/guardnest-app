@@ -15,7 +15,7 @@ Atualizado em 2026-09-04 — 6 arquivos, 16.7 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-09-04 | [`2026-09-04-6c5b2943`](./2026-09-04-6c5b2943.md) | 35 | leia o HANDOFF.md e o PENDENCIAS.md |
+| 2026-09-04 | [`2026-09-04-6c5b2943`](./2026-09-04-6c5b2943.md) | 36 | leia o HANDOFF.md e o PENDENCIAS.md |
 | 2026-09-04 | [`2026-09-04-6c5b2943-subagentes`](./2026-09-04-6c5b2943-subagentes.md) | 4 | Investigações delegadas nessa sessão (4) |
 | 2026-09-03 | [`2026-09-03-5367f962`](./2026-09-03-5367f962.md) | 2284 | Continua o trabalho. Aplica no perfectpay/mtz-en/ e perfectpay/mtz-es/: |
 | 2026-09-03 | [`2026-09-03-5367f962-subagentes`](./2026-09-03-5367f962-subagentes.md) | 261 | Investigações delegadas nessa sessão (261) |
