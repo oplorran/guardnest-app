@@ -13,7 +13,14 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-04, 17h30. Foto intermitente do alvo: no Insta era bug
+> Última revisão: 2026-09-04, 18h50 — deploys `20440136` e `23dee69a`. **O painel
+> estava cego em ~US$ 110 mil/mês**: o postback parou de gravar toda venda de
+> crédito/Console Boost em 30/ago, e receita por canal não era medida em card
+> nenhum. 928 vendas resgatadas, e-mail passou a existir como canal. Também
+> derrubou duas hipóteses do dono (e-mail não caiu; preço do CU1 não é o
+> problema). Ver "Crédito invisível e receita por canal (4/set, noite)".
+>
+> Revisão anterior: 2026-09-04, 17h30. Foto intermitente do alvo: no Insta era bug
 > nosso de TTL (`4b849587`); no WhatsApp **parte é privacidade do alvo, mas 8
 > pontos de taxa eram enxame de bot em datacenter queimando 79% da cota paga da
 > RapidAPI** — corrigido com teto por IP no endpoint. Isso corrige o que estava
@@ -36,6 +43,129 @@
 > (`checagem-diaria`, `checagem-produto`, `_estado-disparo`). A foto das 19h30
 > está na seção "Números de 3/set às 19h30"; o que mudou desde então está
 > marcado item por item na agenda de hoje.
+
+---
+
+## Crédito invisível e receita por canal (4/set, noite)
+
+Ponto de partida: o dono disse que as vendas por e-mail caíram muito e que estava
+"saindo pouco up1 de crédito", e queria saber se era recusa — para decidir se
+abaixava o preço. As duas percepções vinham do mesmo lugar: **o painel não
+mostrava nem uma coisa nem outra.**
+
+### 1. O postback parou de gravar crédito — US$ 110 mil/mês invisíveis
+
+`postbacks.js` tinha uma guarda que encerrava o processamento quando a venda era
+de crédito ou Console Boost. Não disparar Pixel/CAPI ali é decisão certa e
+deliberada (o comentário no código diz "crédito não é aquisição", e um Purchase
+quebraria a atribuição do mentorado, que não recebe comissão sobre crédito). O
+problema é que **"não avisar a Meta" e "não registrar a venda" estavam no mesmo
+`return`**.
+
+Medido contra o relatório da PerfectPay, de 30/ago a 4/set: **498 vendas
+aprovadas, US$ 22.060** que nunca entraram na tabela. Projetado: ~US$ 110 mil/mês.
+Os postbacks chegavam normalmente (150 de Console Boost só no dia 4, todos em
+`postback_logs`) — só não gravávamos. É a receita de margem cheia, que não divide
+com mentorado.
+
+Daí a impressão de que o up1 tinha parado de vender: **ele vende ~83/dia.**
+
+Corrigido em `20440136`. Grava com `funnel_source=credit_upsell/credit_recharge`,
+sem tocar em pixel, sem `kickResolveByEmail` (atribuição a lead segue de fora) e
+com `ON CONFLICT` para postback repetido não duplicar.
+
+**Furo que só apareceria depois de gravar:** `CREDITS_TX` no `funnel-registry`
+filtrava por "credit", mas só o CU1 se chama "Extra Credits". Do CU2 ao CU7 é
+"Full Dossier", "Instant Queue", "Stealth Run"… — **6 dos 7 passos vazariam para
+dentro dos cards de funil**, ainda por cima classificados como upsell pelo
+`CAT_SQL` por causa do travessão no nome. Corrigido no mesmo commit.
+
+**Resgate:** `_scripts/_backfill-credito.js` reconstruiu 928 transações do
+relatório (534 aprovadas, US$ 23.279). Fonte foi o xlsx e não o `postback_logs`
+porque o log não guarda o e-mail do comprador, e sem e-mail a linha não serve para
+contar comprador único. Confere exato com o relatório: 498 vendas / US$ 22.060,30
+na janela de 30/ago. Zero vazamento para os cards de funil.
+
+### 2. Receita por canal não existia em card nenhum
+
+O dono não tinha onde conferir a queda do e-mail porque **o painel nunca mediu
+receita por canal**. O card "Fontes de Tráfego" conta LEAD (por `utm_source`/
+`referrer` da tabela `leads`), e o painel de blast só toca em `transactions` para
+excluir quem já comprou das listas.
+
+Somado a isso, a fragmentação: o e-mail chega do postback com **14 nomes
+distintos** (`email_blast_en`, `email_blast_v4_en`, `ac_blast_insta`,
+`ActiveCampaign`, `activecampaign`, `email_blast_insta`, `email_blast_clickers`,
+`email_blast_openers`, `email_blast_cross_za`, `email_blast_v4_es`,
+`email_blast_insta_re`, `ac_blast_insta_recov`…) e o afiliado como 36 códigos
+`PPA25xxx`. Juntos dão 860 vendas e US$ 41 mil em 30 dias; separados, nenhum nome
+passa de 244 e o canal desaparece no meio da lista.
+
+`23dee69a` criou `lib/fonte-venda.js` (classifica sem perder o nome cru — o canal
+soma, a coluna segue auditável) e `/api/admin/stats/canais`, com card no painel.
+"Outro" ficou residual em 0,8%; as duas queries em 582ms.
+
+Retrato de 30 dias que passou a existir:
+
+| canal | receita | vendas | nomes agrupados |
+|---|---|---|---|
+| Afiliado | US$ 206.100 | 3.564 | 36 |
+| Direto/Funil | US$ 143.732 | 3.086 | 2 |
+| Facebook | US$ 60.308 | 1.197 | 3 |
+| **E-mail** | **US$ 41.093** | **860** | **14** |
+| **Crédito** | **US$ 23.280** | **534** | **2** |
+
+### 3. Duas hipóteses do dono que a medição derrubou
+
+**"As vendas por e-mail caíram muito"** — não caíram. Pelo relatório, por semana:
+125 (4/ago) → 135 (11/ago) → 364 (18/ago) → 208 (25/ago) → 105 em 3 dias de set.
+Setembro está em ~35/dia contra 29,7/dia da semana anterior. A semana de 18/ago
+foi um pico fora da curva, e é dele que vem a sensação de queda.
+
+Ressalva a investigar: pelo `funnel_source` do nosso banco o e-mail dá 79 vendas
+de 1 a 3/set, e pelo relatório dá 105. A diferença cai no balde genérico
+`perfectpay` quando o `utm_source` não casa com o padrão que o postback usa para
+restaurar a atribuição. Ou seja, o card novo ainda subconta e-mail em ~25%.
+
+**"Está saindo pouco up1, quero saber se é recusa para abaixar o preço"** — não
+abaixe. O teste já foi feito, entre 25 e 29/ago:
+
+| fase | preço | recusa | conversão | receita/hora |
+|---|---|---|---|---|
+| 25/08 12h → 27/08 15h | US$ 14,90 | 27% | 72% | US$ 12,56 |
+| 27/08 15h → 29/08 11h | **US$ 49,00** | 58% | 42% | **US$ 26,04** |
+
+A US$ 14,90 a recusa despenca e a conversão quase dobra, e mesmo assim fatura
+menos da metade por hora. E os 52% de recusa do CU1 não são anomalia dele: no
+mesmo preço, X Ai Message Vault recusa 49% e Gram Detect Message Vault 51%. Na
+loja inteira a correlação entre preço e recusa é **−0,46** (mais caro recusa
+*menos*). A recusa é da posição no funil — segunda cobrança no mesmo cartão em
+minutos — não do valor.
+
+### 4. Pixel de crédito: por que continua desligado
+
+O dono levantou que não mandamos evento de crédito/upsell de crédito para o
+pixel, com receio de bagunçar a comissão do mentorado. Duas coisas:
+
+Primeiro, **comissão não passa pelo nosso pixel** — quem decide é a PerfectPay,
+pelo código `src=PPA…` no link de checkout. Disparar evento nunca tiraria dinheiro
+de mentorado.
+
+Segundo, e decisivo: **não há o que enviar.** Das 534 vendas de crédito aprovadas
+em 30 dias, **zero têm `fbc`, `fbp` ou `visitor_id`** — contra 18% de `fbc` nas
+vendas de funil. A compra de crédito acontece dentro do console, em outra sessão,
+sem nenhum contexto de clique. Um Purchase dali chegaria anônimo; se a Meta
+casasse por hash de e-mail, cairia na última campanha que tocou aquele e-mail —
+muitas vezes tráfego do afiliado. O receio do dono está certo, mas o risco é
+poluir aprendizado, não comissão.
+
+Ainda: 82% dos compradores de crédito (207 de 253) não têm venda de front
+rastreável pelo mesmo e-mail, o que reforça que o e-mail do console divergiu do
+e-mail da compra.
+
+Caminho certo, se quiser que a Meta otimize para quem compra crédito: público
+personalizado de compradores de crédito para lookalike, ou valor maior no
+Purchase do front — não um Purchase de crédito.
 
 ---
 
