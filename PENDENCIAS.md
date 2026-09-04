@@ -324,7 +324,64 @@ contra 46% quando saíam 288/dia. **O que importa é que isso é amostra de 7%**
 melhorou muito depois do conserto de 2/9 18h40: o #2 saiu com 88% de devolvidos em
 2/9 e com 6% hoje; 33.293 desligamentos nossos em 24h geraram 65 bloqueios.
 
-### 🔴 A BASE ACABOU — achado em 4/set 00h30, e reescreve o plano de e-mail
+### ⚠️ CORREÇÃO da seção abaixo (feita 4/set 00h55) — "a base acabou" está errado
+
+A conclusão registrada abaixo foi medida errado em dois pontos. O que ela conclui
+na prática continua valendo, mas os números e a causa não são os que eu escrevi.
+
+**Erro 1 — contei só uma das tabelas de lead.** Existem quatro (`leads`,
+`insta_stalker_leads`, `snap_stalker_leads`, `tinder_spy_leads`), e o funil do
+Insta tem tabela própria que eu não olhei. Ele traz **1.105 leads/dia** — mais que
+o WhatsApp. `insta_stalker_leads` só começa em 28/ago (a migração), então parece
+novo, mas é o motor de aquisição maior hoje.
+
+**Erro 2 — "só 2.993 nunca receberam nada" é profundidade de fila, não
+esgotamento.** Lead novo recebe e-mail em minutos (`funnel_abandon` fez 3.443 em
+24h), então o balde "nunca contactado" está sempre vazio — não porque ninguém
+novo chega, mas porque a fila drena em horas. Medido do jeito certo (1ª vez que o
+endereço aparece em QUALQUER funil), a entrada é de **1.200 a 1.713 endereços
+inéditos por dia, e está subindo**: 1.175 (29/ago), 1.145, 1.102, 1.209, 1.262,
+**1.713 em 3/set** — o maior da série. A base **não** morreu; ela cresce ~1.400/dia.
+
+**O que continua de pé, e é o ponto real:** disparamos **14.180 blasts/dia**
+contra ~1.400 endereços novos/dia. Logo ~90% do volume é necessariamente
+repetição — e é isso que trava a receita do canal, queima domínio e derruba
+abertura. A leitura de "o teto de 25k virou passivo" segue correta. O que muda é
+que a saída não é só aquisição: é **calibrar o volume ao tamanho real da
+entrada**.
+
+### Diagnóstico de aquisição (4/set) — onde a torneira está e onde não está
+
+- **O funil converte bem, não é ali o problema.** No `whatsapp-en`, de 10.490
+  visitantes em 3 dias, **3.029 deram e-mail = 28,9%**. Chegam ~7.000–8.700
+  visitantes/dia no `funnel_events`.
+- **O funil do Insta é o motor de crescimento**: 7.520 leads em 7 dias, todos
+  desde 28/ago, quase todos EN. É ele que deveria receber investimento de
+  tráfego, não o WhatsApp.
+- **O ES é marginal e cego.** 338 leads em 7 dias contra 5.805 do EN (5,5% da
+  aquisição). E o rastreio do `whatsapp-es` está **quebrado**: em 3 dias registra
+  `phone_view` (679 pessoas), `account_view`, `conversas_view`, `cta_view` e
+  scrolls, mas **nenhum** `phone_submit`, `gender_select`, `email_submit`,
+  `plan_select` ou `checkout_click`. Não é funil morto — entram 161 leads ES em
+  24h, então o submit funciona; as páginas ES só não disparam os eventos de
+  submissão. Efeito: **não existe funil mensurável em espanhol.** Consertar o
+  rastreio é pré-requisito pra decidir qualquer coisa sobre ES.
+- **O cloaker barra 27% do tráfego e a gente não sabe por quê.** Em 3/set:
+  57.411 liberados contra **20.979 barrados**. A tabela `cloaking_daily_stats` só
+  tem coluna pra três motivos (bot 362, desktop 1.027, país 108) — **1.497 de
+  20.979**. Os outros **19.482/dia não têm motivo registrado em lugar nenhum
+  persistente**: o `byReason` do middleware vive em memória e morre a cada
+  deploy. Pelos defaults do código, `noclickid` e `headers` estão desligados e
+  `adspy`/`referrer` ligados — mas os filtros também são alternáveis em runtime
+  pelo painel, então o env não prova o estado atual.
+  **Próximo passo óbvio e barato:** persistir `byReason` (uma coluna JSONB na
+  `cloaking_daily_stats` ou uma tabela ao lado). Sem isso é impossível saber se
+  esses 19,5 mil/dia são bot de verdade ou cliente barrado por engano — e a
+  diferença entre as duas hipóteses é a maior alavanca de aquisição em aberto.
+  Ressalva honesta: `allowed` conta *requisições*, não visitantes (57.411/8.690 =
+  6,6 por pessoa), então **não** dá pra ler "20.979 clientes perdidos".
+
+### 🔴 A BASE ACABOU — achado em 4/set 00h30 (LEIA A CORREÇÃO ACIMA ANTES)
 
 Pergunta do Pablo: "não estamos disparando e-mail? sinto que não estamos vendendo
 quase nada de e-mail." **Estamos disparando no teto. O que acabou foi a
