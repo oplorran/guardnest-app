@@ -261,6 +261,7 @@ const EmailCapture = {
                 userAgent: navigator.userAgent,
                 referrer: document.referrer,
                 visitorId: visitorId,
+                visitorIdCanon: (function(){ try { return localStorage.getItem('zap_visitor_id') || null; } catch(e){ return null; } })(),
                 fbc: (typeof FacebookCAPI !== 'undefined' ? FacebookCAPI.getFbc() : null) || localStorage.getItem('_fbc') || '',
                 fbp: (typeof FacebookCAPI !== 'undefined' ? FacebookCAPI.getFbp() : null) || (document.cookie.match(/_fbp=([^;]+)/)||[])[1] || localStorage.getItem('_fbp') || '',
                 // UTM parameters for attribution

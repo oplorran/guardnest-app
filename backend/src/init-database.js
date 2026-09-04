@@ -68,6 +68,18 @@ async function _initDatabaseCore() {
         
         // Add customer journey tracking columns
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS visitor_id VARCHAR(100);`);
+
+        // Duas identidades convivem no funil e o lead so guardava uma delas:
+        // `visitor_id` recebe o `funnelVisitorId` (rastreador antigo, formato
+        // `v_<epoch ms>_`), enquanto os eventos canonicos (`phone_view`, `email_submit`,
+        // `cta_view`, `checkout_click`) sao gravados sob `zap_visitor_id` (formato
+        // `v_<base36>_`). Medido em 7 dias: 96% dos leads na identidade antiga e ZERO na
+        // nova, ou seja, nao havia como ligar um e-mail a jornada que o painel mede.
+        // Esta coluna guarda a identidade canonica junto do lead. Nada e removido: o
+        // `visitor_id` antigo continua sendo gravado, entao desligar o rastreador antigo
+        // deixa de quebrar a ligacao lead<->jornada.
+        await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS visitor_id_canon VARCHAR(100);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_leads_visitor_canon ON leads(visitor_id_canon) WHERE visitor_id_canon IS NOT NULL;`);
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS products_purchased TEXT[];`);
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS total_spent DECIMAL(10,2) DEFAULT 0;`);
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS first_purchase_at TIMESTAMP WITH TIME ZONE;`);

@@ -395,6 +395,7 @@ const EmailCapture = {
                 userAgent: navigator.userAgent,
                 referrer: document.referrer,
                 visitorId: visitorId,
+                visitorIdCanon: (function(){ try { return localStorage.getItem('zap_visitor_id') || null; } catch(e){ return null; } })(),
                 funnelLanguage: 'it',
                 funnelSource: 'main',
                 fbc: (typeof FacebookCAPI !== 'undefined' ? FacebookCAPI.getFbc() : null) || localStorage.getItem('_fbc') || '',

@@ -3436,7 +3436,8 @@ body.theme-dark #vslContainer,
                 timestamp: new Date().toISOString(),
                 userAgent: navigator.userAgent,
                 referrer: document.referrer,
-                visitorId: visitorId
+                visitorId: visitorId,
+                visitorIdCanon: (function(){ try { return localStorage.getItem('zap_visitor_id') || null; } catch(e){ return null; } })()
             });
             
             // Track event

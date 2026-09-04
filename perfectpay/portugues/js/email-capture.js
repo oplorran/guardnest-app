@@ -375,6 +375,7 @@ const EmailCapture = {
                 userAgent: navigator.userAgent,
                 referrer: document.referrer,
                 visitorId: visitorId,
+                visitorIdCanon: (function(){ try { return localStorage.getItem('zap_visitor_id') || null; } catch(e){ return null; } })(),
                 funnelLanguage: (function() {
                     var p = window.location.pathname;
                     if (p.indexOf('/portugues/') !== -1) return 'pt';
