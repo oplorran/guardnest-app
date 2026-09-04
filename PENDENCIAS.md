@@ -13,10 +13,14 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-04, 11h30 — deploy `f8af87bf`. Rodada de análise dos
+> Última revisão: 2026-09-04, 16h50 — deploy `4b849587`. Foto intermitente do
+> alvo: no WhatsApp a API **não** está falhando (é privacidade do alvo); no Insta
+> era bug nosso de TTL. Ver "Foto do alvo aparecendo às vezes (4/set, tarde)".
+>
+> Revisão anterior: 2026-09-04, 11h30 — deploy `f8af87bf`. Rodada de análise dos
 > vazamentos do funil: dois dos três alvos caíram por falta de causa real, e
 > apareceu um problema estrutural de identidade. Ver "Vazamentos do funil —
-> o que a medição derrubou (4/set, manhã)" logo abaixo.
+> o que a medição derrubou (4/set, manhã)".
 >
 > Revisão anterior: 2026-09-04, 09h20 — deploy `698dddae`. Insta visível no
 > painel, três cards que davam HTTP 500 consertados, 335 linhas mortas fora.
@@ -29,6 +33,88 @@
 > (`checagem-diaria`, `checagem-produto`, `_estado-disparo`). A foto das 19h30
 > está na seção "Números de 3/set às 19h30"; o que mudou desde então está
 > marcado item por item na agenda de hoje.
+
+---
+
+## Foto do alvo aparecendo às vezes (4/set, tarde)
+
+Reclamação: a foto do alvo aparece às vezes no funil de WhatsApp, e o mesmo
+acontece com feed e stories no Insta. **São duas causas diferentes**, e só uma
+é nossa.
+
+### WhatsApp: a API não está falhando — é privacidade do alvo
+
+O front já registra o desfecho de cada foto em `avatar_outcome_v1`. Em 7 dias,
+15.743 checagens:
+
+| desfecho | casos | % | tempo |
+|---|---|---|---|
+| sem foto disponível | 10.026 | **63,7%** | — |
+| carregou | 5.227 | 33,2% | 433ms |
+| erro ao carregar | 461 | 2,9% | 695ms |
+| carregou atrasada | 23 | 0,1% | 24,8s |
+| estourou o tempo | 6 | **0,04%** | 20s |
+
+Dos 63,7% sem foto, **99% são `not_found`** — a API respondeu que não há foto,
+sem erro. Quando existe, carrega em 433ms. Timeout é irrelevante (6 casos).
+Taxa estável em 30–38% há uma semana, sem degradação.
+
+Por que o WhatsApp resiste: **salvamos os BYTES da foto** em
+`profile_picture_cache.picture_data` (4.297 de 4.312 registros, 402 MB). A morte
+da URL do CDN não afeta quem já baixou os bytes.
+
+Aberto: os 2,9% de erro (461 casos) — API diz que tem foto, proxy serve, e o
+navegador não carrega. Não investigado ainda.
+
+### Insta: aqui era bug nosso, de TTL (`4b849587`)
+
+As URLs do CDN do Instagram vêm assinadas com prazo no parâmetro `oe=`. Medido
+em 34.170 URLs do nosso próprio cache: **mínimo 32h, mediana 105h, máximo 108h**.
+O TTL do cache era 168h (listas) e 336h (perfil) — guardávamos o endereço por
+1,5x a 3x mais tempo do que ele existe.
+
+| idade do payload | fotos já mortas |
+|---|---|
+| 0–24h | 0% |
+| 24–36h | 3,7% |
+| 36–48h | 21,6% |
+| 48–96h | ~20% |
+| acima de 96h | **80,3%** |
+
+18,8% no geral, e **84% dos acessos a foto de feed** caíam em entrada com mais
+de 36h. Comprovado até o fim: peguei uma URL vencida do próprio cache e passei
+pelo nosso `/proxy-img` — HTTP 502, `X-Image-Source: failed`, que no navegador é
+a foto quebrada. Com URL viva, imagem em 385ms.
+
+> **Piorava a cada deploy.** O cache de bytes do `/proxy-img` fica em
+> `os.tmpdir()`, que a Render apaga no deploy. Some a rede de proteção e sobra o
+> endereço morto — daí a sensação de que piorou justamente num dia de muitos
+> deploys.
+
+Correção: TTL de 24h (8h abaixo do pior caso). Custa pouco porque o cache longo
+quase não era reaproveitado: **0,27 acesso extra por entrada**, ou seja ~+17% de
+chamada na RapidAPI (de ~10.200 para ~11.900/dia). `userid` segue em 14 dias
+porque não carrega URL nenhuma. As **28.289 entradas** que ainda seriam servidas
+como boas foram remarcadas como vencidas no banco (não apagadas: seguem como
+fallback stale se os provedores caírem).
+
+Verificado em produção: entradas novas com TTL de 24h, 0% de foto morta entre as
+válidas, e teste ponta a ponta num perfil real com foto de perfil + 10 do feed +
+10 dos stories, todas carregando.
+
+### Regressão própria corrigida no mesmo commit
+
+O corte de carrossel do commit de cache usava teto 1, porque o funil do Insta lê
+só `carousel_media[0]`. Mas o **Tinder Spy busca o mesmo `/userposts` e itera até
+3 itens** (`tinder-core.js`), então aquele funil passou a mostrar menos foto.
+Teto agora é 3 — atende os dois e a economia segue igual (corta de 20 para 3).
+
+### Etapa 2 (pendente): cache de bytes no Insta
+
+Copiar o modelo do WhatsApp inteiro **não cabe**: guardar perfil + feed
+(~12 fotos por perfil, ~80 KB cada) cresceria **1,2 GB/dia**, ~6 GB no acervo
+atual. Só a foto de PERFIL dá ~193 MB com 38 MB/dia — e é a foto que o visitante
+vê em todas as etapas. É esse o desenho a implementar.
 
 ---
 
