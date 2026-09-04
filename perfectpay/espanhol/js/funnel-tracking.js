@@ -175,8 +175,12 @@ const FunnelTracker = {
         console.log('📊 Funnel Tracker (ES) initialized with visitorId:', visitorId);
         
         this.autoTrackPageView();
-        this.trackScrollDepth();
-        this.trackTimeOnPage();
+        // Rolagem e tempo-na-página DESLIGADOS: eram 50,4% de tudo que entrava
+        // em funnel_events (282.472 de 560.996 eventos em 7 dias) e nenhuma
+        // consulta do backend ou do painel lia esses eventos. Era esse peso que
+        // fazia as queries do painel estourarem o teto de 20s.
+        // As funções seguem definidas acima, caso um dia se queira medir isso
+        // de novo — mas então com amostragem, não em 100% do tráfego.
     }
 };
 

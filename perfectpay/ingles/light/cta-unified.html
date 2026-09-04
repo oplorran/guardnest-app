@@ -4514,38 +4514,24 @@ body.theme-light .ca-microcopy { color: #b45309; }
             function trackMicro(eventName, data) {
                 if (tracked[eventName]) return;
                 tracked[eventName] = true;
-                if (typeof FunnelTracker !== 'undefined' && FunnelTracker.track) {
-                    FunnelTracker.track(eventName, data || {});
-                }
+                // UM envio só. Antes mandava o MESMO evento pro MESMO endpoint
+                // duas vezes: uma via FunnelTracker.track() e outra por um fetch
+                // direto pra /api/track — que é justamente onde o FunnelTracker
+                // antigo posta. Cada micro-evento valia dois registros.
+                // O fetch direto também usava funnelVisitorId (identidade do
+                // rastreador antigo), fragmentando a mesma pessoa em dois
+                // visitantes. _spyTrack usa o beacon canônico.
                 try {
-                    fetch((window.ZAPSPY_API_URL || 'https://go.zappdetect.com') + '/api/track', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            visitorId: localStorage.getItem('funnelVisitorId') || '',
-                            event: eventName,
-                            page: 'cta-unified',
-                            metadata: data || {}
-                        })
-                    }).catch(function() {});
+                    if (typeof _spyTrack === 'function') { _spyTrack(eventName, data || {}); }
+                    else if (window.zapBeacon) { window.zapBeacon(eventName, data || {}); }
+                    else if (window.FunnelTracker && window.FunnelTracker.track) { window.FunnelTracker.track(eventName, data || {}); }
                 } catch(e) {}
             }
 
-            // Scroll depth tracking
-            var scrollThresholds = [25, 50, 75, 100];
-            window.addEventListener('scroll', function() {
-                var scrollPct = Math.round((window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100);
-                scrollThresholds.forEach(function(t) {
-                    if (scrollPct >= t) trackMicro('scroll_' + t, { depth: t });
-                });
-            });
-
-            // Time on page tracking
-            [15, 30, 60, 120].forEach(function(sec) {
-                setTimeout(function() {
-                    trackMicro('time_on_page_' + sec + 's', { seconds: sec });
-                }, sec * 1000);
-            });
+            // Rolagem e tempo-na-página DESLIGADOS: junto com os do rastreador
+            // antigo, eram 50,4% de tudo em funnel_events e ninguém lia. O
+            // listener de scroll era o pior: sem throttle, reavaliava os quatro
+            // limites em CADA evento de rolagem.
 
             // CTA button hover (purchase intent)
             var ctaBtn = document.querySelector('.cta-button');
