@@ -331,9 +331,38 @@ na prática continua valendo, mas os números e a causa não são os que eu escr
 
 **Erro 1 — contei só uma das tabelas de lead.** Existem quatro (`leads`,
 `insta_stalker_leads`, `snap_stalker_leads`, `tinder_spy_leads`), e o funil do
-Insta tem tabela própria que eu não olhei. Ele traz **1.105 leads/dia** — mais que
-o WhatsApp. `insta_stalker_leads` só começa em 28/ago (a migração), então parece
-novo, mas é o motor de aquisição maior hoje.
+Insta tem tabela própria que eu não olhei. `insta_stalker_leads` só começa em
+28/ago (a migração).
+
+> **CORREÇÃO DA CORREÇÃO (4/set 01h40).** Eu escrevi aqui que o Insta "traz 1.105
+> leads/dia, mais que o WhatsApp". **Errado.** As linhas de `insta_stalker_leads`
+> são **sessões**, não leads de e-mail — a tabela tem `furthest_step`,
+> `reached_feed_at`, `reached_cta_at`. Só **33,2%** delas têm e-mail (5.703 linhas
+> → 1.892 com e-mail, de 28/ago a 2/set; por dia fica entre 29% e 38%). Em lead de
+> e-mail de verdade: **Insta ~704/dia contra ~1.155 do WhatsApp** — o WhatsApp
+> produz mais, não menos. No `leads` a taxa é 100% por construção (a linha nasce
+> na captura do e-mail), então os dois números nunca foram comparáveis.
+>
+> O que se sustenta é a **monetização quase idêntica**, medida na mesma janela
+> (28/ago–2/set, cada lead com ≥1 dia pra converter):
+>
+> | funil | leads c/ e-mail | compradores | receita | receita/lead |
+> |---|---|---|---|---|
+> | WhatsApp | 4.803 | 625 (13,01%) | US$ 77.348 | **US$ 16,10** |
+> | Insta | 1.774 | 204 (11,50%) | US$ 27.411 | **US$ 15,45** |
+>
+> Ressalva: 238 e-mails aparecem nos dois funis na janela (13% da coorte do
+> Insta), então há alguma receita contada duas vezes. A diferença de 4% entre os
+> dois está dentro desse ruído — trate como **empate**, não como vantagem do
+> WhatsApp.
+>
+> **O gargalo do Insta é a captura, não a monetização:** 2 de cada 3 sessões
+> chegam ao funil e saem sem deixar e-mail. A tabela já tem as colunas pra achar
+> onde (`furthest_step`, `reached_*`) — é a análise mais barata em aberto.
+>
+> E **custo por lead não sai do banco**: `financial_costs` existe e está **vazia**
+> (0 linhas). Sem gasto de anúncio registrado, não há como comparar CPL entre
+> funis — só receita por lead.
 
 **Erro 2 — "só 2.993 nunca receberam nada" é profundidade de fila, não
 esgotamento.** Lead novo recebe e-mail em minutos (`funnel_abandon` fez 3.443 em
@@ -404,6 +433,58 @@ inteiro acumulado (`cloaking_daily_stats.by_reason` já grava sozinho).
 **Consequência pro plano:** a aquisição não está sendo barrada. Sobram as duas
 alavancas reais — o funil do Insta (maior produtor, mais novo, sem investimento
 dirigido) e calibrar o volume de e-mail à entrada de ~1.400/dia.
+
+### 🆕 Três achados de 4/set (01h30–02h20), fora do assunto de e-mail
+
+**1) A página "Métricas Diárias" do painel demora ~12 s — é isso o spinner.**
+O Pablo mostrou a página presa em "Carregando...". Não está quebrada: se o
+`fetch` falhasse, o painel mostraria "Falha ao carregar" (o `catch` em
+`refreshDailyMetrics`). O spinner fica porque a requisição **não terminou**.
+`/api/admin/daily-metrics` dispara **13 queries em série**, e cronometradas uma a
+uma (conexão externa, 23h) somam **12,4 s**. As três piores respondem por 9,2 s:
+
+| # | tempo | o que faz |
+|---|---|---|
+| 7 | 3,5 s | `funnel_events` 20 dias, `page LIKE '%/upsell/cu%'` + `metadata->>'url' ILIKE '%ppayid=%'` |
+| 6 | 3,2 s | a mesma varredura, 15 dias |
+| 13 | 2,5 s | dois `count(*)` em `email_dispatch_log` (24h e hoje) |
+
+As duas primeiras varrem `funnel_events` (a tabela grande) filtrando por `LIKE`
+em `page` e por `ILIKE` dentro do JSON — nada disso usa índice. Caminho óbvio:
+índice parcial pra essas duas, ou materializar a coorte de compradores de upsell.
+Só as queries não explicam spinner *infinito*, então **antes de otimizar vale
+confirmar com o Pablo se a página chega a carregar** depois de esperar.
+(O 300 s que apareceu no meu harness era artefato meu — um timer do `blast-guard`
+segurando o processo depois do trabalho, não a página.)
+
+**2) Cauda de latência no funil: 1% das requisições leva 9 a 14 segundos.**
+Medido em 435 requisições dos logs do Render. A mediana é **3 ms** e o p90 é
+**15 ms** — o site é rápido pra 99%. Mas o p99 é **9,5 s** e o máximo **13,9 s**,
+e as 4 lentas são **todas visitante de celular no funil** (iPhone no navegador do
+Facebook, Android Samsung), com resposta de 650–999 bytes. Resposta minúscula e
+demorada = servidor parado esperando I/O, não enviando dado.
+
+Suspeito principal, **não confirmado causalmente**: `getDetailedGeoFromIP`
+(RapidAPI "IP Geolocation36", usado pra personalizar CTA) está no caminho do
+funil — `public.js`, `insta-stalker.js`, `tinder-spy.js`, `snap-stalker.js` — e os
+logs mostram `Geolocation36 API error: Too many requests` e `API doesn't exists`
+repetidamente. O timeout é de **5 s** por chamada (`geolocation.js:305`), então
+duas ou três chamadas em série chegam nos 14 s observados. Pra fechar a causa
+falta correlacionar o `requestID` lento com a chamada de geo — os logs de HTTP do
+Render **não trazem o path**, então isso precisa de log próprio ou de olhar
+`api_call_logs` (o `logApiCall` já grava duração e erro por provedor).
+Vale atacar: é 1% das requisições, mas é 1% de gente que a gente **pagou** pra
+trazer, esperando 14 s numa página de anúncio.
+
+**3) O AC recusa toda inscrição na lista 4 — é ruído, não quebra.**
+Nos logs, repetindo: `❌ AC API Error [POST contactLists] (HTTP 404): { message:
+'No Result found for _List with id 4' }`. A lista 4 foi deletada no
+ActiveCampaign, mas os contatos ainda referenciam ela, então
+`unsubscribeFromAllLists` tenta dar baixa e leva 404. **Não aborta o laço**:
+`apiRequest` devolve `null` em resposta não-OK em vez de lançar
+(`activecampaign.js:151`), então o contato sai das listas reais normalmente. O
+único efeito é poluir o log e subcontar `removed`. Conserto barato quando sobrar
+mão: ignorar lista inexistente em vez de tentar e logar erro.
 
 ### 🔴 A BASE ACABOU — achado em 4/set 00h30 (LEIA A CORREÇÃO ACIMA ANTES)
 
