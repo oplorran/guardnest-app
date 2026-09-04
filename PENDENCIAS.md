@@ -331,13 +331,64 @@ O `429 Acesso bloqueado por excesso de tentativas` era temporário e expirou. O
 card responde em 0,5s com dado real: 2 assinaturas ativas, R$ 109,80 de receita
 recorrente. Não precisa mais falar com o suporte deles.
 
+### O que de fato resolveu: o banco estava pequeno demais
+
+Tentei paralelizar as consultas e **piorou** — o card de funil passou a devolver
+HTTP 500 aos 20,4s, exatamente o `statement_timeout`. Sozinhas as três custavam
+9,4s + 7,9s + 7,4s; juntas, disputando o mesmo banco, cada uma passava dos 20s.
+Desfeito no commit `827c1e9c`.
+
+A lição: **paralelizar não ajuda quando o gargalo é o banco, e não a espera de
+ida e volta.** E o gargalo era grande — o `zapspy-db` rodava em `0.5c-1g`: meia
+CPU e 1 GB de RAM pra um banco de 7,4 GB. Com meia CPU, três consultas
+simultâneas ficam com um sexto de núcleo cada.
+
+Subimos pra `2c-8g` (2 CPU, 8 GB, $100/mês). Reinício de 75s, das 10:44:55 às
+10:46:09. Efeito medido:
+
+| recurso | antes | depois |
+|---|---|---|
+| cache do Postgres | 256 MB | 2 GB |
+| memória de trabalho | 6,6 MB | 26,9 MB |
+| cache estimado | 768 MB | 6 GB |
+| conexões | 103 | 203 |
+| derrame pro disco | 9,2 GB em 3.837 arquivos | **zero** |
+
+E nos cards, **forçando recálculo** (sem usar cache):
+
+| card | antes | depois |
+|---|---|---|
+| funil | 24,0s | **6,8s** |
+| funil detalhado | 36,4s | **5,3s** |
+| métricas diárias | 4,2s | 2,0s |
+| recuperação | 1,4s | 0,3s |
+| stats | 1,0s | 0,5s |
+
+Com o cache novo (60s + "velho mas serve"), a segunda carga em diante é
+instantânea: 0,1s.
+
+**Custo do reinício:** um minuto de rastreamento (o log salta de 10:44 pra
+10:46). Nenhuma venda perdida — a última transação é de 10:46:27, logo depois
+de voltar.
+
+**Não mexer no freio de paralelismo do `database.js`.** Medi com e sem
+`max_parallel_workers_per_gather=0` no plano novo: 1,8s nos dois casos. O freio
+não custa nada e continua protegendo contra o problema de `/dev/shm`.
+
 ### Ficou em aberto nesta rodada
 
-- **Paralelizar as consultas dos dois cards de funil** (24s e 36s → ~6s). É o
-  maior ganho que sobrou pro uso diário, e é mudança de baixo risco: as leituras
-  são independentes.
+- **`insta_api_cache` são 3,9 GB, 53% do banco — e quase não é reusado.** A
+  operação `userposts` sozinha são 3.254 MB em 25.405 linhas (128 KB por
+  entrada!) pra só 4.220 aproveitamentos: 0,17 por entrada. Nenhuma entrada
+  vencida, então a limpeza funciona; o problema é o tamanho do payload e o TTL.
+  Vale encurtar o TTL do `userposts` ou guardar só os campos usados.
 - **Trocar os 3 `split_part(metadata->>'url')` do `admin-stats.js`** pela coluna
-  `funnel`, já indexada e com 84,8% de cobertura.
+  `funnel`, já indexada e com 84,8% de cobertura. Menos urgente agora que o
+  `ILIKE` caiu de 21,1s pra 4,6s com o plano novo.
+- **O pool ainda está em `max: 10`**, dimensionado pro banco antigo de 103
+  conexões. Agora são 203, então há espaço — mas só faz sentido subir se algo
+  voltar a disputar conexão. Não mexer sem medir: foi `max=25` que causou o
+  "too many clients" que derrubou postback.
 - **Duplicação de linhas em `insta_stalker_leads`**: 8.299 linhas para 6.150
   visitantes, 1.155 visitantes com mais de uma linha. Distorce toda métrica por
   visitante do funil do Insta — inclusive o `-72%` do CTA→checkout, que pode
