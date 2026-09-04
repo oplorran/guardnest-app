@@ -13,13 +13,140 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-04, 01h15 — deploy `9bef07d8`, funil e painel.
-> Ver "Funil e painel — o que foi consertado em 4/set" logo abaixo.
+> Última revisão: 2026-09-04, 09h20 — deploy `698dddae`. Insta visível no
+> painel, três cards que davam HTTP 500 consertados, 335 linhas mortas fora.
+> Ver "Painel — rodada de 4/set (manhã)" logo abaixo.
+>
+> Revisão anterior: 2026-09-04, 01h15 — deploy `9bef07d8`, funil e painel.
+> Ver "Funil e painel — o que foi consertado em 4/set".
 >
 > Revisão anterior: 2026-09-03, 20h35 — rodada completa dos três scripts
 > (`checagem-diaria`, `checagem-produto`, `_estado-disparo`). A foto das 19h30
 > está na seção "Números de 3/set às 19h30"; o que mudou desde então está
 > marcado item por item na agenda de hoje.
+
+---
+
+## Painel — rodada de 4/set (manhã)
+
+Varri **os 101 endpoints de leitura** que o painel chama, com login real em
+produção. 83 respondiam com dado, 0 vazios, e **4 estavam quebrados de
+verdade** (os outros 14 "erros" eram falso positivo: 404 de rota que exige id
+na URL e 400 de validação de parâmetro). Todos os quatro consertados.
+
+### O funil do Insta era invisível — agora aparece (`157a655b`)
+
+O seletor do painel já tinha a opção "Instagram" e o registry já conhecia
+`insta-en`, mas o card vinha **zerado**. As páginas do Insta não carregam o
+`funnel-tracker.js`: elas chamam `/api/insta/step`, que carimba a etapa mais
+avançada em colunas `reached_*_at` de `insta_stalker_leads`. O `funnel_events`
+tem **zero** linha de Insta em 7 dias. E é o **maior funil da operação**: 7.944
+pessoas em 7 dias contra 6.315 do WhatsApp.
+
+Agora `/overview` ramifica por canal. Funil do Insta em inglês, 7 dias:
+
+| etapa | pessoas | queda |
+|---|---|---|
+| analisando o perfil | 7.636 | — |
+| viu o feed | 7.492 | -1,9% |
+| viu as DMs | 7.339 | -2% |
+| chegou na captura | 5.883 | -19,8% |
+| passou do e-mail | 4.114 | -30,1% |
+| clicou checkout | 1.157 | **-71,9%** |
+| compra aprovada | 632 | -45,4% |
+
+US$ 36.081 de receita, US$ 4,73 por visitante. **O pior gargalo é o clique no
+checkout: -72%, ~US$ 14 mil estimados de receita perdida.** É o maior alvo em
+aberto da operação hoje.
+
+### Causa raiz dos cards que davam 500 (`56349e9e`)
+
+Não era inchaço de tabela (zero tuplas mortas). `funnel_events` tem 528 mil
+linhas em 743 MB porque o `metadata` sozinho ocupa 289 MB. E **57% das linhas
+nasciam sem `page_url` e sem `funnel`**: o rastreador antigo
+(`POST /api/track-event`) enfiava a URL dentro do `metadata` e deixava as duas
+colunas indexadas nulas. Pra saber de que funil era o evento, o painel rodava
+ILIKE sobre `metadata->>'url'`, obrigando o Postgres a descomprimir os 289 MB
+linha por linha: 31,4s, contra `query_timeout` de 20s.
+
+A chave do funil passa a ser calculada **uma vez, na gravação**
+(`funnel-registry.keyFromUrl()`), e o passado foi arrumado por
+`_scripts/_backfill-funnel-cols.js` (295.644 linhas, ~8 min, em lotes com
+cursor pra não ficar quadrático). Medido nos mesmos 7 dias:
+
+- cobertura de `funnel`/`page_url`: 28,1% → **84,8%**
+- linhas que dependiam só do metadata: 56,8% → **0,0%** (215 linhas)
+- filtro do card principal: 31,4s → **7,6s**
+- e as duas formas de contar passaram a concordar: 43.197 vs 43.168 visitantes
+
+As 80 mil linhas que sobram com `funnel` nulo são órfãs de verdade (sem URL em
+nenhum dos dois lugares) — ficam nulas em vez de serem chutadas pra um funil.
+
+### Duas consultas que estouravam por erro de forma (`3fc8ed6d`)
+
+- **`/api/admin/lucro-real`**: 500 em 20,1s → **0,4s (44x)**. Um `EXISTS`
+  correlacionado varria o CTE de cliques uma vez **por venda**: 4.582 × 3.150 =
+  14 milhões de comparações num CTE sem índice. Virou `LEFT JOIN` + `bool_or`,
+  saída idêntica (54 grupos, 4.582 vendas, mesma quebra por categoria).
+- **`/api/admin/recovery/segments`**: 500 em 30,4s → **0,5s (37x)**. Das 5
+  consultas do handler, 4 rodam em ~0,2s. A 5ª usava `event LIKE '%_declined'`:
+  curinga à esquerda não usa índice, então varria as 527 mil linhas pra devolver
+  64. Virou lista exata. (`LIKE 'upsell%'` seguia em 16,7s — btree só atende
+  prefixo com `text_pattern_ops`.)
+
+### Índices duplicados em `funnel_events`
+
+O `init-database` criava **três gêmeos**, em dois blocos do mesmo arquivo. Em
+`pg_stat_user_indexes` os gêmeos tiveram **zero scan**, contra 606.708 e 16.266
+dos que ficaram. São ~39 MB e três escritas de índice a menos em cada evento
+gravado. O de `created_at ASC` saiu porque btree é lido nas duas direções.
+
+### Bypass de usuário recorrente (`157a655b`)
+
+`handleLogin()` tinha um atalho: se `window._isReturningUser`, redirecionava sem
+disparar evento nenhum. A flag só liga quando `userName` **e** `userEmail` já
+estão no localStorage, ou seja a pessoa já entregou o e-mail — mas o funil a
+perdia entre "chegou na captura" e "deu o e-mail", e o passo seguinte parecia
+crescer sozinho. Era parte da anomalia conversas (8.185) > e-mail (6.664).
+Agora dispara `email_submit` com `returning: true`, nos 6 idiomas × 2 variantes.
+
+### Rótulo errado no checkout + 335 linhas mortas (`698dddae`)
+
+`caFieldLabel` estava definida **duas vezes**, com assinaturas diferentes. Em
+JavaScript a última ganha, mas três chamadores seguiam passando dois argumentos.
+O backend devolve `field` (nome do campo, ex.: `cardNumber`) e `type` (tipo do
+input, ex.: `text`), e a versão ativa mapeia por nome: a tabela de fricção do
+checkout mostrava **"text" e "tel"** onde devia mostrar "Número do cartão" e
+"CVV". Consertado.
+
+Outras três funções também estavam duplicadas; em `updateRefundStatus` a cópia
+morta tinha 40 linhas com prompt por status e a viva tem prompt único — um
+comportamento que se perdeu em silêncio, vale decidir se volta.
+
+Código morto removido: **335 linhas, 16 funções**, em duas passadas (apagar um
+chamador órfana quem ele chamava). Auditoria: 707 → 689 funções, e das 689 sobra
+**uma** órfã.
+
+**`toggleClientsCurrency` foi preservada de propósito.** Não é código morto: é um
+recurso que perdeu a interface. Alterna a lista de clientes entre USD e BRL, mas
+`currencyToggleBtn` e `currencyToggleLabel` não existem mais no HTML. **Decisão
+do Pablo:** devolver o botão ou remover a função.
+
+### Ficou em aberto nesta rodada
+
+- **Conferência visual do painel no navegador.** Não fiz: exige login, e não vou
+  manusear credencial no navegador. A varredura dos 101 endpoints cobre o lado
+  dos dados, não o desenho da tela.
+- **Duas variáveis faltando no Render**, cada uma desligando um card:
+  `PERFECTPAY_API_TOKEN` (card de resumo PerfectPay — e provavelmente também
+  destrava os links de checkout que faltavam pra recuperação de recusa de
+  cartão) e `UPSELL_AD_TOKEN` (cobertura de token nas vendas aprovadas).
+- **Os 57% de ruído / desligar o rastreador antigo.** Continua em pé. Agora que
+  a gravação preenche as colunas certas, o custo caiu muito, mas o rastreador
+  antigo ainda gera a maioria dos eventos e duplica visitante.
+- **105 rotas `/api/admin/*` que o painel não chama.** Não toquei: a maioria é
+  acionada por script de disparo, não pela tela. Precisa de conferência caso a
+  caso.
 
 ---
 
