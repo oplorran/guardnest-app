@@ -602,9 +602,29 @@ webhook do Resend na chave do blast (item de 4/set) — hoje o `resend_events` v
       62% dos elegíveis ES estão na lista de devolvidos (17.124 de 27.444) contra
       12% no EN → nascer só em EN. Decisão do Pablo em 3/set: copy nova no Insta
       **e** no Zap.
-- [ ] Ligar o webhook do Resend na chave do blast (`RESEND_BLAST_API_KEY`):
-      hoje só vemos 1.500 entregas/dia de 14–31k. Sem isso, "clicador" e
-      "abridor" são amostra, não população. 30 min de trabalho.
+- [x] **❌ ITEM MAL DIAGNOSTICADO — verificado 4/set 03h10, não havia nada pra
+      ligar.** O item dizia "ligar o webhook do Resend na chave do blast".
+      Conferido pela API do Resend (`GET /webhooks`, que **existe**, ao contrário
+      do que se supunha): o webhook `4606b481` está **`enabled` desde 28/ago**,
+      aponta pro nosso `/api/webhooks/resend` e assina **os 6 eventos** —
+      `email.delivered`, `email.bounced`, `email.complained`, **`email.opened`**,
+      **`email.clicked`**, `email.delivery_delayed`. E está entregando: em 7 dias,
+      7.109 entregas, **2.275 aberturas e 2.570 cliques**.
+      **Por que a premissa era falsa:** webhook do Resend é **por conta, não por
+      chave** — não existe "webhook da chave do blast". E as duas chaves são da
+      mesma conta: o `blast_resend` envia de `team@myperfil.com`, e `myperfil.com`
+      é domínio verificado ali (junto de `agenciagram.com` e `xaimonitor.com`).
+      A `RESEND_BLAST_API_KEY` devolve **401 no `/domains`** só porque é chave de
+      **envio**, sem permissão de leitura — ela funciona: `blast_resend` mandou
+      1.160 e-mails em 48h, o último às 03:17.
+      **O buraco dos "1.500 de 14–31k" era outro:** aqueles 14–31k **não passam
+      pelo Resend**, saem pelo ActiveCampaign. Comparava-se entrega de um
+      provedor contra volume dos dois. Quem fechou essa cegueira foi ligar
+      open/click no webhook do AC (item acima), não mexer no Resend.
+      *Curiosidade útil pra ler os números:* há **mais clique que abertura**
+      (2.570 contra 2.275) — típico de proteção de privacidade do Apple Mail, que
+      bloqueia o pixel mas não o link. Ou seja, taxa de abertura aqui é piso, não
+      medida.
 - [ ] E-mail específico de cartão recusado pro front/upsell: mover a chamada de
       `sendCreditRefusalRecovery` pra fora do `if (creditRecharge)`, com o
       link apontando pra página de oferta do funil (não pro checkout direto —
