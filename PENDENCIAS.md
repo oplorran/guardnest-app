@@ -13,10 +13,72 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-03, 20h35 — rodada completa dos três scripts
+> Última revisão: 2026-09-04, 01h15 — deploy `9bef07d8`, funil e painel.
+> Ver "Funil e painel — o que foi consertado em 4/set" logo abaixo.
+>
+> Revisão anterior: 2026-09-03, 20h35 — rodada completa dos três scripts
 > (`checagem-diaria`, `checagem-produto`, `_estado-disparo`). A foto das 19h30
 > está na seção "Números de 3/set às 19h30"; o que mudou desde então está
 > marcado item por item na agenda de hoje.
+
+---
+
+## Funil e painel — o que foi consertado em 4/set (commit `9bef07d8`)
+
+**O card do funil no painel mostrava ZERO em todos os passos.** Duas causas
+somadas: a lista começava em `page_view_landing` (4 pessoas em 30 dias) e a
+normalização travava cada passo no valor do anterior
+(`Math.min(value, maxPossible)`) — com zero no topo, a cadeia inteira zerava. E
+o frontend procurava os nomes do vocabulário antigo enquanto as rotas já
+devolviam os canônicos. Hoje o card mostra: entrou 20.951 → gênero 10.965 →
+telefone 10.307 → captura 9.562 → e-mail 6.664 → conversas 8.185 → CTA 7.713 →
+plano 2.461 → checkout 2.302.
+
+**Os dois maiores vazamentos, agora visíveis:** seleção de gênero (−48%, ~10 mil
+pessoas) e escolha de plano (−68%, ~5,2 mil). Nenhum dos dois aparecia antes.
+
+**"Conversas" (8.185) ser MAIOR que "e-mail" (6.664) não é erro de contagem.**
+Não existia guard nenhum em `conversas.html` nem em `chat.html`, em nenhum
+idioma: bastava a URL com `?phone=`. Portão instalado (FUNNEL_EMAIL_GATE_V1),
+mesmo padrão do Insta — checagem síncrona no `<head>` + `location.replace`
+preservando a query. Dispara `conversas_gate_block` pra medir quanta gente
+segura. Testado em produção nos 4 cenários; 3 bloqueios gravados no banco.
+
+**O terceiro card de funil inflava 102%.** `admin-funnel-analytics.js` tinha
+cópia própria da normalização e fundia os page views legados com os canônicos —
+mas os dois rastreadores gravam com chaves de storage diferentes, então a mesma
+pessoa entra duas vezes com ids diferentes. O passo de entrada mostrava 42.463
+pessoas contra 20.999 reais. Agora usa a lib `src/lib/event-alias.js`, que só
+funde eventos de AÇÃO (populações disjuntas) e descarta os page views legados.
+
+**O botão de reset do drop-off mentia.** A lista dele só tinha o vocabulário
+legado e eventos de quiz (zero linhas): apagava ~63 mil page views e o card
+continuava idêntico, porque lê os canônicos. Agora deriva dos passos exibidos.
+
+**Código morto removido:** `public/js/admin.js` (306 KB, nenhum `<script>`
+importava), `admin-funnel-analytics 2.js` (nunca montada no `server.js`), cópias
+mortas de `funnel-tracker`, 4 `.bak` e 3 funções órfãs no painel (211 linhas),
+uma delas apontando pra um id que não existe no HTML. Total: −18.142 linhas.
+
+### O que ficou em aberto
+
+- **57% do `funnel_events` é ruído.** `time_on_page_*` e `scroll_*` dominam a
+  tabela e vêm do rastreador antigo, que segue vivo só pra isso e pros page
+  views duplicados. Desligar esse rastreador nas páginas do funil limparia a
+  tabela e acabaria com a duplicação de visitor id na origem — mas ele também
+  alimenta `/api/track`, então precisa checar quem mais consome antes.
+- **`pool.queryRetry` ainda está em `admin-funnel-analytics.js`** (5 queries
+  pesadas em sequência). Foi essa combinação de retry × timeout que travava o
+  painel de Métricas Diárias. Tem cache de 15s aqui, mas o risco é o mesmo.
+- **Medir o efeito do portão de e-mail.** Comparar, na semana que vem,
+  `conversas_gate_block` contra `email_submit` e contra vendas: se o portão
+  derrubar receita, reverter é um `git revert` do bloco FUNNEL_EMAIL_GATE_V1.
+- **Fluxo morto ainda emite legado:** `landing.html`, `dashboard.html`,
+  `login.html` e `index.html` (4 e 9 pessoas em 30 dias). Deixados de propósito.
+  `js/email-capture.js` não é carregado por página nenhuma — é morto também.
+- **Insta, Tinder e Snap continuam invisíveis no card de funil.** Eles gravam em
+  tabelas próprias, não em `funnel_events`. Em 7 dias, `insta_stalker_leads`
+  tinha 7.880 contra 6.241 de `leads` — o funil invisível é o MAIOR.
 >
 > **Se você é o agente de um chat novo:** leia a seção "Máquina — o Cursor estava
 > ocupando 145 GB" antes de estranhar a falta de histórico na barra lateral. O
@@ -388,13 +450,20 @@ entrada**.
   desde 28/ago, quase todos EN. É ele que deveria receber investimento de
   tráfego, não o WhatsApp.
 - **O ES é marginal e cego.** 338 leads em 7 dias contra 5.805 do EN (5,5% da
-  aquisição). E o rastreio do `whatsapp-es` está **quebrado**: em 3 dias registra
-  `phone_view` (679 pessoas), `account_view`, `conversas_view`, `cta_view` e
-  scrolls, mas **nenhum** `phone_submit`, `gender_select`, `email_submit`,
-  `plan_select` ou `checkout_click`. Não é funil morto — entram 161 leads ES em
-  24h, então o submit funciona; as páginas ES só não disparam os eventos de
-  submissão. Efeito: **não existe funil mensurável em espanhol.** Consertar o
-  rastreio é pré-requisito pra decidir qualquer coisa sobre ES.
+  aquisição). ✅ **CAUSA ACHADA E CORRIGIDA em 4/set** (commit `9bef07d8`): não
+  era o ES que estava quebrado, era o rastreio inteiro fora do inglês. O
+  `funnel-tracking.js` declara `const FunnelTracker` no topo de um script
+  clássico, criando uma ligação léxica global que **sombreia** o
+  `window.FunnelTracker` do rastreador v2. Os dois objetos têm as MESMAS chaves
+  em `.events` com valores diferentes (`EMAIL_CAPTURED` vale `'email_captured'`
+  no antigo e `'email_submit'` no novo). Então `FunnelTracker.x` sem prefixo
+  sempre falava com o antigo: gravava nome legado E com outro visitor id
+  (`funnelVisitorId` em vez de `zap_visitor_id`), deixando o funil de cada idioma
+  partido em duas identidades. O `gender_select` era pior: só a página inglesa
+  tinha a chamada (o ES tinha 627 telefones enviados com ZERO gênero). Corrigido
+  nos 6 idiomas × 2 variantes via helper `_spyTrack` (FUNNEL_CANONICAL_V1), que
+  usa `window.FunnelTracker`. Verificado em produção: `gender_select` voltou a
+  chegar e nenhuma página viva emite nome legado.
 - **O cloaker barra 27% do tráfego e a gente não sabe por quê.** Em 3/set:
   57.411 liberados contra **20.979 barrados**. A tabela `cloaking_daily_stats` só
   tem coluna pra três motivos (bot 362, desktop 1.027, país 108) — **1.497 de
