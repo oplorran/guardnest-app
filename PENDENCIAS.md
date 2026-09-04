@@ -377,11 +377,71 @@ não custa nada e continua protegendo contra o problema de `/dev/shm`.
 
 ### Ficou em aberto nesta rodada
 
-- **`insta_api_cache` são 3,9 GB, 53% do banco — e quase não é reusado.** A
-  operação `userposts` sozinha são 3.254 MB em 25.405 linhas (128 KB por
-  entrada!) pra só 4.220 aproveitamentos: 0,17 por entrada. Nenhuma entrada
-  vencida, então a limpeza funciona; o problema é o tamanho do payload e o TTL.
-  Vale encurtar o TTL do `userposts` ou guardar só os campos usados.
+### Resolvido: funil do Insta contava linha, não pessoa
+
+`insta_stalker_leads` tem uma linha por (visitante, perfil pesquisado) — quem
+pesquisa três perfis gera três linhas, e isso é legítimo, não é duplicata. O
+erro era o painel usar `COUNT(col)`, que contava linha. Isso inflava o funil de
+forma **desigual**, o que é pior que inflar por igual: em 30 dias o topo vinha
++36,1% e o CTA +18,2%, contra só +2,1% no checkout — a conversão aparecia bem
+pior do que é.
+
+Trocado por `COUNT(DISTINCT visitor_id) FILTER`, que resolve um segundo problema
+de graça: a jornada é carimbada só na linha mais recente, então ficava espalhada
+entre as linhas do visitante (579 com e-mail em umas e não em outras; 391, o
+CTA). Contando pessoa, entra quem tem a etapa em QUALQUER linha.
+
+Como a leitura mudou (inglês, 30 dias):
+
+| passo | antes | depois |
+|---|---|---|
+| DMs → captura | 80,3% | **90,5%** |
+| captura → pós-e-mail | 69,6% | 69,6% |
+| pós-e-mail → checkout | 28,0% | **32,6%** |
+
+Duas etapas que pareciam furadas não eram. E o furo real fica evidente: **o
+formulário de e-mail, onde 30,4% desistem** — número que não mudou com a
+correção, ou seja, é gargalo de verdade e é onde vale mexer.
+
+### Resolvido: o cache do Insta guardava 88% de dado que ninguém lê
+
+`insta_api_cache` era 3,9 GB, 53% do banco. O `userposts` sozinho eram 3.254 MB
+em 25.405 linhas — 128 KB por entrada — pra só 4.220 aproveitamentos.
+
+Duas causas, as duas corrigidas:
+
+1. **112 dos 128 KB de cada post (88%) eram o `carousel_media` completo**, até 20
+   imagens com metadado cada. Mas todo o código lê exclusivamente
+   `carousel_media[0]`: conferido nos 6 idiomas do frontend e no backend, não há
+   um único acesso a outro índice nem iteração sobre o array. Agora cortamos na
+   gravação. Medido nos 30 maiores payloads: 51,7 MB → 14,0 MB (**-72,9%**), com
+   a URL da imagem preservada em 10 de 10.
+   - A varredura é genérica de propósito: a RapidAPI devolve `userposts` em mais
+     de um formato (post direto em `items[]` ou embrulhado em `items[].node`), e
+     uma primeira versão que enumerava caminhos deixou 2 MB passarem pelo
+     formato com `node`.
+2. **88,5% das entradas nunca foram aproveitadas** (22.501 de 25.427). Faz
+   sentido: cada visitante pesquisa um perfil uma vez, então a entrada quase
+   nunca é reusada — 0,3 acerto por entrada ao longo da vida. Removidas as
+   11.967 que nunca foram usadas e já tinham mais de 2 dias.
+
+Resultado: o dado vivo do cache caiu de 3,9 GB pra ~2,2 GB (o `userposts` foi de
+3.254 MB pra 1.856 MB), e o crescimento futuro caiu 73%.
+
+**O arquivo continua com 3891 MB, e isso é esperado.** O `VACUUM` comum marca o
+espaço como reutilizável mas não devolve ao disco; só o `VACUUM FULL` devolve, e
+ele trava a tabela inteira por minutos, o que penduraria as requisições dos
+visitantes do funil. Não vale por ~$1/mês de armazenamento: a tabela agora tem
+~1,7 GB livres por dentro, e com o corte de 73% esse espaço guarda ~4× mais
+entradas que antes. Ela para de crescer sozinha.
+
+### Ainda em aberto
+
+- **O teto do cache é por número de linhas (50.000), não por tamanho.** É o que
+  deixou a tabela chegar a 3,9 GB: linha de `userposts` pesa 128 KB e a de
+  `userinfo` pesa 13 KB, 10× de diferença. Com o corte aplicado o problema fica
+  muito menor, mas o desenho segue frágil — vale trocar por teto de tamanho, ou
+  fazer a faxina remover primeiro as entradas com `hits = 0`.
 - **Trocar os 3 `split_part(metadata->>'url')` do `admin-stats.js`** pela coluna
   `funnel`, já indexada e com 84,8% de cobertura. Menos urgente agora que o
   `ILIKE` caiu de 21,1s pra 4,6s com o plano novo.
