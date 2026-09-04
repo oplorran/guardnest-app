@@ -625,11 +625,67 @@ webhook do Resend na chave do blast (item de 4/set) — hoje o `resend_events` v
       (2.570 contra 2.275) — típico de proteção de privacidade do Apple Mail, que
       bloqueia o pixel mas não o link. Ou seja, taxa de abertura aqui é piso, não
       medida.
-- [ ] E-mail específico de cartão recusado pro front/upsell: mover a chamada de
-      `sendCreditRefusalRecovery` pra fora do `if (creditRecharge)`, com o
-      link apontando pra página de oferta do funil (não pro checkout direto —
-      evita mandar pro preço errado). Incluir `statusEnum 6`. US$52k/mês
-      recusados, 88% somem.
+- [ ] **E-mail de cartão recusado pro front/upsell — dimensionado 4/set 03h30.
+      Só falta o Pablo colar 6 links de checkout.**
+
+      **"Mover a chamada pra fora do `if (creditRecharge)`" NÃO serve.** A copy do
+      `credit-refusal-recovery.js` é de crédito ("seus créditos estão
+      reservados") e o link cai em `CONSOLE_RECHARGE_URL` quando o produto não
+      está no mapa `UPSELL_CHECKOUT` (que só tem cu1–cu7). Comprador de front
+      receberia mensagem sobre créditos que ele não comprou e link pro painel de
+      uma conta que ele não tem. Precisa de fluxo próprio.
+
+      **Tamanho real (14 dias, `postback_logs`, enum 5 = rejected):**
+      1.386 eventos / 1.095 pessoas. Separando:
+      - **front/upsell: 1.098 eventos, 984 pessoas** — hoje **não recebem nada**
+      - crédito/Console Boost: 288 eventos, 225 pessoas — já recebem
+      Enum 6 (outra variante de cancelado): +202 eventos / 176 pessoas.
+
+      **Das 984 pessoas com recusa de front, 4 compraram depois. 99,6% sumiram.**
+      No grupo de crédito, que recebe o e-mail, a recuperação é **2,7%** (6 de
+      225) — 7x mais. *Ressalva: a comparação é enviesada, comprador de crédito
+      já é cliente e voltaria mais de qualquer jeito.* Tratar 2,7% como teto
+      otimista: sobre ~70 pessoas/dia dá ~2 vendas/dia. Não são "US$52k/mês
+      recuperados" — os 58.632 de 14 dias são o **bruto recusado** (e em moeda
+      misturada, USD e BRL no mesmo campo), não o recuperável.
+
+      **Preocupação levantada e DESCARTADA:** o `webhook_owner` das recusas é
+      `PPA24E76`, `PPA24E7C`, `PPA25HU3`… — mesmo formato dos códigos de
+      afiliado, o que sugeriria estar tirando venda de afiliado. Conferido: esses
+      códigos aparecem **zero** vezes como `funnel_source` de venda aprovada, ou
+      seja são as nossas próprias contas PerfectPay. O e-mail não conflita com
+      ninguém.
+
+      **A estrutura é melhor do que parecia — são dois públicos, não um:**
+      | produto | código | checkout | recusas |
+      |---|---|---|---|
+      | ZapSpy.ai | `PPPBE8FE` | regular | 400 |
+      | Gram Detect | `PPPBF590` | regular | 172 |
+      | Detector de Infidelidad | `PPPBEA4G` | regular | 17 |
+      | X Ai - Message Vault | `PPPBE8FH` | upsell | 198 |
+      | Gram Detect — Message Vault | `PPPBF591` | upsell | 107 |
+      | X Ai - 360° Tracker | `PPPBE8FI` | upsell | 55 |
+      | Gram Detect — 360° Tracker | `PPPBF592` | upsell | 47 |
+
+      Seis produtos = 92% das recusas. **Front** (`regular`) é quem ainda não
+      comprou: mensagem de "conclua sua compra". **Upsell** é quem JÁ comprou o
+      front: mensagem diferente, e ele tem acesso ao console.
+
+      **O que bloqueia:** o webhook **não traz link de checkout** (confirmado
+      inspecionando 3 corpos reais — nenhum campo com URL), e não existe mapa
+      produto→PPU pros produtos de front. A API da PerfectPay só expõe
+      `/v1/sales/get` e `/v1/subscriptions/get`, nada de produtos. **Então os
+      links têm que vir do painel, do Pablo.** O único que já está no código é o
+      front do X AI Monitor (`PPU38CQ7OM5`, usado nos templates do
+      `admin-recovery.js`).
+
+      **Desenho pronto pra quando os links chegarem** (não implementado ainda, de
+      propósito — sem link certo o e-mail causa mais dano que ausência dele):
+      mapa produto→checkout em `app_settings` (editável sem deploy), categoria de
+      dedupe própria (`front_refusal`, pra não colidir com o `credit_refusal` de
+      24h), e **só envia se houver link conhecido pro produto** — sem fallback
+      genérico. `sale_status_detail` traz o motivo real da recusa ("Credit card
+      has no balance.", "Blocked card… ECOM 78"), que dá pra usar na copy.
 - [ ] **Achar onde 127 de 318 recarregadores perdem o cu1** (medido 3/set, bloco 6
       do `checagem-produto.js`). Só 60,1% de quem aprova no front chega no primeiro
       upsell, e depois do cu1 o funil aprova 70%–100% por passo — então o dinheiro
