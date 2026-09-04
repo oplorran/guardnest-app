@@ -567,16 +567,29 @@ webhook do Resend na chave do blast (item de 4/set) — hoje o `resend_events` v
       prioridade da sequência nova: não é só copy nova, é **falta de audiência
       fresca**. Confirmar se é o pool esgotado ou regressão do ordenamento antes
       de mexer.
-- [ ] **Ligar "Opens" e "Clicks" no webhook do AC.** Era o item de 3/set que
-      ficou pra trás quando o diagnóstico de disco tomou a sessão. O lado que
-      recebe já está no ar: `webhooks-activecampaign.js` grava abertura e clique
-      em `email_tracking_events` via `email-tracking.js`, com `batchId`
-      `ac-webhook` pra separar do pixel. Falta (a) marcar os dois eventos no
-      webhook do AC — `node _scripts/_ac-webhooks.js --ligar-engajamento` faz
-      pela API, sem entrar no painel, mas o script **ainda não foi commitado nem
-      rodado** — e (b) `AC_ENGAGEMENT_INGEST=1` na Render. É isto que tira a
-      cegueira: o AC leva a maior parte do volume frio, e hoje o sinal de
-      abridor/clicador vem só do Resend (1,5k de 14–31k entregas).
+- [x] **✅ FEITO 4/set 02h50 — "Opens" e "Clicks" ligados no webhook do AC.**
+      O webhook `[1] ZapSpy suppression sync` assinava só `unsubscribe, bounce`;
+      agora assina **`unsubscribe, bounce, click, open`**. Gravado pela API com
+      `node _scripts/_ac-webhooks.js --ligar-engajamento` (mantém os eventos que
+      já existiam).
+      **Duas correções do que estava escrito aqui:**
+      (a) **`AC_ENGAGEMENT_INGEST=1` não era necessário** — é *kill-switch*, o
+      código só desliga com `=0` (`webhooks-activecampaign.js:140`). Nada a
+      configurar na Render.
+      (b) O script **existia** e já foi commitado; ele **falhava** com
+      "AC_API_URL/AC_API_KEY nao configuradas no Render" com as duas
+      configuradas. Causa: pedia `/env-vars?limit=200`, a Render responde
+      `{"message":"invalid limit: too large"}` e o normalizador virava `[]`.
+      Corrigido com paginação de 50 em 50 por cursor — **é o mesmo bug de limite
+      que já tinha aparecido em outro script; se aparecer num terceiro, é padrão
+      a procurar em todo lugar que lê env-var da Render.**
+      **Linha de base pra comparar (medida antes de ligar, 7 dias):** 11.149
+      aberturas e 2.851 cliques, **100% do pixel do Resend** (`batch_id` nulo),
+      nenhum do AC. Nas últimas 24h: 1.988 aberturas e 684 cliques.
+      **Como conferir se pegou:** os eventos do AC entram com
+      `email_tracking.batch_id = 'ac-webhook'` — hoje em 0. Abertura do AC chega
+      quando alguém abre e-mail enviado por lá, então o número sobe conforme o
+      próximo disparo circula, não instantaneamente.
 - [ ] Sequência nova (categoria `insta_launch_v2` ou equivalente): copy nova,
       audiência em 3 faixas na ordem nunca contactados → abridores e
       clicadores das antigas → quem recebeu tudo e nunca abriu. Teto 25k/dia.

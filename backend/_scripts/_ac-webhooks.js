@@ -48,8 +48,24 @@ async function envDoRender(servico, chaves) {
     const s = svcs.find((x) => x.name === servico);
     if (!s) throw new Error(`servico "${servico}" nao encontrado no Render`);
 
-    const vars = norm((await pedir('api.render.com', `/v1/services/${s.id}/env-vars?limit=200`, { headers: h })).body)
-        .map((x) => x.envVar || x).filter(Boolean);
+    // Paginado de proposito: /env-vars rejeita limite alto com
+    // {"message":"invalid limit: too large"}, e ai o norm() devolvia [] — o script
+    // dizia "AC_API_URL/AC_API_KEY nao configuradas" com as duas configuradas.
+    const vars = [];
+    let cursor = null;
+    for (let pag = 0; pag < 20; pag++) {
+        const url = `/v1/services/${s.id}/env-vars?limit=50` + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : '');
+        const r = await pedir('api.render.com', url, { headers: h });
+        if (r.status !== 200) throw new Error(`GET env-vars devolveu ${r.status}: ${JSON.stringify(r.body).slice(0, 200)}`);
+        const pagina = norm(r.body);
+        if (!pagina.length) break;
+        for (const item of pagina) {
+            const v = item.envVar || item;
+            if (v && v.key) vars.push(v);
+        }
+        cursor = pagina[pagina.length - 1] && pagina[pagina.length - 1].cursor;
+        if (!cursor || pagina.length < 50) break;
+    }
     const out = {};
     for (const k of chaves) {
         const hit = vars.find((v) => v.key === k);
