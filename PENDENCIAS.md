@@ -137,6 +137,21 @@ velho não abre, a rampa lê "abertura baixa" e volta pro piso. Ela vai ficar
 presa em 50/dia enquanto o critério de subida for abertura medida sobre um
 público que muda de idade a cada passo.
 
+**FEITO (4/set, 19h25):** o `getAudience` do `admin-resend-blast.js` não tinha
+`ORDER BY` nenhum — a ordem do público ficava por conta do plano do banco. Agora
+ordena do lead mais novo pro mais velho e corta em 45 dias
+(`RESEND_BLAST_MAX_LEAD_AGE_DAYS`, 0 desliga o corte). Medido nos próximos 800
+envios EN: o público sai de **idade média de 109 dias, com 518 dos 800 na faixa
+morta**, para **idade média de 1 dia, os 800 na faixa que abre 44%**. O pool EN
+dentro de 45 dias tem 36.501 pessoas, folga de sobra pra alimentar o teto até o
+topo da escala. Os três pontos que montam audiência (prévia, envio manual e o
+auto-driver) passam pela mesma função, então a mudança cobre os três.
+
+Os domínios seguem em `warmup_day=0` de propósito: com lead novo a abertura fica
+muito acima dos 15% que a rampa exige, então ela sobe 1 passo por dia sozinha
+(50 → 100 → 200 → 400 → 800…). Preferi deixar reconquistar a escada a devolver o
+myperfil pro dia 4 na mão.
+
 ### Duas contas antigas desta lista, corrigidas
 
 - **"95% do disparo sai sem medição" era o mesmo campo errado.** Em agosto o

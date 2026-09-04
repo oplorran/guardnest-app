@@ -53,6 +53,30 @@ function langVariants(language) {
 // `estrito` aperta mais um grau: exige status `valid`, deixando de fora
 // catch-all e unknown. Vale enquanto nenhum domínio terminou o aquecimento —
 // nos novos, o unknown dá 5,8% de bounce contra 0,8% do valid.
+//
+// ─────────────────────────────────────────────────────────────────────────────
+// ORDEM E TETO DE IDADE: o que decide a abertura é a IDADE DO LEAD.
+//
+// Medido nos envios reais deste caminho, cortando só por idade no momento do
+// disparo: 0-7 dias abre 44,0%, 7-15 abre 27,9%, 15-30 abre 16,8%, 30-45 abre
+// 12,5%, 45-90 despenca pra 3,7% e acima de 90 fica em 2,6%. É o MESMO domínio,
+// na mesma semana, com 99% de entrega, bounce de 0,3-1,5% e ZERO reclamação de
+// spam — reputação não explica 44% contra 2,6%, quem explica é há quanto tempo
+// a pessoa entrou. A receita conta a mesma história: 79,6% de tudo que o e-mail
+// fatura vem de lead com menos de 7 dias.
+//
+// Antes esta consulta não tinha ORDER BY nenhum, então a ordem ficava por conta
+// do plano do banco. Na prática o disparo foi comendo a base do mais novo pro
+// mais velho: 14 dias de idade média em 29/ago (35,7% de abertura), 33 em
+// 31/ago (21,6%), 44 em 1/set (2,7%), 103 em 3/set (0,9%). Isso travou o
+// aquecimento num laço que se morde — a rampa sobe o teto, o teto obriga a
+// cavar mais fundo, o lead velho não abre, a rampa lê "abertura 1,9%" e devolve
+// o domínio pro piso de 50/dia (foi o que aconteceu com o myperfil, dia 4->0).
+//
+// Ordenando do mais novo pro mais velho, o teto de warmup passa a ser gasto
+// sempre no lead que rende — e a rampa mede abertura de um público comparável
+// em vez de um que envelhece a cada passo.
+const MAX_LEAD_AGE_DAYS = parseInt(process.env.RESEND_BLAST_MAX_LEAD_AGE_DAYS || '45', 10);
 async function getAudience(language, limit, { estrito = false } = {}) {
     const variants = langVariants(language);
     const ph = variants.map((_, i) => `$${i + 1}`).join(', ');
@@ -60,11 +84,19 @@ async function getAudience(language, limit, { estrito = false } = {}) {
     const higiene = estrito
         ? `EXISTS (SELECT 1 FROM email_validation ev WHERE ev.email = p.email AND ev.status = 'valid')`
         : `EXISTS (SELECT 1 FROM email_validation ev WHERE ev.email = p.email AND ev.sendable = true)`;
+    // Teto de idade: 0 desliga o corte (volta a considerar a base inteira, mas
+    // ainda do mais novo pro mais velho). O default de 45 dias é o precipício
+    // medido — depois dele a abertura cai pra 3,7% e não volta.
+    const corteIdade = MAX_LEAD_AGE_DAYS > 0
+        ? `AND l.created_at > NOW() - INTERVAL '${MAX_LEAD_AGE_DAYS} days'`
+        : '';
     const sql = `
         WITH pool AS (
-            SELECT DISTINCT LOWER(l.email) AS email
+            SELECT LOWER(l.email) AS email, MAX(l.created_at) AS entrou
             FROM leads l
             WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language IN (${ph})
+              ${corteIdade}
+            GROUP BY 1
         )
         SELECT p.email
         FROM pool p
@@ -73,6 +105,7 @@ async function getAudience(language, limit, { estrito = false } = {}) {
           AND ${higiene}
           AND ${guard.globalBlockClause('p.email')}
           AND ${guard.freqCapClause('p.email')}
+        ORDER BY p.entrou DESC
         ${lim}`;
     const r = await pool.queryRetry(sql, variants);
     return r.rows.map((x) => x.email);
