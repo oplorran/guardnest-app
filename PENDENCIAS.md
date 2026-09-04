@@ -13,9 +13,12 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-04, 16h50 — deploy `4b849587`. Foto intermitente do
-> alvo: no WhatsApp a API **não** está falhando (é privacidade do alvo); no Insta
-> era bug nosso de TTL. Ver "Foto do alvo aparecendo às vezes (4/set, tarde)".
+> Última revisão: 2026-09-04, 17h30. Foto intermitente do alvo: no Insta era bug
+> nosso de TTL (`4b849587`); no WhatsApp **parte é privacidade do alvo, mas 8
+> pontos de taxa eram enxame de bot em datacenter queimando 79% da cota paga da
+> RapidAPI** — corrigido com teto por IP no endpoint. Isso corrige o que estava
+> escrito aqui antes ("a API não está falhando"), que olhava só o sintoma no
+> navegador. Ver "Foto do alvo aparecendo às vezes (4/set, tarde)".
 >
 > Revisão anterior: 2026-09-04, 11h30 — deploy `f8af87bf`. Rodada de análise dos
 > vazamentos do funil: dois dos três alvos caíram por falta de causa real, e
@@ -42,10 +45,14 @@ Reclamação: a foto do alvo aparece às vezes no funil de WhatsApp, e o mesmo
 acontece com feed e stories no Insta. **São duas causas diferentes**, e só uma
 é nossa.
 
-### WhatsApp: a API não está falhando — é privacidade do alvo
+### WhatsApp: parte é privacidade do alvo, mas 8 pontos eram bot queimando cota
 
-O front já registra o desfecho de cada foto em `avatar_outcome_v1`. Em 7 dias,
-15.743 checagens:
+**Correção do que estava escrito aqui antes.** Eu havia concluído "a API não está
+falhando, é privacidade do alvo" olhando só o desfecho no navegador
+(`avatar_outcome_v1`). Errado: aquela tabela mostra o *sintoma*, não a causa. A
+tabela certa é `whatsapp_check_logs`, que grava o resultado **de cada provedor**.
+
+O desfecho no navegador (7 dias, 15.743 checagens) continua valendo como sintoma:
 
 | desfecho | casos | % | tempo |
 |---|---|---|---|
@@ -55,16 +62,59 @@ O front já registra o desfecho de cada foto em `avatar_outcome_v1`. Em 7 dias,
 | carregou atrasada | 23 | 0,1% | 24,8s |
 | estourou o tempo | 6 | **0,04%** | 20s |
 
-Dos 63,7% sem foto, **99% são `not_found`** — a API respondeu que não há foto,
-sem erro. Quando existe, carrega em 433ms. Timeout é irrelevante (6 casos).
-Taxa estável em 30–38% há uma semana, sem degradação.
+Mas cruzando com o log por provedor, a taxa de foto **depende de o Rapid ter
+conseguido responder**:
 
-Por que o WhatsApp resiste: **salvamos os BYTES da foto** em
+| situação do Rapid | checagens | com foto |
+|---|---|---|
+| respondeu normal | 12.635 | **44,0%** |
+| `timeout` | 507 | 36,7% |
+| `circuit_breaker_open` | 2.693 | 13,5% |
+| `rate_limited` | 3.249 | 10,1% |
+| `http_404` / `http_400` / `invalid_phone` | 4.980 | 0–1,5% |
+
+Os três últimos grupos da direita são resposta legítima da API (número não existe
+no WhatsApp) e não têm conserto. Mas `rate_limited`, `circuit_breaker_open` e
+`timeout` são **falha nossa**: a taxa real é 44%, e estávamos entregando 26,9%.
+Recuperável: **~1.959 fotos por semana**, levando a taxa de 26,9% para ~35%.
+
+**Causa raiz: enxame de bot em datacenter.** Começou em 3/set às 23h e o tráfego
+real nem cresceu (spy page seguiu em 213–518 pessoas/hora). O que mudou foi
+checagem **por número**, de 1,07 para até 6,88 — o mesmo número consultado 4 a 7
+vezes. Em 18h:
+
+- **30 IPs** de EC2 fizeram **8.038 das 10.140 chamadas (79,3% da cota paga)**
+- esses 30 IPs geraram **zero leads**
+- 1.542 IPs de usuário real somaram só 19,3%
+- exemplo real: um número checado 14 vezes em 2min18s, sempre com `http_404`
+
+Eles passavam porque o `apiLimiter` geral permite 100/15min (400/h), e o bot mais
+agressivo fazia ~39/h na média. O ritmo real deles é em **rajada**: mediana de 112
+chamadas numa hora, pico de 363, concentradas em 1–2 horas.
+
+**Conserto (`waCheckLimiter`)**: teto por IP só neste endpoint, 15/hora,
+configurável em `WA_CHECK_IP_HOURLY_MAX`. Escolhido medindo os dois lados:
+
+| teto/hora | corta do bot | prejudica usuário real |
+|---|---|---|
+| 8 | 94% | 1,95% |
+| 10 | 93% | 1,43% |
+| **15 (escolhido)** | **89%** | **0,38%** |
+
+Usuário real faz 1 checagem/hora em 85% dos casos, 3 no p99 e 7 no p99,9 — o teto
+fica ~2x acima disso. Ao barrar, devolve o mesmo formato que o front já trata
+quando a resposta não vem OK, então a página degrada para "sem foto" em vez de
+quebrar. Testado: 15º pedido passa, 16º recebe 429, e IP novo não pega carona no
+bloqueio do bot.
+
+Por que o WhatsApp resiste melhor que o Insta: **salvamos os BYTES da foto** em
 `profile_picture_cache.picture_data` (4.297 de 4.312 registros, 402 MB). A morte
 da URL do CDN não afeta quem já baixou os bytes.
 
-Aberto: os 2,9% de erro (461 casos) — API diz que tem foto, proxy serve, e o
-navegador não carrega. Não investigado ainda.
+**Decisão pendente do dono:** o terceiro provedor (`whatsapp-data-scraper`) está
+**100% fora** — 22.075 erros de `no_subscription` e zero fotos encontradas. É
+assinatura inativa na RapidAPI, não bug. Reativar custa dinheiro e o ganho é
+desconhecido (provedor diferente pode achar foto que o Rapid não acha).
 
 ### Insta: aqui era bug nosso, de TTL (`4b849587`)
 

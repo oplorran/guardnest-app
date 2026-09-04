@@ -3,7 +3,7 @@ const util = require('util');
 const router = express.Router();
 const pool = require('../database');
 const funnelRegistry = require('../lib/funnel-registry');
-const { authenticateToken, requireAdmin, leadLimiter, apiLimiter, invalidateCache } = require('../middleware');
+const { authenticateToken, requireAdmin, leadLimiter, apiLimiter, waCheckLimiter, invalidateCache } = require('../middleware');
 const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransactionFbcFbp, enrichUserDataFromLead } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
 const { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations } = require('../services/geolocation');
@@ -579,7 +579,7 @@ router.post('/api/admin/reset-scraper-circuit', authenticateToken, async (req, r
     res.json({ success: true, scraperCircuitBreaker: getScraperCBState() });
 });
 
-router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
+router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req, res) => {
     await withWaCheckSlot(async () => {
     try {
         const phone = req.params.phone.replace(/\D/g, '');
