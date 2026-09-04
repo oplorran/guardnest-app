@@ -374,12 +374,36 @@ entrada**.
   deploy. Pelos defaults do código, `noclickid` e `headers` estão desligados e
   `adspy`/`referrer` ligados — mas os filtros também são alternáveis em runtime
   pelo painel, então o env não prova o estado atual.
-  **Próximo passo óbvio e barato:** persistir `byReason` (uma coluna JSONB na
-  `cloaking_daily_stats` ou uma tabela ao lado). Sem isso é impossível saber se
-  esses 19,5 mil/dia são bot de verdade ou cliente barrado por engano — e a
-  diferença entre as duas hipóteses é a maior alavanca de aquisição em aberto.
   Ressalva honesta: `allowed` conta *requisições*, não visitantes (57.411/8.690 =
   6,6 por pessoa), então **não** dá pra ler "20.979 clientes perdidos".
+
+### ✅ RESPONDIDO (4/set 01h10) — os 19.482 bloqueios/dia são a própria Meta
+
+`by_reason` implementado e medido em produção. Janela limpa de 5 min só com o
+código novo: **101 bloqueios, 101 com motivo — fechou 100%.**
+
+| motivo | qtd | % dos barrados |
+|---|---|---|
+| `meta_ip` | 94 | **93,1%** |
+| `no_meta_signal` | 5 | 5,0% |
+| `desktop` | 2 | 2,0% |
+
+**93% do bloqueio é a infraestrutura da própria Meta** (AS32934: crawler,
+preview de link, prefetch). Não é cliente. **A hipótese de "o cloaker está
+comendo a aquisição" está fechada — não está.** Não há torneira ali, e agora
+sabemos disso em vez de supor.
+
+Sinal secundário que reforça a leitura: nessa janela o bloqueio foi 40,4% do
+tráfego contra 27% da média diária. Faz sentido — o crawler da Meta bate a taxa
+constante, então de madrugada, com menos humano, a fração dele sobe.
+
+Ressalva: 5 minutos às 22h BRT é amostra pequena e fora do pico. Com 93% de
+concentração é improvável que inverta, mas o número honesto sai com um dia
+inteiro acumulado (`cloaking_daily_stats.by_reason` já grava sozinho).
+
+**Consequência pro plano:** a aquisição não está sendo barrada. Sobram as duas
+alavancas reais — o funil do Insta (maior produtor, mais novo, sem investimento
+dirigido) e calibrar o volume de e-mail à entrada de ~1.400/dia.
 
 ### 🔴 A BASE ACABOU — achado em 4/set 00h30 (LEIA A CORREÇÃO ACIMA ANTES)
 
