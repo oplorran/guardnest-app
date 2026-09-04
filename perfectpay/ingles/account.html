@@ -529,6 +529,10 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function handleLogin() {
             if (window._isReturningUser) {
+                /* FUNNEL_RETURNING_V1: esta pessoa já entregou e-mail (é o que
+                   liga a flag), mas o atalho saía sem disparar evento — o funil
+                   a perdia entre "chegou na captura" e "deu o e-mail". */
+                _spyTrack('email_submit', { returning: true });
                 var btn = document.getElementById('loginBtn');
                 btn.classList.add('loading');
                 btn.textContent = 'Authenticating...';

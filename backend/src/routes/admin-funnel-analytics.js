@@ -65,20 +65,27 @@ const WHATSAPP_FUNNEL_STEPS = [
     { id: 'purchase', name: '11. Purchase complete', order: 11, page: 'external', block: 'engagement' }
 ];
 
-// Insta Stalker funnel steps
+// Funil do Instagram. Ele NÃO grava em `funnel_events`: as páginas do Insta não
+// carregam o `funnel-tracker.js` e chamam `/api/insta/step`, que carimba a etapa
+// mais avançada em colunas `reached_*_at` da própria linha do visitante em
+// `insta_stalker_leads`. Por isso, ao escolher "Instagram" no seletor, o card
+// vinha ZERADO: a query lia `funnel_events`, que tem ZERO linha de Insta em 7
+// dias. E é o MAIOR funil da operação — 7.944 pessoas em 7 dias contra 6.315 do
+// WhatsApp.
+//
+// A lista anterior tinha 12 passos deduzidos do nome das páginas
+// (`username_input`, `bruteforce_start`, `story_click`, `plan_select`...) que não
+// existem como dado em lugar nenhum. Estes 7 são os que a tabela realmente tem.
+// `cta` merece leitura: as páginas de CTA do Insta TÊM guard de e-mail, então
+// chegar nele significa ter passado pela captura.
 const INSTA_FUNNEL_STEPS = [
-    { id: 'landing_view', name: 'Landing Page', order: 1, page: 'index.html' },
-    { id: 'username_input', name: 'Username Entered', order: 2, page: 'index.html' },
-    { id: 'gender_select', name: 'Gender Selected', order: 3, page: 'index.html' },
-    { id: 'bruteforce_start', name: 'Brute Force Started', order: 4, page: 'index.html' },
-    { id: 'bruteforce_complete', name: 'Brute Force Complete', order: 5, page: 'index.html' },
-    { id: 'feed_view', name: 'Feed/Stories View', order: 6, page: 'feed.html' },
-    { id: 'story_click', name: 'Story Clicked', order: 7, page: 'feed.html' },
-    { id: 'direct_view', name: 'DMs View', order: 8, page: 'direct.html' },
-    { id: 'cta_view', name: 'CTA/Pricing View', order: 9, page: 'cta.html' },
-    { id: 'plan_select', name: 'Plan Selected', order: 10, page: 'cta.html' },
-    { id: 'checkout_click', name: 'Checkout Click', order: 11, page: 'cta.html' },
-    { id: 'purchase', name: 'Purchase Complete', order: 12, page: 'external' }
+    { id: 'analyzing',    name: '1. Analisando o perfil', col: 'reached_analyzing_at',    order: 1, block: 'engagement', anchor: true },
+    { id: 'feed',         name: '2. Viu o feed',          col: 'reached_feed_at',         order: 2, block: 'engagement' },
+    { id: 'direct',       name: '3. Viu as DMs',          col: 'reached_direct_at',       order: 3, block: 'engagement' },
+    { id: 'lead_capture', name: '4. Chegou na captura',   col: 'reached_lead_capture_at', order: 4, block: 'engagement' },
+    { id: 'cta',          name: '5. Passou do e-mail',    col: 'reached_cta_at',          order: 5, block: 'engagement' },
+    { id: 'checkout',     name: '6. Clicou checkout',     col: 'reached_checkout_at',     order: 6, block: 'engagement' },
+    { id: 'purchase',     name: '7. Compra aprovada',     col: null,                      order: 7, block: 'engagement' }
 ];
 
 // Combined funnel steps for general queries
@@ -491,6 +498,116 @@ router.get('/visitors', authenticateToken, requireAdmin, async (req, res) => {
  * breakdown diário. Escopo por funnel-registry (evWhere por page_url — robusto
  * a mudanças na coluna `funnel`). Receita ligada às transactions reais.
  */
+/**
+ * Overview do funil do Instagram, lido de `insta_stalker_leads`.
+ *
+ * Devolve o MESMO formato do overview do WhatsApp pra reusar a tela inteira sem
+ * mexer no frontend. Duas diferenças honestas:
+ *  - `spy_micro`/`spy_daily` vêm nulos: são o micro-funil da spy page do
+ *    WhatsApp e não existem aqui. O `foRenderSpy` já trata ausência.
+ *  - `reached` é igual a `users`: no Insta a etapa é carimbada por rank
+ *    monotônico (`furthest_step_rank`), então não existe a distinção entre
+ *    "passagem inferida" e "disparo direto" que faz sentido no WhatsApp.
+ *
+ * A coorte é por `created_at` da linha (quando a pessoa entrou), igual à coorte
+ * do WhatsApp, que ancora em quem entrou pela spy page.
+ */
+async function overviewInstagram(f, days, meta) {
+    const passos = INSTA_FUNNEL_STEPS.filter((s) => s.col);
+    const janela = `created_at >= now() - interval '${days} days'`;
+
+    const totais = await pool.query(`
+        SELECT ${passos.map((s) => `COUNT(${s.col})::int AS ${s.id}`).join(',\n               ')}
+        FROM insta_stalker_leads
+        WHERE language = $1 AND ${janela}
+    `, [f.lang]);
+    const porPasso = totais.rows[0] || {};
+
+    const rev = await pool.query(`
+        SELECT count(*)::int AS purchases,
+               round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
+        FROM transactions
+        WHERE (${f.txWhere}) AND ${APPROVED_TX} AND ${janela}
+    `);
+    const purchases = rev.rows[0]?.purchases || 0;
+    const revenue = rev.rows[0]?.revenue || 0;
+
+    const diario = await pool.query(`
+        SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS day,
+               ${passos.map((s) => `COUNT(${s.col})::int AS ${s.id}`).join(',\n               ')}
+        FROM insta_stalker_leads
+        WHERE language = $1 AND ${janela}
+        GROUP BY 1 ORDER BY 1
+    `, [f.lang]);
+    const txDiario = await pool.query(`
+        SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS day,
+               count(*)::int AS purchases,
+               round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
+        FROM transactions
+        WHERE (${f.txWhere}) AND ${APPROVED_TX} AND ${janela}
+        GROUP BY 1 ORDER BY 1
+    `);
+    const mapaDia = new Map();
+    for (const r of diario.rows) mapaDia.set(r.day, { ...r, purchases: 0, revenue: 0 });
+    for (const r of txDiario.rows) {
+        const d = mapaDia.get(r.day) || { day: r.day };
+        d.purchases = r.purchases; d.revenue = r.revenue;
+        mapaDia.set(r.day, d);
+    }
+    const daily = [...mapaDia.values()].sort((a, b) => a.day.localeCompare(b.day));
+
+    const anchor = porPasso[passos[0].id] || 0;
+    const valuePerVisitor = anchor > 0 ? revenue / anchor : 0;
+
+    const steps = [];
+    let anterior = null;
+    for (const s of INSTA_FUNNEL_STEPS) {
+        const users = s.col ? (porPasso[s.id] || 0) : purchases;
+        const pctAnchor = anchor > 0 ? +(users / anchor * 100).toFixed(1) : 0;
+        let convFromPrev = null, dropFromPrev = null, lostUsers = 0, estLost = 0;
+        if (anterior !== null && anterior > 0) {
+            convFromPrev = +(users / anterior * 100).toFixed(1);
+            dropFromPrev = Math.max(0, +(100 - convFromPrev).toFixed(1));
+            lostUsers = Math.max(0, anterior - users);
+            estLost = +(lostUsers * valuePerVisitor).toFixed(2);
+        }
+        steps.push({
+            id: s.id, name: s.name, block: s.block, anchor: !!s.anchor,
+            users, reached: users, pct_anchor: pctAnchor,
+            conv_from_prev: convFromPrev, drop_from_prev: dropFromPrev,
+            lost_users: lostUsers, est_lost_revenue: estLost,
+        });
+        anterior = users;
+    }
+
+    const engajados = steps.filter((s) => s.drop_from_prev !== null && !s.anchor);
+    const worst = engajados.slice().sort((a, b) => b.est_lost_revenue - a.est_lost_revenue)[0] || null;
+
+    return {
+        success: true,
+        funnel: f.key,
+        label: meta.label || f.key,
+        currency: meta.currency || 'USD',
+        days,
+        tz: TZ,
+        anchor_step: passos[0].id,
+        visitors_anchor: anchor,
+        purchases,
+        revenue,
+        aov: purchases > 0 ? +(revenue / purchases).toFixed(2) : 0,
+        value_per_visitor: +valuePerVisitor.toFixed(2),
+        overall_cvr: anchor > 0 ? +(purchases / anchor * 100).toFixed(2) : 0,
+        steps,
+        worst_bottleneck: worst,
+        daily,
+        daily_cols: passos.map((s) => ({ key: s.id, label: s.name.replace(/^\d+\.\s*/, '') })),
+        spy_micro: null,
+        spy_daily: [],
+        source: 'insta_stalker_leads',
+        generatedAt: new Date().toISOString(),
+    };
+}
+
 router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const key = String(req.query.funnel || 'whatsapp-en');
@@ -506,6 +623,14 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
         }
 
         const meta = funnelRegistry.list().find((x) => x.key === key) || {};
+
+        // Instagram vem de outra tabela — ver comentário em overviewInstagram().
+        if (f.channel === 'instagram') {
+            const data = await overviewInstagram(f, days, meta);
+            _ovCache.set(cacheKey, { at: now, data });
+            return res.json({ ...data, cached: false, ageMs: 0 });
+        }
+
         const trackedSteps = WHATSAPP_FUNNEL_STEPS.filter((s) => s.id !== 'purchase');
         const rankCase = trackedSteps.map((s) => `WHEN '${s.id}' THEN ${s.order}`).join(' ');
 
@@ -688,8 +813,18 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
             steps,
             worst_bottleneck: worst,
             daily,
+            // Colunas da tabela por dia. Antes estavam fixas no HTML com os nomes
+            // do WhatsApp, o que impedia reusar a tela pro Insta.
+            daily_cols: [
+                { key: 'phone_view',     label: 'Spy' },
+                { key: 'email_submit',   label: 'Conta criada' },
+                { key: 'conversas_view', label: 'Conversas' },
+                { key: 'cta_view',       label: 'Preço' },
+                { key: 'checkout_click', label: 'Checkout' },
+            ],
             spy_micro: spyMicro,
             spy_daily: spyDaily,
+            source: 'funnel_events',
             generatedAt: new Date().toISOString(),
         };
         _ovCache.set(cacheKey, { at: now, data });

@@ -18812,26 +18812,28 @@ s0.parentNode.insertBefore(s1,s0);
                 <p style="color:var(--text-muted); font-size:11px; margin:10px 2px 0;"><b>Usuários (funil)</b>: coorte monotônica — até onde avançou cada visitante que entrou pela spy page (não contamina com mtz/links diretos). <b>Realizou (direto)</b>: quantos <u>dispararam de fato</u> o evento daquela etapa (sem inferência), incluindo eventos novos (beacon) + aliases legados. Quando o "direto" fica <span style="color:#f59e0b;">âmbar</span>, o evento próprio da etapa ainda está coletando abaixo da passagem inferida — normal logo após instrumentar, converge conforme o tráfego novo acumula.</p>`;
 
             const dr = (d.daily || []).slice().reverse();
+            // As colunas vêm do backend: o funil do Insta tem etapas próprias
+            // (analisando/feed/DMs/captura...) e não as do WhatsApp. O fallback
+            // mantém o comportamento antigo se a resposta for de uma versão velha.
+            const cols = d.daily_cols || [
+                { key: 'phone_view',     label: 'Spy' },
+                { key: 'email_submit',   label: 'Conta criada' },
+                { key: 'conversas_view', label: 'Conversas' },
+                { key: 'cta_view',       label: 'Preço' },
+                { key: 'checkout_click', label: 'Checkout' },
+            ];
             document.getElementById('foDaily').innerHTML = dr.length ? `
                 <h4 style="margin:0 0 8px; font-size:13px; color:var(--text-muted);">Por dia (${d.tz})</h4>
                 <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12px;">
                     <thead><tr style="color:var(--text-muted); text-transform:uppercase; text-align:right;">
                         <th style="text-align:left; padding:6px;">Dia</th>
-                        <th style="padding:6px;">Spy</th>
-                        <th style="padding:6px;">Conta criada</th>
-                        <th style="padding:6px;">Conversas</th>
-                        <th style="padding:6px;">Preço</th>
-                        <th style="padding:6px;">Checkout</th>
+                        ${cols.map(c => `<th style="padding:6px;">${c.label}</th>`).join('')}
                         <th style="padding:6px;">Compras</th>
                         <th style="padding:6px;">Receita</th>
                     </tr></thead>
                     <tbody>${dr.map(r => `<tr style="border-bottom:1px solid #23232c;">
                         <td style="padding:6px;">${r.day}</td>
-                        <td style="padding:6px; text-align:right;">${foNum(r.phone_view)}</td>
-                        <td style="padding:6px; text-align:right;">${foNum(r.email_submit)}</td>
-                        <td style="padding:6px; text-align:right;">${foNum(r.conversas_view)}</td>
-                        <td style="padding:6px; text-align:right;">${foNum(r.cta_view)}</td>
-                        <td style="padding:6px; text-align:right;">${foNum(r.checkout_click)}</td>
+                        ${cols.map(c => `<td style="padding:6px; text-align:right;">${foNum(r[c.key])}</td>`).join('')}
                         <td style="padding:6px; text-align:right; font-weight:600;">${foNum(r.purchases)}</td>
                         <td style="padding:6px; text-align:right; color:#34d399;">${foMoney(r.revenue, cur)}</td>
                     </tr>`).join('')}</tbody>

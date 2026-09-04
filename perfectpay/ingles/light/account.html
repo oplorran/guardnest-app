@@ -549,8 +549,21 @@ img,video,iframe{max-width:100%;height:auto;}
             return (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(dest) : dest;
         }
 
+        /* FUNNEL_CANONICAL_V1 — ver comentário em phone.html. Usa
+           window.FunnelTracker (v2, canônico), não o const global do antigo. */
+        function _spyTrack(ev, extra){
+            try {
+                if (window.zapBeacon) { window.zapBeacon(ev, extra || {}); return; }
+                var T = window.FunnelTracker;
+                if (T && T.track) T.track(ev, extra || {});
+            } catch(_){}
+        }
         function handleLogin() {
             if (window._isReturningUser) {
+                /* FUNNEL_RETURNING_V1: esta pessoa já entregou e-mail (é o que
+                   liga a flag), mas o atalho saía sem disparar evento — o funil
+                   a perdia entre "chegou na captura" e "deu o e-mail". */
+                _spyTrack('email_submit', { returning: true });
                 var btn = document.getElementById('loginBtn');
                 btn.classList.add('loading');
                 btn.textContent = 'Authenticating...';
