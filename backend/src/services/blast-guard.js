@@ -15,13 +15,33 @@ const TZ = process.env.APP_TZ || 'America/Sao_Paulo';
 const DEFAULT_MAX = 60000;
 const CACHE_TTL_MS = 60 * 1000;
 
+// Avisa no máximo uma vez por hora quando app_settings e env discordam. O risco
+// aqui não é o valor: é a MUDANÇA SILENCIOSA. Em 3/set o app_settings valia
+// 25.000 e a env 12.000; como o app_settings ganha, quem limpasse aquela linha
+// derrubaria o teto pela metade sem nenhum sinal, e a queda de volume ia parecer
+// problema de entregabilidade — dias de investigação no lugar errado. Alinhar os
+// dois números é decisão de negócio (quanto disparar); tornar a divergência
+// visível não é, então é isso que o código faz.
+let _avisoDivergenciaEm = 0;
+const AVISO_DIVERGENCIA_MS = 60 * 60 * 1000;
+
 function dailyMax() {
     // Precedência: app_settings.blast_daily_max (o auto-ramp escreve aqui, então
     // o teto muda em produção sem redeploy) > env BLAST_DAILY_MAX > DEFAULT_MAX.
     const s = parseInt(appSettings.get('blast_daily_max', ''), 10);
-    if (Number.isFinite(s) && s > 0) return s;
     const n = parseInt(process.env.BLAST_DAILY_MAX || String(DEFAULT_MAX), 10);
-    return Number.isFinite(n) && n > 0 ? n : DEFAULT_MAX;
+    const temS = Number.isFinite(s) && s > 0;
+    const temN = Number.isFinite(n) && n > 0;
+
+    if (temS && temN && s !== n && Date.now() - _avisoDivergenciaEm > AVISO_DIVERGENCIA_MS) {
+        _avisoDivergenciaEm = Date.now();
+        console.warn(`⚠️ Teto de blast divergente: app_settings.blast_daily_max=${s} (VALE ESTE) `
+            + `vs env BLAST_DAILY_MAX=${n}. Se a linha do app_settings for apagada, o teto `
+            + `vira ${n} de uma hora pra outra e parece queda de entregabilidade.`);
+    }
+
+    if (temS) return s;
+    return temN ? n : DEFAULT_MAX;
 }
 
 let _cache = { at: 0, n: 0 };
