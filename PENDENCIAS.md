@@ -46,6 +46,65 @@
 
 ---
 
+## "Nossos disparos estão fracos" — o que a medição diz (4/set, noite)
+
+Você suspeitava que o e-mail rende pouco para o tamanho da base. A medição diz
+que **o e-mail não é fraco no resultado: são US$ 34.982 em 30 dias**, com 760
+vendas em 487.907 envios (US$ 72 por mil). O que está fraco é a **abertura**, e
+o motivo não é nenhum dos três palpites óbvios.
+
+**A quebra é de maio/2026, e é brutal.** Abertura mês a mês, medida na API do AC:
+
+| era | envio/mês | abertura | bounce |
+|---|---|---|---|
+| até abr/2026 | 65 mil a 807 mil | 20% a 29% | 0,8% a 2,6% |
+| maio/2026 em diante | 415 mil a 834 mil | **5,0% a 7,0%** | 3,5% a **7,0%** |
+
+**Não é o tamanho do disparo.** Essa era a minha hipótese e os dados a derrubam:
+em jul/2024 saíram 1,6 milhão de e-mails com 26,9% de abertura, e em fev/2026
+saíram 807 mil com 20,7%. Isolando tamanho dentro de cada era, disparo acima de
+50 mil abria **26,0%** na era antiga e abre **4,9%** hoje. Mesmo tamanho, 5x
+menos abertura.
+
+**Não é a base.** Ela é nova e limpa: mediana de 69 dias, 83 mil leads EN nos
+últimos 90 dias, 70,6% gmail, e em 174 mil endereços há 8 com formato inválido,
+474 com typo de domínio e 10 descartáveis. Endereço falso não explica nada.
+
+**Não é idioma.** EN 5,6% e ES 6,1% desabaram junto.
+
+**O que mudou junto com a abertura foi o volume:** 65 mil/mês em abril para 464
+mil em junho, 7x, e o bounce triplicou. É o retrato de reputação de domínio
+queimada por volume em cima de quem não engaja — e o sinal que fecha o
+diagnóstico é que **até o disparo pequeno piorou** (38% para 24,7%), o que só
+acontece quando o problema é o domínio, não a lista de cada campanha.
+
+**Onde está o teto:** e-mail para quem já clicou rende **US$ 1.096 por mil**,
+para quem já abriu US$ 174, contra **US$ 55 a US$ 83 por mil** dos blasts de
+massa. O engajado rende 5,3x mais por envio e é só **2,6% do volume** — e é
+pequeno justamente porque com 5% de abertura a gente quase não consegue
+identificar quem engaja. O ciclo se fecha em cima da entregabilidade.
+
+Reprodução: `backend/_scripts/_ac-abertura.js` (abertura por era/tamanho, na API
+do AC) e `backend/_scripts/_email-rendimento.js` (receita por mil, por família).
+
+### Dois erros meus no caminho, registrados para não voltarem
+
+1. **Quase reportei um pico de envio que não existiu.** Filtrando o
+   `email_dispatch_log` por `created_at`, o dia 2/set aparece com 409.793
+   envios contra 15 mil/dia normais — 27x o teto de aquecimento. Não houve
+   pico: 383.981 daquelas linhas são o backfill `reconstruido-ac-list*` que eu
+   inseri naquele dia para recuperar o histórico de jul/ago, e o `created_at`
+   delas é a hora da inserção. **A data de envio é `sent_at`.** O envio real é
+   de 12 a 27 mil/dia, dentro do teto.
+2. **Quase recomendei desligar o blast v3.** Pelo cruzamento
+   `dispatch_log` × `transactions` numa janela de 7 dias, ele aparecia com 37
+   vendas / US$ 1,7 mil. Pelo `funnel_source`, que é a atribuição real, são
+   **243 vendas / US$ 9.887** — o melhor por mil entre os disparos de massa. O
+   cruzamento por janela erra porque o `src` cola no lead e a venda de hoje pode
+   vir de um clique de semanas atrás. Receita se mede por `funnel_source`.
+
+---
+
 ## Crédito invisível e receita por canal (4/set, noite)
 
 Ponto de partida: o dono disse que as vendas por e-mail caíram muito e que estava
