@@ -67,8 +67,17 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
       envios/dia voltam pra disputa e devem cair no v4 #1 (US$190/mil) e no
       clickers. Rollback: apagar a env ou pôr `=1`. O `blast_openers_v1` (o
       toque 1, US$154/mil) **continua ligado** — só os toques 2 e 3 saíram.
-      **Conferir 4/set:** `blast_openers_2` e `_3` em 0 envios/24h no bloco 2 do
-      `_estado-disparo.js`, `clickers_2` vivo, e pra onde os 2.000 foram.
+      **Já verificado em produção** (deploy `c24196b9` no ar 3/set 23:50:41 UTC,
+      leitura 20 min depois, em `email_dispatch_log`): `blast_openers_2` e
+      `blast_openers_3` em **0 envios** desde o deploy (o openers_2 vinha
+      mandando até 23:49:11, um minuto antes). Nada de dano colateral — o
+      `blast_openers_v1` segue vivo (7 envios, último 00:10:43), o
+      `blast_clickers_2` também (5) e o `clickers_3` mandou 112. A cota foi pro
+      v4: **1.948 envios em 20 minutos**.
+      **Conferir 4/set:** com 24h cheias, pra onde foram os ~2.000/dia — e por
+      que o `blast_insta_recovery_v1` está sem mandar nada desde 22:51, sendo o
+      melhor pagador da lista (US$722/mil). Pode ser audiência zerada, e aí é o
+      argumento mais forte pro webhook de engajamento.
 - [x] ~~Conversão do v4 (US$ por mil enviados)~~ — medido em `_estado-disparo.js`
       (bloco 5, por pessoa alcançada em 60d): insta-recovery **US$823**, clickers
       **US$448**, v4 #1 **US$171**, openers US$167, cross-sell/resend ~US$39,
@@ -86,6 +95,9 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
       **Decisão do Pablo em 3/set: encerrar.** `BLAST_V4_SUBJECT_B_PCT` foi de
       **50 pra 0** na Render (assunto A em 100%). Rollback: voltar pra `50`.
       Endpoint pra reler: `/api/admin/dispatch/blast4/ab-subject`.
+      **Já verificado:** 20 min depois do deploy `c24196b9`, a categoria
+      `blast_recovery_v4_sb` (assunto B) está em **0 envios** e a
+      `blast_recovery_v4` (assunto A) em **1.948**. O B está morto de fato.
       **Conferir 5/set:** com 100% no A, o v4 #1 tem que sair dos US$190/mil na
       direção dos US$275/mil que a v4 inteira mede — se ficar parado em ~150,
       parte do ganho do A era ruído de amostra.
