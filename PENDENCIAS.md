@@ -259,23 +259,41 @@ Duas armadilhas no caminho, que valem registro pra não repetir:
 - `/report-en/` (o link dos anúncios) é só um apelido de `insta-stalker/en` no
   `server.js`. Cheguei a suspeitar de estar editando a pasta errada; não estava.
 
-**O buraco que dá dinheiro é a captura, não o botão.** A `cta.html` não checa
-email: qualquer um chega à oferta sem entregar contato — o mesmo buraco de
-portão que fechei no `conversas.html` do WhatsApp. E a diferença é brutal:
+**O buraco que dá dinheiro é a entrega do dado, não o portão** (`b0a86c66`).
+
+Havia 1.631 pessoas chegando à oferta sem email no banco, e a diferença de
+comportamento é brutal:
 
 | grupo | chegou ao CTA | clicou comprar | comprou |
 |---|---|---|---|
-| com email | 2.822 | 37,8% | **9,28%** |
-| sem email | 1.628 | 10,7% | **1,78%** |
+| com email | 2.824 | 37,8% | **9,28%** |
+| sem email | 1.631 | 10,7% | **1,78%** |
 
-São **1.628 pessoas por mês** que veem o preço sem deixar email — e como o CTA é
-onde 38,4% morrem, elas somem sem chance de recuperação por blast.
+**Correção de rumo:** eu primeiro afirmei que essas pessoas pulavam a captura.
+Estava errado. O portão existe, está nos 6 idiomas, roda **antes** do rastreador
+(linha 42 contra 50) e funciona — confirmei ao vivo acessando a `cta.html`
+direto e sendo redirecionado para a `lead-capture.html`. Os dados fecham: das
+1.631, **todas as 1.631** passaram pela página de captura e **zero** pularam o
+portão. E como o portão só abre com `insta_lead_captured`, que só é gravado
+depois do `validEmail()` passar, elas necessariamente digitaram um email válido.
 
-Ressalva honesta antes de decidir: boa parte desses 5,2x é seleção, não causa —
-quem entrega email já está mais decidido. Um portão duro **não** faz os 1.628
-converterem a 9,28%, e ainda arrisca os 29 pedidos que esse grupo gera hoje. A
-decisão é de negócio: portão duro, formulário embutido na própria oferta, ou
-deixar como está.
+O dado se perdia no caminho. O POST era "dispare e esqueça", com o erro
+silenciado num `.catch` vazio, e a página avançava em 650 ms sem esperar
+resposta — num 4G ruim ou no navegador embutido do Instagram, que é de onde vem
+o tráfego, a requisição morria junto com a navegação.
+
+Agora o payload fica pendente no `localStorage` e só sai de lá quando o servidor
+confirma; a `cta.html` reenvia o que sobrou, já sem corrida contra o unload.
+Descartei `sendBeacon` de propósito: ele não informa sucesso, então a pendência
+nunca seria limpa e todo lead sairia duas vezes — e duas chamadas simultâneas de
+um visitante sem linha cairiam as duas no `INSERT`, piorando a duplicação.
+
+**Fica em aberto a duplicação de linhas.** A tabela tem 8.299 linhas para 6.150
+visitantes (1.155 visitantes com mais de uma linha), porque a dedupe é por
+`(visitor_id, username_searched)` — quem pesquisa dois perfis gera duas linhas.
+E o `UPDATE` de contato só alcança a linha mais recente (`ORDER BY created_at
+DESC LIMIT 1`). É isso que explica 511 das 1.631: o email existe, só está na
+outra linha. Distorce toda métrica por visitante do funil do Insta.
 
 ### Ficou em aberto nesta rodada
 
