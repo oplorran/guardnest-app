@@ -386,6 +386,25 @@ async function sendNudge(email, amount, type, locale, name = '') {
 
     const res = await acV1Get('campaign_send', { email, campaignid: assets.campaignId, messageid: 0, type: 'mime', action: 'send' });
     if (res?.result_code !== 1) throw new Error(res?.result_message || 'campaign_send failed');
+
+    // Registra no log central. Sem isto o nudge era invisível: os marcadores
+    // (recovery_emailed_at, low_balance_emailed_at) provam que um e-mail saiu,
+    // mas ficam em tabelas próprias, fora do teto global e do controle de
+    // frequência — então a mesma pessoa podia levar nudge e blast no mesmo dia,
+    // e não dava pra medir receita por mil envios deste fluxo. Custou uma
+    // conclusão errada hoje: olhando só o log, o nudge "nunca tinha enviado
+    // nada", quando na verdade já tinha tocado 857 carrinhos e 1.329 saldos.
+    //
+    // `email_num` recebe o índice do tipo pra caber na chave única
+    // (email, category, language, email_num): assim carrinho, saldo baixo e
+    // consumo parado convivem como linhas distintas do mesmo fluxo.
+    await pool.queryRetry(`
+        INSERT INTO email_dispatch_log (email, category, language, email_num, status, dispatched_at, sent_at)
+        VALUES (lower($1), 'nudge_credits', $2, $3, 'sent', NOW(), NOW())
+        ON CONFLICT (email, category, language, email_num)
+        DO UPDATE SET status='sent', sent_at=NOW()
+    `, [email, locale, TYPES.indexOf(type) + 1]).catch(() => {});
+
     return true;
 }
 
