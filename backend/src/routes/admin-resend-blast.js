@@ -281,6 +281,26 @@ router.post('/api/admin/resend-blast/start', authenticateToken, express.json(), 
         const audience = await getAudience(language, limit, { estrito: await modoEstrito() });
         if (!audience.length) return res.json({ success: true, message: 'sem audiência', audience: 0 });
 
+        // A porta manual precisa obedecer o roteador igual ao cron. Sem isto ela
+        // era um desvio completo da política: o auto-driver consulta decide() e
+        // fica em espera, mas um clique no painel entrava direto e mandava base
+        // fria pelo Resend. Foi assim que 14.299 e-mails saíram em 03/09 com o
+        // RESEND_BLAST_AUTO já em 0, e foi esse salto que o antifraude pegou.
+        //
+        // Depois da reativação a conta está sob condição de consentimento, então
+        // este caminho tem que barrar na mesma regra — senão a trava do frio no
+        // email-router protege só metade das entradas.
+        if (!dryRun) {
+            const decisao = await require('../services/email-router').decide('blast_resend', audience.length);
+            if (decisao.provedor !== 'resend') {
+                return res.status(412).json({
+                    error: `bloqueado pelo roteador: ${decisao.motivo}`,
+                    classe: decisao.classe,
+                    audiencia: audience.length,
+                });
+            }
+        }
+
         const batchId = `rblast_e${emailNum}_${Date.now()}_${language}`;
         st[language] = {
             ...emptyStatus(language), running: true, emailNum: +emailNum,
@@ -371,7 +391,7 @@ async function runResendBlast(language, audience, emailNum, batchId, dryRun) {
                 } else {
                     const html = htmlTemplate.replace(/%EMAIL%/g, encodeURIComponent(email));
                     const r = await rb.sendBlast({
-                        to: email, subject, html, language, emailNum, forceDomain: dom,
+                        to: email, subject, html, language, emailNum, forceDomain: dom, batchId,
                     });
                     if (r.sent) {
                         status.success++;

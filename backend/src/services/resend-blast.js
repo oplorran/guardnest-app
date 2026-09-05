@@ -297,7 +297,7 @@ async function isSuppressed(email) {
  * Envia UM e-mail de blast por um domínio em aquecimento.
  * Retorna { sent, via?, id?, from?, reason? }. Não lança — falha vira reason.
  */
-async function sendBlast({ to, subject, html, text, language = null, emailNum = 1, replyTo, domainsState, forceDomain, category = CATEGORY, headers }) {
+async function sendBlast({ to, subject, html, text, language = null, emailNum = 1, replyTo, domainsState, forceDomain, category = CATEGORY, headers, batchId = null }) {
     const key = apiKey();
     if (!key) return { sent: false, reason: 'not_configured' };
     if (await isSuppressed(to)) return { sent: false, reason: 'suppressed' };
@@ -367,12 +367,17 @@ async function sendBlast({ to, subject, html, text, language = null, emailNum = 
     }
 
     // Loga no dispatch log (entra no teto global + freq-cap; `sender` conta o gasto do domínio).
+    //
+    // `batch_id` grava o lote quando o chamador informa. O blast frio não
+    // informava, e por isso os 14.299 envios de 03/09 ficaram como uma massa
+    // única sem lote no log — impossível dizer de qual disparo vieram sem ler
+    // código. Rastrear o lote é o mínimo pra investigar um pico depois.
     await pool.queryRetry(`
-        INSERT INTO email_dispatch_log (email, category, language, email_num, status, sender, dispatched_at, sent_at)
-        VALUES (lower($1), $2, $3, $4, 'sent', $5, NOW(), NOW())
+        INSERT INTO email_dispatch_log (email, category, language, email_num, status, sender, batch_id, dispatched_at, sent_at)
+        VALUES (lower($1), $2, $3, $4, 'sent', $5, $6, NOW(), NOW())
         ON CONFLICT (email, category, language, email_num)
-        DO UPDATE SET status='sent', sender=$5, sent_at=NOW()
-    `, [to, category, language, emailNum, dom.from_email]).catch(() => {});
+        DO UPDATE SET status='sent', sender=$5, batch_id=COALESCE($6, email_dispatch_log.batch_id), sent_at=NOW()
+    `, [to, category, language, emailNum, dom.from_email, batchId]).catch(() => {});
 
     return { sent: true, via: 'resend_blast', id, from: dom.from_email };
 }
