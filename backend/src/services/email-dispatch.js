@@ -18,7 +18,11 @@ const sesMailer = require('./ses-mailer');
 
 // Quem já está em sent/scheduled não reentra. error/failed SIM — senão o
 // bug da lista errada queimava o lead pra sempre.
-const BLOCKING_DISPATCH = "('sent','scheduled','invalid','skipped','cancelled')";
+// 'holdout' é bloqueante: quem foi sorteado pro grupo de controle tem que
+// CONTINUAR sem receber. Se ele reentrasse no lote seguinte, receberia o e-mail
+// mesmo assim e o grupo de controle deixaria de existir — a comparação viraria
+// "quem recebeu tarde contra quem recebeu na hora".
+const BLOCKING_DISPATCH = "('sent','scheduled','invalid','skipped','cancelled','holdout')";
 
 // Quem entra na esteira de recusa. Isto era escrito à mão em quatro queries
 // (duas de contagem, uma do painel, uma do disparo), e foi assim que 'rejected'
@@ -179,6 +183,38 @@ const EMAIL_SCHEDULE = {
 const ULTIMO_EMAIL = { price_abandon: 3 };
 function ultimoEmailDa(categoria) {
   return ULTIMO_EMAIL[categoria] || 4;
+}
+
+// Tamanho do grupo de controle, em porcento da audiência. Vale por esteira, via
+// DISPATCH_HOLDOUT_PCT_<CATEGORIA>, e cai no geral se não houver.
+//
+// Zero é o default de propósito: ligar controle numa esteira é decisão de quem
+// está medindo, e retirar gente do envio sem querer custa receita. A esteira
+// nova nasce com 10% porque ela é a que precisa PROVAR que vale — as antigas
+// já rodam e podem ganhar controle quando alguém quiser conferi-las.
+const HOLDOUT_PADRAO = { price_abandon: 10 };
+
+function pctControle(categoria) {
+  const especifico = process.env[`DISPATCH_HOLDOUT_PCT_${String(categoria).toUpperCase()}`];
+  const bruto = especifico != null ? especifico
+    : (process.env.DISPATCH_HOLDOUT_PCT != null ? process.env.DISPATCH_HOLDOUT_PCT
+      : HOLDOUT_PADRAO[categoria]);
+  const n = parseInt(bruto, 10);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(Math.max(n, 0), 50);
+}
+
+// Sorteio DETERMINÍSTICO: a mesma pessoa cai sempre do mesmo lado da mesma
+// esteira. Com Math.random() ela entraria no controle hoje e no envio amanhã,
+// e a comparação mediria ruído. A categoria entra na semente pra o controle de
+// uma esteira não ser o mesmo grupo de pessoas da outra.
+function emControle(email, categoria) {
+  const pct = pctControle(categoria);
+  if (!pct) return false;
+  const chave = `${String(email || '').toLowerCase()}|${categoria}`;
+  let h = 0;
+  for (let i = 0; i < chave.length; i += 1) h = (h * 31 + chave.charCodeAt(i)) % 100003;
+  return (h % 100) < pct;
 }
 
 // Cleanup: 48 hours after email 4
@@ -964,6 +1000,29 @@ async function runDispatch(category, language, batchSize, batchId) {
             INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
             VALUES ($1, $2, $3, 1, 'invalid', $4, NOW())
             ON CONFLICT (email, category, language, email_num) DO UPDATE SET status = 'invalid'
+          `, [lead.email, category, language, batchId]).catch(() => {});
+          globalProcessed++;
+          dispatchStatus.processed = globalProcessed;
+          continue;
+        }
+
+        // GRUPO DE CONTROLE. Uma fatia da audiência NÃO recebe o e-mail, e a
+        // diferença de conversão entre os dois grupos é o único número que diz
+        // quanto o e-mail acrescentou.
+        //
+        // Sem isto toda esteira parece boa: ela mira quem já demonstrou
+        // intenção, então parte dessa gente compraria sozinha e a compra entra
+        // no crédito do e-mail. A esteira de recusa de crédito passou meses
+        // parecendo boa assim — quando ganhou controle, o ganho medido sobre o
+        // grupo que não recebeu nada foi indistinguível de zero.
+        //
+        // Marca 'holdout' (bloqueante) pra pessoa não voltar no lote seguinte e
+        // acabar recebendo o que devia ter sido retido.
+        if (emControle(lead.email, category)) {
+          await pool.queryRetry(`
+            INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
+            VALUES ($1, $2, $3, 1, 'holdout', $4, NOW())
+            ON CONFLICT (email, category, language, email_num) DO NOTHING
           `, [lead.email, category, language, batchId]).catch(() => {});
           globalProcessed++;
           dispatchStatus.processed = globalProcessed;

@@ -96,8 +96,7 @@ router.get('/api/admin/esteiras/placar', authenticateToken, async (req, res) => 
                       ON a.category = e.category AND a.language = e.language AND a.email = e.email
                LEFT JOIN compra c
                       ON c.category = e.category AND c.language = e.language AND c.email = e.email
-              GROUP BY e.category
-              ORDER BY 7 DESC`
+              GROUP BY e.category`
         );
 
         // A taxa do holdout precisa da MESMA janela de atribuição, então sai em
@@ -152,6 +151,12 @@ router.get('/api/admin/esteiras/placar', authenticateToken, async (req, res) => 
                     : null,
             };
         });
+
+        // Ordena por receita por mil, não por receita absoluta: absoluta só
+        // premia quem manda mais volume, que é a decisão errada. Foi por isso
+        // que um blast de 180 mil ficava no topo rendendo 37x menos por e-mail
+        // que a esteira de recusa.
+        esteiras.sort((a, b) => b.receita_por_mil - a.receita_por_mil);
 
         res.json({ success: true, dias, janela_atribuicao_dias: JANELA_DIAS, esteiras });
     } catch (e) {
