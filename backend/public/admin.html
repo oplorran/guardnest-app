@@ -9478,6 +9478,185 @@ s0.parentNode.insertBefore(s1,s0);
             return net;
         }
         function lrTotalUsdEq(m) { return (m.USD || 0) + (m.EUR || 0) + (m.BRL || 0) / 5.2; } // só p/ ordenar/comparar
+
+        // Abre a linha verde do gráfico nos motores que a compõem. Quando o
+        // bolso do dia cai, a pergunta imediata é "caiu o quê" — e sem esta
+        // quebra a resposta exige abrir o banco. Compara a média do último terço
+        // do período com a do primeiro, porque comparar um dia com outro pega
+        // ruído de dia da semana (sexta roda ~15% abaixo de domingo).
+        function lrMotores(d, dias) {
+            const fontes = (d && d.splitFontes) || [];
+            if (!fontes.length || !dias || dias.length < 4) return '';
+            const janela = new Set(dias.map((x) => x.dia));
+            const corte = Math.max(1, Math.floor(dias.length / 3));
+            const antigos = new Set(dias.slice(0, corte).map((x) => x.dia));
+            const recentes = new Set(dias.slice(-corte).map((x) => x.dia));
+
+            const LBL = {
+                credito: { n: 'Crédito (recarga)', c: '#22d3ee' },
+                upsell_credito: { n: 'Upsell de crédito', c: '#a78bfa' },
+                email: { n: 'E-mail', c: '#34d399' },
+                outros: { n: 'Outros', c: '#60a5fa' },
+            };
+            const acc = {};
+            for (const f of fontes) {
+                if (!janela.has(f.dia) || !LBL[f.fonte]) continue;
+                const o = acc[f.fonte] || (acc[f.fonte] = { tot: 0, ini: 0, fim: 0, v: 0 });
+                o.tot += f.meu_proprio || 0;
+                o.v += f.vendas || 0;
+                if (antigos.has(f.dia)) o.ini += f.meu_proprio || 0;
+                if (recentes.has(f.dia)) o.fim += f.meu_proprio || 0;
+            }
+            const itens = Object.entries(acc).filter(([, o]) => o.tot > 0)
+                .sort((a, b) => b[1].tot - a[1].tot);
+            if (!itens.length) return '';
+            const soma = itens.reduce((s, [, o]) => s + o.tot, 0);
+
+            const cel = ([k, o]) => {
+                const L = LBL[k];
+                const mediaIni = o.ini / corte, mediaFim = o.fim / corte;
+                const pct = mediaIni > 0 ? Math.round((mediaFim / mediaIni - 1) * 100) : null;
+                const cor = pct === null ? '#6b7280' : (pct >= 0 ? '#34d399' : '#ef4444');
+                return `<div style="flex:1; min-width:150px;">
+                    <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted);">
+                        <span style="width:8px; height:8px; border-radius:2px; background:${L.c}; display:inline-block;"></span>${L.n}
+                    </div>
+                    <div style="font-size:16px; font-weight:800; color:${L.c}; margin-top:3px;">US$ ${Math.round(o.tot).toLocaleString('pt-BR')}</div>
+                    <div style="font-size:10.5px; color:var(--text-muted); margin-top:1px;">
+                        ${Math.round(o.tot / soma * 100)}% do próprio · ${o.v.toLocaleString('pt-BR')} vendas
+                        ${pct !== null ? ` · <strong style="color:${cor};">${pct >= 0 ? '+' : ''}${pct}%</strong>` : ''}
+                    </div>
+                </div>`;
+            };
+
+            return `<div style="margin-top:12px; border-top:1px solid #ffffff0d; padding-top:12px;">
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">
+                    Do que é feita a linha verde · variação = média dos últimos ${corte} dia(s) contra os ${corte} primeiros do período
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:14px;">${itens.map(cel).join('')}</div>
+            </div>`;
+        }
+
+        // Gráfico de linhas: venda dos mentorados, minha comissão sobre ela, e
+        // minha receita própria (crédito, upsell de crédito, e-mail).
+        //
+        // As três não cabem numa escala só: o bruto dos mentorados roda em
+        // ~US$ 14 mil/dia enquanto a comissão fica em ~US$ 2,4 mil, e num eixo
+        // comum as duas linhas que interessam viram uma reta rente ao chão. Daí
+        // o bruto deles ir pro fundo, com eixo próprio à direita, e o dinheiro
+        // que é meu ficar na frente com eixo à esquerda. Ler as duas escalas
+        // juntas é o ponto: dia de bruto alto e bolso baixo é dia de mentorado,
+        // e é isso que o número agregado esconde.
+        function lrRenderSplitChart(d) {
+            const split = (d && d.split) || [];
+            if (!split.length) return '';
+
+            // Colapsa moeda num equivalente em dólar, igual ao resto da página.
+            const porDia = {};
+            for (const r of split) {
+                const f = r.cur === 'BRL' ? 1 / 5.2 : 1;
+                const o = porDia[r.dia] || (porDia[r.dia] = { dia: r.dia, mentor: 0, com: 0, meu: 0, vm: 0, vp: 0, arr: 0, tot: 0 });
+                o.mentor += (r.mentor_bruto || 0) * f;
+                o.com += (r.minha_comissao || 0) * f;
+                o.meu += (r.meu_proprio || 0) * f;
+                o.vm += r.vendas_mentor || 0;
+                o.vp += r.vendas_minhas || 0;
+                o.arr += r.vendas_com_array || 0;
+                o.tot += (r.vendas_mentor || 0) + (r.vendas_minhas || 0);
+            }
+
+            // Só dias em que o postback trouxe a comissão. Nos anteriores toda
+            // venda sai como "sem afiliado" e a linha própria fica inflada — o
+            // gráfico mostraria uma queda de instrumentação como queda de
+            // negócio. Exige metade das vendas com array pra descartar o dia da
+            // virada, que vem misturado.
+            let dias = Object.values(porDia).sort((a, b) => a.dia.localeCompare(b.dia))
+                .filter((x) => x.tot > 0 && x.arr / x.tot >= 0.5);
+            const ocultos = Object.keys(porDia).length - dias.length;
+            if (lrPeriod) dias = dias.slice(-lrPeriod);
+            if (dias.length < 2) {
+                return `<div style="background:var(--bg-card,#0f0f0f); border:1px solid #ffffff12; border-radius:12px; padding:16px 18px; margin-bottom:20px; font-size:12px; color:var(--text-muted);">
+                    📈 <strong style="color:var(--text-secondary,#aaa);">Mentorado × comissão × receita própria</strong> — precisa de pelo menos 2 dias com comissão no postback (o campo passou a vir em 28/08). Escolha um período maior.
+                </div>`;
+            }
+
+            const W = 980, H = 260, PL = 62, PR = 62, PT = 18, PB = 34;
+            const iw = W - PL - PR, ih = H - PT - PB;
+            const maxMeu = Math.max(...dias.map((x) => x.com + x.meu), 1);
+            const maxMentor = Math.max(...dias.map((x) => x.mentor), 1);
+            const x = (i) => PL + (dias.length === 1 ? iw / 2 : (i * iw) / (dias.length - 1));
+            const yMeu = (v) => PT + ih - (v / maxMeu) * ih;
+            const yMentor = (v) => PT + ih - (v / maxMentor) * ih;
+
+            const linha = (get, escala) => dias.map((p, i) => `${x(i)},${escala(get(p)).toFixed(1)}`).join(' ');
+            const areaMentor = `${PL},${PT + ih} ${linha((p) => p.mentor, yMentor)} ${PL + iw},${PT + ih}`;
+
+            const money = (v) => 'US$ ' + Math.round(v).toLocaleString('pt-BR');
+            const grade = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+                const yy = PT + ih - f * ih;
+                return `<line x1="${PL}" y1="${yy}" x2="${PL + iw}" y2="${yy}" stroke="#ffffff10" stroke-width="1"/>
+                    <text x="${PL - 8}" y="${yy + 4}" text-anchor="end" font-size="9.5" fill="#6b7280">${Math.round(maxMeu * f / 100) / 10}k</text>
+                    <text x="${PL + iw + 8}" y="${yy + 4}" font-size="9.5" fill="#f59e0b99">${Math.round(maxMentor * f / 100) / 10}k</text>`;
+            }).join('');
+
+            const rotulos = dias.map((p, i) => {
+                if (dias.length > 10 && i % 2 === 1) return '';
+                const wd = new Date(p.dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+                return `<text x="${x(i)}" y="${H - 12}" text-anchor="middle" font-size="9.5" fill="#6b7280">${p.dia.slice(5)}</text>
+                    <text x="${x(i)}" y="${H - 2}" text-anchor="middle" font-size="8.5" fill="#4b5563">${wd}</text>`;
+            }).join('');
+
+            const pontos = (get, escala, cor) => dias.map((p, i) => {
+                const v = get(p);
+                return `<circle cx="${x(i)}" cy="${escala(v).toFixed(1)}" r="3" fill="${cor}"><title>${p.dia} · ${money(v)}</title></circle>`;
+            }).join('');
+
+            const ult = dias[dias.length - 1], pri = dias[0];
+            const varia = (a, b) => {
+                if (!a) return '';
+                const pct = Math.round((b / a - 1) * 100);
+                const cor = pct >= 0 ? '#34d399' : '#ef4444';
+                return `<span style="color:${cor}; font-weight:700;">${pct >= 0 ? '+' : ''}${pct}%</span>`;
+            };
+            const leg = (cor, txt, valor, delta, tracejado) => `<div style="display:flex; align-items:center; gap:7px;">
+                <svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="${cor}" stroke-width="2.5" ${tracejado ? 'stroke-dasharray="4 3"' : ''}/></svg>
+                <span style="font-size:11.5px; color:var(--text-secondary,#aaa);">${txt}</span>
+                <strong style="font-size:11.5px; color:${cor};">${valor}</strong>
+                <span style="font-size:10.5px;">${delta}</span>
+            </div>`;
+
+            return `
+            <div style="background:var(--bg-card,#0f0f0f); border:1px solid #ffffff12; border-radius:12px; padding:16px 18px; margin-bottom:20px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:4px;">
+                    <div>
+                        <div style="font-weight:700;">📈 Mentorado × minha comissão × minha receita própria</div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Comissão real do postback da PerfectPay, por dia · fuso de Brasília · eixo esquerdo = meu bolso, eixo direito = bruto dos mentorados</div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+                        ${leg('#f59e0b', 'Bruto dos mentorados', money(ult.mentor), varia(pri.mentor, ult.mentor))}
+                        ${leg('#60a5fa', 'Minha comissão sobre eles', money(ult.com), varia(pri.com, ult.com))}
+                        ${leg('#34d399', 'Minha receita própria', money(ult.meu), varia(pri.meu, ult.meu))}
+                        ${leg('#e5e7eb', 'Total no meu bolso', money(ult.com + ult.meu), varia(pri.com + pri.meu, ult.com + ult.meu), true)}
+                    </div>
+                </div>
+                <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+                    ${grade}
+                    <polygon points="${areaMentor}" fill="#f59e0b14" stroke="none"/>
+                    <polyline points="${linha((p) => p.mentor, yMentor)}" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="2 2" opacity="0.55"/>
+                    <polyline points="${linha((p) => p.com + p.meu, yMeu)}" fill="none" stroke="#e5e7eb" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.75"/>
+                    <polyline points="${linha((p) => p.com, yMeu)}" fill="none" stroke="#60a5fa" stroke-width="2.5"/>
+                    <polyline points="${linha((p) => p.meu, yMeu)}" fill="none" stroke="#34d399" stroke-width="2.5"/>
+                    ${pontos((p) => p.com, yMeu, '#60a5fa')}
+                    ${pontos((p) => p.meu, yMeu, '#34d399')}
+                    ${rotulos}
+                </svg>
+                ${lrMotores(d, dias)}
+                <div style="font-size:11.5px; color:var(--text-muted); margin-top:8px; line-height:1.55; border-top:1px solid #ffffff0d; padding-top:8px;">
+                    A venda do mentorado deixa <strong style="color:#60a5fa;">~19%</strong> com você; a receita própria deixa <strong style="color:#34d399;">~87%</strong>. Por isso um dólar de crédito ou de e-mail vale <strong>~4,5x</strong> um dólar de tráfego de mentorado — e por isso o bruto do dia não diz como foi o dia.
+                    ${ocultos > 0 ? `<br><span style="color:#f59e0b;">⚠️ ${ocultos} dia(s) anteriores omitidos:</span> o postback só passou a enviar o campo <code>commission</code> em 28/08, então antes disso não há como separar mentorado de venda própria.` : ''}
+                </div>
+            </div>`;
+        }
         function renderLucroReal() {
             if (!lrData) return;
             const M = lrData.margins || { afiliado: 0.2, recuperacao: 1, creditos: 1, direto: 1 };
@@ -9621,6 +9800,8 @@ s0.parentNode.insertBefore(s1,s0);
                 </div>`;
             }
 
+            const splitChart = lrRenderSplitChart(lrData);
+
             const pbtn = (d, lbl) => `<button class="btn ${lrPeriod === d ? 'btn-primary' : 'btn-secondary'}" onclick="lrSetPeriod(${d})" style="padding:6px 14px; font-size:12px;">${lbl}</button>`;
 
             document.getElementById('lrContent').innerHTML = `
@@ -9645,6 +9826,8 @@ s0.parentNode.insertBefore(s1,s0);
                         💡 Seus <strong style="color:#34d399;">motores de 100% de margem</strong> já representam <strong>${engPct}%</strong> do seu lucro ${perLbl} — com uma fração do faturamento bruto. Quando o tráfego de afiliado cai, é o balde de 20% que encolhe; o que enche seu bolso continua sob seu controle.
                     </div>
                 </div>
+
+                ${splitChart}
 
                 <div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
                     ${catCard('recuperacao')}${catCard('creditos')}${catCard('afiliado')}${catCard('direto')}

@@ -25,6 +25,12 @@ function clampFrac(v, def) {
 const CACHE_TTL_MS = 60 * 1000;
 let cache = { at: 0, data: null };
 
+// Fatia do produtor nas vendas em que o array `commission` não veio no postback.
+// Medido sobre as vendas que TÊM o array: a PerfectPay retém ~11% e o resto é
+// nosso quando não há afiliado. Só se aplica ao resíduo (créditos de postbacks
+// antigos), então errar aqui move pouco — mas deixar em 100% inflaria o lucro.
+const FATIA_PRODUTOR = clampFrac(process.env.LUCRO_FATIA_PRODUTOR, 0.89);
+
 // Classificação de moeda: live traz currency_enum_key; backfill infere por
 // idioma/país (PT/Brasil = BRL, resto = USD). EUR minoritário cai em USD.
 const CUR_EXPR = `coalesce(
@@ -148,7 +154,87 @@ async function buildLucroReal() {
         FROM g LEFT JOIN rc ON rc.email=g.email
         GROUP BY 1 ORDER BY 1`)).rows;
 
+    // ---- Separação por dono da venda, lida da comissão REAL ----
+    //
+    // O resto desta página estima o lucro aplicando MARGINS por categoria, e a
+    // categoria vem de heurística (`fs ILIKE 'ppa%'`). Isso quebrou em 29/08,
+    // quando `funnel_source` foi normalizado de PPA25xxx pra 'perfectpay': a
+    // partir daí venda de mentorado passou a cair em 'direto' e ser contada
+    // como 100% nossa. Aqui não há palpite — o array `commission` do postback
+    // diz nominalmente quem recebeu o quê:
+    //   affiliation_type_enum_key='affiliate' → a venda é do mentorado
+    //   affiliation_type_enum_key='producer'  → é a nossa parte, em dinheiro
+    //
+    // As três séries respondem a pergunta que o bruto não responde: quanto do
+    // dia veio de tráfego de mentorado (onde ficamos com ~19%) e quanto veio de
+    // canal próprio — crédito, e-mail, upsell — onde ficamos com ~87%. Um dia
+    // pode cair no bruto e subir no bolso, e o contrário também.
+    //
+    // Fonte é só `transactions`: 65 das 66 recargas de um dia típico também
+    // estão lá com o mesmo sale_code, então somar `zapspy_recharges` aqui
+    // contaria a mesma compra duas vezes.
+    const COMM = `COALESCE(raw_data::jsonb->'commission','[]'::jsonb)`;
+    const split = (await pool.queryRetry(`
+        WITH tx AS (
+            SELECT (created_at AT TIME ZONE '${TZ}')::date AS dia,
+                   CASE WHEN ${CUR_EXPR} IN ('USD','EUR','BRL') THEN ${CUR_EXPR} ELSE 'USD' END AS cur,
+                   coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0) AS val,
+                   jsonb_array_length(${COMM}) > 0 AS tem_array,
+                   EXISTS (SELECT 1 FROM jsonb_array_elements(${COMM}) c
+                            WHERE c->>'affiliation_type_enum_key' = 'affiliate') AS de_mentorado,
+                   coalesce((SELECT SUM((c->>'commission_amount')::numeric)
+                               FROM jsonb_array_elements(${COMM}) c
+                              WHERE c->>'affiliation_type_enum_key' = 'producer'), 0) AS nossa_parte
+            FROM transactions
+            WHERE ${APPROVED_TX}
+              AND created_at >= (now() AT TIME ZONE '${TZ}')::date - 14
+        )
+        SELECT dia::text AS dia, cur,
+               round(sum(val) FILTER (WHERE de_mentorado), 2)::float AS mentor_bruto,
+               round(sum(nossa_parte) FILTER (WHERE de_mentorado), 2)::float AS minha_comissao,
+               round(sum(CASE WHEN de_mentorado THEN 0
+                              WHEN tem_array THEN nossa_parte
+                              ELSE val * ${FATIA_PRODUTOR} END), 2)::float AS meu_proprio,
+               count(*) FILTER (WHERE de_mentorado)::int AS vendas_mentor,
+               count(*) FILTER (WHERE NOT de_mentorado)::int AS vendas_minhas,
+               -- Quantas vendas do dia trazem o array. O postback só começou a
+               -- mandar commission em 28/08; nos dias anteriores TODA venda
+               -- sai como "sem afiliado" e a série própria fica inflada. Sem
+               -- este contador o gráfico desenharia um penhasco em 28/08 que
+               -- é da instrumentação, não do negócio — exatamente o tipo de
+               -- artefato que motivou esta página a existir.
+               count(*) FILTER (WHERE tem_array)::int AS vendas_com_array
+        FROM tx GROUP BY 1,2 ORDER BY 1,2`)).rows;
+
+    // De onde vem a receita própria. Serve pra responder "o que caiu?" sem
+    // precisar abrir o banco: se o total próprio afunda, é aqui que aparece
+    // qual motor parou — crédito, upsell de crédito ou e-mail.
+    const splitFontes = (await pool.queryRetry(`
+        SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS dia,
+               CASE
+                   WHEN product ILIKE 'CU%Console Boost%' THEN 'upsell_credito'
+                   WHEN product ILIKE '%credit%' OR product ILIKE '%crédit%' THEN 'credito'
+                   WHEN raw_data::jsonb->'metadata'->>'utm_medium' = 'email' THEN 'email'
+                   ELSE 'outros'
+               END AS fonte,
+               round(sum(CASE WHEN jsonb_array_length(${COMM}) > 0
+                              THEN coalesce((SELECT SUM((c->>'commission_amount')::numeric)
+                                               FROM jsonb_array_elements(${COMM}) c
+                                              WHERE c->>'affiliation_type_enum_key' = 'producer'), 0)
+                              ELSE coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0) * ${FATIA_PRODUTOR}
+                         END), 2)::float AS meu_proprio,
+               count(*)::int AS vendas
+        FROM transactions
+        WHERE ${APPROVED_TX}
+          AND created_at >= (now() AT TIME ZONE '${TZ}')::date - 14
+          AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(${COMM}) c
+                           WHERE c->>'affiliation_type_enum_key' = 'affiliate')
+        GROUP BY 1,2 ORDER BY 1,2`)).rows;
+
     out.rows = rows;
+    out.split = split;
+    out.splitFontes = splitFontes;
+    out.fatiaProdutor = FATIA_PRODUTOR;
     out.recharges = rech;
     out.rechargeFunnel = rechFunnel;
     out.rechargeRecovery = rechRecovery;
