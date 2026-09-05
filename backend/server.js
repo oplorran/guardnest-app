@@ -54,6 +54,7 @@ const adminNudgeCreditsRoutes = require('./src/routes/admin-nudge-credits');
 const adminFunnelIntelRoutes = require('./src/routes/admin-funnel-intel');
 const adminDailyMetricsRoutes = require('./src/routes/admin-daily-metrics');
 const adminLucroRealRoutes = require('./src/routes/admin-lucro-real');
+const adminEsteirasRoutes = require('./src/routes/admin-esteiras');
 const adminAcHygieneRoutes = require('./src/routes/admin-ac-hygiene');
 const adminEmailDumpRoutes = require('./src/routes/admin-email-dump');
 const trackingRoutes = require('./src/routes/tracking');
@@ -902,6 +903,7 @@ app.use('/', adminNudgeCreditsRoutes);
 app.use('/', adminFunnelIntelRoutes);
 app.use('/', adminDailyMetricsRoutes);
 app.use('/', adminLucroRealRoutes);
+app.use('/', adminEsteirasRoutes);
 app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);
 app.use('/', adminTrackingRoutes);
@@ -1055,6 +1057,24 @@ app.listen(PORT, async () => {
         }
     }, 30 * 60 * 1000); // Every 30 minutes
 
+    // Cron: religa visitante anônimo ao lead antes de qualquer disparo.
+    //
+    // Roda ANTES do auto-dispatch de propósito: os fluxos por comportamento
+    // leem `leads.visitor_id_canon`, e lead sem essa coluna é invisível pra
+    // eles. Sem a costura a coluna vinha preenchida em 34,5% dos leads e o
+    // segmento "viu o preço e não escolheu" caía de 470 pra 68 pessoas/dia.
+    // Ver visitor-link.js pra causa (a chave nasce em página funda do funil).
+    setInterval(async () => {
+        try {
+            const r = await require('./src/services/visitor-link').costura(pool);
+            if (r.costurados > 0) {
+                console.log(`🔗 Cron: ${r.costurados} leads religados ao comportamento (${r.ms}ms)`);
+            }
+        } catch (e) {
+            console.error('⚠️ Cron costura visitante error:', e.message);
+        }
+    }, 20 * 60 * 1000);
+
     // Cron: Auto-dispatch HOT abandon (Postgres, janela 48–72h) a cada 30 min.
     if (process.env.ABANDON_AUTO !== '0') {
         setInterval(async () => {
@@ -1070,6 +1090,14 @@ app.listen(PORT, async () => {
 
     // Run initial auto-dispatch 5 minutes after startup
     setTimeout(async () => {
+        try {
+            // Costura primeiro: sem ela o primeiro disparo depois de um deploy
+            // sairia com a audiência de comportamento cortada em 4/5.
+            const rc = await require('./src/services/visitor-link').costura(pool);
+            console.log(`🔗 Startup: ${rc.costurados} leads religados ao comportamento`);
+        } catch (e) {
+            console.error('⚠️ Startup costura error:', e.message);
+        }
         try {
             console.log('📧 Startup: Running initial auto-dispatch...');
             const result = await dispatchService.autoDispatchAll();

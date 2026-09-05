@@ -58,6 +58,7 @@ const TRANSACIONAL = new Set([
 // ela tem a primeira mordida no orçamento, sem divisão com fila acumulada.
 const ALTA_INTENCAO = new Set([
     'funnel_abandon',      // deu e-mail e não clicou no checkout
+    'price_abandon',       // chegou na tela de preço e não escolheu plano
     'checkout_abandon',    // clicou no checkout e não pagou
     'sale_cancelled',      // pagamento recusado/cancelado — inclui cartão negado
     'credit_refusal',      // (também em TRANSACIONAL; aqui só por documentação)

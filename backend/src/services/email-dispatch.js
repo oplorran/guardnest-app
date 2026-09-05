@@ -171,6 +171,16 @@ const EMAIL_SCHEDULE = {
   4: 120,     // 5 days later (2 days after email 3)
 };
 
+// Quantos e-mails a esteira tem. Quatro é o padrão das esteiras vindas da AC;
+// o `price_abandon` tem três porque a copy dele derruba três objeções e um
+// quarto toque só repetiria a terceira. Sem isto o agendador criava a linha do
+// e-mail 4 mesmo sem copy, e ela ficaria 'scheduled' pra sempre — poluindo a
+// contagem de agendados e a medição da esteira.
+const ULTIMO_EMAIL = { price_abandon: 3 };
+function ultimoEmailDa(categoria) {
+  return ULTIMO_EMAIL[categoria] || 4;
+}
+
 // Cleanup: 48 hours after email 4
 const CLEANUP_DELAY_HOURS = 168; // 7 days after dispatch
 
@@ -282,8 +292,14 @@ async function fetchMessageHtml(messageId) {
 async function sendCampaignEmail(email, category, language, emailNum, opts = {}) {
   const key = `${category}_${language}_${emailNum}`;
   const campaign = CAMPAIGN_MAP[key];
-  
-  if (!campaign) {
+
+  // Esteira sem campanha na ActiveCampaign é legítima desde que a copy exista
+  // aqui no repositório: é o caso do `price_abandon`, que nasceu fora da AC e
+  // só sai pelo Resend. O que não pode existir é chave sem campanha E sem copy
+  // — aí não há e-mail nenhum pra mandar, e falhar alto é melhor que gravar
+  // 'sent' de um envio que não aconteceu.
+  const copyPropria = require('./copy-esteiras').pega(category, language, emailNum);
+  if (!campaign && !copyPropria) {
     throw new Error(`No campaign found for key: ${key}`);
   }
 
@@ -323,7 +339,15 @@ async function sendCampaignEmail(email, category, language, emailNum, opts = {})
     const router = require('./email-router');
     const decisao = await router.decide(category, 1);
     if (decisao.provedor === 'resend' || decisao.provedor === 'parcial') {
-      const pronto = require('./copy-esteiras').renderiza(category, language, emailNum, { email, nome: opts.name });
+      // O alvo entra na copy só aqui, no caminho do Resend. Pela AC o HTML mora
+      // lá dentro e o campaign_send não aceita variável por destinatário — o
+      // dado só existe pra quem sai por este lado, e é uma razão a mais pra
+      // esteira migrar.
+      let alvo = null;
+      try {
+        alvo = await require('./dados-alvo').carrega(pool, email);
+      } catch (_e) { /* copy cai no texto neutro; e-mail sai igual */ }
+      const pronto = require('./copy-esteiras').renderiza(category, language, emailNum, { email, nome: opts.name, alvo });
       if (pronto) {
         const resendBlast = require('./resend-blast');
         const r = await resendBlast.sendBlast({
@@ -351,6 +375,14 @@ async function sendCampaignEmail(email, category, language, emailNum, opts = {})
     }
   } catch (err) {
     console.log(`📧 ${key} ${email}: roteador falhou (${err.message}) — indo pela AC`);
+  }
+
+  // Esteira que só existe aqui não tem pra onde cair: a AC não conhece a
+  // campanha. Devolve erro NÃO bloqueante (o lead reentra no lote seguinte) em
+  // vez de estourar, senão uma queda momentânea do Resend derrubaria o laço do
+  // auto-dispatch inteiro por causa de uma categoria.
+  if (!campaign) {
+    return { result_code: 0, result_message: 'resend_indisponivel_sem_campanha_ac', via: 'nenhum' };
   }
 
   const result = await acApiV1Get('campaign_send', {
@@ -751,10 +783,90 @@ async function getLeadsForDispatch(category, language, limit = 500) {
         WHERE LOWER(cs.email) = LOWER(l.email)
           AND cs.created_at > NOW() - INTERVAL '72 hours'
       )
+      -- Quem CHEGOU NA TELA DE PREÇO é do price_abandon, que tem copy de
+      -- objeção de preço em vez de "você abandonou seu relatório".
+      --
+      -- Esta exclusão é o que torna a esteira nova possível. Sem ela o
+      -- funnel_abandon varria todo lead de 48h — 6.826 pessoas em 7 dias — e
+      -- sobravam ZERO para a esteira específica. Mesma hierarquia por
+      -- profundidade que já vale pro checkout: o fluxo mais específico ganha.
+      AND NOT EXISTS (
+        SELECT 1 FROM funnel_events e
+        WHERE e.visitor_id = l.visitor_id_canon
+          AND e.event_type = 'cta_view'
+          AND e.created_at > NOW() - INTERVAL '96 hours'
+      )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
         WHERE d.email = l.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
+      AND NOT EXISTS (
+        SELECT 1 FROM global_blocks gb WHERE gb.active = true AND gb.email IS NOT NULL AND LOWER(gb.email) = LOWER(l.email)
+      )
+      ORDER BY l.email, l.created_at DESC
+      LIMIT $3
+    `;
+  } else if (category === 'price_abandon') {
+    // ── VIU O PREÇO E NÃO ESCOLHEU PLANO ──────────────────────────────────
+    //
+    // 470 pessoas/dia. É o maior segmento de intenção que não tinha esteira
+    // própria: passaram pelo funil todo, digitaram o número do alvo, deixaram
+    // o e-mail, chegaram na tela de preço e pararam. Caíam no `funnel_abandon`
+    // com a copy de "você abandonou o relatório", que não responde a objeção
+    // de preço nenhuma. Copy própria em copy-preco.js.
+    //
+    // Depende de `leads.visitor_id_canon`, que é o que liga o lead ao
+    // comportamento. Essa coluna vinha preenchida em 34,5% dos leads e a
+    // audiência aqui era 68/dia; a costura de visitor-link.js subiu pra 86,8%
+    // e liberou os 470. Se este número desabar, olhe a cobertura da ligação
+    // antes de mexer na copy.
+    query = `
+      WITH perfil AS (${require('./visitor-link').perfilSql(96)})
+      SELECT DISTINCT ON (l.email) l.email, l.name, l.whatsapp as phone
+      FROM leads l
+      JOIN perfil p ON p.vid = l.visitor_id_canon
+      WHERE l.email IS NOT NULL AND l.email != ''
+      AND l.funnel_language = $1
+      AND l.created_at > NOW() - INTERVAL '96 hours'
+      -- Viu preço, não escolheu plano, não clicou no checkout. Quem escolheu
+      -- plano ou clicou é do checkout_abandon, que converte mais e tem copy
+      -- de pagamento.
+      AND p.viu_preco = 1 AND p.escolheu_plano = 0 AND p.clicou_checkout = 0
+      -- Deixa o evento esfriar 2h: quem acabou de sair da tela de preço pode
+      -- estar voltando pra ela, e e-mail de recuperação no meio da sessão
+      -- interrompe a compra em vez de resgatar.
+      AND p.ultimo_evento < NOW() - INTERVAL '2 hours'
+      AND NOT EXISTS (
+        SELECT 1 FROM transactions t WHERE LOWER(t.email) = LOWER(l.email)
+          AND LOWER(t.status) IN ('approved','paid','completed')
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM checkout_sessions cs
+        WHERE LOWER(cs.email) = LOWER(l.email)
+          AND cs.created_at > NOW() - INTERVAL '96 hours'
+      )
+      -- Nunca repetir esta esteira pra mesma pessoa, e nunca sobrepor à do
+      -- checkout, que é mais quente e tem copy de pagamento.
+      AND NOT EXISTS (
+        SELECT 1 FROM email_dispatch_log d
+        WHERE d.email = l.email AND d.email_num = 1
+          AND d.category IN ($2, 'checkout_abandon')
+          AND d.status IN ${BLOCKING_DISPATCH}
+          AND d.dispatched_at > NOW() - INTERVAL '14 days'
+      )
+      -- Do funnel_abandon a janela é curta de propósito. Ela existe pra não
+      -- mandar duas esteiras na MESMA semana, não pra queimar o lead: daqui
+      -- pra frente o funnel_abandon nem pega mais quem viu preço (ele cede
+      -- este público), mas quem já recebeu antes desta mudança precisa poder
+      -- entrar aqui — senão o acumulado nunca é trabalhado.
+      AND NOT EXISTS (
+        SELECT 1 FROM email_dispatch_log d
+        WHERE d.email = l.email AND d.email_num = 1
+          AND d.category = 'funnel_abandon'
+          AND d.status IN ${BLOCKING_DISPATCH}
+          AND d.dispatched_at > NOW() - INTERVAL '3 days'
+      )
+      AND ${require('./blast-guard').hygieneClause('l.email')}
       AND NOT EXISTS (
         SELECT 1 FROM global_blocks gb WHERE gb.active = true AND gb.email IS NOT NULL AND LOWER(gb.email) = LOWER(l.email)
       )
@@ -893,7 +1005,7 @@ async function runDispatch(category, language, batchSize, batchId) {
 
           // 4. Schedule Emails 2, 3, 4
           const now = Date.now();
-          for (let emailNum = 2; emailNum <= 4; emailNum++) {
+          for (let emailNum = 2; emailNum <= ultimoEmailDa(category); emailNum++) {
             const delayMs = EMAIL_SCHEDULE[emailNum] * 60 * 60 * 1000;
             const scheduledFor = new Date(now + delayMs);
             
@@ -1358,7 +1470,13 @@ async function sendTestEmails(testEmail, category, language, emailNumbers = [1, 
 // terminar antes do próximo: quem vem primeiro come a janela do cron. E a
 // ordem está certa pelo que a receita mostra — checkout_abandon rende
 // US$5.615 por mil, sale_cancelled US$5.276 e funnel_abandon US$3.369.
-const AUTO_DISPATCH_CATEGORIES = ['checkout_abandon', 'sale_cancelled', 'funnel_abandon'];
+//
+// `price_abandon` entra DEPOIS do checkout e da recusa e ANTES do funil: é um
+// público mais quente que o funnel_abandon (chegou até a tela de preço) e mais
+// frio que os dois primeiros (não pôs cartão nenhum). Ele também é o único que
+// sai só pelo Resend — não tem campanha na AC —, então não briga pela vazão de
+// 4 chamadas de API que limita os outros.
+const AUTO_DISPATCH_CATEGORIES = ['checkout_abandon', 'sale_cancelled', 'price_abandon', 'funnel_abandon'];
 const AUTO_DISPATCH_LANGUAGES = ['en', 'es'];
 
 // Teto de pessoas NOVAS por rodada, por categoria.
@@ -1380,6 +1498,10 @@ const AUTO_DISPATCH_LIMITS = {
   checkout_abandon: parseInt(process.env.DISPATCH_LIMIT_CHECKOUT || '1200', 10),
   sale_cancelled: parseInt(process.env.DISPATCH_LIMIT_CANCELLED || '600', 10),
   funnel_abandon: parseInt(process.env.DISPATCH_LIMIT_FUNNEL || '500', 10),
+  // Público novo medido: ~470/dia somando os dois idiomas. O teto por rodada
+  // fica acima disso de propósito, pra dar folga se um tick for pulado — e
+  // porque sendo só Resend cada envio é 1 chamada, não 4.
+  price_abandon: parseInt(process.env.DISPATCH_LIMIT_PRECO || '600', 10),
 };
 
 async function autoDispatchAll() {

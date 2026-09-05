@@ -217,6 +217,25 @@ const COPY = {
 //
 // A AC também troca %FIRSTNAME% pelo primeiro nome e deixa vazio quando não
 // sabe; reproduzimos isso pra não vazar código cru no e-mail do cliente.
+// Blocos que só entram quando o dado existe.
+//
+// A copy precisa de duas versões de cada trecho que fala do alvo: uma com o
+// número ("o número +255 714 ••• 4924 que você verificou") e uma sem, porque
+// 6,4% dos leads não têm `target_phone` gravado. Sem isto a única saída seria
+// duas cópias inteiras do HTML por e-mail, que divergem na primeira correção.
+//
+//   %SE_ALVO% ... %SENAO_ALVO% ... %FIM_ALVO%
+//
+// O ramo `%SENAO_ALVO%` é opcional. Vale o mesmo para %SE_FOTO%, que protege o
+// <img> do avatar: imagem quebrada no e-mail é pior que e-mail sem imagem.
+function ramifica(texto, marca, condicao) {
+    const re = new RegExp(`%SE_${marca}%([\\s\\S]*?)%FIM_${marca}%`, 'g');
+    return String(texto || '').replace(re, (_todo, dentro) => {
+        const partes = String(dentro).split(`%SENAO_${marca}%`);
+        return condicao ? partes[0] : (partes[1] || '');
+    });
+}
+
 function aplicaPlaceholders(texto, dados = {}) {
     const nome = String(dados.nome || dados.name || '').trim().split(/\s+/)[0] || '';
     const email = String(dados.email || '');
@@ -224,23 +243,89 @@ function aplicaPlaceholders(texto, dados = {}) {
     if (!unsub && email) {
         try { unsub = require('../routes/tinder-spy').unsubUrl(email); } catch (_) { unsub = ''; }
     }
-    return String(texto || '')
+
+    // Sem alvo carregado ainda dá pra resolver a evidência: ela só depende do
+    // e-mail. Assim um disparo que não passou por dados-alvo (teste do painel,
+    // por exemplo) sai com número por pessoa em vez de campo vazio.
+    const alvo = dados.alvo || null;
+    let ev = alvo;
+    if (!ev && email) {
+        try { ev = require('./dados-alvo').evidencia(email); } catch (_) { ev = null; }
+    }
+    ev = ev || {};
+
+    let saida = String(texto || '');
+    saida = ramifica(saida, 'ALVO', Boolean(alvo && alvo.temAlvo));
+    saida = ramifica(saida, 'FOTO', Boolean(alvo && alvo.foto));
+
+    return saida
         .replace(/%UNSUBSCRIBELINK%/g, unsub)
         .replace(/%FIRSTNAME%/g, nome)
         .replace(/%EMAIL%/g, email)
+        // O número que a própria pessoa digitou no funil. É o dado mais forte
+        // que temos: mais ninguém poderia saber qual número ela verificou.
+        .replace(/%TARGET_PHONE%/g, alvo ? alvo.telefone : '')
+        .replace(/%TARGET_MASK%/g, alvo ? alvo.mascara : '')
+        .replace(/%TARGET_LAST4%/g, alvo ? alvo.ultimos4 : '')
+        .replace(/%TARGET_PHOTO%/g, alvo ? alvo.foto : '')
+        .replace(/%TARGET_CITY%/g, alvo && alvo.cidade ? alvo.cidade : '')
+        .replace(/%EV_OCULTAS%/g, ev.ocultas != null ? String(ev.ocultas) : '')
+        .replace(/%EV_APAGADAS%/g, ev.apagadas != null ? String(ev.apagadas) : '')
+        .replace(/%EV_MIDIAS%/g, ev.midias != null ? String(ev.midias) : '')
+        .replace(/%EV_MADRUGADA%/g, ev.madrugada != null ? String(ev.madrugada) : '')
+        .replace(/%EV_SUSPEITA%/g, ev.suspeita != null ? String(ev.suspeita) : '')
         .replace(/%[A-Z_]+%/g, '');
 }
 
+// Cada módulo reescreve uma esteira. Ficam em arquivos separados porque a
+// correção de cada uma tem motivo próprio, documentado lá dentro, e porque um
+// erro de casamento em uma não pode apagar a outra. A ordem importa pouco: hoje
+// nenhum par toca na mesma esteira.
+const OVERRIDES = ['./copy-recusa', './copy-abandono', './copy-preco'];
+
 function pega(categoria, idioma, numero) {
-    const base = COPY[`${categoria}_${idioma}_${numero}`] || null;
-    if (!base) return null;
     // Copy nossa vence a da AC. Este arquivo é gerado — sem este gancho,
     // reexportar apagaria qualquer texto reescrito aqui. Ver copy-recusa.js.
-    try {
-        const ov = require('./copy-recusa').aplica(categoria, idioma, numero, base);
-        if (ov) return { ...base, ...ov };
-    } catch (_) { /* override é opcional */ }
-    return base;
+    //
+    // Os overrides são consultados mesmo sem base: esteira que nasceu fora da
+    // AC (`price_abandon`) não tem nada no COPY gerado, e desistir aqui deixaria
+    // a copy nova inalcançável.
+    let atual = COPY[`${categoria}_${idioma}_${numero}`] || null;
+    for (const mod of OVERRIDES) {
+        try {
+            const ov = require(mod).aplica(categoria, idioma, numero, atual);
+            if (ov) atual = atual ? { ...atual, ...ov } : ov;
+        } catch (_) { /* override é opcional */ }
+    }
+    return atual;
+}
+
+/**
+ * Põe pixel de abertura e envelopa os links de saída em /t/click.
+ *
+ * Dos quatro e-mails do funnel_abandon só o 4 tinha rastreio — 1, 2 e 3 saíam
+ * sem pixel e com link direto. Então não havia como saber abertura nem clique
+ * de três dos quatro toques, e "esse e-mail funciona?" não tinha resposta.
+ * Fazer aqui, e não na AC, cobre toda esteira que sair pelo Resend.
+ *
+ * Idempotente: se o HTML já tem /t/open (caso do e-mail 4) não mexe em nada.
+ */
+function instrumenta(html, categoria, idioma, numero, email) {
+    if (!html || html.includes('/t/open?')) return html;
+    const base = process.env.TRACKING_BASE_URL || 'https://go.zappdetect.com';
+    const marca = `e=${encodeURIComponent(email || '')}&c=${categoria}&l=${idioma}&n=${numero}`;
+
+    let saida = html.replace(/<a\s+([^>]*?)href="(https?:\/\/[^"]+)"([^>]*?)>/gi, (todo, antes, url, depois) => {
+        // Descadastro, política e o próprio rastreio ficam de fora: envelopar o
+        // link de opt-out quebraria o cabeçalho List-Unsubscribe de um clique,
+        // que é o que segura a entrega no Gmail.
+        if (/%UNSUBSCRIBELINK%|\/privacy|\/t\/click|^mailto:/i.test(url)) return todo;
+        return `<a ${antes}href="${base}/t/click?${marca}&url=${encodeURIComponent(url)}"${depois}>`;
+    });
+
+    const pixel = `<img src="${base}/t/open?${marca}" width="1" height="1" style="display:none;border:0;height:1px;width:1px;" alt="" />`;
+    saida = saida.includes('</body>') ? saida.replace('</body>', `${pixel}\n</body>`) : `${saida}\n${pixel}`;
+    return saida;
 }
 
 /**
@@ -287,7 +372,9 @@ function renderiza(categoria, idioma, numero, dados = {}) {
         .trim();
     return {
         subject: aplicaPlaceholders(copy.subject, dados),
-        html,
+        // O rastreio entra DEPOIS de derivar o texto: os links envelopados são
+        // URLs de 200 caracteres e ficariam ilegíveis na versão texto.
+        html: instrumenta(html, categoria, idioma, numero, email),
         text: unsub ? `${text}\n\nUnsubscribe: ${unsub}` : text,
         headers: unsub ? {
             'List-Unsubscribe': `<${unsub}>`,
@@ -296,4 +383,4 @@ function renderiza(categoria, idioma, numero, dados = {}) {
     };
 }
 
-module.exports = { COPY, pega, renderiza, aplicaPlaceholders };
+module.exports = { COPY, pega, renderiza, aplicaPlaceholders, instrumenta };

@@ -337,6 +337,7 @@ img, video, iframe { max-width: 100%; height: auto; }
 <link rel="stylesheet" href="../../shared/css/zapspy.css?v=20260419190100">
 <link rel="stylesheet" href="../../shared/css/funnel-bridge.css?v=20260419190100">
 <link rel="stylesheet" href="../../shared/css/funnel-polish.css?v=20260419190100">
+    <script src="/shared/js/evidencia.js" defer></script>
 </head>
 <body class="theme-dark">
 
@@ -374,16 +375,21 @@ img, video, iframe { max-width: 100%; height: auto; }
             Summary of what we found
         </div>
         <div class="recap-stats">
+            <!-- Os números saem de /shared/js/evidencia.js, derivados do e-mail
+                 de quem chegou aqui. O e-mail que traz a pessoa pra esta página
+                 anuncia os mesmos valores; fixos no HTML, os dois só batiam por
+                 coincidência e quem recebia dois e-mails via a mesma
+                 "descoberta" repetida. Sem e-mail conhecido, fica o que está. -->
             <div class="recap-stat">
-                <div class="recap-stat-val">23</div>
+                <div class="recap-stat-val" data-evidencia="ocultas">23</div>
                 <div class="recap-stat-label">Hidden chats</div>
             </div>
             <div class="recap-stat">
-                <div class="recap-stat-val">147</div>
+                <div class="recap-stat-val" data-evidencia="apagadas">147</div>
                 <div class="recap-stat-label">Deleted msgs</div>
             </div>
             <div class="recap-stat">
-                <div class="recap-stat-val danger">87%</div>
+                <div class="recap-stat-val danger" data-evidencia="suspeita" data-evidencia-sufixo="%">87%</div>
                 <div class="recap-stat-label">Suspicion level</div>
             </div>
         </div>
