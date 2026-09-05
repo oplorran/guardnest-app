@@ -89,6 +89,14 @@ const FILA = new Set([
 const FILA_PCT = Math.min(Math.max(parseFloat(process.env.EMAIL_ROUTER_FILA_PCT || '40'), 0), 100);
 
 /**
+ * Libera o blast frio no Resend. Fechado por default, e só deve ser aberto
+ * quando a base frio tiver opt-in explícito de marketing — que é a condição
+ * escrita na reativação da conta. Enquanto o formulário do funil não pedir
+ * consentimento, abrir isto é pedir a suspensão definitiva.
+ */
+const FRIO_PODE_RESEND = process.env.EMAIL_ROUTER_FRIO_RESEND === '1';
+
+/**
  * Frio é o default: qualquer `blast_*` que não esteja acima cai aqui. Deixar o
  * desconhecido cair em "frio" é a escolha conservadora — uma categoria nova
  * entra na fila do fim e não rouba a cota de quem paga a conta.
@@ -116,6 +124,25 @@ async function decide(categoria, quantidade = 1) {
 
     if (!ROTEADOR_ATIVO) {
         return { provedor: 'ac', classe: cl, motivo: 'roteador desligado (EMAIL_ROUTER_ENABLED=0)', orcamento: 0 };
+    }
+
+    // Frio nunca vai pro Resend. Isto é condição de contrato, não afinação de
+    // performance: ao reativar a conta suspensa, o Resend escreveu que os
+    // envios seriam "apenas para destinatários que optaram por recebê-los e
+    // deram seu consentimento". Um lead que largou o e-mail pra ver um
+    // relatório do funil não deu consentimento de marketing, então o blast frio
+    // fica inteiro na AC.
+    //
+    // A trava é aqui, antes de qualquer conta de orçamento, e não mais embaixo
+    // junto da reserva. Como estava, o frio saía pelo Resend sozinho no dia em
+    // que o aquecimento passasse da reserva — sem ninguém decidir nada, e sem
+    // aparecer em lugar nenhum até a próxima suspensão, que seria definitiva.
+    // Reserva protege cota; ela não protege de quebrar a política.
+    if (cl === 'frio' && !FRIO_PODE_RESEND) {
+        return {
+            provedor: 'ac', classe: cl, orcamento: 0,
+            motivo: 'frio não sai pelo Resend: a conta foi reativada sob condição de consentimento',
+        };
     }
     // `isConfigured` é assíncrona (checa a chave E se existe domínio ativo).
     // Sem o await ela devolve uma Promise, que é sempre truthy — a checagem
@@ -166,8 +193,9 @@ async function decide(categoria, quantidade = 1) {
         return { provedor: 'ac', classe: cl, orcamento, motivo: `sem fatia para fila (orçamento ${orcamento})` };
     }
 
-    // Frio: só o que passar da reserva. Enquanto a escada não subir, ele fica
-    // inteiro na AC — e isso é o comportamento desejado, não uma falha.
+    // Daqui pra baixo só se chega com EMAIL_ROUTER_FRIO_RESEND=1, ou seja
+    // quando alguém afirmou que a base frio tem opt-in. Mesmo então a reserva
+    // continua valendo, pra que o frio não coma a cota de quem paga a conta.
     const sobra = orcamento - RESERVA_ALTA_INTENCAO;
     if (sobra >= quantidade) {
         return { provedor: 'resend', classe: cl, motivo: `sobrou cota acima da reserva (${sobra})`, orcamento };
@@ -209,11 +237,12 @@ async function situacao() {
             nota: d.last_note || null,
         })),
         fatiaFila: `${FILA_PCT}%`,
+        frioPodeResend: FRIO_PODE_RESEND,
         classes: {
             transacional: [...TRANSACIONAL],
             alta_intencao: [...ALTA_INTENCAO],
             fila: [...FILA],
-            frio: '(todo o resto)',
+            frio: FRIO_PODE_RESEND ? '(todo o resto)' : '(todo o resto) — travado na AC',
         },
     };
 }
