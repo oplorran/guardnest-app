@@ -246,9 +246,87 @@ async function buildLucroReal() {
                            WHERE c->>'affiliation_type_enum_key' = 'affiliate')
         GROUP BY 1,2 ORDER BY 1,2`)).rows;
 
+    // ---- Receita por campanha, com a jornada inteira ----
+    //
+    // A informação de campanha nunca foi perdida na normalização de
+    // funnel_source: ela está em raw_data.metadata (utm_campaign, utm_content,
+    // utm_term), presente em 63% das vendas aprovadas. Só nunca foi lida.
+    //
+    // Duas decisões que o dado impõe:
+    //
+    // 1. A jornada é costurada pelo e-mail. O upsell não carrega utm — 3% no
+    //    funil, 0% no upsell de crédito — então medir só a venda que traz utm
+    //    mede a porta de entrada e ignora a esteira, que é a maior parte do
+    //    dinheiro. A campanha de um comprador é a da primeira compra dele.
+    //
+    // 2. Ordena por LÍQUIDO, não por receita. Campanha de mentorado deixa ~19%
+    //    com a casa e canal próprio deixa ~87%: por receita bruta o topo da
+    //    lista seria ocupado justamente pelo que menos paga. Ordenar errado
+    //    aqui faz cortar a campanha certa e escalar a errada.
+    const CAMP_TX = `
+        SELECT lower(email) em, created_at t,
+               coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0) val,
+               raw_data::jsonb->'metadata'->>'utm_campaign' camp,
+               raw_data::jsonb->'metadata'->>'ref' ref,
+               raw_data::jsonb->'metadata'->>'utm_source' fonte,
+               raw_data::jsonb->'metadata'->>'utm_term' posic,
+               EXISTS (SELECT 1 FROM jsonb_array_elements(${COMM}) c
+                        WHERE c->>'affiliation_type_enum_key'='affiliate') de_mentorado,
+               coalesce((SELECT SUM((c->>'commission_amount')::numeric)
+                           FROM jsonb_array_elements(${COMM}) c
+                          WHERE c->>'affiliation_type_enum_key'='producer'), 0) nosso,
+               jsonb_array_length(${COMM}) > 0 tem_arr
+          FROM transactions
+         WHERE ${APPROVED_TX} AND email IS NOT NULL
+           AND created_at >= (now() AT TIME ZONE '${TZ}')::date - 14`;
+
+    const campanhas = (await pool.queryRetry(`
+        WITH tx AS (${CAMP_TX}),
+        porta AS (
+            SELECT DISTINCT ON (em) em, camp, ref, fonte, de_mentorado
+              FROM tx WHERE COALESCE(camp, ref) IS NOT NULL
+             ORDER BY em, t ASC),
+        jornada AS (
+            SELECT p.camp, p.ref, p.fonte, p.de_mentorado, p.em,
+                   SUM(x.val) receita,
+                   SUM(CASE WHEN x.tem_arr THEN x.nosso ELSE x.val * ${FATIA_PRODUTOR} END) liquido,
+                   COUNT(*) compras
+              FROM porta p JOIN tx x ON x.em = p.em
+             GROUP BY 1,2,3,4,5)
+        SELECT COALESCE(camp, ref) AS campanha, fonte,
+               COUNT(*)::int AS compradores,
+               round(SUM(receita), 2)::float AS receita,
+               round(SUM(liquido), 2)::float AS liquido,
+               round(SUM(liquido)/COUNT(*), 2)::float AS liquido_por_comprador,
+               round(SUM(compras)::numeric/COUNT(*), 2)::float AS compras_por_comprador,
+               -- Fração de mentorado em vez de um sim/não: uma campanha pode
+               -- ter entrada mista, e é a fração que explica o líquido baixo.
+               round(100.0 * COUNT(*) FILTER (WHERE de_mentorado)/COUNT(*), 0)::int AS pct_mentorado
+          FROM jornada GROUP BY 1,2
+         HAVING COUNT(*) >= 4
+         ORDER BY liquido DESC`)).rows;
+
+    // Posicionamento: o eixo em que a decisão é acionável sem abrir o gerenciador.
+    const posicionamentos = (await pool.queryRetry(`
+        WITH tx AS (${CAMP_TX}),
+        porta AS (
+            SELECT DISTINCT ON (em) em, posic, de_mentorado
+              FROM tx WHERE posic IS NOT NULL ORDER BY em, t ASC)
+        SELECT p.posic AS posicionamento,
+               COUNT(DISTINCT p.em)::int AS compradores,
+               round(SUM(x.val), 2)::float AS receita,
+               round(SUM(CASE WHEN x.tem_arr THEN x.nosso ELSE x.val * ${FATIA_PRODUTOR} END), 2)::float AS liquido,
+               round(SUM(CASE WHEN x.tem_arr THEN x.nosso ELSE x.val * ${FATIA_PRODUTOR} END)
+                     / COUNT(DISTINCT p.em), 2)::float AS liquido_por_comprador
+          FROM porta p JOIN tx x ON x.em = p.em
+         GROUP BY 1 HAVING COUNT(DISTINCT p.em) >= 4
+         ORDER BY liquido DESC`)).rows;
+
     out.rows = rows;
     out.split = split;
     out.splitFontes = splitFontes;
+    out.campanhas = campanhas;
+    out.posicionamentos = posicionamentos;
     out.fatiaProdutor = FATIA_PRODUTOR;
     out.recharges = rech;
     out.rechargeFunnel = rechFunnel;

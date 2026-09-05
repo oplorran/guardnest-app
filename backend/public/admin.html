@@ -9479,6 +9479,107 @@ s0.parentNode.insertBefore(s1,s0);
         }
         function lrTotalUsdEq(m) { return (m.USD || 0) + (m.EUR || 0) + (m.BRL || 0) / 5.2; } // só p/ ordenar/comparar
 
+        // Tabela de campanhas ordenada por LÍQUIDO por comprador. A ordenação é
+        // o ponto: por receita bruta o topo seria ocupado pelas campanhas de
+        // mentorado, que trazem o maior faturamento e deixam ~19% com a casa —
+        // e a decisão de escalar sairia invertida.
+        function lrCampanhas(d) {
+            const camps = (d && d.campanhas) || [];
+            const posic = (d && d.posicionamentos) || [];
+            if (!camps.length) return '';
+
+            const somaLiq = camps.reduce((s, c) => s + (c.liquido || 0), 0);
+            const medLiqCompr = somaLiq / Math.max(1, camps.reduce((s, c) => s + c.compradores, 0));
+
+            // UTM que chegou como template não interpolado. São compradores
+            // reais cuja campanha é irrecuperável — e o vazamento continua até
+            // alguém arrumar o link, então vale um alerta e não uma linha muda.
+            const quebradas = camps.filter((c) => /\{\{|\}\}|^\s*$|^null$/i.test(String(c.campanha)));
+            const boas = camps.filter((c) => !quebradas.includes(c));
+
+            const usd = (v) => 'US$ ' + Math.round(v).toLocaleString('pt-BR');
+            const linha = (c, i) => {
+                const acima = c.liquido_por_comprador >= medLiqCompr;
+                const cor = acima ? '#34d399' : (c.liquido_por_comprador < medLiqCompr * 0.6 ? '#ef4444' : '#f59e0b');
+                const barra = Math.min(100, (c.liquido_por_comprador / (boas[0]?.liquido_por_comprador || 1)) * 100);
+                return `<tr>
+                    <td style="padding:7px 10px; border-bottom:1px solid #ffffff08; max-width:280px;">
+                        <div style="font-size:12px; color:#e5e7eb; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${String(c.campanha).replace(/"/g, '&quot;')}">${String(c.campanha).slice(0, 44)}</div>
+                        <div style="font-size:10px; color:var(--text-muted);">${c.fonte || '—'}${c.pct_mentorado > 0 ? ` · <span style="color:#f59e0b;">${c.pct_mentorado}% mentorado</span>` : ' · <span style="color:#34d399;">canal próprio</span>'}</div>
+                    </td>
+                    <td style="text-align:right; padding:7px 8px; border-bottom:1px solid #ffffff08; font-size:12px; color:var(--text-muted);">${c.compradores}</td>
+                    <td style="text-align:right; padding:7px 8px; border-bottom:1px solid #ffffff08; font-size:12px; color:var(--text-muted);">${usd(c.receita)}</td>
+                    <td style="text-align:right; padding:7px 8px; border-bottom:1px solid #ffffff08; font-size:12px; font-weight:700; color:#e5e7eb;">${usd(c.liquido)}</td>
+                    <td style="padding:7px 10px; border-bottom:1px solid #ffffff08; min-width:150px;">
+                        <div style="display:flex; align-items:center; gap:7px;">
+                            <div style="flex:1; height:7px; background:#ffffff0a; border-radius:4px; overflow:hidden;">
+                                <div style="width:${barra}%; height:100%; background:${cor}; border-radius:4px;"></div></div>
+                            <strong style="font-size:11.5px; color:${cor}; min-width:52px; text-align:right;">${c.liquido_por_comprador.toFixed(2)}</strong>
+                        </div>
+                    </td>
+                    <td style="text-align:right; padding:7px 12px; border-bottom:1px solid #ffffff08; font-size:11.5px; color:var(--text-muted);">${c.compras_por_comprador.toFixed(1)}</td>
+                </tr>`;
+            };
+
+            const posicLinhas = posic.slice(0, 8).map((p) => {
+                const larg = Math.min(100, (p.liquido / (posic[0]?.liquido || 1)) * 100);
+                return `<div style="display:flex; align-items:center; gap:9px; margin:5px 0;">
+                    <div style="width:150px; font-size:11.5px; color:var(--text-secondary,#aaa); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.posicionamento}</div>
+                    <div style="flex:1; height:16px; background:#ffffff0a; border-radius:4px; overflow:hidden;">
+                        <div style="width:${larg}%; height:100%; background:#60a5fa; border-radius:4px;"></div></div>
+                    <div style="width:150px; text-align:right; font-size:11px; color:var(--text-muted);">
+                        ${usd(p.liquido)} · <strong style="color:#60a5fa;">${p.liquido_por_comprador.toFixed(2)}</strong>/compr</div>
+                </div>`;
+            }).join('');
+
+            const melhor = boas[0], piores = boas.slice(-3).reverse();
+            return `
+            <div style="background:var(--bg-card,#0f0f0f); border:1px solid #ffffff12; border-radius:12px; padding:16px 18px; margin-bottom:20px;">
+                <div style="font-weight:700;">🎯 Receita por campanha — jornada completa</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:2px; margin-bottom:12px;">
+                    Lido de <code>raw_data.metadata</code>, 14 dias, mínimo 4 compradores. O upsell não carrega UTM, então toda a esteira do comprador é atribuída à campanha da primeira compra dele. Ordenado por <strong>líquido</strong>, não por faturamento.
+                </div>
+
+                ${melhor && piores.length ? `<div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+                    <div style="flex:1; min-width:240px; background:#34d39910; border-left:3px solid #34d399; border-radius:8px; padding:10px 12px;">
+                        <div style="font-size:11px; color:var(--text-muted);">Melhor líquido por comprador</div>
+                        <div style="font-size:12.5px; color:#34d399; font-weight:700; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${String(melhor.campanha).slice(0, 40)}</div>
+                        <div style="font-size:11px; color:var(--text-muted);">US$ ${melhor.liquido_por_comprador.toFixed(2)} · ${melhor.compradores} compradores</div>
+                    </div>
+                    <div style="flex:1; min-width:240px; background:#ef444410; border-left:3px solid #ef4444; border-radius:8px; padding:10px 12px;">
+                        <div style="font-size:11px; color:var(--text-muted);">Piores — candidatas a corte</div>
+                        ${piores.map((p) => `<div style="font-size:11px; color:var(--text-secondary,#aaa); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${String(p.campanha).slice(0, 34)} · <strong style="color:#ef4444;">US$ ${p.liquido_por_comprador.toFixed(2)}</strong></div>`).join('')}
+                    </div>
+                </div>` : ''}
+
+                ${quebradas.length ? `<div style="background:#f59e0b12; border:1px solid #f59e0b33; border-radius:8px; padding:9px 12px; margin-bottom:12px; font-size:11.5px; color:var(--text-secondary,#aaa); line-height:1.5;">
+                    ⚠️ <strong style="color:#f59e0b;">UTM chegando como template não interpolado</strong> em ${quebradas.reduce((s, c) => s + c.compradores, 0)} compradores (${usd(quebradas.reduce((s, c) => s + c.liquido, 0))} de líquido): ${quebradas.map((c) => `<code>${String(c.campanha).slice(0, 30)}</code>`).join(', ')}. A campanha desses compradores é irrecuperável, e o vazamento segue até o link ser corrigido no anúncio.
+                </div>` : ''}
+
+                <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; min-width:720px;">
+                    <thead><tr style="color:var(--text-muted); font-size:10.5px; text-transform:uppercase;">
+                        <th style="text-align:left; padding:6px 10px;">Campanha</th>
+                        <th style="text-align:right; padding:6px 8px;">Compr.</th>
+                        <th style="text-align:right; padding:6px 8px;">Faturou</th>
+                        <th style="text-align:right; padding:6px 8px;">Líquido</th>
+                        <th style="text-align:left; padding:6px 10px;">Líquido / comprador</th>
+                        <th style="text-align:right; padding:6px 12px;">Compras</th>
+                    </tr></thead>
+                    <tbody>${boas.slice(0, 18).map(linha).join('')}</tbody>
+                </table></div>
+                ${boas.length > 18 ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:6px;">Mostrando as 18 maiores de ${boas.length} campanhas.</div>` : ''}
+
+                ${posicLinhas ? `<div style="margin-top:16px; border-top:1px solid #ffffff0d; padding-top:12px;">
+                    <div style="font-size:12px; font-weight:600; color:var(--text-secondary,#aaa); margin-bottom:6px;">Por posicionamento</div>
+                    ${posicLinhas}
+                </div>` : ''}
+
+                <div style="font-size:11px; color:var(--text-muted); margin-top:12px; line-height:1.55; border-top:1px solid #ffffff0d; padding-top:8px;">
+                    A média é <strong>US$ ${medLiqCompr.toFixed(2)}</strong> de líquido por comprador. Verde está acima dela, vermelho abaixo de 60% dela. "Compras" é quantas vezes o comprador voltou — abaixo de 2,0 a esteira de upsell não engatou naquela entrada.
+                </div>
+            </div>`;
+        }
+
         // Abre a linha verde do gráfico nos motores que a compõem. Quando o
         // bolso do dia cai, a pergunta imediata é "caiu o quê" — e sem esta
         // quebra a resposta exige abrir o banco. Compara a média do último terço
@@ -9801,6 +9902,7 @@ s0.parentNode.insertBefore(s1,s0);
             }
 
             const splitChart = lrRenderSplitChart(lrData);
+            const campanhasCard = lrCampanhas(lrData);
 
             const pbtn = (d, lbl) => `<button class="btn ${lrPeriod === d ? 'btn-primary' : 'btn-secondary'}" onclick="lrSetPeriod(${d})" style="padding:6px 14px; font-size:12px;">${lbl}</button>`;
 
@@ -9832,6 +9934,8 @@ s0.parentNode.insertBefore(s1,s0);
                 <div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
                     ${catCard('recuperacao')}${catCard('creditos')}${catCard('afiliado')}${catCard('direto')}
                 </div>
+
+                ${campanhasCard}
 
                 ${rechargeCard}
 
