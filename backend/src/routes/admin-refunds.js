@@ -5,6 +5,7 @@ const { authenticateToken, requireAdmin } = require('../middleware');
 const { zapiSendText } = require('../services/zapi');
 const { buildDateFilter, parseMonetizzeDate } = require('../helpers');
 const { eventoIgual } = require('../lib/event-alias');
+const { receitaBrlSql } = require('../lib/receita-brl');
 const { sendToFacebookCAPI, sendMissingCAPIPurchases } = require('../services/facebook-capi');
 
 // In-memory postback storage (shared within this module)
@@ -823,8 +824,8 @@ router.get('/api/admin/sales', authenticateToken, async (req, res) => {
         
         // PerfectPay stores values in USD; convert to BRL for dashboard display
         const usdToBrl = 1 / parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18');
-        const valueBRL = `CASE WHEN funnel_source = 'perfectpay' THEN CAST(value AS DECIMAL) * ${usdToBrl.toFixed(2)} ELSE CAST(value AS DECIMAL) END`;
-        const valueBRL_t = `CASE WHEN t.funnel_source = 'perfectpay' THEN CAST(t.value AS DECIMAL) * ${usdToBrl.toFixed(2)} ELSE CAST(t.value AS DECIMAL) END`;
+        const valueBRL = receitaBrlSql();
+        const valueBRL_t = receitaBrlSql('t.');
         
         const [totalResult, approvedResult, refundedResult, revenueResult, cancelledResult, lostRevenueResult, upsellRevenueResult, totalAttemptsResult, approvedAttemptsResult] = await Promise.all([
             pool.query(`SELECT COUNT(*) FROM transactions WHERE 1=1 ${langCondition}${sourceCondition}${dateCondition}`, langParams),

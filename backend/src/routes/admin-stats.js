@@ -5,6 +5,7 @@ const { authenticateToken, requireAdmin, getCached, setCache, invalidateCache } 
 const { buildDateFilter } = require('../helpers');
 const { UPSELL_SQL, FB_PIXELS_BY_LANGUAGE, FB_API_VERSION } = require('../config');
 const { eventoIgual, eventoCanonicoSQL, excluirDuplicatas, nomesDe, NOMES_DUPLICADOS } = require('../lib/event-alias');
+const { receitaBrlSql, moedaSql } = require('../lib/receita-brl');
 
 // Passos do relatório de funil, na ORDEM REAL, percorrida no navegador em 4/set
 // na página viva (`/ingles/light/phone.html`):
@@ -569,16 +570,10 @@ router.get('/api/admin/financial/summary', authenticateToken, async (req, res) =
         // PerfectPay USD->BRL conversion rate
         const usdToBrl = 1 / parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18');
         
-        // Revenue expression: Monetizze values are BRL, PerfectPay values need USD->BRL conversion
-        const revenueBRL = `
-            CASE 
-                WHEN t.value ~ '^[0-9.]+$' AND t.funnel_source = 'perfectpay' 
-                    THEN CAST(t.value AS DECIMAL) * ${usdToBrl.toFixed(2)}
-                WHEN t.value ~ '^[0-9.]+$' 
-                    THEN CAST(t.value AS DECIMAL)
-                ELSE 0 
-            END
-        `;
+        // Valor em BRL pela moeda real da venda. Antes o teste era
+        // `funnel_source = 'perfectpay'`, que não é moeda — e tudo que gravava
+        // 'FB', 'main' ou 'email_blast_*' saía em dólar rotulado como real.
+        const revenueBRL = receitaBrlSql('t.', { guardaNumerica: true });
         
         // Today's approved revenue + sales
         const todayRevenueQuery = `
@@ -1057,7 +1052,7 @@ router.get('/api/admin/stats', authenticateToken, async (req, res) => {
 router.get('/api/admin/stats/comparison', authenticateToken, async (req, res) => {
     try {
         const usdToBrl = 1 / parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18');
-        const revBRL = `CASE WHEN funnel_source = 'perfectpay' THEN CAST(value AS DECIMAL) * ${usdToBrl.toFixed(2)} ELSE CAST(value AS DECIMAL) END`;
+        const revBRL = receitaBrlSql();
         
         // Current week stats (using Brazil timezone)
         const currentWeekLeads = await pool.query(`
@@ -1123,7 +1118,7 @@ router.get('/api/admin/stats/period-comparison', authenticateToken, async (req, 
     try {
         const { type = 'week' } = req.query;
         const usdToBrl = 1 / parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18');
-        const revBRL = `CASE WHEN funnel_source = 'perfectpay' THEN CAST(value AS DECIMAL) * ${usdToBrl.toFixed(2)} ELSE CAST(value AS DECIMAL) END`;
+        const revBRL = receitaBrlSql();
         
         let currentLeads, currentSales, previousLeads, previousSales;
         
@@ -1252,7 +1247,7 @@ router.get('/api/admin/stats/heatmap', authenticateToken, async (req, res) => {
             `;
         } else if (type === 'revenue') {
             const usdToBrl = 1 / parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18');
-            const revBRL = `CASE WHEN funnel_source = 'perfectpay' THEN CAST(value AS DECIMAL) * ${usdToBrl.toFixed(2)} ELSE CAST(value AS DECIMAL) END`;
+            const revBRL = receitaBrlSql();
             query = `
                 SELECT 
                     EXTRACT(HOUR FROM created_at AT TIME ZONE 'America/Sao_Paulo') as hour,
@@ -2630,7 +2625,7 @@ router.get('/api/admin/revenue-by-day', authenticateToken, async (req, res) => {
         
         // PerfectPay stores values in USD; convert to BRL
         const usdToBrl = 1 / parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18');
-        const valueBRL = `CASE WHEN funnel_source = 'perfectpay' THEN CAST(value AS DECIMAL) * ${usdToBrl.toFixed(2)} ELSE CAST(value AS DECIMAL) END`;
+        const valueBRL = receitaBrlSql();
         
         const result = await pool.query(
             `SELECT 
@@ -2670,7 +2665,7 @@ router.get('/api/admin/alerts', authenticateToken, async (req, res) => {
         if (cached) return res.json(cached);
         
         const usdToBrl = 1 / parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18');
-        const valueBRL = `CASE WHEN funnel_source = 'perfectpay' THEN CAST(value AS DECIMAL) * ${usdToBrl.toFixed(2)} ELSE CAST(value AS DECIMAL) END`;
+        const valueBRL = receitaBrlSql();
         
         // Compare last 7 days vs previous 7 days
         const [currentLeads, prevLeads, currentSales, prevSales, currentRefunds, prevRefunds, currentRevenue, prevRevenue, todayLeads, yesterdayLeads, todaySales, yesterdaySales] = await Promise.all([
@@ -2859,10 +2854,9 @@ router.get('/api/admin/lead-journey', authenticateToken, async (req, res) => {
                     l.funnel_source as lead_source,
                     COUNT(DISTINCT l.id) as total_leads,
                     COUNT(DISTINCT CASE WHEN t.status = 'approved' THEN l.id END) as converted,
-                    COALESCE(SUM(CASE WHEN t.status = 'approved' THEN 
-                        CASE WHEN t.funnel_source = 'perfectpay' THEN CAST(t.value AS DECIMAL) * ${usdToBrl.toFixed(2)}
-                        ELSE CAST(t.value AS DECIMAL) END
-                    ELSE 0 END), 0) as revenue
+                    COALESCE(SUM(CASE WHEN t.status = 'approved'
+                        THEN ${receitaBrlSql('t.', { guardaNumerica: true })}
+                        ELSE 0 END), 0) as revenue
                 FROM leads l
                 LEFT JOIN transactions t ON LOWER(l.email) = LOWER(t.email)
                 WHERE l.created_at >= NOW() - INTERVAL '30 days'
@@ -2880,6 +2874,11 @@ router.get('/api/admin/lead-journey', authenticateToken, async (req, res) => {
                     t.funnel_source as payment_platform,
                     t.status as tx_status,
                     t.value,
+                    -- A moeda vem junto porque a lista exibe o valor formatado.
+                    -- Antes o JS decidia converter comparando payment_platform
+                    -- com 'perfectpay', que é a coluna de origem: uma venda em
+                    -- dólar gravada como 'FB' aparecia como "R$ 52,39".
+                    ${moedaSql('t.')} as tx_currency,
                     t.created_at as tx_date,
                     EXTRACT(EPOCH FROM (t.created_at - l.created_at)) / 3600 as hours_to_convert
                 FROM leads l
@@ -2916,9 +2915,9 @@ router.get('/api/admin/lead-journey', authenticateToken, async (req, res) => {
                 leadDate: r.lead_date,
                 paymentPlatform: r.payment_platform === 'perfectpay' ? 'PerfectPay' : 'Monetizze',
                 status: r.tx_status,
-                value: r.payment_platform === 'perfectpay' ? 
-                    'R$ ' + (parseFloat(r.value) * usdToBrl).toFixed(2) : 
-                    'R$ ' + parseFloat(r.value).toFixed(2),
+                value: 'R$ ' + (r.tx_currency === 'BRL'
+                    ? parseFloat(r.value)
+                    : parseFloat(r.value) * usdToBrl).toFixed(2),
                 txDate: r.tx_date,
                 hoursToConvert: parseFloat(r.hours_to_convert).toFixed(1)
             }))

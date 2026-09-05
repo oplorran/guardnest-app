@@ -86,13 +86,28 @@ async function buildLucroReal() {
                count(*)::int AS vendas, round(sum(val),2)::float AS bruto
         FROM f GROUP BY 1,2,3 ORDER BY 1,2,3`)).rows;
 
-    // Recargas in-console (100% seu; fonte separada de transactions).
+    // Recargas in-console. A fonte NÃO é separada de transactions como se
+    // supunha: a recarga passa pela PerfectPay e volta pelo postback como
+    // produto 'Spy App Credits', que o CAT_EXPR classifica em 'creditos'. Num
+    // dia típico 65 das 66 recargas estão nas duas tabelas com o mesmo
+    // sale_code, e a página somava as duas — a mesma compra entrando duas vezes
+    // no lucro, no bucket de 100% de margem, que é justamente o que ela usa pra
+    // argumentar que os motores próprios carregam o resultado.
+    //
+    // O NOT EXISTS deixa aqui só o resíduo: recarga aprovada no console cujo
+    // postback ainda não chegou (ou não chegou nunca). Some quase tudo, e é
+    // isso que a correção significa — o número que a página mostrava era o
+    // dobro do real nesse bucket.
     const rech = (await pool.queryRetry(`
-        SELECT (approved_at AT TIME ZONE '${TZ}')::date::text AS dia,
-               CASE WHEN upper(currency) IN ('USD','EUR','BRL') THEN upper(currency) ELSE 'USD' END AS cur,
-               count(*)::int AS vendas, round(coalesce(sum(amount_cents),0)/100.0,2)::float AS bruto
-        FROM zapspy_recharges
-        WHERE status='approved' AND approved_at >= (now() AT TIME ZONE '${TZ}')::date - 14
+        SELECT (r.approved_at AT TIME ZONE '${TZ}')::date::text AS dia,
+               CASE WHEN upper(r.currency) IN ('USD','EUR','BRL') THEN upper(r.currency) ELSE 'USD' END AS cur,
+               count(*)::int AS vendas, round(coalesce(sum(r.amount_cents),0)/100.0,2)::float AS bruto
+        FROM zapspy_recharges r
+        WHERE r.status='approved' AND r.approved_at >= (now() AT TIME ZONE '${TZ}')::date - 14
+          AND NOT EXISTS (
+              SELECT 1 FROM transactions t
+               WHERE t.transaction_id = r.sale_code
+                  OR t.transaction_id = 'PP_' || r.sale_code)
         GROUP BY 1,2 ORDER BY 1,2`)).rows;
 
     // Funil de recarga do console (dinheiro 100% seu): iniciadas -> aprovadas,
