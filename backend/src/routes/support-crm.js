@@ -29,7 +29,10 @@ const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
 const pool = require('../database');
-const { sendResendEmail, isConfigured: resendConfigured } = require('../services/resend-mailer');
+// Cadeia de provedores, não o Resend direto: quando a conta foi suspensa em
+// 4/set, todo agente passou a receber `falha_envio` ao responder um chamado,
+// porque não havia segundo caminho. Ver services/transactional-mailer.js.
+const { sendTransactionalEmail, isConfigured: emailConfigurado } = require('../services/transactional-mailer');
 const { emailLookalike, resolveRealEmail } = require('../lib/email-lookalike');
 const { signAccessToken } = require('../lib/access-token');
 
@@ -639,7 +642,7 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
 
         let sent = false; let detail = null;
         if (channel === 'email') {
-            if (!resendConfigured()) return res.status(500).json({ error: 'resend_nao_configurado' });
+            if (!emailConfigurado()) return res.status(500).json({ error: 'email_nao_configurado' });
             // Tickets abertos no console não têm language — cai pro locale da conta.
             let lang = ticket.language;
             if (!lang) {
@@ -657,7 +660,7 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
 <p style="text-align:center;margin:24px 0 8px;"><a href="${CONSOLE_URL}/tickets" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 24px;border-radius:8px;">${AUTOREPLY_CTA[lang] || AUTOREPLY_CTA.en}</a></p>
 <p style="font-size:11px;color:#999;margin:16px 0 0;">${ticket.protocol || ''}</p>
 </div></div></body></html>`;
-            const r = await sendResendEmail({ to: ticket.email, subject, html, text: body, from: SUPPORT_FROM, replyTo: replyToFor(ticket) });
+            const r = await sendTransactionalEmail({ to: ticket.email, subject, html, text: body, from: SUPPORT_FROM, replyTo: replyToFor(ticket) });
             sent = r.sent; detail = r.reason || null;
         }
         if (!sent) return res.status(500).json({ error: 'falha_envio', detail });
@@ -709,7 +712,7 @@ const CSAT_COPY = {
 
 async function sendCsatEmail(ticket) {
     try {
-        if (!resendConfigured() || !String(ticket.email || '').includes('@')) return;
+        if (!emailConfigurado() || !String(ticket.email || '').includes('@')) return;
         // 1 pesquisa por ticket — não reenviar se o agente resolver de novo.
         const prev = await pool.query(
             `SELECT 1 FROM support_events WHERE action='csat_enviado' AND ticket_id=$1 LIMIT 1`,
@@ -733,7 +736,7 @@ async function sendCsatEmail(ticket) {
 <div>${stars}</div>
 <p style="font-size:11px;color:#999;margin:18px 0 0;">${ticket.protocol || ''}</p>
 </div></div></body></html>`;
-        const r = await sendResendEmail({
+        const r = await sendTransactionalEmail({
             to: ticket.email, subject: c.s, html, text: c.q,
             from: SUPPORT_FROM, replyTo: replyToFor(ticket),
         });
@@ -815,7 +818,7 @@ router.post('/api/crm/ticket/:id/retention-offer', agentAuth, async (req, res) =
             `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
              VALUES ($1,'staff',$2,$3)`, [ticket.id, 'agent:' + req.agent.name, body]);
         const plain = body.replace(/\*\*/g, '');
-        const mail = await sendResendEmail({
+        const mail = await sendTransactionalEmail({
             to: ticket.email,
             subject: REPLY_SUBJ[lang](ticket.protocol),
             html: dripEmailHtml(lang, plain, AUTOREPLY_CTA[lang]),
@@ -1859,7 +1862,7 @@ async function createRefundTicketFromPage({ protocol, email, name, phone, produc
         const id = crypto.randomUUID();
         const lang = narrowLang(language);
         const subject = `Reembolso · ${(product || 'compra').slice(0, 150)}`;
-        // drip_stage=1 desde a criação: mesmo que o D0 falhe (Resend fora,
+        // drip_stage=1 desde a criação: mesmo que o D0 falhe (provedor fora,
         // caixa cheia), o comprador ainda recebe D2/D5/D9/D14 — a etapa "em
         // análise" funciona sozinha como primeiro contato.
         const ins = await pool.query(`
@@ -1873,10 +1876,10 @@ async function createRefundTicketFromPage({ protocol, email, name, phone, produc
         await pool.query(
             `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
              VALUES ($1,'user',$2,$3)`, [id, email, first]);
-        // D0: confirmação transacional com protocolo (Resend).
-        if (resendConfigured()) {
+        // D0: confirmação transacional com protocolo.
+        if (emailConfigurado()) {
             const c = D0_COPY[lang];
-            sendResendEmail({
+            sendTransactionalEmail({
                 to: email,
                 subject: c.subject(protocol),
                 html: dripEmailHtml(lang, c.body(protocol), c.cta),
@@ -2003,7 +2006,7 @@ function dripEnabled() {
 }
 
 async function supportDripTick() {
-    if (!dripEnabled() || !resendConfigured()) return { sent: 0, skipped: 'disabled_or_no_resend' };
+    if (!dripEnabled() || !emailConfigurado()) return { sent: 0, skipped: 'disabled_or_no_resend' };
     await ensureSchema();
     const inscritos = await enrollRefundsNoDrip();
     // drip_stage: 0=nada enviado, 1=D0 enviado, 2..5=etapas. Próxima etapa =
@@ -2052,7 +2055,7 @@ async function supportDripTick() {
             }
         };
         try {
-            const r = await sendResendEmail({
+            const r = await sendTransactionalEmail({
                 to: t.email,
                 subject: c.s(p),
                 html: dripEmailHtml(lang, c.b(p), DRIP_COPY[lang].cta),
@@ -2221,7 +2224,7 @@ async function grantRetentionByReply(ticket, lang, por) {
     await pool.query(
         `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body) VALUES ($1,'staff',$2,$3)`,
         [ticket.id, 'agent:' + por, plain]).catch(() => {});
-    const mail = await sendResendEmail({
+    const mail = await sendTransactionalEmail({
         to: ticket.email, subject: REPLY_SUBJ[L](ticket.protocol),
         html: dripEmailHtml(L, plain, AUTOREPLY_CTA[L]), text: plain,
         from: SUPPORT_FROM, replyTo: replyToFor(ticket),
@@ -2267,7 +2270,7 @@ const AI_FOLLOWUP_MIN = Math.max(0, Number(process.env.SUPPORT_AI_FOLLOWUP_MIN ?
 const AI_MAX_PER_TICKET = Math.max(1, Number(process.env.SUPPORT_AI_MAX_PER_TICKET ?? 4) || 4);
 
 async function supportAiAutoReplyTick() {
-    if (!aiAutoReplyEnabled() || !resendConfigured() || !process.env.ANTHROPIC_API_KEY) {
+    if (!aiAutoReplyEnabled() || !emailConfigurado() || !process.env.ANTHROPIC_API_KEY) {
         return { sent: 0, skipped: 'disabled_or_unconfigured' };
     }
     await ensureSchema();
@@ -2376,7 +2379,7 @@ async function supportAiAutoReplyTick() {
                 continue;
             }
 
-            const r = await sendResendEmail({
+            const r = await sendTransactionalEmail({
                 to: ticket.email,
                 subject: REPLY_SUBJ[lang](ticket.protocol),
                 // O modelo às vezes destaca a oferta com **negrito**; no e-mail
@@ -2544,8 +2547,8 @@ async function supportAutoCloseTick() {
             await pool.query(
                 `UPDATE zapspy_tickets SET status='resolved', last_sender='staff', updated_at=now() WHERE id=$1`,
                 [ticket.id]);
-            if (resendConfigured()) {
-                await sendResendEmail({
+            if (emailConfigurado()) {
+                await sendTransactionalEmail({
                     to: ticket.email,
                     subject: REPLY_SUBJ[lang](ticket.protocol),
                     html: dripEmailHtml(lang, body, AUTOREPLY_CTA[lang]),
@@ -2615,7 +2618,7 @@ async function supportLossAlertTick() {
     // ingênuo de '@' e o envio falharia calado. Exige domínio com ponto.
     const to = (process.env.SUPPORT_ALERT_TO || process.env.ADMIN_EMAIL || '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { sent: false, skipped: 'sem_destino_valido' };
-    if (!resendConfigured()) return { sent: false, skipped: 'sem_resend' };
+    if (!emailConfigurado()) return { sent: false, skipped: 'sem_resend' };
     if (new Date().getUTCHours() < LOSS_ALERT_HOUR) return { sent: false, skipped: 'cedo' };
     await ensureSchema();
 
@@ -2654,7 +2657,7 @@ async function supportLossAlertTick() {
         'Por isso este número não aparece na fila do CRM.',
     ].join('\n');
 
-    const res2 = await sendResendEmail({
+    const res2 = await sendTransactionalEmail({
         to,
         subject: `[CRM] Perda de ontem: ${n} casos · US$ ${usd}${cb ? ` · ${cb} chargebacks` : ''}`,
         text: linhas,
