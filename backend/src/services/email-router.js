@@ -197,8 +197,14 @@ async function situacao() {
         sobraParaFrio: Math.max(0, orcamento - RESERVA_ALTA_INTENCAO),
         dominios: dominios.map(d => ({
             from: d.from_email,
-            diaAquecimento: d.warmup_day,
-            tetoHoje: resendBlast.capForDay ? resendBlast.capForDay(d.warmup_day) : null,
+            // `daily_cap` vem do listDomains e já considera domínio liberado.
+            // Recalcular por `capForDay(warmup_day)` aqui mostrava 50 pra
+            // domínio sem teto, o que fazia o painel contradizer a realidade.
+            tetoHoje: d.liberado ? 'sem teto' : d.daily_cap,
+            enviadoHoje: d.sent_today,
+            liberado: !!d.liberado,
+            finalidade: d.finalidade || 'marketing',
+            diaAquecimento: d.liberado ? null : d.warmup_day,
             ativo: d.active,
             nota: d.last_note || null,
         })),

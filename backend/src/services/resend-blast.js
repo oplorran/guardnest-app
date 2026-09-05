@@ -41,6 +41,13 @@ const BOUNCE_CRASH_PCT = parseFloat(process.env.RESEND_WARMUP_BOUNCE_CRASH || '8
 // Adiamento (bounce Transient) não derruba o teto, só impede subir: ver maybeRampDomains.
 const SOFT_HOLD_PCT = parseFloat(process.env.RESEND_WARMUP_SOFT_HOLD || '10');
 
+// Disjuntores do domínio LIBERADO (sem teto). São os dois sinais que o provedor
+// realmente usa pra julgar remetente, e os limites são os do mercado: acima de
+// 0,3% de reclamação o Gmail passa a filtrar, e bounce definitivo alto denuncia
+// lista comprada ou velha. Não limitam volume — só desligam se der ruim.
+const COMPLAINT_KILL_PCT = parseFloat(process.env.RESEND_COMPLAINT_KILL || '0.3');
+const HARD_KILL_PCT = parseFloat(process.env.RESEND_HARD_BOUNCE_KILL || '5');
+
 // A Microsoft adia quase tudo que vem de domínio remetente sem histórico, e o
 // adiamento não cede sozinho enquanto o volume é baixo: o agenciagram levou 38
 // adiamentos de hotmail/outlook em 238 envios e ficou preso em 50/dia. Nos
@@ -67,6 +74,18 @@ async function ensureTable() {
         last_ramp_eval DATE,
         last_note     TEXT
     )`).catch(() => {});
+    // `liberado` = domínio fora do aquecimento: sem teto diário e sem avaliação
+    // por abertura. Existe porque a escada media a coisa errada — ver
+    // maybeRampDomains — e porque a separação de finalidade tornou seguro
+    // soltar: marketing e transacional em domínios distintos significa que um
+    // problema no marketing não derruba o e-mail de acesso do comprador.
+    await pool.query(`ALTER TABLE resend_blast_domains
+        ADD COLUMN IF NOT EXISTS liberado BOOLEAN NOT NULL DEFAULT false`).catch(() => {});
+    // 'marketing' | 'transacional'. Só documenta a intenção no pool de blast
+    // (o transacional sai por outro caminho, o resend-mailer), mas deixa a
+    // separação explícita em vez de implícita em quem está cadastrado onde.
+    await pool.query(`ALTER TABLE resend_blast_domains
+        ADD COLUMN IF NOT EXISTS finalidade TEXT NOT NULL DEFAULT 'marketing'`).catch(() => {});
     // Registra qual domínio enviou cada e-mail — necessário pra contar o gasto
     // diário POR domínio de forma confiável (sem depender do webhook).
     await pool.query(`ALTER TABLE email_dispatch_log ADD COLUMN IF NOT EXISTS sender TEXT`).catch(() => {});
@@ -87,6 +106,10 @@ async function isConfigured() {
         return (r.rows[0]?.n || 0) > 0;
     } catch (_) { return false; }
 }
+
+/** Teto de domínio liberado. Grande o bastante pra nunca limitar, finito pra
+ *  somar sem virar Infinity nas contas de orçamento. */
+const SEM_TETO = 1000000;
 
 function capForDay(day) {
     if (!WARMUP_STEPS.length) return 0;
@@ -121,7 +144,11 @@ async function domainEngagement(days = 3) {
                count(*) FILTER (WHERE event_type = 'email.opened')::int AS opened,
                count(*) FILTER (WHERE event_type = 'email.bounced')::int AS bounced,
                count(*) FILTER (WHERE event_type = 'email.bounced'
-                    AND raw->'data'->'bounce'->>'type' = 'Permanent')::int AS bounced_hard
+                    AND raw->'data'->'bounce'->>'type' = 'Permanent')::int AS bounced_hard,
+               -- Reclamação de spam é o único sinal que o provedor trata como
+               -- veredito do destinatário, e o que de fato mata um domínio.
+               -- Passou a ser coletada porque, sem teto diário, ela é o freio.
+               count(*) FILTER (WHERE event_type = 'email.complained')::int AS complained
         FROM resend_events
         WHERE created_at >= now() - ($1 || ' days')::interval
           AND raw->'data'->>'from' IS NOT NULL
@@ -135,13 +162,17 @@ async function domainEngagement(days = 3) {
 async function listDomains() {
     await ensureTable();
     const [dq, sent, eng] = await Promise.all([
-        pool.query(`SELECT from_email, from_name, active, warmup_day, added_at, last_ramp_eval, last_note
+        pool.query(`SELECT from_email, from_name, active, warmup_day, added_at, last_ramp_eval, last_note,
+                           COALESCE(liberado, false) AS liberado,
+                           COALESCE(finalidade, 'marketing') AS finalidade
                     FROM resend_blast_domains ORDER BY added_at ASC`).catch(() => ({ rows: [] })),
         sentTodayByDomain(),
         domainEngagement(3),
     ]);
     return dq.rows.map((d) => {
-        const cap = capForDay(d.warmup_day);
+        // Liberado não tem teto. O número grande em vez de Infinity é pra não
+        // envenenar as contas de `remaining_today` que somam e comparam.
+        const cap = d.liberado ? SEM_TETO : capForDay(d.warmup_day);
         const sentToday = sent[d.from_email] || 0;
         const e = eng[d.from_email.toLowerCase()] || {};
         const openPct = e.sent ? +(100 * e.opened / e.sent).toFixed(1) : null;
@@ -161,7 +192,14 @@ async function listDomains() {
             open_pct: openPct,
             bounce_pct: bouncePct,
             hard_bounce_pct: hardPct,
-            maturo: d.warmup_day >= WARMUP_STEPS.length - 1,
+            // `maturo` libera endereço não validado e caixa Microsoft. Domínio
+            // liberado conta como maduro: se não contasse, tirar o teto não
+            // resolveria nada — ele teria cota infinita e recusaria quase todo
+            // mundo no portão de validação (só 26,6% da plateia de recusa está
+            // validada).
+            maturo: d.liberado || d.warmup_day >= WARMUP_STEPS.length - 1,
+            liberado: d.liberado,
+            finalidade: d.finalidade,
             last_note: d.last_note || null,
         };
     });
@@ -275,7 +313,8 @@ async function maybeRampDomains() {
         const todayStr = dr.rows[0].today;
         const eng = await domainEngagement(2); // ontem+hoje; abertura recente do domínio
         const doms = await pool.query(
-            `SELECT from_email, warmup_day, last_ramp_eval FROM resend_blast_domains WHERE active`
+            `SELECT from_email, warmup_day, last_ramp_eval, COALESCE(liberado,false) AS liberado
+             FROM resend_blast_domains WHERE active`
         ).catch(() => ({ rows: [] }));
 
         for (const d of doms.rows) {
@@ -284,6 +323,52 @@ async function maybeRampDomains() {
             const e = eng[d.from_email.toLowerCase()] || {};
             const sent = e.sent || 0;
             const openPct = sent ? (100 * e.opened / sent) : 0;
+
+            // ── Domínio liberado: sem teto, e a abertura não decide nada ──
+            //
+            // A escada usava abertura como portão, e abertura mede QUEM recebeu,
+            // não a saúde do domínio: a mesma reputação impecável entrega 44%
+            // de abertura em lead da semana e 2,6% em lead de 45 dias. O
+            // resultado era o domínio ser punido pela idade da lista. O
+            // myperfil chegou ao dia 4, mandou ~800/dia de base fria a 2% de
+            // abertura e voltou ao piso de 50 — com 0 bounce definitivo, 0
+            // reclamação e 99% de entrega. Nada nesses números justificava.
+            //
+            // Aqui o freio é o que o provedor de fato usa pra julgar: bounce
+            // definitivo (endereço que não existe) e reclamação de spam. Se
+            // qualquer um estourar, o domínio sai do ar e o tráfego volta pra
+            // AC sozinho. Isso é seguro porque marketing e transacional estão
+            // em domínios separados — derrubar um de marketing não afeta o
+            // e-mail de acesso do comprador, que sai pelo xaimonitor.
+            if (d.liberado) {
+                const hard = e.bounced_hard || 0;
+                const compl = e.complained || 0;
+                const hardPct = sent ? (100 * hard / sent) : 0;
+                const complPct = sent ? (100 * compl / sent) : 0;
+                let desativar = false;
+                let motivo;
+                if (sent < 30) {
+                    motivo = `liberado, sinal fraco (env=${sent}) — sem teto`;
+                } else if (complPct >= COMPLAINT_KILL_PCT) {
+                    desativar = true;
+                    motivo = `RECLAMAÇÃO ${complPct.toFixed(2)}% ≥ ${COMPLAINT_KILL_PCT}% — domínio fora do ar`;
+                } else if (hardPct >= HARD_KILL_PCT) {
+                    desativar = true;
+                    motivo = `bounce definitivo ${hardPct.toFixed(1)}% ≥ ${HARD_KILL_PCT}% — domínio fora do ar`;
+                } else {
+                    motivo = `liberado, sem teto (bounce def. ${hardPct.toFixed(1)}%, reclamação ${complPct.toFixed(2)}%)`;
+                }
+                const nota = `[${todayStr}] env=${sent} abriu=${e.opened || 0} (${openPct.toFixed(1)}%) `
+                    + `bounce_def=${hard} reclamação=${compl}. ${motivo}`;
+                await pool.query(
+                    `UPDATE resend_blast_domains
+                     SET last_ramp_eval=$2, last_note=$3${desativar ? ', active=false' : ''}
+                     WHERE from_email=$1`,
+                    [d.from_email, todayStr, nota]
+                ).catch(() => {});
+                console.log(`${desativar ? '🛑' : '📈'} [resend-warmup] ${d.from_email}: ${nota}`);
+                continue;
+            }
             // Bounce DEFINITIVO (Permanent) é o que machuca reputação: endereço
             // que não existe. O adiamento (Transient) é o provedor dizendo "tenta
             // depois" — típico da Microsoft com domínio novo, e some sozinho com
