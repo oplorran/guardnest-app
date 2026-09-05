@@ -46,7 +46,11 @@ const SOFT_HOLD_PCT = parseFloat(process.env.RESEND_WARMUP_SOFT_HOLD || '10');
 // 0,3% de reclamação o Gmail passa a filtrar, e bounce definitivo alto denuncia
 // lista comprada ou velha. Não limitam volume — só desligam se der ruim.
 const COMPLAINT_KILL_PCT = parseFloat(process.env.RESEND_COMPLAINT_KILL || '0.3');
-const HARD_KILL_PCT = parseFloat(process.env.RESEND_HARD_BOUNCE_KILL || '5');
+// 3% e não 5%: com o piso de qualidade de lista o bounce definitivo esperado é
+// ~0,1%, então 3% já significa que algo quebrou. O limite anterior deixaria o
+// domínio passar horas em 2,87% — que foi exatamente o que aconteceu — sem que
+// nada reagisse.
+const HARD_KILL_PCT = parseFloat(process.env.RESEND_HARD_BOUNCE_KILL || '3');
 
 // A Microsoft adia quase tudo que vem de domínio remetente sem histórico, e o
 // adiamento não cede sozinho enquanto o volume é baixo: o agenciagram levou 38
@@ -217,6 +221,26 @@ async function isConfirmed(email) {
     return r.rows.length > 0;
 }
 
+// Piso que vale até pra domínio liberado: endereço NUNCA VALIDADO ou marcado
+// `invalid` não sai, ponto. Isto não é limite de volume, é qualidade de lista.
+//
+// Medido nas 4 primeiras horas sem teto, no myperfil: dos 159 bounces
+// definitivos, 147 vieram de 298 endereços que nunca passaram pelo validador —
+// 49,3% de bounce nesse grupo, contra 0,08% nos `valid`. Ou seja, 5% da
+// audiência gerava 92% do estrago e levou o domínio de ~0 a 2,87%.
+//
+// Barrar esse grupo devolve o bounce pro piso sem custar alcance: preserva 98%
+// dos destinatários e elimina 94% dos bounces. Endereço nunca validado não é
+// perdido, só precisa passar pelo validador antes de entrar num disparo.
+async function temQualidadeMinima(email) {
+    const r = await pool.query(
+        `SELECT status FROM email_validation WHERE email = lower($1) LIMIT 1`, [email]
+    ).catch(() => ({ rows: [] }));
+    if (!r.rows.length) return { ok: false, motivo: 'nunca_validado' };
+    if (r.rows[0].status === 'invalid') return { ok: false, motivo: 'invalid' };
+    return { ok: true };
+}
+
 // Escolhe o próximo domínio com orçamento (maior sobra primeiro). null = sem budget.
 // `maduroApenas` exclui os que ainda estão em aquecimento; `microsoft` exclui os
 // jovens demais pra encarar hotmail/outlook.
@@ -247,6 +271,12 @@ async function sendBlast({ to, subject, html, text, language = null, emailNum = 
     if (await isSuppressed(to)) return { sent: false, reason: 'suppressed' };
 
     // Endereço não confirmado só sai por domínio maduro — ver isConfirmed.
+    // Piso de qualidade antes de qualquer coisa: vale inclusive pro domínio
+    // liberado, porque tirar o teto de envio não é motivo pra aceitar endereço
+    // que nunca foi checado (ver temQualidadeMinima).
+    const qual = await temQualidadeMinima(to);
+    if (!qual.ok) return { sent: false, reason: qual.motivo };
+
     const confirmado = await isConfirmed(to);
     const ms = isMicrosoft(to);
 
