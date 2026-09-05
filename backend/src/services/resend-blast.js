@@ -108,11 +108,16 @@ async function ensureTable() {
     _tableReady = true;
 }
 
-// Sem fallback de propósito. A versão anterior caía na RESEND_API_KEY quando a
-// chave de marketing faltava, e como o header sempre disse que o transacional
-// era pra NÃO ser tocado, ninguém percebeu que o blast rodava justamente nele.
-// Falhar fechado deixa o disparo ocioso e visível; falhar aberto queima a
-// reputação do e-mail que o comprador precisa receber.
+// Sem fallback de propósito. Em produção a chave de marketing sempre existiu e
+// era diferente da transacional, então o fallback nunca chegou a rodar — mas
+// bastava alguém remover a variável pro blast passar a queimar a reputação do
+// e-mail que o comprador precisa receber, sem erro nenhum no log. Falhar
+// fechado deixa o disparo ocioso e visível; falhar aberto é invisível.
+//
+// Vale ser exato sobre o que isto NÃO resolve: chave separada não separa nada
+// no Resend, porque as duas postam em /emails e caem na mesma cota e no mesmo
+// pool de reputação da conta. A separação real é o produto de Broadcasts, que
+// nunca foi usado. Ver o cabeçalho.
 let avisouChave = false;
 function apiKey() {
     const marketing = (process.env.RESEND_BLAST_API_KEY || '').trim();
