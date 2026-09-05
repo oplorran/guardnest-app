@@ -593,11 +593,26 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
 
     let campaignId = BLAST_ASSETS[language].campaignId;
     let listId = BLAST_ASSETS[language].listId;
+    // Sem campanha na AC o lote só é impossível se o Resend também não cobrir.
+    // Antes esta porta abortava na largada olhando só pra AC, e como as
+    // campanhas do convite nunca foram provisionadas o lote morria com 0
+    // processados — a checagem por pessoa lá embaixo nunca chegava a rodar.
+    // Era isso que fazia o cron logar "sending es batch=300" a cada 5 minutos e
+    // não enviar nada, sem deixar rastro no email_dispatch_log.
     if (!campaignId && !dryRun) {
-        status.errors.push(`No campaign_id for ${language}. Run create-assets first.`);
-        status.running = false;
-        status.finishedAt = new Date().toISOString();
-        return;
+        let resendCobre = false;
+        try {
+            const d = await require('../services/email-router').decide(BLAST_CATEGORY, audience.length || 1);
+            resendCobre = d.provedor === 'resend' || d.provedor === 'parcial';
+        } catch (_) { resendCobre = false; }
+        if (!resendCobre) {
+            status.errors.push(`Sem campanha na AC para ${language} e sem cota no Resend — nada a fazer.`);
+            status.running = false;
+            status.finishedAt = new Date().toISOString();
+            console.log(`[blast-app] abortado lang=${language}: sem campanha na AC e sem cota no Resend`);
+            return;
+        }
+        console.log(`[blast-app] lang=${language} sem campanha na AC — seguindo 100% pelo Resend`);
     }
 
     async function syncWithRetry(lead, tries = 4) {
