@@ -224,27 +224,56 @@ async function buildLucroReal() {
     // De onde vem a receita própria. Serve pra responder "o que caiu?" sem
     // precisar abrir o banco: se o total próprio afunda, é aqui que aparece
     // qual motor parou — crédito, upsell de crédito ou e-mail.
+    //
+    // O e-mail é atribuído por CLIQUE, não por utm_medium. A etiqueta subconta
+    // o canal por um fator de 2,6: em 04/09 ela contou US$ 615 onde o clique
+    // contou US$ 1.582. O motivo é que a maior parte da receita de e-mail não
+    // vem da venda clicada — vem da esteira depois dela, e essa não herda utm.
+    // Medir pela etiqueta fazia o motor de MAIOR margem (87%) parecer o que
+    // estava caindo, quando quem caiu foi o upsell de crédito.
+    //
+    // Crédito e upsell vêm do produto, que é confiável, e são testados antes do
+    // e-mail: uma recarga vinda de e-mail conta como crédito. Os baldes não se
+    // sobrepõem, e "e-mail" é a receita de e-mail FORA da esteira de crédito.
     const splitFontes = (await pool.queryRetry(`
-        SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS dia,
+        WITH clk AS (
+            SELECT DISTINCT lower(et.email) AS email, e.created_at AS t
+            FROM email_tracking_events e JOIN email_tracking et ON et.track_id = e.track_id
+            WHERE e.event_type='click' AND e.created_at >= now() - interval '30 days' AND et.email IS NOT NULL
+        ),
+        tx AS (
+            SELECT id, lower(email) AS email, created_at AS t, product,
+                   (created_at AT TIME ZONE '${TZ}')::date AS dia,
+                   CASE WHEN jsonb_array_length(${COMM}) > 0
+                        THEN coalesce((SELECT SUM((c->>'commission_amount')::numeric)
+                                         FROM jsonb_array_elements(${COMM}) c
+                                        WHERE c->>'affiliation_type_enum_key' = 'producer'), 0)
+                        ELSE coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0) * ${FATIA_PRODUTOR}
+                   END AS meu
+            FROM transactions
+            WHERE ${APPROVED_TX} AND email IS NOT NULL
+              AND created_at >= (now() AT TIME ZONE '${TZ}')::date - 14
+              AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(${COMM}) c
+                               WHERE c->>'affiliation_type_enum_key' = 'affiliate')
+        ),
+        -- LEFT JOIN + bool_or em vez de EXISTS correlacionado: o planejador
+        -- monta uma hash de e-mails uma vez, em vez de varrer clk por venda.
+        -- Mesmo motivo (e mesmo ganho) documentado na query principal acima.
+        f AS (
+            SELECT tx.*, coalesce(bool_or(clk.t >= tx.t - interval '7 days' AND clk.t <= tx.t), false) AS de_email
+            FROM tx LEFT JOIN clk ON clk.email = tx.email
+            GROUP BY tx.id, tx.email, tx.t, tx.product, tx.dia, tx.meu
+        )
+        SELECT dia::text AS dia,
                CASE
                    WHEN product ILIKE 'CU%Console Boost%' THEN 'upsell_credito'
                    WHEN product ILIKE '%credit%' OR product ILIKE '%crédit%' THEN 'credito'
-                   WHEN raw_data::jsonb->'metadata'->>'utm_medium' = 'email' THEN 'email'
+                   WHEN de_email THEN 'email'
                    ELSE 'outros'
                END AS fonte,
-               round(sum(CASE WHEN jsonb_array_length(${COMM}) > 0
-                              THEN coalesce((SELECT SUM((c->>'commission_amount')::numeric)
-                                               FROM jsonb_array_elements(${COMM}) c
-                                              WHERE c->>'affiliation_type_enum_key' = 'producer'), 0)
-                              ELSE coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0) * ${FATIA_PRODUTOR}
-                         END), 2)::float AS meu_proprio,
+               round(sum(meu), 2)::float AS meu_proprio,
                count(*)::int AS vendas
-        FROM transactions
-        WHERE ${APPROVED_TX}
-          AND created_at >= (now() AT TIME ZONE '${TZ}')::date - 14
-          AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(${COMM}) c
-                           WHERE c->>'affiliation_type_enum_key' = 'affiliate')
-        GROUP BY 1,2 ORDER BY 1,2`)).rows;
+        FROM f GROUP BY 1,2 ORDER BY 1,2`)).rows;
 
     // ---- Receita por campanha, com a jornada inteira ----
     //
