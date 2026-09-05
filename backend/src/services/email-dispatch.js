@@ -36,6 +36,82 @@ const RECUSA_NAO_CREDITO = `(t.product IS NULL OR (
     AND t.product NOT ILIKE '%console boost%'
 ))`;
 
+// ─────────────────────────────────────────────────────────────────────────
+// AUDIÊNCIA DE CHECKOUT ABANDONADO — uma definição só.
+//
+// Ela vivia escrita à mão em CINCO lugares (contagem EN, contagem ES, o laço
+// de PT/FR, o painel e o disparo), todas apontando pra `funnel_events` casado
+// por endereço de IP com o evento 'checkout_clicked'. Esse evento tem 382
+// registros na história INTEIRA — o front praticamente não dispara — e casar
+// por IP ainda perde celular, que rotaciona de IP.
+//
+// O preço disso, medido: em 30 dias 4.384 pessoas chegaram no checkout e não
+// pagaram; o fluxo mandou QUATRO e-mails. E é o fluxo de maior conversão que
+// existe aqui — US$5.615 por mil, contra US$151/mil de um blast de lista.
+//
+// A fonte certa é `checkout_sessions`, que grava o e-mail de quem chegou no
+// checkout. Pela mesma janela de 72h ela devolve 1.319 pessoas.
+// UMA passada em `leads` por sessão, via LATERAL. A versão anterior fazia três
+// subconsultas correlacionadas (nome, telefone, idioma) e a query estourava o
+// timeout: `leads` tem 174 mil linhas e o índice era em `email`, não em
+// `lower(email)`, então cada LOWER() virava varredura completa — três vezes por
+// sessão. Índice `idx_leads_email_lower` criado junto com esta mudança.
+const CHECKOUT_ABANDON_BASE = `
+        SELECT LOWER(cs.email) AS em,
+               COALESCE(NULLIF(lead.name, ''), split_part(cs.email, '@', 1)) AS nome,
+               NULLIF(lead.whatsapp, '') AS tel,
+               -- Idioma do FUNIL, não do navegador: cs.language é locale
+               -- ('hi_IN', 'de_DE', 'en-US'), então filtrar por ele sozinho
+               -- deixaria de fora quase todo mundo do funil inglês. O lead
+               -- sabe qual funil a pessoa viu; o locale entra só como reserva.
+               COALESCE(
+                 CASE WHEN lead.funnel_language IN ('en','es','pt','fr')
+                      THEN lead.funnel_language END,
+                 CASE
+                   WHEN LOWER(COALESCE(cs.language,'')) LIKE 'es%' THEN 'es'
+                   WHEN LOWER(COALESCE(cs.language,'')) LIKE 'pt%' THEN 'pt'
+                   WHEN LOWER(COALESCE(cs.language,'')) LIKE 'fr%' THEN 'fr'
+                   ELSE 'en'
+                 END
+               ) AS idioma,
+               cs.created_at
+        FROM checkout_sessions cs
+        LEFT JOIN LATERAL (
+          SELECT l.name, l.whatsapp, l.funnel_language
+          FROM leads l
+          WHERE LOWER(l.email) = LOWER(cs.email)
+          ORDER BY l.created_at DESC
+          LIMIT 1
+        ) lead ON TRUE
+        WHERE cs.email IS NOT NULL AND cs.email <> ''
+          AND cs.created_at > NOW() - INTERVAL '72 hours'
+          AND cs.sale_is_approved IS NOT TRUE`;
+
+// Exclusões da audiência acima. `idioma` e `categoria` chegam como texto de
+// placeholder ($1/$2) ou literal, porque a contagem do painel e o disparo
+// parametrizam de formas diferentes.
+function checkoutAbandonExclusoes(idioma, categoria) {
+    return `NOT EXISTS (
+        SELECT 1 FROM transactions t
+        WHERE LOWER(t.email) = s.em AND LOWER(t.status) IN ('approved','paid','completed')
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM email_dispatch_log d
+        WHERE d.email = s.em AND d.category = ${categoria} AND d.language = ${idioma}
+          AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
+      )
+      -- Quem teve o pagamento RECUSADO pertence aos fluxos de recusa, não a
+      -- este. Sem esta linha a pessoa recebe "você esqueceu o checkout" e "seu
+      -- pagamento falhou" no mesmo dia, e um desmente o outro.
+      AND NOT EXISTS (
+        SELECT 1 FROM email_dispatch_log d2
+        WHERE d2.email = s.em AND d2.status = 'sent'
+          AND d2.category IN ('sale_cancelled','credit_refusal','upsell_refusal')
+          AND d2.sent_at > NOW() - INTERVAL '7 days'
+      )
+      AND ${require('./blast-guard').hygieneClause('s.em')}`;
+}
+
 // Descadastro/bounce não muda com retry: marca como 'invalid' (bloqueante) pra
 // não reentrar a cada tick.
 function isPermanentRefusal(msg) {
@@ -379,38 +455,18 @@ async function getLeadCounts() {
   try {
     // Checkout Abandoned EN
     const checkoutEN = await pool.queryRetry(`
-      SELECT COUNT(DISTINCT l.email) as count
-      FROM leads l
-      INNER JOIN funnel_events fe ON l.ip_address = fe.ip_address
-      WHERE fe.event = 'checkout_clicked'
-      AND fe.created_at > NOW() - INTERVAL '72 hours'
-      AND l.email IS NOT NULL AND l.email != ''
-      AND l.funnel_language = 'en'
-      AND NOT EXISTS (
-        SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved'
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = l.email AND d.category = 'checkout_abandon' AND d.language = 'en' AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
-      )
+      SELECT COUNT(DISTINCT s.em) as count
+      FROM (${CHECKOUT_ABANDON_BASE}) s
+      WHERE s.idioma = 'en'
+      AND ${checkoutAbandonExclusoes("'en'", "'checkout_abandon'")}
     `);
 
     // Checkout Abandoned ES
     const checkoutES = await pool.queryRetry(`
-      SELECT COUNT(DISTINCT l.email) as count
-      FROM leads l
-      INNER JOIN funnel_events fe ON l.ip_address = fe.ip_address
-      WHERE fe.event = 'checkout_clicked'
-      AND fe.created_at > NOW() - INTERVAL '72 hours'
-      AND l.email IS NOT NULL AND l.email != ''
-      AND l.funnel_language = 'es'
-      AND NOT EXISTS (
-        SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved'
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = l.email AND d.category = 'checkout_abandon' AND d.language = 'es' AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
-      )
+      SELECT COUNT(DISTINCT s.em) as count
+      FROM (${CHECKOUT_ABANDON_BASE}) s
+      WHERE s.idioma = 'es'
+      AND ${checkoutAbandonExclusoes("'es'", "'checkout_abandon'")}
     `);
 
     // Sale Cancelled EN
@@ -457,8 +513,15 @@ async function getLeadCounts() {
       AND NOT EXISTS (
         SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved'
       )
+      -- Quem chegou no CHECKOUT é do checkout_abandon, que converte 67% mais
+      -- (US$5.615 por mil contra US$3.369). Esta exclusão existia, mas olhava
+      -- 'checkout_clicked' no funnel_events casado por IP — um evento com 382
+      -- registros na história inteira. Ou seja, não excluía ninguém, e o lead
+      -- quente levava a copy genérica em vez da do checkout.
       AND NOT EXISTS (
-        SELECT 1 FROM funnel_events fe WHERE fe.ip_address = l.ip_address AND fe.event = 'checkout_clicked'
+        SELECT 1 FROM checkout_sessions cs
+        WHERE LOWER(cs.email) = LOWER(l.email)
+          AND cs.created_at > NOW() - INTERVAL '72 hours'
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
@@ -476,8 +539,15 @@ async function getLeadCounts() {
       AND NOT EXISTS (
         SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved'
       )
+      -- Quem chegou no CHECKOUT é do checkout_abandon, que converte 67% mais
+      -- (US$5.615 por mil contra US$3.369). Esta exclusão existia, mas olhava
+      -- 'checkout_clicked' no funnel_events casado por IP — um evento com 382
+      -- registros na história inteira. Ou seja, não excluía ninguém, e o lead
+      -- quente levava a copy genérica em vez da do checkout.
       AND NOT EXISTS (
-        SELECT 1 FROM funnel_events fe WHERE fe.ip_address = l.ip_address AND fe.event = 'checkout_clicked'
+        SELECT 1 FROM checkout_sessions cs
+        WHERE LOWER(cs.email) = LOWER(l.email)
+          AND cs.created_at > NOW() - INTERVAL '72 hours'
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
@@ -489,12 +559,10 @@ async function getLeadCounts() {
     const ptFrCounts = {};
     for (const lang of ['pt', 'fr']) {
       const checkoutLang = await pool.queryRetry(`
-        SELECT COUNT(DISTINCT l.email) as count FROM leads l
-        INNER JOIN funnel_events fe ON l.ip_address = fe.ip_address
-        WHERE fe.event = 'checkout_clicked' AND l.email IS NOT NULL AND l.email != ''
-        AND l.funnel_language = $1
-        AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved')
-        AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = l.email AND d.category = 'checkout_abandon' AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH})
+        SELECT COUNT(DISTINCT s.em) as count
+        FROM (${CHECKOUT_ABANDON_BASE}) s
+        WHERE s.idioma = $1
+        AND ${checkoutAbandonExclusoes('$1', "'checkout_abandon'")}
       `, [lang]);
       const cancelledLang = await pool.queryRetry(`
         SELECT COUNT(DISTINCT t.email) as count FROM transactions t
@@ -507,7 +575,7 @@ async function getLeadCounts() {
         SELECT COUNT(DISTINCT l.email) as count FROM leads l
         WHERE l.email IS NOT NULL AND l.email != '' AND l.funnel_language = $1
         AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved')
-        AND NOT EXISTS (SELECT 1 FROM funnel_events fe WHERE fe.ip_address = l.ip_address AND fe.event = 'checkout_clicked')
+        AND NOT EXISTS (SELECT 1 FROM checkout_sessions cs WHERE LOWER(cs.email) = LOWER(l.email) AND cs.created_at > NOW() - INTERVAL '72 hours')
         AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH})
       `, [lang]);
       ptFrCounts[lang] = {
@@ -621,25 +689,25 @@ async function getLeadsForDispatch(category, language, limit = 500) {
   let query;
 
   if (category === 'checkout_abandon') {
+    // Fonte: checkout_sessions, que grava o e-mail de quem chegou no checkout.
+    //
+    // Antes esta audiência era `leads` casado com `funnel_events` pelo
+    // ENDEREÇO DE IP, exigindo o evento 'checkout_clicked'. Dois furos
+    // somados: o evento existe 382 vezes na história INTEIRA (o front
+    // praticamente não dispara), e casar por IP perde celular, que rotaciona.
+    //
+    // O resultado medido: em 30 dias, 4.384 pessoas chegaram no checkout e não
+    // pagaram, e o fluxo mandou 4 e-mails. Não 4%, quatro. E é o fluxo de MAIOR
+    // conversão do sistema — US$5.615 por mil, contra US$151/mil do blast de
+    // lista. Era o melhor cano do negócio, entupido.
+    //
+    // A mesma audiência pelo checkout_sessions dá 1.319 pessoas em 72h.
     query = `
-      SELECT DISTINCT ON (l.email) l.email, l.name, l.whatsapp as phone
-      FROM leads l
-      INNER JOIN funnel_events fe ON l.ip_address = fe.ip_address
-      WHERE fe.event = 'checkout_clicked'
-      AND fe.created_at > NOW() - INTERVAL '72 hours'
-      AND l.email IS NOT NULL AND l.email != ''
-      AND l.funnel_language = $1
-      AND NOT EXISTS (
-        SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved'
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = l.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM global_blocks gb WHERE gb.active = true AND gb.email IS NOT NULL AND LOWER(gb.email) = LOWER(l.email)
-      )
-      ORDER BY l.email, l.created_at DESC
+      SELECT DISTINCT ON (em) em AS email, nome AS name, tel AS phone
+      FROM (${CHECKOUT_ABANDON_BASE}) s
+      WHERE s.idioma = $1
+      AND ${checkoutAbandonExclusoes('$1', '$2')}
+      ORDER BY s.em, s.created_at DESC
       LIMIT $3
     `;
   } else if (category === 'sale_cancelled') {
@@ -673,8 +741,15 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       AND NOT EXISTS (
         SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved'
       )
+      -- Quem chegou no CHECKOUT é do checkout_abandon, que converte 67% mais
+      -- (US$5.615 por mil contra US$3.369). Esta exclusão existia, mas olhava
+      -- 'checkout_clicked' no funnel_events casado por IP — um evento com 382
+      -- registros na história inteira. Ou seja, não excluía ninguém, e o lead
+      -- quente levava a copy genérica em vez da do checkout.
       AND NOT EXISTS (
-        SELECT 1 FROM funnel_events fe WHERE fe.ip_address = l.ip_address AND fe.event = 'checkout_clicked'
+        SELECT 1 FROM checkout_sessions cs
+        WHERE LOWER(cs.email) = LOWER(l.email)
+          AND cs.created_at > NOW() - INTERVAL '72 hours'
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
@@ -1279,8 +1354,33 @@ async function sendTestEmails(testEmail, category, language, emailNumbers = [1, 
 
 // ==================== AUTO-DISPATCH ====================
 
+// A ORDEM aqui é prioridade real, porque o laço abaixo espera cada lote
+// terminar antes do próximo: quem vem primeiro come a janela do cron. E a
+// ordem está certa pelo que a receita mostra — checkout_abandon rende
+// US$5.615 por mil, sale_cancelled US$5.276 e funnel_abandon US$3.369.
 const AUTO_DISPATCH_CATEGORIES = ['checkout_abandon', 'sale_cancelled', 'funnel_abandon'];
 const AUTO_DISPATCH_LANGUAGES = ['en', 'es'];
+
+// Teto de pessoas NOVAS por rodada, por categoria.
+//
+// Por que checkout_abandon leva mais: a janela dele é de 72h e some depois —
+// lead que não entrar hoje não entra nunca, ao contrário do funnel_abandon,
+// que pega o lead de novo no tick seguinte. E ele é o de maior conversão do
+// sistema. Com a fonte consertada o público novo é ~1.120/dia em inglês, então
+// 500 deixaria metade morrer na janela.
+//
+// Aviso pra quem mexer nisso depois: subir estes números NÃO sobe a vazão
+// automaticamente. Cada envio pela AC são 4 chamadas de API (sincroniza
+// contato, inscreve na lista, dispara campanha, desinscreve), então um lote de
+// 500 já passa dos 30 minutos do cron e o tick seguinte é pulado por
+// `dispatchStatus.running`. O teto de verdade é a vazão da AC, e quebrá-lo
+// exige paralelismo ou o Resend (1 chamada em vez de 4) — não um número maior
+// aqui.
+const AUTO_DISPATCH_LIMITS = {
+  checkout_abandon: parseInt(process.env.DISPATCH_LIMIT_CHECKOUT || '1200', 10),
+  sale_cancelled: parseInt(process.env.DISPATCH_LIMIT_CANCELLED || '600', 10),
+  funnel_abandon: parseInt(process.env.DISPATCH_LIMIT_FUNNEL || '500', 10),
+};
 
 async function autoDispatchAll() {
   if (dispatchStatus.running) {
@@ -1303,8 +1403,9 @@ async function autoDispatchAll() {
           continue;
         }
 
-        console.log(`📧 Auto-dispatch: starting ${category}/${language} (${count} leads)`);
-        const r = await startBatchDispatch(category, language, 500);
+        const limite = AUTO_DISPATCH_LIMITS[category] || 500;
+        console.log(`📧 Auto-dispatch: starting ${category}/${language} (${count} leads, teto ${limite})`);
+        const r = await startBatchDispatch(category, language, limite);
         results.push({ category, language, count, status: r.success ? 'started' : 'error', batchId: r.batchId });
 
         if (r.success) {
