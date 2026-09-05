@@ -251,6 +251,13 @@ async function sendCampaignEmail(email, category, language, emailNum, opts = {})
         if (r.sent) {
           return { result_code: 1, result_message: 'sent_via_resend', via: 'resend', dominio: r.from || null };
         }
+        // Endereço na lista de supressão já deu bounce definitivo ou reclamou de
+        // spam. Cair pra AC nesse caso não é reserva, é furo: entrega o mesmo
+        // endereço ruim pro outro provedor e gasta a reputação da AC no lixo que
+        // o Resend acabou de recusar. Aqui a pessoa sai da esteira.
+        if (r.reason === 'suppressed') {
+          return { result_code: 0, result_message: 'suppressed', via: 'nenhum' };
+        }
         console.log(`📧 ${key} ${email}: Resend não enviou (${r.reason}) — indo pela AC`);
       }
     }

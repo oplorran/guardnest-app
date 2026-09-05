@@ -259,31 +259,50 @@ async function sendBlast({ to, subject, html, text, language = null, emailNum = 
     if (!confirmado && dom.maturo === false) return { sent: false, reason: 'aquecimento_exige_confirmado' };
     if (ms && !aceitaMicrosoft(dom)) return { sent: false, reason: 'aquecimento_sem_microsoft' };
 
-    let httpOk = false, id = null, detail = null;
-    try {
-        const r = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                from: `${dom.from_name} <${dom.from_email}>`,
-                to: [to],
-                subject,
-                html,
-                text: text || undefined,
-                reply_to: replyTo || 'suportwhatsdetect@gmail.com',
-                // Cabeçalhos extras (ex.: List-Unsubscribe / -Post pro opt-out
-                // de 1 clique que Gmail e Yahoo exigem em envio em massa).
-                headers: (headers && Object.keys(headers).length) ? headers : undefined,
-            }),
-        });
-        const body = await r.json().catch(() => ({}));
-        httpOk = r.ok;
-        id = body?.id || null;
-        if (!httpOk) detail = (body?.message || JSON.stringify(body)).slice(0, 200);
-    } catch (e) {
-        return { sent: false, reason: 'resend_http', detail: e.message, from: dom.from_email };
+    const payload = JSON.stringify({
+        from: `${dom.from_name} <${dom.from_email}>`,
+        to: [to],
+        subject,
+        html,
+        text: text || undefined,
+        reply_to: replyTo || 'suportwhatsdetect@gmail.com',
+        // Cabeçalhos extras (ex.: List-Unsubscribe / -Post pro opt-out
+        // de 1 clique que Gmail e Yahoo exigem em envio em massa).
+        headers: (headers && Object.keys(headers).length) ? headers : undefined,
+    });
+
+    // O Resend limita requisições por segundo, e sem teto diário o blast passou
+    // a bater nesse limite: 229 tentativas em 22 segundos (~10/s) devolveram 29
+    // falhas, 12,7% do lote. Eram envios simplesmente perdidos, porque uma
+    // recusa por excesso de velocidade é temporária e não tinha nova tentativa —
+    // e o motivo nem aparecia no log, o que escondeu o problema.
+    let httpOk = false, id = null, detail = null, status429 = false;
+    for (let tentativa = 1; tentativa <= 4; tentativa++) {
+        try {
+            const r = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+                body: payload,
+            });
+            const body = await r.json().catch(() => ({}));
+            httpOk = r.ok;
+            id = body?.id || null;
+            if (httpOk) break;
+            detail = (body?.message || JSON.stringify(body)).slice(0, 200);
+            status429 = r.status === 429 || /rate|too many/i.test(detail || '');
+            // Só insiste no que é temporário. Erro de conteúdo ou de domínio não
+            // melhora repetindo — repetir só queima cota e atrasa o lote.
+            if (!status429 && r.status < 500) break;
+        } catch (e) {
+            detail = e.message;
+            status429 = false;
+        }
+        if (tentativa < 4) await new Promise(r => setTimeout(r, 500 * tentativa));
     }
-    if (!httpOk) return { sent: false, reason: 'resend_http', detail, from: dom.from_email };
+    if (!httpOk) {
+        console.log(`📮 [resend-blast] ${to} falhou: ${detail || 's/ detalhe'}${status429 ? ' (limite de taxa)' : ''}`);
+        return { sent: false, reason: 'resend_http', detail, from: dom.from_email };
+    }
 
     // Loga no dispatch log (entra no teto global + freq-cap; `sender` conta o gasto do domínio).
     await pool.queryRetry(`
