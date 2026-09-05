@@ -761,8 +761,11 @@ function sendOne(card){
     .then(function(d){
       if(d.ok){
         card.classList.add('done');
-        st.textContent='✓ enviado';
-        btn.textContent='Enviado';
+        // Diz por onde a resposta saiu de verdade. Enquanto o e-mail está
+        // desligado, "enviado" faria o agente achar que o cliente foi avisado
+        // na caixa dele — ele só vê a resposta ao abrir o console.
+        st.textContent = d.sent ? '✓ console + e-mail' : '✓ no console do cliente';
+        btn.textContent='Respondido';
         SEL.delete(id);
       } else {
         st.textContent='falhou: '+(d.error||'erro');
@@ -932,7 +935,7 @@ function openTicket(id){
       '<button class="sendnow" id="raigo">📨 Aprovar e enviar</button></div>'+
       '<textarea id="rbody" placeholder="Escreva a resposta… (Ctrl+Enter envia)"></textarea>'+
       '<div class="aiPt" id="aiPt"></div>'+
-      '<div class="row" style="margin-top:10px"><select id="rchan"><option value="email">📧 Responder (thread + e-mail)</option><option value="note">🔒 Nota interna</option></select>'+
+      '<div class="row" style="margin-top:10px"><select id="rchan"><option value="email">💬 Responder no console do cliente</option><option value="note">🔒 Nota interna</option></select>'+
       '<button class="send" id="rsend">Enviar</button><span id="rmsg" class="hint"></span></div></div>'+
       '<div class="stbtns">'+['open','pending','resolved','closed'].map(function(s){
         return '<button data-st="'+s+'" class="'+(t.status===s?'on':'')+'">'+ST[s]+'</button>';

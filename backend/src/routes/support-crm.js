@@ -620,6 +620,17 @@ const REPLY_SUBJ = {
 const SUPPORT_LANGS = ['pt', 'es', 'en', 'fr', 'it'];
 function narrowLang(l) { return SUPPORT_LANGS.includes(l) ? l : 'en'; }
 
+// O atendimento acontece no console: o comprador abre o chamado lá e lê a
+// resposta lá. O e-mail sempre foi só um aviso de que existe resposta nova —
+// mas estava no caminho crítico, e quando o provedor caiu levou o suporte
+// junto. Desligado por padrão até termos um remetente próprio de novo; ligar
+// com SUPPORT_REPLY_EMAIL=1 não muda mais nada além de somar o aviso.
+function emailPorCima() {
+    const v = String(process.env.SUPPORT_REPLY_EMAIL ?? '0').trim().toLowerCase();
+    if (v === '0' || v === 'false' || v === 'off' || v === 'no') return false;
+    return emailConfigurado();
+}
+
 router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
     try {
         await ensureSchema();
@@ -640,9 +651,20 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
             return res.json({ ok: true, channel: 'note' });
         }
 
+        // A resposta é gravada na thread ANTES de qualquer tentativa de e-mail.
+        // Antes era o contrário, e um `return` no meio descartava a resposta
+        // quando o envio falhava: o texto do agente não chegava por e-mail nem
+        // aparecia no console. Com o Resend suspenso isso valia pra 100% das
+        // respostas — o agente escrevia, clicava, e o trabalho sumia.
+        // O console é o canal; o e-mail é aviso, e aviso que falha não pode
+        // derrubar o atendimento.
+        await pool.query(
+            `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
+             VALUES ($1,'staff',$2,$3)`,
+            [ticket.id, `agent:${req.agent.name}`, body]);
+
         let sent = false; let detail = null;
-        if (channel === 'email') {
-            if (!emailConfigurado()) return res.status(500).json({ error: 'email_nao_configurado' });
+        if (channel === 'email' && emailPorCima()) {
             // Tickets abertos no console não têm language — cai pro locale da conta.
             let lang = ticket.language;
             if (!lang) {
@@ -662,19 +684,15 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
 </div></div></body></html>`;
             const r = await sendTransactionalEmail({ to: ticket.email, subject, html, text: body, from: SUPPORT_FROM, replyTo: replyToFor(ticket) });
             sent = r.sent; detail = r.reason || null;
+            if (!sent) console.error(`📧 [crm] aviso por e-mail falhou (${ticket.protocol}): ${detail} — resposta já está no console`);
         }
-        if (!sent) return res.status(500).json({ error: 'falha_envio', detail });
 
-        // Registra na thread (o comprador vê no console) e move pro pipeline.
-        await pool.query(
-            `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
-             VALUES ($1,'staff',$2,$3)`,
-            [ticket.id, `agent:${req.agent.name}`, body]);
         await pool.query(
             `UPDATE zapspy_tickets SET status='pending', last_sender='staff', updated_at=now(),
                     assigned_to = COALESCE(assigned_to, $2)
              WHERE id = $1`, [ticket.id, req.agent.name]);
-        logEvent(req.agent.name, 'resposta_email', ticket.id, { protocolo: ticket.protocol, para: ticket.email });
+        logEvent(req.agent.name, sent ? 'resposta_email' : 'resposta_console', ticket.id,
+            { protocolo: ticket.protocol, para: ticket.email });
         // Primeira resposta humana num reembolso sem oferta: o card da oferta
         // aparece no painel junto com a mensagem (gasto já cacheado em customer_usd).
         if (channel === 'email') await ensureRetentionOffer(ticket, ticket.customer_usd, req.agent.name);
