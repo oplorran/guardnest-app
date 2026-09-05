@@ -39,6 +39,23 @@ const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const BLAST_CATEGORY = 'blast_app_console_v1';
 const LANGS = ['en', 'es'];
+
+/**
+ * Por onde o convite sai: `ac` (default) ou `resend`.
+ *
+ * Nasceu preferindo o Resend, e o argumento era bom — uma chamada em vez de
+ * quatro, e o convite vai pra comprador, que é a lista mais limpa que temos.
+ * Mas o convite é marketing em massa, e a conta do Resend foi reativada sob a
+ * condição de enviar "apenas para destinatários que deram consentimento".
+ * Comprador não deu consentimento de marketing: ele comprou um produto.
+ *
+ * O que fecha a decisão é o número: 6,6% de bounce nas últimas 12h (911 de
+ * 13.808), acima do limite de 5%. Enfileirar 7.218 convites nessa conta agora
+ * arrisca a suspensão definitiva, e com ela o e-mail de acesso pós-compra — que
+ * é transacional e não tem substituto. Marketing na AC, transacional no Resend:
+ * é a separação que o próprio Resend pediu.
+ */
+const BLAST_APP_VIA = (process.env.BLAST_APP_VIA || 'ac').trim().toLowerCase();
 const REGISTER_BASE = (process.env.CONSOLE_REGISTER_URL || 'https://stalker.xaimonitor.com/register').trim();
 
 const BLAST_ASSETS = { en: { listId: null, messageId: null, campaignId: null }, es: { listId: null, messageId: null, campaignId: null } };
@@ -87,23 +104,35 @@ function buildRegisterUrl(language) {
     return `${REGISTER_BASE}?${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
 }
 
+// O assunto antigo ('Your ZapSpy access just leveled up') não dizia nada que a
+// pessoa pudesse querer: "melhorou" é promessa vaga e some na caixa de entrada.
+// O novo lidera com o único fato concreto e verificável que temos — os 200
+// créditos de boas-vindas (APP_WELCOME_CREDITS) que ficam presos até a conta ser
+// ativada. Número específico e algo a perder, em vez de adjetivo.
 const SUBJECTS = {
-    en: 'Your ZapSpy access just leveled up 🔓',
-    es: 'Tu acceso a ZapSpy acaba de mejorar 🔓',
+    en: '200 credits are waiting on your account',
+    es: '200 créditos te están esperando',
 };
 
 const LIST_NAMES = { en: 'ZapSpy - App Console EN', es: 'ZapSpy - App Console ES' };
 const CAMPAIGN_NAMES = { en: 'App Console Invite EN', es: 'App Console Invite ES' };
 
+// Copy nova. A anterior vendia a novidade do painel ("early access", "everything
+// in one place") pra quem já pagou — e novidade não move quem já comprou. Esta
+// abre pelo que a pessoa tem parado na conta e diz, em créditos, o que aquilo
+// compra. Os números são os reais do produto: 200 de boas-vindas, análise
+// completa a 82, checagem de perfil entre 21 e 25, 10 por dia de bônus. Nenhum
+// deles é arredondado pra cima, porque a pessoa vai conferir no painel.
 const COPY = {
     en: {
         greeting: 'Hi,',
         paragraphs: [
-            `As an existing ZapSpy customer, you get early access to our new <strong>Intelligence Panel</strong> — everything in one place.`,
-            `From a single dashboard you can now check a target's <strong>WhatsApp <em>and</em> Instagram</strong> activity: profile photos, stories, who they interact with the most, and much more.`,
-            `Your account is ready. Just activate your access and run your first analysis in under a minute — <strong>100% discreet</strong>, the person is never notified.`,
+            `You've already paid for ZapSpy — but your <strong>Intelligence Panel</strong> hasn't been activated yet, and there are <strong>200 credits</strong> sitting on it.`,
+            `That covers a <strong>full analysis</strong> plus a few extra profile checks. From one dashboard you follow a number's <strong>WhatsApp <em>and</em> Instagram</strong>: profile photo changes, stories, online times, and who they interact with the most.`,
+            `Every day your account is active you also get <strong>10 more credits, free</strong> — but they only start adding up after you activate.`,
+            `It takes under a minute, and it stays <strong>100% discreet</strong>. The person is never notified.`,
         ],
-        cta: 'Access My Panel',
+        cta: 'Activate and use my 200 credits',
         signoff: `Enjoy,<br>The ZapSpy.ai Team`,
         help: 'Need Help?',
         helpBody: (email) => `If you have any questions, just reply or contact us: <a href="mailto:${email}" style="color:#d62976;">${email}</a>`,
@@ -113,11 +142,12 @@ const COPY = {
     es: {
         greeting: 'Hola,',
         paragraphs: [
-            `Como ya eres cliente de ZapSpy, tienes acceso anticipado a nuestro nuevo <strong>Panel de Inteligencia</strong> — todo en un solo lugar.`,
-            `Desde un único panel ahora puedes revisar la actividad de <strong>WhatsApp <em>e</em> Instagram</strong> de un objetivo: fotos de perfil, historias, con quién interactúa más y mucho más.`,
-            `Tu cuenta ya está lista. Solo activa tu acceso y haz tu primer análisis en menos de un minuto — <strong>100% discreto</strong>, la persona nunca es notificada.`,
+            `Ya pagaste por ZapSpy — pero tu <strong>Panel de Inteligencia</strong> todavía no está activado, y tiene <strong>200 créditos</strong> disponibles.`,
+            `Eso alcanza para un <strong>análisis completo</strong> más algunas verificaciones de perfil. Desde un solo panel sigues el <strong>WhatsApp <em>e</em> Instagram</strong> de un número: cambios de foto de perfil, historias, horarios de conexión y con quién interactúa más.`,
+            `Además, cada día que tu cuenta está activa recibes <strong>10 créditos gratis</strong> — pero solo empiezan a acumularse después de que la actives.`,
+            `Toma menos de un minuto y es <strong>100% discreto</strong>. La persona nunca es notificada.`,
         ],
-        cta: 'Acceder a Mi Panel',
+        cta: 'Activar y usar mis 200 créditos',
         signoff: `Un saludo,<br>El equipo de ZapSpy.ai`,
         help: '¿Necesitas ayuda?',
         helpBody: (email) => `Si tienes alguna duda, responde este correo o escríbenos: <a href="mailto:${email}" style="color:#d62976;">${email}</a>`,
@@ -428,6 +458,20 @@ function buildAudienceSql(language, withLimit) {
                   AND d.email_num = 1
                   AND d.status IN ${TERMINAL_STATUSES}
             )
+            -- Quem já tem conta no console não recebe convite pra criar conta.
+            -- A audiência era "todo comprador aprovado", então as 1.940 contas
+            -- existentes estavam na fila pra receber um e-mail dizendo que o
+            -- painel "ainda não foi ativado" — texto falso pra quem entrou ontem
+            -- e usou os créditos. Custo duplo: queima de confiança na base mais
+            -- valiosa e envio gasto sem chance de conversão, porque o CTA leva
+            -- pro /register de quem já é registrado.
+            --
+            -- Estes usuários têm oferta própria e diferente: quem está sem saldo
+            -- precisa de recarga, não de convite (são 866 hoje, e o valor deles
+            -- é R$ 9,62 de recarga por pessoa).
+            AND NOT EXISTS (
+                SELECT 1 FROM zapspy_users u WHERE LOWER(u.email) = aud.email
+            )
             GROUP BY email
             -- Quem comprou mais recente primeiro. A fila tem 12.449 compradores
             -- nunca convidados e vai de ontem até 180+ dias atrás; sem ordem, o
@@ -601,10 +645,17 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
     // não enviar nada, sem deixar rastro no email_dispatch_log.
     if (!campaignId && !dryRun) {
         let resendCobre = false;
-        try {
-            const d = await require('../services/email-router').decide(BLAST_CATEGORY, audience.length || 1);
-            resendCobre = d.provedor === 'resend' || d.provedor === 'parcial';
-        } catch (_) { resendCobre = false; }
+        // Só faz sentido consultar a cota do Resend se o convite pode sair por
+        // ele. Com BLAST_APP_VIA=ac a resposta é sempre não, e perguntar levaria
+        // o lote a avançar sem campanha na AC pra depois pular pessoa por pessoa
+        // em `status.skipped` — o mesmo desaparecimento silencioso que já custou
+        // 8 dias de convite parado.
+        if (BLAST_APP_VIA === 'resend') {
+            try {
+                const d = await require('../services/email-router').decide(BLAST_CATEGORY, audience.length || 1);
+                resendCobre = d.provedor === 'resend' || d.provedor === 'parcial';
+            } catch (_) { resendCobre = false; }
+        }
         if (!resendCobre) {
             status.errors.push(`Sem campanha na AC para ${language} e sem cota no Resend — nada a fazer.`);
             status.running = false;
@@ -641,6 +692,7 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
      * e a entrega do domínio cai junto.
      */
     async function enviaPeloResend(lead) {
+        if (BLAST_APP_VIA !== 'resend') return false;
         try {
             const router = require('../services/email-router');
             const d = await router.decide(BLAST_CATEGORY, 1);
@@ -825,7 +877,7 @@ async function autoDriveApp() {
         // O Resend não precisa de nada provisionado na AC: a copy é montada
         // aqui (buildEmailHtml) e o envio é uma chamada só. A AC precisa de
         // lista, mensagem e campanha criadas antes.
-        const resendCobre = await require('../services/email-router')
+        const resendCobre = BLAST_APP_VIA !== 'resend' ? false : await require('../services/email-router')
             .decide(BLAST_CATEGORY, 1)
             .then(d => d.provedor === 'resend' || d.provedor === 'parcial')
             .catch(() => false);
