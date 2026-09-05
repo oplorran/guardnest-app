@@ -1339,6 +1339,15 @@ app.listen(PORT, async () => {
     } catch (e) {
         console.error('⚠️ List hygiene init error:', e.message);
     }
+
+    // Vigilância do e-mail de acesso. O postback dispara a entrega de forma
+    // non-blocking, então falha de provedor virava comprador pago sem acesso e
+    // sem ninguém saber — foi o que a suspensão do Resend em 04/09 expôs.
+    try {
+        require('./src/services/delivery-watchdog').startAutoDrive();
+    } catch (e) {
+        console.error('⚠️ Delivery watchdog init error:', e.message);
+    }
 });
 
 // Graceful shutdown

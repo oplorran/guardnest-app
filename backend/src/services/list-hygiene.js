@@ -8,8 +8,9 @@
  * resultado no cache. Os disparos frios então já excluem automaticamente os
  * inválidos via blastGuard.hygieneClause().
  *
- * Prioriza leads recentes (são os primeiros a serem disparados). Respeita um
- * teto diário de validações (ZEROBOUNCE_DAILY_MAX) pra controlar custo.
+ * Prioriza comprador e, dentro de cada grupo, os mais recentes (são os primeiros
+ * a serem disparados). Respeita um teto diário de validações
+ * (ZEROBOUNCE_DAILY_MAX) pra controlar custo.
  *
  * Sem ZEROBOUNCE_API_KEY, é no-op (não valida nada, não gasta).
  *
@@ -40,31 +41,52 @@ async function validatedToday() {
     return r.rows[0]?.n || 0;
 }
 
-// Pega e-mails ainda não validados da base fria. Une leads + insta_stalker_leads
-// (as duas maiores fontes de disparo frio), prioriza os mais recentes e ignora
-// quem já comprou (não faz sentido gastar validação com comprador).
+// Pega e-mails ainda não validados de leads + insta_stalker_leads + COMPRADORES,
+// priorizando comprador e, dentro de cada grupo, os mais recentes.
+//
+// O comprador entrou aqui porque a premissa antiga ("não faz sentido gastar
+// validação com comprador") virou pelo avesso. Ela valia quando comprador só
+// recebia transacional, que tem de ser tentado de qualquer jeito. Hoje ele
+// recebe convite do console, oferta de crédito e upsell — e o piso de qualidade
+// do resend-blast barra endereço nunca validado. Com a exclusão, 10.953 dos
+// 12.456 compradores (88%) estavam sem validação e portanto sem poder receber
+// nada de marketing, enquanto a fila de higiene enxergava 3 endereços e passava
+// o dia ociosa.
+//
+// Comprador vem primeiro por valor: é quem já pagou e quem recebe a oferta que
+// converte. E o custo é irrelevante — são 10.953 checagens de uma vez, dentro do
+// teto diário de 20.000.
+//
+// O transacional NÃO depende disto: o e-mail de acesso sai pelo resend-mailer,
+// que tem caminho próprio e não passa pelo piso de qualidade. Comprador sem
+// validação continua recebendo acesso normalmente.
 async function pickUnvalidated(limit) {
     const sql = `
         WITH cand AS (
-            SELECT LOWER(email) AS email, MAX(created_at) AS seen
+            SELECT LOWER(email) AS email, MAX(created_at) AS seen, 1 AS prio
+            FROM transactions
+            WHERE status='approved' AND email IS NOT NULL AND email <> ''
+              AND position('@' in email) > 1
+            GROUP BY 1
+            UNION ALL
+            SELECT LOWER(email) AS email, MAX(created_at) AS seen, 2 AS prio
             FROM leads
             WHERE email IS NOT NULL AND email <> '' AND position('@' in email) > 1
             GROUP BY 1
-            UNION
-            SELECT LOWER(email) AS email, MAX(created_at) AS seen
+            UNION ALL
+            SELECT LOWER(email) AS email, MAX(created_at) AS seen, 2 AS prio
             FROM insta_stalker_leads
             WHERE email IS NOT NULL AND email <> '' AND position('@' in email) > 1
             GROUP BY 1
-        ), buyers AS (
-            SELECT DISTINCT LOWER(email) AS email FROM transactions
-            WHERE status='approved' AND email IS NOT NULL AND email <> ''
+        ), dedup AS (
+            SELECT email, MAX(seen) AS seen, MIN(prio) AS prio
+            FROM cand GROUP BY email
         )
-        SELECT c.email
-        FROM cand c
-        LEFT JOIN buyers b ON b.email = c.email
-        LEFT JOIN email_validation ev ON ev.email = c.email
-        WHERE b.email IS NULL AND ev.email IS NULL
-        ORDER BY c.seen DESC NULLS LAST
+        SELECT d.email
+        FROM dedup d
+        LEFT JOIN email_validation ev ON ev.email = d.email
+        WHERE ev.email IS NULL
+        ORDER BY d.prio ASC, d.seen DESC NULLS LAST
         LIMIT ${parseInt(limit, 10)}`;
     const r = await pool.query(sql).catch((e) => {
         console.error('[hygiene] pickUnvalidated erro:', e.message);
