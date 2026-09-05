@@ -458,6 +458,26 @@ function buildAudienceSql(language, withLimit) {
                   AND d.email_num = 1
                   AND d.status IN ${TERMINAL_STATUSES}
             )
+            -- Higiene: não envia pra endereço que a validação já marcou como
+            -- não-enviável, e respeita a blocklist global.
+            --
+            -- Esta cláusula é usada por todos os outros disparos; o convite era o
+            -- único sem ela, e a conta chegou no primeiro lote grande: dos 10.323
+            -- convites em inglês, 2.565 deram bounce DURO (24,85%) — e 2.483
+            -- desses endereços já estavam gravados como inválidos pelo
+            -- MillionVerifier na nossa própria tabela. Ou seja, 97% do dano era
+            -- previsível com um dado que estava a um JOIN de distância. O lote em
+            -- espanhol, que só tinha 21 inválidos, deu ZERO bounce duro — mesma
+            -- copy, mesmo remetente, mesma hora.
+            --
+            -- Bounce duro em 25% não é ineficiência, é o tipo de número que
+            -- restringe conta de envio. E como a AC é hoje o único caminho do
+            -- marketing (o Resend está sob condição de consentimento), perder a
+            -- AC seria perder o canal inteiro.
+            --
+            -- Endereço nunca validado continua passando, de propósito: bloquear
+            -- por ausência de dado silenciaria a maior parte da base.
+            AND ${require('../services/blast-guard').hygieneClause('aud.email')}
             -- Quem já tem conta no console não recebe convite pra criar conta.
             -- A audiência era "todo comprador aprovado", então as 1.940 contas
             -- existentes estavam na fila pra receber um e-mail dizendo que o
