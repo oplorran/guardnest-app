@@ -34,6 +34,24 @@ const BLOCKING_DISPATCH = "('sent','scheduled','invalid','skipped','cancelled','
 // (`credit_refusal`, instantânea, pelo Resend), com a copy certa. Sem este
 // filtro a pessoa recebia a copy do funil por uma compra de crédito.
 const RECUSA_STATUS = "('refunded', 'cancelled', 'chargeback', 'rejected')";
+
+// "Chegou na tela de preço" — uma definição só, usada pela audiência do
+// funnel_abandon E pelas três contagens do painel.
+//
+// Escrita à mão em cada lugar, ela divergiria na primeira correção: foi assim
+// que a definição de checkout abandonado acabou em cinco lugares apontando pra
+// um evento que o front não dispara mais. Aqui a divergência já apareceu no
+// teste — o painel contava 65 pessoas em inglês e a fila real era 0.
+//
+// Quem viu preço é do price_abandon, que tem copy de objeção de preço em vez
+// de "você abandonou seu relatório". Depende de `visitor_id_canon`, que é a
+// ligação lead→comportamento (ver visitor-link.js).
+const VIU_PRECO = `EXISTS (
+    SELECT 1 FROM funnel_events e
+    WHERE e.visitor_id = l.visitor_id_canon
+      AND e.event_type = 'cta_view'
+      AND e.created_at > NOW() - INTERVAL '96 hours'
+)`;
 const RECUSA_NAO_CREDITO = `(t.product IS NULL OR (
     t.product NOT ILIKE '%credit%'
     AND t.product NOT ILIKE '%crédit%'
@@ -591,6 +609,9 @@ async function getLeadCounts() {
         WHERE LOWER(cs.email) = LOWER(l.email)
           AND cs.created_at > NOW() - INTERVAL '72 hours'
       )
+      -- Mesma exclusão da audiência: sem ela o painel conta gente que o
+      -- disparo não manda (medido: contava 65 em inglês, fila real 0).
+      AND NOT ${VIU_PRECO}
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
         WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = 'en' AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
@@ -617,6 +638,9 @@ async function getLeadCounts() {
         WHERE LOWER(cs.email) = LOWER(l.email)
           AND cs.created_at > NOW() - INTERVAL '72 hours'
       )
+      -- Mesma exclusão da audiência: sem ela o painel conta gente que o
+      -- disparo não manda (medido: contava 65 em inglês, fila real 0).
+      AND NOT ${VIU_PRECO}
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
         WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = 'es' AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
@@ -644,6 +668,7 @@ async function getLeadCounts() {
         WHERE l.email IS NOT NULL AND l.email != '' AND l.funnel_language = $1
         AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved')
         AND NOT EXISTS (SELECT 1 FROM checkout_sessions cs WHERE LOWER(cs.email) = LOWER(l.email) AND cs.created_at > NOW() - INTERVAL '72 hours')
+        AND NOT ${VIU_PRECO}
         AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH})
       `, [lang]);
       ptFrCounts[lang] = {
@@ -819,19 +844,10 @@ async function getLeadsForDispatch(category, language, limit = 500) {
         WHERE LOWER(cs.email) = LOWER(l.email)
           AND cs.created_at > NOW() - INTERVAL '72 hours'
       )
-      -- Quem CHEGOU NA TELA DE PREÇO é do price_abandon, que tem copy de
-      -- objeção de preço em vez de "você abandonou seu relatório".
-      --
-      -- Esta exclusão é o que torna a esteira nova possível. Sem ela o
-      -- funnel_abandon varria todo lead de 48h — 6.826 pessoas em 7 dias — e
-      -- sobravam ZERO para a esteira específica. Mesma hierarquia por
-      -- profundidade que já vale pro checkout: o fluxo mais específico ganha.
-      AND NOT EXISTS (
-        SELECT 1 FROM funnel_events e
-        WHERE e.visitor_id = l.visitor_id_canon
-          AND e.event_type = 'cta_view'
-          AND e.created_at > NOW() - INTERVAL '96 hours'
-      )
+      -- Quem chegou na tela de preço é do price_abandon (ver VIU_PRECO). Sem
+      -- esta exclusão o funnel_abandon varria todo lead de 48h — 6.826 pessoas
+      -- em 7 dias — e sobravam ZERO para a esteira específica.
+      AND NOT ${VIU_PRECO}
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
         WHERE d.email = l.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
@@ -1574,18 +1590,28 @@ async function autoDispatchAll() {
   for (const category of AUTO_DISPATCH_CATEGORIES) {
     for (const language of AUTO_DISPATCH_LANGUAGES) {
       const key = `${category}_${language}_1`;
-      if (!CAMPAIGN_MAP[key]) continue;
+      // Esteira que só existe no repositório (sem campanha na AC) é válida —
+      // é o caso do price_abandon, que sai apenas pelo Resend. Exigir
+      // CAMPAIGN_MAP aqui a descartava antes de qualquer consulta, e foi por
+      // isso que ela ficou 2h no ar sem mandar um e-mail.
+      if (!CAMPAIGN_MAP[key] && !require('./copy-esteiras').pega(category, language, 1)) continue;
 
       try {
         const counts = await getLeadCounts();
-        const count = counts[category]?.[language] || 0;
-        if (count === 0) {
+        // `getLeadCounts` só sabe contar as esteiras antigas. Categoria que ela
+        // não conhece vem `undefined`, e tratar isso como zero é diferente de
+        // uma esteira conhecida que está genuinamente vazia: no primeiro caso
+        // ninguém consultou nada. Quem não é contado aqui segue adiante, e
+        // `runDispatch` descobre a fila vazia sozinho se for o caso.
+        const conhecida = counts[category] !== undefined;
+        const count = conhecida ? (counts[category][language] || 0) : null;
+        if (conhecida && count === 0) {
           results.push({ category, language, count: 0, status: 'empty' });
           continue;
         }
 
         const limite = AUTO_DISPATCH_LIMITS[category] || 500;
-        console.log(`📧 Auto-dispatch: starting ${category}/${language} (${count} leads, teto ${limite})`);
+        console.log(`📧 Auto-dispatch: starting ${category}/${language} (${count == null ? 'fila não contada' : count + ' leads'}, teto ${limite})`);
         const r = await startBatchDispatch(category, language, limite);
         results.push({ category, language, count, status: r.success ? 'started' : 'error', batchId: r.batchId });
 
