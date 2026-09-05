@@ -629,7 +629,14 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
         try {
             const router = require('../services/email-router');
             const d = await router.decide(BLAST_CATEGORY, 1);
-            if (d.provedor !== 'resend' && d.provedor !== 'parcial') return false;
+            if (d.provedor !== 'resend' && d.provedor !== 'parcial') {
+                // Este ramo era o único que devolvia false sem dizer nada, e foi
+                // exatamente onde o lote inteiro desapareceu: 300 pessoas
+                // processadas, nenhuma linha no log e nenhuma pista. Caminho
+                // silencioso em código de envio custa mais caro que o log.
+                console.log(`📧 convite console: roteador mandou pra ${d.provedor} (${d.classe}) — ${d.motivo}`);
+                return false;
+            }
 
             const { aplicaPlaceholders } = require('../services/copy-esteiras');
             const dados = { email: lead.email, nome: lead.name };
@@ -774,7 +781,8 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
 
     status.running = false;
     status.finishedAt = new Date().toISOString();
-    console.log(`[blast-app] done lang=${language} sent=${status.success} failed=${status.failed}`);
+    console.log(`[blast-app] done lang=${language} sent=${status.success} failed=${status.failed}`
+        + ` pulados=${status.skipped || 0} viaResend=${status.viaResend || 0} processados=${status.processed || 0}/${audience.length}`);
 }
 
 // ==================== AUTO-DRIVER (cron) ====================
