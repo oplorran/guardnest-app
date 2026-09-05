@@ -36,6 +36,7 @@ const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
+const blastGuard = require('../services/blast-guard');
 
 const BLAST_CATEGORY = 'blast_app_console_v1';
 const LANGS = ['en', 'es'];
@@ -762,6 +763,25 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
                         status.failed++;
                         status.invalid = (status.invalid || 0) + 1;
                         if (status.errors.length < 50) status.errors.push(`${lead.email}: invalid format (removed)`);
+                        await pool.queryRetry(`
+                            INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
+                            VALUES ($1, '${BLAST_CATEGORY}', $2, 1, 'invalid', $3, NOW())
+                            ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='invalid', batch_id=$3
+                        `, [lead.email, language, batchId]).catch(() => {});
+                        continue;
+                    }
+
+                    // Higiene reconferida AGORA, não só quando a lista nasceu.
+                    // A audiência sai sem LIMIT (12 mil compradores) e o lote
+                    // leva horas pra drenar, então validação que chega no meio
+                    // da corrida não alcança a fotografia. Em 05/09 chegou um
+                    // lote do MillionVerifier às 06:00 e o envio das 08:00 foi
+                    // pra 2.328 daqueles endereços — 37% do volume da hora, num
+                    // dia que fechou 6,6% de bounce.
+                    const veto = await blastGuard.bloqueado(lead.email);
+                    if (veto) {
+                        status.skipped++;
+                        status.higiene = (status.higiene || 0) + 1;
                         await pool.queryRetry(`
                             INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
                             VALUES ($1, '${BLAST_CATEGORY}', $2, 1, 'invalid', $3, NOW())

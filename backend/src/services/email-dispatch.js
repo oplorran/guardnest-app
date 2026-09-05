@@ -211,13 +211,25 @@ async function sendCampaignEmail(email, category, language, emailNum, opts = {})
     throw new Error(`No campaign found for key: ${key}`);
   }
 
-  // Blocklist global: nunca dispara para e-mail bloqueado.
+  // Blocklist global E validação, conferidas AQUI — que é o único ponto de
+  // envio por destinatário.
+  //
+  // A blocklist já era checada; a validação não era, e por isso vazava. As
+  // queries de audiência filtram por `hygieneClause` no instante em que a lista
+  // nasce, mas a lista é uma fotografia e o lote leva horas pra drenar. Em 30
+  // dias isso mandou 877 e-mails de funnel_abandon e 109 de sale_cancelled pra
+  // endereço que a nossa própria tabela já tinha marcado como inexistente —
+  // 390 pessoas recebendo 2,2 e-mails cada, todos em caixa morta.
+  //
+  // Bounce assim não é desperdício de envio, é reputação: é o número que já
+  // suspendeu a conta do Resend uma vez, e a AC é hoje o único caminho do
+  // marketing.
   try {
-    const blocks = require('../lib/global-blocks');
-    if (await blocks.isEmailBlocked(email)) {
-      return { result_code: 1, result_message: 'skipped_blocked', via: 'blocked', skipped: true };
+    const veto = await require('./blast-guard').bloqueado(email);
+    if (veto) {
+      return { result_code: 1, result_message: `skipped_${veto}`, via: 'blocked', skipped: true };
     }
-  } catch (_e) { /* fail-open */ }
+  } catch (_e) { /* fail-open: falha de banco não trava a esteira */ }
 
   // ── Resend primeiro, AC como reserva ──────────────────────────────────
   // A esteira toda vai migrar pro Resend, mas migra pela capacidade, não por

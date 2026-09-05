@@ -177,6 +177,44 @@ function hygieneClause(emailCol) {
     ) AND ${globalBlockClause(emailCol)}`;
 }
 
+// Mesma higiene da cláusula acima, mas por endereço e na HORA do envio.
+//
+// Por que as duas coisas existem: a cláusula de cima filtra a audiência no
+// momento em que a lista é montada, e a lista é uma FOTOGRAFIA. Os drivers
+// puxam a fila inteira de uma vez (o convite do console puxa 12 mil sem LIMIT)
+// e os workers consomem por horas, então validação que chega no meio da corrida
+// não tem efeito nenhum sobre ela.
+//
+// Isso não é teoria: em 05/09 o MillionVerifier gravou um lote às 06:00 e o
+// disparo das 08:00 mandou pra 2.328 daqueles endereços — a lista tinha sido
+// montada antes das 06:00. 37% do volume daquela hora foi pra caixa que a nossa
+// própria tabela já sabia que não existia, e o bounce do dia fechou em 6,6% com
+// a conta do Resend já reativada sob condição.
+//
+// Uma consulta indexada por destinatário é barata perto disso.
+async function bloqueado(email) {
+    const em = String(email || '').trim().toLowerCase();
+    if (!em) return 'vazio';
+    try {
+        const r = await pool.query(
+            `SELECT (SELECT sub_status FROM email_validation
+                      WHERE email = $1 AND sendable = false LIMIT 1) AS invalido,
+                    EXISTS (SELECT 1 FROM global_blocks
+                             WHERE active = true AND LOWER(email) = $1) AS bloqueio`,
+            [em],
+        );
+        const f = r.rows[0] || {};
+        if (f.bloqueio) return 'blocklist';
+        if (f.invalido) return `invalido:${f.invalido}`;
+        return null;
+    } catch (err) {
+        // Falha de banco não pode travar o disparo inteiro: a cláusula da
+        // audiência já filtrou o que era conhecido quando a lista foi montada.
+        console.error('⚠️ blast-guard.bloqueado:', err.message);
+        return null;
+    }
+}
+
 // Cláusula SQL: descarta e-mails na blocklist global (`global_blocks`).
 // `emailCol` é a coluna de e-mail já em minúsculas. Reutilizável em qualquer
 // query de audiência, mesmo as que não usam a higiene completa.
@@ -277,4 +315,4 @@ async function maybeAutoRamp() {
     }
 }
 
-module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, globalBlockClause, maybeAutoRamp, warmReserve, inReclaimWindow, MASS_LABELS, MASS_RECLAIM_HOUR };
+module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, bloqueado, globalBlockClause, maybeAutoRamp, warmReserve, inReclaimWindow, MASS_LABELS, MASS_RECLAIM_HOUR };
