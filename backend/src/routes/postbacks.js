@@ -1656,6 +1656,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                     planCode,
                     language: customer.language || null,
                     country: buyerCountry,
+                    statusDetail,
                 });
             }
             return res.json({
@@ -2403,7 +2404,30 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 }
             });
         }
-        
+
+        // ==================== RECUSA DE UPSELL DE FUNIL (comprador) ====================
+        // O sale_cancelled do AC exclui de propósito quem já tem compra aprovada,
+        // porque a copy dele diz "sua compra falhou, tente de novo" — mensagem
+        // errada pra quem comprou o front e foi recusado no upsell. Resultado
+        // medido em 30 dias: 2.713 pessoas (91/dia) sem e-mail nenhum, e é o
+        // melhor público que existe, com US$108 já gastos em média cada.
+        //
+        // A guarda de "já comprou" e o dedupe ficam no serviço, que também
+        // sorteia o grupo de controle. Fire-and-forget, nunca lança.
+        if (statusEnum === '5' && buyerEmail && !isCreditProduct(productName, productCode)) {
+            sendCreditRefusalRecovery(pool, {
+                email: buyerEmail,
+                name: buyerName,
+                productCode,
+                productName,
+                planCode,
+                language: funnelLanguage,
+                country: buyerCountry,
+                statusDetail,
+                fluxo: 'funil',
+            });
+        }
+
         // ==================== BACKEND DELIVERY EMAIL (front purchase) ====================
         if (buyerEmail && mappedStatus === 'approved' && productType === 'front') {
             setImmediate(async () => {
