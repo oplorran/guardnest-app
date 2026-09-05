@@ -10,8 +10,18 @@
  *     aquecidos aos poucos. Somam volume seguro sem queimar o que já funciona.
  *
  * Tudo é OCIOSO (no-op) até configurar:
- *   RESEND_BLAST_API_KEY   re_... (chave do plano de marketing; cai pra RESEND_API_KEY)
+ *   RESEND_BLAST_API_KEY   re_... (chave PRÓPRIA de marketing, nunca a transacional)
  *   + ao menos 1 domínio ATIVO e verificado na tabela resend_blast_domains.
+ *
+ * ATENÇÃO, dívida conhecida: `sendBlast` posta em /emails, que é a API
+ * TRANSACIONAL do Resend. O produto de marketing deles (Broadcasts/Audiences)
+ * é outro, com IP e cota separados, e nunca foi usado — a conta marcava 0 de
+ * 1.000 contatos em Marketing enquanto 26.347 envios pesavam no Transacional
+ * Pro, sendo que o transacional real é de ~3.300/mês. Ou seja: marketing em
+ * massa entrando pelo cano do e-mail de acesso, dividindo IP e reputação. Foi
+ * o que a suspensão de 4/set puniu, mais do que o volume em si. Enquanto isso
+ * não migrar para /broadcasts, este módulo só deve rodar com chave e domínio
+ * próprios, e é por isso que a chave não tem mais fallback.
  *
  * Aquecimento: cada domínio tem seu próprio "dia de warmup" e um teto diário
  * pela escala abaixo. O dia só avança se a ABERTURA do domínio no dia anterior
@@ -98,8 +108,25 @@ async function ensureTable() {
     _tableReady = true;
 }
 
+// Sem fallback de propósito. A versão anterior caía na RESEND_API_KEY quando a
+// chave de marketing faltava, e como o header sempre disse que o transacional
+// era pra NÃO ser tocado, ninguém percebeu que o blast rodava justamente nele.
+// Falhar fechado deixa o disparo ocioso e visível; falhar aberto queima a
+// reputação do e-mail que o comprador precisa receber.
+let avisouChave = false;
 function apiKey() {
-    return (process.env.RESEND_BLAST_API_KEY || process.env.RESEND_API_KEY || '').trim();
+    const marketing = (process.env.RESEND_BLAST_API_KEY || '').trim();
+    if (!marketing) return '';
+    // Mesma chave nos dois lugares é o fallback de volta, só que escrito à mão.
+    if (marketing === (process.env.RESEND_API_KEY || '').trim()) {
+        if (!avisouChave) {
+            console.error('[resend-blast] RESEND_BLAST_API_KEY é igual à RESEND_API_KEY: '
+                + 'marketing usaria a reputação do transacional. Disparo ocioso até separar.');
+            avisouChave = true;
+        }
+        return '';
+    }
+    return marketing;
 }
 
 async function isConfigured() {
