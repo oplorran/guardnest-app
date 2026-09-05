@@ -1466,6 +1466,35 @@
                             </div>
                         </div>
 
+                        <!-- Placar das esteiras: receita por mil enviados.
+                             Contagem de envio é o número que menos importa — um
+                             blast de 180 mil rende R$1.164/mil e a esteira de
+                             recusa rende R$43.029/mil. Esta é a régua que põe
+                             fluxos de tamanho diferente no mesmo gráfico. -->
+                        <div class="chart-card" style="margin-bottom:20px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <h3 style="margin:0;">🎯 Placar das Esteiras — receita por mil enviados</h3>
+                                    <span style="color:var(--text-muted);font-size:12px;" id="placarEsteirasInfo">carregando…</span>
+                                </div>
+                                <div style="display:flex;gap:8px;align-items:center;">
+                                    <select id="placarEsteirasDias" onchange="loadPlacarEsteiras(true)"
+                                            style="background:var(--bg-input,#1a1a2e);color:inherit;border:1px solid var(--border,#2a2a3e);border-radius:6px;padding:6px 10px;font-size:12px;">
+                                        <option value="7">7 dias</option>
+                                        <option value="30" selected>30 dias</option>
+                                        <option value="90">90 dias</option>
+                                    </select>
+                                    <button class="ac-refresh-btn" onclick="loadPlacarEsteiras(true)" title="Atualizar agora">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="placarEsteirasSaude" style="margin-bottom:12px;"></div>
+                            <div id="placarEsteirasCorpo" style="overflow-x:auto;">
+                                <div style="color:var(--text-muted);padding:20px;text-align:center;">carregando…</div>
+                            </div>
+                        </div>
+
                         <!-- Pulso dos Disparos: série diária (envios, engajamento, vendas, influência) -->
                         <div class="chart-card" style="margin-bottom:20px;">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
@@ -11827,6 +11856,7 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'abtests') loadABTests();
             else if (tabName === 'emailautomations') {
                 loadACDashboard();
+                loadPlacarEsteiras(true);
                 loadBlastPulse(true);
                 loadDeliveryEmails(true);
                 loadConsoleConversion(true);
@@ -29027,6 +29057,95 @@ Posso ajudar em algo mais? 😊`
 
     // Pulso dos Disparos: série diária (envios, aberturas/cliques únicos, vendas e
     // vendas influenciadas por e-mail). Complementa o painel por campanha abaixo.
+    // Placar das esteiras. A coluna que decide é "R$/mil": ela põe um blast de
+    // 180 mil e uma esteira de 183 envios na mesma régua, e é a única forma de
+    // ver que a segunda rende 25x mais por e-mail mandado.
+    //
+    // "Ganho real" é a diferença contra o grupo de controle (holdout). Fica
+    // vazio quando a esteira não tem controle configurado — não medido e medido
+    // como zero são coisas diferentes, e sem essa coluna um fluxo que só mira
+    // quem já ia comprar parece o melhor de todos.
+    async function loadPlacarEsteiras(force) {
+        const corpo = document.getElementById('placarEsteirasCorpo');
+        if (!corpo) return;
+        if (!force) {
+            const tab = document.getElementById('tab-emailautomations');
+            if (!tab || !tab.classList.contains('active')) return;
+        }
+        const dias = document.getElementById('placarEsteirasDias')?.value || '30';
+        const num = (n) => (Math.round(n || 0)).toLocaleString('pt-BR');
+        const info = document.getElementById('placarEsteirasInfo');
+        try {
+            const [pr, sd] = await Promise.all([
+                fetch(`${API_URL}/api/admin/esteiras/placar?dias=${dias}`, { headers: { 'Authorization': `Bearer ${authToken}` } }),
+                fetch(`${API_URL}/api/admin/esteiras/saude`, { headers: { 'Authorization': `Bearer ${authToken}` } }),
+            ]);
+            if (pr.status === 401 || pr.status === 403) return;
+            const d = await pr.json();
+            if (!d || !d.success) { corpo.innerHTML = `<div style="color:#f87171;padding:14px;">${(d && d.error) || 'falhou'}</div>`; return; }
+
+            // Saúde primeiro: se a ligação visitante→lead cair, a esteira de
+            // preço perde o público e a causa NÃO é a copy.
+            try {
+                const s = await sd.json();
+                const box = document.getElementById('placarEsteirasSaude');
+                if (box && s && s.success) {
+                    const lig = s.ligacao_visitante_lead || {};
+                    const alvo = s.dados_do_alvo || {};
+                    const doms = (s.resend || []).filter((x) => x.ativo);
+                    const chip = (ok, txt) => `<span style="display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;margin:0 6px 6px 0;`
+                        + `background:${ok ? 'rgba(34,197,94,.15)' : 'rgba(248,113,113,.15)'};color:${ok ? '#22c55e' : '#f87171'};">${txt}</span>`;
+                    box.innerHTML = chip(lig.saudavel, `ligação visitante→lead ${lig.pct_canon ?? '—'}%`)
+                        + chip((alvo.pct_com_alvo || 0) >= 80, `leads com telefone do alvo ${alvo.pct_com_alvo ?? '—'}%`)
+                        + chip((alvo.pct_com_foto || 0) > 0, `com foto do alvo ${alvo.pct_com_foto ?? '—'}%`)
+                        + chip(doms.length > 0, `Resend: ${doms.length ? doms.map((x) => x.from_email).join(', ') : 'nenhum domínio ativo'}`);
+                }
+            } catch (_) { /* saúde é diagnóstico; não impede o placar */ }
+
+            const linhas = (d.esteiras || []);
+            if (info) info.textContent = `${linhas.length} esteiras · atribuição de ${d.janela_atribuicao_dias} dias após o envio · valores em BRL`;
+            if (!linhas.length) { corpo.innerHTML = '<div style="color:var(--text-muted);padding:20px;text-align:center;">nenhum envio na janela</div>'; return; }
+
+            const maxRpm = Math.max(...linhas.map((r) => r.receita_por_mil || 0), 1);
+            corpo.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead><tr style="text-align:right;color:var(--text-muted);font-size:11px;text-transform:uppercase;">
+                    <th style="text-align:left;padding:8px 6px;">esteira</th>
+                    <th style="padding:8px 6px;">enviados</th>
+                    <th style="padding:8px 6px;">abriu</th>
+                    <th style="padding:8px 6px;">clicou</th>
+                    <th style="padding:8px 6px;">compradores</th>
+                    <th style="padding:8px 6px;">receita</th>
+                    <th style="padding:8px 6px;">R$/mil</th>
+                    <th style="padding:8px 6px;">ganho real</th>
+                </tr></thead><tbody>${linhas.map((r) => {
+                const largura = Math.round(100 * (r.receita_por_mil || 0) / maxRpm);
+                const ganho = r.ganho_real_pp;
+                const ganhoTxt = ganho == null
+                    ? '<span style="color:var(--text-muted);" title="esta esteira não tem grupo de controle">sem controle</span>'
+                    : `<span style="color:${ganho > 0 ? '#22c55e' : '#f87171'};">${ganho > 0 ? '+' : ''}${ganho} p.p.</span>`;
+                return `<tr style="border-top:1px solid var(--border,#2a2a3e);text-align:right;">
+                    <td style="text-align:left;padding:8px 6px;font-weight:600;">${r.esteira}</td>
+                    <td style="padding:8px 6px;">${num(r.enviados)}</td>
+                    <td style="padding:8px 6px;">${r.abertura_pct == null ? '—' : r.abertura_pct + '%'}</td>
+                    <td style="padding:8px 6px;">${r.clique_pct == null ? '—' : r.clique_pct + '%'}</td>
+                    <td style="padding:8px 6px;">${num(r.compradores)}</td>
+                    <td style="padding:8px 6px;">R$ ${num(r.receita_brl)}</td>
+                    <td style="padding:8px 6px;font-weight:700;">
+                        <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">
+                            <span>${num(r.receita_por_mil)}</span>
+                            <span style="display:inline-block;width:52px;height:6px;background:var(--border,#2a2a3e);border-radius:3px;overflow:hidden;">
+                                <span style="display:block;height:6px;width:${largura}%;background:#22c55e;"></span>
+                            </span>
+                        </div>
+                    </td>
+                    <td style="padding:8px 6px;">${ganhoTxt}</td>
+                </tr>`;
+            }).join('')}</tbody></table>`;
+        } catch (e) {
+            corpo.innerHTML = `<div style="color:#f87171;padding:14px;">erro: ${e.message}</div>`;
+        }
+    }
+
     async function loadBlastPulse(force) {
         const body = document.getElementById('blastPulseBody');
         if (!body) return;
