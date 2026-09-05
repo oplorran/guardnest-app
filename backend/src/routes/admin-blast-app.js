@@ -698,6 +698,16 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
                         continue;
                     }
 
+                    // Resend não pegou e não há campanha na AC pra cair: deixa
+                    // a pessoa na fila em vez de contar erro. Acontece quando a
+                    // cota do aquecimento acaba no meio do lote — sem esta
+                    // saída, o resto do lote viraria uma sequência de
+                    // campaign_send falhando por campaignId ausente.
+                    if (!BLAST_ASSETS[language]?.campaignId) {
+                        status.skipped = (status.skipped || 0) + 1;
+                        continue;
+                    }
+
                     const contactId = await resolveContactId(lead);
                     if (!contactId) {
                         status.failed++;
@@ -789,9 +799,25 @@ async function autoDriveApp() {
         const batchLimit = Math.max(parseInt(process.env.BLAST_APP_BATCH || '800', 10), 50);
         const concurrency = Math.min(Math.max(parseInt(process.env.BLAST_APP_CONCURRENCY || '2', 10), 1), 4);
 
+        // O Resend não precisa de nada provisionado na AC: a copy é montada
+        // aqui (buildEmailHtml) e o envio é uma chamada só. A AC precisa de
+        // lista, mensagem e campanha criadas antes.
+        const resendCobre = await require('../services/email-router')
+            .decide(BLAST_CATEGORY, 1)
+            .then(d => d.provedor === 'resend' || d.provedor === 'parcial')
+            .catch(() => false);
+
         for (const lang of ['es', 'en']) {
             if (blastStatus[lang].running) continue;
-            if (!BLAST_ASSETS[lang]?.campaignId) continue;
+            // Este `continue` é o motivo real de o convite nunca ter saído: a
+            // tabela `blast_assets_app` está vazia (a campanha na AC nunca foi
+            // provisionada), então os dois idiomas eram pulados — mesmo com
+            // BLAST_APP_AUTO=1, ligar a env não mandava nada. Agora a exigência
+            // vale só pro caminho da AC, que é quem depende do campaignId.
+            if (!BLAST_ASSETS[lang]?.campaignId && !resendCobre) {
+                console.log(`[blast-app-auto] ${lang} sem campanha na AC e sem cota no Resend — aguardando`);
+                continue;
+            }
             const last = await lastSentAt(lang);
             if (last && (Date.now() - last.getTime()) < gapMin * 60 * 1000) continue; // throttle global (qualquer idioma reinicia o relógio)
             const audience = await getBlastAudience(lang, batchLimit);

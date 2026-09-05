@@ -52,17 +52,41 @@ const TRANSACIONAL = new Set([
 
 // Alta intenção: a primeira semana do lead e quem tentou pagar. É aqui que está
 // a receita, e é o tráfego que sustenta a rampa de aquecimento.
+//
+// O que define esta classe não é só o valor: é ser SENSÍVEL A TEMPO. Quem
+// abandonou o checkout hoje precisa do e-mail hoje; amanhã já esfriou. Por isso
+// ela tem a primeira mordida no orçamento, sem divisão com fila acumulada.
 const ALTA_INTENCAO = new Set([
     'funnel_abandon',      // deu e-mail e não clicou no checkout
     'checkout_abandon',    // clicou no checkout e não pagou
     'sale_cancelled',      // pagamento recusado/cancelado — inclui cartão negado
+    'credit_refusal',      // (também em TRANSACIONAL; aqui só por documentação)
+    'nudge_credits',       // carrinho de recarga, saldo baixo, créditos parados
+]);
+
+// Fila acumulada: valem muito, mas podem esperar um dia sem perder valor.
+//
+// O convite do console é o caso claro. São 12.449 compradores nunca convidados,
+// acumulados ao longo de meses — um deles esperar até amanhã não muda nada. Mas
+// se ele dividisse o mesmo balde da alta intenção, um lote de 300 convites
+// engoliria a cota inteira de um dia de aquecimento e o lead que abandonou o
+// checkout naquela hora ficaria sem e-mail. Fila grande sempre vence disputa
+// contra fluxo contínuo, e é o fluxo contínuo que paga a conta.
+//
+// Daí o teto proporcional em vez de reserva fixa: a fila pode usar até uma
+// fatia do orçamento do dia, nunca o todo. Enquanto a escada é baixa ela anda
+// devagar; quando o teto sobe, ela drena rápido sem nunca competir de igual
+// pra igual com o que é sensível a tempo.
+const FILA = new Set([
     'blast_app_console_v1', // convite pro console (comprador)
     'blast_app_console_2',
     'blast_app_console_3',
-    'nudge_credits',       // carrinho de recarga, saldo baixo, créditos parados
     'tinder_recovery',
     'blast_insta_recovery_v1',
 ]);
+
+/** Fatia máxima do orçamento diário que a fila acumulada pode consumir. */
+const FILA_PCT = Math.min(Math.max(parseFloat(process.env.EMAIL_ROUTER_FILA_PCT || '40'), 0), 100);
 
 /**
  * Frio é o default: qualquer `blast_*` que não esteja acima cai aqui. Deixar o
@@ -73,6 +97,7 @@ function classe(categoria) {
     const c = String(categoria || '').toLowerCase();
     if (TRANSACIONAL.has(c)) return 'transacional';
     if (ALTA_INTENCAO.has(c)) return 'alta_intencao';
+    if (FILA.has(c)) return 'fila';
     return 'frio';
 }
 
@@ -124,6 +149,23 @@ async function decide(categoria, quantidade = 1) {
         };
     }
 
+    if (cl === 'fila') {
+        // Teto proporcional, contado sobre o orçamento do dia. Note que ele é
+        // aplicado por chamada — o chamador pergunta por lote, então o lote é
+        // que fica limitado, e o próximo tick pergunta de novo com o que sobrou.
+        const teto = Math.floor(orcamento * (FILA_PCT / 100));
+        if (teto >= quantidade) {
+            return { provedor: 'resend', classe: cl, motivo: `fila cabe na fatia de ${FILA_PCT}% (${teto})`, orcamento };
+        }
+        if (teto > 0) {
+            return {
+                provedor: 'parcial', classe: cl, orcamento, cabeNoResend: teto,
+                motivo: `fila limitada a ${FILA_PCT}% do orçamento: ${teto} de ${quantidade}`,
+            };
+        }
+        return { provedor: 'ac', classe: cl, orcamento, motivo: `sem fatia para fila (orçamento ${orcamento})` };
+    }
+
     // Frio: só o que passar da reserva. Enquanto a escada não subir, ele fica
     // inteiro na AC — e isso é o comportamento desejado, não uma falha.
     const sobra = orcamento - RESERVA_ALTA_INTENCAO;
@@ -160,12 +202,18 @@ async function situacao() {
             ativo: d.active,
             nota: d.last_note || null,
         })),
+        fatiaFila: `${FILA_PCT}%`,
         classes: {
             transacional: [...TRANSACIONAL],
             alta_intencao: [...ALTA_INTENCAO],
+            fila: [...FILA],
             frio: '(todo o resto)',
         },
     };
 }
 
-module.exports = { decide, classe, situacao, TRANSACIONAL, ALTA_INTENCAO, RESERVA_ALTA_INTENCAO };
+module.exports = {
+    decide, classe, situacao,
+    TRANSACIONAL, ALTA_INTENCAO, FILA,
+    RESERVA_ALTA_INTENCAO, FILA_PCT,
+};
