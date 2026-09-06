@@ -173,7 +173,7 @@ router.get('/api/admin/esteiras/placar', authenticateToken, async (req, res) => 
 router.get('/api/admin/esteiras/saude', authenticateToken, async (_req, res) => {
     try {
         const vl = require('../services/visitor-link');
-        const [ligacao, alvo, dominios, fila] = await Promise.all([
+        const [ligacao, alvo, dominios, fila, entrega, entregaDia] = await Promise.all([
             // 1. A ligação visitante→lead. Ela sustenta toda esteira por
             // comportamento; a 34% a audiência da esteira de preço cai 85%.
             vl.cobertura(pool, { dias: 2 }),
@@ -201,6 +201,48 @@ router.get('/api/admin/esteiras/saude', authenticateToken, async (_req, res) => 
                   WHERE sent_at > NOW() - INTERVAL '24 hours' AND status = 'sent'
                   GROUP BY category ORDER BY 2 DESC`
             ).then((r) => r.rows),
+            // 5. A ENTREGA de verdade. O quique tem duas naturezas que exigem
+            // remédios opostos: endereço que não existe se resolve com validação;
+            // bloqueio de reputação (Spamhaus na porta) NÃO — é o domínio
+            // queimado, e nenhuma validação de lista conserta. Separar os dois
+            // é o que impede de tratar queimadura de domínio como higiene de
+            // lista (e vice-versa). Vem dos webhooks do Resend, que trazem o
+            // código SMTP do provedor de destino no corpo do evento.
+            pool.query(
+                `SELECT
+                    COUNT(*) FILTER (WHERE event_type = 'email.delivered')::int AS entregou,
+                    COUNT(*) FILTER (WHERE event_type = 'email.bounced')::int    AS quicou,
+                    COUNT(*) FILTER (WHERE event_type = 'email.bounced'
+                        AND raw::text ILIKE '%spamhaus%')::int                   AS bloqueio_spamhaus,
+                    COUNT(*) FILTER (WHERE event_type = 'email.bounced'
+                        AND raw::text NOT ILIKE '%spamhaus%'
+                        AND (raw::text ILIKE '%spam%' OR raw::text ILIKE '%blocked%'
+                          OR raw::text ILIKE '%blacklist%' OR raw::text ILIKE '%reputation%'
+                          OR raw::text ILIKE '%prohibited%'))::int              AS bloqueio_outro,
+                    COUNT(*) FILTER (WHERE event_type = 'email.bounced'
+                        AND (raw::text ILIKE '%does not exist%' OR raw::text ILIKE '%no such user%'
+                          OR raw::text ILIKE '%unknown%' OR raw::text ILIKE '%invalid%'
+                          OR raw::text ILIKE '%mailbox not found%'))::int        AS endereco_ruim,
+                    COUNT(*) FILTER (WHERE event_type = 'email.bounced'
+                        AND (raw::text ILIKE '%mailboxfull%' OR raw::text ILIKE '%quota%'
+                          OR raw::text ILIKE '%over the limit%'))::int           AS caixa_cheia
+                   FROM resend_events
+                  WHERE created_at > NOW() - INTERVAL '7 days'`
+            ).then((r) => r.rows[0]),
+            // Tendência do bloqueio de reputação por dia: é o que diz se a
+            // listagem está piorando ou cedendo. Um pico num dia (foi 621 em
+            // 05/09) é o alarme; a queda sustentada é a prova de que parar o
+            // frio funcionou.
+            pool.query(
+                `SELECT to_char(date_trunc('day', created_at), 'MM-DD') AS dia,
+                        COUNT(*) FILTER (WHERE raw::text ILIKE '%spamhaus%'
+                          OR raw::text ILIKE '%blocked%' OR raw::text ILIKE '%blacklist%'
+                          OR raw::text ILIKE '%reputation%' OR raw::text ILIKE '%prohibited%')::int AS bloqueios
+                   FROM resend_events
+                  WHERE event_type = 'email.bounced'
+                    AND created_at > NOW() - INTERVAL '14 days'
+                  GROUP BY 1 ORDER BY 1`
+            ).then((r) => r.rows),
         ]);
 
         res.json({
@@ -226,6 +268,31 @@ router.get('/api/admin/esteiras/saude', authenticateToken, async (_req, res) => 
                 nota: d.last_note,
             })),
             enviados_24h: fila,
+            entrega: (() => {
+                const entregou = Number(entrega.entregou) || 0;
+                const quicou = Number(entrega.quicou) || 0;
+                const reputacao = (Number(entrega.bloqueio_spamhaus) || 0)
+                    + (Number(entrega.bloqueio_outro) || 0);
+                const total = entregou + quicou;
+                return {
+                    janela_dias: 7,
+                    entregou,
+                    quicou,
+                    quique_pct: total ? +(100 * quicou / total).toFixed(1) : 0,
+                    // A partição que decide o remédio.
+                    bloqueio_reputacao: reputacao,
+                    bloqueio_spamhaus: Number(entrega.bloqueio_spamhaus) || 0,
+                    endereco_ruim: Number(entrega.endereco_ruim) || 0,
+                    caixa_cheia: Number(entrega.caixa_cheia) || 0,
+                    // Quanto do quique é domínio queimado (não conserta com
+                    // validação). Perto de 0 = higiene resolve; alto = é o
+                    // domínio, e só migrar/parar o frio muda.
+                    pct_quique_por_reputacao: quicou ? +(100 * reputacao / quicou).toFixed(0) : 0,
+                    // Bloqueio de reputação NÃO deveria existir num domínio são.
+                    saudavel: quicou > 0 ? (reputacao / quicou) < 0.15 : true,
+                    tendencia: entregaDia,
+                };
+            })(),
         });
     } catch (e) {
         res.status(500).json({ success: false, error: e.message });
