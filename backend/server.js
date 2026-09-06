@@ -1302,6 +1302,16 @@ app.listen(PORT, async () => {
         setTimeout(driveCross, 210 * 1000);
         console.log(`📨 Cross-sell Insta→Zap ${process.env.BLAST_CROSS_ZAP_AUTO === '0' ? 'disabled' : 'ENABLED (every 5min)'}`);
     }
+    // A cruzada na direção inversa: 7.151 compradores de WhatsApp sem o
+    // Instagram, contra 2.265 no sentido que já rodava. Sai 30s depois da outra
+    // pra as duas não disputarem o mesmo teto de disparo no mesmo instante.
+    if (typeof adminBlastExtraRoutes.autoDriveCrossGram === 'function') {
+        const driveCrossGram = () => adminBlastExtraRoutes.autoDriveCrossGram()
+            .catch((e) => console.error('⚠️ Cron blast-cross-gram error:', e.message));
+        setInterval(driveCrossGram, 5 * 60 * 1000);
+        setTimeout(driveCrossGram, 225 * 1000);
+        console.log(`📨 Cross-sell Zap→Insta ${process.env.BLAST_CROSS_GRAM_AUTO === '0' ? 'disabled' : 'ENABLED (every 5min)'}`);
+    }
     if (typeof adminBlastExtraRoutes.autoDriveClickers === 'function') {
         const driveClick = () => adminBlastExtraRoutes.autoDriveClickers()
             .catch((e) => console.error('⚠️ Cron blast-clickers error:', e.message));

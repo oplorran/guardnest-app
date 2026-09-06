@@ -315,4 +315,45 @@ async function maybeAutoRamp() {
     }
 }
 
-module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, bloqueado, globalBlockClause, maybeAutoRamp, warmReserve, inReclaimWindow, MASS_LABELS, MASS_RECLAIM_HOUR };
+// ==================== GRUPO DE CONTROLE ====================
+//
+// Mora aqui, e não em quem dispara, porque duas famílias de envio precisam do
+// MESMO sorteio: as esteiras (email-dispatch) e os disparos de lista
+// (admin-blast-*). Duas definições do mesmo sorteio é como se perde a medição:
+// bastaria uma delas mudar a semente pra a mesma pessoa cair no controle de um
+// lado e no envio do outro, e a comparação passaria a medir o desencontro.
+
+// Tamanho do controle em porcento, por esteira, via
+// DISPATCH_HOLDOUT_PCT_<CATEGORIA>, caindo no geral DISPATCH_HOLDOUT_PCT.
+//
+// Zero é o default de propósito: ligar controle é decisão de quem está medindo,
+// e tirar gente do envio sem querer custa receita. As esteiras novas nascem com
+// 10% porque são as que precisam PROVAR que valem — as antigas já rodam e
+// ganham controle quando alguém quiser conferi-las.
+const HOLDOUT_PADRAO = { price_abandon: 10, blast_cross_gram_v1: 10 };
+
+function pctControle(categoria) {
+    const especifico = process.env[`DISPATCH_HOLDOUT_PCT_${String(categoria).toUpperCase()}`];
+    const bruto = especifico != null ? especifico
+        : (process.env.DISPATCH_HOLDOUT_PCT != null ? process.env.DISPATCH_HOLDOUT_PCT
+            : HOLDOUT_PADRAO[categoria]);
+    const n = parseInt(bruto, 10);
+    if (!Number.isFinite(n)) return 0;
+    return Math.min(Math.max(n, 0), 50);
+}
+
+// Sorteio DETERMINÍSTICO: a mesma pessoa cai sempre do mesmo lado da mesma
+// esteira. Com Math.random() ela entraria no controle hoje e no envio amanhã, e
+// a comparação mediria ruído. A categoria entra na semente pra o controle de
+// uma esteira não ser o mesmo grupo de pessoas da outra — senão um punhado de
+// gente nunca receberia nada, e o "controle" viraria um público morto.
+function emControle(email, categoria) {
+    const pct = pctControle(categoria);
+    if (!pct) return false;
+    const chave = `${String(email || '').toLowerCase()}|${categoria}`;
+    let h = 0;
+    for (let i = 0; i < chave.length; i += 1) h = (h * 31 + chave.charCodeAt(i)) % 100003;
+    return (h % 100) < pct;
+}
+
+module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, bloqueado, globalBlockClause, maybeAutoRamp, warmReserve, inReclaimWindow, MASS_LABELS, MASS_RECLAIM_HOUR, emControle, pctControle };

@@ -203,37 +203,10 @@ function ultimoEmailDa(categoria) {
   return ULTIMO_EMAIL[categoria] || 4;
 }
 
-// Tamanho do grupo de controle, em porcento da audiência. Vale por esteira, via
-// DISPATCH_HOLDOUT_PCT_<CATEGORIA>, e cai no geral se não houver.
-//
-// Zero é o default de propósito: ligar controle numa esteira é decisão de quem
-// está medindo, e retirar gente do envio sem querer custa receita. A esteira
-// nova nasce com 10% porque ela é a que precisa PROVAR que vale — as antigas
-// já rodam e podem ganhar controle quando alguém quiser conferi-las.
-const HOLDOUT_PADRAO = { price_abandon: 10 };
-
-function pctControle(categoria) {
-  const especifico = process.env[`DISPATCH_HOLDOUT_PCT_${String(categoria).toUpperCase()}`];
-  const bruto = especifico != null ? especifico
-    : (process.env.DISPATCH_HOLDOUT_PCT != null ? process.env.DISPATCH_HOLDOUT_PCT
-      : HOLDOUT_PADRAO[categoria]);
-  const n = parseInt(bruto, 10);
-  if (!Number.isFinite(n)) return 0;
-  return Math.min(Math.max(n, 0), 50);
-}
-
-// Sorteio DETERMINÍSTICO: a mesma pessoa cai sempre do mesmo lado da mesma
-// esteira. Com Math.random() ela entraria no controle hoje e no envio amanhã,
-// e a comparação mediria ruído. A categoria entra na semente pra o controle de
-// uma esteira não ser o mesmo grupo de pessoas da outra.
-function emControle(email, categoria) {
-  const pct = pctControle(categoria);
-  if (!pct) return false;
-  const chave = `${String(email || '').toLowerCase()}|${categoria}`;
-  let h = 0;
-  for (let i = 0; i < chave.length; i += 1) h = (h * 31 + chave.charCodeAt(i)) % 100003;
-  return (h % 100) < pct;
-}
+// O sorteio do grupo de controle vive no blast-guard porque as esteiras e os
+// disparos de lista têm que sortear IGUAL. Ver o bloco lá pra o motivo de o
+// default ser zero e de a categoria entrar na semente.
+const { emControle } = require('./blast-guard');
 
 // Cleanup: 48 hours after email 4
 const CLEANUP_DELAY_HOURS = 168; // 7 days after dispatch

@@ -60,6 +60,7 @@ const BLAST_LABELS = {
     blast_recovery_v3: 'Recuperação WhatsApp',
     blast_recovery_v4: 'Recuperação WhatsApp v4 (copy nova, base toda)',
     blast_cross_zap_v1: 'Cross-sell Insta → ZapSpy',
+    blast_cross_gram_v1: 'Cross-sell ZapSpy → Insta (com grupo de controle)',
     blast_clickers_v1: 'Clicou e não comprou',
     blast_clickers_2: 'Clicou e não comprou — toque 2',
     blast_clickers_3: 'Clicou e não comprou — toque 3 (última chance)',
@@ -140,6 +141,7 @@ router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
                         CASE
                             WHEN c.utm_campaign = 'insta_recovery'    OR c.src ILIKE 'email_blast_insta_recovery%' THEN 'blast_insta_recovery_v1'
                             WHEN c.utm_campaign = 'insta_launch'      OR (c.src ILIKE 'email_blast_insta%' AND c.src NOT ILIKE 'email_blast_insta_recovery%') THEN 'blast_insta_v1'
+                            WHEN c.utm_campaign = 'cross_gram' OR c.src ILIKE 'email_blast_cross_gram%' THEN 'blast_cross_gram_v1'
                             WHEN c.utm_campaign = 'cross_zap' OR c.src ILIKE 'email_blast_cross_zap%' THEN 'blast_cross_zap_v1'
                             WHEN c.utm_campaign = 'clickers' OR c.src ILIKE 'email_blast_clickers%' THEN 'blast_clickers_v1'
                             WHEN c.utm_campaign = 'blast_recovery_v4' OR c.src ILIKE 'email_blast_v4%' OR c.src ILIKE 'ac_blast_v4%' THEN 'blast_recovery_v4'

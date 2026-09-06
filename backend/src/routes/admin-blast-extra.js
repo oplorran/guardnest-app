@@ -20,7 +20,10 @@ const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
 const INSTA_TX = `(product ILIKE '%gram detect%' OR product ILIKE '%gram esp%')`;
 const CREDITS_TX = `(product ILIKE '%credit%' OR product ILIKE '%crédit%' OR product ILIKE '%crédito%' OR product ILIKE '%crediti%')`;
-const TERMINAL = "('sent','invalid','skipped','error')";
+// 'holdout' entra aqui porque quem foi retido no controle NAO pode reaparecer na
+// audiencia do dia seguinte: se reaparecesse, receberia o e-mail e o grupo de
+// controle se dissolveria sozinho, sem ninguem notar.
+const TERMINAL = "('sent','invalid','skipped','error','holdout')";
 const LANGS = ['en', 'es'];
 
 const ZAP_URL = {
@@ -137,6 +140,58 @@ function crossHtml(lang) {
     return htmlShell(c.greeting, c.paragraphs, c.cta, buildUrl(ZAP_URL[lang] || ZAP_URL.en, 'email_blast_cross_zap', 'cross_zap', 'cross_zap_1'), c.signoff);
 }
 
+// ---------- CROSS GRAM: a mesma cruzada, na direção que faltava ----------
+//
+// A cruzada acima (comprou Instagram → oferece WhatsApp) rendeu R$9.997 por mil
+// enviados, o segundo melhor rendimento de todas as esteiras. A direção inversa
+// nunca rodou — e é a que tem público: 7.151 compradores de WhatsApp sem o
+// Instagram, contra 2.265 no sentido que já existia. Três vezes mais gente na
+// direção que ninguém tinha construído.
+//
+// Nasce com grupo de controle porque comprador recompra sozinho: sem reter uma
+// fatia, o rendimento medido seria a soma do e-mail com o que aconteceria de
+// qualquer jeito, e a gente escalaria em cima de um número que não é nosso.
+const GRAM_URL = {
+    en: 'https://go.zappdetect.com/insta-en/',
+    es: 'https://go.zappdetect.com/insta-es/',
+};
+
+const CROSS_GRAM = {
+    category: 'blast_cross_gram_v1',
+    table: 'blast_assets_cross_gram',
+    assets: { en: {}, es: {} },
+    status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'You checked the number — you never checked the account',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `You already ran a number through ZapSpy. There's a second angle in your account you never opened: Gram Detect, the Instagram side.`,
+                `It is usually where the other half sits — who they follow, who watches at odd hours, the accounts that come and go from the list.`,
+                `Same idea, different network — activity patterns on a profile, saved to your account, covered by the same guarantee. Under a minute.`,
+            ],
+            cta: 'Check An Instagram',
+            signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'Ya revisaste el número — nunca revisaste la cuenta',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Ya pasaste un número por ZapSpy. Hay un segundo ángulo en tu cuenta que nunca abriste: Gram Detect, el lado de Instagram.`,
+                `Ahí suele estar la otra mitad — a quién sigue, quién mira a horas raras, las cuentas que entran y salen de la lista.`,
+                `Misma idea, otra red — patrones de actividad de un perfil, guardado en tu cuenta, misma garantía. Menos de un minuto.`,
+            ],
+            cta: 'Revisar Un Instagram',
+            signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+
+function crossGramHtml(lang) {
+    const c = CROSS_GRAM.copy[lang] || CROSS_GRAM.copy.en;
+    return htmlShell(c.greeting, c.paragraphs, c.cta, buildUrl(GRAM_URL[lang] || GRAM_URL.en, 'email_blast_cross_gram', 'cross_gram', 'cross_gram_1'), c.signoff);
+}
+
 async function ensureTable(name) {
     await pool.queryRetry(`
         CREATE TABLE IF NOT EXISTS ${name} (
@@ -216,6 +271,59 @@ async function audienceCross(language, limit) {
         ${limitClause}
     `, [CROSS.category, language]);
     return r.rows;
+}
+
+// Espelho da de cima: comprou WhatsApp, não comprou Instagram.
+//
+// O `NOT ${CREDITS_TX}` no lado de quem compra importa: quem só comprou crédito
+// não é comprador de funil e não deve entrar como se fosse. Já no lado de quem
+// EXCLUIR, crédito não entra na conta — comprar crédito não significa ter o
+// Instagram.
+async function audienceCrossGram(language, limit) {
+    const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+    const r = await pool.queryRetry(`
+        WITH zap AS (
+            SELECT LOWER(email) AS email, MAX(name) AS name, MAX(phone) AS phone, MAX(funnel_language) AS lang
+            FROM transactions
+            WHERE status='approved' AND email IS NOT NULL AND email <> '' AND NOT ${INSTA_TX} AND NOT ${CREDITS_TX}
+            GROUP BY 1
+        ), insta AS (
+            SELECT DISTINCT LOWER(email) AS email FROM transactions
+            WHERE status='approved' AND email IS NOT NULL AND email <> '' AND ${INSTA_TX}
+        ), already AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE category=$1 AND language=$2 AND email_num=1 AND status IN ${TERMINAL}
+            GROUP BY 1
+        )
+        SELECT z.email, z.name, z.phone
+        FROM zap z
+        LEFT JOIN insta i ON i.email = z.email
+        LEFT JOIN already a ON a.email = z.email
+        WHERE i.email IS NULL AND a.email IS NULL
+          AND ${blastGuard.freqCapClause('z.email')}
+          AND ${blastGuard.hygieneClause('z.email')}
+          AND (
+            ($2 = 'en' AND COALESCE(z.lang,'en') NOT IN ('es','espanhol','spanish','mtz-es'))
+            OR ($2 = 'es' AND COALESCE(z.lang,'') IN ('es','espanhol','spanish','mtz-es'))
+          )
+        ${limitClause}
+    `, [CROSS_GRAM.category, language]);
+
+    // Retém o controle AQUI, e não no envio, por dois motivos: o `already`
+    // acima passa a enxergar quem foi retido (holdout entra em TERMINAL), então
+    // a pessoa não reaparece amanhã e acaba recebendo o que devia ser retido; e
+    // o envio não precisa saber que existe experimento rodando.
+    const retidos = r.rows.filter((l) => blastGuard.emControle(l.email, CROSS_GRAM.category));
+    if (retidos.length) {
+        await pool.queryRetry(`
+            INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
+            SELECT em, $1, $2, 1, 'holdout', $3, NOW() FROM UNNEST($4::text[]) AS em
+            ON CONFLICT (email, category, language, email_num) DO NOTHING
+        `, [CROSS_GRAM.category, language, `holdout_${CROSS_GRAM.category}_${Date.now()}`,
+            retidos.map((l) => l.email)]).catch((e) => console.error(`[${CROSS_GRAM.category}] holdout:`, e.message));
+        console.log(`[${CROSS_GRAM.category}] ${language}: ${retidos.length} retidos no controle, ${r.rows.length - retidos.length} pra enviar`);
+    }
+    return r.rows.filter((l) => !blastGuard.emControle(l.email, CROSS_GRAM.category));
 }
 
 // ---------- CLICKERS ----------
@@ -758,6 +866,7 @@ function mount(spec, prefix, audienceFn, htmlFn, listNameFn) {
 }
 
 mount(CROSS, '/api/admin/dispatch/blast-cross-zap', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
+mount(CROSS_GRAM, '/api/admin/dispatch/blast-cross-gram', audienceCrossGram, crossGramHtml, (l) => `ZapSpy - Cross Gram ${l.toUpperCase()}`);
 mount(CLICK, '/api/admin/dispatch/blast-clickers', audienceClickers, clickHtml, (l) => `ZapSpy - Clickers ${l.toUpperCase()}`);
 mount(OPEN, '/api/admin/dispatch/blast-openers', audienceOpeners, openersHtml, (l) => `ZapSpy - Openers ${l.toUpperCase()}`);
 mount(OPEN2, '/api/admin/dispatch/blast-openers-2', audOpen2, followupHtml(OPEN2, openPage), (l) => `ZapSpy - Openers 2 ${l.toUpperCase()}`);
@@ -825,6 +934,9 @@ async function autoDriveSpec(spec, envKey, audienceFn, htmlFn, listNameFn) {
 async function autoDriveCrossZap() {
     await autoDriveSpec(CROSS, 'BLAST_CROSS_ZAP_AUTO', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
 }
+async function autoDriveCrossGram() {
+    await autoDriveSpec(CROSS_GRAM, 'BLAST_CROSS_GRAM_AUTO', audienceCrossGram, crossGramHtml, (l) => `ZapSpy - Cross Gram ${l.toUpperCase()}`);
+}
 async function autoDriveClickers() {
     await autoDriveSpec(CLICK, 'BLAST_CLICKERS_AUTO', audienceClickers, clickHtml, (l) => `ZapSpy - Clickers ${l.toUpperCase()}`);
 }
@@ -848,6 +960,7 @@ async function autoDriveFollowups() {
 
 module.exports = router;
 module.exports.autoDriveCrossZap = autoDriveCrossZap;
+module.exports.autoDriveCrossGram = autoDriveCrossGram;
 module.exports.autoDriveClickers = autoDriveClickers;
 module.exports.autoDriveOpeners = autoDriveOpeners;
 module.exports.autoDriveFollowups = autoDriveFollowups;
