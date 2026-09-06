@@ -1046,22 +1046,48 @@ async function runDispatch(category, language, batchSize, batchId) {
         }
 
         try {
-          // 1. Add contact to ActiveCampaign + subscribe to list
-          const contactId = await acService.syncContact(lead.email, lead.name, lead.phone);
-          
-          if (!contactId) {
-            throw new Error('Failed to sync contact to AC');
+          // Esteira que só sai pelo Resend não passa pela ActiveCampaign.
+          //
+          // Isto NÃO é otimização, é o que faz a esteira funcionar: o passo de
+          // inscrever na lista da campanha (subscribeContactForCampaign) estoura
+          // com "No campaign found" quando a categoria não existe na AC, e isso
+          // acontecia ANTES do envio. O price_abandon acumulou 936 erros e zero
+          // e-mails assim, com a fila cheia e a copy pronta.
+          //
+          // De quebra derruba de 4 pra 1 as chamadas de API por destinatário
+          // (sincroniza contato, inscreve, dispara, remove) — que é o teto de
+          // vazão real das esteiras, não o limite por rodada.
+          const soResend = !CAMPAIGN_MAP[`${category}_${language}_1`];
+          let contactId = null;
+
+          if (!soResend) {
+            // 1. Add contact to ActiveCampaign + subscribe to list
+            contactId = await acService.syncContact(lead.email, lead.name, lead.phone);
+
+            if (!contactId) {
+              throw new Error('Failed to sync contact to AC');
+            }
+
+            // Inscreve na LISTA DA CAMPANHA (não numa lista genérica de leads —
+            // senão o AC recusa: "contato não está inscrito nas listas desta campanha").
+            await subscribeContactForCampaign(contactId, category, language, 1);
           }
 
-          // Inscreve na LISTA DA CAMPANHA (não numa lista genérica de leads —
-          // senão o AC recusa: "contato não está inscrito nas listas desta campanha").
-          await subscribeContactForCampaign(contactId, category, language, 1);
-
           // 2. Send Email 1 immediately via campaign_send
-          await sendCampaignEmail(lead.email, category, language, 1, { name: lead.name });
+          const envio = await sendCampaignEmail(lead.email, category, language, 1, { name: lead.name });
+
+          // Sem campanha na AC não existe caminho de reserva: se o Resend não
+          // mandou, não saiu e-mail nenhum. Falhar aqui grava 'error' (não
+          // bloqueante) e a pessoa volta no lote seguinte — em vez de gravar
+          // 'sent' de um envio que não aconteceu.
+          if (soResend && envio && envio.result_code !== 1) {
+            throw new Error(envio.result_message || 'resend não enviou');
+          }
 
           // 2.5. Full cleanup: unsubscribe from ALL lists + delete contact
-          await acService.fullCleanupByEmail(lead.email);
+          if (!soResend) {
+            await acService.fullCleanupByEmail(lead.email);
+          }
 
           // 2.7. Create tracking record for Email 1
           try {
@@ -1076,7 +1102,7 @@ async function runDispatch(category, language, batchSize, batchId) {
             VALUES ($1, $2, $3, 1, 'sent', $4, $5, NOW(), NOW(), NOW())
             ON CONFLICT (email, category, language, email_num) DO UPDATE SET 
               status = 'sent', batch_id = $4, ac_contact_id = $5, sent_at = NOW()
-          `, [lead.email, category, language, batchId, String(contactId)]);
+          `, [lead.email, category, language, batchId, contactId ? String(contactId) : null]);
 
           // 4. Schedule Emails 2, 3, 4
           const now = Date.now();
@@ -1088,7 +1114,7 @@ async function runDispatch(category, language, batchSize, batchId) {
               INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, ac_contact_id, scheduled_for, dispatched_at)
               VALUES ($1, $2, $3, $4, 'scheduled', $5, $6, $7, NOW())
               ON CONFLICT (email, category, language, email_num) DO NOTHING
-            `, [lead.email, category, language, emailNum, batchId, String(contactId), scheduledFor]);
+            `, [lead.email, category, language, emailNum, batchId, contactId ? String(contactId) : null, scheduledFor]);
           }
 
           globalSuccess++;
