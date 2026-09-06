@@ -452,6 +452,10 @@ const FRONT_DOMAINS = new Set([
     'perfect.zappdetect.com',
     'gbperfect.zappdetect.com',
     'go.zappdetect.com',
+    // Fidelo — funil de marca limpa (domínio novo). Liberado pra chamar as
+    // APIs pagas (/api/leads, /api/capi, etc.) sem precisar do painel.
+    'tryfidelo.com',
+    'www.tryfidelo.com',
     'localhost',
     '127.0.0.1',
 ]);
