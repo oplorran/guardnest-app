@@ -17,10 +17,27 @@ const DEAD_INSTANCE_TTL = 10 * 60 * 1000;
 // automatizado e BANE o número. Como Rapid + Scraper já cobrem a foto, por
 // padrão NÃO chamamos mais a Z-API. Quando desligado, ainda servimos foto que
 // já esteja em cache (profile_picture_cache) — isso NÃO faz chamada de rede.
-// Reative (por sua conta e risco de ban) com ZAPI_PROFILE_PICTURE_ENABLED=1.
-const ZAPI_PROFILE_PICTURE_ENABLED =
-    process.env.ZAPI_PROFILE_PICTURE_ENABLED === '1' ||
-    process.env.ZAPI_PROFILE_PICTURE_ENABLED === 'true';
+//
+// O interruptor é de RUNTIME (app_settings.zapi_profile_picture), não const de
+// boot: ligar/desligar a foto do Z-API não pode exigir redeploy — se o número
+// começar a dar sinal de ban, tem que dar pra cortar na hora por SQL. O env
+// ZAPI_PROFILE_PICTURE_ENABLED continua valendo como fallback pra quem não
+// gravou a chave no banco, e como piso: se o env liga, fica ligado.
+//
+// Reativar é por sua conta e risco de ban — a trava real é o rate limiter
+// abaixo (40/min), que segura o volume que provoca o bloqueio.
+function profilePictureEnabled() {
+    const envOn = process.env.ZAPI_PROFILE_PICTURE_ENABLED === '1'
+        || process.env.ZAPI_PROFILE_PICTURE_ENABLED === 'true';
+    if (envOn) return true;
+    try {
+        const v = require('./app-settings').get('zapi_profile_picture', null);
+        if (v === null) return false;
+        return v === '1' || v === 'true' || v === 'on';
+    } catch (_) {
+        return false;
+    }
+}
 
 // Global rate limiter: max Z-API profile-picture calls per minute
 const ZAPI_RATE_LIMIT = 40;
@@ -169,7 +186,7 @@ async function zapiProfilePicture(phone) {
 
     // 2b. Z-API DESLIGADA (anti-ban): nunca chama a rede. Serve foto do cache
     // (achada por Rapid/Scraper/Z-API anterior) se houver; senão, nada.
-    if (!ZAPI_PROFILE_PICTURE_ENABLED) {
+    if (!profilePictureEnabled()) {
         if (dbCached && dbCached.url) {
             pictureCache.set(phone, { url: dbCached.url, expiresAt: Date.now() + PICTURE_CACHE_TTL });
             return dbCached.url;
