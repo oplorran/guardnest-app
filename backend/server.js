@@ -740,6 +740,8 @@ app.use('/it', express.static(path.join(funnelPath, 'italiano'), staticOpts));
 app.use('/de', express.static(path.join(funnelPath, 'alemao'), staticOpts));
 app.use('/mtz-en', express.static(path.join(funnelPath, 'mtz-en'), staticOpts));
 app.use('/mtz-es', express.static(path.join(funnelPath, 'mtz-es'), staticOpts));
+// Fidelo — funil de marca limpa (estilo safeheal), servido em domínio novo/limpo.
+app.use('/fidelo', express.static(path.join(funnelPath, 'fidelo'), staticOpts));
 app.use('/whatsapp-profile-photos-women', express.static(path.join(funnelPath, 'whatsapp-profile-photos-women')));
 // Shared design system (CSS/fonts/components) reused by every funnel
 app.use('/shared', express.static(path.join(funnelPath, 'shared'), { maxAge: '7d' }));
@@ -849,6 +851,9 @@ app.use((req, res, next) => {
         express.static(path.join(funnelPath, 'espanhol'))(req, res, next);
     } else if (host.includes('portugues') || host.includes('portugues.zappdetect')) {
         express.static(path.join(funnelPath, 'portugues'))(req, res, next);
+    } else if (host.includes('fidelo') || (process.env.FIDELO_DOMAIN && host.includes(process.env.FIDELO_DOMAIN))) {
+        // Domínio limpo do Fidelo → serve o funil de marca nova
+        express.static(path.join(funnelPath, 'fidelo'))(req, res, next);
     } else if (host.includes('perfect')) {
         express.static(path.join(funnelPath, 'ingles'))(req, res, next);
     } else {

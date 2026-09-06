@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Discover the Truth</title>
+    <link rel="shortcut icon" href="imagens/icon-site.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/fidelo.css">
+
+    <!-- capture fbclid + _fbp ASAP -->
+    <script>
+    (function () {
+        var m = window.location.search.match(/[?&]fbclid=([^&]+)/);
+        if (m) {
+            var fbclid = decodeURIComponent(m[1]);
+            try { localStorage.setItem('fbclid_raw', fbclid); } catch (e) {}
+            var prev = ''; try { prev = localStorage.getItem('_fbc') || ''; } catch (e) {}
+            if (!prev || prev.indexOf(fbclid) === -1) {
+                try { localStorage.setItem('_fbc', 'fb.1.' + Date.now() + '.' + fbclid); } catch (e) {}
+            }
+        }
+        var polls = 0, pi = setInterval(function () {
+            var c = document.cookie.match(/_fbp=([^;]+)/);
+            if (c) { try { localStorage.setItem('_fbp', c[1]); } catch (e) {} clearInterval(pi); }
+            if (++polls > 25) clearInterval(pi);
+        }, 200);
+    })();
+    </script>
+
+    <script src="js/funnel-config.js"></script>
+
+    <!-- Meta Pixel (mesma conta do funil atual, mantém atribuição) -->
+    <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init','726299943423075');
+    fbq('track','PageView');
+    </script>
+
+    <script src="js/tracking-utils.js"></script>
+    <script>if (typeof TrackingUtils !== 'undefined') TrackingUtils.captureUTMs();</script>
+    <script src="js/tracking.js" defer></script>
+    <script src="js/funnel-tracking.js"></script>
+    <script src="js/facebook-capi.js" defer></script>
+    <script src="js/email-capture.js" defer></script>
+    <script src="js/fidelo.js"></script>
+</head>
+<body>
+    <header class="fh-header">
+        <span class="fh-logo" aria-label="Fidelo">
+            <svg viewBox="0 0 120 120" fill="currentColor" aria-hidden="true">
+                <path d="M30 46c0-16 12-28 30-28s30 12 30 28H30z"/>
+                <rect x="12" y="46" width="96" height="9" rx="4.5"/>
+                <path d="M32 60h56v9c0 15-13 28-28 28S32 84 32 69V60z"/>
+                <g fill="#16253d">
+                    <rect x="38" y="66" width="18" height="12" rx="6"/>
+                    <rect x="64" y="66" width="18" height="12" rx="6"/>
+                    <rect x="56" y="70" width="8" height="4"/>
+                </g>
+            </svg>
+        </span>
+    </header>
+
+    <main class="fh-stage fh-center">
+        <h1 class="fh-h1">Every betrayal begins with secret chats</h1>
+        <p class="fh-sub">Don't wait until it's too late. Stop living in doubt—see the truth now.</p>
+
+        <div class="fh-card">
+            <p class="fh-card-label">Who do you want to monitor?</p>
+            <button class="fh-btn fh-btn--boy" id="btnBoy">♂ Monitor my boyfriend</button>
+            <button class="fh-btn fh-btn--girl" id="btnGirl">♀ Monitor my girlfriend</button>
+            <p class="fh-note">100% anonymous. Your partner will never know.</p>
+        </div>
+    </main>
+
+    <footer class="fh-footer" id="socialProof">3,218 partners already exposed this week</footer>
+
+    <script>
+    (function () {
+        FH.ensureVisitor();
+        try { if (window.FunnelTracker) FunnelTracker.track('funnel_start'); } catch (e) {}
+
+        function pick(gender) {
+            FH.set('targetGender', gender);
+            try { if (typeof fbq === 'function') fbq('trackCustom', 'GenderSelected', { gender: gender }); } catch (e) {}
+            FH.go('intro.html');
+        }
+        document.getElementById('btnBoy').addEventListener('click', function () { pick('male'); });
+        document.getElementById('btnGirl').addEventListener('click', function () { pick('female'); });
+
+        // Prova social viva (número sobe devagar a partir de uma base determinística do dia)
+        try {
+            var base = 3120 + (FH.seed(new Date().toISOString().slice(0, 10)) % 260);
+            var el = document.getElementById('socialProof');
+            el.textContent = base.toLocaleString('en-US') + ' partners already exposed this week';
+        } catch (e) {}
+    })();
+    </script>
+</body>
+</html>
