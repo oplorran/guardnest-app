@@ -17,7 +17,7 @@
     </script>
     <script src="js/tracking-utils.js"></script>
     <script src="js/funnel-tracking.js"></script>
-    <script src="js/email-capture.js" defer></script>
+    <script src="js/email-capture.js"></script>
     <script src="js/fidelo.js"></script>
 </head>
 <body>
@@ -83,6 +83,7 @@
             if (!validate()) return;
             var full = cc.value + digits();
             FH.set('targetPhone', full);
+            FH.set('targetCC', cc.value.replace(/\D/g, ''));
             try { if (typeof fbq === 'function') fbq('trackCustom', 'TargetNumber'); } catch (e) {}
             try { if (window.FunnelTracker) FunnelTracker.track('target_number_submitted'); } catch (e) {}
             FH.go('scanning.html');

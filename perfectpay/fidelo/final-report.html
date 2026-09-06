@@ -116,8 +116,8 @@
         document.getElementById('reportPhone').textContent = masked;
         document.getElementById('reportId').textContent = 'Report ID: RPT-' + (seed.toString(36) + (seed * 7).toString(36)).toUpperCase().slice(0, 8);
 
-        // Flag/country from country code
-        var cc = (phone.match(/^\+(\d{1,3})/) || [])[1] || '1';
+        // Flag/country from country code (usa o DDI salvo na captura; fallback pro regex)
+        var cc = FH.get('targetCC') || (phone.match(/^\+(\d{1,3})/) || [])[1] || '1';
         var CC = { '1': 'US', '44': 'UK', '61': 'AU', '55': 'BR', '52': 'MX', '34': 'ES', '351': 'PT', '54': 'AR', '57': 'CO', '56': 'CL' };
         document.getElementById('flag').textContent = CC[cc] || '🌐';
 
