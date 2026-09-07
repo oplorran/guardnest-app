@@ -1,0 +1,73 @@
+name: Assets dos funis (404 relativo)
+
+# Guarda contra a classe de bug que derrubou o tryfidelo.com em 07/09: as
+# paginas dos funis pedem js/css/imagem por caminho RELATIVO, entao a
+# PROFUNDIDADE da URL faz parte do contrato. Montar a mesma pasta em outra
+# profundidade faz `../js/x` apontar pro vazio.
+#
+# O que torna isso traicoeiro: o HTML continua respondendo 200 nesse cenario.
+# Só o asset cai. As telas renderizam, mas os botoes ficam sem config e sem
+# tracking — o funil trava e nenhum healthcheck de status percebe.
+#
+# Este job resolve cada src/href contra a URL final de cada pagina e falha se
+# algum nao voltar 200. Roda contra os dois dominios de producao.
+
+on:
+  schedule:
+    - cron: '0 11 * * *'   # diario, 08:00 BRT (11:00 UTC)
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    # Só quando mexe no que pode quebrar rota/asset de funil.
+    paths:
+      - 'backend/server.js'
+      - 'backend/src/middleware/cloaking.js'
+      - 'perfectpay/**'
+      - 'backend/public/insta-stalker/**'
+      - 'backend/src/scripts/audit-funnel-assets.js'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        base:
+          - https://tryfidelo.com
+          - https://go.zappdetect.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Auditar ${{ matrix.base }}
+        env:
+          CLOAKING_BYPASS_TOKEN: ${{ secrets.CLOAKING_BYPASS_TOKEN }}
+        run: |
+          set -uo pipefail
+          node backend/src/scripts/audit-funnel-assets.js "${{ matrix.base }}" \
+            | tee /tmp/audit.txt
+          status=${PIPESTATUS[0]}
+
+          {
+            echo "## ${{ matrix.base }}"
+            echo
+            if [ "$status" = "0" ]; then
+              echo "Nenhum asset quebrado."
+            else
+              echo "Assets quebrados — o funil pode estar travando sem 404 na pagina:"
+              echo
+              echo '```'
+              grep -A6 'ASSET QUEBRADO\|PAGINA ' /tmp/audit.txt || true
+              echo '```'
+            fi
+            echo
+            tail -5 /tmp/audit.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          exit "$status"

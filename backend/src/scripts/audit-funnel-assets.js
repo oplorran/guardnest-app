@@ -14,14 +14,19 @@
  * nada. Só resolvendo cada asset contra a URL da página o furo aparece.
  *
  * Uso:
- *   node backend/src/scripts/audit-funnel-assets.js [base]
- *   node backend/src/scripts/audit-funnel-assets.js https://tryfidelo.com
+ *   CLOAKING_BYPASS_TOKEN=... node backend/src/scripts/audit-funnel-assets.js [base]
  *
  * Sai com código 1 se achar asset quebrado, pra poder virar check de CI.
  */
 
 const BASE = (process.argv[2] || 'https://tryfidelo.com').replace(/\/$/, '');
-const TOKEN = process.env.CLOAKING_BYPASS_TOKEN || 'GimXWyvpMJgp3ly2od1kA6D6JbwrdM-0';
+// Sem o token o cloaker devolve a white page (FamilyGuard) em vez do funil, e o
+// audit passaria auditando a pagina errada — verde enganoso. Exige explicito.
+const TOKEN = process.env.CLOAKING_BYPASS_TOKEN;
+if (!TOKEN) {
+    console.error('Falta CLOAKING_BYPASS_TOKEN no ambiente. Sem ele o cloaker serve a white page e o audit nao ve o funil.');
+    process.exit(2);
+}
 const LANGS = ['en', 'es', 'pt', 'fr', 'de', 'it'];
 
 // Páginas por funil. Caminho relativo à raiz do idioma.
