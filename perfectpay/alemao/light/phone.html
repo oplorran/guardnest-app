@@ -2493,9 +2493,7 @@ body.theme-dark #vslContainer,
                 <p style="font-size:14px;line-height:1.45;color:#9ca3af;margin:0 auto;max-width:340px;">Stelle gelöschte Nachrichten, versteckte Gespräche und geheime Kontakte wieder her — in weniger als einer Minute, 100% anonym.</p>
             </div>
             <div class="phone-section">
-                <h3>Gib seine/ihre WhatsApp-Nummer ein, um zu beginnen — 100% privat</h3>
-                
-                <!-- GENDER_FIRST_V1 -->
+                <!-- GENDER_FIRST_V2 -->
                 <style>
 .gender-pick-label{font-size:13px;font-weight:600;color:#9ca3af;text-align:center;margin:0 0 8px;}
 .gender-pick{display:flex;flex-direction:column;gap:12px;margin:0 0 14px;}
@@ -2506,14 +2504,23 @@ body.theme-dark #vslContainer,
 .gender-opt:active{transform:scale(0.98);}
 .gender-opt.selected{transform:scale(0.98);filter:brightness(0.95);}
                 </style>
-                <div class="gender-pick-label">Wen möchtest du überprüfen?</div>
-                <div class="gender-pick" id="genderPick">
-                    <button type="button" class="gender-opt" data-gender="male" onclick="selectGender('male', this)">👨 Einen Mann</button>
-                    <button type="button" class="gender-opt" data-gender="female" onclick="selectGender('female', this)">👩 Eine Frau</button>
+
+                <!-- GENDER_FIRST_V2: passo 1 = gênero (auto-avança ao tocar) -->
+                <div id="s1Gender">
+                    <div class="gender-pick-label">Wen möchtest du überprüfen?</div>
+                    <div class="gender-pick" id="genderPick">
+                        <button type="button" class="gender-opt" data-gender="male" onclick="selectGender('male', this)">👨 Einen Mann</button>
+                        <button type="button" class="gender-opt" data-gender="female" onclick="selectGender('female', this)">👩 Eine Frau</button>
+                    </div>
                 </div>
-                <div id="genderError" style="display:none;color:#ef4444;font-size:12px;margin:-6px 0 10px;text-align:center;">Bitte wähle aus, wen du überprüfen möchtest</div>
-                
-                <div class="phone-input-wrapper">
+
+                <!-- GENDER_FIRST_V2: passo 2 = número (revelado após escolher o gênero) -->
+                <div id="s1Number" style="display:none;">
+                    <button type="button" onclick="backToGender()" style="background:none;border:none;color:#6b7280;font-size:13px;padding:6px 0;margin:0 0 4px;cursor:pointer;">← Ändern</button>
+                    <h3 id="numberHeadline">Gib seine/ihre WhatsApp-Nummer ein — 100% privat</h3>
+                    <div id="genderError" style="display:none;color:#ef4444;font-size:12px;margin:-6px 0 10px;text-align:center;">Bitte wähle aus, wen du überprüfen möchtest</div>
+
+                    <div class="phone-input-wrapper">
                     <select class="country-select" id="countryCode">
                         <!-- English-speaking countries first -->
                         <option value="+1">🇺🇸 +1</option>
@@ -2753,13 +2760,14 @@ body.theme-dark #vslContainer,
                     <div>🚫 Er/sie <strong style="color:#111;">wird nie erfahren</strong>, dass du ihn/sie gescannt hast</div>
                 </div>
 
-                                <button class="spy-btn" onclick="startSpy()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="11" cy="11" r="8"/>
-                        <path d="M21 21l-4.35-4.35"/>
-                    </svg>
-                    Jetzt Die Wahrheit Enthüllen →
-                </button>
+                                    <button class="spy-btn" onclick="startSpy()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="M21 21l-4.35-4.35"/>
+                        </svg>
+                        Jetzt Die Wahrheit Enthüllen →
+                    </button>
+                </div><!-- /s1Number -->
             </div>
 
             <div class="trust-section">
@@ -3294,6 +3302,7 @@ body.theme-dark #vslContainer,
                 if (T && T.track) T.track(ev, extra || {});
             } catch(_){}
         }
+        /* GENDER_FIRST_V2: gênero primeiro, número depois */
         function selectGender(g, el){
             try { localStorage.setItem('targetGender', g); } catch(_){}
             window._selectedGender = g;
@@ -3302,6 +3311,19 @@ body.theme-dark #vslContainer,
             if (el) el.classList.add('selected');
             var ge = document.getElementById('genderError'); if (ge) ge.style.display='none';
             _spyTrack('gender_select', { gender: g });
+            advanceToNumber(g);
+        }
+        function advanceToNumber(g){
+            var gp = document.getElementById('s1Gender');
+            var np = document.getElementById('s1Number');
+            if (gp) gp.style.display = 'none';
+            if (np) { np.style.display = 'block'; np.style.animation = 'fadeIn 0.3s ease'; }
+        }
+        function backToGender(){
+            var gp = document.getElementById('s1Gender');
+            var np = document.getElementById('s1Number');
+            if (np) np.style.display = 'none';
+            if (gp) gp.style.display = 'block';
         }
         function requireGender(){
             var g = window._selectedGender || localStorage.getItem('targetGender') || '';
