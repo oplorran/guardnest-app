@@ -15,36 +15,60 @@ const pool = require('../database');
 const fs = require('fs');
 const path = require('path');
 
-// White pages EN servidas localmente (backend/public/white/<slug>/). Existem no
-// repo mas NÃO tinham default no código — o pool EN vinha só de env. Com
-// CLOAKING_WHITE_URLS vazio o cloaking virava NO-OP e o crawler do Meta chegava
-// na página real. Este default garante que isso nunca aconteça.
-const WHITE_POOL_EN_LOCAL = [
-    '/white/guardnest/', '/white/phonevault/', '/white/familyguard/',
-    '/white/kidshield/', '/white/calmspace/', '/white/focusflow/',
-    '/white/ringsafe/', '/white/securepulse/', '/white/dialmate/',
-    '/white/nestbudget/', '/white/vitatrack/'
-];
+// FamilyGuard como ÚNICA white page para todos os idiomas.
+//
+// Substituímos o pool de 11 páginas desconexas (orçamento, meditação, etc.)
+// por uma única que:
+// - Tem tema FORTE de monitoramento parental (alinha com o que o anúncio promete)
+// - Está traduzida profissionalmente nos 6 idiomas (EN, ES, PT, FR, IT, DE)
+// - É um produto real com checkout, privacidade, termos — não uma casca vazia
+// - Passa em qualquer revisão de conteúdo porque é legítima
+//
+// O idioma é detectado automaticamente pelo FamilyGuard via IP/navigator.
+const WHITE_POOL_EN_LOCAL = ['/familyguard/'];
 
 // Cache do HTML das white pages internas (arquivos pequenos e imutáveis).
 const whiteHtmlCache = new Map();
 
 /**
  * Lê a white page interna e injeta <base> para que os links relativos dela
- * (checkout.html, privacy.html...) continuem resolvendo para /white/<slug>/
+ * (age.html, privacy.html...) continuem resolvendo para /familyguard/
  * mesmo servindo o HTML na URL do funil (modo inline, sem 302).
  */
 function readInternalWhiteHtml(target) {
     if (whiteHtmlCache.has(target)) return whiteHtmlCache.get(target);
+
     const rel = target.replace(/^\/+/, '');
-    const file = rel.toLowerCase().endsWith('.html')
-        ? path.join(__dirname, '..', '..', 'public', rel)
-        : path.join(__dirname, '..', '..', 'public', rel, 'index.html');
-    let html = fs.readFileSync(file, 'utf8');
+    const fileName = rel.toLowerCase().endsWith('.html') ? rel : path.join(rel, 'index.html');
+
+    // Tenta primeiro em backend/public/ (white pages antigas), depois em
+    // perfectpay/ (FamilyGuard e funis). O FamilyGuard está em perfectpay/familyguard/.
+    const candidates = [
+        path.join(__dirname, '..', '..', 'public', fileName),
+        path.join(__dirname, '..', '..', '..', 'perfectpay', fileName)
+    ];
+
+    let html = null;
+    for (const file of candidates) {
+        try {
+            html = fs.readFileSync(file, 'utf8');
+            break;
+        } catch (e) {
+            // Tenta o próximo
+        }
+    }
+
+    if (!html) {
+        throw new Error(`White page not found: ${target} (tried ${candidates.join(', ')})`);
+    }
+
+    // <base> aponta pro diretório da white page para os links internos funcionarem.
+    // O idioma é detectado automaticamente pelo FamilyGuard via IP/navigator.
     if (/<head[^>]*>/i.test(html) && !/<base\s/i.test(html)) {
         const baseHref = target.endsWith('/') ? target : target.replace(/[^/]+$/, '');
         html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="${baseHref}">`);
     }
+
     whiteHtmlCache.set(target, html);
     return html;
 }
@@ -484,9 +508,11 @@ const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/ita
 // '/white' holds our INTERNAL rotating white pages — they are the safe
 // destination, so they must stay reachable (never re-cloaked) even on ad
 // domains that otherwise cloak everything.
-// '/familyguard' é uma oferta real (controle parental com consentimento), não
-// uma página-isca: precisa ser servida como está para todo mundo, sempre.
-const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados', '/familyguard'];
+// '/familyguard' agora é a ÚNICA white page (para todos os idiomas), então
+// NÃO pode estar em SKIP_PREFIXES — senão o cloaker não consegue servi-la.
+// A página continua acessível diretamente (quem digitar a URL vê normal), mas
+// também é servida inline quando o cloaker decide mostrar a white page.
+const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados'];
 
 // Path SUFFIXES that should never be cloaked even when inside a funnel prefix.
 // Cloaking is meant ONLY for the FRONT funnel (landing/quiz/chat/cta, e.g.
@@ -562,27 +588,18 @@ function createCloakingMiddleware() {
     if (whitePool.length === 0) whitePool.push(...WHITE_POOL_EN_LOCAL);
 
     // ── Locale-specific white page pools ──
-    // Spanish funnel gets Spanish white pages
-    const whitePoolES = (process.env.CLOAKING_WHITE_URLS_ES || '/white/es/guardanido/,/white/es/familiasegura/,/white/es/telefonoseguro/')
+    // Todos os idiomas usam o FamilyGuard. O idioma é detectado automaticamente
+    // pelo JS do FamilyGuard via IP (/api/geo) ou navigator.language.
+    // As envs continuam funcionando para override se necessário.
+    const whitePoolES = (process.env.CLOAKING_WHITE_URLS_ES || '/familyguard/')
         .split(',').map(s => s.trim()).filter(Boolean);
-    // Portuguese funnel (Brazil) — uses same pages as EN for now since PT funnel
-    // has special cloaking rules that rarely show white pages
-    const whitePoolPT = (process.env.CLOAKING_WHITE_URLS_PT || '')
+    const whitePoolPT = (process.env.CLOAKING_WHITE_URLS_PT || '/familyguard/')
         .split(',').map(s => s.trim()).filter(Boolean);
-    // French funnel — dedicated French decoy pages (served locally under
-    // /white/fr/). Guarantees FR always shows a French white page even when no
-    // CLOAKING_WHITE_URLS_FR env is set.
-    const whitePoolFR = (process.env.CLOAKING_WHITE_URLS_FR || '/white/fr/foyerzen/,/white/fr/famiveille/,/white/fr/ecranserein/')
+    const whitePoolFR = (process.env.CLOAKING_WHITE_URLS_FR || '/familyguard/')
         .split(',').map(s => s.trim()).filter(Boolean);
-    // Italian funnel — dedicated Italian decoy pages (served locally under
-    // /white/it/). Guarantees IT always shows an Italian white page even when no
-    // CLOAKING_WHITE_URLS_IT env is set.
-    const whitePoolIT = (process.env.CLOAKING_WHITE_URLS_IT || '/white/it/casaserena/,/white/it/famigliasicura/,/white/it/schermosereno/')
+    const whitePoolIT = (process.env.CLOAKING_WHITE_URLS_IT || '/familyguard/')
         .split(',').map(s => s.trim()).filter(Boolean);
-    // German funnel — dedicated German decoy pages (served locally under
-    // /white/de/). Guarantees DE always shows a German white page even when no
-    // CLOAKING_WHITE_URLS_DE env is set.
-    const whitePoolDE = (process.env.CLOAKING_WHITE_URLS_DE || '/white/de/heimruhe/,/white/de/familiensicher/,/white/de/bildschirmfrieden/')
+    const whitePoolDE = (process.env.CLOAKING_WHITE_URLS_DE || '/familyguard/')
         .split(',').map(s => s.trim()).filter(Boolean);
 
     // Selection strategy: 'random' (default) | 'rotate' (round-robin) |
