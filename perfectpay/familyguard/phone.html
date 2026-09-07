@@ -27,7 +27,7 @@
                 <div class="fg-input-row">
                     <select class="fg-cc" id="cc" aria-label="Country code"></select>
                     <input class="fg-input" id="phone" type="tel" inputmode="tel"
-                           autocomplete="off" placeholder="(201) 555-0199">
+                           autocomplete="off">
                 </div>
             </div>
 
@@ -61,15 +61,42 @@
             var err = document.getElementById('err');
             var btn = document.getElementById('build');
 
+            // Depois que a pessoa mexe no país, nem o IP nem a troca de idioma
+            // sobrescrevem a escolha dela.
+            var escolhido = false;
+
+            function pintar(iso) {
+                cc.value = iso;
+                phone.setAttribute('placeholder', FG.phoneExample(iso));
+            }
+
             cc.innerHTML = FG.countryOptions();
-            cc.value = FG.defaultCode();
-            document.addEventListener('fg:lang', function () { cc.value = FG.defaultCode(); });
+            pintar(FG.defaultCountry());
+
+            cc.addEventListener('change', function () {
+                escolhido = true;
+                pintar(cc.value);
+            });
+
+            // Os nomes dos países vêm do navegador, então mudam com o idioma:
+            // refaz a lista mantendo o país selecionado.
+            document.addEventListener('fg:lang', function () {
+                var atual = cc.value;
+                cc.innerHTML = FG.countryOptions();
+                pintar(escolhido ? atual : FG.defaultCountry());
+            });
+
+            // O país de verdade chega pelo IP: melhor palpite que o do idioma.
+            FG.resolveCountry().then(function (iso) {
+                if (!escolhido && iso && FG.dialCode(iso)) pintar(iso);
+            });
 
             function digits() { return (phone.value || '').replace(/\D/g, ''); }
 
             function submit() {
                 var d = digits();
-                if (d.length < 8 || d.length > 15) {
+                var faixa = FG.phoneRange(cc.value);
+                if (d.length < faixa.min || d.length > faixa.max) {
                     err.textContent = FGI18N.t('phone.invalid');
                     phone.focus();
                     return;
@@ -79,7 +106,8 @@
                     return;
                 }
                 err.textContent = '';
-                FG.set('childPhone', cc.value + d);
+                FG.set('childPhone', FG.dialCode(cc.value) + d);
+                FG.set('childCountry', cc.value);
                 FG.set('consent', true);
                 FG.go('building.html');
             }

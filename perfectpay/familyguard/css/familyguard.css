@@ -306,7 +306,9 @@ h3 { font-size: 16px; margin: 0 0 6px; font-weight: 700; }
 .fg-input:focus { border-color: var(--fg-brand); }
 
 .fg-cc {
-    flex: 0 0 108px;
+    /* Cabe "Brasil +55" e a maioria dos nomes de país; os poucos mais longos
+       truncam, mas o DDI já apareceu na lista aberta. */
+    flex: 0 0 152px;
     appearance: none;
     -webkit-appearance: none;
     border: 1.5px solid var(--fg-line);
