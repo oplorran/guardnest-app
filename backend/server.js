@@ -759,7 +759,20 @@ app.use('/fidelo', express.static(path.join(funnelPath, 'fidelo'), staticOpts));
 // Registradas ANTES das rotas gerais para ter prioridade no tryfidelo.com.
 // ═══════════════════════════════════════════════════════════════════════════
 
-// WhatsApp Spy (versão light — mais limpa)
+// WhatsApp Spy — monta a pasta do idioma INTEIRA, espelhando a árvore original.
+//
+// As páginas do funil pedem asset por caminho RELATIVO, então a PROFUNDIDADE da
+// URL faz parte do contrato:
+//   light/phone.html    → `../js/x`      e `../../shared/js/x`
+//   upsell/up1/index    → `../../js/x`   e `../polyfills.js`
+// Montar `light/` direto em `/whatsapp/{lang}/` encurtava a URL em um nível, e
+// `../js/x` caía em `/whatsapp/js/x`: 404 em nove scripts, entre eles
+// `funnel-config.js`. As telas renderizavam (o HTML é servido), mas os botões de
+// submit ficavam sem config e sem tracking — o funil travava na primeira etapa.
+//
+// Com a pasta do idioma montada, `/whatsapp/en/light/phone.html` tem a mesma
+// profundidade de `/ingles/light/phone.html` e todo relativo resolve por
+// construção, sem editar os 100+ arquivos do funil.
 const WHATSAPP_LANG_MAP = {
     en: 'ingles',
     es: 'espanhol',
@@ -769,21 +782,19 @@ const WHATSAPP_LANG_MAP = {
     it: 'italiano'
 };
 Object.entries(WHATSAPP_LANG_MAP).forEach(([lang, folder]) => {
-    // Funil principal (versão light)
-    app.use(`/whatsapp/${lang}`, express.static(path.join(funnelPath, folder, 'light'), staticOpts));
-    // Upsells (estão na pasta pai, não em light/)
-    app.use(`/whatsapp/${lang}/upsell`, express.static(path.join(funnelPath, folder, 'upsell'), staticOpts));
-    // Recovery, remarketing, refund (também na pasta pai)
-    app.use(`/whatsapp/${lang}/recovery`, express.static(path.join(funnelPath, folder, 'recovery'), staticOpts));
-    app.use(`/whatsapp/${lang}/remarketing`, express.static(path.join(funnelPath, folder, 'remarketing'), staticOpts));
-    app.use(`/whatsapp/${lang}/refund`, express.static(path.join(funnelPath, folder, 'refund'), staticOpts));
-    // Assets locais (js, css, imagens da pasta pai)
-    app.use(`/whatsapp/${lang}/js`, express.static(path.join(funnelPath, folder, 'js'), staticOpts));
-    app.use(`/whatsapp/${lang}/css`, express.static(path.join(funnelPath, folder, 'css'), staticOpts));
-    app.use(`/whatsapp/${lang}/imagens`, express.static(path.join(funnelPath, folder, 'imagens'), staticOpts));
+    // URL curta para o criativo. Precisa vir ANTES do static: a pasta do idioma
+    // tem index.html próprio que manda pro phone.html NÃO-light, e a versão
+    // light é a que está atualizada (GENDER_FIRST_V2). Preserva a query inteira
+    // (UTMs, fbclid, token de cloaking).
+    app.get([`/whatsapp/${lang}`, `/whatsapp/${lang}/`], (req, res) => {
+        const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+        res.redirect(302, `/whatsapp/${lang}/light/${qs}`);
+    });
+    app.use(`/whatsapp/${lang}`, express.static(path.join(funnelPath, folder), staticOpts));
 });
-// Também precisa servir /shared para os assets compartilhados do WhatsApp
-// (já está montado globalmente em /shared mais abaixo)
+// `../../shared/` visto de `/whatsapp/{lang}/light/` cai em `/whatsapp/shared/`
+// — um nível a mais que no domínio antigo, onde caía no `/shared` global.
+app.use('/whatsapp/shared', express.static(path.join(funnelPath, 'shared'), staticOpts));
 
 // Instagram Spy
 const instaStalkerPath_forTryfidelo = path.join(__dirname, 'public', 'insta-stalker');
