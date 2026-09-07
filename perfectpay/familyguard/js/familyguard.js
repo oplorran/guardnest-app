@@ -22,11 +22,79 @@
         premium: ''
     };
 
-    var PRICES = {
-        basic: '$4.99',
-        family: '$8.99',
-        premium: '$14.99'
+    /**
+     * Preços por moeda, já formatados no padrão de cada região.
+     *
+     * ATENÇÃO: hoje isto é só exibição. No dia em que CHECKOUT for preenchido,
+     * cada valor aqui tem que bater exatamente com o que a cobrança faz —
+     * anunciar em R$ e cobrar em US$ é motivo de chargeback.
+     */
+    var CURRENCIES = {
+        USD: { basic: '$4.99', family: '$8.99', premium: '$14.99' },
+        EUR: { basic: '€4,99', family: '€8,99', premium: '€14,99' },
+        GBP: { basic: '£4.49', family: '£7.99', premium: '£12.99' },
+        BRL: { basic: 'R$ 24,90', family: 'R$ 44,90', premium: 'R$ 74,90' },
+        MXN: { basic: 'MX$99', family: 'MX$179', premium: 'MX$299' }
     };
+
+    // A moeda vem do país, não do idioma: quem fala espanhol no México paga
+    // em peso, não em euro. O idioma só entra como último recurso.
+    var CURRENCY_BY_COUNTRY = {
+        BR: 'BRL', MX: 'MXN', GB: 'GBP',
+        PT: 'EUR', ES: 'EUR', FR: 'EUR', IT: 'EUR', DE: 'EUR', AT: 'EUR',
+        NL: 'EUR', BE: 'EUR', LU: 'EUR', IE: 'EUR', FI: 'EUR', GR: 'EUR'
+    };
+
+    // Sem país conhecido, dólar é o palpite menos errado — só português e os
+    // idiomas da zona do euro têm moeda óbvia sem saber onde a pessoa está.
+    var CURRENCY_BY_LANG = { pt: 'BRL', de: 'EUR', fr: 'EUR', it: 'EUR', es: 'USD', en: 'USD' };
+
+    var GEO_KEY = 'fg_country';
+
+    function country() {
+        try { return localStorage.getItem(GEO_KEY) || ''; } catch (e) { return ''; }
+    }
+
+    /** Descobre o país uma vez e guarda; nas próximas etapas já sai do cache. */
+    function resolveCountry() {
+        var cached = country();
+        if (cached) return Promise.resolve(cached);
+
+        return fetch(window.FG_API + '/api/geo', { credentials: 'omit' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var cc = (d && d.success) ? String(d.country_code || '').toUpperCase() : '';
+                if (cc) { try { localStorage.setItem(GEO_KEY, cc); } catch (e) {} }
+                return cc;
+            })
+            .catch(function () { return ''; });
+    }
+
+    function currency() {
+        var byCountry = CURRENCY_BY_COUNTRY[country()];
+        if (byCountry) return CURRENCIES[byCountry];
+        var lang = (window.FGI18N && window.FGI18N.lang) || 'en';
+        return CURRENCIES[CURRENCY_BY_LANG[lang] || 'USD'];
+    }
+
+    /**
+     * Preenche os <span data-price="basic|family|premium">.
+     * Pinta na hora com o que já se sabe e repinta quando o país chegar, para
+     * a página nunca ficar com preço em branco esperando a rede.
+     */
+    function prices() {
+        var paint = function () {
+            var cur = currency();
+            document.querySelectorAll('[data-price]').forEach(function (el) {
+                var p = el.getAttribute('data-price');
+                if (cur[p]) el.textContent = cur[p];
+            });
+        };
+
+        paint();
+        document.addEventListener('fg:lang', paint);
+        resolveCountry().then(paint);
+    }
 
     // ── Estado ──
     function all() {
@@ -315,7 +383,8 @@
         countryOptions: countryOptions,
         defaultCode: defaultCode,
         startTrial: startTrial,
-        prices: PRICES,
+        prices: prices,
+        country: country,
         totalSteps: TOTAL_STEPS
     };
 

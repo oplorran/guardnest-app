@@ -40,7 +40,7 @@
             <div class="fg-plan" data-plan="basic">
                 <p class="fg-plan-name" data-i18n="plan.basic"></p>
                 <p class="fg-plan-devices" data-i18n="plan.basic.d"></p>
-                <p class="fg-plan-price">$4.99<small data-i18n="plan.month"></small></p>
+                <p class="fg-plan-price"><span data-price="basic">$4.99</span><small data-i18n="plan.month"></small></p>
                 <ul class="fg-features">
                     <li data-i18n="plan.b1"></li>
                     <li data-i18n="plan.b2"></li>
@@ -53,7 +53,7 @@
             <div class="fg-plan" data-plan="family">
                 <p class="fg-plan-name" data-i18n="plan.family"></p>
                 <p class="fg-plan-devices" data-i18n="plan.family.d"></p>
-                <p class="fg-plan-price">$8.99<small data-i18n="plan.month"></small></p>
+                <p class="fg-plan-price"><span data-price="family">$8.99</span><small data-i18n="plan.month"></small></p>
                 <ul class="fg-features">
                     <li data-i18n="plan.f1"></li>
                     <li data-i18n="plan.f2"></li>
@@ -67,7 +67,7 @@
             <div class="fg-plan" data-plan="premium">
                 <p class="fg-plan-name" data-i18n="plan.premium"></p>
                 <p class="fg-plan-devices" data-i18n="plan.premium.d"></p>
-                <p class="fg-plan-price">$14.99<small data-i18n="plan.month"></small></p>
+                <p class="fg-plan-price"><span data-price="premium">$14.99</span><small data-i18n="plan.month"></small></p>
                 <ul class="fg-features">
                     <li data-i18n="plan.p1"></li>
                     <li data-i18n="plan.p2"></li>
@@ -116,6 +116,8 @@
 
     <script>
         (function () {
+            FG.prices();
+
             // Destaca o plano que casa com as respostas do quiz.
             var rec = FG.recommend();
             var card = document.querySelector('[data-plan="' + rec + '"]');
