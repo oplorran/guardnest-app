@@ -195,11 +195,17 @@
         var err = wrap.querySelector('#fgErr');
         var btn = wrap.querySelector('#fgGo');
 
-        wrap.querySelector('#fgCancel').addEventListener('click', function () {
+        function close() {
             wrap.remove();
-        });
+            document.removeEventListener('keydown', onKey);
+        }
 
-        btn.addEventListener('click', function () {
+        function onKey(ev) {
+            if (ev.key === 'Escape') close();
+        }
+
+        function submit() {
+            if (btn.disabled) return;
             var e = (email.value || '').trim();
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) {
                 err.textContent = t('e.invalid');
@@ -214,6 +220,22 @@
             submitLead({ name: (name.value || '').trim(), email: e, plan: plan })
                 .then(function () { go('welcome.html'); })
                 .catch(function () { go('welcome.html'); });
+        }
+
+        wrap.querySelector('#fgCancel').addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+        // Fechar clicando fora da caixa, não dentro dela.
+        wrap.addEventListener('click', function (ev) {
+            if (ev.target === wrap) close();
+        });
+
+        btn.addEventListener('click', submit);
+
+        // Enter no teclado (inclusive o "Ir" do teclado do celular) envia.
+        [name, email].forEach(function (el) {
+            el.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+            });
         });
 
         setTimeout(function () { name.focus(); }, 60);
@@ -273,7 +295,8 @@
                 '<footer class="fg-footer">'
                 + '<p><strong data-i18n="brand">FamilyGuard</strong></p>'
                 + '<p data-i18n="footnote"></p>'
-                + '<p><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a>'
+                + '<p><a href="privacy.html" data-i18n="nav.privacy">Privacy</a>'
+                + ' · <a href="terms.html" data-i18n="nav.terms">Terms</a>'
                 + ' · <a href="mailto:support@familyguard.app">support@familyguard.app</a></p>'
                 + '</footer>';
         }
