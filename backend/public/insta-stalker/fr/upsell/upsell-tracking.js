@@ -77,7 +77,7 @@ const UpsellTracker = {
             page,
             targetPhone,
             targetGender,
-            funnelLanguage: 'en',
+            funnelLanguage: 'fr',
             funnelSource: 'main',
             fbc: fbIds.fbc,
             fbp: fbIds.fbp,
