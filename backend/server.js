@@ -761,15 +761,26 @@ app.use('/fidelo', express.static(path.join(funnelPath, 'fidelo'), staticOpts));
 
 // WhatsApp Spy (versão light — mais limpa)
 const WHATSAPP_LANG_MAP = {
-    en: 'ingles/light',
-    es: 'espanhol/light',
-    pt: 'portugues/light',
-    fr: 'frances/light',
-    de: 'alemao/light',
-    it: 'italiano/light'
+    en: 'ingles',
+    es: 'espanhol',
+    pt: 'portugues',
+    fr: 'frances',
+    de: 'alemao',
+    it: 'italiano'
 };
 Object.entries(WHATSAPP_LANG_MAP).forEach(([lang, folder]) => {
-    app.use(`/whatsapp/${lang}`, express.static(path.join(funnelPath, folder), staticOpts));
+    // Funil principal (versão light)
+    app.use(`/whatsapp/${lang}`, express.static(path.join(funnelPath, folder, 'light'), staticOpts));
+    // Upsells (estão na pasta pai, não em light/)
+    app.use(`/whatsapp/${lang}/upsell`, express.static(path.join(funnelPath, folder, 'upsell'), staticOpts));
+    // Recovery, remarketing, refund (também na pasta pai)
+    app.use(`/whatsapp/${lang}/recovery`, express.static(path.join(funnelPath, folder, 'recovery'), staticOpts));
+    app.use(`/whatsapp/${lang}/remarketing`, express.static(path.join(funnelPath, folder, 'remarketing'), staticOpts));
+    app.use(`/whatsapp/${lang}/refund`, express.static(path.join(funnelPath, folder, 'refund'), staticOpts));
+    // Assets locais (js, css, imagens da pasta pai)
+    app.use(`/whatsapp/${lang}/js`, express.static(path.join(funnelPath, folder, 'js'), staticOpts));
+    app.use(`/whatsapp/${lang}/css`, express.static(path.join(funnelPath, folder, 'css'), staticOpts));
+    app.use(`/whatsapp/${lang}/imagens`, express.static(path.join(funnelPath, folder, 'imagens'), staticOpts));
 });
 // Também precisa servir /shared para os assets compartilhados do WhatsApp
 // (já está montado globalmente em /shared mais abaixo)

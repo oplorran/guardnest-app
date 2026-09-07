@@ -11,11 +11,11 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-09-07 — 12 arquivos, 18.3 MB.
+Atualizado em 2026-09-07 — 12 arquivos, 18.4 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-09-07 | [`2026-09-07-6c5b2943`](./2026-09-07-6c5b2943.md) | 141 | leia o HANDOFF.md e o PENDENCIAS.md |
+| 2026-09-07 | [`2026-09-07-6c5b2943`](./2026-09-07-6c5b2943.md) | 145 | leia o HANDOFF.md e o PENDENCIAS.md |
 | 2026-09-07 | [`2026-09-07-6c5b2943-subagentes`](./2026-09-07-6c5b2943-subagentes.md) | 13 | Investigações delegadas nessa sessão (13) |
 | 2026-09-06 | [`2026-09-06-6c5b2943-subagentes`](./2026-09-06-6c5b2943-subagentes.md) | — | Subagentes — 2026-09-06 |
 | 2026-09-06 | [`2026-09-06-6c5b2943`](./2026-09-06-6c5b2943.md) | — | leia o HANDOFF.md e o PENDENCIAS.md |
