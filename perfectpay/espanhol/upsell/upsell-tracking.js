@@ -8,7 +8,7 @@
  */
 
 const UpsellTracker = {
-    API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
+    API_URL: window.ZAPSPY_API_URL || window.location.origin,
     pageLoadTime: Date.now(),
     scrollDepth: 0,
     

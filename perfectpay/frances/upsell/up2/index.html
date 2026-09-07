@@ -258,7 +258,7 @@ img,video,iframe{max-width:100%;height:auto;}
         var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
         var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
         if (zsPpay || zsEmail || zsMtz) {
-            var ZS_API = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
+            var ZS_API = window.ZAPSPY_API_URL || window.location.origin;
             var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
             // The one-click upsell renders the instant the card is approved —
             // often BEFORE PerfectPay's webhook has written the sale to our DB.
