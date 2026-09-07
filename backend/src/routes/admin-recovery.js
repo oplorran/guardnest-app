@@ -3,6 +3,12 @@ const router = express.Router();
 const pool = require('../database');
 const { authenticateToken } = require('../middleware');
 const { zapiSendText } = require('../services/zapi');
+// Dois rastreadores vivos gravam a MESMA ação com nomes diferentes. Comparar
+// `event` com string crua pega só um deles: em 14 dias, `checkout_clicked` tem
+// 306 eventos contra 2.085 de `checkout_click`, populações disjuntas. Ver
+// lib/event-alias.js para a medição e para saber quais nomes podem ser somados
+// (ação) e quais NÃO podem (page view, que é a mesma pessoa com dois ids).
+const { eventoIgual } = require('../lib/event-alias');
 
 // ==================== RECOVERY CENTER API ====================
 
@@ -214,12 +220,12 @@ router.get('/api/admin/recovery/segments', authenticateToken, async (req, res) =
             SELECT COUNT(DISTINCT fe.visitor_id) as count
             FROM funnel_events fe
             LEFT JOIN leads l ON fe.visitor_id = l.visitor_id
-            WHERE fe.event IN ('page_view', 'landing_visit', 'phone_submitted', 'cta_clicked')
+            WHERE (fe.event IN ('page_view', 'landing_visit', 'cta_clicked') OR ${eventoIgual('phone_submit', 'fe')})
             ${lv.langFilter}
             AND NOT EXISTS (
                 SELECT 1 FROM funnel_events fe2
                 WHERE fe2.visitor_id = fe.visitor_id
-                AND fe2.event = 'checkout_clicked'
+                AND ${eventoIgual('checkout_click', 'fe2')}
             )
             AND NOT EXISTS (
                 SELECT 1 FROM transactions t
@@ -240,7 +246,7 @@ router.get('/api/admin/recovery/segments', authenticateToken, async (req, res) =
             SELECT COUNT(DISTINCT fe.visitor_id) as count
             FROM funnel_events fe
             LEFT JOIN leads l ON fe.visitor_id = l.visitor_id
-            WHERE fe.event = 'checkout_clicked'
+            WHERE ${eventoIgual('checkout_click', 'fe')}
             ${ca.langFilter}
             AND NOT EXISTS (
                 SELECT 1 FROM transactions t 
@@ -468,12 +474,12 @@ router.get('/api/admin/recovery/:segment', authenticateToken, async (req, res, n
                     NULL as last_contact
                 FROM funnel_events fe
                 LEFT JOIN leads l ON fe.visitor_id = l.visitor_id
-                WHERE fe.event IN ('page_view', 'landing_visit', 'phone_submitted', 'cta_clicked')
+                WHERE (fe.event IN ('page_view', 'landing_visit', 'cta_clicked') OR ${eventoIgual('phone_submit', 'fe')})
                 ${f.langFilter}
                 AND NOT EXISTS (
                     SELECT 1 FROM funnel_events fe2
                     WHERE fe2.visitor_id = fe.visitor_id
-                    AND fe2.event = 'checkout_clicked'
+                    AND ${eventoIgual('checkout_click', 'fe2')}
                 )
                 AND NOT EXISTS (
                     SELECT 1 FROM transactions t
@@ -496,12 +502,12 @@ router.get('/api/admin/recovery/:segment', authenticateToken, async (req, res, n
                 SELECT COUNT(DISTINCT COALESCE(l.email, fe.visitor_id)) as count
                 FROM funnel_events fe
                 LEFT JOIN leads l ON fe.visitor_id = l.visitor_id
-                WHERE fe.event IN ('page_view', 'landing_visit', 'phone_submitted', 'cta_clicked')
+                WHERE (fe.event IN ('page_view', 'landing_visit', 'cta_clicked') OR ${eventoIgual('phone_submit', 'fe')})
                 ${f.langFilter}
                 AND NOT EXISTS (
                     SELECT 1 FROM funnel_events fe2
                     WHERE fe2.visitor_id = fe.visitor_id
-                    AND fe2.event = 'checkout_clicked'
+                    AND ${eventoIgual('checkout_click', 'fe2')}
                 )
                 AND NOT EXISTS (
                     SELECT 1 FROM transactions t
@@ -540,7 +546,7 @@ router.get('/api/admin/recovery/:segment', authenticateToken, async (req, res, n
                     NULL as last_contact
                 FROM funnel_events fe
                 LEFT JOIN leads l ON fe.visitor_id = l.visitor_id
-                WHERE fe.event = 'checkout_clicked'
+                WHERE ${eventoIgual('checkout_click', 'fe')}
                 ${f.langFilter}
                 AND NOT EXISTS (
                     SELECT 1 FROM transactions t 
@@ -563,7 +569,7 @@ router.get('/api/admin/recovery/:segment', authenticateToken, async (req, res, n
                 SELECT COUNT(DISTINCT COALESCE(l.email, fe.visitor_id)) as count
                 FROM funnel_events fe
                 LEFT JOIN leads l ON fe.visitor_id = l.visitor_id
-                WHERE fe.event = 'checkout_clicked'
+                WHERE ${eventoIgual('checkout_click', 'fe')}
                 ${f.langFilter}
                 AND NOT EXISTS (
                     SELECT 1 FROM transactions t 
