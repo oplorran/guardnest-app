@@ -69,6 +69,9 @@ html, body {
     font-size: 13px;
     font-weight: 600;
     padding: 7px 26px 7px 10px;
+    /* 40px é o mínimo confortável para o dedo; sem isto o seletor fica com
+       31px de altura e vira o único alvo pequeno da página no celular. */
+    min-height: 40px;
     cursor: pointer;
 }
 
@@ -79,7 +82,14 @@ html, body {
     padding: 22px 18px 60px;
 }
 
-.fg-stage-wide { max-width: 940px; }
+/* Só alarga quando há espaço para as 3 colunas de plano. Abaixo disso a
+   página segue como coluna única, senão em tablet os cartões passam de 700px
+   de largura cada um. */
+.fg-stage-wide { max-width: 560px; }
+
+@media (min-width: 820px) {
+    .fg-stage-wide { max-width: 940px; }
+}
 
 .fg-center { text-align: center; }
 
@@ -428,7 +438,13 @@ h3 { font-size: 16px; margin: 0 0 6px; font-weight: 700; }
 .fg-plans { display: grid; gap: 16px; margin-top: 18px; }
 
 @media (min-width: 820px) {
-    .fg-plans { grid-template-columns: repeat(3, 1fr); align-items: start; }
+    .fg-plans { grid-template-columns: repeat(3, 1fr); }
+
+    /* Os três cartões com a mesma altura e o botão colado embaixo. O plano
+       destacado tem uma vantagem a mais na lista, então sem isto o CTA dele
+       desce e os três botões ficam em alturas diferentes. */
+    .fg-plan { display: flex; flex-direction: column; }
+    .fg-plan .fg-features { flex: 1 1 auto; }
 }
 
 .fg-plan {
