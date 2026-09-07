@@ -494,6 +494,10 @@ h3 { font-size: 16px; margin: 0 0 6px; font-weight: 700; }
    a linha torta. O plano destacado continua se distinguindo pela cor. */
 .fg-plan .fg-btn { font-size: 15px; padding: 15px 16px; }
 
+/* Borda invisível no botão cheio para ele ter a mesma caixa do vazado, que
+   carrega 1,5px de borda de cada lado. */
+.fg-plan .fg-btn:not(.fg-btn-ghost) { border: 1.5px solid transparent; }
+
 /* ── Garantia ── */
 .fg-guarantee {
     background: linear-gradient(135deg, rgba(15, 174, 142, .1), rgba(47, 109, 246, .08));
