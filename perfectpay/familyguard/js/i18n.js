@@ -843,6 +843,14 @@
 
         apply();
         mountSwitcher();
+
+        // Avisa quem renderiza texto por código (rótulo de progresso, DDI padrão).
+        // Esses listeners são registrados durante o parse, então ainda estão de pé
+        // aqui — sem isso eles ficariam presos no palpite inicial em inglês.
+        try {
+            document.dispatchEvent(new CustomEvent('fg:lang', { detail: { lang: current } }));
+        } catch (e) {}
+
         if (!chosenByUser) refineByIP();
     }
 
