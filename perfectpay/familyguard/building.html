@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>FamilyGuard</title>
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="css/familyguard.css">
+    <script src="js/i18n.js"></script>
+    <script src="js/familyguard.js"></script>
+</head>
+<body>
+    <div data-fg-header></div>
+    <script>FG.chrome();</script>
+
+    <main class="fg-stage">
+        <div class="fg-progress" data-fg-progress>
+            <div class="fg-progress-label" data-fg-progress-label></div>
+            <div class="fg-progress-track"><div class="fg-progress-fill"></div></div>
+        </div>
+
+        <div class="fg-card fg-center">
+            <div style="font-size:40px;line-height:1;margin-bottom:10px;">🛡️</div>
+            <h2 id="title" data-i18n="b.title"></h2>
+
+            <div class="fg-progress" style="margin:18px 0 0;">
+                <div class="fg-progress-track"><div class="fg-progress-fill" id="bar"></div></div>
+            </div>
+
+            <ul class="fg-steps" style="text-align:left;">
+                <li data-s="1"><span class="dot">✓</span><span data-i18n="b.1"></span></li>
+                <li data-s="2"><span class="dot">✓</span><span data-i18n="b.2"></span></li>
+                <li data-s="3"><span class="dot">✓</span><span data-i18n="b.3"></span></li>
+                <li data-s="4"><span class="dot">✓</span><span data-i18n="b.4"></span></li>
+            </ul>
+        </div>
+    </main>
+
+    <script>
+        FG.progress(6);
+
+        (function () {
+            var bar = document.getElementById('bar');
+            var title = document.getElementById('title');
+            var items = document.querySelectorAll('.fg-steps li');
+            var i = 0;
+
+            // Cada etapa acende de verdade conforme o plano é montado — sem
+            // barra falsa que fica travada esperando clique.
+            var tick = setInterval(function () {
+                if (i < items.length) {
+                    items[i].classList.add('is-done');
+                    i++;
+                    bar.style.width = Math.round((i / items.length) * 100) + '%';
+                    return;
+                }
+                clearInterval(tick);
+                title.textContent = FGI18N.t('b.done');
+                setTimeout(function () { FG.go('offer.html'); }, 700);
+            }, 850);
+        })();
+    </script>
+</body>
+</html>

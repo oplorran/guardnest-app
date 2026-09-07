@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>FamilyGuard</title>
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="css/familyguard.css">
+    <script src="js/i18n.js"></script>
+    <script src="js/familyguard.js"></script>
+</head>
+<body>
+    <div data-fg-header></div>
+    <script>FG.chrome();</script>
+
+    <main class="fg-stage">
+        <div class="fg-progress" data-fg-progress>
+            <div class="fg-progress-label" data-fg-progress-label></div>
+            <div class="fg-progress-track"><div class="fg-progress-fill"></div></div>
+        </div>
+
+        <div class="fg-card">
+            <p class="fg-question" data-i18n="q.age"></p>
+            <p class="fg-hint" data-i18n="age.hint"></p>
+
+            <div class="fg-options">
+                <button class="fg-option" data-opt="u8" type="button">
+                    <span class="fg-option-ico">🧸</span>
+                    <span data-i18n="age.u8"></span>
+                    <span class="fg-check">✓</span>
+                </button>
+                <button class="fg-option" data-opt="8" type="button">
+                    <span class="fg-option-ico">🎒</span>
+                    <span data-i18n="age.8"></span>
+                    <span class="fg-check">✓</span>
+                </button>
+                <button class="fg-option" data-opt="12" type="button">
+                    <span class="fg-option-ico">📱</span>
+                    <span data-i18n="age.12"></span>
+                    <span class="fg-check">✓</span>
+                </button>
+                <button class="fg-option" data-opt="15" type="button">
+                    <span class="fg-option-ico">🎧</span>
+                    <span data-i18n="age.15"></span>
+                    <span class="fg-check">✓</span>
+                </button>
+            </div>
+        </div>
+
+        <button class="fg-back" data-fg-back type="button" data-i18n="back"></button>
+    </main>
+
+    <script>
+        FG.progress(2);
+        FG.options('age', 'apps.html', false);
+    </script>
+</body>
+</html>

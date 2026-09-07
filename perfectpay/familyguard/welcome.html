@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>FamilyGuard</title>
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="css/familyguard.css">
+    <script src="js/i18n.js"></script>
+    <script src="js/familyguard.js"></script>
+</head>
+<body>
+    <div data-fg-header></div>
+    <script>FG.chrome();</script>
+
+    <main class="fg-stage">
+        <div class="fg-card fg-center">
+            <div style="font-size:44px;line-height:1;margin-bottom:10px;">✅</div>
+            <h1 data-i18n="w.title"></h1>
+            <p class="fg-lead" data-i18n="w.text"></p>
+            <p class="fg-hint" id="mail" style="font-weight:700;color:#12243d;"></p>
+
+            <div class="fg-transparent" style="text-align:left;">
+                <span>🔓</span>
+                <span data-i18n="transparent"></span>
+            </div>
+
+            <a class="fg-btn fg-btn-ghost" href="index.html" style="margin-top:16px;text-decoration:none;text-align:center;"
+               data-i18n="w.home"></a>
+        </div>
+
+        <p class="fg-note" data-i18n="footnote"></p>
+    </main>
+
+    <div data-fg-footer></div>
+    <script>FG.chrome();</script>
+
+    <script>
+        (function () {
+            var e = FG.get('email');
+            if (e) document.getElementById('mail').textContent = e;
+        })();
+    </script>
+</body>
+</html>

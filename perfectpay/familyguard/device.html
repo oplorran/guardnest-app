@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>FamilyGuard</title>
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="css/familyguard.css">
+    <script src="js/i18n.js"></script>
+    <script src="js/familyguard.js"></script>
+</head>
+<body>
+    <div data-fg-header></div>
+    <script>FG.chrome();</script>
+
+    <main class="fg-stage">
+        <div class="fg-progress" data-fg-progress>
+            <div class="fg-progress-label" data-fg-progress-label></div>
+            <div class="fg-progress-track"><div class="fg-progress-fill"></div></div>
+        </div>
+
+        <div class="fg-card">
+            <p class="fg-question" data-i18n="q.device"></p>
+
+            <div class="fg-options">
+                <button class="fg-option" data-opt="android" type="button">
+                    <span class="fg-option-ico">🤖</span>
+                    <span data-i18n="dev.android"></span>
+                    <span class="fg-check">✓</span>
+                </button>
+                <button class="fg-option" data-opt="iphone" type="button">
+                    <span class="fg-option-ico">🍎</span>
+                    <span data-i18n="dev.iphone"></span>
+                    <span class="fg-check">✓</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="fg-card">
+            <p class="fg-question" data-i18n="q.phone"></p>
+            <p class="fg-hint" data-i18n="phone.hint"></p>
+
+            <div class="fg-field">
+                <div class="fg-input-row">
+                    <select class="fg-cc" id="cc" aria-label="Country code"></select>
+                    <input class="fg-input" id="phone" type="tel" inputmode="tel"
+                           autocomplete="off" placeholder="(201) 555-0199">
+                </div>
+            </div>
+
+            <label class="fg-consent">
+                <input type="checkbox" id="consent">
+                <span data-i18n="consent"></span>
+            </label>
+
+            <p class="fg-error" id="err"></p>
+
+            <button class="fg-btn fg-btn-teal" id="build" type="button" data-i18n="cta.build"></button>
+        </div>
+
+        <button class="fg-back" data-fg-back type="button" data-i18n="back"></button>
+    </main>
+
+    <script>
+        FG.progress(5);
+        FG.options('device', null, false);
+
+        (function () {
+            var cc = document.getElementById('cc');
+            var phone = document.getElementById('phone');
+            var consent = document.getElementById('consent');
+            var err = document.getElementById('err');
+            var btn = document.getElementById('build');
+
+            cc.innerHTML = FG.countryOptions();
+            cc.value = FG.defaultCode();
+            document.addEventListener('fg:lang', function () { cc.value = FG.defaultCode(); });
+
+            function digits() { return (phone.value || '').replace(/\D/g, ''); }
+
+            btn.addEventListener('click', function () {
+                var d = digits();
+                if (d.length < 8 || d.length > 15) {
+                    err.textContent = FGI18N.t('phone.invalid');
+                    phone.focus();
+                    return;
+                }
+                if (!consent.checked) {
+                    err.textContent = FGI18N.t('consent.req');
+                    return;
+                }
+                err.textContent = '';
+                FG.set('childPhone', cc.value + d);
+                FG.set('consent', true);
+                FG.go('building.html');
+            });
+        })();
+    </script>
+</body>
+</html>

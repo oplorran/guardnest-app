@@ -746,6 +746,9 @@ app.use('/mtz-en', express.static(path.join(funnelPath, 'mtz-en'), staticOpts));
 app.use('/mtz-es', express.static(path.join(funnelPath, 'mtz-es'), staticOpts));
 // Fidelo — funil de marca limpa (estilo safeheal), servido em domínio novo/limpo.
 app.use('/fidelo', express.static(path.join(funnelPath, 'fidelo'), staticOpts));
+// FamilyGuard — produto de controle parental (oferta própria, com consentimento).
+// Nunca é cloakeado: ver SKIP_PREFIXES em src/middleware/cloaking.js.
+app.use('/familyguard', express.static(path.join(funnelPath, 'familyguard'), staticOpts));
 app.use('/whatsapp-profile-photos-women', express.static(path.join(funnelPath, 'whatsapp-profile-photos-women')));
 // Shared design system (CSS/fonts/components) reused by every funnel
 app.use('/shared', express.static(path.join(funnelPath, 'shared'), { maxAge: '7d' }));

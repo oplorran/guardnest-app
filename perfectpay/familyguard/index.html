@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>FamilyGuard — Parental monitoring, done right</title>
+    <meta name="description" content="Screen-time limits, content filters and risk alerts your child can see. Parental monitoring built on transparency, not secret tracking.">
+    <link rel="stylesheet" href="css/familyguard.css">
+    <script src="js/i18n.js"></script>
+    <script src="js/familyguard.js"></script>
+</head>
+<body>
+    <div data-fg-header></div>
+    <script>FG.chrome();</script>
+
+    <main class="fg-stage">
+        <div class="fg-progress" data-fg-progress>
+            <div class="fg-progress-label" data-fg-progress-label></div>
+            <div class="fg-progress-track"><div class="fg-progress-fill"></div></div>
+        </div>
+
+        <div class="fg-center">
+            <span class="fg-badge" data-i18n="hero.badge"></span>
+            <h1 data-i18n="hero.title"></h1>
+            <p class="fg-lead" data-i18n="hero.sub"></p>
+        </div>
+
+        <div class="fg-card">
+            <p class="fg-question" data-i18n="q.who"></p>
+
+            <div class="fg-options">
+                <button class="fg-option" data-opt="son" type="button">
+                    <span class="fg-option-ico">👦</span>
+                    <span data-i18n="opt.son"></span>
+                    <span class="fg-check">✓</span>
+                </button>
+                <button class="fg-option" data-opt="daughter" type="button">
+                    <span class="fg-option-ico">👧</span>
+                    <span data-i18n="opt.daughter"></span>
+                    <span class="fg-check">✓</span>
+                </button>
+                <button class="fg-option" data-opt="both" type="button">
+                    <span class="fg-option-ico">👨‍👩‍👧‍👦</span>
+                    <span data-i18n="opt.both"></span>
+                    <span class="fg-check">✓</span>
+                </button>
+            </div>
+
+            <div class="fg-transparent">
+                <span>🔓</span>
+                <span data-i18n="transparent"></span>
+            </div>
+        </div>
+
+        <div class="fg-trust">
+            <span>📱 <span data-i18n="trust.1"></span></span>
+            <span>🚫 <span data-i18n="trust.2"></span></span>
+            <span>✓ <span data-i18n="trust.3"></span></span>
+        </div>
+
+        <p class="fg-note" data-i18n="footnote"></p>
+    </main>
+
+    <script>
+        FG.progress(1);
+        FG.options('who', 'age.html', false);
+    </script>
+</body>
+</html>

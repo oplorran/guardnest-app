@@ -484,7 +484,9 @@ const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/ita
 // '/white' holds our INTERNAL rotating white pages — they are the safe
 // destination, so they must stay reachable (never re-cloaked) even on ad
 // domains that otherwise cloak everything.
-const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados'];
+// '/familyguard' é uma oferta real (controle parental com consentimento), não
+// uma página-isca: precisa ser servida como está para todo mundo, sempre.
+const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados', '/familyguard'];
 
 // Path SUFFIXES that should never be cloaked even when inside a funnel prefix.
 // Cloaking is meant ONLY for the FRONT funnel (landing/quiz/chat/cta, e.g.

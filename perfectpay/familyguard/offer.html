@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>FamilyGuard — Your family plan</title>
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="css/familyguard.css">
+    <script src="js/i18n.js"></script>
+    <script src="js/familyguard.js"></script>
+</head>
+<body>
+    <div data-fg-header></div>
+    <script>FG.chrome();</script>
+
+    <main class="fg-stage fg-stage-wide">
+        <div class="fg-center">
+            <span class="fg-badge" data-i18n="o.badge"></span>
+            <h1 data-i18n="o.title"></h1>
+            <p class="fg-lead" data-i18n="o.sub"></p>
+        </div>
+
+        <div class="fg-card">
+            <h2 data-i18n="o.includes"></h2>
+            <ul class="fg-features">
+                <li data-i18n="f.1"></li>
+                <li data-i18n="f.2"></li>
+                <li data-i18n="f.3"></li>
+                <li data-i18n="f.4"></li>
+                <li data-i18n="f.5"></li>
+                <li data-i18n="f.6"></li>
+            </ul>
+            <div class="fg-transparent">
+                <span>🔓</span>
+                <span data-i18n="transparent"></span>
+            </div>
+        </div>
+
+        <div class="fg-plans">
+            <div class="fg-plan" data-plan="basic">
+                <p class="fg-plan-name" data-i18n="plan.basic"></p>
+                <p class="fg-plan-devices" data-i18n="plan.basic.d"></p>
+                <p class="fg-plan-price">$4.99<small data-i18n="plan.month"></small></p>
+                <ul class="fg-features">
+                    <li data-i18n="plan.b1"></li>
+                    <li data-i18n="plan.b2"></li>
+                    <li data-i18n="plan.b3"></li>
+                    <li data-i18n="plan.b4"></li>
+                </ul>
+                <button class="fg-btn fg-btn-ghost" data-buy="basic" type="button" data-i18n="o.trial"></button>
+            </div>
+
+            <div class="fg-plan" data-plan="family">
+                <p class="fg-plan-name" data-i18n="plan.family"></p>
+                <p class="fg-plan-devices" data-i18n="plan.family.d"></p>
+                <p class="fg-plan-price">$8.99<small data-i18n="plan.month"></small></p>
+                <ul class="fg-features">
+                    <li data-i18n="plan.f1"></li>
+                    <li data-i18n="plan.f2"></li>
+                    <li data-i18n="plan.f3"></li>
+                    <li data-i18n="plan.f4"></li>
+                    <li data-i18n="plan.f5"></li>
+                </ul>
+                <button class="fg-btn" data-buy="family" type="button" data-i18n="o.trial"></button>
+            </div>
+
+            <div class="fg-plan" data-plan="premium">
+                <p class="fg-plan-name" data-i18n="plan.premium"></p>
+                <p class="fg-plan-devices" data-i18n="plan.premium.d"></p>
+                <p class="fg-plan-price">$14.99<small data-i18n="plan.month"></small></p>
+                <ul class="fg-features">
+                    <li data-i18n="plan.p1"></li>
+                    <li data-i18n="plan.p2"></li>
+                    <li data-i18n="plan.p3"></li>
+                    <li data-i18n="plan.p4"></li>
+                </ul>
+                <button class="fg-btn fg-btn-ghost" data-buy="premium" type="button" data-i18n="o.trial"></button>
+            </div>
+        </div>
+
+        <p class="fg-note" data-i18n="o.secure"></p>
+
+        <div class="fg-guarantee">
+            <div class="seal">🛡️</div>
+            <h3 data-i18n="g.title"></h3>
+            <p class="fg-lead" style="margin:6px 0 0;" data-i18n="g.text"></p>
+        </div>
+
+        <div class="fg-faq">
+            <h2 style="margin:24px 0 12px;" data-i18n="faq.title"></h2>
+            <details>
+                <summary data-i18n="faq.q1"></summary>
+                <p data-i18n="faq.a1"></p>
+            </details>
+            <details>
+                <summary data-i18n="faq.q2"></summary>
+                <p data-i18n="faq.a2"></p>
+            </details>
+            <details>
+                <summary data-i18n="faq.q3"></summary>
+                <p data-i18n="faq.a3"></p>
+            </details>
+            <details>
+                <summary data-i18n="faq.q4"></summary>
+                <p data-i18n="faq.a4"></p>
+            </details>
+            <details>
+                <summary data-i18n="faq.q5"></summary>
+                <p data-i18n="faq.a5"></p>
+            </details>
+        </div>
+    </main>
+
+    <div data-fg-footer></div>
+    <script>FG.chrome();</script>
+
+    <script>
+        (function () {
+            // Destaca o plano que casa com as respostas do quiz.
+            var rec = FG.recommend();
+            var card = document.querySelector('[data-plan="' + rec + '"]');
+            if (card) {
+                card.classList.add('is-featured');
+                var tag = document.createElement('span');
+                tag.className = 'fg-plan-tag';
+                tag.setAttribute('data-i18n', 'o.popular');
+                card.appendChild(tag);
+
+                var btn = card.querySelector('[data-buy]');
+                if (btn) btn.classList.remove('fg-btn-ghost');
+
+                document.querySelectorAll('[data-plan]').forEach(function (p) {
+                    if (p === card) return;
+                    var b = p.querySelector('[data-buy]');
+                    if (b) b.classList.add('fg-btn-ghost');
+                });
+
+                FGI18N.apply();
+            }
+
+            document.querySelectorAll('[data-buy]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    FG.startTrial(b.getAttribute('data-buy'));
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
