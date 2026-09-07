@@ -6,7 +6,7 @@
  */
 (function () {
     var STATE_KEY = 'fg_state';
-    var TOTAL_STEPS = 6;
+    var TOTAL_STEPS = 7;
 
     // Mesma origem: o funil é servido pelo próprio backend.
     window.FG_API = location.origin;

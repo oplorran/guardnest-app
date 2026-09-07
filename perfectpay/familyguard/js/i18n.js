@@ -79,6 +79,7 @@
             'c.where': 'Not knowing where they are',
 
             'q.device': 'Which device does your child use?',
+            'dev.hint': 'Setup is different on each system — we send the right instructions for the one you pick.',
             'dev.android': 'Android',
             'dev.iphone': 'iPhone',
             'q.phone': 'Where should we send the setup link?',
@@ -238,6 +239,7 @@
             'c.where': 'No saber dónde está',
 
             'q.device': '¿Qué dispositivo usa tu hijo?',
+            'dev.hint': 'La instalación cambia según el sistema — te enviamos las instrucciones del que elijas.',
             'dev.android': 'Android',
             'dev.iphone': 'iPhone',
             'q.phone': '¿A dónde enviamos el enlace de instalación?',
@@ -397,6 +399,7 @@
             'c.where': 'Não saber onde ele está',
 
             'q.device': 'Qual aparelho seu filho usa?',
+            'dev.hint': 'A instalação muda conforme o sistema — enviamos as instruções do que você escolher.',
             'dev.android': 'Android',
             'dev.iphone': 'iPhone',
             'q.phone': 'Para onde enviamos o link de instalação?',
@@ -556,6 +559,7 @@
             'c.where': 'Ne pas savoir où il est',
 
             'q.device': 'Quel appareil utilise votre enfant ?',
+            'dev.hint': 'L\u2019installation change selon le système — nous envoyons les instructions de celui que vous choisissez.',
             'dev.android': 'Android',
             'dev.iphone': 'iPhone',
             'q.phone': 'Où envoyer le lien d\u2019installation ?',
@@ -715,6 +719,7 @@
             'c.where': 'Non sapere dov\u2019è',
 
             'q.device': 'Quale dispositivo usa tuo figlio?',
+            'dev.hint': 'L\u2019installazione cambia in base al sistema — inviamo le istruzioni di quello che scegli.',
             'dev.android': 'Android',
             'dev.iphone': 'iPhone',
             'q.phone': 'Dove inviamo il link di installazione?',
@@ -874,6 +879,7 @@
             'c.where': 'Nicht zu wissen, wo es ist',
 
             'q.device': 'Welches Gerät nutzt Ihr Kind?',
+            'dev.hint': 'Die Einrichtung unterscheidet sich je System — wir senden die Anleitung für das gewählte Gerät.',
             'dev.android': 'Android',
             'dev.iphone': 'iPhone',
             'q.phone': 'Wohin sollen wir den Einrichtungslink senden?',
