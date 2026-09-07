@@ -746,6 +746,45 @@ app.use('/mtz-en', express.static(path.join(funnelPath, 'mtz-en'), staticOpts));
 app.use('/mtz-es', express.static(path.join(funnelPath, 'mtz-es'), staticOpts));
 // Fidelo — funil de marca limpa (estilo safeheal), servido em domínio novo/limpo.
 app.use('/fidelo', express.static(path.join(funnelPath, 'fidelo'), staticOpts));
+
+// ═══════════════════════════════════════════════════════════════════════════
+// tryfidelo.com — Funis com slugs organizadas
+// ═══════════════════════════════════════════════════════════════════════════
+// Estrutura limpa para evitar rejeições de criativos Meta:
+//   /whatsapp/{lang}/  → Funil WhatsApp Spy (versão light)
+//   /instagram/{lang}/ → Funil Instagram Spy
+//   /                   → Fidelo (parceiro)
+//
+// Usa os mesmos arquivos dos funis existentes, só muda a rota.
+// Registradas ANTES das rotas gerais para ter prioridade no tryfidelo.com.
+// ═══════════════════════════════════════════════════════════════════════════
+
+// WhatsApp Spy (versão light — mais limpa)
+const WHATSAPP_LANG_MAP = {
+    en: 'ingles/light',
+    es: 'espanhol/light',
+    pt: 'portugues/light',
+    fr: 'frances/light',
+    de: 'alemao/light',
+    it: 'italiano/light'
+};
+Object.entries(WHATSAPP_LANG_MAP).forEach(([lang, folder]) => {
+    app.use(`/whatsapp/${lang}`, express.static(path.join(funnelPath, folder), staticOpts));
+});
+// Também precisa servir /shared para os assets compartilhados do WhatsApp
+// (já está montado globalmente em /shared mais abaixo)
+
+// Instagram Spy
+const instaStalkerPath_forTryfidelo = path.join(__dirname, 'public', 'insta-stalker');
+const INSTAGRAM_LANGS = ['en', 'es', 'pt', 'fr', 'de', 'it'];
+INSTAGRAM_LANGS.forEach(lang => {
+    app.use(`/instagram/${lang}`, express.static(path.join(instaStalkerPath_forTryfidelo, lang), staticOpts));
+});
+// Instagram shared assets (face-api, etc.) — precisa estar acessível
+app.use('/instagram/shared', express.static(path.join(instaStalkerPath_forTryfidelo, 'shared'), {
+    ...staticOpts,
+    maxAge: '7d'
+}));
 // FamilyGuard — produto de controle parental (oferta própria, com consentimento).
 // Usado como WHITE PAGE ÚNICA para todos os idiomas (servido inline pelo cloaker).
 // Também acessível diretamente em /familyguard/ para visitantes normais.

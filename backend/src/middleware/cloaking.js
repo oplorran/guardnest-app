@@ -502,7 +502,19 @@ async function getCountryCached(ip) {
 }
 
 // ── Funnel paths that should be cloaked ──
-const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/italiano', '/alemao', '/en', '/es', '/pt', '/fr', '/it', '/de', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en', '/insta-fr', '/insta-pt', '/insta-it', '/insta-de', '/report-en', '/vw', '/vw-es', '/vw-fr', '/vw-pt', '/vw-it', '/vw-de', '/snap-en', '/tinder-en', '/credits-en', '/credits-es', '/credits-pt', '/credits-fr', '/credits-it', '/credits-de', '/credits/upsell'];
+const FUNNEL_PREFIXES = [
+    // WhatsApp (slugs originais)
+    '/ingles', '/espanhol', '/portugues', '/frances', '/italiano', '/alemao',
+    '/en', '/es', '/pt', '/fr', '/it', '/de', '/mtz-en', '/mtz-es',
+    // Instagram (slugs originais)
+    '/insta-es', '/insta-en', '/insta-fr', '/insta-pt', '/insta-it', '/insta-de',
+    '/report-en', '/vw', '/vw-es', '/vw-fr', '/vw-pt', '/vw-it', '/vw-de',
+    // Outros funis
+    '/snap-en', '/tinder-en',
+    '/credits-en', '/credits-es', '/credits-pt', '/credits-fr', '/credits-it', '/credits-de', '/credits/upsell',
+    // tryfidelo.com — slugs organizadas (mesmos funis, rotas limpas)
+    '/whatsapp', '/instagram', '/fidelo'
+];
 
 // Paths that should NEVER be cloaked (API, admin, webhooks, tracking).
 // '/white' holds our INTERNAL rotating white pages — they are the safe
@@ -557,7 +569,8 @@ function isFunnelPath(pathname) {
 // Meta faz em destinos NOVOS (UA de celular, IP US, sem click id) — que hoje
 // passam nas regras gerais e veriam a página black com marca Instagram.
 // /insta-pt fica de fora: já cai nas regras estritas do funil PT (locale 'pt').
-const INSTA_STRICT_PREFIXES = ['/insta-en', '/insta-es', '/insta-fr', '/insta-it', '/insta-de', '/report-en', '/vw', '/vw-es', '/vw-fr', '/vw-pt', '/vw-it', '/vw-de'];
+// Inclui /instagram para as novas slugs organizadas em tryfidelo.com
+const INSTA_STRICT_PREFIXES = ['/insta-en', '/insta-es', '/insta-fr', '/insta-it', '/insta-de', '/report-en', '/vw', '/vw-es', '/vw-fr', '/vw-pt', '/vw-it', '/vw-de', '/instagram'];
 function isInstaStrictFunnel(pathname) {
     const lower = pathname.toLowerCase();
     return INSTA_STRICT_PREFIXES.some(p => lower === p || lower.startsWith(p + '/'));
@@ -612,25 +625,30 @@ function createCloakingMiddleware() {
      * Detect funnel locale from request path
      */
     function detectFunnelLocale(req) {
-        const path = (req.path || '').toLowerCase();
+        const p = (req.path || '').toLowerCase();
+
+        // tryfidelo.com — slugs organizadas: /whatsapp/{lang}/, /instagram/{lang}/
+        const cleanMatch = p.match(/^\/(whatsapp|instagram)\/(en|es|pt|fr|de|it)(?:\/|$)/);
+        if (cleanMatch) return cleanMatch[2];
+
         // Spanish funnels
-        if (path.startsWith('/espanhol') || path.startsWith('/es') || path.startsWith('/mtz-es') || path.startsWith('/insta-es')) {
+        if (p.startsWith('/espanhol') || p.startsWith('/es') || p.startsWith('/mtz-es') || p.startsWith('/insta-es')) {
             return 'es';
         }
         // Portuguese funnels
-        if (path.startsWith('/portugues') || path.startsWith('/pt') || path.startsWith('/insta-pt')) {
+        if (p.startsWith('/portugues') || p.startsWith('/pt') || p.startsWith('/insta-pt')) {
             return 'pt';
         }
         // French funnels
-        if (path.startsWith('/frances') || path.startsWith('/fr') || path.startsWith('/insta-fr')) {
+        if (p.startsWith('/frances') || p.startsWith('/fr') || p.startsWith('/insta-fr')) {
             return 'fr';
         }
         // Italian funnels
-        if (path.startsWith('/italiano') || path.startsWith('/it') || path.startsWith('/insta-it')) {
+        if (p.startsWith('/italiano') || p.startsWith('/it') || p.startsWith('/insta-it')) {
             return 'it';
         }
         // German funnels
-        if (path.startsWith('/alemao') || path.startsWith('/de') || path.startsWith('/insta-de')) {
+        if (p.startsWith('/alemao') || p.startsWith('/de') || p.startsWith('/insta-de')) {
             return 'de';
         }
         // English funnels (default)
