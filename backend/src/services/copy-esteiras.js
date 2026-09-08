@@ -402,8 +402,13 @@ function renderiza(categoria, idioma, numero, dados = {}) {
         .replace(/[ \t]{2,}/g, ' ')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
+    // A/B de assunto (só Resend, gated por ABANDON_SUBJECT_AB). Escolhe A ou B
+    // por hash do e-mail ANTES de resolver placeholders, pra variante B poder
+    // usar %TARGET_MASK% igual ao corpo.
+    let assuntoRaw = copy.subject;
+    try { assuntoRaw = require('./assunto-ab').escolhe(categoria, idioma, numero, copy.subject, email); } catch (_) {}
     return {
-        subject: aplicaPlaceholders(copy.subject, dados),
+        subject: aplicaPlaceholders(assuntoRaw, dados),
         // O rastreio entra DEPOIS de derivar o texto: os links envelopados são
         // URLs de 200 caracteres e ficariam ilegíveis na versão texto.
         html: instrumenta(html, categoria, idioma, numero, email),
