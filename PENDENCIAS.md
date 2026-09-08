@@ -23,7 +23,7 @@
 > algumas vezes até o worker validar (aceitável; antes bounçava na AC). Blasts
 > frios (recovery_v4/cross/clickers/openers/insta) já eram validado-only.
 
-> ## ⏳ MEDIR AMANHÃ (09/set) — 3 experimentos rodando
+> ## ⏳ MEDIR AMANHÃ (09/set) — 4 itens rodando
 > Todos ligados em 08/set. Recomputar com o dia cheio de 09/set e decidir manter/reverter.
 >
 > 1. **Assunto A/B `funnel_abandon`** (`ABANDON_SUBJECT_AB=1`): re-hashear e-mails
@@ -35,6 +35,11 @@
 > 3. **Grant boas-vindas 200 vs 80** (`CREDITS_WELCOME_B=80`, console): taxa de
 >    recarga por coorte (`welcome_a`/`welcome_b`) em `/api/admin/lucro-real`.
 >    Cutover 08/set 22:08 UTC. Ver `jornada-recarga-08-set`.
+> 4. **Bounce da AC pós-fix do furo de validação** (só medir, sem experimento):
+>    `GET /api/admin/esteiras/ac-bounce?dias=21`. Série diária de bounce/spam do
+>    Active (webhook → `ac_events`) + média antes×depois do fix de 08/set. Meta:
+>    linha de `bounces` cair a partir de 09/set. Sem dia completo pós-fix ainda —
+>    a baseline (número real) só dá pra ver pelo painel/API autenticada.
 >
 > Personalização dos toques 2 e 3 do funnel_abandon (número+foto) foi no mesmo
 > dia — olhar de leve se abertura/clique dos toques 2-3 subiu vs baseline.
