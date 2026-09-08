@@ -1,261 +1,162 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt">
 <head>
-    <!-- UTMify tracking -->
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Analista de Comportamento IA - Detecção Inteligente de Padrões</title>
-    
-    <meta name="description" content="Análise de comportamento com IA que detecta padrões suspeitos, prevê ações e alerta você antes que evidências sejam apagadas.">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Cofre Ilimitado</title>
+    <meta name="description" content="Nosso maior cofre de créditos pelo menor preço por crédito.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
-    <link rel="stylesheet" href="upsell1-styles.css?v=9.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-    .scan-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#1a1025 40%,#0f1a2e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
-    .scan-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
-    .scan-container{position:relative;z-index:2;width:90%;max-width:420px;text-align:center}
-    .scan-icon{font-size:44px;margin-bottom:10px;animation:brainPulse 1.5s ease-in-out infinite}
-    @keyframes brainPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(139,92,246,.4))}50%{transform:scale(1.1);filter:drop-shadow(0 0 20px rgba(139,92,246,.8))}}
-    .scan-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:5px}
-    .scan-subtitle{font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.4);margin-bottom:22px}
-    .scan-box{background:rgba(255,255,255,.04);border:1px solid rgba(139,92,246,.15);border-radius:14px;padding:18px;margin-bottom:16px}
-    .scan-label{font-family:'DM Sans',sans-serif;font-size:11px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
-    .scan-bars{display:flex;flex-direction:column;gap:8px}
-    .scan-bar-item{display:flex;align-items:center;gap:10px;font-family:'DM Sans',sans-serif;font-size:12px;color:rgba(255,255,255,.5)}
-    .scan-bar-label{width:100px;text-align:right;flex-shrink:0}
-    .scan-bar-track{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:20px;overflow:hidden}
-    .scan-bar-fill{height:100%;width:0%;border-radius:20px;transition:width 1.5s ease}
-    .bar-purple{background:linear-gradient(90deg,#8b5cf6,#a78bfa)}
-    .bar-red{background:linear-gradient(90deg,#ef4444,#f87171)}
-    .bar-yellow{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
-    .bar-green{background:linear-gradient(90deg,#22c55e,#4ade80)}
-    .scan-bar-value{width:40px;font-weight:600;color:rgba(255,255,255,.7);font-size:11px}
-    .scan-findings{margin-top:14px;text-align:left;font-family:'DM Sans',sans-serif}
-    .scan-finding{padding:5px 0;font-size:12px;color:rgba(255,255,255,.4);opacity:0;transform:translateX(-10px);transition:all .4s ease}
-    .scan-finding.visible{opacity:1;transform:translateX(0)}
-    .scan-finding.alert{color:#f87171}
-    .scan-finding.warn{color:#fbbf24}
-    .scan-finding.ok{color:#4ade80}
-    .scan-result{display:none;margin-top:16px;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(139,92,246,.06),rgba(139,92,246,.12));border:1px solid rgba(139,92,246,.3)}
-    .scan-result.visible{display:block;animation:resultAppear .7s cubic-bezier(.22,1,.36,1)}
-    @keyframes resultAppear{0%{opacity:0;transform:translateY(20px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
-    .scan-result-icon{font-size:26px;display:block;margin-bottom:6px;animation:brainBounce .6s ease-in-out infinite alternate}
-    @keyframes brainBounce{0%{transform:translateY(0)}100%{transform:translateY(-5px)}}
-    .scan-result-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;color:#a78bfa;margin-bottom:4px;letter-spacing:.5px}
-    .scan-result-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.5}
-    .scan-result-text strong{color:#fff}
-    .page.hidden-content{opacity:0;pointer-events:none}
-    .page.reveal-content{animation:contentReveal .8s ease forwards}
-    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    :root{
+        --bg:#ffffff; --ink:#0e1116; --muted:#8a8f98; --faint:#f2f3f5; --line:#ebecef;
+        --accent:#6d28d9; --accent-weak:#f4f0fd; --ok:#111827;
+    }
+    *{box-sizing:border-box;}
+    html,body{max-width:100vw;overflow-x:hidden;}
+    body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+        -webkit-font-smoothing:antialiased; line-height:1.5;
+    }
+    img,video,iframe{max-width:100%;height:auto;}
+
+    .loading-overlay{
+        position:fixed; inset:0; z-index:99999; background:var(--bg);
+        display:flex; align-items:center; justify-content:center;
+        transition:opacity .5s ease; padding:24px;
+    }
+    .loading-overlay.fade-out{opacity:0; pointer-events:none;}
+    .loading-container{width:100%; max-width:360px;}
+    .loading-icon{font-size:30px; text-align:center; margin-bottom:18px; opacity:.9;}
+    .loading-title{font-size:16px; font-weight:600; text-align:center; margin:0 0 22px; color:var(--ink);}
+    .loading-subtitle{display:none;}
+    .progress-wrapper{background:var(--faint); border-radius:99px; height:3px; overflow:hidden; margin-bottom:22px;}
+    .progress-bar{height:100%; width:0%; background:var(--accent); transition:width .45s ease;}
+    .progress-percent{display:none;}
+    .loading-steps{list-style:none; padding:0; margin:0;}
+    .loading-step{display:flex; align-items:center; gap:11px; padding:7px 0; font-size:13.5px;
+        color:#c2c5cc; opacity:0; transform:translateY(4px); transition:all .4s ease;}
+    .loading-step.active,.loading-step.done{opacity:1; transform:none;}
+    .loading-step.active{color:var(--ink);}
+    .loading-step.done{color:var(--muted);}
+    .loading-step .step-icon{width:18px; height:18px; flex-shrink:0; border-radius:50%;
+        display:flex; align-items:center; justify-content:center; font-size:11px;}
+    .loading-step .step-icon.pending{border:1.5px solid var(--line);}
+    .loading-step.active .step-icon.pending{border-color:var(--accent);}
+    .loading-step .step-icon.check{background:var(--accent); color:#fff; border:0;}
+    .loading-step .step-dots{display:none;}
+    .discovery-alert{display:none;}
+
+    .page{opacity:1;}
+    .page.hidden-content{opacity:0; pointer-events:none;}
+    .page.reveal-content{animation:fade .5s ease forwards;}
+    @keyframes fade{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+    .wrap{max-width:440px; margin:0 auto; padding:48px 22px 56px;}
+
+    .eyebrow{font-size:11px; font-weight:600; letter-spacing:1.4px; text-transform:uppercase;
+        color:var(--muted); text-align:center; margin:0 0 16px;}
+    .headline{font-size:27px; line-height:1.22; font-weight:800; letter-spacing:-.6px; text-align:center; margin:0 0 12px;}
+    .headline .hl{color:var(--accent);}
+    .subhead{font-size:15px; color:var(--muted); text-align:center; margin:0 0 32px;}
+
+    .value{list-style:none; padding:0; margin:0 0 30px; border-top:1px solid var(--line);}
+    .value li{display:flex; align-items:center; gap:12px; font-size:14.5px; padding:13px 2px; border-bottom:1px solid var(--line);}
+    .value li svg{flex-shrink:0;}
+
+    #qbx{text-align:center; margin:0 0 20px;}
+    #qbx .tag{display:none;}
+    #qbx .amt{display:block; font-size:34px; font-weight:800; letter-spacing:-1px; color:var(--ink);}
+    #qbx .fine{display:block; font-size:12px; color:var(--muted); margin-top:4px;}
+
+    .btn-mega{display:block; width:100%; text-decoration:none; text-align:center; cursor:pointer;
+        background:var(--accent); color:#fff; font-size:16px; font-weight:700;
+        padding:17px 18px; border-radius:12px; border:0; transition:opacity .15s ease;}
+    .btn-mega:active{opacity:.9;}
+    .decline-link{display:block; width:100%; text-align:center; cursor:pointer; text-decoration:none;
+        background:#dc2626; color:#fff; font-size:15px; font-weight:600;
+        padding:16px 18px; border-radius:12px; border:0; margin-top:12px; transition:opacity .15s ease;}
+    .decline-link:hover{opacity:.92; text-decoration:none;}
+    .decline-link:active{opacity:.88;}
+
+    .social{text-align:center; margin:22px 0 0; font-size:12.5px; color:var(--muted);}
+    .social b{color:var(--ink); font-weight:600;}
+
+    .footer{text-align:center; margin-top:36px;}
+    .smallprint{font-size:11px; color:#b8bcc4;}
+
+    @media (max-width:480px){ .headline{font-size:24px;} .wrap{padding-top:36px;} }
     </style>
-
-
-<style id="mobile-safety">
-html,body{max-width:100vw;overflow-x:hidden;}
-*{box-sizing:border-box;}
-@media (max-width: 480px) {
-  button:not([class*="close"]):not([class*="icon"]),
-  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
-    min-height: 44px;
-  }
-  input, select, textarea { min-height: 44px; font-size: 16px; }
-}
-img,video,iframe{max-width:100%;height:auto;}
-@supports (padding: env(safe-area-inset-bottom)) {
-  body { padding-bottom: env(safe-area-inset-bottom); }
-  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
-  .bottom-bar, .bottom-cta, .fixed-bottom {
-    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
-  }
-}
-</style>
 </head>
 <body>
-    <div class="scan-overlay" id="scanOverlay">
-        <div class="scan-container">
-            <div class="scan-icon">🧠</div>
-            <h2 class="scan-title">IA Analisando Seus Dados Coletados...</h2>
-            <p class="scan-subtitle">Executando análise de padrões de comportamento na conta monitorada</p>
-
-            <div class="scan-box">
-                <div class="scan-label">Progresso da Análise</div>
-                <div class="scan-bars">
-                    <div class="scan-bar-item">
-                        <span class="scan-bar-label">Mensagens</span>
-                        <div class="scan-bar-track"><div class="scan-bar-fill bar-purple" id="barMessages"></div></div>
-                        <span class="scan-bar-value" id="valMessages">0%</span>
-                    </div>
-                    <div class="scan-bar-item">
-                        <span class="scan-bar-label">Localizações</span>
-                        <div class="scan-bar-track"><div class="scan-bar-fill bar-green" id="barLocations"></div></div>
-                        <span class="scan-bar-value" id="valLocations">0%</span>
-                    </div>
-                    <div class="scan-bar-item">
-                        <span class="scan-bar-label">Arquivos de Mídia</span>
-                        <div class="scan-bar-track"><div class="scan-bar-fill bar-yellow" id="barMedia"></div></div>
-                        <span class="scan-bar-value" id="valMedia">0%</span>
-                    </div>
-                    <div class="scan-bar-item">
-                        <span class="scan-bar-label">Comportamento</span>
-                        <div class="scan-bar-track"><div class="scan-bar-fill bar-red" id="barBehavior"></div></div>
-                        <span class="scan-bar-value" id="valBehavior">0%</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="scan-findings" id="scanFindings"></div>
-
-            <div class="scan-result" id="scanResult">
-                <span class="scan-result-icon">🧠</span>
-                <div class="scan-result-title">ANALISTA DE COMPORTAMENTO IA DISPONÍVEL</div>
-                <div class="scan-result-text"><strong>3 padrões suspeitos detectados.</strong> A IA pode monitorar continuamente e prever mudanças de comportamento em tempo real.</div>
-            </div>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-container">
+            <div class="loading-icon">🏆</div>
+            <div class="loading-title">Aplicando sua recarga</div>
+            <div class="loading-subtitle"></div>
+            <div class="progress-wrapper"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="progress-percent" id="progressPercent">0%</div>
+            <ul class="loading-steps" id="loadingSteps">
+                <li class="loading-step" data-step="0"><span class="step-icon pending"></span><span class="step-text">Recarga confirmada</span></li>
+                <li class="loading-step" data-step="1"><span class="step-icon pending"></span><span class="step-text">Autorizando um toque</span></li>
+                <li class="loading-step" data-step="2"><span class="step-icon pending"></span><span class="step-text">Reservando seu pacote bônus</span></li>
+                <li class="loading-step" data-step="3"><span class="step-icon pending"></span><span class="step-text">Sincronizando sua carteira</span></li>
+                <li class="loading-step" data-step="4"><span class="step-icon pending"></span><span class="step-text">Pronto</span></li>
+            </ul>
+            <div class="discovery-alert" id="discoveryAlert"><span class="alert-icon"></span><div class="alert-title"></div><div class="alert-text"></div></div>
         </div>
     </div>
 
-    <div class="page hidden-content" id="mainPage">
-        <main class="content">
-            <section class="hero">
-                <h1 class="main-title">🧠 Pare de Adivinhar. Deixe a IA Prever o Próximo Passo</h1>
-                
-                <div class="intro-section">
-                    <p class="problem-text">😰 <strong>Agora, você está reagindo:</strong> Você verifica mensagens, localizações e fotos DEPOIS do fato. Quando vê algo suspeito, eles já cobriram seus rastros. Você está sempre <strong>um passo atrás</strong>.</p>
-                    
-                    <p class="solution-text">🧠 <strong>Com o Analista de Comportamento IA:</strong> Nossa IA aprende os padrões e <strong>prevê comportamentos suspeitos ANTES que aconteçam</strong>. Receba alertas quando o comportamento desvia do normal — como exclusões repentinas de mensagens, novos contatos de madrugada ou padrões incomuns de localização.</p>
-                </div>
-            </section>
+    <div class="page" id="mainPage">
+        <div class="wrap">
+            <p class="eyebrow">Carteira do Console</p>
+            <h1 class="headline">Vá com tudo no <span class="hl">Cofre Ilimitado</span>.</h1>
+            <p class="subhead">Nosso maior cofre de créditos pelo menor preço por crédito — a última vez que você verá esta oferta.</p>
 
-            <section class="ai-features-section">
-                <div class="ai-features-card">
-                    <h2 class="ai-features-title">🧠 Recursos de Detecção com IA</h2>
-                    <div class="ai-features-grid">
-                        <div class="ai-feature-item">
-                            <span class="ai-feature-icon">📊</span>
-                            <span class="ai-feature-name">Reconhecimento de Padrões</span>
-                            <span class="ai-feature-desc">A IA aprende a rotina diária e sinaliza qualquer desvio — atividade de madrugada, novos contatos, mudanças de horário.</span>
-                        </div>
-                        <div class="ai-feature-item">
-                            <span class="ai-feature-icon">⚡</span>
-                            <span class="ai-feature-name">Alertas Preditivos</span>
-                            <span class="ai-feature-desc">Seja notificado ANTES que apaguem mensagens ou fotos. A IA detecta padrões de comportamento pré-exclusão.</span>
-                        </div>
-                        <div class="ai-feature-item">
-                            <span class="ai-feature-icon">🔍</span>
-                            <span class="ai-feature-name">Análise de Contatos Suspeitos</span>
-                            <span class="ai-feature-desc">A IA identifica e classifica contatos automaticamente por nível de risco baseado na frequência e horário de interação.</span>
-                        </div>
-                        <div class="ai-feature-item">
-                            <span class="ai-feature-icon">📈</span>
-                            <span class="ai-feature-name">Relatórios de Tendência</span>
-                            <span class="ai-feature-desc">Relatórios semanais gerados por IA mostrando mudanças de comportamento, avaliações de risco e índices de confiança.</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            <ul class="value">
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Nosso maior pacote de créditos</li>
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> O menor preço por crédito — de todos</li>
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Esta oferta não vai aparecer de novo</li>
+            </ul>
 
-            <section class="comparison-section">
-                <div class="comparison-card">
-                    <h2 class="comparison-title">👁️ Monitoramento Manual vs Analista IA</h2>
-                    <div class="comparison-grid">
-                        <div class="comparison-item manual">
-                            <span class="comparison-icon">😰</span>
-                            <div class="comparison-text">
-                                <strong>Monitoramento Manual:</strong>
-                                <p>• Você verifica dados manualmente, horas depois<br>• Perde 80% dos padrões suspeitos<br>• Sempre reagindo, nunca à frente<br>• Evidências apagadas antes de você ver</p>
-                            </div>
-                        </div>
-                        <div class="comparison-item ai">
-                            <span class="comparison-icon">🧠</span>
-                            <div class="comparison-text">
-                                <strong>Analista de Comportamento IA:</strong>
-                                <p>• IA monitora 24/7 automaticamente<br>• Detecta 97% das mudanças de comportamento<br>• Prevê ações antes que aconteçam<br>• Alerta você em tempo real</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            <div id="qbx" style="display:none">
+                <span class="tag">Add-on</span>
+                <span class="amt">$147</span>
+                <span class="fine">Um toque · mesmo cartão</span>
+            </div>
 
+            <a href="https://go.centerpag.com/PPU38CQFJO2?upsell=true" class="btn-mega" role="button">Sim — desbloquear o Cofre</a>
+            <a href="https://go.centerpag.com/PPU38CQFJO2?upsell=true" class="decline-link">Não, obrigado, quero só esta recarga</a>
 
-            <section class="benefits">
-                <div class="benefits-card">
-                    <h2 class="benefits-title">🧠 O Que Está Incluído no Analista de Comportamento IA:</h2>
-                    <div class="benefits-grid">
-                        <div class="benefit-item">
-                            <span class="benefit-icon">🧠</span>
-                            <span class="benefit-text"><strong>Motor de Padrões IA:</strong> Aprende comportamentos e detecta anomalias</span>
-                        </div>
-                        <div class="benefit-item">
-                            <span class="benefit-icon">⚡</span>
-                            <span class="benefit-text"><strong>Alertas Preditivos:</strong> Saiba o que acontece antes de acontecer</span>
-                        </div>
-                        <div class="benefit-item">
-                            <span class="benefit-icon">🔍</span>
-                            <span class="benefit-text"><strong>Pontuação de Risco:</strong> IA classifica contatos por nível de suspeita</span>
-                        </div>
-                        <div class="benefit-item">
-                            <span class="benefit-icon">📈</span>
-                            <span class="benefit-text"><strong>Relatórios Semanais:</strong> Resumos automatizados de análise comportamental</span>
-                        </div>
-                        <div class="benefit-item">
-                            <span class="benefit-icon">🔔</span>
-                            <span class="benefit-text"><strong>Monitoramento em Tempo Real:</strong> Vigilância IA 24/7, nunca dorme</span>
-                        </div>
-                        <div class="benefit-item">
-                            <span class="benefit-icon">🛡️</span>
-                            <span class="benefit-text"><strong>Proteção de Evidências:</strong> Salva dados automaticamente antes da exclusão</span>
-                        </div>
-                    </div>
-                    
-                    <p class="benefits-summary">🧠 Pare de adivinhar. Deixe a IA fazer o trabalho de detetive por você — 24/7, automaticamente.</p>
-                </div>
-            </section>
+            <p class="social"><b class="scount" data-base="129">129</b> compradores turbinaram hoje</p>
 
-
-            <section class="final-cta">
-                <div class="cta-section">
-                    <h2 class="cta-title">Pare de Estar 3 Passos Atrás. Deixe a IA Prever os Movimentos</h2>
-                    <p class="cta-text">Sua conta tem as ferramentas de monitoramento. Agora adicione a camada de inteligência. O Analista de Comportamento IA transforma dados brutos em previsões acionáveis — automaticamente.</p>
-                    <div id="geoPrice" style="display:none; text-align:center; margin:20px 0 8px;">
-                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Oferta Limitada</span><br>
-                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">R$35</span><br>
-                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">PAGAMENTO ÚNICO &nbsp;·&nbsp; ACESSO VITALÍCIO</span>
-                    </div>
-                    
-                    <div class="cta-buttons">
-<a href='https://go.centerpag.com/PPU38CQFJO2?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Ativar Analista de Comportamento IA agora" role="button">Sim, Adicionar Analista de Comportamento IA à Minha Conta</a>
-                        <a href="https://go.centerpag.com/PPU38CQFJO2?upsell=true" class="decline-link">Não, obrigado</a>
-                    </div>
-                </div>
-            </section>
-
-        </main>
-
-        <footer class="footer">
-            <div class="smallprint">© <span id="year"></span> Whats Spy. Todos os direitos reservados.</div>
-        </footer>
+            <footer class="footer">
+                <div class="smallprint">© <span id="year"></span> XAI Monitor · pagamento em um clique</div>
+            </footer>
+        </div>
     </div>
 
     <script src="../polyfills.js?v=8.0"></script>
-    <script src="upsell1-script.js?v=9.0"></script>
-    <script src="../upsell-tracking.js?v=2.0"></script>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+
     <script>
 (function(){
     function __pa() {
-        var el = document.getElementById('geoPrice'); if (el) el.style.display = '';
+        var el = document.getElementById('qbx'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) { links[i].style.display = ''; links[i].href = '../thankyou/'; }
+        for (var i = 0; i < links.length; i++) { links[i].href = '../thankyou/'; }
     }
     function __pb() {
         localStorage.setItem('_qb', '1');
-        var pe = document.getElementById('geoPrice'); if (pe) pe.style.display = 'none';
+        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) { links[i].style.display = ''; if (buyHref) links[i].href = buyHref; }
+        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
     }
     if (localStorage.getItem('_qb') === '1') {
         __pb();
@@ -282,73 +183,58 @@ img,video,iframe{max-width:100%;height:auto;}
         }
     }
 })();
-</script>
+    </script>
+    <script src="../upsell-tracking.js?v=3.2"></script>
+
     <script>
-    (function(){
-        var o=document.getElementById('scanOverlay'),m=document.getElementById('mainPage'),
-            findings=document.getElementById('scanFindings'),result=document.getElementById('scanResult');
-        if(!o||!m)return;
-
-        var bars=[
-            {el:document.getElementById('barMessages'),val:document.getElementById('valMessages'),target:100,speed:1.2},
-            {el:document.getElementById('barLocations'),val:document.getElementById('valLocations'),target:100,speed:1.0},
-            {el:document.getElementById('barMedia'),val:document.getElementById('valMedia'),target:100,speed:0.8},
-            {el:document.getElementById('barBehavior'),val:document.getElementById('valBehavior'),target:100,speed:0.6}
+    (function() {
+        var overlay = document.getElementById('loadingOverlay');
+        var mainPage = document.getElementById('mainPage');
+        var progressBar = document.getElementById('progressBar');
+        var progressPercent = document.getElementById('progressPercent');
+        var steps = document.querySelectorAll('.loading-step');
+        if (!overlay || !mainPage) return;
+        mainPage.classList.add('hidden-content');
+        var stepTimeline = [
+            { activateAt: 0,    completeAt: 800,   progress: 22 },
+            { activateAt: 800,  completeAt: 1700,  progress: 45 },
+            { activateAt: 1700, completeAt: 2500,  progress: 68 },
+            { activateAt: 2500, completeAt: 3300,  progress: 88 },
+            { activateAt: 3300, completeAt: 4200,  progress: 96 }
         ];
-
-        var findingsData=[
-            {time:1000,text:'📡 Verificando padrões de mensagens...',cls:''},
-            {time:1700,text:'⚠️ Padrão incomum de exclusão detectado às 2:47 AM',cls:'warn'},
-            {time:2300,text:'🔍 Analisando frequência de contatos...',cls:''},
-            {time:3000,text:'🚨 3 novos contatos com interações de madrugada',cls:'alert'},
-            {time:3500,text:'📍 Anomalia de localização: Visitas repetidas a endereço desconhecido',cls:'alert'},
-            {time:4000,text:'✅ Modelo de IA pronto — padrões de comportamento mapeados',cls:'ok'}
-        ];
-
-        var TOTAL=5000,start=Date.now(),resultShown=false;
-
+        var TOTAL_DURATION = 5000, startTime = Date.now(), currentProgress = 0;
+        function activateStep(i){ if (i<steps.length) steps[i].classList.add('active'); }
+        function completeStep(i){
+            if (i>=steps.length) return;
+            var step=steps[i]; step.classList.remove('active'); step.classList.add('done');
+            var icon=step.querySelector('.step-icon');
+            if (icon){ icon.classList.remove('pending'); icon.classList.add('check'); icon.innerHTML='✓'; }
+        }
+        function updateProgress(t){ if (t>currentProgress){ currentProgress=t; progressBar.style.width=t+'%'; if(progressPercent) progressPercent.textContent=t+'%'; } }
+        function finishLoading(){
+            updateProgress(100);
+            setTimeout(function(){
+                overlay.classList.add('fade-out');
+                mainPage.classList.remove('hidden-content'); mainPage.classList.add('reveal-content');
+                setTimeout(function(){ overlay.style.display='none'; }, 500);
+            }, 350);
+        }
+        var sa=[], sc=[];
+        for (var i=0;i<stepTimeline.length;i++){ sa.push(false); sc.push(false); }
         function tick(){
-            var e=(Date.now()-start)*2.5;
-            var progress=Math.min(e/TOTAL,1);
-
-            bars.forEach(function(b){
-                var p=Math.min(progress*b.speed*100/b.speed,b.target);
-                if(p>100)p=100;
-                var adjusted=Math.min(progress/(b.speed*0.8)*100,100);
-                b.el.style.width=adjusted+'%';
-                b.val.textContent=Math.floor(adjusted)+'%';
-            });
-
-            findingsData.forEach(function(f){
-                if(e>=f.time&&!f.shown){
-                    f.shown=true;
-                    var div=document.createElement('div');
-                    div.className='scan-finding '+(f.cls||'');
-                    div.textContent=f.text;
-                    findings.appendChild(div);
-                    setTimeout(function(){div.classList.add('visible');},50);
-                    if(findings.children.length>4){
-                        findings.children[0].style.opacity='0';
-                        setTimeout(function(){if(findings.children[0])findings.removeChild(findings.children[0]);},300);
-                    }
+            var elapsed=(Date.now()-startTime)*2.5;
+            for (var i=0;i<stepTimeline.length;i++){
+                if (!sa[i] && elapsed>=stepTimeline[i].activateAt){ sa[i]=true; activateStep(i); }
+                if (!sc[i] && elapsed>=stepTimeline[i].completeAt){ sc[i]=true; completeStep(i); updateProgress(stepTimeline[i].progress); }
+            }
+            for (var j=0;j<stepTimeline.length;j++){
+                if (elapsed>=stepTimeline[j].activateAt && elapsed<stepTimeline[j].completeAt){
+                    var sp=(elapsed-stepTimeline[j].activateAt)/(stepTimeline[j].completeAt-stepTimeline[j].activateAt);
+                    var pp=j>0?stepTimeline[j-1].progress:0;
+                    updateProgress(Math.floor(pp+(stepTimeline[j].progress-pp)*sp)); break;
                 }
-            });
-
-            if(e>=4200&&!resultShown){
-                resultShown=true;
-                result.classList.add('visible');
-                if(navigator.vibrate)navigator.vibrate([150,80,150]);
             }
-
-            if(e>=TOTAL){
-                setTimeout(function(){
-                    o.classList.add('fade-out');
-                    m.classList.remove('hidden-content');
-                    m.classList.add('reveal-content');
-                    setTimeout(function(){o.style.display='none'},800);
-                },500);
-                return;
-            }
+            if (elapsed>=TOTAL_DURATION){ finishLoading(); return; }
             requestAnimationFrame(tick);
         }
         requestAnimationFrame(tick);

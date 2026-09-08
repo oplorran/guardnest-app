@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <title>Console Wallet — Double Your Credits</title>
-    <meta name="description" content="Your recharge landed. Add a matching credit pack to the same wallet in one tap — same card, instant, credits never expire.">
+    <meta name="description" content="Your recharge landed. Add a matching credit pack to the same wallet in one tap.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪙</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,7 +25,6 @@
     }
     img,video,iframe{max-width:100%;height:auto;}
 
-    /* ===== Loading (minimal) ===== */
     .loading-overlay{
         position:fixed; inset:0; z-index:99999; background:var(--bg);
         display:flex; align-items:center; justify-content:center;
@@ -53,7 +52,6 @@
     .loading-step .step-dots{display:none;}
     .discovery-alert{display:none;}
 
-    /* ===== Page ===== */
     .page{opacity:1;}
     .page.hidden-content{opacity:0; pointer-events:none;}
     .page.reveal-content{animation:fade .5s ease forwards;}
@@ -79,8 +77,11 @@
         background:var(--accent); color:#fff; font-size:16px; font-weight:700;
         padding:17px 18px; border-radius:12px; border:0; transition:opacity .15s ease;}
     .btn-mega:active{opacity:.9;}
-    .decline-link{display:block; text-align:center; margin-top:16px; font-size:13.5px; color:var(--muted); text-decoration:none;}
-    .decline-link:hover{text-decoration:underline;}
+    .decline-link{display:block; width:100%; text-align:center; cursor:pointer; text-decoration:none;
+        background:#dc2626; color:#fff; font-size:15px; font-weight:600;
+        padding:16px 18px; border-radius:12px; border:0; margin-top:12px; transition:opacity .15s ease;}
+    .decline-link:hover{opacity:.92; text-decoration:none;}
+    .decline-link:active{opacity:.88;}
 
     .social{text-align:center; margin:22px 0 0; font-size:12.5px; color:var(--muted);}
     .social b{color:var(--ink); font-weight:600;}
@@ -92,7 +93,6 @@
     </style>
 </head>
 <body>
-    <!-- ========== LOADING (minimal) ========== -->
     <div class="loading-overlay" id="loadingOverlay">
         <div class="loading-container">
             <div class="loading-icon">🪙</div>
@@ -111,7 +111,6 @@
         </div>
     </div>
 
-    <!-- ========== PAGE ========== -->
     <div class="page" id="mainPage">
         <div class="wrap">
             <p class="eyebrow">Console Wallet</p>
@@ -130,10 +129,10 @@
                 <span class="fine">One tap · same card</span>
             </div>
 
-            <a href="https://go.centerpag.com/PPU38CQFJNL?upsell=true" class="btn-mega" role="button" aria-label="Yes — double my credits">Yes — double my credits</a>
+            <a href="https://go.centerpag.com/PPU38CQFJNL?upsell=true" class="btn-mega" role="button">Yes — double my credits</a>
             <a href="https://go.centerpag.com/PPU38CQFJNL?upsell=true" class="decline-link">No thanks, keep only this recharge</a>
 
-            <p class="social"><b class="scount" data-base="412">412</b> buyers doubled their credits today</p>
+            <p class="social"><b class="scount" data-base="412">412</b> buyers upgraded today</p>
 
             <footer class="footer">
                 <div class="smallprint">© <span id="year"></span> XAI Monitor · one-click checkout</div>
@@ -144,7 +143,6 @@
     <script src="../polyfills.js?v=8.0"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 
-    <!-- ===== Cloaking: console buyer (black, price hidden, decline=buy) vs priced (white) ===== -->
     <script>
 (function(){
     function __pa() {
@@ -188,7 +186,6 @@
     </script>
     <script src="../upsell-tracking.js?v=3.2"></script>
 
-    <!-- ===== Loading animation (decoupled from server; reveals ~2s) ===== -->
     <script>
     (function() {
         var overlay = document.getElementById('loadingOverlay');

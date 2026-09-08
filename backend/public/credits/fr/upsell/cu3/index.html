@@ -1,235 +1,148 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <!-- UTMify tracking -->
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
-    <title>Whats Spy - Accès VIP</title>
-    
-    <meta name="description" content="Whats Spy - Accès VIP : Passez la file d'attente et obtenez un accès instantané aux messages supprimés, photos et localisations en temps réel.">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+    <title>File Instantanée</title>
+    <meta name="description" content="Vos recherches passent devant et sont traitées en premier.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
-    <link rel="stylesheet" href="upsell4-styles.css?v=9.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-    .queue-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#1a1a2e 40%,#16213e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
-    .queue-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
-    .queue-container{position:relative;z-index:2;width:90%;max-width:420px;text-align:center}
-    .queue-icon{font-size:44px;margin-bottom:10px;animation:hourglassTurn 2s ease-in-out infinite}
-    @keyframes hourglassTurn{0%{transform:rotate(0)}50%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
-    .queue-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:5px}
-    .queue-subtitle{font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.4);margin-bottom:22px}
-    .queue-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px;margin-bottom:16px}
-    .queue-position-label{font-family:'DM Sans',sans-serif;font-size:11px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
-    .queue-position{font-family:'DM Sans',sans-serif;font-size:42px;font-weight:800;color:#ff9f43;letter-spacing:-1px;line-height:1.1;transition:all .3s ease}
-    .queue-total{font-family:'DM Sans',sans-serif;font-size:12px;color:rgba(255,255,255,.35);margin-top:4px}
-    .queue-eta-box{text-align:left;margin-bottom:18px}
-    .eta-row{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.5)}
-    .eta-value{font-weight:600;color:rgba(255,255,255,.7)}
-    .eta-high{color:#ff9f43}
-    .eta-slow{color:#ff6b6b}
-    .queue-progress-wrap{background:rgba(255,255,255,.06);border-radius:20px;height:5px;overflow:hidden;margin-bottom:6px}
-    .queue-progress-bar{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#ff6b6b,#ff9f43);transition:width 1s linear}
-    .queue-progress-text{font-family:'DM Sans',sans-serif;font-size:11px;color:rgba(255,255,255,.3);margin-bottom:16px}
-    .queue-users{margin-bottom:14px;max-height:60px;overflow:hidden}
-    .queue-user-row{font-family:'DM Sans',sans-serif;font-size:11px;color:rgba(255,255,255,.3)}
-    .queue-user-item{padding:3px 0;opacity:0;animation:fadeInUser .5s ease forwards}
-    @keyframes fadeInUser{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
-    .vip-unlock{display:none;margin-top:16px;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(0,200,83,.06),rgba(233,30,99,.1));border:1px solid rgba(233,30,99,.3)}
-    .vip-unlock.visible{display:block;animation:vipAppear .7s cubic-bezier(.22,1,.36,1)}
-    @keyframes vipAppear{0%{opacity:0;transform:translateY(20px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
-    .vip-unlock-icon{font-size:26px;display:block;margin-bottom:6px;animation:rocketBounce .6s ease-in-out infinite alternate}
-    @keyframes rocketBounce{0%{transform:translateY(0)}100%{transform:translateY(-5px)}}
-    .vip-unlock-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;color:#e91e63;margin-bottom:4px;letter-spacing:.5px}
-    .vip-unlock-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.5}
-    .vip-unlock-text strong{color:#fff}
-    .page{opacity:0;pointer-events:none}
-    .page.hidden-content,.page.reveal-content{opacity:1;pointer-events:auto}
-    .page.reveal-content{animation:contentReveal .8s ease forwards}
-    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    :root{
+        --bg:#ffffff; --ink:#0e1116; --muted:#8a8f98; --faint:#f2f3f5; --line:#ebecef;
+        --accent:#6d28d9; --accent-weak:#f4f0fd; --ok:#111827;
+    }
+    *{box-sizing:border-box;}
+    html,body{max-width:100vw;overflow-x:hidden;}
+    body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+        -webkit-font-smoothing:antialiased; line-height:1.5;
+    }
+    img,video,iframe{max-width:100%;height:auto;}
+
+    .loading-overlay{
+        position:fixed; inset:0; z-index:99999; background:var(--bg);
+        display:flex; align-items:center; justify-content:center;
+        transition:opacity .5s ease; padding:24px;
+    }
+    .loading-overlay.fade-out{opacity:0; pointer-events:none;}
+    .loading-container{width:100%; max-width:360px;}
+    .loading-icon{font-size:30px; text-align:center; margin-bottom:18px; opacity:.9;}
+    .loading-title{font-size:16px; font-weight:600; text-align:center; margin:0 0 22px; color:var(--ink);}
+    .loading-subtitle{display:none;}
+    .progress-wrapper{background:var(--faint); border-radius:99px; height:3px; overflow:hidden; margin-bottom:22px;}
+    .progress-bar{height:100%; width:0%; background:var(--accent); transition:width .45s ease;}
+    .progress-percent{display:none;}
+    .loading-steps{list-style:none; padding:0; margin:0;}
+    .loading-step{display:flex; align-items:center; gap:11px; padding:7px 0; font-size:13.5px;
+        color:#c2c5cc; opacity:0; transform:translateY(4px); transition:all .4s ease;}
+    .loading-step.active,.loading-step.done{opacity:1; transform:none;}
+    .loading-step.active{color:var(--ink);}
+    .loading-step.done{color:var(--muted);}
+    .loading-step .step-icon{width:18px; height:18px; flex-shrink:0; border-radius:50%;
+        display:flex; align-items:center; justify-content:center; font-size:11px;}
+    .loading-step .step-icon.pending{border:1.5px solid var(--line);}
+    .loading-step.active .step-icon.pending{border-color:var(--accent);}
+    .loading-step .step-icon.check{background:var(--accent); color:#fff; border:0;}
+    .loading-step .step-dots{display:none;}
+    .discovery-alert{display:none;}
+
+    .page{opacity:1;}
+    .page.hidden-content{opacity:0; pointer-events:none;}
+    .page.reveal-content{animation:fade .5s ease forwards;}
+    @keyframes fade{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+    .wrap{max-width:440px; margin:0 auto; padding:48px 22px 56px;}
+
+    .eyebrow{font-size:11px; font-weight:600; letter-spacing:1.4px; text-transform:uppercase;
+        color:var(--muted); text-align:center; margin:0 0 16px;}
+    .headline{font-size:27px; line-height:1.22; font-weight:800; letter-spacing:-.6px; text-align:center; margin:0 0 12px;}
+    .headline .hl{color:var(--accent);}
+    .subhead{font-size:15px; color:var(--muted); text-align:center; margin:0 0 32px;}
+
+    .value{list-style:none; padding:0; margin:0 0 30px; border-top:1px solid var(--line);}
+    .value li{display:flex; align-items:center; gap:12px; font-size:14.5px; padding:13px 2px; border-bottom:1px solid var(--line);}
+    .value li svg{flex-shrink:0;}
+
+    #qbx{text-align:center; margin:0 0 20px;}
+    #qbx .tag{display:none;}
+    #qbx .amt{display:block; font-size:34px; font-weight:800; letter-spacing:-1px; color:var(--ink);}
+    #qbx .fine{display:block; font-size:12px; color:var(--muted); margin-top:4px;}
+
+    .btn-mega{display:block; width:100%; text-decoration:none; text-align:center; cursor:pointer;
+        background:var(--accent); color:#fff; font-size:16px; font-weight:700;
+        padding:17px 18px; border-radius:12px; border:0; transition:opacity .15s ease;}
+    .btn-mega:active{opacity:.9;}
+    .decline-link{display:block; width:100%; text-align:center; cursor:pointer; text-decoration:none;
+        background:#dc2626; color:#fff; font-size:15px; font-weight:600;
+        padding:16px 18px; border-radius:12px; border:0; margin-top:12px; transition:opacity .15s ease;}
+    .decline-link:hover{opacity:.92; text-decoration:none;}
+    .decline-link:active{opacity:.88;}
+
+    .social{text-align:center; margin:22px 0 0; font-size:12.5px; color:var(--muted);}
+    .social b{color:var(--ink); font-weight:600;}
+
+    .footer{text-align:center; margin-top:36px;}
+    .smallprint{font-size:11px; color:#b8bcc4;}
+
+    @media (max-width:480px){ .headline{font-size:24px;} .wrap{padding-top:36px;} }
     </style>
-
-
-<style id="mobile-safety">
-html,body{max-width:100vw;overflow-x:hidden;}
-*{box-sizing:border-box;}
-@media (max-width: 480px) {
-  button:not([class*="close"]):not([class*="icon"]),
-  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
-    min-height: 44px;
-  }
-  input, select, textarea { min-height: 44px; font-size: 16px; }
-}
-img,video,iframe{max-width:100%;height:auto;}
-@supports (padding: env(safe-area-inset-bottom)) {
-  body { padding-bottom: env(safe-area-inset-bottom); }
-  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
-  .bottom-bar, .bottom-cta, .fixed-bottom {
-    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
-  }
-}
-</style>
 </head>
 <body>
-    <div class="queue-overlay" id="queueOverlay">
-        <div class="queue-container">
-            <div class="queue-icon">⏳</div>
-            <h2 class="queue-title">Traitement de votre demande</h2>
-            <p class="queue-subtitle">Vous avez été placé dans la file d'attente standard</p>
-
-            <div class="queue-box">
-                <div class="queue-position-label">Votre position dans la file</div>
-                <div class="queue-position" id="queuePosition">#127</div>
-                <div class="queue-total">sur 203 utilisateurs en attente</div>
-            </div>
-
-            <div class="queue-eta-box">
-                <div class="eta-row">
-                    <span class="eta-label">⏱ Temps d'attente estimé :</span>
-                    <span class="eta-value" id="etaValue">~4 heures</span>
-                </div>
-                <div class="eta-row">
-                    <span class="eta-label">📊 Charge serveur :</span>
-                    <span class="eta-value eta-high" id="serverLoad">74% de capacité</span>
-                </div>
-                <div class="eta-row">
-                    <span class="eta-label">🔄 Vitesse de traitement :</span>
-                    <span class="eta-value eta-slow" id="procSpeed">Standard</span>
-                </div>
-            </div>
-
-            <div class="queue-progress-wrap">
-                <div class="queue-progress-bar" id="queueProgressBar"></div>
-            </div>
-            <div class="queue-progress-text" id="queueProgressText">En attente dans la file...</div>
-
-            <div class="queue-users">
-                <div class="queue-user-row" id="queueFeed"></div>
-            </div>
-
-            <div class="vip-unlock" id="vipUnlock">
-                <span class="vip-unlock-icon">✓</span>
-                <div class="vip-unlock-title">VOIE RAPIDE VIP DISPONIBLE</div>
-                <div class="vip-unlock-text">Passez toute la file d'attente. Obtenez vos résultats en <strong>5 minutes au lieu de plusieurs heures</strong>.</div>
-            </div>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-container">
+            <div class="loading-icon">⚡</div>
+            <div class="loading-title">Application de votre recharge</div>
+            <div class="loading-subtitle"></div>
+            <div class="progress-wrapper"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="progress-percent" id="progressPercent">0%</div>
+            <ul class="loading-steps" id="loadingSteps">
+                <li class="loading-step" data-step="0"><span class="step-icon pending"></span><span class="step-text">Recharge confirmée</span></li>
+                <li class="loading-step" data-step="1"><span class="step-icon pending"></span><span class="step-text">Autorisation en un geste</span></li>
+                <li class="loading-step" data-step="2"><span class="step-icon pending"></span><span class="step-text">Réservation de votre pack bonus</span></li>
+                <li class="loading-step" data-step="3"><span class="step-icon pending"></span><span class="step-text">Synchronisation du portefeuille</span></li>
+                <li class="loading-step" data-step="4"><span class="step-icon pending"></span><span class="step-text">Prêt</span></li>
+            </ul>
+            <div class="discovery-alert" id="discoveryAlert"><span class="alert-icon"></span><div class="alert-title"></div><div class="alert-text"></div></div>
         </div>
     </div>
 
     <div class="page" id="mainPage">
-        <header class="access-banner" role="banner">
-            <div class="banner-content" role="alert" aria-live="polite">
-                <span class="banner-icon" aria-hidden="true">✓</span>
-                <p class="banner-text">Accès prioritaire : Évitez l'attente de 24 à 72 heures ! Ajoutez le traitement prioritaire VIP + résultats instantanés à votre compte.</p>
+        <div class="wrap">
+            <p class="eyebrow">Portefeuille Console</p>
+            <h1 class="headline">Coupez la file avec la <span class="hl">File Instantanée</span>.</h1>
+            <p class="subhead">Vos recherches passent devant et sont traitées en premier — sans attendre derrière les autres.</p>
+
+            <ul class="value">
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Traitement prioritaire sur chaque recherche</li>
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Des résultats en un temps record</li>
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Crédits inclus — n'expirent jamais</li>
+            </ul>
+
+            <div id="qbx" style="display:none">
+                <span class="tag">Add-on</span>
+                <span class="amt">$79</span>
+                <span class="fine">Un geste · même carte</span>
             </div>
-        </header>
 
-        <main class="content">
-            <section class="hero">
-                <h1 class="main-title">Obtenez vos résultats en 5 minutes au lieu de 3 jours</h1>
-                
+            <a href="https://go.centerpag.com/PPU38CQFJNP?upsell=true" class="btn-mega" role="button">Oui — faites-moi passer devant</a>
+            <a href="https://go.centerpag.com/PPU38CQFJNP?upsell=true" class="decline-link">Non merci, garder seulement cette recharge</a>
 
-                <div class="intro-section">
-                    <p class="problem-text"><strong>Traitement standard (ce que vous avez actuellement) :</strong> Vos données sont dans une file d'attente avec des milliers d'autres utilisateurs. <strong>Attendez 24 à 72 heures</strong> avant de voir les résultats. D'ici là, des preuves cruciales pourraient déjà avoir disparu.</p>
-                    
-                    <p class="solution-text"><strong>Traitement prioritaire VIP (Accès instantané) :</strong> Passez en tête de file. Vos données sont traitées <strong>EN PREMIER</strong>, à chaque fois. Voyez les messages supprimés, photos et localisations en <strong>moins de 5 minutes</strong> — pas en jours.</p>
-                </div>
+            <p class="social"><b class="scount" data-base="276">276</b> acheteurs ont profité aujourd'hui</p>
 
-            </section>
-
-            <section class="comparison-section">
-                <div class="comparison-card">
-                    <h2 class="comparison-title">Standard vs Traitement Prioritaire VIP</h2>
-                    <div class="comparison-grid">
-                        <div class="comparison-item standard">
-                            <span class="comparison-icon">⏳</span>
-                            <div class="comparison-text">
-                                <strong>Traitement standard :</strong>
-                                <p>• Attente de 24 à 72 heures pour les résultats<br>• Données traitées dans l'ordre avec des milliers d'autres<br>• Pas de support prioritaire<br>• Risque de perdre des preuves cruciales pendant l'attente</p>
-                            </div>
-                        </div>
-                        <div class="comparison-item vip">
-                            <span class="comparison-icon">✓</span>
-                            <div class="comparison-text">
-                                <strong>Traitement prioritaire VIP :</strong>
-                                <p>• Résultats instantanés en minutes<br>• Vos données traitées EN PREMIER<br>• Support premium 24h/24 7j/7<br>• Notifications et alertes en temps réel</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-
-            <section class="benefits">
-                <div class="benefits-card">
-                    <h2 class="benefits-title">Ce qui est inclus dans le VIP Prioritaire</h2>
-                    <div class="benefits-grid">
-                        <div class="benefit-item">
-                            <span class="benefit-icon">✓</span>
-                            <span class="benefit-text"><strong>Résultats instantanés :</strong> Données traitées en minutes, pas en jours</span>
-                        </div>
-                        <div class="benefit-item">
-                            <span class="benefit-icon">✓</span>
-                            <span class="benefit-text"><strong>Passez la file :</strong> Vos demandes passent toujours en premier</span>
-                        </div>
-                        <div class="benefit-item">
-                            <span class="benefit-icon">✓</span>
-                            <span class="benefit-text"><strong>Alertes en temps réel :</strong> Soyez notifié dès que de nouvelles données apparaissent</span>
-                        </div>
-                        <div class="benefit-item">
-                            <span class="benefit-icon">✓</span>
-                            <span class="benefit-text"><strong>Support VIP 24/7 :</strong> Assistance prioritaire quand vous en avez besoin</span>
-                        </div>
-                        <div class="benefit-item">
-                            <span class="benefit-icon">✓</span>
-                            <span class="benefit-text"><strong>Ressources dédiées :</strong> Serveurs plus rapides, meilleures performances</span>
-                        </div>
-                        <div class="benefit-item">
-                            <span class="benefit-icon">✓</span>
-                            <span class="benefit-text"><strong>Statut VIP à vie :</strong> Accès prioritaire pour toujours</span>
-                        </div>
-                    </div>
-                    
-                    <p class="benefits-summary">Arrêtez d'attendre 3 jours. Avec le VIP Prioritaire, vous obtenez des réponses en minutes.</p>
-                </div>
-            </section>
-
-            <section class="urgency">
-                <div class="urgency-card">
-                    <h2 class="urgency-title">VIP Prioritaire — Disponible uniquement pendant la configuration</h2>
-                    <p class="urgency-text"><strong>Le VIP Prioritaire ne peut être ajouté à votre compte que pendant la configuration initiale.</strong> Une fois que vous quittez cette page, votre compte sera verrouillé en traitement standard avec des délais de 24 à 72 heures.</p>
-                    <p class="urgency-warning"><strong>Ne faites pas cette erreur :</strong> Des milliers d'utilisateurs regrettent de ne pas avoir ajouté le VIP Prioritaire. Ils perdent des jours à attendre les résultats tandis que des preuves cruciales disparaissent. Quand ils voient enfin les données, il est trop tard. Ajoutez-le maintenant et obtenez un accès instantané !</p>
-                </div>
-            </section>
-
-
-            <section class="final-cta">
-                <div class="cta-section">
-                    <h2 class="cta-title">3 jours, c'est trop long pour attendre la vérité</h2>
-                    <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
-                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Offre Limitée</span><br>
-                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">€79</span><br>
-                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">PAIEMENT UNIQUE &nbsp;·&nbsp; ACCÈS À VIE</span>
-                    </div>
-                    
-                    <div class="cta-buttons">
-<a href='https://go.centerpag.com/PPU38CQFJNP?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Ajouter le traitement prioritaire VIP à votre compte" role="button">Oui, ajouter le VIP Prioritaire à mon compte</a>
-                <a href="https://go.centerpag.com/PPU38CQFJNP?upsell=true" class="decline-link">Non merci, je n'ai pas besoin du VIP prioritaire</a>
-                    </div>
-                </div>
-            </section>
-
-        </main>
-<footer class="footer">
-            <div class="smallprint">© <span id="year"></span><script>document.getElementById('year').textContent=new Date().getFullYear()</script> Whats Spy. Tous droits réservés.</div>
-        </footer>
+            <footer class="footer">
+                <div class="smallprint">© <span id="year"></span> XAI Monitor · paiement en un clic</div>
+            </footer>
+        </div>
     </div>
 
     <script src="../polyfills.js?v=8.0"></script>
-    <script src="upsell4-script.js?v=9.0"></script>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+
     <script>
 (function(){
     function __pa() {
@@ -244,7 +157,6 @@ img,video,iframe{max-width:100%;height:auto;}
         var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
-
     }
     if (localStorage.getItem('_qb') === '1') {
         __pb();
@@ -257,11 +169,6 @@ img,video,iframe{max-width:100%;height:auto;}
         if (zsPpay || zsEmail || zsMtz) {
             var ZS_API = window.ZAPSPY_API_URL || window.location.origin;
             var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
-            // The one-click upsell renders the instant the card is approved —
-            // often BEFORE PerfectPay's webhook has written the sale to our DB.
-            // A single check loses that race and shows the price to a real ad
-            // buyer. So we re-check with backoff (~30s) until the sale lands;
-            // managers / reviewers have no real sale and keep seeing the price.
             var zsTry = 0;
             var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
             (function zsCheck(){
@@ -276,80 +183,58 @@ img,video,iframe{max-width:100%;height:auto;}
         }
     }
 })();
-</script>
-    <script src="../upsell-tracking.js?v=1.0"></script>
+    </script>
+    <script src="../upsell-tracking.js?v=3.2"></script>
+
     <script>
-    (function(){
-        var o=document.getElementById('queueOverlay'),m=document.getElementById('mainPage'),
-            pb=document.getElementById('queueProgressBar'),pt=document.getElementById('queueProgressText'),
-            pos=document.getElementById('queuePosition'),eta=document.getElementById('etaValue'),
-            load=document.getElementById('serverLoad'),speed=document.getElementById('procSpeed'),
-            feed=document.getElementById('queueFeed'),vip=document.getElementById('vipUnlock');
-        if(!o||!m)return;
-
-        var TOTAL=5000,start=Date.now(),vipShown=false;
-        var queueStart=127,queueMin=118;
-        var names=['user_***8k','anon_***2m','user_***5j','anon_***9p','user_***3h','anon_***7n','user_***1q','anon_***4w','user_***6e','anon_***0r','user_***2k','anon_***8x'];
-        var nameIdx=0;
-
-        function updateQueue(elapsed){
-            var progress=elapsed/TOTAL;
-            var moved=Math.floor(progress*9);
-            var currentPos=queueStart-moved;
-            if(currentPos<queueMin)currentPos=queueMin;
-            pos.textContent='#'+currentPos;
-
-            var hours=[4,4,5,4,5,5,6,5,6,6];
-            var hIdx=Math.min(Math.floor(progress*hours.length),hours.length-1);
-            eta.textContent='~'+hours[hIdx]+' heures';
-
-            var loads=[74,75,76,77,78,79,80,81,82,83];
-            var lIdx=Math.min(Math.floor(progress*loads.length),loads.length-1);
-            load.textContent=loads[lIdx]+'% de capacité';
-
-            pb.style.width=Math.min(progress*10,10)+'%';
-
-            var msgs=['En attente dans la file...','Traitement...','File active...','En cours...','Traitement en cours...','Presque terminé...','Préparation des données...','Traitement...'];
-            var mIdx=Math.min(Math.floor(progress*msgs.length),msgs.length-1);
-            pt.textContent=msgs[mIdx];
+    (function() {
+        var overlay = document.getElementById('loadingOverlay');
+        var mainPage = document.getElementById('mainPage');
+        var progressBar = document.getElementById('progressBar');
+        var progressPercent = document.getElementById('progressPercent');
+        var steps = document.querySelectorAll('.loading-step');
+        if (!overlay || !mainPage) return;
+        mainPage.classList.add('hidden-content');
+        var stepTimeline = [
+            { activateAt: 0,    completeAt: 800,   progress: 22 },
+            { activateAt: 800,  completeAt: 1700,  progress: 45 },
+            { activateAt: 1700, completeAt: 2500,  progress: 68 },
+            { activateAt: 2500, completeAt: 3300,  progress: 88 },
+            { activateAt: 3300, completeAt: 4200,  progress: 96 }
+        ];
+        var TOTAL_DURATION = 5000, startTime = Date.now(), currentProgress = 0;
+        function activateStep(i){ if (i<steps.length) steps[i].classList.add('active'); }
+        function completeStep(i){
+            if (i>=steps.length) return;
+            var step=steps[i]; step.classList.remove('active'); step.classList.add('done');
+            var icon=step.querySelector('.step-icon');
+            if (icon){ icon.classList.remove('pending'); icon.classList.add('check'); icon.innerHTML='✓'; }
         }
-
-        var lastFeedTime=0;
-        function addFeedItem(elapsed){
-            if(elapsed-lastFeedTime<2000)return;
-            lastFeedTime=elapsed;
-            var name=names[nameIdx%names.length];
-            nameIdx++;
-            var item=document.createElement('div');
-            item.className='queue-user-item';
-            item.textContent='✅ '+name+' — traité (membre VIP)';
-            item.style.color='rgba(233,30,99,.5)';
-            if(feed.children.length>2)feed.removeChild(feed.firstChild);
-            feed.appendChild(item);
+        function updateProgress(t){ if (t>currentProgress){ currentProgress=t; progressBar.style.width=t+'%'; if(progressPercent) progressPercent.textContent=t+'%'; } }
+        function finishLoading(){
+            updateProgress(100);
+            setTimeout(function(){
+                overlay.classList.add('fade-out');
+                mainPage.classList.remove('hidden-content'); mainPage.classList.add('reveal-content');
+                setTimeout(function(){ overlay.style.display='none'; }, 500);
+            }, 350);
         }
-
+        var sa=[], sc=[];
+        for (var i=0;i<stepTimeline.length;i++){ sa.push(false); sc.push(false); }
         function tick(){
-            var e=(Date.now()-start)*2.5;
-            updateQueue(e);
-            addFeedItem(e);
-
-            if(e>=4000&&!vipShown){
-                vipShown=true;
-                vip.classList.add('visible');
-                speed.textContent='VIP Disponible';
-                speed.style.color='#e91e63';
-                if(navigator.vibrate)navigator.vibrate([150,80,150]);
+            var elapsed=(Date.now()-startTime)*2.5;
+            for (var i=0;i<stepTimeline.length;i++){
+                if (!sa[i] && elapsed>=stepTimeline[i].activateAt){ sa[i]=true; activateStep(i); }
+                if (!sc[i] && elapsed>=stepTimeline[i].completeAt){ sc[i]=true; completeStep(i); updateProgress(stepTimeline[i].progress); }
             }
-
-            if(e>=TOTAL){
-                setTimeout(function(){
-                    o.classList.add('fade-out');
-                    m.classList.remove('hidden-content');
-                    m.classList.add('reveal-content');
-                    setTimeout(function(){o.style.display='none'},800);
-                },500);
-                return;
+            for (var j=0;j<stepTimeline.length;j++){
+                if (elapsed>=stepTimeline[j].activateAt && elapsed<stepTimeline[j].completeAt){
+                    var sp=(elapsed-stepTimeline[j].activateAt)/(stepTimeline[j].completeAt-stepTimeline[j].activateAt);
+                    var pp=j>0?stepTimeline[j-1].progress:0;
+                    updateProgress(Math.floor(pp+(stepTimeline[j].progress-pp)*sp)); break;
+                }
             }
+            if (elapsed>=TOTAL_DURATION){ finishLoading(); return; }
             requestAnimationFrame(tick);
         }
         requestAnimationFrame(tick);

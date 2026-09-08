@@ -1,191 +1,162 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt">
 <head>
-    <!-- UTMify tracking -->
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Melhoria da Conta - Whats Spy V2</title>
-    
-    <meta name="description" content="Serviço adicional disponível para sua conta Whats Spy.">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔓</text></svg>">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Pacote Dossiê Completo</title>
+    <meta name="description" content="Um pacote de créditos maior para relatórios profundos e completos.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📂</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
-    <link rel="stylesheet" href="upsell3-styles.css?v=9.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-    .scan-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0014 0%,#1a0a2e 40%,#0d1b3a 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
-    .scan-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
-    .scan-overlay::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(138,43,226,.7),transparent);animation:scanLine2 2.5s linear infinite}
-    @keyframes scanLine2{0%{top:0}100%{top:100%}}
-    .scan-container{position:relative;z-index:2;width:90%;max-width:440px;text-align:center}
-    .radar-icon{font-size:48px;margin-bottom:10px;animation:radarSpin 3s linear infinite}
-    @keyframes radarSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
-    .scan-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:6px}
-    .scan-subtitle{font-family:'DM Sans',sans-serif;font-size:13px;color:rgba(255,255,255,.45);margin-bottom:24px}
-    .scan-progress-wrap{background:rgba(255,255,255,.08);border-radius:20px;height:6px;overflow:hidden;margin-bottom:28px}
-    .scan-progress-bar{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#8a2be2,#da70d6,#8a2be2);background-size:200% 100%;animation:shimmer2 1.5s linear infinite;transition:width .4s ease}
-    @keyframes shimmer2{0%{background-position:200% 0}100%{background-position:-200% 0}}
-    .scan-percent{font-family:'DM Sans',monospace;font-size:12px;color:rgba(255,255,255,.35);margin-top:6px;margin-bottom:20px}
-    .scan-platforms{text-align:left}
-    .platform-row{display:flex;align-items:center;gap:10px;padding:9px 14px;margin-bottom:5px;border-radius:10px;opacity:.3;transform:translateX(-15px);transition:all .5s cubic-bezier(.22,1,.36,1);font-family:'DM Sans',sans-serif;font-size:13.5px;color:rgba(255,255,255,.5)}
-    .platform-row.scanning{opacity:1;transform:translateX(0);color:rgba(255,255,255,.85);background:rgba(138,43,226,.08);border:1px solid rgba(138,43,226,.15)}
-    .platform-row.done{opacity:1;transform:translateX(0);color:rgba(255,255,255,.55);background:transparent;border:1px solid transparent}
-    .platform-icon-wrap{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.05);flex-shrink:0}
-    .platform-row.scanning .platform-icon-wrap{background:rgba(138,43,226,.15)}
-    .platform-emoji{font-size:16px}
-    .platform-name{flex:1;font-weight:500}
-    .platform-status{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
-    .platform-row.scanning .platform-status{color:#da70d6}
-    .platform-row.done .platform-status{color:#e91e63}
-    .platform-row.done.alert-found .platform-status{color:#ff6b6b}
-    .platform-count{font-size:11px;color:rgba(255,255,255,.4);min-width:60px;text-align:right}
-    .platform-row.done .platform-count{color:rgba(255,255,255,.6)}
-    .platform-row.done.alert-found .platform-count{color:#ff6b6b;font-weight:600}
-    .scan-alert{display:none;margin-top:18px;padding:14px 18px;border-radius:12px;background:rgba(255,59,48,.08);border:1px solid rgba(255,59,48,.3);text-align:center}
-    .scan-alert.visible{display:block;animation:alertAppear .6s cubic-bezier(.22,1,.36,1)}
-    @keyframes alertAppear{0%{opacity:0;transform:translateY(15px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
-    .scan-alert-icon{font-size:22px;display:block;margin-bottom:6px;animation:alertBlink .6s ease-in-out infinite alternate}
-    @keyframes alertBlink{0%{opacity:.6}100%{opacity:1}}
-    .scan-alert-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;color:#ff6b6b;margin-bottom:4px;letter-spacing:.5px}
-    .scan-alert-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.55);line-height:1.5}
-    .scan-alert-text strong{color:#fff}
-    .page.hidden-content{opacity:0;pointer-events:none}
-    .page.reveal-content{animation:contentReveal .8s ease forwards}
-    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    :root{
+        --bg:#ffffff; --ink:#0e1116; --muted:#8a8f98; --faint:#f2f3f5; --line:#ebecef;
+        --accent:#6d28d9; --accent-weak:#f4f0fd; --ok:#111827;
+    }
+    *{box-sizing:border-box;}
+    html,body{max-width:100vw;overflow-x:hidden;}
+    body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+        -webkit-font-smoothing:antialiased; line-height:1.5;
+    }
+    img,video,iframe{max-width:100%;height:auto;}
+
+    .loading-overlay{
+        position:fixed; inset:0; z-index:99999; background:var(--bg);
+        display:flex; align-items:center; justify-content:center;
+        transition:opacity .5s ease; padding:24px;
+    }
+    .loading-overlay.fade-out{opacity:0; pointer-events:none;}
+    .loading-container{width:100%; max-width:360px;}
+    .loading-icon{font-size:30px; text-align:center; margin-bottom:18px; opacity:.9;}
+    .loading-title{font-size:16px; font-weight:600; text-align:center; margin:0 0 22px; color:var(--ink);}
+    .loading-subtitle{display:none;}
+    .progress-wrapper{background:var(--faint); border-radius:99px; height:3px; overflow:hidden; margin-bottom:22px;}
+    .progress-bar{height:100%; width:0%; background:var(--accent); transition:width .45s ease;}
+    .progress-percent{display:none;}
+    .loading-steps{list-style:none; padding:0; margin:0;}
+    .loading-step{display:flex; align-items:center; gap:11px; padding:7px 0; font-size:13.5px;
+        color:#c2c5cc; opacity:0; transform:translateY(4px); transition:all .4s ease;}
+    .loading-step.active,.loading-step.done{opacity:1; transform:none;}
+    .loading-step.active{color:var(--ink);}
+    .loading-step.done{color:var(--muted);}
+    .loading-step .step-icon{width:18px; height:18px; flex-shrink:0; border-radius:50%;
+        display:flex; align-items:center; justify-content:center; font-size:11px;}
+    .loading-step .step-icon.pending{border:1.5px solid var(--line);}
+    .loading-step.active .step-icon.pending{border-color:var(--accent);}
+    .loading-step .step-icon.check{background:var(--accent); color:#fff; border:0;}
+    .loading-step .step-dots{display:none;}
+    .discovery-alert{display:none;}
+
+    .page{opacity:1;}
+    .page.hidden-content{opacity:0; pointer-events:none;}
+    .page.reveal-content{animation:fade .5s ease forwards;}
+    @keyframes fade{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+    .wrap{max-width:440px; margin:0 auto; padding:48px 22px 56px;}
+
+    .eyebrow{font-size:11px; font-weight:600; letter-spacing:1.4px; text-transform:uppercase;
+        color:var(--muted); text-align:center; margin:0 0 16px;}
+    .headline{font-size:27px; line-height:1.22; font-weight:800; letter-spacing:-.6px; text-align:center; margin:0 0 12px;}
+    .headline .hl{color:var(--accent);}
+    .subhead{font-size:15px; color:var(--muted); text-align:center; margin:0 0 32px;}
+
+    .value{list-style:none; padding:0; margin:0 0 30px; border-top:1px solid var(--line);}
+    .value li{display:flex; align-items:center; gap:12px; font-size:14.5px; padding:13px 2px; border-bottom:1px solid var(--line);}
+    .value li svg{flex-shrink:0;}
+
+    #qbx{text-align:center; margin:0 0 20px;}
+    #qbx .tag{display:none;}
+    #qbx .amt{display:block; font-size:34px; font-weight:800; letter-spacing:-1px; color:var(--ink);}
+    #qbx .fine{display:block; font-size:12px; color:var(--muted); margin-top:4px;}
+
+    .btn-mega{display:block; width:100%; text-decoration:none; text-align:center; cursor:pointer;
+        background:var(--accent); color:#fff; font-size:16px; font-weight:700;
+        padding:17px 18px; border-radius:12px; border:0; transition:opacity .15s ease;}
+    .btn-mega:active{opacity:.9;}
+    .decline-link{display:block; width:100%; text-align:center; cursor:pointer; text-decoration:none;
+        background:#dc2626; color:#fff; font-size:15px; font-weight:600;
+        padding:16px 18px; border-radius:12px; border:0; margin-top:12px; transition:opacity .15s ease;}
+    .decline-link:hover{opacity:.92; text-decoration:none;}
+    .decline-link:active{opacity:.88;}
+
+    .social{text-align:center; margin:22px 0 0; font-size:12.5px; color:var(--muted);}
+    .social b{color:var(--ink); font-weight:600;}
+
+    .footer{text-align:center; margin-top:36px;}
+    .smallprint{font-size:11px; color:#b8bcc4;}
+
+    @media (max-width:480px){ .headline{font-size:24px;} .wrap{padding-top:36px;} }
     </style>
-
-
-<style id="mobile-safety">
-html,body{max-width:100vw;overflow-x:hidden;}
-*{box-sizing:border-box;}
-@media (max-width: 480px) {
-  button:not([class*="close"]):not([class*="icon"]),
-  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
-    min-height: 44px;
-  }
-  input, select, textarea { min-height: 44px; font-size: 16px; }
-}
-img,video,iframe{max-width:100%;height:auto;}
-@supports (padding: env(safe-area-inset-bottom)) {
-  body { padding-bottom: env(safe-area-inset-bottom); }
-  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
-  .bottom-bar, .bottom-cta, .fixed-bottom {
-    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
-  }
-}
-</style>
 </head>
 <body>
-    <div class="scan-overlay" id="scanOverlay">
-        <div class="scan-container">
-            <div class="scan-header">
-                <div class="radar-icon">📡</div>
-                <h2 class="scan-title">Verificação Multiplataforma em Andamento</h2>
-                <p class="scan-subtitle">Analisando a pegada digital do alvo...</p>
-            </div>
-            
-            <div class="scan-progress-wrap">
-                <div class="scan-progress-bar" id="scanProgressBar"></div>
-            </div>
-            <div class="scan-percent" id="scanPercent">0%</div>
-
-            <div class="scan-platforms" id="scanPlatforms">
-                <div class="platform-row" data-platform="0">
-                    <span class="platform-icon-wrap"><span class="platform-emoji">💬</span></span>
-                    <span class="platform-name">WhatsApp</span>
-                    <span class="platform-status">—</span>
-                    <span class="platform-count"></span>
-                </div>
-                <div class="platform-row" data-platform="1">
-                    <span class="platform-icon-wrap"><span class="platform-emoji">📸</span></span>
-                    <span class="platform-name">Instagram</span>
-                    <span class="platform-status">—</span>
-                    <span class="platform-count"></span>
-                </div>
-                <div class="platform-row" data-platform="2">
-                    <span class="platform-icon-wrap"><span class="platform-emoji">🎵</span></span>
-                    <span class="platform-name">TikTok</span>
-                    <span class="platform-status">—</span>
-                    <span class="platform-count"></span>
-                </div>
-                <div class="platform-row" data-platform="3">
-                    <span class="platform-icon-wrap"><span class="platform-emoji">👻</span></span>
-                    <span class="platform-name">Snapchat</span>
-                    <span class="platform-status">—</span>
-                    <span class="platform-count"></span>
-                </div>
-                <div class="platform-row" data-platform="4">
-                    <span class="platform-icon-wrap"><span class="platform-emoji">📍</span></span>
-                    <span class="platform-name">Localização GPS</span>
-                    <span class="platform-status">—</span>
-                    <span class="platform-count"></span>
-                </div>
-            </div>
-
-            <div class="scan-alert" id="scanAlert">
-                <span class="scan-alert-icon">🚨</span>
-                <div class="scan-alert-title">ATIVIDADE DETECTADA EM MÚLTIPLAS PLATAFORMAS</div>
-                <div class="scan-alert-text">Conversas ocultas encontradas em <strong>3+ plataformas</strong>. Adicione este serviço para ver tudo.</div>
-            </div>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-container">
+            <div class="loading-icon">📂</div>
+            <div class="loading-title">Aplicando sua recarga</div>
+            <div class="loading-subtitle"></div>
+            <div class="progress-wrapper"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="progress-percent" id="progressPercent">0%</div>
+            <ul class="loading-steps" id="loadingSteps">
+                <li class="loading-step" data-step="0"><span class="step-icon pending"></span><span class="step-text">Recarga confirmada</span></li>
+                <li class="loading-step" data-step="1"><span class="step-icon pending"></span><span class="step-text">Autorizando um toque</span></li>
+                <li class="loading-step" data-step="2"><span class="step-icon pending"></span><span class="step-text">Reservando seu pacote bônus</span></li>
+                <li class="loading-step" data-step="3"><span class="step-icon pending"></span><span class="step-text">Sincronizando sua carteira</span></li>
+                <li class="loading-step" data-step="4"><span class="step-icon pending"></span><span class="step-text">Pronto</span></li>
+            </ul>
+            <div class="discovery-alert" id="discoveryAlert"><span class="alert-icon"></span><div class="alert-title"></div><div class="alert-text"></div></div>
         </div>
     </div>
 
-    <div class="page hidden-content" id="mainPage">
-        <main class="content">
-            <div class="hero-section">
-                <div class="success-header">
-                    <span class="confetti-icon">⚠️</span>
-                    <h1 class="main-title">ESPERE! Você Está Vendo Apenas 30% da Verdade...</h1>
-                    <p class="congratulations">Eles podem estar tendo conversas secretas no Instagram, Snapchat ou TikTok AGORA MESMO — e você nunca saberia.</p>
-                </div>
+    <div class="page" id="mainPage">
+        <div class="wrap">
+            <p class="eyebrow">Carteira do Console</p>
+            <h1 class="headline">Libere o pacote <span class="hl">Dossiê Completo</span>.</h1>
+            <p class="subhead">Um pacote de créditos maior para relatórios profundos e completos — cada resultado, sem respostas pela metade.</p>
 
+            <ul class="value">
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Créditos suficientes para relatórios completos</li>
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> O melhor preço por crédito até agora</li>
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Mesma carteira, mesmo cartão — um toque</li>
+            </ul>
+
+            <div id="qbx" style="display:none">
+                <span class="tag">Add-on</span>
+                <span class="amt">$65</span>
+                <span class="fine">Um toque · mesmo cartão</span>
             </div>
 
-            <section class="product-intro">
-                <div class="intro-card">
-                    <h2 class="product-name">🔓 ACESSO COMPLETO: Monitore TODAS as Redes Sociais + GPS</h2>
-                    <p class="product-description">Monitore Instagram, Facebook, TikTok, Snapchat, Twitter + Localização GPS em tempo real. Veja TUDO o que estão escondendo em TODAS as plataformas.</p>
-                </div>
-            </section>
+            <a href="https://go.centerpag.com/PPU38CQFJNN?upsell=true" class="btn-mega" role="button">Sim — adicionar o Dossiê Completo</a>
+            <a href="https://go.centerpag.com/PPU38CQFJNN?upsell=true" class="decline-link">Não, obrigado, quero só esta recarga</a>
 
-            <section class="final-cta">
-                <div class="cta-card">
-                    <h3 class="cta-title">WhatsApp É Só a Superfície — Veja Tudo</h3>
-                    <div id="geoPrice" style="display:none; text-align:center; margin:20px 0 8px;">
-                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Oferta Limitada</span><br>
-                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">R$45</span><br>
-                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">PAGAMENTO ÚNICO &nbsp;·&nbsp; ACESSO VITALÍCIO</span>
-                    </div>
-<a href='https://go.centerpag.com/PPU38CQFJNN?upsell=true' class="btn btn-primary btn-upgrade btn-pulse btn-mega" aria-label="Desbloquear todas as redes sociais e monitoramento GPS agora" role="button">Sim, Adicionar Redes Sociais + GPS à Minha Conta</a>
-                    <a href="https://go.centerpag.com/PPU38CQFJNN?upsell=true" class="decline-link">Não, obrigado</a>
-                </div>
-            </section>
+            <p class="social"><b class="scount" data-base="318">318</b> compradores turbinaram hoje</p>
 
-        </main>
-
-        <footer class="footer">
-            <div class="smallprint">© <span id="year"></span> Whats Spy. Todos os direitos reservados.</div>
-        </footer>
+            <footer class="footer">
+                <div class="smallprint">© <span id="year"></span> XAI Monitor · pagamento em um clique</div>
+            </footer>
+        </div>
     </div>
 
     <script src="../polyfills.js?v=8.0"></script>
-    <script src="upsell3-script.js?v=9.0"></script>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+
     <script>
 (function(){
     function __pa() {
-        var el = document.getElementById('geoPrice'); if (el) el.style.display = '';
+        var el = document.getElementById('qbx'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) { links[i].style.display = ''; links[i].href = '../cu3/'; }
+        for (var i = 0; i < links.length; i++) { links[i].href = '../cu3/'; }
     }
     function __pb() {
         localStorage.setItem('_qb', '1');
-        var pe = document.getElementById('geoPrice'); if (pe) pe.style.display = 'none';
+        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) { links[i].style.display = ''; if (buyHref) links[i].href = buyHref; }
+        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
     }
     if (localStorage.getItem('_qb') === '1') {
         __pb();
@@ -212,54 +183,58 @@ img,video,iframe{max-width:100%;height:auto;}
         }
     }
 })();
-</script>
-    <script src="../upsell-tracking.js?v=1.0"></script>
+    </script>
+    <script src="../upsell-tracking.js?v=3.2"></script>
+
     <script>
-    (function(){
-        var o=document.getElementById('scanOverlay'),m=document.getElementById('mainPage'),
-            pb=document.getElementById('scanProgressBar'),pp=document.getElementById('scanPercent'),
-            rows=document.querySelectorAll('.platform-row'),da=document.getElementById('scanAlert');
-        if(!o||!m)return;
-
-        var platforms=[
-            {a:0,c:800,p:18,scanning:'Verificando...',done:'Conectado',count:'Ativo',alert:false},
-            {a:800,c:1800,p:40,scanning:'Detectando...',done:'⚠ Encontrado',count:'47 DMs ocultas',alert:true},
-            {a:1800,c:2800,p:60,scanning:'Analisando...',done:'⚠ Encontrado',count:'12 chats secretos',alert:true},
-            {a:2800,c:3700,p:78,scanning:'Buscando...',done:'⚠ Encontrado',count:'8 msgs temporárias',alert:true},
-            {a:3700,c:4300,p:95,scanning:'Rastreando...',done:'Localizado',count:'Tempo real',alert:false}
+    (function() {
+        var overlay = document.getElementById('loadingOverlay');
+        var mainPage = document.getElementById('mainPage');
+        var progressBar = document.getElementById('progressBar');
+        var progressPercent = document.getElementById('progressPercent');
+        var steps = document.querySelectorAll('.loading-step');
+        if (!overlay || !mainPage) return;
+        mainPage.classList.add('hidden-content');
+        var stepTimeline = [
+            { activateAt: 0,    completeAt: 800,   progress: 22 },
+            { activateAt: 800,  completeAt: 1700,  progress: 45 },
+            { activateAt: 1700, completeAt: 2500,  progress: 68 },
+            { activateAt: 2500, completeAt: 3300,  progress: 88 },
+            { activateAt: 3300, completeAt: 4200,  progress: 96 }
         ];
-
-        var TOTAL=5000,start=Date.now(),cp=0,alertShown=false,sa=[],sc=[];
-        for(var i=0;i<platforms.length;i++){sa.push(false);sc.push(false)}
-
-        function up(t){if(t>cp){cp=t;pb.style.width=cp+'%';pp.textContent=cp+'%'}}
-
+        var TOTAL_DURATION = 5000, startTime = Date.now(), currentProgress = 0;
+        function activateStep(i){ if (i<steps.length) steps[i].classList.add('active'); }
+        function completeStep(i){
+            if (i>=steps.length) return;
+            var step=steps[i]; step.classList.remove('active'); step.classList.add('done');
+            var icon=step.querySelector('.step-icon');
+            if (icon){ icon.classList.remove('pending'); icon.classList.add('check'); icon.innerHTML='✓'; }
+        }
+        function updateProgress(t){ if (t>currentProgress){ currentProgress=t; progressBar.style.width=t+'%'; if(progressPercent) progressPercent.textContent=t+'%'; } }
+        function finishLoading(){
+            updateProgress(100);
+            setTimeout(function(){
+                overlay.classList.add('fade-out');
+                mainPage.classList.remove('hidden-content'); mainPage.classList.add('reveal-content');
+                setTimeout(function(){ overlay.style.display='none'; }, 500);
+            }, 350);
+        }
+        var sa=[], sc=[];
+        for (var i=0;i<stepTimeline.length;i++){ sa.push(false); sc.push(false); }
         function tick(){
-            var e=(Date.now()-start)*2.5;
-            for(var i=0;i<platforms.length;i++){
-                if(!sa[i]&&e>=platforms[i].a){
-                    sa[i]=true;
-                    rows[i].classList.add('scanning');
-                    rows[i].querySelector('.platform-status').textContent=platforms[i].scanning;
-                }
-                if(!sc[i]&&e>=platforms[i].c){
-                    sc[i]=true;
-                    rows[i].classList.remove('scanning');
-                    rows[i].classList.add('done');
-                    if(platforms[i].alert)rows[i].classList.add('alert-found');
-                    rows[i].querySelector('.platform-status').textContent=platforms[i].done;
-                    rows[i].querySelector('.platform-count').textContent=platforms[i].count;
-                    up(platforms[i].p);
+            var elapsed=(Date.now()-startTime)*2.5;
+            for (var i=0;i<stepTimeline.length;i++){
+                if (!sa[i] && elapsed>=stepTimeline[i].activateAt){ sa[i]=true; activateStep(i); }
+                if (!sc[i] && elapsed>=stepTimeline[i].completeAt){ sc[i]=true; completeStep(i); updateProgress(stepTimeline[i].progress); }
+            }
+            for (var j=0;j<stepTimeline.length;j++){
+                if (elapsed>=stepTimeline[j].activateAt && elapsed<stepTimeline[j].completeAt){
+                    var sp=(elapsed-stepTimeline[j].activateAt)/(stepTimeline[j].completeAt-stepTimeline[j].activateAt);
+                    var pp=j>0?stepTimeline[j-1].progress:0;
+                    updateProgress(Math.floor(pp+(stepTimeline[j].progress-pp)*sp)); break;
                 }
             }
-            if(e>=4300&&!alertShown){alertShown=true;da.classList.add('visible');if(navigator.vibrate)navigator.vibrate([100,50,100,50,200])}
-            for(var j=0;j<platforms.length;j++){
-                if(e>=platforms[j].a&&e<platforms[j].c){
-                    var sp=(e-platforms[j].a)/(platforms[j].c-platforms[j].a),prev=j>0?platforms[j-1].p:0;
-                    up(Math.floor(prev+(platforms[j].p-prev)*sp));break;
-                }
-            }
-            if(e>=TOTAL){up(100);pp.textContent='100%';setTimeout(function(){o.classList.add('fade-out');m.classList.remove('hidden-content');m.classList.add('reveal-content');setTimeout(function(){o.style.display='none'},800)},500);return}
+            if (elapsed>=TOTAL_DURATION){ finishLoading(); return; }
             requestAnimationFrame(tick);
         }
         requestAnimationFrame(tick);
