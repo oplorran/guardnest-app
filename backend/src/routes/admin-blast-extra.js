@@ -15,6 +15,11 @@ const acService = require('../services/activecampaign');
 const blastGuard = require('../services/blast-guard');
 const { BLAST_FROM_EMAIL } = require('../services/blast-sender');
 const { AC_API_URL, AC_API_KEY } = require('../config');
+const { baseLinks } = require('../lib/link-base');
+
+// Antes do primeiro uso de proposito: os destinos de remarketing sao montados
+// no topo do modulo, e `const` nao hoista valor — declarar depois quebra o load.
+const TRACKING_BASE = baseLinks();
 
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
@@ -27,8 +32,8 @@ const TERMINAL = "('sent','invalid','skipped','error','holdout')";
 const LANGS = ['en', 'es'];
 
 const ZAP_URL = {
-    en: 'https://go.zappdetect.com/ingles/remarketing/offer/',
-    es: 'https://go.zappdetect.com/espanhol/remarketing/offer/',
+    en: `${TRACKING_BASE}/ingles/remarketing/offer/`,
+    es: `${TRACKING_BASE}/espanhol/remarketing/offer/`,
 };
 
 function emptyStatus() {
@@ -83,7 +88,6 @@ function htmlShell(greeting, paragraphs, cta, href, signoff, pixel = '') {
 
 // Rastreio próprio: o do AC não chega no nosso banco, e sem isto não há como
 // saber se o disparo funcionou nem realimentar os segmentos por engajamento.
-const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://go.zappdetect.com';
 
 function trackedHref(url, category, language) {
     const qs = new URLSearchParams({ e: '%EMAIL%', c: category, l: language, n: '1', url });
@@ -361,8 +365,8 @@ const CLICK = {
 function clickHtml(lang) {
     const c = CLICK.copy[lang] || CLICK.copy.en;
     const page = lang === 'es'
-        ? 'https://go.zappdetect.com/espanhol/remarketing/lastchance/'
-        : 'https://go.zappdetect.com/ingles/remarketing/lastchance/';
+        ? `${TRACKING_BASE}/espanhol/remarketing/lastchance/`
+        : `${TRACKING_BASE}/ingles/remarketing/lastchance/`;
     return htmlShell(c.greeting, c.paragraphs, c.cta, buildUrl(page, 'email_blast_clickers', 'clickers', 'clickers_1'), c.signoff);
 }
 
@@ -480,8 +484,8 @@ function openersHtml(lang) {
     const c = OPEN.copy[lang] || OPEN.copy.en;
     // unlock só existe em inglês; em espanhol o degrau equivalente é lastchance.
     const page = lang === 'es'
-        ? 'https://go.zappdetect.com/espanhol/remarketing/lastchance/'
-        : 'https://go.zappdetect.com/ingles/remarketing/unlock/';
+        ? `${TRACKING_BASE}/espanhol/remarketing/lastchance/`
+        : `${TRACKING_BASE}/ingles/remarketing/unlock/`;
     const href = buildUrl(page, 'email_blast_openers', 'openers', 'openers_1');
     return htmlShell(
         c.greeting, c.paragraphs, c.cta,
@@ -567,11 +571,11 @@ const FOLLOWUP_QUIET_HOURS = (() => {
 })();
 
 const openPage = (lang) => lang === 'es'
-    ? 'https://go.zappdetect.com/espanhol/remarketing/lastchance/'
-    : 'https://go.zappdetect.com/ingles/remarketing/unlock/';
+    ? `${TRACKING_BASE}/espanhol/remarketing/lastchance/`
+    : `${TRACKING_BASE}/ingles/remarketing/unlock/`;
 const clickPage = (lang) => lang === 'es'
-    ? 'https://go.zappdetect.com/espanhol/remarketing/lastchance/'
-    : 'https://go.zappdetect.com/ingles/remarketing/lastchance/';
+    ? `${TRACKING_BASE}/espanhol/remarketing/lastchance/`
+    : `${TRACKING_BASE}/ingles/remarketing/lastchance/`;
 
 const OPEN2 = {
     category: 'blast_openers_2', table: 'blast_assets_openers_2',

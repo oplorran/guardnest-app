@@ -18,6 +18,7 @@ const acService = require('../services/activecampaign');
 const blastGuard = require('../services/blast-guard');
 const { BLAST_FROM_EMAIL } = require('../services/blast-sender');
 const { AC_API_URL, AC_API_KEY } = require('../config');
+const { baseLinks } = require('../lib/link-base');
 
 const BLAST_CATEGORY = 'blast_insta_v1';
 const LANGS = ['en', 'es'];
@@ -115,7 +116,7 @@ function buildFunnelUrl(language, emailNum = 1) {
 // Rastreio próprio (o do AC não chega no nosso banco). Sem isto o lançamento
 // Gram Detect — o 2º maior volume — fica cego: não dá pra saber se funciona nem
 // alimentar os segmentos de openers/clickers com quem abriu/clicou aqui.
-const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://go.zappdetect.com';
+const TRACKING_BASE = baseLinks();
 function trackedHref(url, language, emailNum) {
     if (process.env.BLAST_INSTA_TRACKING === '0') return url;
     const qs = new URLSearchParams({ e: '%EMAIL%', c: BLAST_CATEGORY, l: language, n: String(emailNum), url });

@@ -23,8 +23,9 @@ const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
+const { baseLinks } = require('../lib/link-base');
 
-const TRACKING_BASE = 'https://go.zappdetect.com';
+const TRACKING_BASE = baseLinks();
 const BLAST_CATEGORY = 'blast_recovery_v2'; // Wave 2 - new copy campaign
 
 // Filled in after running create-assets. Keep in sync with the IDs the AC
@@ -73,12 +74,12 @@ function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
   let base;
   if (language === 'es') {
     base = funnelSource === 'mtz'
-      ? `https://go.zappdetect.com/mtz-es/remarketing/${page}/`
-      : `https://go.zappdetect.com/espanhol/remarketing/${page}/`;
+      ? `${TRACKING_BASE}/mtz-es/remarketing/${page}/`
+      : `${TRACKING_BASE}/espanhol/remarketing/${page}/`;
   } else {
     base = funnelSource === 'mtz'
-      ? `https://go.zappdetect.com/mtz-en/remarketing/${page}/`
-      : `https://go.zappdetect.com/ingles/remarketing/${page}/`;
+      ? `${TRACKING_BASE}/mtz-en/remarketing/${page}/`
+      : `${TRACKING_BASE}/ingles/remarketing/${page}/`;
   }
   const params = new URLSearchParams({
     email: '%EMAIL%',

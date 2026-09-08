@@ -310,9 +310,38 @@ function pega(categoria, idioma, numero) {
  *
  * Idempotente: se o HTML já tem /t/open (caso do e-mail 4) não mexe em nada.
  */
+function baseRastreio() {
+    return process.env.TRACKING_BASE_URL || `https://${HOST_LEGADO}`;
+}
+
+// Host cravado na copy exportada da AC. Em 05/09 ele entrou na Spamhaus DBL como
+// phishing (127.0.1.4) e na SURBL: os bloqueios por reputação saltaram de ~10/dia
+// pra 806 num dia e viraram 85% de todo o bounce. O filtro lê as URLs do CORPO
+// contra a DBL antes de julgar remetente, então o link derrubava junto o
+// marketing e o e-mail de acesso de quem já tinha pagado.
+//
+// TRACKING_BASE_URL já existia, mas não trocava nada nos e-mails que importam:
+// `instrumenta()` retorna na primeira linha quando o HTML já tem /t/open, que é o
+// caso da copy exportada da AC — ela vem com wrapper e pixel prontos. A variável
+// só valia pra copy sem rastreio. Por isso a troca de host acontece em
+// `renderiza()`, fora daquele atalho.
+const HOST_LEGADO = 'go.zappdetect.com';
+
+// Troca o host legado pelo configurado. Um split/join simples cobre as três
+// formas em que ele aparece, porque em todas o host está literal: o wrapper
+// `/t/click`, o pixel `/t/open` e a URL de destino dentro do param `url=`, onde
+// só `:` e `/` vêm percent-encoded.
+function reescreveHost(html) {
+    if (!html) return html;
+    let host;
+    try { host = new URL(baseRastreio()).host; } catch (_) { return html; }
+    if (host === HOST_LEGADO) return html;
+    return html.split(HOST_LEGADO).join(host);
+}
+
 function instrumenta(html, categoria, idioma, numero, email) {
     if (!html || html.includes('/t/open?')) return html;
-    const base = process.env.TRACKING_BASE_URL || 'https://go.zappdetect.com';
+    const base = baseRastreio();
     const marca = `e=${encodeURIComponent(email || '')}&c=${categoria}&l=${idioma}&n=${numero}`;
 
     let saida = html.replace(/<a\s+([^>]*?)href="(https?:\/\/[^"]+)"([^>]*?)>/gi, (todo, antes, url, depois) => {
@@ -343,7 +372,10 @@ function instrumenta(html, categoria, idioma, numero, email) {
 function renderiza(categoria, idioma, numero, dados = {}) {
     const copy = pega(categoria, idioma, numero);
     if (!copy) return null;
-    const html = aplicaPlaceholders(copy.html, dados);
+    // A troca de host vem antes de derivar o texto pra que as duas versões saiam
+    // com o mesmo domínio, e aqui (não em `instrumenta`) porque a copy da AC já
+    // chega com rastreio pronto e escapa do atalho de idempotência de lá.
+    const html = reescreveHost(aplicaPlaceholders(copy.html, dados));
     const email = String(dados.email || '');
     let unsub = dados.unsubUrl || '';
     if (!unsub && email) {

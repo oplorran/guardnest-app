@@ -20,6 +20,11 @@ const acService = require('../services/activecampaign');
 const blastGuard = require('../services/blast-guard');
 const { BLAST_FROM_EMAIL } = require('../services/blast-sender');
 const { AC_API_URL, AC_API_KEY } = require('../config');
+const { baseLinks } = require('../lib/link-base');
+
+// Antes do primeiro uso de proposito: os destinos de remarketing sao montados
+// no topo do modulo, e `const` nao hoista valor — declarar depois quebra o load.
+const TRACKING_BASE = baseLinks();
 
 const BLAST_CATEGORY = 'blast_recovery_v4';
 const LANGS = ['en', 'es'];
@@ -71,7 +76,7 @@ function subjCohort(email) {
     return ((h >>> 0) % 100) < SB_PCT;
 }
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
-const COUPON_PAGE_EN = 'https://go.zappdetect.com/ingles/remarketing/unlock/';
+const COUPON_PAGE_EN = `${TRACKING_BASE}/ingles/remarketing/unlock/`;
 const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
 
 // Vazão. Cada e-mail custa ~4 chamadas no AC (resolve contato, inscreve, envia,
@@ -205,8 +210,8 @@ function buildRecoveryUrl(language, emailNum = 1) {
     const pages = { 1: 'offer', 2: 'lastchance', 3: 'expired' };
     const page = pages[emailNum] || 'offer';
     const base = language === 'es'
-        ? `https://go.zappdetect.com/espanhol/remarketing/${page}/`
-        : `https://go.zappdetect.com/ingles/remarketing/${page}/`;
+        ? `${TRACKING_BASE}/espanhol/remarketing/${page}/`
+        : `${TRACKING_BASE}/ingles/remarketing/${page}/`;
     const params = new URLSearchParams({
         email: '%EMAIL%',
         utm_source: `email_blast_v4_${language}`,
@@ -222,7 +227,6 @@ function buildRecoveryUrl(language, emailNum = 1) {
 // Rastreio próprio (o do AC não chega no nosso banco). O %EMAIL% é resolvido
 // pelo AC no envio, então /t/click sabe QUEM clicou — é isso que alimenta a
 // audiência de clickers e a atribuição.
-const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://go.zappdetect.com';
 
 function trackedHref(url, language, emailNum) {
     if (process.env.BLAST_V4_TRACKING === '0') return url;
