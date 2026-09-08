@@ -37,6 +37,30 @@
     if (acts) acts.classList.remove("is-locked");
   }
 
+  // --- Instrumentação preto/branco -------------------------------------------
+  // O tracker (upsell-tracking.js) carrega DEPOIS deste script, então não dá pra
+  // chamar direto no load: fazemos um poll curto até window.UpsellTracker existir.
+  // Dispara UMA vez por sessão o estado final resolvido — black = preço escondido
+  // (console casou), white = preço visível (não casou / recusa real). Sem isto
+  // ficávamos cegos ao cloaking: só víamos view/cta_visible/accepted e não dava
+  // pra saber quantos compradores de console de fato viam o preço. Filtrar por
+  // page cu1 dá o split real de primeiro toque.
+  var __modeSent = false;
+  function __trackMode(state) {
+    if (__modeSent) return; __modeSent = true;
+    var meta = { cuMode: state, hasPpay: __ppayOk ? 1 : 0 };
+    var tries = 0;
+    (function go() {
+      try {
+        if (window.UpsellTracker && typeof window.UpsellTracker.track === "function") {
+          window.UpsellTracker.track("upsell_mode_" + state, meta);
+          return;
+        }
+      } catch (e) {}
+      if (tries++ < 20) setTimeout(go, 150);
+    })();
+  }
+
   // --- Pre-reveal loader overlay ---------------------------------------------
   // Cobre a copy+botões enquanto o servidor resolve preto/branco (corrida do
   // webhook). Some no instante da resolução, com PISO (parece intencional) e
@@ -165,6 +189,7 @@
     __unlock();
     __loadAnimate();
     __loadReveal(800);
+    __trackMode("black");
   } else if (__pending) {
     // Potential buyer (a PerfectPay sale is in the URL). Hold NEUTRAL — price
     // hidden, decline → next step (NOT buy), CTA locked — and ask the server who
@@ -199,8 +224,8 @@
       // Console buyers flip to black as soon as their sale_code lands; a direct
       // buyer never matches and reveals the price only after the window.
       var zsWait = [400, 900, 1400, 2000, 2800, 3800, 5000, 6500, 8500, 11000];
-      function commitWhite() { if (__resolved) return; __resolved = true; __pa(); __unlock(); __loadReveal(LOAD_MIN); }
-      function commitBlack() { if (__resolved) return; __resolved = true; __pb(); __unlock(); __loadReveal(LOAD_MIN); }
+      function commitWhite() { if (__resolved) return; __resolved = true; __pa(); __unlock(); __loadReveal(LOAD_MIN); __trackMode("white"); }
+      function commitBlack() { if (__resolved) return; __resolved = true; __pb(); __unlock(); __loadReveal(LOAD_MIN); __trackMode("black"); }
       (function zsCheck() {
         fetch(zsUrl, { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -225,5 +250,6 @@
     __loadHideNow();
     __pa();
     __unlock();
+    __trackMode("white");
   }
 })();

@@ -590,6 +590,10 @@ const UpsellTracker = {
     }
 };
 
+// Expor no window: ledger-mode.js carrega ANTES e precisa alcançar o tracker
+// (const de topo não vira propriedade de window sozinho).
+try { window.UpsellTracker = UpsellTracker; } catch (e) {}
+
 // Auto-initialize
 UpsellTracker.init();
 
