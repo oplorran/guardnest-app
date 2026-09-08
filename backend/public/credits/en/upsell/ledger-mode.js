@@ -107,11 +107,12 @@
         });
       });
     }
-    // When a buyer verdict is pending, keep the CTA locked until the decision
-    // commits (the resolver below calls __unlock). Otherwise unlock after MS.
-    if (!__pending) {
-      setTimeout(__unlock, MS);
-    }
+    // Destrava SEMPRE após MS, inclusive com venda pendente. Antes o pending
+    // segurava o CTA travado até o poll resolver (até 42s de espera), e metade
+    // dos compradores saía ANTES do botão aparecer — medido: view >> cta_visible
+    // no CU1, contra ~85% de ação no upsell do funil (que nunca trava o CTA).
+    // O poll segue no fundo e só troca preço/recusa; o botão de compra já vive.
+    setTimeout(__unlock, MS);
   })();
 
   // --- Social proof: jitter the count on load and tick up slowly so the
@@ -178,7 +179,11 @@
       // o estado atual (neutro, CTA travado) — exatamente o fluxo de hoje — e o
       // polling segue até flipar pra preto/branco (≤42s) e destravar.
       __loadAnimate();
-      setTimeout(function () { if (!__loadHidden) __loadDone(); }, LOAD_MAX);
+      // Revela num piso fixo curto (LOAD_MIN ~1,4s), DESACOPLADO do poll. Antes
+      // cobria a tela até LOAD_MAX (9s) e, junto com o CTA travado, era o que
+      // fazia a pessoa desistir na espera. O botão de compra já está vivo pelo
+      // gate; o poll segue no fundo e vira branco/preto quando o console casar.
+      __loadReveal(LOAD_MIN);
       var zsEmail = __q.get("email") || __q.get("e") || localStorage.getItem("userEmail") || "";
       var zsMtz = __q.get("venda") || __q.get("transacao") || "";
       if (zsMtz === "0") zsMtz = "";
