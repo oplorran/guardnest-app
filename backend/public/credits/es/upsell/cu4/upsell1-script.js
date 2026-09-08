@@ -1,6 +1,6 @@
 (function(){
 
-    var STORAGE_KEY = 'upsell4_timer_end';
+    var STORAGE_KEY = 'upsell4_timer_end_es';
     var TIMER_DURATION = 10 * 60;
     var totalSeconds;
     
@@ -54,34 +54,32 @@
     setInterval(tick, 1000);
 
     var firstNames = [
-        'Sofía', 'Juan', 'María', 'David', 'Ana', 'Miguel', 'Emma', 'Jaime',
-        'Sofia', 'Guillermo', 'Isabela', 'Lucas', 'Olivia', 'Daniel', 'Mía',
-        'Gabriel', 'Emilia', 'Mateo', 'Ana', 'Andrés', 'Jessica', 'Ryan',
-        'Jennifer', 'Carlos', 'Amanda', 'Pedro', 'Rachel', 'Luis', 'Nicole',
-        'Ashley', 'Brandon', 'Christina', 'Derek', 'Elena', 'Frank', 'Grace'
+        'María', 'Carlos', 'Ana', 'Luis', 'Sofia', 'Miguel', 'Laura', 'Diego',
+        'Isabella', 'Alejandro', 'Valentina', 'Daniel', 'Camila', 'Andrés', 'Gabriela',
+        'Fernando', 'Daniela', 'Pablo', 'Lucía', 'Ricardo', 'Elena', 'Javier',
+        'Patricia', 'Roberto', 'Carmen', 'Sergio', 'Rosa', 'Eduardo', 'Claudia'
     ];
     
     var locations = [
-        'Madrid', 'Barcelona', 'Ciudad de México', 'Buenos Aires', 'Bogotá', 'Sevilla',
-        'Valencia', 'Guadalajara', 'Monterrey', 'Lima', 'Santiago', 'Jacksonville',
-        'Fort Worth', 'Columbus', 'Charlotte', 'Medellín', 'Córdoba', 'Montevideo',
-        'Nashville', 'Detroit', 'Caracas', 'Las Vegas', 'Quito', 'Miami'
+        'Ciudad de México', 'Buenos Aires', 'Lima', 'Bogotá', 'Santiago', 'Madrid',
+        'Barcelona', 'Medellín', 'Guadalajara', 'Quito', 'Caracas', 'Montevideo',
+        'San José', 'Panamá', 'Santo Domingo', 'La Habana', 'Asunción', 'Córdoba'
     ];
     
     var actions = [
-        'activó el Manto de Invisibilidad',
-        'activó la protección sigilosa',
-        'activó el Modo Fantasma',
-        'mejoró al monitoreo indetectable'
+        'activó el Manto Invisible',
+        'habilitó protección sigilo',
+        'activó Modo Fantasma',
+        'actualizó a monitoreo indetectable'
     ];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
-        if (rand < 0.3) return Math.floor(Math.random() * 60) + ' seconds ago';
-        if (rand < 0.7) return 'hace ' + (Math.floor(Math.random() * 5) + 1) + ' minutos';
-        return 'hace ' + (Math.floor(Math.random() * 10) + 5) + ' minutos';
+        if (rand < 0.3) return 'hace ' + Math.floor(Math.random() * 60) + ' seg';
+        if (rand < 0.7) return 'hace ' + (Math.floor(Math.random() * 5) + 1) + ' min';
+        return 'hace ' + (Math.floor(Math.random() * 10) + 5) + ' min';
     }
     
     function getRandomName() {

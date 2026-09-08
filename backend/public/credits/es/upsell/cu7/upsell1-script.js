@@ -3,7 +3,7 @@
     // ============================================
     // COUNTDOWN TIMER
     // ============================================
-    var STORAGE_KEY = 'upsell7_timer_end';
+    var STORAGE_KEY = 'upsell7_timer_end_es';
     var TIMER_DURATION = 10 * 60;
     var totalSeconds;
     
@@ -67,32 +67,32 @@
     // LIVE ACTIVITY FEED
     // ============================================
     var firstNames = [
-        'Sofía', 'Juan', 'María', 'David', 'Ana', 'Miguel', 'Emma', 'Jaime',
-        'Sofia', 'Guillermo', 'Isabela', 'Lucas', 'Olivia', 'Daniel', 'Mía',
-        'Gabriel', 'Emilia', 'Mateo', 'Ana', 'Andrés', 'Jessica', 'Ryan',
-        'Jennifer', 'Carlos', 'Amanda', 'Pedro', 'Rachel', 'Luis', 'Nicole',
-        'Ashley', 'Brandon', 'Christina', 'Derek', 'Elena', 'Frank', 'Grace'
+        'Sara', 'Carlos', 'María', 'David', 'Ana', 'Miguel', 'Elena', 'Jaime',
+        'Sofía', 'Guillermo', 'Isabella', 'Lucas', 'Olivia', 'Daniel', 'Valentina',
+        'Gabriel', 'Emilia', 'Mateo', 'Ava', 'Andrés', 'Jessica', 'Raúl',
+        'Jennifer', 'Pedro', 'Amanda', 'Luis', 'Raquel', 'Diego', 'Natalia',
+        'Alejandra', 'Brandon', 'Cristina', 'Fernando', 'Lorena', 'Francisco', 'Gracia'
     ];
     
     var locations = [
-        'Madrid', 'Barcelona', 'Ciudad de México', 'Buenos Aires', 'Bogotá', 'Sevilla',
-        'Valencia', 'Guadalajara', 'Monterrey', 'Lima', 'Santiago', 'Jacksonville',
-        'Fort Worth', 'Columbus', 'Charlotte', 'Medellín', 'Córdoba', 'Montevideo',
-        'Nashville', 'Detroit', 'Caracas', 'Las Vegas', 'Quito', 'Miami'
+        'Madrid', 'Barcelona', 'Ciudad de México', 'Buenos Aires', 'Bogotá', 'Lima',
+        'Santiago', 'Guadalajara', 'Medellín', 'Monterrey', 'Quito', 'Caracas',
+        'Sevilla', 'Valencia', 'La Paz', 'Panamá', 'San José', 'Montevideo',
+        'Asunción', 'Tegucigalpa', 'Managua', 'San Salvador', 'Santo Domingo', 'Guayaquil'
     ];
     
     var actions = [
-        'activó el Análisis de Comportamiento con IA',
+        'activó el Análisis de Comportamiento IA',
         'desbloqueó la detección de patrones',
-        'activó el rastreo de comportamiento con IA',
-        'mejoró al Analista con IA'
+        'habilitó el seguimiento de comportamiento IA',
+        'se actualizó al Analista IA'
     ];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
-        if (rand < 0.3) return Math.floor(Math.random() * 60) + ' seconds ago';
+        if (rand < 0.3) return 'hace ' + Math.floor(Math.random() * 60) + ' segundos';
         if (rand < 0.7) return 'hace ' + (Math.floor(Math.random() * 5) + 1) + ' minutos';
         return 'hace ' + (Math.floor(Math.random() * 10) + 5) + ' minutos';
     }

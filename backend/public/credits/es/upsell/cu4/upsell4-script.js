@@ -7,10 +7,10 @@
     // Page view is tracked via upsell-tracking.js
 
     // ============================================
-    // COUNTDOWN TIMER
+    // COUNTDOWN TIMER WITH AUTO-RESTART
     // ============================================
-    const STORAGE_KEY = 'upsell3_timer_end';
-    const TIMER_DURATION = 10 * 60; // 10 minutes
+    const STORAGE_KEY = 'upsell2_timer_end_es';
+    const TIMER_DURATION = 12 * 60 + 47; // 12:47
     let totalSeconds;
     
     function initTimer() {
@@ -42,7 +42,7 @@
         return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
     }
     
-    function updateTimer() {
+    function updateAllTimers() {
         var formatted = format(totalSeconds);
         if (countdownEl) countdownEl.textContent = formatted;
         if (countdownCtaEl) countdownCtaEl.textContent = formatted;
@@ -51,7 +51,7 @@
     function tick(){
         if (totalSeconds <= 0) {
             restartTimer();
-            updateTimer();
+            updateAllTimers();
             
             // Visual feedback when timer restarts
             var timerBar = document.querySelector('.timer-bar');
@@ -64,32 +64,60 @@
             return;
         }
         totalSeconds -= 1;
-        updateTimer();
+        updateAllTimers();
     }
     
     initTimer();
-    updateTimer();
-    setInterval(tick, 1000);
+    updateAllTimers();
+    var timer = setInterval(tick, 1000);
+
+    // ============================================
+    // DYNAMIC SCARCITY NUMBERS
+    // ============================================
+    function updateScarcityNumber() {
+        var scarcityEl = document.querySelector('.scarcity-text strong');
+        if (scarcityEl) {
+            var baseNumber = Math.floor(Math.random() * (52 - 24 + 1)) + 24;
+            scarcityEl.textContent = baseNumber + ' personas';
+        }
+    }
+    
+    function scheduleScarcityUpdate() {
+        var delay = (Math.floor(Math.random() * 30) + 30) * 1000;
+        setTimeout(function() {
+            updateScarcityNumber();
+            scheduleScarcityUpdate();
+        }, delay);
+    }
+    
+    updateScarcityNumber();
+    scheduleScarcityUpdate();
+
+    // ============================================
+    // FOOTER YEAR
+    // ============================================
+    var yearEl = document.getElementById('year');
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
 
     // ============================================
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     var staticBuyers = [
-        { name: 'Sofía M.', location: 'Madrid', action: 'obtuvo procesamiento prioritario VIP', time: 'hace 2 minutos' },
-        { name: 'Juan D.', location: 'Barcelona', action: 'se saltó la espera de 3 días', time: 'hace 4 minutos' },
-        { name: 'Emma W.', location: 'Ciudad de México', action: 'desbloqueó resultados instantáneos', time: 'hace 5 minutos' },
-        { name: 'Miguel R.', location: 'Buenos Aires', action: 'mejoró a acceso VIP', time: 'hace 7 minutos' },
-        { name: 'Olivia K.', location: 'Bogotá', action: 'obtuvo procesamiento prioritario VIP', time: 'hace 9 minutos' },
-        { name: 'Jaime T.', location: 'Sevilla', action: 'se saltó la espera de 3 días', time: 'hace 11 minutos' },
-        { name: 'Isabela C.', location: 'Guadalajara', action: 'desbloqueó resultados instantáneos', time: 'hace 14 minutos' },
-        { name: 'Guillermo B.', location: 'Monterrey', action: 'mejoró a acceso VIP', time: 'hace 16 minutos' },
-        { name: 'Paula L.', location: 'Santiago', action: 'obtuvo procesamiento prioritario VIP', time: 'hace 18 minutos' },
-        { name: 'Daniel H.', location: 'Medellín', action: 'se saltó la espera de 3 días', time: 'hace 21 minutos' },
-        { name: 'Mía P.', location: 'Córdoba', action: 'desbloqueó resultados instantáneos', time: 'hace 24 minutos' },
-        { name: 'Lucas G.', location: 'Montevideo', action: 'mejoró a acceso VIP', time: 'hace 27 minutos' },
-        { name: 'Ana S.', location: 'Miami', action: 'obtuvo procesamiento prioritario VIP', time: 'hace 31 minutos' },
-        { name: 'Mateo N.', location: 'Quito', action: 'se saltó la espera de 3 días', time: 'hace 35 minutos' },
-        { name: 'Emilia F.', location: 'Caracas', action: 'desbloqueó resultados instantáneos', time: 'hace 38 minutos' }
+        { name: 'María G.', location: 'Ciudad de México', action: 'obtuvo procesamiento VIP', time: 'hace 2 minutos' },
+        { name: 'Juan D.', location: 'Buenos Aires', action: 'saltó la espera de 3 días', time: 'hace 4 minutos' },
+        { name: 'Ana L.', location: 'Madrid', action: 'desbloqueó resultados instantáneos', time: 'hace 5 minutos' },
+        { name: 'Carlos R.', location: 'Bogotá', action: 'actualizó a acceso VIP', time: 'hace 7 minutos' },
+        { name: 'Laura K.', location: 'Lima', action: 'obtuvo procesamiento VIP', time: 'hace 9 minutos' },
+        { name: 'Miguel T.', location: 'Santiago', action: 'saltó la espera de 3 días', time: 'hace 11 minutos' },
+        { name: 'Elena C.', location: 'Barcelona', action: 'desbloqueó resultados instantáneos', time: 'hace 14 minutos' },
+        { name: 'Diego B.', location: 'Guadalajara', action: 'actualizó a acceso VIP', time: 'hace 16 minutos' },
+        { name: 'Sofía L.', location: 'Monterrey', action: 'obtuvo procesamiento VIP', time: 'hace 18 minutos' },
+        { name: 'Andrés H.', location: 'Medellín', action: 'saltó la espera de 3 días', time: 'hace 21 minutos' },
+        { name: 'Isabella P.', location: 'Quito', action: 'desbloqueó resultados instantáneos', time: 'hace 24 minutos' },
+        { name: 'Lucas G.', location: 'Caracas', action: 'actualizó a acceso VIP', time: 'hace 27 minutos' },
+        { name: 'Camila S.', location: 'Montevideo', action: 'obtuvo procesamiento VIP', time: 'hace 31 minutos' },
+        { name: 'Daniel N.', location: 'Sevilla', action: 'saltó la espera de 3 días', time: 'hace 35 minutos' },
+        { name: 'Valentina F.', location: 'Valencia', action: 'desbloqueó resultados instantáneos', time: 'hace 38 minutos' }
     ];
     
     var activityFeed = document.getElementById('activityFeed');
@@ -114,47 +142,5 @@
     
     // Initialize feed
     initActivityFeed();
-
-    // ============================================
-    // FOOTER YEAR
-    // ============================================
-    var yearEl = document.getElementById('year');
-    if (yearEl) yearEl.textContent = new Date().getFullYear();
-
-    // ============================================
-    // URGENCY EFFECTS
-    // ============================================
-    function addUrgencyEffects() {
-        var urgencyCard = document.querySelector('.urgency-card');
-        if (urgencyCard) {
-            urgencyCard.style.animation = 'gentle-glow 2s ease-in-out infinite alternate';
-        }
-    }
-
-    window.addEventListener('load', addUrgencyEffects);
-
-    // ============================================
-    // FADE-IN ANIMATIONS
-    // ============================================
-    var style = document.createElement('style');
-    style.textContent = `
-        @keyframes gentle-glow {
-            0% { box-shadow: 0 4px 12px rgba(220, 53, 69, 0.1); }
-            100% { box-shadow: 0 8px 24px rgba(220, 53, 69, 0.25); }
-        }
-        @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .fade-in { animation: fadeInUp 0.6s ease forwards; }
-    `;
-    document.head.appendChild(style);
-
-    var sections = document.querySelectorAll('.testimonial, .benefits, .urgency, .final-cta');
-    sections.forEach(function(section, index) {
-        section.style.animationDelay = (index * 0.15) + 's';
-        section.classList.add('fade-in');
-    });
-
 
 })();

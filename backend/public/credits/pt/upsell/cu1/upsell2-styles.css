@@ -1,4 +1,4 @@
-﻿:root {
+:root {
     --bg: #0f1115;
     --card: #171a21;
     --muted: #8b93a7;
@@ -134,7 +134,12 @@ body {
     text-align: center;
 }
 
-
+/* Hide price tag on mobile - only visible on desktop */
+@media (max-width: 768px) {
+    .price-tag {
+        display: none !important;
+    }
+}
 
 .charge-notice {
     margin: 6px 0 0;
@@ -950,15 +955,15 @@ body {
 .decline-link {
     display: block;
     margin-top: 20px;
-    color: #e4e4e7;
+    color: #a1a1aa;
     font-size: 14px;
     text-decoration: underline;
-    opacity: 1;
+    opacity: 0.7;
     transition: all 0.3s ease;
 }
 
 .decline-link:hover {
-    color: #ffffff;
+    color: #d4d4d8;
     opacity: 1;
 }
 

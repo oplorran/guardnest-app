@@ -54,32 +54,32 @@
     setInterval(tick, 1000);
 
     var firstNames = [
-        'João', 'Maria', 'Ana', 'Lucas', 'Camila', 'Pedro', 'Juliana', 'Rafael',
-        'Beatriz', 'Gabriel', 'Larissa', 'Thiago', 'Fernanda', 'Bruno', 'Mariana',
-        'Felipe', 'Aline', 'Rodrigo', 'Patrícia', 'Gustavo', 'Carla', 'Marcelo',
-        'Vanessa', 'Diego', 'Amanda', 'Leonardo', 'Priscila', 'Vinícius', 'Renata'
+        'Ana', 'João', 'Maria', 'Pedro', 'Camila', 'Carlos', 'Juliana', 'Rafael',
+        'Sofia', 'Bruno', 'Isabella', 'Lucas', 'Fernanda', 'Daniel', 'Mariana',
+        'Gabriel', 'Beatriz', 'Matheus', 'Larissa', 'André', 'Jéssica', 'Rodrigo',
+        'Patrícia', 'Felipe', 'Amanda', 'Thiago', 'Raquel', 'Luís', 'Nicole'
     ];
     
     var locations = [
-        'São Paulo', 'Rio de Janeiro', 'Belo Horizonte', 'Brasília', 'Curitiba', 'Porto Alegre',
-        'Salvador', 'Fortaleza', 'Recife', 'Campinas', 'Goiânia', 'Manaus',
-        'Belém', 'Natal', 'Florianópolis', 'Vitória', 'São Luís', 'Maceió'
+        'São Paulo', 'Rio de Janeiro', 'Belo Horizonte', 'Salvador', 'Brasília', 'Curitiba',
+        'Fortaleza', 'Recife', 'Porto Alegre', 'Manaus', 'Campinas', 'Goiânia',
+        'Belém', 'Guarulhos', 'São Luís', 'Florianópolis', 'Vitória', 'Santos'
     ];
     
     var actions = [
-        'ativou o acesso à Sala ao Vivo',
-        'ativou a câmera remota',
-        'iniciou o microfone ao vivo',
-        'passou para a vigilância em tempo real'
+        'ativou acesso à Sala Ao Vivo',
+        'ativou câmera remota',
+        'iniciou feed de microfone ao vivo',
+        'fez upgrade para vigilância em tempo real'
     ];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
-        if (rand < 0.3) return 'há ' + Math.floor(Math.random() * 60) + ' segundos';
-        if (rand < 0.7) return 'há ' + (Math.floor(Math.random() * 5) + 1) + ' minutos';
-        return 'há ' + (Math.floor(Math.random() * 10) + 5) + ' minutos';
+        if (rand < 0.3) return Math.floor(Math.random() * 60) + ' segundos atrás';
+        if (rand < 0.7) return (Math.floor(Math.random() * 5) + 1) + ' minutos atrás';
+        return (Math.floor(Math.random() * 10) + 5) + ' minutos atrás';
     }
     
     function getRandomName() {

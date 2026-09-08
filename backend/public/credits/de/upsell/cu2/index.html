@@ -1,84 +1,278 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Konsolen-Boost — Komplettes Dossier</title>
-  <meta name="description" content="Das Guthaben, das Sie gerade gekauft haben, kann Identität, Leaks, Timeline und KI-Ebenen in einem Zug öffnen — statt sie einzeln zu liefern.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▣</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap"></noscript>
-  <link rel="stylesheet" href="../ledger.css?v=8">
+    <!-- UTMify tracking -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Whats Spy - 360-Tracker</title>
+    
+    <meta name="description" content="Whats Spy - 360-Tracker: Überwache Instagram, Facebook, TikTok, Snapchat, Twitter und den GPS-Standort in Echtzeit.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔓</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
+    <link rel="stylesheet" href="upsell3-styles.css?v=9.0">
+    <style>
+    .scan-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0014 0%,#1a0a2e 40%,#0d1b3a 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
+    .scan-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
+    .scan-overlay::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(138,43,226,.7),transparent);animation:scanLine2 2.5s linear infinite}
+    @keyframes scanLine2{0%{top:0}100%{top:100%}}
+    .scan-container{position:relative;z-index:2;width:90%;max-width:440px;text-align:center}
+    .radar-icon{font-size:48px;margin-bottom:10px;animation:radarSpin 3s linear infinite}
+    @keyframes radarSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+    .scan-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:6px}
+    .scan-subtitle{font-family:'DM Sans',sans-serif;font-size:13px;color:rgba(255,255,255,.45);margin-bottom:24px}
+    .scan-progress-wrap{background:rgba(255,255,255,.08);border-radius:20px;height:6px;overflow:hidden;margin-bottom:28px}
+    .scan-progress-bar{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#8a2be2,#da70d6,#8a2be2);background-size:200% 100%;animation:shimmer2 1.5s linear infinite;transition:width .4s ease}
+    @keyframes shimmer2{0%{background-position:200% 0}100%{background-position:-200% 0}}
+    .scan-percent{font-family:'DM Sans',monospace;font-size:12px;color:rgba(255,255,255,.35);margin-top:6px;margin-bottom:20px}
+    .scan-platforms{text-align:left}
+    .platform-row{display:flex;align-items:center;gap:10px;padding:9px 14px;margin-bottom:5px;border-radius:10px;opacity:.3;transform:translateX(-15px);transition:all .5s cubic-bezier(.22,1,.36,1);font-family:'DM Sans',sans-serif;font-size:13.5px;color:rgba(255,255,255,.5)}
+    .platform-row.scanning{opacity:1;transform:translateX(0);color:rgba(255,255,255,.85);background:rgba(138,43,226,.08);border:1px solid rgba(138,43,226,.15)}
+    .platform-row.done{opacity:1;transform:translateX(0);color:rgba(255,255,255,.55);background:transparent;border:1px solid transparent}
+    .platform-icon-wrap{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.05);flex-shrink:0}
+    .platform-row.scanning .platform-icon-wrap{background:rgba(138,43,226,.15)}
+    .platform-emoji{font-size:16px}
+    .platform-name{flex:1;font-weight:500}
+    .platform-status{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+    .platform-row.scanning .platform-status{color:#da70d6}
+    .platform-row.done .platform-status{color:#e91e63}
+    .platform-row.done.alert-found .platform-status{color:#ff6b6b}
+    .platform-count{font-size:11px;color:rgba(255,255,255,.4);min-width:60px;text-align:right}
+    .platform-row.done .platform-count{color:rgba(255,255,255,.6)}
+    .platform-row.done.alert-found .platform-count{color:#ff6b6b;font-weight:600}
+    .scan-alert{display:none;margin-top:18px;padding:14px 18px;border-radius:12px;background:rgba(255,59,48,.08);border:1px solid rgba(255,59,48,.3);text-align:center}
+    .scan-alert.visible{display:block;animation:alertAppear .6s cubic-bezier(.22,1,.36,1)}
+    @keyframes alertAppear{0%{opacity:0;transform:translateY(15px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    .scan-alert-icon{font-size:22px;display:block;margin-bottom:6px;animation:alertBlink .6s ease-in-out infinite alternate}
+    @keyframes alertBlink{0%{opacity:.6}100%{opacity:1}}
+    .scan-alert-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;color:#ff6b6b;margin-bottom:4px;letter-spacing:.5px}
+    .scan-alert-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.55);line-height:1.5}
+    .scan-alert-text strong{color:#fff}
+    .page{opacity:0;pointer-events:none}
+    .page.hidden-content,.page.reveal-content{opacity:1;pointer-events:auto}
+    .page.reveal-content{animation:contentReveal .8s ease forwards}
+    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    </style>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
 </head>
-<body class="theme-cu2" data-next="../cu3/">
-  <div class="cu-load" id="cuLoad">
-    <div class="cu-load-card">
-      <div class="cu-load-brand">XAI MONITOR · Konsolen-Wallet</div>
-      <div class="cu-load-title" id="cuLoadTitle" data-ready="Bereit — tippen zum Verdoppeln">Bonus wird vorbereitet</div>
-      <ul class="cu-load-steps">
-        <li data-step="1"><i></i><span>Aufladung bestätigt</span></li>
-        <li data-step="2"><i></i><span>Ein-Tipp wird autorisiert</span></li>
-        <li data-step="3"><i></i><span>Paket wird reserviert</span></li>
-      </ul>
-      <div class="cu-load-bar"><div class="cu-load-fill"></div></div>
+<body>
+    <div class="scan-overlay" id="scanOverlay">
+        <div class="scan-container">
+            <div class="scan-header">
+                <div class="radar-icon">📡</div>
+                <h2 class="scan-title">Plattformübergreifende Analyse läuft</h2>
+                <p class="scan-subtitle">Analyse des digitalen Fußabdrucks der Zielperson...</p>
+            </div>
+            
+            <div class="scan-progress-wrap">
+                <div class="scan-progress-bar" id="scanProgressBar"></div>
+            </div>
+            <div class="scan-percent" id="scanPercent">0%</div>
+
+            <div class="scan-platforms" id="scanPlatforms">
+                <div class="platform-row" data-platform="0">
+                    <span class="platform-icon-wrap"><span class="platform-emoji">💬</span></span>
+                    <span class="platform-name">WhatsApp</span>
+                    <span class="platform-status">—</span>
+                    <span class="platform-count"></span>
+                </div>
+                <div class="platform-row" data-platform="1">
+                    <span class="platform-icon-wrap"><span class="platform-emoji">📸</span></span>
+                    <span class="platform-name">Instagram</span>
+                    <span class="platform-status">—</span>
+                    <span class="platform-count"></span>
+                </div>
+                <div class="platform-row" data-platform="2">
+                    <span class="platform-icon-wrap"><span class="platform-emoji">🎵</span></span>
+                    <span class="platform-name">TikTok</span>
+                    <span class="platform-status">—</span>
+                    <span class="platform-count"></span>
+                </div>
+                <div class="platform-row" data-platform="3">
+                    <span class="platform-icon-wrap"><span class="platform-emoji">👻</span></span>
+                    <span class="platform-name">Snapchat</span>
+                    <span class="platform-status">—</span>
+                    <span class="platform-count"></span>
+                </div>
+                <div class="platform-row" data-platform="4">
+                    <span class="platform-icon-wrap"><span class="platform-emoji">📍</span></span>
+                    <span class="platform-name">GPS-Standort</span>
+                    <span class="platform-status">—</span>
+                    <span class="platform-count"></span>
+                </div>
+            </div>
+
+            <div class="scan-alert" id="scanAlert">
+                <span class="scan-alert-icon">🚨</span>
+                <div class="scan-alert-title">AKTIVITÄT AUF MEHREREN PLATTFORMEN ERKANNT</div>
+                <div class="scan-alert-text">Versteckte Unterhaltungen auf <strong>3+ Plattformen</strong> gefunden. Füge diesen Dienst hinzu, um alles zu sehen.</div>
+            </div>
+        </div>
     </div>
-  </div>
-  <div class="desk">
-    <article class="doc doc-folder" data-tab="Fallakte · offen">
-      <div class="mark"><span><b>XAI MONITOR</b> · Konsolen-Wallet</span><span class="countdown"><i></i>Schließt in <b id="cdown"></b></span></div>
-      <div class="doc-head"><span>File · CU-02</span><span id="when"></span></div>
-      <p class="kicker">Dossier · teilweise</p>
-      <h1>Ein halber Fall ist schlimmer als keiner. Schalten Sie den Rest frei.</h1>
-      <p class="lead">Das Guthaben, das Sie gerade gekauft haben, kann Identität, Leaks, Timeline und KI-Ebenen in einem Zug öffnen — statt sie einzeln zu liefern.</p>
-      <ul class="layers">
-        <li class="open"><span class="tick">✓</span> <span class="name">Benutzername und Identität</span> <span class="lk">offen</span></li>
-        <li class="locked"><span class="">▤</span> <span class="name">Geleakte Daten und Lecks</span> <span class="lk">gesperrt</span></li>
-        <li class="locked"><span class="">▤</span> <span class="name">Aktivitäts-Timeline</span> <span class="lk">gesperrt</span></li>
-        <li class="locked"><span class="">▤</span> <span class="name">KI-Verhaltensebene</span> <span class="lk">gesperrt</span></li>
-      </ul>
-      <ul class="value">
-        <li>Identität, Leaks, Timeline &amp; KI — alles geöffnet</li>
-        <li>Eine Abbuchung statt Ebene für Ebene zu zahlen</li>
-        <li>In Minuten in der Konsole lesbar</li>
-      </ul>
-      <div class="offer-row">
-        <div>
-          <span class="item-name">Freischaltung des kompletten Dossiers</span>
-          <span class="item-meta">Jede Ebene · eine Abbuchung · gleiche Wallet</span>
-        </div>
-        <div id="qbx" style="display:none">
-          <span class="tag">Extra</span>
-          <span class="amt">$65</span>
-          <span class="fine">Ein Tipp · gleiche Karte</span>
-        </div>
-      </div>
-      <p class="loss">Bleibt es gesperrt, sehen Sie nur einen Ausschnitt des Falls.</p>
-      <div class="social"><span class="faces"><i></i><i></i><i></i></span><b class="scount" data-base="9">9</b> von 10 schalten hier das komplette Dossier frei.</div>
-      <div class="assure"><span>Gleiche Karte · ein Tipp</span><span>Ohne Formular</span><span>Guthaben verfällt nie</span></div>
-      <div class="actions is-locked" id="acts">
-        <div class="cta-gate">
-          <div class="gate-cap" id="gateCap">Ihr Ein-Tipp-Checkout wird vorbereitet…</div>
-          <div class="gate-track"><div class="gate-fill" id="gateFill"></div></div>
-        </div>
-        <a href="https://go.centerpag.com/PPU38CQFJNN?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Ja — komplettes Dossier freischalten">Ja — komplettes Dossier freischalten</a>
-        <a href="https://go.centerpag.com/PPU38CQFJNN?upsell=true" class="decline-link">Ich bleibe beim Teilbericht</a>
-      </div>
-      <p class="legal">© <span id="year"></span> XAI Monitor. Wallet-Extra · Ein-Klick-Checkout.</p>
-    </article>
-  </div>
-  <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
-    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
-    // Failsafe: se o controlador (ledger-mode.js) não carregar, nunca prender o
-    // comprador na tela de loading — revela a oferta após 14s no pior caso.
-    setTimeout(function () { var o = document.getElementById("cuLoad"); if (o && !o.classList.contains("is-done")) o.classList.add("is-done"); }, 14000);
-  </script>
-  <script src="../polyfills.js?v=8.0"></script>
-  <script src="../ledger-mode.js?v=11"></script>
-  <script src="../upsell-tracking.js?v=3.2"></script>
+
+    <div class="page" id="mainPage">
+        <main class="content">
+            <div class="hero-section">
+                <div class="success-header">
+                    <span class="confetti-icon">⚠️</span>
+                    <h1 class="main-title">MOMENT MAL! Du siehst nur 30% der Wahrheit...</h1>
+                    <p class="congratulations">Sie könnten GERADE JETZT geheime Unterhaltungen auf Instagram, Snapchat oder TikTok haben — und du würdest es nie erfahren.</p>
+
+                </div>
+
+            </div>
+
+            <section class="product-intro">
+                <div class="intro-card">
+                    <h2 class="product-name">Whats Spy - 360-Tracker: Überwache alle sozialen Netzwerke + GPS</h2>
+                    <p class="product-description">Überwache Instagram, Facebook, TikTok, Snapchat, Twitter + GPS-Standort in Echtzeit. Sieh ALLES, was sie auf ALLEN Plattformen verbergen.</p>
+                </div>
+            </section>
+
+
+            <section class="final-cta">
+                <div class="cta-card">
+                    <h3 class="cta-title">WhatsApp ist nur die Oberfläche — Sieh alles</h3>
+                    <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
+                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Begrenztes Angebot</span><br>
+                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">€65</span><br>
+                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">EINMALIGE ZAHLUNG &nbsp;·&nbsp; LEBENSLANGER ZUGANG</span>
+                    </div>
+<a href='https://go.centerpag.com/PPU38CQFJNN?upsell=true' class="btn btn-primary btn-upgrade btn-pulse btn-mega" aria-label="Überwachung aller sozialen Netzwerke und GPS jetzt freischalten" role="button">Ja, soziale Netzwerke + GPS zu meinem Konto hinzufügen</a>
+                <a href="https://go.centerpag.com/PPU38CQFJNN?upsell=true" class="decline-link">Nein danke, ich brauche keine sozialen Netzwerke + GPS</a>
+                </div>
+            </section>
+
+        </main>
+<footer class="footer">
+            <div class="smallprint">© <span id="year"></span><script>document.getElementById('year').textContent=new Date().getFullYear()</script> Whats Spy. Alle Rechte vorbehalten.</div>
+        </footer>
+    </div>
+
+    <script src="../polyfills.js?v=8.0"></script>
+    <script src="upsell3-script.js?v=9.0"></script>
+    <script>
+(function(){
+    function __pa() {
+        var el = document.getElementById('qbx'); if (el) el.style.display = '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { links[i].href = '../cu3/'; }
+    }
+    function __pb() {
+        localStorage.setItem('_qb', '1');
+        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
+        var buy = document.querySelector('.btn-mega');
+        var buyHref = buy ? buy.href : '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
+
+    }
+    if (localStorage.getItem('_qb') === '1') {
+        __pb();
+    } else {
+        __pa();
+        var zsp = new URLSearchParams(window.location.search);
+        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+        var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
+        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (zsPpay || zsEmail || zsMtz) {
+            var ZS_API = window.ZAPSPY_API_URL || window.location.origin;
+            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
+            // The one-click upsell renders the instant the card is approved —
+            // often BEFORE PerfectPay's webhook has written the sale to our DB.
+            // A single check loses that race and shows the price to a real ad
+            // buyer. So we re-check with backoff (~30s) until the sale lands;
+            // managers / reviewers have no real sale and keep seeing the price.
+            var zsTry = 0;
+            var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
+            (function zsCheck(){
+                fetch(zsUrl, { cache: 'no-store' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        if (d && d.mode === 'customer') { __pb(); return; }
+                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                    })
+                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+            })();
+        }
+    }
+})();
+</script>
+    <script src="../upsell-tracking.js?v=1.0"></script>
+    <script>
+    (function(){
+        var o=document.getElementById('scanOverlay'),m=document.getElementById('mainPage'),
+            pb=document.getElementById('scanProgressBar'),pp=document.getElementById('scanPercent'),
+            rows=document.querySelectorAll('.platform-row'),da=document.getElementById('scanAlert');
+        if(!o||!m)return;
+
+        var platforms=[
+            {a:0,c:800,p:18,scanning:'Analyse...',done:'Verbunden',count:'Aktiv',alert:false},
+            {a:800,c:1800,p:40,scanning:'Erkennung...',done:'⚠ Gefunden',count:'47 versteckte DMs',alert:true},
+            {a:1800,c:2800,p:60,scanning:'Analyse...',done:'⚠ Gefunden',count:'12 geheime Chats',alert:true},
+            {a:2800,c:3700,p:78,scanning:'Suche...',done:'⚠ Gefunden',count:'8 flüchtige Nachrichten',alert:true},
+            {a:3700,c:4300,p:95,scanning:'Ortung...',done:'Geortet',count:'Echtzeit',alert:false}
+        ];
+
+        var TOTAL=5000,start=Date.now(),cp=0,alertShown=false,sa=[],sc=[];
+        for(var i=0;i<platforms.length;i++){sa.push(false);sc.push(false)}
+
+        function up(t){if(t>cp){cp=t;pb.style.width=cp+'%';pp.textContent=cp+'%'}}
+
+        function tick(){
+            var e=(Date.now()-start)*2.5;
+            for(var i=0;i<platforms.length;i++){
+                if(!sa[i]&&e>=platforms[i].a){
+                    sa[i]=true;
+                    rows[i].classList.add('scanning');
+                    rows[i].querySelector('.platform-status').textContent=platforms[i].scanning;
+                }
+                if(!sc[i]&&e>=platforms[i].c){
+                    sc[i]=true;
+                    rows[i].classList.remove('scanning');
+                    rows[i].classList.add('done');
+                    if(platforms[i].alert)rows[i].classList.add('alert-found');
+                    rows[i].querySelector('.platform-status').textContent=platforms[i].done;
+                    rows[i].querySelector('.platform-count').textContent=platforms[i].count;
+                    up(platforms[i].p);
+                }
+            }
+            if(e>=4300&&!alertShown){alertShown=true;da.classList.add('visible');if(navigator.vibrate)navigator.vibrate([100,50,100,50,200])}
+            for(var j=0;j<platforms.length;j++){
+                if(e>=platforms[j].a&&e<platforms[j].c){
+                    var sp=(e-platforms[j].a)/(platforms[j].c-platforms[j].a),prev=j>0?platforms[j-1].p:0;
+                    up(Math.floor(prev+(platforms[j].p-prev)*sp));break;
+                }
+            }
+            if(e>=TOTAL){up(100);pp.textContent='100%';setTimeout(function(){o.classList.add('fade-out');m.classList.remove('hidden-content');m.classList.add('reveal-content');setTimeout(function(){o.style.display='none'},800)},500);return}
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    })();
+    </script>
 </body>
 </html>

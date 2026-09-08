@@ -75,21 +75,21 @@
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     var staticBuyers = [
-        { name: 'Ana M.', location: 'São Paulo', action: 'obteve o processamento prioritário VIP', time: 'há 2 minutos' },
-        { name: 'Lucas D.', location: 'Rio de Janeiro', action: 'furou a espera de 3 dias', time: 'há 4 minutos' },
-        { name: 'Beatriz W.', location: 'Belo Horizonte', action: 'desbloqueou resultados instantâneos', time: 'há 5 minutos' },
-        { name: 'Pedro R.', location: 'Brasília', action: 'passou para o acesso VIP', time: 'há 7 minutos' },
-        { name: 'Juliana K.', location: 'Curitiba', action: 'obteve o processamento prioritário VIP', time: 'há 9 minutos' },
-        { name: 'Rafael T.', location: 'Porto Alegre', action: 'furou a espera de 3 dias', time: 'há 11 minutos' },
-        { name: 'Camila C.', location: 'Salvador', action: 'desbloqueou resultados instantâneos', time: 'há 14 minutos' },
-        { name: 'Bruno B.', location: 'Fortaleza', action: 'passou para o acesso VIP', time: 'há 16 minutos' },
-        { name: 'Larissa L.', location: 'Recife', action: 'obteve o processamento prioritário VIP', time: 'há 18 minutos' },
-        { name: 'Thiago H.', location: 'Campinas', action: 'furou a espera de 3 dias', time: 'há 21 minutos' },
-        { name: 'Mariana P.', location: 'Goiânia', action: 'desbloqueou resultados instantâneos', time: 'há 24 minutos' },
-        { name: 'Gabriel G.', location: 'Manaus', action: 'passou para o acesso VIP', time: 'há 27 minutos' },
-        { name: 'Fernanda S.', location: 'Belém', action: 'obteve o processamento prioritário VIP', time: 'há 31 minutos' },
-        { name: 'Diego N.', location: 'Natal', action: 'furou a espera de 3 dias', time: 'há 35 minutos' },
-        { name: 'Patrícia F.', location: 'Florianópolis', action: 'desbloqueou resultados instantâneos', time: 'há 38 minutos' }
+        { name: 'Ana M.', location: 'São Paulo', action: 'obteve processamento prioritário VIP', time: '2 minutos atrás' },
+        { name: 'João D.', location: 'Rio de Janeiro', action: 'pulou a espera de 3 dias', time: '4 minutos atrás' },
+        { name: 'Juliana W.', location: 'Belo Horizonte', action: 'desbloqueou resultados instantâneos', time: '5 minutos atrás' },
+        { name: 'Carlos R.', location: 'Salvador', action: 'fez upgrade para acesso VIP', time: '7 minutos atrás' },
+        { name: 'Fernanda K.', location: 'Brasília', action: 'obteve processamento prioritário VIP', time: '9 minutos atrás' },
+        { name: 'Rafael T.', location: 'Curitiba', action: 'pulou a espera de 3 dias', time: '11 minutos atrás' },
+        { name: 'Isabella C.', location: 'Recife', action: 'desbloqueou resultados instantâneos', time: '14 minutos atrás' },
+        { name: 'Bruno B.', location: 'Fortaleza', action: 'fez upgrade para acesso VIP', time: '16 minutos atrás' },
+        { name: 'Sofia L.', location: 'Campinas', action: 'obteve processamento prioritário VIP', time: '18 minutos atrás' },
+        { name: 'Daniel H.', location: 'Porto Alegre', action: 'pulou a espera de 3 dias', time: '21 minutos atrás' },
+        { name: 'Mariana P.', location: 'Manaus', action: 'desbloqueou resultados instantâneos', time: '24 minutos atrás' },
+        { name: 'Lucas G.', location: 'Goiânia', action: 'fez upgrade para acesso VIP', time: '27 minutos atrás' },
+        { name: 'Larissa S.', location: 'Florianópolis', action: 'obteve processamento prioritário VIP', time: '31 minutos atrás' },
+        { name: 'Matheus N.', location: 'Vitória', action: 'pulou a espera de 3 dias', time: '35 minutos atrás' },
+        { name: 'Beatriz F.', location: 'Natal', action: 'desbloqueou resultados instantâneos', time: '38 minutos atrás' }
     ];
     
     var activityFeed = document.getElementById('activityFeed');

@@ -100,21 +100,21 @@
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     const staticBuyers = [
-        { name: 'Ana M.', location: 'São Paulo', action: 'desbloqueou o acesso', time: 'há 2 minutos' },
-        { name: 'Lucas D.', location: 'Rio de Janeiro', action: 'recuperou mensagens', time: 'há 4 minutos' },
-        { name: 'Beatriz W.', location: 'Belo Horizonte', action: 'acabou de ativar', time: 'há 5 minutos' },
-        { name: 'Pedro R.', location: 'Brasília', action: 'desbloqueou o acesso', time: 'há 7 minutos' },
-        { name: 'Juliana K.', location: 'Curitiba', action: 'recuperou mensagens', time: 'há 9 minutos' },
-        { name: 'Rafael T.', location: 'Porto Alegre', action: 'acabou de ativar', time: 'há 11 minutos' },
-        { name: 'Camila C.', location: 'Salvador', action: 'desbloqueou o acesso', time: 'há 14 minutos' },
-        { name: 'Bruno B.', location: 'Fortaleza', action: 'recuperou mensagens', time: 'há 16 minutos' },
-        { name: 'Larissa L.', location: 'Recife', action: 'acabou de ativar', time: 'há 18 minutos' },
-        { name: 'Thiago H.', location: 'Campinas', action: 'desbloqueou o acesso', time: 'há 21 minutos' },
-        { name: 'Mariana P.', location: 'Goiânia', action: 'recuperou mensagens', time: 'há 24 minutos' },
-        { name: 'Gabriel G.', location: 'Manaus', action: 'acabou de ativar', time: 'há 27 minutos' },
-        { name: 'Fernanda S.', location: 'Belém', action: 'desbloqueou o acesso', time: 'há 31 minutos' },
-        { name: 'Diego N.', location: 'Natal', action: 'recuperou mensagens', time: 'há 35 minutos' },
-        { name: 'Patrícia F.', location: 'Florianópolis', action: 'acabou de ativar', time: 'há 38 minutos' }
+        { name: 'Ana M.', location: 'São Paulo', action: 'desbloqueou acesso', time: '2 minutos atrás' },
+        { name: 'João D.', location: 'Rio de Janeiro', action: 'recuperou mensagens', time: '4 minutos atrás' },
+        { name: 'Juliana W.', location: 'Belo Horizonte', action: 'acabou de ativar', time: '5 minutos atrás' },
+        { name: 'Carlos R.', location: 'Salvador', action: 'desbloqueou acesso', time: '7 minutos atrás' },
+        { name: 'Fernanda K.', location: 'Brasília', action: 'recuperou mensagens', time: '9 minutos atrás' },
+        { name: 'Rafael T.', location: 'Curitiba', action: 'acabou de ativar', time: '11 minutos atrás' },
+        { name: 'Isabella C.', location: 'Recife', action: 'desbloqueou acesso', time: '14 minutos atrás' },
+        { name: 'Bruno B.', location: 'Fortaleza', action: 'recuperou mensagens', time: '16 minutos atrás' },
+        { name: 'Sofia L.', location: 'Campinas', action: 'acabou de ativar', time: '18 minutos atrás' },
+        { name: 'Daniel H.', location: 'Porto Alegre', action: 'desbloqueou acesso', time: '21 minutos atrás' },
+        { name: 'Mariana P.', location: 'Manaus', action: 'recuperou mensagens', time: '24 minutos atrás' },
+        { name: 'Lucas G.', location: 'Goiânia', action: 'acabou de ativar', time: '27 minutos atrás' },
+        { name: 'Larissa S.', location: 'Florianópolis', action: 'desbloqueou acesso', time: '31 minutos atrás' },
+        { name: 'Matheus N.', location: 'Vitória', action: 'recuperou mensagens', time: '35 minutos atrás' },
+        { name: 'Beatriz F.', location: 'Natal', action: 'acabou de ativar', time: '38 minutos atrás' }
     ];
     
     const activityFeed = document.getElementById('activityFeed');

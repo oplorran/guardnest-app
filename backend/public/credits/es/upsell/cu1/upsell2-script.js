@@ -2,13 +2,13 @@
 
     // ============================================
     // VIP PROCESSING OVERLAY - REMOVED
-    // Content now displays directly for better conversion
+    // Direct content display for better conversion
     // ============================================
     
     // ============================================
     // COUNTDOWN TIMER WITH AUTO-RESTART
     // ============================================
-    const STORAGE_KEY = 'upsell1_timer_end';
+    const STORAGE_KEY = 'upsell1_timer_end_es';
     const TIMER_DURATION = 15 * 60; // 15 minutes
     let totalSeconds;
     let timer;
@@ -80,7 +80,7 @@
         if (scarcityEl) {
             // Random number between 31 and 89
             const baseNumber = Math.floor(Math.random() * (89 - 31 + 1)) + 31;
-            scarcityEl.textContent = baseNumber + ' people';
+            scarcityEl.textContent = baseNumber + ' personas';
         }
     }
     
@@ -100,21 +100,21 @@
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     const staticBuyers = [
-        { name: 'Sofía M.', location: 'Madrid', action: 'desbloqueó el acceso', time: 'hace 2 minutos' },
-        { name: 'Juan D.', location: 'Barcelona', action: 'recuperó mensajes', time: 'hace 4 minutos' },
-        { name: 'Emma W.', location: 'Ciudad de México', action: 'acaba de activar', time: 'hace 5 minutos' },
-        { name: 'Miguel R.', location: 'Buenos Aires', action: 'desbloqueó el acceso', time: 'hace 7 minutos' },
-        { name: 'Olivia K.', location: 'Bogotá', action: 'recuperó mensajes', time: 'hace 9 minutos' },
-        { name: 'Jaime T.', location: 'Sevilla', action: 'acaba de activar', time: 'hace 11 minutos' },
-        { name: 'Isabela C.', location: 'Guadalajara', action: 'desbloqueó el acceso', time: 'hace 14 minutos' },
-        { name: 'Guillermo B.', location: 'Monterrey', action: 'recuperó mensajes', time: 'hace 16 minutos' },
-        { name: 'Paula L.', location: 'Santiago', action: 'acaba de activar', time: 'hace 18 minutos' },
-        { name: 'Daniel H.', location: 'Medellín', action: 'desbloqueó el acceso', time: 'hace 21 minutos' },
-        { name: 'Mía P.', location: 'Córdoba', action: 'recuperó mensajes', time: 'hace 24 minutos' },
-        { name: 'Lucas G.', location: 'Montevideo', action: 'acaba de activar', time: 'hace 27 minutos' },
-        { name: 'Ana S.', location: 'Miami', action: 'desbloqueó el acceso', time: 'hace 31 minutos' },
-        { name: 'Mateo N.', location: 'Quito', action: 'recuperó mensajes', time: 'hace 35 minutos' },
-        { name: 'Emilia F.', location: 'Caracas', action: 'acaba de activar', time: 'hace 38 minutos' }
+        { name: 'María G.', location: 'Ciudad de México', action: 'desbloqueó acceso', time: 'hace 2 minutos' },
+        { name: 'Juan D.', location: 'Buenos Aires', action: 'recuperó mensajes', time: 'hace 4 minutos' },
+        { name: 'Ana L.', location: 'Madrid', action: 'acaba de activar', time: 'hace 5 minutos' },
+        { name: 'Carlos R.', location: 'Bogotá', action: 'desbloqueó acceso', time: 'hace 7 minutos' },
+        { name: 'Laura K.', location: 'Lima', action: 'recuperó mensajes', time: 'hace 9 minutos' },
+        { name: 'Miguel T.', location: 'Santiago', action: 'acaba de activar', time: 'hace 11 minutos' },
+        { name: 'Elena C.', location: 'Barcelona', action: 'desbloqueó acceso', time: 'hace 14 minutos' },
+        { name: 'Diego B.', location: 'Guadalajara', action: 'recuperó mensajes', time: 'hace 16 minutos' },
+        { name: 'Sofía L.', location: 'Monterrey', action: 'acaba de activar', time: 'hace 18 minutos' },
+        { name: 'Andrés H.', location: 'Medellín', action: 'desbloqueó acceso', time: 'hace 21 minutos' },
+        { name: 'Isabella P.', location: 'Quito', action: 'recuperó mensajes', time: 'hace 24 minutos' },
+        { name: 'Lucas G.', location: 'Caracas', action: 'acaba de activar', time: 'hace 27 minutos' },
+        { name: 'Camila S.', location: 'Montevideo', action: 'desbloqueó acceso', time: 'hace 31 minutos' },
+        { name: 'Daniel N.', location: 'Sevilla', action: 'recuperó mensajes', time: 'hace 35 minutos' },
+        { name: 'Valentina F.', location: 'Valencia', action: 'acaba de activar', time: 'hace 38 minutos' }
     ];
     
     const activityFeed = document.getElementById('activityFeed');
@@ -153,8 +153,7 @@
     for (var i = 0; i < scrollLinks.length; i++) {
         scrollLinks[i].addEventListener('click', function (e) {
             var href = this.getAttribute('href');
-            if (href === '#' || href.startsWith('https://go.centerpag.com')) return;
-            
+            if (href === '#' || !href) return;
             e.preventDefault();
             var target = document.querySelector(href);
             if (target) {

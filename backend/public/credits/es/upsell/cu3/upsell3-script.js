@@ -9,7 +9,7 @@
     // ============================================
     // COUNTDOWN TIMER WITH AUTO-RESTART
     // ============================================
-    const STORAGE_KEY = 'upsell2_timer_end';
+    const STORAGE_KEY = 'upsell2_timer_end_es';
     const TIMER_DURATION = 12 * 60 + 47; // 12:47
     let totalSeconds;
     
@@ -78,7 +78,7 @@
         var scarcityEl = document.querySelector('.scarcity-text strong');
         if (scarcityEl) {
             var baseNumber = Math.floor(Math.random() * (52 - 24 + 1)) + 24;
-            scarcityEl.textContent = baseNumber + ' people';
+            scarcityEl.textContent = baseNumber + ' personas';
         }
     }
     
@@ -103,21 +103,21 @@
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     var staticBuyers = [
-        { name: 'Sofía M.', location: 'Madrid', action: 'desbloqueó todas las redes sociales', time: 'hace 2 minutos' },
-        { name: 'Juan D.', location: 'Barcelona', action: 'agregó rastreo GPS', time: 'hace 4 minutos' },
-        { name: 'Emma W.', location: 'Ciudad de México', action: 'mejoró al paquete completo', time: 'hace 5 minutos' },
-        { name: 'Miguel R.', location: 'Buenos Aires', action: 'activó el monitoreo completo', time: 'hace 7 minutos' },
-        { name: 'Olivia K.', location: 'Bogotá', action: 'desbloqueó todas las redes sociales', time: 'hace 9 minutos' },
-        { name: 'Jaime T.', location: 'Sevilla', action: 'agregó rastreo GPS', time: 'hace 11 minutos' },
-        { name: 'Isabela C.', location: 'Guadalajara', action: 'mejoró al paquete completo', time: 'hace 14 minutos' },
-        { name: 'Guillermo B.', location: 'Monterrey', action: 'activó el monitoreo completo', time: 'hace 16 minutos' },
-        { name: 'Paula L.', location: 'Santiago', action: 'desbloqueó todas las redes sociales', time: 'hace 18 minutos' },
-        { name: 'Daniel H.', location: 'Medellín', action: 'agregó rastreo GPS', time: 'hace 21 minutos' },
-        { name: 'Mía P.', location: 'Córdoba', action: 'mejoró al paquete completo', time: 'hace 24 minutos' },
-        { name: 'Lucas G.', location: 'Montevideo', action: 'activó el monitoreo completo', time: 'hace 27 minutos' },
-        { name: 'Ana S.', location: 'Miami', action: 'desbloqueó todas las redes sociales', time: 'hace 31 minutos' },
-        { name: 'Mateo N.', location: 'Quito', action: 'agregó rastreo GPS', time: 'hace 35 minutos' },
-        { name: 'Emilia F.', location: 'Caracas', action: 'mejoró al paquete completo', time: 'hace 38 minutos' }
+        { name: 'María G.', location: 'Ciudad de México', action: 'desbloqueó todas las redes sociales', time: 'hace 2 minutos' },
+        { name: 'Juan D.', location: 'Buenos Aires', action: 'agregó rastreo GPS', time: 'hace 4 minutos' },
+        { name: 'Ana L.', location: 'Madrid', action: 'actualizó al paquete completo', time: 'hace 5 minutos' },
+        { name: 'Carlos R.', location: 'Bogotá', action: 'activó monitoreo total', time: 'hace 7 minutos' },
+        { name: 'Laura K.', location: 'Lima', action: 'desbloqueó todas las redes sociales', time: 'hace 9 minutos' },
+        { name: 'Miguel T.', location: 'Santiago', action: 'agregó rastreo GPS', time: 'hace 11 minutos' },
+        { name: 'Elena C.', location: 'Barcelona', action: 'actualizó al paquete completo', time: 'hace 14 minutos' },
+        { name: 'Diego B.', location: 'Guadalajara', action: 'activó monitoreo total', time: 'hace 16 minutos' },
+        { name: 'Sofía L.', location: 'Monterrey', action: 'desbloqueó todas las redes sociales', time: 'hace 18 minutos' },
+        { name: 'Andrés H.', location: 'Medellín', action: 'agregó rastreo GPS', time: 'hace 21 minutos' },
+        { name: 'Isabella P.', location: 'Quito', action: 'actualizó al paquete completo', time: 'hace 24 minutos' },
+        { name: 'Lucas G.', location: 'Caracas', action: 'activó monitoreo total', time: 'hace 27 minutos' },
+        { name: 'Camila S.', location: 'Montevideo', action: 'desbloqueó todas las redes sociales', time: 'hace 31 minutos' },
+        { name: 'Daniel N.', location: 'Sevilla', action: 'agregó rastreo GPS', time: 'hace 35 minutos' },
+        { name: 'Valentina F.', location: 'Valencia', action: 'actualizó al paquete completo', time: 'hace 38 minutos' }
     ];
     
     var activityFeed = document.getElementById('activityFeed');
@@ -142,11 +142,5 @@
     
     // Initialize feed
     initActivityFeed();
-
-    // ============================================
-    // FOOTER YEAR
-    // ============================================
-    var yearEl = document.getElementById('year');
-    if (yearEl) yearEl.textContent = new Date().getFullYear();
 
 })();

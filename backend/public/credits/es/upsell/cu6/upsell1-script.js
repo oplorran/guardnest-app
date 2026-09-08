@@ -1,6 +1,6 @@
 (function(){
 
-    var STORAGE_KEY = 'upsell6_timer_end';
+    var STORAGE_KEY = 'upsell6_timer_end_es';
     var TIMER_DURATION = 10 * 60;
     var totalSeconds;
     
@@ -47,17 +47,17 @@
     
     initTimer(); updateTimer(); setInterval(tick, 1000);
 
-    var firstNames = ['Sofía','Juan','María','David','Ana','Miguel','Emma','Jaime','Sofia','Guillermo','Isabela','Lucas','Olivia','Daniel','Mía','Gabriel','Emilia','Mateo','Ana','Andrés'];
-    var locations = ['Madrid','Barcelona','Ciudad de México','Buenos Aires','Bogotá','Sevilla','Valencia','Guadalajara','Monterrey','Lima','Santiago','Medellín','Córdoba','Montevideo','Miami','Quito'];
-    var actions = ['mejoró a Multidispositivo','expandió a 3 dispositivos','activó la licencia multidispositivo','activó el monitoreo multiobjetivo'];
+    var firstNames = ['María','Carlos','Ana','Luis','Sofia','Miguel','Laura','Diego','Isabella','Alejandro','Valentina','Daniel','Camila','Andrés','Gabriela','Fernando','Daniela','Pablo'];
+    var locations = ['Ciudad de México','Buenos Aires','Lima','Bogotá','Santiago','Madrid','Barcelona','Medellín','Guadalajara','Quito','Caracas','Montevideo'];
+    var actions = ['actualizó a Multi-Dispositivo','expandió a 3 dispositivos','activó licencia multi-dispositivo','habilitó monitoreo multi-objetivo'];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
-        if (rand < 0.3) return Math.floor(Math.random() * 60) + ' seconds ago';
-        if (rand < 0.7) return 'hace ' + (Math.floor(Math.random() * 5) + 1) + ' minutos';
-        return 'hace ' + (Math.floor(Math.random() * 10) + 5) + ' minutos';
+        if (rand < 0.3) return 'hace ' + Math.floor(Math.random() * 60) + ' seg';
+        if (rand < 0.7) return 'hace ' + (Math.floor(Math.random() * 5) + 1) + ' min';
+        return 'hace ' + (Math.floor(Math.random() * 10) + 5) + ' min';
     }
     function getRandomName() {
         return firstNames[Math.floor(Math.random() * firstNames.length)] + ' ' + String.fromCharCode(65 + Math.floor(Math.random() * 26)) + '.';

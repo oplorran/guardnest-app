@@ -536,12 +536,7 @@ body {
     /* Display controlled by JS */
 }
 
-/* Hide price tag on mobile */
-@media (max-width: 768px) {
-    .price-tag {
-        display: none !important;
-    }
-}
+
 
 /* Responsive */
 @media (max-width: 768px) {
@@ -808,7 +803,7 @@ body {
 }
 
 /* ============================================
-   DECLINE BUTTON (Smaller red button)
+   DECLINE BUTTON (Red style)
    ============================================ */
 .btn-decline {
     display: inline-flex;
@@ -819,9 +814,8 @@ body {
     font-size: 15px;
     font-weight: 600;
     letter-spacing: 0.3px;
-    line-height: 1.3;
     text-decoration: none;
-    color: #fff;
+    color: white;
     background: linear-gradient(180deg, #ef4444, #dc2626);
     border: 2px solid rgba(255, 255, 255, 0.4);
     border-radius: 10px;
@@ -831,44 +825,20 @@ body {
 }
 
 .btn-decline:hover {
-    background: linear-gradient(180deg, #f87171, #ef4444);
-    border-color: #fff;
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(239, 68, 68, 0.5);
-    color: #fff;
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+    background: linear-gradient(180deg, #f87171, #ef4444);
 }
 
-/* Social proof text below decline button */
+/* ============================================
+   SOCIAL PROOF TEXT
+   ============================================ */
 .social-proof-text {
     margin-top: 16px;
     font-size: 14px;
     color: #22c55e;
     font-weight: 500;
     text-align: center;
-    max-width: 500px;
-}
-
-@media (max-width: 720px) {
-    .btn-decline {
-        font-size: 14px;
-        padding: 12px 20px;
-    }
-}
-
-/* Legacy decline-link support */
-.decline-link {
-    display: block;
-    margin-top: 20px;
-    color: #e4e4e7;
-    font-size: 14px;
-    text-decoration: underline;
-    opacity: 1;
-    transition: all 0.3s ease;
-}
-
-.decline-link:hover {
-    color: #ffffff;
-    opacity: 1;
 }
 
 /* ============================================
@@ -901,3 +871,16 @@ body {
         font-size: 16px;
     }
 }
+/* Decline Link */
+.decline-link {
+    display: block;
+    margin-top: 20px;
+    color: #e4e4e7;
+    font-size: 14px;
+    text-decoration: underline;
+    opacity: 1;
+    transition: all 0.3s ease;
+    text-align: center;
+    cursor: pointer;
+}
+.decline-link:hover { color: #ffffff; opacity: 1; }

@@ -1,6 +1,6 @@
 (function(){
 
-    var STORAGE_KEY = 'upsell5_timer_end';
+    var STORAGE_KEY = 'upsell5_timer_end_es';
     var TIMER_DURATION = 10 * 60;
     var totalSeconds;
     
@@ -54,32 +54,30 @@
     setInterval(tick, 1000);
 
     var firstNames = [
-        'Sofía', 'Juan', 'María', 'David', 'Ana', 'Miguel', 'Emma', 'Jaime',
-        'Sofia', 'Guillermo', 'Isabela', 'Lucas', 'Olivia', 'Daniel', 'Mía',
-        'Gabriel', 'Emilia', 'Mateo', 'Ana', 'Andrés', 'Jessica', 'Ryan',
-        'Jennifer', 'Carlos', 'Amanda', 'Pedro', 'Rachel', 'Luis', 'Nicole'
+        'María', 'Carlos', 'Ana', 'Luis', 'Sofia', 'Miguel', 'Laura', 'Diego',
+        'Isabella', 'Alejandro', 'Valentina', 'Daniel', 'Camila', 'Andrés', 'Gabriela',
+        'Fernando', 'Daniela', 'Pablo', 'Lucía', 'Ricardo', 'Elena', 'Javier'
     ];
     
     var locations = [
-        'Madrid', 'Barcelona', 'Ciudad de México', 'Buenos Aires', 'Bogotá', 'Sevilla',
-        'Valencia', 'Guadalajara', 'Monterrey', 'Lima', 'Santiago', 'Jacksonville',
-        'Fort Worth', 'Columbus', 'Charlotte', 'Medellín', 'Córdoba', 'Montevideo'
+        'Ciudad de México', 'Buenos Aires', 'Lima', 'Bogotá', 'Santiago', 'Madrid',
+        'Barcelona', 'Medellín', 'Guadalajara', 'Quito', 'Caracas', 'Montevideo'
     ];
     
     var actions = [
-        'activó el acceso a la Sala en Vivo',
-        'activó la cámara remota',
-        'inició el micrófono en vivo',
-        'mejoró a vigilancia en tiempo real'
+        'activó acceso a Sala en Vivo',
+        'habilitó cámara remota',
+        'inició feed de micrófono en vivo',
+        'actualizó a vigilancia en tiempo real'
     ];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
-        if (rand < 0.3) return Math.floor(Math.random() * 60) + ' seconds ago';
-        if (rand < 0.7) return 'hace ' + (Math.floor(Math.random() * 5) + 1) + ' minutos';
-        return 'hace ' + (Math.floor(Math.random() * 10) + 5) + ' minutos';
+        if (rand < 0.3) return 'hace ' + Math.floor(Math.random() * 60) + ' seg';
+        if (rand < 0.7) return 'hace ' + (Math.floor(Math.random() * 5) + 1) + ' min';
+        return 'hace ' + (Math.floor(Math.random() * 10) + 5) + ' min';
     }
     
     function getRandomName() {

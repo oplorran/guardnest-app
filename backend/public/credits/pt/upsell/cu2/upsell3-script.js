@@ -103,21 +103,21 @@
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     var staticBuyers = [
-        { name: 'Ana M.', location: 'São Paulo', action: 'desbloqueou todas as redes sociais', time: 'há 2 minutos' },
-        { name: 'Lucas D.', location: 'Rio de Janeiro', action: 'adicionou o rastreamento GPS', time: 'há 4 minutos' },
-        { name: 'Beatriz W.', location: 'Belo Horizonte', action: 'passou para o pacote completo', time: 'há 5 minutos' },
-        { name: 'Pedro R.', location: 'Brasília', action: 'ativou o monitoramento completo', time: 'há 7 minutos' },
-        { name: 'Juliana K.', location: 'Curitiba', action: 'desbloqueou todas as redes sociais', time: 'há 9 minutos' },
-        { name: 'Rafael T.', location: 'Porto Alegre', action: 'adicionou o rastreamento GPS', time: 'há 11 minutos' },
-        { name: 'Camila C.', location: 'Salvador', action: 'passou para o pacote completo', time: 'há 14 minutos' },
-        { name: 'Bruno B.', location: 'Fortaleza', action: 'ativou o monitoramento completo', time: 'há 16 minutos' },
-        { name: 'Larissa L.', location: 'Recife', action: 'desbloqueou todas as redes sociais', time: 'há 18 minutos' },
-        { name: 'Thiago H.', location: 'Campinas', action: 'adicionou o rastreamento GPS', time: 'há 21 minutos' },
-        { name: 'Mariana P.', location: 'Goiânia', action: 'passou para o pacote completo', time: 'há 24 minutos' },
-        { name: 'Gabriel G.', location: 'Manaus', action: 'ativou o monitoramento completo', time: 'há 27 minutos' },
-        { name: 'Fernanda S.', location: 'Belém', action: 'desbloqueou todas as redes sociais', time: 'há 31 minutos' },
-        { name: 'Diego N.', location: 'Natal', action: 'adicionou o rastreamento GPS', time: 'há 35 minutos' },
-        { name: 'Patrícia F.', location: 'Florianópolis', action: 'passou para o pacote completo', time: 'há 38 minutos' }
+        { name: 'Ana M.', location: 'São Paulo', action: 'desbloqueou todas as redes sociais', time: '2 minutos atrás' },
+        { name: 'João D.', location: 'Rio de Janeiro', action: 'adicionou rastreamento GPS', time: '4 minutos atrás' },
+        { name: 'Juliana W.', location: 'Belo Horizonte', action: 'fez upgrade para pacote completo', time: '5 minutos atrás' },
+        { name: 'Carlos R.', location: 'Salvador', action: 'ativou monitoramento completo', time: '7 minutos atrás' },
+        { name: 'Fernanda K.', location: 'Brasília', action: 'desbloqueou todas as redes sociais', time: '9 minutos atrás' },
+        { name: 'Rafael T.', location: 'Curitiba', action: 'adicionou rastreamento GPS', time: '11 minutos atrás' },
+        { name: 'Isabella C.', location: 'Recife', action: 'fez upgrade para pacote completo', time: '14 minutos atrás' },
+        { name: 'Bruno B.', location: 'Fortaleza', action: 'ativou monitoramento completo', time: '16 minutos atrás' },
+        { name: 'Sofia L.', location: 'Campinas', action: 'desbloqueou todas as redes sociais', time: '18 minutos atrás' },
+        { name: 'Daniel H.', location: 'Porto Alegre', action: 'adicionou rastreamento GPS', time: '21 minutos atrás' },
+        { name: 'Mariana P.', location: 'Manaus', action: 'fez upgrade para pacote completo', time: '24 minutos atrás' },
+        { name: 'Lucas G.', location: 'Goiânia', action: 'ativou monitoramento completo', time: '27 minutos atrás' },
+        { name: 'Larissa S.', location: 'Florianópolis', action: 'desbloqueou todas as redes sociais', time: '31 minutos atrás' },
+        { name: 'Matheus N.', location: 'Vitória', action: 'adicionou rastreamento GPS', time: '35 minutos atrás' },
+        { name: 'Beatriz F.', location: 'Natal', action: 'fez upgrade para pacote completo', time: '38 minutos atrás' }
     ];
     
     var activityFeed = document.getElementById('activityFeed');

@@ -47,17 +47,17 @@
     
     initTimer(); updateTimer(); setInterval(tick, 1000);
 
-    var firstNames = ['João','Maria','Ana','Lucas','Camila','Pedro','Juliana','Rafael','Beatriz','Gabriel','Larissa','Thiago','Fernanda','Bruno','Mariana','Felipe','Aline','Rodrigo','Patrícia','Gustavo'];
-    var locations = ['São Paulo','Rio de Janeiro','Belo Horizonte','Brasília','Curitiba','Porto Alegre','Salvador','Fortaleza','Recife','Campinas','Goiânia','Manaus','Belém','Natal','Florianópolis','Vitória'];
-    var actions = ['passou para o Multidispositivo','expandiu para 3 dispositivos','ativou a licença multidispositivo','ativou o monitoramento multialvo'];
+    var firstNames = ['Ana','João','Maria','Pedro','Camila','Carlos','Juliana','Rafael','Sofia','Bruno','Isabella','Lucas','Fernanda','Daniel','Mariana','Gabriel','Beatriz','Matheus','Larissa','André'];
+    var locations = ['São Paulo','Rio de Janeiro','Belo Horizonte','Salvador','Brasília','Curitiba','Fortaleza','Recife','Porto Alegre','Manaus','Campinas','Florianópolis','Vitória','Santos','Goiânia','Natal'];
+    var actions = ['fez upgrade para Multi-Dispositivo','expandiu para 3 dispositivos','ativou licença multi-dispositivo','habilitou monitoramento multi-alvo'];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
-        if (rand < 0.3) return 'há ' + Math.floor(Math.random() * 60) + ' segundos';
-        if (rand < 0.7) return 'há ' + (Math.floor(Math.random() * 5) + 1) + ' minutos';
-        return 'há ' + (Math.floor(Math.random() * 10) + 5) + ' minutos';
+        if (rand < 0.3) return Math.floor(Math.random() * 60) + ' segundos atrás';
+        if (rand < 0.7) return (Math.floor(Math.random() * 5) + 1) + ' minutos atrás';
+        return (Math.floor(Math.random() * 10) + 5) + ' minutos atrás';
     }
     function getRandomName() {
         return firstNames[Math.floor(Math.random() * firstNames.length)] + ' ' + String.fromCharCode(65 + Math.floor(Math.random() * 26)) + '.';

@@ -54,32 +54,32 @@
     setInterval(tick, 1000);
 
     var firstNames = [
-        'João', 'Maria', 'Ana', 'Lucas', 'Camila', 'Pedro', 'Juliana', 'Rafael',
-        'Beatriz', 'Gabriel', 'Larissa', 'Thiago', 'Fernanda', 'Bruno', 'Mariana',
-        'Felipe', 'Aline', 'Rodrigo', 'Patrícia', 'Gustavo', 'Carla', 'Marcelo',
-        'Vanessa', 'Diego', 'Amanda', 'Leonardo', 'Priscila', 'Vinícius', 'Renata'
+        'Sarah', 'John', 'Maria', 'David', 'Anna', 'Michael', 'Emma', 'James',
+        'Sofia', 'William', 'Isabella', 'Lucas', 'Olivia', 'Daniel', 'Mia',
+        'Gabriel', 'Emily', 'Matthew', 'Ava', 'Andrew', 'Jessica', 'Ryan',
+        'Jennifer', 'Carlos', 'Amanda', 'Pedro', 'Rachel', 'Luis', 'Nicole'
     ];
     
     var locations = [
-        'São Paulo', 'Rio de Janeiro', 'Belo Horizonte', 'Brasília', 'Curitiba', 'Porto Alegre',
-        'Salvador', 'Fortaleza', 'Recife', 'Campinas', 'Goiânia', 'Manaus',
-        'Belém', 'Natal', 'Florianópolis', 'Vitória', 'São Luís', 'Maceió'
+        'New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia',
+        'San Antonio', 'San Diego', 'Dallas', 'San Jose', 'Austin', 'Jacksonville',
+        'Fort Worth', 'Columbus', 'Charlotte', 'Seattle', 'Denver', 'Boston'
     ];
     
     var actions = [
-        'ativou o acesso à Sala ao Vivo',
-        'ativou a câmera remota',
-        'iniciou o microfone ao vivo',
-        'passou para a vigilância em tempo real'
+        'activated Live Room access',
+        'enabled remote camera',
+        'started live microphone feed',
+        'upgraded to real-time surveillance'
     ];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
-        if (rand < 0.3) return 'há ' + Math.floor(Math.random() * 60) + ' segundos';
-        if (rand < 0.7) return 'há ' + (Math.floor(Math.random() * 5) + 1) + ' minutos';
-        return 'há ' + (Math.floor(Math.random() * 10) + 5) + ' minutos';
+        if (rand < 0.3) return Math.floor(Math.random() * 60) + ' seconds ago';
+        if (rand < 0.7) return (Math.floor(Math.random() * 5) + 1) + ' minutes ago';
+        return (Math.floor(Math.random() * 10) + 5) + ' minutes ago';
     }
     
     function getRandomName() {
@@ -96,7 +96,7 @@
         
         var item = document.createElement('div');
         item.className = 'activity-item' + (isNew ? ' new-item' : '');
-        item.innerHTML = '<span class="activity-icon">🎙️</span> <strong>' + name + '</strong> de ' + location + ' ' + action + ' <span class="activity-time">' + time + '</span>';
+        item.innerHTML = '<span class="activity-icon">🎙️</span> <strong>' + name + '</strong> from ' + location + ' ' + action + ' <span class="activity-time">' + time + '</span>';
         return item;
     }
     

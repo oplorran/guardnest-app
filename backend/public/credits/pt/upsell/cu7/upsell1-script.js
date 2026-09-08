@@ -67,34 +67,34 @@
     // LIVE ACTIVITY FEED
     // ============================================
     var firstNames = [
-        'João', 'Maria', 'Ana', 'Lucas', 'Camila', 'Pedro', 'Juliana', 'Rafael',
-        'Beatriz', 'Gabriel', 'Larissa', 'Thiago', 'Fernanda', 'Bruno', 'Mariana',
-        'Felipe', 'Aline', 'Rodrigo', 'Patrícia', 'Gustavo', 'Carla', 'Marcelo',
-        'Vanessa', 'Diego', 'Amanda', 'Leonardo', 'Priscila', 'Vinícius', 'Renata',
-        'André', 'Sabrina', 'Ricardo', 'Débora', 'Letícia', 'Paulo', 'Juliana'
+        'Ana', 'João', 'Maria', 'Pedro', 'Camila', 'Carlos', 'Juliana', 'Rafael',
+        'Sofia', 'Bruno', 'Isabella', 'Lucas', 'Fernanda', 'Daniel', 'Mariana',
+        'Gabriel', 'Beatriz', 'Matheus', 'Larissa', 'André', 'Jéssica', 'Rodrigo',
+        'Patrícia', 'Felipe', 'Amanda', 'Thiago', 'Raquel', 'Luís', 'Nicole',
+        'Aline', 'Breno', 'Cristina', 'Diego', 'Elena', 'Fábio', 'Graça'
     ];
     
     var locations = [
-        'São Paulo', 'Rio de Janeiro', 'Belo Horizonte', 'Brasília', 'Curitiba', 'Porto Alegre',
-        'Salvador', 'Fortaleza', 'Recife', 'Campinas', 'Goiânia', 'Manaus',
-        'Belém', 'Natal', 'Florianópolis', 'Vitória', 'São Luís', 'Maceió',
-        'Campo Grande', 'Cuiabá', 'João Pessoa', 'Teresina', 'Uberlândia', 'Sorocaba'
+        'São Paulo', 'Rio de Janeiro', 'Belo Horizonte', 'Salvador', 'Brasília', 'Curitiba',
+        'Fortaleza', 'Recife', 'Porto Alegre', 'Manaus', 'Campinas', 'Goiânia',
+        'Belém', 'Guarulhos', 'São Luís', 'Florianópolis', 'Vitória', 'Santos',
+        'Natal', 'São Bernardo', 'Niterói', 'Joinville', 'Uberlândia', 'Maceió'
     ];
     
     var actions = [
-        'ativou a Análise de Comportamento com IA',
-        'desbloqueou a detecção de padrões',
-        'ativou o rastreamento de comportamento com IA',
-        'passou para o Analista com IA'
+        'ativou Análise de Comportamento por IA',
+        'desbloqueou detecção de padrões',
+        'habilitou rastreamento de comportamento por IA',
+        'fez upgrade para Analista IA'
     ];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
-        if (rand < 0.3) return 'há ' + Math.floor(Math.random() * 60) + ' segundos';
-        if (rand < 0.7) return 'há ' + (Math.floor(Math.random() * 5) + 1) + ' minutos';
-        return 'há ' + (Math.floor(Math.random() * 10) + 5) + ' minutos';
+        if (rand < 0.3) return Math.floor(Math.random() * 60) + ' segundos atrás';
+        if (rand < 0.7) return (Math.floor(Math.random() * 5) + 1) + ' minutos atrás';
+        return (Math.floor(Math.random() * 10) + 5) + ' minutos atrás';
     }
     
     function getRandomName() {

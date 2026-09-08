@@ -1,81 +1,344 @@
 <!doctype html>
-<html lang="pt">
+<html lang="pt-BR">
 <head>
-  <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Impulso Console — Modo Furtivo</title>
-  <meta name="description" content="Mesmo alvo. Créditos extra. Zero ruído. Uma varredura discreta enquanto o primeiro relatório ainda está quente.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▣</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap"></noscript>
-  <link rel="stylesheet" href="../ledger.css?v=8">
+    <!-- UTMify tracking -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Capa de Invisibilidade - Monitoramento Indetectável</title>
+    
+    <meta name="description" content="Torne seu monitoramento completamente indetectável com tecnologia furtiva de nível militar.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👻</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
+    <link rel="stylesheet" href="upsell1-styles.css?v=9.0">
+    <style>
+    .stealth-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#0d1117 40%,#0f1a2e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
+    .stealth-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
+    .stealth-container{position:relative;z-index:2;width:90%;max-width:420px;text-align:center}
+    .stealth-icon{font-size:44px;margin-bottom:10px;animation:ghostPulse 1.5s ease-in-out infinite}
+    @keyframes ghostPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(99,102,241,.4))}50%{transform:scale(1.1);filter:drop-shadow(0 0 20px rgba(99,102,241,.8))}}
+    .stealth-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:5px}
+    .stealth-subtitle{font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.4);margin-bottom:22px}
+    .stealth-steps{background:rgba(255,255,255,.04);border:1px solid rgba(99,102,241,.15);border-radius:14px;padding:18px;margin-bottom:16px;text-align:left}
+    .stealth-step{display:flex;align-items:center;gap:10px;padding:8px 0;font-family:'DM Sans',sans-serif;font-size:13px;color:rgba(255,255,255,.3);transition:all .5s ease}
+    .stealth-step.active{color:rgba(255,255,255,.7)}
+    .stealth-step.done{color:#4ade80}
+    .stealth-step.warning{color:#f87171;font-weight:600}
+    .step-indicator{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;transition:all .4s ease}
+    .stealth-step.active .step-indicator{border-color:rgba(99,102,241,.6);background:rgba(99,102,241,.15)}
+    .stealth-step.done .step-indicator{border-color:#4ade80;background:rgba(74,222,128,.15)}
+    .stealth-step.warning .step-indicator{border-color:#f87171;background:rgba(248,113,113,.15)}
+    .stealth-progress{width:100%;height:4px;background:rgba(255,255,255,.06);border-radius:20px;overflow:hidden;margin-top:12px}
+    .stealth-progress-bar{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#6366f1,#818cf8);transition:width .3s ease}
+    .stealth-result{display:none;margin-top:16px;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(239,68,68,.06),rgba(239,68,68,.12));border:1px solid rgba(239,68,68,.3)}
+    .stealth-result.visible{display:block;animation:resultAppear .7s cubic-bezier(.22,1,.36,1)}
+    @keyframes resultAppear{0%{opacity:0;transform:translateY(20px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    .stealth-result-icon{font-size:26px;display:block;margin-bottom:6px;animation:shieldBounce .6s ease-in-out infinite alternate}
+    @keyframes shieldBounce{0%{transform:translateY(0)}100%{transform:translateY(-5px)}}
+    .stealth-result-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;color:#f87171;margin-bottom:4px;letter-spacing:.5px}
+    .stealth-result-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.5}
+    .stealth-result-text strong{color:#fff}
+    .page.hidden-content{opacity:0;pointer-events:none}
+    .page.reveal-content{animation:contentReveal .8s ease forwards}
+    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    </style>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
 </head>
-<body class="theme-cu4" data-next="../cu5/">
-  <div class="cu-load" id="cuLoad">
-    <div class="cu-load-card">
-      <div class="cu-load-brand">XAI MONITOR · Carteira do console</div>
-      <div class="cu-load-title" id="cuLoadTitle" data-ready="Pronto — toque para dobrar">Preparando seu bônus</div>
-      <ul class="cu-load-steps">
-        <li data-step="1"><i></i><span>Recarga confirmada</span></li>
-        <li data-step="2"><i></i><span>Autorizando seu 1-toque</span></li>
-        <li data-step="3"><i></i><span>Reservando seu pacote</span></li>
-      </ul>
-      <div class="cu-load-bar"><div class="cu-load-fill"></div></div>
+<body>
+    <div class="stealth-overlay" id="stealthOverlay">
+        <div class="stealth-container">
+            <div class="stealth-icon">👻</div>
+            <h2 class="stealth-title">Ativando Modo Furtivo...</h2>
+            <p class="stealth-subtitle">Protegendo sua atividade de monitoramento para ser 100% indetectável.</p>
+
+            <div class="stealth-steps">
+                <div class="stealth-step" id="step1">
+                    <span class="step-indicator" id="ind1"></span>
+                    <span>Aplicando camada de criptografia de nível militar</span>
+                </div>
+                <div class="stealth-step" id="step2">
+                    <span class="step-indicator" id="ind2"></span>
+                    <span>Mascarando seu endereço IP e ID do dispositivo</span>
+                </div>
+                <div class="stealth-step" id="step3">
+                    <span class="step-indicator" id="ind3"></span>
+                    <span>Apagando todas as pegadas digitais</span>
+                </div>
+                <div class="stealth-step" id="step4">
+                    <span class="step-indicator" id="ind4"></span>
+                    <span>Ativando escudo anti-detecção</span>
+                </div>
+                <div class="stealth-step" id="step5">
+                    <span class="step-indicator" id="ind5"></span>
+                    <span>⚠️ AVISO: Vulnerabilidade detectada — sua atividade pode estar visível</span>
+                </div>
+                <div class="stealth-progress">
+                    <div class="stealth-progress-bar" id="stealthProgressBar"></div>
+                </div>
+            </div>
+
+            <div class="stealth-result" id="stealthResult">
+                <span class="stealth-result-icon">🛡️</span>
+                <div class="stealth-result-title">SERVIÇO DE SEGURANÇA DISPONÍVEL</div>
+                <div class="stealth-result-text"><strong>Sua configuração atual deixa rastros que podem expor seu monitoramento.</strong> Adicionar este serviço torna você completamente invisível.</div>
+            </div>
+        </div>
     </div>
-  </div>
-  <div class="desk">
-    <article class="doc doc-classified">
-      <div class="classified-stamp">Confidencial</div>
-      <div class="mark"><span><b>XAI MONITOR</b> · Carteira do console</span><span class="countdown"><i></i>Fecha em <b id="cdown"></b></span></div>
-      <div class="doc-head"><span>Doc · CU-04</span><span id="when"></span></div>
-      <p class="kicker">Furtivo · disponível</p>
-      <h1>Faça uma segunda passagem que ninguém perceba.</h1>
-      <p class="lead">Mesmo alvo. Créditos extra. Zero ruído. Uma varredura discreta enquanto o primeiro relatório ainda está quente.</p>
-      <div class="barcode"></div>
-      <p class="queue-tag" style="letter-spacing:.1em">Passagem extra · sem registro · mesmo alvo</p>
-      <ul class="value">
-        <li>Uma segunda varredura silenciosa no mesmo alvo</li>
-        <li>Nada extra aparece do lado dele</li>
-        <li>Roda enquanto o primeiro relatório ainda está quente</li>
-      </ul>
-      <div class="offer-row">
-        <div>
-          <span class="item-name">Passagem furtiva extra</span>
-          <span class="item-meta">Silencioso · mesmo alvo</span>
-        </div>
-        <div id="qbx" style="display:none">
-          <span class="tag">Add-on</span>
-          <span class="amt">$97</span>
-          <span class="fine">Um toque · mesmo cartão</span>
-        </div>
-      </div>
-      <p class="loss">Se perder, você fica com uma foto só — não o quadro inteiro.</p>
-      <div class="social"><span class="faces"><i></i><i></i><i></i></span><b class="scount" data-base="1">1</b> em cada 3 adiciona uma passagem furtiva.</div>
-      <div class="assure"><span>Mesmo cartão · um toque</span><span>Sem formulário</span><span>Créditos não expiram</span></div>
-      <div class="actions is-locked" id="acts">
-        <div class="cta-gate">
-          <div class="gate-cap" id="gateCap">Preparando seu checkout de um toque…</div>
-          <div class="gate-track"><div class="gate-fill" id="gateFill"></div></div>
-        </div>
-        <a href="https://go.centerpag.com/PPU38CQFJNR?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Sim — rodar uma passagem furtiva">Sim — rodar uma passagem furtiva</a>
-        <a href="https://go.centerpag.com/PPU38CQFJNR?upsell=true" class="decline-link">Uma passagem basta</a>
-      </div>
-      <p class="legal">© <span id="year"></span> XAI Monitor. Add-on da carteira · checkout em um clique.</p>
-    </article>
-  </div>
-  <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
-    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
-    // Failsafe: se o controlador (ledger-mode.js) não carregar, nunca prender o
-    // comprador na tela de loading — revela a oferta após 14s no pior caso.
-    setTimeout(function () { var o = document.getElementById("cuLoad"); if (o && !o.classList.contains("is-done")) o.classList.add("is-done"); }, 14000);
-  </script>
-  <script src="../polyfills.js?v=8.0"></script>
-  <script src="../ledger-mode.js?v=11"></script>
-  <script src="../upsell-tracking.js?v=3.2"></script>
+
+    <div class="page hidden-content" id="mainPage">
+        <main class="content">
+            <section class="hero">
+                <h1 class="main-title">⚠️ AVISO: Eles Podem Ver Que Você Está Monitorando</h1>
+                
+                <div class="intro-section">
+                    <p class="problem-text">😰 <strong>Sem a Capa de Invisibilidade, sua atividade de monitoramento deixa rastros digitais.</strong> Se eles verificarem o uso de bateria, consumo de dados ou conexões ativas do celular — eles saberão. Não deixe meses de coleta de evidências serem arruinados porque você foi descoberto.</p>
+                    
+                    <p class="solution-text">👻 <strong>Com a Capa de Invisibilidade:</strong> Seu monitoramento se torna <strong>100% indetectável</strong>. Zero rastros nas estatísticas de bateria, roteamento invisível de dados, supressão completa de notificações. Eles nunca saberão que você está observando.</p>
+                </div>
+            </section>
+
+            <section class="ai-features-section">
+                <div class="ai-features-card">
+                    <h2 class="ai-features-title">👻 Recursos de Proteção Furtiva</h2>
+                    <div class="ai-features-grid">
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">🛡️</span>
+                            <span class="ai-feature-name">Tecnologia Zero Rastro</span>
+                            <span class="ai-feature-desc">Remove todos os sinais de monitoramento das estatísticas de bateria, uso de dados e processos ativos.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">👻</span>
+                            <span class="ai-feature-name">Modo Fantasma</span>
+                            <span class="ai-feature-desc">Seu monitoramento roda em um processo de fundo completamente invisível.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">🔒</span>
+                            <span class="ai-feature-name">Escudo Anti-Detecção</span>
+                            <span class="ai-feature-desc">Bloqueia todas as tentativas de detectar software de monitoramento no dispositivo.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">📱</span>
+                            <span class="ai-feature-name">Mascaramento de Notificações</span>
+                            <span class="ai-feature-desc">Impede que quaisquer notificações suspeitas apareçam no dispositivo.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">🌐</span>
+                            <span class="ai-feature-name">Ocultação de IP</span>
+                            <span class="ai-feature-desc">Roteia todos os dados por túneis criptografados para que não possam ser rastreados até você.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">⏰</span>
+                            <span class="ai-feature-name">Agendamento Inteligente</span>
+                            <span class="ai-feature-desc">Pausa automaticamente o monitoramento durante janelas de alto risco de detecção.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="comparison-section">
+                <div class="comparison-card">
+                    <h2 class="comparison-title">🛡️ Sem vs Com Capa de Invisibilidade</h2>
+                    <div class="comparison-grid">
+                        <div class="comparison-item manual">
+                            <span class="comparison-icon">😰</span>
+                            <div class="comparison-text">
+                                <strong>Sem Capa de Invisibilidade:</strong>
+                                <p>• Atividade visível nas estatísticas de bateria<br>• Picos de uso de dados detectáveis<br>• Risco de vazamento de notificações<br>• Pegadas digitais em todo lugar</p>
+                            </div>
+                        </div>
+                        <div class="comparison-item ai">
+                            <span class="comparison-icon">👻</span>
+                            <div class="comparison-text">
+                                <strong>Com Capa de Invisibilidade:</strong>
+                                <p>• Zero impacto na bateria<br>• Roteamento invisível de dados<br>• Supressão completa de notificações<br>• Nenhum rastro</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="benefits">
+                <div class="benefits-card">
+                    <h2 class="benefits-title">🛡️ O Que Está Incluído na Capa de Invisibilidade:</h2>
+                    <div class="benefits-grid">
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🛡️</span>
+                            <span class="benefit-text"><strong>Tecnologia Zero Rastro:</strong> Invisível na bateria, dados e processos</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">👻</span>
+                            <span class="benefit-text"><strong>Modo Fantasma:</strong> Operação de fundo completamente invisível</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🔒</span>
+                            <span class="benefit-text"><strong>Anti-Detecção:</strong> Bloqueia todas as tentativas de detecção</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">📱</span>
+                            <span class="benefit-text"><strong>Mascaramento de Notificações:</strong> Sem alertas suspeitos no celular</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🌐</span>
+                            <span class="benefit-text"><strong>Ocultação de IP:</strong> Túneis criptografados, dados irrastreáveis</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">⏰</span>
+                            <span class="benefit-text"><strong>Agendamento Inteligente:</strong> Pausa automática durante janelas de risco</span>
+                        </div>
+                    </div>
+                    
+                    <p class="benefits-summary">👻 Não deixe toda sua coleta de evidências ser arruinada porque te pegaram observando.</p>
+                </div>
+            </section>
+
+            <section class="final-cta">
+                <div class="cta-section">
+                    <h2 class="cta-title">Um Erro e Meses de Evidências Desaparecem</h2>
+                    <p class="cta-text">Sua conta está configurada para monitoramento. Agora garanta que eles nunca descubram. A Capa de Invisibilidade é sua proteção contra detecção.</p>
+                    <div id="geoPrice" style="display:none; text-align:center; margin:20px 0 8px;">
+                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Oferta Limitada</span><br>
+                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">R$41</span><br>
+                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">PAGAMENTO ÚNICO &nbsp;·&nbsp; ACESSO VITALÍCIO</span>
+                    </div>
+                    
+                    <div class="cta-buttons">
+<a href='https://go.centerpag.com/PPU38CQFJNR?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Ativar Capa de Invisibilidade agora" role="button">Sim, Adicionar Capa de Invisibilidade à Minha Conta</a>
+                        <a href="https://go.centerpag.com/PPU38CQFJNR?upsell=true" class="decline-link">Não, obrigado</a>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="footer">
+            <div class="smallprint">© <span id="year"></span> Whats Spy. Todos os direitos reservados.</div>
+        </footer>
+    </div>
+
+    <script src="../polyfills.js?v=8.0"></script>
+    <script src="upsell1-script.js?v=9.0"></script>
+    <script src="../upsell-tracking.js?v=2.0"></script>
+    <script>
+(function(){
+    function __pa() {
+        var el = document.getElementById('geoPrice'); if (el) el.style.display = '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { links[i].style.display = ''; links[i].href = '../cu5/'; }
+    }
+    function __pb() {
+        localStorage.setItem('_qb', '1');
+        var pe = document.getElementById('geoPrice'); if (pe) pe.style.display = 'none';
+        var buy = document.querySelector('.btn-mega');
+        var buyHref = buy ? buy.href : '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { links[i].style.display = ''; if (buyHref) links[i].href = buyHref; }
+    }
+    if (localStorage.getItem('_qb') === '1') {
+        __pb();
+    } else {
+        __pa();
+        var zsp = new URLSearchParams(window.location.search);
+        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+        var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
+        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (zsPpay || zsEmail || zsMtz) {
+            var ZS_API = window.ZAPSPY_API_URL || window.location.origin;
+            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
+            var zsTry = 0;
+            var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
+            (function zsCheck(){
+                fetch(zsUrl, { cache: 'no-store' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        if (d && d.mode === 'customer') { __pb(); return; }
+                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                    })
+                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+            })();
+        }
+    }
+})();
+</script>
+    <script>
+    (function(){
+        var o=document.getElementById('stealthOverlay'),m=document.getElementById('mainPage'),
+            pb=document.getElementById('stealthProgressBar'),result=document.getElementById('stealthResult');
+        if(!o||!m)return;
+
+        var steps=[
+            {el:document.getElementById('step1'),ind:document.getElementById('ind1'),time:700},
+            {el:document.getElementById('step2'),ind:document.getElementById('ind2'),time:1500},
+            {el:document.getElementById('step3'),ind:document.getElementById('ind3'),time:2300},
+            {el:document.getElementById('step4'),ind:document.getElementById('ind4'),time:3200},
+            {el:document.getElementById('step5'),ind:document.getElementById('ind5'),time:3800}
+        ];
+
+        var TOTAL=5000,start=Date.now(),resultShown=false,currentStep=-1;
+
+        function tick(){
+            var e=(Date.now()-start)*2.5;
+            var progress=Math.min(e/TOTAL,1);
+            pb.style.width=(progress*100)+'%';
+
+            for(var i=0;i<steps.length;i++){
+                if(e>=steps[i].time&&i>currentStep){
+                    currentStep=i;
+                    for(var j=0;j<i;j++){
+                        steps[j].el.className='stealth-step done';
+                        steps[j].ind.textContent='✓';
+                    }
+                    if(i===4){
+                        steps[i].el.className='stealth-step warning';
+                        steps[i].ind.textContent='⚠';
+                    } else {
+                        steps[i].el.className='stealth-step active';
+                        steps[i].ind.textContent='●';
+                    }
+                }
+            }
+
+            if(e>=4200&&!resultShown){
+                resultShown=true;
+                result.classList.add('visible');
+                if(navigator.vibrate)navigator.vibrate([150,80,150]);
+            }
+
+            if(e>=TOTAL){
+                setTimeout(function(){
+                    o.classList.add('fade-out');
+                    m.classList.remove('hidden-content');
+                    m.classList.add('reveal-content');
+                    setTimeout(function(){o.style.display='none'},800);
+                },500);
+                return;
+            }
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    })();
+    </script>
 </body>
 </html>

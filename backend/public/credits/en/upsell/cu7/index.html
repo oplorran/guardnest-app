@@ -1,84 +1,364 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Console Boost — LIA Unlimited</title>
-  <meta name="description" content="A pack of LIA messages and diary reviews so the AI coach stays open after the credits you just bought run down.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▣</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap"></noscript>
-  <link rel="stylesheet" href="../ledger.css?v=8">
+    <!-- UTMify tracking -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>AI Behavior Analyst - Smart Pattern Detection</title>
+    
+    <meta name="description" content="AI-powered behavior analysis that detects suspicious patterns, predicts actions, and alerts you before evidence is deleted.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
+    <link rel="stylesheet" href="upsell1-styles.css?v=9.0">
+    <style>
+    .scan-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#1a1025 40%,#0f1a2e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
+    .scan-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
+    .scan-container{position:relative;z-index:2;width:90%;max-width:420px;text-align:center}
+    .scan-icon{font-size:44px;margin-bottom:10px;animation:brainPulse 1.5s ease-in-out infinite}
+    @keyframes brainPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(139,92,246,.4))}50%{transform:scale(1.1);filter:drop-shadow(0 0 20px rgba(139,92,246,.8))}}
+    .scan-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:5px}
+    .scan-subtitle{font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.4);margin-bottom:22px}
+    .scan-box{background:rgba(255,255,255,.04);border:1px solid rgba(139,92,246,.15);border-radius:14px;padding:18px;margin-bottom:16px}
+    .scan-label{font-family:'DM Sans',sans-serif;font-size:11px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+    .scan-bars{display:flex;flex-direction:column;gap:8px}
+    .scan-bar-item{display:flex;align-items:center;gap:10px;font-family:'DM Sans',sans-serif;font-size:12px;color:rgba(255,255,255,.5)}
+    .scan-bar-label{width:100px;text-align:right;flex-shrink:0}
+    .scan-bar-track{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:20px;overflow:hidden}
+    .scan-bar-fill{height:100%;width:0%;border-radius:20px;transition:width 1.5s ease}
+    .bar-purple{background:linear-gradient(90deg,#8b5cf6,#a78bfa)}
+    .bar-red{background:linear-gradient(90deg,#ef4444,#f87171)}
+    .bar-yellow{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+    .bar-green{background:linear-gradient(90deg,#22c55e,#4ade80)}
+    .scan-bar-value{width:40px;font-weight:600;color:rgba(255,255,255,.7);font-size:11px}
+    .scan-findings{margin-top:14px;text-align:left;font-family:'DM Sans',sans-serif}
+    .scan-finding{padding:5px 0;font-size:12px;color:rgba(255,255,255,.4);opacity:0;transform:translateX(-10px);transition:all .4s ease}
+    .scan-finding.visible{opacity:1;transform:translateX(0)}
+    .scan-finding.alert{color:#f87171}
+    .scan-finding.warn{color:#fbbf24}
+    .scan-finding.ok{color:#4ade80}
+    .scan-result{display:none;margin-top:16px;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(139,92,246,.06),rgba(139,92,246,.12));border:1px solid rgba(139,92,246,.3)}
+    .scan-result.visible{display:block;animation:resultAppear .7s cubic-bezier(.22,1,.36,1)}
+    @keyframes resultAppear{0%{opacity:0;transform:translateY(20px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    .scan-result-icon{font-size:26px;display:block;margin-bottom:6px;animation:brainBounce .6s ease-in-out infinite alternate}
+    @keyframes brainBounce{0%{transform:translateY(0)}100%{transform:translateY(-5px)}}
+    .scan-result-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;color:#a78bfa;margin-bottom:4px;letter-spacing:.5px}
+    .scan-result-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.5}
+    .scan-result-text strong{color:#fff}
+    .page.hidden-content{opacity:1;pointer-events:auto}
+    .page.reveal-content{animation:contentReveal .8s ease forwards}
+    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    </style>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
 </head>
-<body class="theme-cu7" data-next="../thankyou/">
-  <div class="cu-load" id="cuLoad">
-    <div class="cu-load-card">
-      <div class="cu-load-brand">XAI MONITOR · Console wallet</div>
-      <div class="cu-load-title" id="cuLoadTitle" data-ready="Ready — tap to double">Securing your bonus</div>
-      <ul class="cu-load-steps">
-        <li data-step="1"><i></i><span>Recharge confirmed</span></li>
-        <li data-step="2"><i></i><span>Authorizing one-tap</span></li>
-        <li data-step="3"><i></i><span>Reserving your pack</span></li>
-      </ul>
-      <div class="cu-load-bar"><div class="cu-load-fill"></div></div>
+<body>
+    <div class="scan-overlay" id="scanOverlay">
+        <div class="scan-container">
+            <div class="scan-icon">🧠</div>
+            <h2 class="scan-title">AI Scanning Your Collected Data...</h2>
+            <p class="scan-subtitle">Running behavior pattern analysis on monitored account</p>
+
+            <div class="scan-box">
+                <div class="scan-label">Analysis Progress</div>
+                <div class="scan-bars">
+                    <div class="scan-bar-item">
+                        <span class="scan-bar-label">Messages</span>
+                        <div class="scan-bar-track"><div class="scan-bar-fill bar-purple" id="barMessages"></div></div>
+                        <span class="scan-bar-value" id="valMessages">0%</span>
+                    </div>
+                    <div class="scan-bar-item">
+                        <span class="scan-bar-label">Locations</span>
+                        <div class="scan-bar-track"><div class="scan-bar-fill bar-green" id="barLocations"></div></div>
+                        <span class="scan-bar-value" id="valLocations">0%</span>
+                    </div>
+                    <div class="scan-bar-item">
+                        <span class="scan-bar-label">Media Files</span>
+                        <div class="scan-bar-track"><div class="scan-bar-fill bar-yellow" id="barMedia"></div></div>
+                        <span class="scan-bar-value" id="valMedia">0%</span>
+                    </div>
+                    <div class="scan-bar-item">
+                        <span class="scan-bar-label">Behavior</span>
+                        <div class="scan-bar-track"><div class="scan-bar-fill bar-red" id="barBehavior"></div></div>
+                        <span class="scan-bar-value" id="valBehavior">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="scan-findings" id="scanFindings"></div>
+
+            <div class="scan-result" id="scanResult">
+                <span class="scan-result-icon">🧠</span>
+                <div class="scan-result-title">AI BEHAVIOR ANALYST AVAILABLE</div>
+                <div class="scan-result-text"><strong>3 suspicious patterns detected.</strong> AI can continuously monitor and predict behavior changes in real-time.</div>
+            </div>
+        </div>
     </div>
-  </div>
-  <div class="desk">
-    <article class="doc doc-chat">
-      <div class="mark"><span><b>XAI MONITOR</b> · Console wallet</span><span class="countdown"><i></i>Closes in <b id="cdown"></b></span></div>
-      <div class="doc-head"><span>Chat · CU-07</span><span id="when"></span></div>
-      <p class="kicker">LIA · limited</p>
-      <h1>Ask LIA everything. Don't stop mid-conversation.</h1>
-      <p class="lead">A pack of LIA messages and diary reviews so the AI coach stays open after the credits you just bought run down.</p>
-      <div class="chat">
-        <div class="bubble you">So what did you find?</div>
-        <div class="bubble lia"><span class="who">LIA</span>I can see the pattern forming, but I'm out of message credits to finish —</div>
-        <div class="typing"><i></i><i></i><i></i></div>
-      </div>
-      <div class="chat-lock">LIA paused · out of credits</div>
-      <ul class="value">
-        <li>Keep asking LIA with no cutoff</li>
-        <li>Diary reviews included</li>
-        <li>The AI coach stays open</li>
-      </ul>
-      <div class="offer-row">
-        <div>
-          <span class="item-name">LIA message pack</span>
-          <span class="item-meta">Keep asking · diary reviews included</span>
-        </div>
-        <div id="qbx" style="display:none">
-          <span class="tag">Add-on</span>
-          <span class="amt">$147</span>
-          <span class="fine">One tap · same card</span>
-        </div>
-      </div>
-      <p class="loss">Run out mid-answer and the thread is gone.</p>
-      <div class="social"><span class="faces"><i></i><i></i><i></i></span>Top askers keep LIA unlimited.</div>
-      <div class="assure"><span>Same card · one tap</span><span>No form</span><span>Credits never expire</span></div>
-      <div class="actions is-locked" id="acts">
-        <div class="cta-gate">
-          <div class="gate-cap" id="gateCap">Securing your one-tap slot…</div>
-          <div class="gate-track"><div class="gate-fill" id="gateFill"></div></div>
-        </div>
-        <a href="https://go.centerpag.com/PPU38CQFJO2?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Yes — keep LIA talking">Yes — keep LIA talking</a>
-        <a href="https://go.centerpag.com/PPU38CQFJO2?upsell=true" class="decline-link">I'll stop when messages run out</a>
-      </div>
-      <p class="legal">© <span id="year"></span> XAI Monitor. Wallet add-on · one-click checkout.</p>
-    </article>
-  </div>
-  <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
-    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
-    // Failsafe: se o controlador (ledger-mode.js) não carregar, nunca prender o
-    // comprador na tela de loading — revela a oferta após 14s no pior caso.
-    setTimeout(function () { var o = document.getElementById("cuLoad"); if (o && !o.classList.contains("is-done")) o.classList.add("is-done"); }, 14000);
-  </script>
-  <script src="../polyfills.js?v=8.0"></script>
-  <script src="../ledger-mode.js?v=11"></script>
-  <script src="../upsell-tracking.js?v=3.2"></script>
+
+    <div class="page" id="mainPage">
+        <main class="content">
+            <section class="hero">
+                <h1 class="main-title">🧠 Stop Guessing. Let AI Predict Their Next Move</h1>
+                
+                <div class="intro-section">
+                    <p class="problem-text">😰 <strong>Right now, you're reacting:</strong> You check messages, locations, and photos AFTER the fact. By the time you see something suspicious, they've already covered their tracks. You're always <strong>one step behind</strong>.</p>
+                    
+                    <p class="solution-text">🧠 <strong>With AI Behavior Analyst:</strong> Our AI learns their patterns and <strong>predicts suspicious behavior BEFORE it happens</strong>. Get alerts when behavior deviates from normal — like sudden message deletions, new late-night contacts, or unusual location patterns.</p>
+                </div>
+            </section>
+
+            <section class="ai-features-section">
+                <div class="ai-features-card">
+                    <h2 class="ai-features-title">🧠 AI-Powered Detection Features</h2>
+                    <div class="ai-features-grid">
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">📊</span>
+                            <span class="ai-feature-name">Pattern Recognition</span>
+                            <span class="ai-feature-desc">AI learns their daily routine and flags any deviation — late-night activity, new contacts, schedule changes.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">⚡</span>
+                            <span class="ai-feature-name">Predictive Alerts</span>
+                            <span class="ai-feature-desc">Get notified BEFORE they delete messages or photos. AI detects pre-deletion behavior patterns.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">🔍</span>
+                            <span class="ai-feature-name">Suspicious Contact Analysis</span>
+                            <span class="ai-feature-desc">AI automatically identifies and ranks contacts by risk level based on interaction frequency and timing.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">📈</span>
+                            <span class="ai-feature-name">Behavior Trend Reports</span>
+                            <span class="ai-feature-desc">Weekly AI-generated reports showing behavior changes, risk assessments, and confidence scores.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="comparison-section">
+                <div class="comparison-card">
+                    <h2 class="comparison-title">👁️ Manual Monitoring vs AI Analyst</h2>
+                    <div class="comparison-grid">
+                        <div class="comparison-item manual">
+                            <span class="comparison-icon">😰</span>
+                            <div class="comparison-text">
+                                <strong>Manual Monitoring:</strong>
+                                <p>• You check data manually, hours later<br>• Miss 80% of suspicious patterns<br>• Always reacting, never ahead<br>• Evidence deleted before you see it</p>
+                            </div>
+                        </div>
+                        <div class="comparison-item ai">
+                            <span class="comparison-icon">🧠</span>
+                            <div class="comparison-text">
+                                <strong>AI Behavior Analyst:</strong>
+                                <p>• AI monitors 24/7 automatically<br>• Detects 97% of behavior changes<br>• Predicts actions before they happen<br>• Alerts you in real-time</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <section class="benefits">
+                <div class="benefits-card">
+                    <h2 class="benefits-title">🧠 What's Included in AI Behavior Analyst:</h2>
+                    <div class="benefits-grid">
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🧠</span>
+                            <span class="benefit-text"><strong>AI Pattern Engine:</strong> Learns behavior and detects anomalies</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">⚡</span>
+                            <span class="benefit-text"><strong>Predictive Alerts:</strong> Know what happens before it happens</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🔍</span>
+                            <span class="benefit-text"><strong>Contact Risk Scoring:</strong> AI ranks contacts by suspicion level</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">📈</span>
+                            <span class="benefit-text"><strong>Weekly AI Reports:</strong> Automated behavior analysis summaries</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🔔</span>
+                            <span class="benefit-text"><strong>Real-Time Monitoring:</strong> 24/7 AI surveillance, never sleeps</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🛡️</span>
+                            <span class="benefit-text"><strong>Evidence Protection:</strong> Auto-saves data before deletion</span>
+                        </div>
+                    </div>
+                    
+                    <p class="benefits-summary">🧠 Stop guessing. Let AI do the detective work for you — 24/7, automatically.</p>
+                </div>
+            </section>
+
+
+            <section class="final-cta">
+                <div class="cta-section">
+                    <h2 class="cta-title">Stop Being 3 Steps Behind. Let AI Predict Their Moves</h2>
+                    <p class="cta-text">Your account has the monitoring tools. Now add the intelligence layer. AI Behavior Analyst turns raw data into actionable predictions — automatically.</p>
+                    <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
+                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Limited Offer</span><br>
+                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">$147</span><br>
+                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">ONE-TIME PAYMENT &nbsp;·&nbsp; LIFETIME ACCESS</span>
+                    </div>
+                    
+                    <div class="cta-buttons">
+<a href='https://go.centerpag.com/PPU38CQFJO2?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Activate AI Behavior Analyst now" role="button">Yes, Add AI Behavior Analyst to My Account</a>
+                <a href="https://go.centerpag.com/PPU38CQFJO2?upsell=true" class="decline-link">No thanks, I don't need AI behavior analysis</a>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="footer">
+            <div class="smallprint">© <span id="year"></span> Whats Spy. All rights reserved.</div>
+        </footer>
+    </div>
+
+    <script src="../polyfills.js?v=8.0"></script>
+    <script src="upsell1-script.js?v=9.0"></script>
+    <script src="../upsell-tracking.js?v=3.0"></script>
+    <script>
+(function(){
+    function __pa() {
+        var el = document.getElementById('qbx'); if (el) el.style.display = '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { links[i].href = '../thankyou/'; }
+    }
+    function __pb() {
+        localStorage.setItem('_qb', '1');
+        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
+        var buy = document.querySelector('.btn-mega');
+        var buyHref = buy ? buy.href : '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
+
+    }
+    if (localStorage.getItem('_qb') === '1') {
+        __pb();
+    } else {
+        __pa();
+        var zsp = new URLSearchParams(window.location.search);
+        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+        var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
+        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (zsPpay || zsEmail || zsMtz) {
+            var ZS_API = window.ZAPSPY_API_URL || window.location.origin;
+            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
+            // The one-click upsell renders the instant the card is approved —
+            // often BEFORE PerfectPay's webhook has written the sale to our DB.
+            // A single check loses that race and shows the price to a real ad
+            // buyer. So we re-check with backoff (~30s) until the sale lands;
+            // managers / reviewers have no real sale and keep seeing the price.
+            var zsTry = 0;
+            var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
+            (function zsCheck(){
+                fetch(zsUrl, { cache: 'no-store' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        if (d && d.mode === 'customer') { __pb(); return; }
+                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                    })
+                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+            })();
+        }
+    }
+})();
+</script>
+    <script>
+    (function(){
+        var o=document.getElementById('scanOverlay'),m=document.getElementById('mainPage'),
+            findings=document.getElementById('scanFindings'),result=document.getElementById('scanResult');
+        if(!o||!m)return;
+
+        var bars=[
+            {el:document.getElementById('barMessages'),val:document.getElementById('valMessages'),target:100,speed:1.2},
+            {el:document.getElementById('barLocations'),val:document.getElementById('valLocations'),target:100,speed:1.0},
+            {el:document.getElementById('barMedia'),val:document.getElementById('valMedia'),target:100,speed:0.8},
+            {el:document.getElementById('barBehavior'),val:document.getElementById('valBehavior'),target:100,speed:0.6}
+        ];
+
+        var findingsData=[
+            {time:1000,text:'📡 Scanning message patterns...',cls:''},
+            {time:1700,text:'⚠️ Unusual deletion pattern detected at 2:47 AM',cls:'warn'},
+            {time:2300,text:'🔍 Analyzing contact frequency...',cls:''},
+            {time:3000,text:'🚨 3 new contacts with late-night interactions',cls:'alert'},
+            {time:3500,text:'📍 Location anomaly: Repeated visits to unknown address',cls:'alert'},
+            {time:4000,text:'✅ AI model ready — behavior patterns mapped',cls:'ok'}
+        ];
+
+        var TOTAL=5000,start=Date.now(),resultShown=false;
+
+        function tick(){
+            var e=(Date.now()-start)*2.5;
+            var progress=Math.min(e/TOTAL,1);
+
+            bars.forEach(function(b){
+                var p=Math.min(progress*b.speed*100/b.speed,b.target);
+                if(p>100)p=100;
+                var adjusted=Math.min(progress/(b.speed*0.8)*100,100);
+                b.el.style.width=adjusted+'%';
+                b.val.textContent=Math.floor(adjusted)+'%';
+            });
+
+            findingsData.forEach(function(f){
+                if(e>=f.time&&!f.shown){
+                    f.shown=true;
+                    var div=document.createElement('div');
+                    div.className='scan-finding '+(f.cls||'');
+                    div.textContent=f.text;
+                    findings.appendChild(div);
+                    setTimeout(function(){div.classList.add('visible');},50);
+                    if(findings.children.length>4){
+                        findings.children[0].style.opacity='0';
+                        setTimeout(function(){if(findings.children[0])findings.removeChild(findings.children[0]);},300);
+                    }
+                }
+            });
+
+            if(e>=4200&&!resultShown){
+                resultShown=true;
+                result.classList.add('visible');
+                if(navigator.vibrate)navigator.vibrate([150,80,150]);
+            }
+
+            if(e>=TOTAL){
+                setTimeout(function(){
+                    o.classList.add('fade-out');
+                    m.classList.remove('hidden-content');
+                    m.classList.add('reveal-content');
+                    setTimeout(function(){o.style.display='none'},800);
+                },500);
+                return;
+            }
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    })();
+    </script>
 </body>
 </html>
