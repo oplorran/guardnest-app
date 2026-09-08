@@ -525,6 +525,7 @@ async function setDomainActive(from_email, active) {
 module.exports = {
     CATEGORY, WARMUP_STEPS,
     ensureTable, isConfigured, listDomains, pickDomain, sendBlast, isConfirmed,
+    temQualidadeMinima,
     isMicrosoft, aceitaMicrosoft,
     totalRemainingToday, maybeRampDomains, addDomain, setDomainActive,
     capForDay,

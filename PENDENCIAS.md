@@ -1,5 +1,28 @@
 # Pendências
 
+> ## FIX: fechado o furo de validação no drip de recuperação (08/set, 19h55)
+> **Arquivos:** `backend/src/services/email-dispatch.js` + `resend-blast.js`.
+>
+> **O furo:** o drip (`funnel_abandon`/`checkout_abandon`/`sale_cancelled`) tenta o
+> Resend, que **barra endereço nunca-validado/inválido** (`temQualidadeMinima`).
+> Quando o Resend recusava por qualidade, o código **caía pra ActiveCampaign**,
+> que não tem gate — então o endereço não-validado saía pela AC e **bounçava lá**
+> (a origem do bounce duro alto no Active). Só ~26,6% da audiência de recusa está
+> validada, então vazava muito.
+>
+> **O fix:** (1) gate `temQualidadeMinima` no topo do laço do toque 1, ANTES de
+> tocar na AC — nunca_validado reentra no próximo lote (msg não-permanente →
+> `error`, quando o validador de fundo checar ele sai validado), invalid sai da
+> esteira (msg permanente → `invalid`); (2) `sendCampaignEmail` não cai mais pra
+> AC por `nunca_validado`/`invalid`/`suppressed`; (3) loop de agendados só marca
+> `sent` se saiu por provedor real. Validado: módulos carregam, classificação de
+> mensagem certa (reentra vs sai). Deploy no push.
+>
+> **Nota:** validação NÃO roda na captura — é worker de fundo (`list-hygiene`,
+> 500/tick, 20k/dia, compradores+recentes primeiro). Lead fresco pode reentrar
+> algumas vezes até o worker validar (aceitável; antes bounçava na AC). Blasts
+> frios (recovery_v4/cross/clickers/openers/insta) já eram validado-only.
+
 > ## ⏳ MEDIR AMANHÃ (09/set) — 3 experimentos rodando
 > Todos ligados em 08/set. Recomputar com o dia cheio de 09/set e decidir manter/reverter.
 >

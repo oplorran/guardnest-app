@@ -390,12 +390,13 @@ async function sendCampaignEmail(email, category, language, emailNum, opts = {})
         if (r.sent) {
           return { result_code: 1, result_message: 'sent_via_resend', via: 'resend', dominio: r.from || null };
         }
-        // Endereço na lista de supressão já deu bounce definitivo ou reclamou de
-        // spam. Cair pra AC nesse caso não é reserva, é furo: entrega o mesmo
-        // endereço ruim pro outro provedor e gasta a reputação da AC no lixo que
-        // o Resend acabou de recusar. Aqui a pessoa sai da esteira.
-        if (r.reason === 'suppressed') {
-          return { result_code: 0, result_message: 'suppressed', via: 'nenhum' };
+        // Recusa por QUALIDADE (nunca validado / inválido) ou SUPRESSÃO não cai
+        // pra AC. Cair seria furo: entrega pelo outro provedor exatamente o
+        // endereço que o piso do Resend recusou, e foi isso que encheu a AC de
+        // bounce duro. O chamador decide pelo motivo — nunca_validado reentra
+        // (volta quando o validador de fundo checar), invalid/suppressed saem.
+        if (r.reason === 'suppressed' || r.reason === 'nunca_validado' || r.reason === 'invalid') {
+          return { result_code: 0, result_message: r.reason, via: 'nenhum' };
         }
         console.log(`📧 ${key} ${email}: Resend não enviou (${r.reason}) — indo pela AC`);
       }
@@ -1019,6 +1020,18 @@ async function runDispatch(category, language, batchSize, batchId) {
         }
 
         try {
+          // Gate de qualidade de lista ANTES de tocar na AC. O piso do Resend
+          // (temQualidadeMinima) barra endereço NUNCA VALIDADO e inválido; sem
+          // este gate aqui, o lead recusado caía pra AC e bounçava lá — foi o
+          // que subiu o bounce duro do Active. nunca_validado => msg NÃO
+          // permanente => catch grava 'error' (não bloqueante) e reentra quando
+          // o validador de fundo checar. invalid => msg permanente => 'invalid'
+          // e sai da esteira. Também evita criar contato AC à toa.
+          const qualidade = await require('./resend-blast').temQualidadeMinima(lead.email);
+          if (!qualidade.ok) {
+            throw new Error(qualidade.motivo === 'invalid' ? 'invalid email (validador)' : 'aguardando validação de lista');
+          }
+
           // Esteira que só sai pelo Resend não passa pela ActiveCampaign.
           //
           // Isto NÃO é otimização, é o que faz a esteira funcionar: o passo de
@@ -1224,8 +1237,15 @@ async function processScheduledEmails() {
           await subscribeContactForCampaign(contactId, row.category, row.language, row.email_num);
         }
 
-        // Send the email via campaign_send
-        await sendCampaignEmail(row.email, row.category, row.language, row.email_num);
+        // Send the email via campaign_send. Se não saiu por provedor real
+        // (qualidade/supressão/sem-AC devolvem via:'nenhum'), NÃO marca 'sent':
+        // joga pro catch como 'error' em vez de mentir 'sent' de um e-mail que
+        // não saiu. Os toques 2-4 só existem pós-validação do toque 1, então na
+        // prática isto quase nunca dispara — é rede de segurança.
+        const envioAgendado = await sendCampaignEmail(row.email, row.category, row.language, row.email_num);
+        if (!envioAgendado || envioAgendado.result_code !== 1) {
+          throw new Error(envioAgendado && envioAgendado.result_message ? envioAgendado.result_message : 'não enviado');
+        }
 
         // Full cleanup: unsubscribe from ALL lists + delete contact
         await acService.fullCleanupByEmail(row.email);
