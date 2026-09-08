@@ -1,5 +1,26 @@
 # Pendências
 
+> ## A/B do grant de boas-vindas — piso em 80 (08/set, 19h, cutover 22:08 UTC)
+> **Serviço console** (`srv-da8vrc95efls73a7jvm0`): `CREDITS_WELCOME_B` mudou de
+> **120 → 80**, mantendo `CREDITS_WELCOME_AB_PCT=50` (50/50 vs 200). Deploy
+> `dep-dag8efijnfac73drqo5g` LIVE.
+>
+> **Por quê:** a jornada login→análise→valor está saudável (87% ativam, 78% dos
+> ativos gastam em 7d). O gargalo é (a) aprovação de pagamento da recarga (~27%,
+> teto PerfectPay) e (b) urgência baixa — só 14% zeram o saldo. O A/B 200-vs-120
+> que já rodava mostrou **120 recarrega MAIS que 200 (15,1% vs 13,6%)** com
+> reembolso irrisório — então dá pra ir mais enxuto. Não zeramos (0 impede iniciar
+> análise, que custa 80 → entrega quebrada); 80 = uma análise completa + paywall
+> duro. Ver canvas `jornada-recarga-08-set`.
+>
+> **Como medir (a partir de ~10/set, com volume):** separar coorte por VALOR do
+> grant no ledger (`zapspy_credit_ledger reason='welcome'`, delta 200 vs 80) e/ou
+> por `created_at > '2026-09-08 22:08 UTC'` no braço B. Comparar taxa de recarga,
+> reembolso/chargeback e ativação. Endpoint pronto: `GET /api/admin/lucro-real`
+> (campo `welcomeAb`, hoje agrupa por `ref` welcome_a/welcome_b — pós-cutover o
+> welcome_b mistura 120 e 80, então segmentar por delta). Meta: 80 ≥ 120 em
+> recarga sem estourar reembolso → derruba o grant padrão de vez.
+>
 > Lista viva do que está **em espera**, pra retomar noutro dia sem reconstruir o
 > contexto. Complementa o `HANDOFF.md` (arquitetura e decisões estruturais).
 >
