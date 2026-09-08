@@ -1,5 +1,21 @@
 # Pendências
 
+> ## ⏳ MEDIR AMANHÃ (09/set) — 3 experimentos rodando
+> Todos ligados em 08/set. Recomputar com o dia cheio de 09/set e decidir manter/reverter.
+>
+> 1. **Assunto A/B `funnel_abandon`** (`ABANDON_SUBJECT_AB=1`): re-hashear e-mails
+>    (FNV-1a %2) e comparar **abertura** A (atual) vs B (humana). Meta: B abrir
+>    mais que o baseline de marketing (~3-5%). Ver bloco abaixo. Precisa ~3-5 dias.
+> 2. **CU1 (upsell de crédito clonado do funil)**: tentativa CU1 ÷ Spy App Credits
+>    aprovado, comparar com o funil (controle ~85%). Export PerfectPay do dia 9
+>    cheio. Meta: subir dos ~40% pros ~85%. Cutover 08/set 18h.
+> 3. **Grant boas-vindas 200 vs 80** (`CREDITS_WELCOME_B=80`, console): taxa de
+>    recarga por coorte (`welcome_a`/`welcome_b`) em `/api/admin/lucro-real`.
+>    Cutover 08/set 22:08 UTC. Ver `jornada-recarga-08-set`.
+>
+> Personalização dos toques 2 e 3 do funnel_abandon (número+foto) foi no mesmo
+> dia — olhar de leve se abertura/clique dos toques 2-3 subiu vs baseline.
+
 > ## A/B de assunto do funnel_abandon — variante B "humana" (08/set, 19h40)
 > **Arquivos:** `backend/src/services/assunto-ab.js` (novo) + `copy-esteiras.js`
 > (liga no `renderiza()`). **Env:** `ABANDON_SUBJECT_AB=1` no backend
