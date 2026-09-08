@@ -1,5 +1,24 @@
 # Pendências
 
+> ## A/B de assunto do funnel_abandon — variante B "humana" (08/set, 19h40)
+> **Arquivos:** `backend/src/services/assunto-ab.js` (novo) + `copy-esteiras.js`
+> (liga no `renderiza()`). **Env:** `ABANDON_SUBJECT_AB=1` no backend
+> (`srv-da8u8dlg1s2s738jp2v0`), deploy `dep-dag90smk1f9s7389q5b0` (commit `7c8fa019`).
+>
+> **Por quê:** painel Resend (15d) — abertura do marketing no chão (agenciagram 3%,
+> myperfil 5%) vs 18% do transacional (xaimonitor). Bounce 4,24% (81% soft) e
+> reclamação 0,02% saudáveis → o gargalo é **assunto/inbox placement, não
+> reputação**. Assuntos atuais são gatilho de promoções/spam ("data deleted in
+> 12h / 40% OFF", "keep wondering forever"). Variante **B** é calma, curiosidade,
+> sem $/OFF/CAPS/urgência, ancorada no número real (`%SE_ALVO%%TARGET_MASK%`).
+> Corpo idêntico — isola o efeito no OPEN. Só Resend (AC usa assunto do asset).
+>
+> **Como medir (sem schema):** bucket = FNV-1a(email) % 2 (0=A atual, 1=B),
+> determinístico e estável. Na análise, re-hashear os e-mails de `funnel_abandon`
+> do `email_dispatch_log` (toques 1-4, en/es) e comparar abertura/clique/venda A
+> vs B. Meta: B abrir mais que A (baseline ~3-5% no domínio de marketing).
+> Aguardar ~3-5 dias de volume. Desligar B: `ABANDON_SUBJECT_AB=0`.
+
 > ## Personalização dos toques 2 e 3 do funnel_abandon (08/set, 19h)
 > **Arquivo:** `backend/src/services/copy-abandono.js` (override, EN+ES).
 > Os toques **1 e 4** já injetavam o número mascarado (`%TARGET_MASK%`) + foto de
