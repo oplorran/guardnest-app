@@ -1,5 +1,27 @@
 # Pendências
 
+> ## Personalização dos toques 2 e 3 do funnel_abandon (08/set, 19h)
+> **Arquivo:** `backend/src/services/copy-abandono.js` (override, EN+ES).
+> Os toques **1 e 4** já injetavam o número mascarado (`%TARGET_MASK%`) + foto de
+> perfil real + evidência por pessoa. Os toques **2 e 3 eram 100% genéricos**
+> ("12.847 pessoas", "duas escolhas"), sem citar o número que a pessoa buscou.
+> Agora os 4 toques carregam a mesma prova (número real + foto via Z-API).
+> Mecânica de override: se não houver alvo/foto, cai no texto original (bloco
+> `%SE_ALVO%`/`%SE_FOTO%` some) — **risco zero de placeholder cru**. Validado com
+> `renderiza()` (mask+foto com alvo; texto social limpo sem alvo).
+>
+> **Por quê aqui e não outra coisa:** placar de e-mail (30d) mostrou que os frios
+> piores (insta_v1 627/mil, recovery_v3 416/mil) **já estão off**; `recovery_v4`
+> (o único frio ativo, R$/mil 368) foi **mantido por decisão do dono** (traz
+> R$422k/30d); cross-sell **já foi colhido** (~9,4k de 12k); FR/IT/DE é irrisório
+> (427/1/0 leads). Sobrou como lever real a **copy do fluxo-motor** (funnel_abandon,
+> 25.922 envios/30d a 11k/mil). Medir: abertura/clique/conv dos toques 2 e 3
+> depois do deploy vs baseline. Ver canvas `placar-email-08-set`.
+>
+> **Follow-up (não feito):** assuntos ainda são spam-y ("data deleted in 12h / 40%
+> OFF") — candidatos a A/B pra subir abertura (hoje 2,8%) e proteger a entrega do
+> e-mail de acesso pago.
+
 > ## A/B do grant de boas-vindas — piso em 80 (08/set, 19h, cutover 22:08 UTC)
 > **Serviço console** (`srv-da8vrc95efls73a7jvm0`): `CREDITS_WELCOME_B` mudou de
 > **120 → 80**, mantendo `CREDITS_WELCOME_AB_PCT=50` (50/50 vs 200). Deploy

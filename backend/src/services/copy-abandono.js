@@ -72,6 +72,27 @@ const TROCAS = {
                     '🌙 Late-night exchanges: <strong style="color:#dc2626;">%EV_MADRUGADA%</strong>',
                 ],
             ],
+            // Toque 2 era só prova social genérica ("12.847 pessoas"), sem dizer
+            // QUAL número é o dela. Ancoramos a prova social no alvo real + foto,
+            // como já acontece nos toques 1 e 4. Sem alvo/foto, cai no texto de
+            // sempre (os blocos %SE_ALVO%/%SE_FOTO% somem).
+            2: [
+                [
+                    '<p>In the last 30 days, <strong>12,847 people</strong> unlocked their full reports.</p>',
+                    '%SE_ALVO%<p>You checked <strong style="color:#0f172a;">%TARGET_MASK%</strong> &mdash; that report is still sitting unopened.</p>%FIM_ALVO%'
+                    + FOTO('Profile photo found for this number')
+                    + '<p>In the last 30 days, <strong>12,847 people</strong> unlocked their full reports.</p>',
+                ],
+            ],
+            // Toque 3 é o "hora de decidir". Trocamos o "aquele número" genérico
+            // pelo número real + foto, mantendo o texto original quando não há alvo.
+            3: [
+                [
+                    '<p>You checked that number for a reason. Something felt off. And our scan confirmed your gut was right.</p>',
+                    '%SE_ALVO%<p>You checked <strong style="color:#0f172a;">%TARGET_MASK%</strong> for a reason. Something felt off &mdash; and our scan confirmed your gut was right.</p>%SENAO_ALVO%<p>You checked that number for a reason. Something felt off. And our scan confirmed your gut was right.</p>%FIM_ALVO%'
+                    + FOTO('Profile photo found for this number'),
+                ],
+            ],
             4: [
                 // A frase inteira de uma vez: era aqui que morava o defeito
                 // mais grave (a descrição do campo no lugar do número) e é aqui
@@ -120,6 +141,21 @@ const TROCAS = {
                 [
                     '🌙 Actividad nocturna: <strong style="color:#dc2626;">Frecuente</strong>',
                     '🌙 Mensajes de madrugada: <strong style="color:#dc2626;">%EV_MADRUGADA%</strong>',
+                ],
+            ],
+            2: [
+                [
+                    '<p>En los últimos 30 días, <strong>12.847 personas</strong> desbloquearon sus informes.</p>',
+                    '%SE_ALVO%<p>Verificaste <strong style="color:#0f172a;">%TARGET_MASK%</strong> &mdash; ese informe sigue sin abrir.</p>%FIM_ALVO%'
+                    + FOTO('Foto de perfil encontrada para este número')
+                    + '<p>En los últimos 30 días, <strong>12.847 personas</strong> desbloquearon sus informes.</p>',
+                ],
+            ],
+            3: [
+                [
+                    '<p>Verificaste ese número por una razón. Algo no se sentía bien. Y nuestro escaneo confirmó que tu instinto tenía razón.</p>',
+                    '%SE_ALVO%<p>Verificaste <strong style="color:#0f172a;">%TARGET_MASK%</strong> por una razón. Algo no se sentía bien &mdash; y nuestro escaneo confirmó que tu instinto tenía razón.</p>%SENAO_ALVO%<p>Verificaste ese número por una razón. Algo no se sentía bien. Y nuestro escaneo confirmó que tu instinto tenía razón.</p>%FIM_ALVO%'
+                    + FOTO('Foto de perfil encontrada para este número'),
                 ],
             ],
             4: [
