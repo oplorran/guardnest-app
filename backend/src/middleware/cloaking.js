@@ -520,11 +520,17 @@ const FUNNEL_PREFIXES = [
 // '/white' holds our INTERNAL rotating white pages — they are the safe
 // destination, so they must stay reachable (never re-cloaked) even on ad
 // domains that otherwise cloak everything.
-// '/familyguard' agora é a ÚNICA white page (para todos os idiomas), então
-// NÃO pode estar em SKIP_PREFIXES — senão o cloaker não consegue servi-la.
-// A página continua acessível diretamente (quem digitar a URL vê normal), mas
-// também é servida inline quando o cloaker decide mostrar a white page.
-const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados'];
+// '/familyguard' é a white page E um funil real de 7 etapas. Num domínio de
+// cloaking (ex.: tryfidelo.com) o middleware cloaca TUDO que não é skip, então,
+// fora do skip, todo request a /familyguard/* de um visitante "bloqueado"
+// (desktop, sem sinal de anúncio, datacenter) recebia o index.html servido
+// INLINE na URL da sub-página (age.html, apps.html...) → toda etapa virava a
+// pergunta 1 e o clique voltava pra ela mesma → o quiz nunca avançava. Precisa
+// estar no SKIP pra o funil navegar de verdade. Isto NÃO impede o cloaker de
+// servir a white: deliverWhite/readInternalWhiteHtml lê o arquivo DIRETO do
+// disco (fs.readFileSync), não re-requisita pela rota. E mostrar o FamilyGuard
+// real a bot/revisor é exatamente o que se quer (produto legítimo).
+const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados', '/familyguard'];
 
 // Path SUFFIXES that should never be cloaked even when inside a funnel prefix.
 // Cloaking is meant ONLY for the FRONT funnel (landing/quiz/chat/cta, e.g.
