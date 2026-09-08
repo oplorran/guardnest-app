@@ -299,4 +299,72 @@ router.get('/api/admin/esteiras/saude', authenticateToken, async (_req, res) => 
     }
 });
 
+/**
+ * GET /api/admin/esteiras/ac-bounce?dias=21
+ *
+ * Série diária de bounce/spam do ActiveCampaign (webhook -> ac_events).
+ *
+ * POR QUE ISTO EXISTE
+ * Até 08/set o drip de recuperação tinha um furo: quando o Resend recusava um
+ * endereço por qualidade (nunca validado / inválido), o envio CAÍA pra AC, que
+ * não tem esse piso — então o endereço ruim saía pela AC e quicava LÁ. Era a
+ * origem do bounce duro alto no Active. O fix (08/set) fecha isso: nunca_validado
+ * reentra e é validado antes, invalid sai da esteira, e nada mais cai pra AC por
+ * qualidade. Este endpoint é o termômetro do antes/depois — a linha de `bounces`
+ * deve cair a partir de 09/set.
+ */
+const AC_FIX_DIA = '2026-09-08';
+router.get('/api/admin/esteiras/ac-bounce', authenticateToken, async (req, res) => {
+    const dias = Math.min(Math.max(parseInt(req.query.dias || '21', 10), 1), 90);
+    try {
+        const serie = await pool.query(`
+            SELECT to_char((created_at AT TIME ZONE 'America/Sao_Paulo')::date, 'YYYY-MM-DD') AS dia,
+                   COUNT(*) FILTER (WHERE event_type IN ('bounce','hard_bounce')) AS bounces,
+                   COUNT(*) FILTER (WHERE event_type IN ('spam','spamcomplaint')) AS spam,
+                   COUNT(*) FILTER (WHERE event_type = 'unsubscribe') AS unsubs
+              FROM ac_events
+             WHERE created_at >= now() - make_interval(days => $1)
+             GROUP BY 1
+             ORDER BY 1
+        `, [dias]);
+
+        const linhas = serie.rows.map((r) => ({
+            dia: r.dia,
+            bounces: Number(r.bounces) || 0,
+            spam: Number(r.spam) || 0,
+            unsubs: Number(r.unsubs) || 0,
+            pos_fix: r.dia > AC_FIX_DIA,
+        }));
+
+        // Média de bounce/dia antes x depois do fix (dias completos; hoje entra
+        // como parcial e distorce, então marcamos separado).
+        const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+        const antes = linhas.filter((l) => l.dia <= AC_FIX_DIA);
+        const depois = linhas.filter((l) => l.dia > AC_FIX_DIA && l.dia < hoje);
+        const media = (arr) => (arr.length ? +(arr.reduce((s, l) => s + l.bounces, 0) / arr.length).toFixed(1) : null);
+        const mediaAntes = media(antes);
+        const mediaDepois = media(depois);
+
+        res.json({
+            success: true,
+            fix_dia: AC_FIX_DIA,
+            janela_dias: dias,
+            serie: linhas,
+            resumo: {
+                media_bounce_dia_antes: mediaAntes,
+                media_bounce_dia_depois: mediaDepois,
+                queda_pct: (mediaAntes && mediaDepois != null)
+                    ? +(100 * (mediaAntes - mediaDepois) / mediaAntes).toFixed(1)
+                    : null,
+                dias_completos_pos_fix: depois.length,
+                nota: depois.length === 0
+                    ? 'Ainda sem dia completo pós-fix — reconferir a partir de 09/set.'
+                    : null,
+            },
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 module.exports = router;
