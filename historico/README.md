@@ -15,7 +15,7 @@ Atualizado em 2026-09-08 — 14 arquivos, 19.1 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-09-08 | [`2026-09-08-6c5b2943`](./2026-09-08-6c5b2943.md) | 165 | leia o HANDOFF.md e o PENDENCIAS.md |
+| 2026-09-08 | [`2026-09-08-6c5b2943`](./2026-09-08-6c5b2943.md) | 170 | leia o HANDOFF.md e o PENDENCIAS.md |
 | 2026-09-08 | [`2026-09-08-6c5b2943-subagentes`](./2026-09-08-6c5b2943-subagentes.md) | 13 | Investigações delegadas nessa sessão (13) |
 | 2026-09-07 | [`2026-09-07-6c5b2943-subagentes`](./2026-09-07-6c5b2943-subagentes.md) | — | Subagentes — 2026-09-07 |
 | 2026-09-07 | [`2026-09-07-6c5b2943`](./2026-09-07-6c5b2943.md) | — | leia o HANDOFF.md e o PENDENCIAS.md |

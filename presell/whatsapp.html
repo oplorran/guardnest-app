@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>WhatsApp Activity Check — Peace of Mind in Seconds</title>
+<meta name="description" content="Understand how active a WhatsApp number really is — activity patterns, contact insights and more. Discreet and made for digital safety." />
+<meta name="robots" content="index,follow" />
+<style>
+  :root{
+    --green:#0f9d58; --green-dark:#0b7c46; --ink:#0f172a; --muted:#5b6472;
+    --bg:#f4f7f6; --card:#ffffff; --line:#e6ebe9; --shadow:0 12px 34px rgba(15,157,88,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:560px;margin:0 auto;padding:0 18px 120px}
+  .top{display:flex;align-items:center;gap:8px;padding:16px 0 6px}
+  .brand{font-weight:800;letter-spacing:-.3px;font-size:16px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(15,157,88,.15)}
+  .badge{margin-left:auto;font-size:11px;color:var(--green-dark);background:rgba(15,157,88,.1);padding:5px 10px;border-radius:999px;font-weight:700}
+  .hero{padding:14px 0 6px}
+  h1{font-size:28px;line-height:1.18;letter-spacing:-.6px;font-weight:800;margin-bottom:10px}
+  h1 .hl{color:var(--green-dark)}
+  .sub{color:var(--muted);font-size:16px;margin-bottom:18px}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);margin-top:6px}
+  .q-label{font-weight:700;font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .q-label .n{width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:800}
+  .opts{display:grid;gap:10px}
+  .opt{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;background:#fff;cursor:pointer;font-weight:600;font-size:16px;transition:.15s;user-select:none}
+  .opt:hover{border-color:var(--green)}
+  .opt.active{border-color:var(--green);background:rgba(15,157,88,.07)}
+  .opt .em{font-size:22px}
+  .opt .arrow{margin-left:auto;color:var(--green);font-weight:800;opacity:0;transform:translateX(-6px);transition:.15s}
+  .opt.active .arrow{opacity:1;transform:none}
+  .reveal{opacity:0;max-height:0;overflow:hidden;transition:opacity .4s ease,max-height .5s ease}
+  .reveal.show{opacity:1;max-height:2600px}
+  .analyzing{display:flex;align-items:center;gap:10px;color:var(--green-dark);font-weight:700;font-size:14px;margin:16px 2px 8px}
+  .spinner{width:16px;height:16px;border:2.5px solid rgba(15,157,88,.25);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);margin-top:14px}
+  .card h2{font-size:19px;letter-spacing:-.3px;margin-bottom:12px}
+  .feat{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+  .feat:last-child{border-bottom:0}
+  .feat .ic{flex:0 0 34px;height:34px;border-radius:10px;background:rgba(15,157,88,.1);display:grid;place-items:center;color:var(--green-dark);font-size:18px}
+  .feat b{display:block;font-size:15px}
+  .feat span{color:var(--muted);font-size:13.5px}
+  .trust{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{font-size:12px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:600}
+  .chip b{color:var(--ink)}
+  .proof{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+  .proof .stars{color:#f5a623;font-size:15px;letter-spacing:2px}
+  .proof p{font-size:14px;color:#39424f;margin:6px 0 8px}
+  .proof .who{font-size:12.5px;color:var(--muted);font-weight:600}
+  .cta{display:block;width:100%;text-align:center;background:linear-gradient(180deg,var(--green),var(--green-dark));color:#fff;font-weight:800;font-size:17px;padding:17px 18px;border-radius:14px;text-decoration:none;box-shadow:0 10px 24px rgba(15,157,88,.35);margin-top:16px;border:0;cursor:pointer}
+  .cta:active{transform:translateY(1px)}
+  .cta .small{display:block;font-weight:600;font-size:12px;opacity:.92;margin-top:3px}
+  .faq{margin-top:18px}
+  .faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+  .faq summary{font-weight:700;font-size:14.5px;cursor:pointer;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq p{color:var(--muted);font-size:13.5px;margin-top:8px}
+  .foot{color:#9aa3ae;font-size:11.5px;text-align:center;margin-top:22px;line-height:1.6}
+  .sticky{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.86);backdrop-filter:blur(8px);border-top:1px solid var(--line);transform:translateY(120%);transition:transform .35s ease;z-index:50}
+  .sticky.show{transform:none}
+  .sticky .cta{margin:0;max-width:560px;margin:0 auto}
+</style>
+</head>
+<body>
+<!-- =====================================================================
+     CONFIG — cole aqui o SEU link de afiliado (com o seu ref no final).
+     Ex.: "https://go.zappdetect.com/ingles/light?ref=SEU_REF"
+     Dica: aponte para um domínio de funil LIMPO quando disponível.
+====================================================================== -->
+<script>
+  var AFFILIATE_LINK = "https://go.zappdetect.com/ingles/light?ref=SEU_REF";
+</script>
+
+<div class="wrap">
+  <div class="top">
+    <span class="dot"></span>
+    <span class="brand">SafeCheck</span>
+    <span class="badge">Digital safety</span>
+  </div>
+
+  <div class="hero">
+    <h1>See how active a <span class="hl">WhatsApp number</span> really is.</h1>
+    <p class="sub">Activity times, contact patterns and more — in seconds, discreetly. Answer one quick question to start.</p>
+  </div>
+
+  <div class="q">
+    <div class="q-label"><span class="n">1</span> Who do you want to check on?</div>
+    <div class="opts" id="opts">
+      <div class="opt" data-val="partner"><span class="em">💚</span> My partner <span class="arrow">→</span></div>
+      <div class="opt" data-val="child"><span class="em">🧒</span> My child <span class="arrow">→</span></div>
+      <div class="opt" data-val="family"><span class="em">👵</span> A family member <span class="arrow">→</span></div>
+      <div class="opt" data-val="other"><span class="em">👤</span> Someone else <span class="arrow">→</span></div>
+    </div>
+  </div>
+
+  <div class="reveal" id="reveal">
+    <div class="analyzing"><span class="spinner"></span> Preparing your check…</div>
+
+    <div class="card">
+      <h2>What you'll be able to understand</h2>
+      <div class="feat"><div class="ic">🕒</div><div><b>Activity & online patterns</b><span>When the number tends to be most active during the day.</span></div></div>
+      <div class="feat"><div class="ic">🔁</div><div><b>Interaction insights</b><span>A clearer picture of how often the number is in use.</span></div></div>
+      <div class="feat"><div class="ic">🖼️</div><div><b>Public profile signals</b><span>Photo and status changes that are visible to contacts.</span></div></div>
+      <div class="feat"><div class="ic">🔔</div><div><b>Peace of mind</b><span>Stop guessing — get a clear read and move on with your day.</span></div></div>
+
+      <div class="trust">
+        <span class="chip">🔒 <b>Discreet</b></span>
+        <span class="chip">🌍 <b>Works worldwide</b></span>
+        <span class="chip">⚡ <b>Results in seconds</b></span>
+        <span class="chip">📵 <b>No app to install</b></span>
+      </div>
+    </div>
+
+    <div class="proof">
+      <div class="stars">★★★★★</div>
+      <p>"I was anxious for weeks. Ten minutes here gave me the clarity I needed and I could finally relax."</p>
+      <div class="who">— Jessica R., verified user</div>
+    </div>
+
+    <a class="cta" id="ctaMain" href="#">
+      Start my check now
+      <span class="small">Enter the number on the next step · takes ~2 minutes</span>
+    </a>
+
+    <div class="faq">
+      <details><summary>Is this discreet?</summary><p>Yes. The process runs on your side and does not send any alert to the number you're checking.</p></details>
+      <details><summary>Do I need their password or phone?</summary><p>No. You only need the number itself to begin on the next step.</p></details>
+      <details><summary>Does it work outside my country?</summary><p>Yes, it works with numbers from most countries — just include the country code.</p></details>
+    </div>
+
+    <p class="foot">
+      This is an informational page intended for digital-safety and personal peace-of-mind purposes.
+      Always use activity tools responsibly and in line with the laws of your country. Not affiliated with WhatsApp/Meta.
+    </p>
+  </div>
+</div>
+
+<div class="sticky" id="sticky">
+  <a class="cta" id="ctaSticky" href="#">Start my check now →</a>
+</div>
+
+<script>
+  function buildLink(extra){
+    try{
+      var u = new URL(AFFILIATE_LINK, window.location.href);
+      var inc = new URLSearchParams(window.location.search);
+      ["utm_source","utm_medium","utm_campaign","utm_content","utm_term","fbclid","gclid","ttclid"].forEach(function(k){
+        var v = inc.get(k); if(v && !u.searchParams.has(k)) u.searchParams.set(k,v);
+      });
+      if(extra){ Object.keys(extra).forEach(function(k){ if(extra[k]) u.searchParams.set(k, extra[k]); }); }
+      return u.toString();
+    }catch(e){ return AFFILIATE_LINK; }
+  }
+
+  var ctaMain = document.getElementById("ctaMain");
+  var ctaSticky = document.getElementById("ctaSticky");
+  var sticky = document.getElementById("sticky");
+  var reveal = document.getElementById("reveal");
+  var chosen = "";
+
+  function refreshLinks(){
+    var href = buildLink({ presell:"wa", rel: chosen || undefined });
+    ctaMain.href = href; ctaSticky.href = href;
+  }
+  refreshLinks(); // CTA works even if the user never taps a card
+
+  document.getElementById("opts").addEventListener("click", function(e){
+    var el = e.target.closest(".opt"); if(!el) return;
+    var opts = this.querySelectorAll(".opt");
+    for(var i=0;i<opts.length;i++) opts[i].classList.remove("active");
+    el.classList.add("active");
+    chosen = el.getAttribute("data-val");
+    refreshLinks();
+    reveal.classList.add("show");
+    setTimeout(function(){ sticky.classList.add("show"); }, 250);
+    setTimeout(function(){ reveal.scrollIntoView({behavior:"smooth", block:"start"}); }, 200);
+  });
+
+  // Show the sticky CTA once the user scrolls, even without tapping.
+  window.addEventListener("scroll", function(){
+    if(window.scrollY > 260) sticky.classList.add("show");
+  }, {passive:true});
+</script>
+</body>
+</html>
