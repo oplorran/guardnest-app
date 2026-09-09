@@ -1,8 +1,61 @@
 # Pendências
 
+> ## ⚠️ CORREÇÃO da causa raiz: o volume caiu porque ESTEIRAS PARARAM (09/set, 19h)
+> **Corrige o bloco abaixo, escrito horas antes com dados incompletos.** A blacklist é
+> real e os consertos de link valem, mas ela NÃO é o que derrubou o volume, e a queda de
+> lucro não se explica por entrega barrada. Três medições desmontam a versão anterior:
+>
+> **1. O freio automático não está apertando.** `app_settings.blast_daily_max` = **40.000**
+> e o frio enviou **5.682** hoje — 14% do permitido. Eu havia dito que o auto-ramp cortou o
+> volume pela metade; está errado, ele está escancarado.
+>
+> **2. Quem parou foram 4 esteiras de frio**, não o freio. Somavam 24.246 envios em 7 dias
+> e hoje mandam zero:
+>
+> | Esteira | Último envio | Volume em 7d |
+> |---|---|---|
+> | `blast_resend` | 05/set | 13.379 |
+> | `blast_recovery_v4_sb` | 03/set | 8.170 |
+> | `blast_openers_2` | 03/set | 1.537 |
+> | `blast_openers_3` | 03/set | 1.160 |
+>
+> **3. Domínio listado na DBL não está sendo barrado na porta.** `acesso@xaimonitor.com`
+> está listado (`127.0.1.2`) e entrega com **24,6% de abertura e 48,7% de clique**;
+> `suporte@xaimonitor.com`, mesmo domínio, abre **91,9%**. O frio, também em domínio
+> listado, fica em 3%. A diferença de 8x é a AUDIÊNCIA, não o domínio — então "listado =
+> não chega" é falso, e a tese de que o e-mail de acesso estava sendo recusado não se
+> sustenta contra o log do Resend.
+>
+> **E a receita do console não caiu:** recarga aprovada segue entre 43 e 61/dia (45 hoje),
+> 1.418 das 2.853 contas nasceram nesta semana e 342 das 571 recargas de toda a história
+> também. O que caiu foi o volume de frio, que alimenta a venda de front-end.
+>
+> **Descoberta que reorganizou a estratégia de domínio:** o domínio "do acesso" quase não
+> manda acesso. Em 3 dias o `acesso@xaimonitor.com` entregou 1.577 e-mails e só **317**
+> eram acesso (~106/dia, bate com a venda real). O resto: relatório de análise pronto
+> (422), nudge de crédito (259), pagamento recusado (250), "new batch of files" (143), a
+> Lia do CRM (78), alerta de monitoramento (66). **Foi essa mistura que listou o domínio**
+> — não o volume do frio. Metade sai deste repo, metade do console (`oplorran/zapspy-app`,
+> env `EMAIL_FROM`).
+>
+> **Por isso trocar `RESEND_FROM` era errado** e foi revertido: ele é o padrão de TUDO que
+> sai pelo Resend, então a troca arrastaria os ~500/dia de notificação e marketing pro
+> domínio limpo, plantando lá exatamente o que sujou o antigo. O acesso ganhou env própria
+> (commit `b51be2ca`): `DELIVERY_FROM = acesso@stalkerspy.xyz`, aplicada por restart às
+> 19h00. Move só os ~106 acessos/dia — aquecimento sadio pro domínio novo, e nenhum e-mail
+> de dinheiro sai de um remetente de 24,6% de abertura para um de 3,0%.
+>
+> **Decisão de arquitetura (Pablo, 09/set):** acesso sozinho no `stalkerspy.xyz`;
+> notificação, recuperação, nudge, suporte e CRM ficam no `xaimonitor.com` porque está
+> performando; frio segue em `agenciagram`/`myperfil`. Console NÃO muda: com o resto
+> ficando no xaimonitor, o `EMAIL_FROM` dele já está certo.
+>
+> **PRÓXIMO PASSO (escolhido):** religar as 4 esteiras paradas — são 24 mil envios/semana
+> que sumiram, e é aí que está a queda, não na blacklist.
+
 > ## 🔴 CAUSA RAIZ DA QUEDA DE LUCRO: parque de domínios na blacklist (09/set)
-> **Isso explica a queda de ~40k → ~30k. Não é funil, cloaking, preço nem aprovação
-> da PerfectPay — é o motor de e-mail sendo barrado antes de chegar.**
+> **⚠️ SUPERADO pelo bloco acima — a parte de "explica a queda de 40k → 30k" não se
+> confirmou. Os consertos de link listados aqui continuam válidos e no ar.**
 >
 > Consulta na Spamhaus DBL + SURBL por DNS em 09/set:
 >
