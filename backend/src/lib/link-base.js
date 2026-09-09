@@ -25,7 +25,17 @@ const HOST_LIMPO = 'https://tryfidelo.com';
 // O que não pode sair dentro de e-mail em nenhuma hipótese. Um default melhor
 // não bastava: `AVATAR_BASE_URL`, `PUBLIC_BASE_URL` e afins podem estar setadas
 // em produção com o domínio listado, e aí o fallback nunca era alcançado.
-const DOMINIOS_QUEIMADOS = ['zappdetect.com'];
+//
+// Consulta na DBL em 09/09: `zappdetect.com` devolve 127.0.1.4 (phishing) e os
+// outros quatro 127.0.1.2 (spam). Todos no domínio raiz, então nenhum
+// subdomínio escapa — inclusive `stalker.xaimonitor.com`, que servia o console.
+const DOMINIOS_QUEIMADOS = [
+    'zappdetect.com',
+    'xaimonitor.com',
+    'xaistalkers.com',
+    'agenciagram.com',
+    'myperfil.com',
+];
 
 function estaQueimado(url) {
     let host;

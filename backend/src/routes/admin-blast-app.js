@@ -37,6 +37,7 @@ const pool = require('../database');
 const acService = require('../services/activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 const blastGuard = require('../services/blast-guard');
+const { estaQueimado } = require('../lib/link-base');
 
 const BLAST_CATEGORY = 'blast_app_console_v1';
 const LANGS = ['en', 'es'];
@@ -57,7 +58,16 @@ const LANGS = ['en', 'es'];
  * é a separação que o próprio Resend pediu.
  */
 const BLAST_APP_VIA = (process.env.BLAST_APP_VIA || 'ac').trim().toLowerCase();
-const REGISTER_BASE = (process.env.CONSOLE_REGISTER_URL || 'https://stalker.xaimonitor.com/register').trim();
+// O convite é o e-mail que mais vale do funil: ele leva o comprador pro console
+// e é lá que sai a compra de crédito. Um default listado aqui não falha alto,
+// entrega um link que o filtro derruba — e era o caso: a env em produção
+// apontava pra `app.zappdetect.com` (DBL 127.0.1.4) e o default do código pra
+// `stalker.xaimonitor.com` (127.0.1.2). Domínio limpo que serve o console hoje.
+const CONSOLE_LIMPO = 'https://stalkerspy.xyz/register';
+const REGISTER_BASE = (() => {
+    const v = String(process.env.CONSOLE_REGISTER_URL || '').trim();
+    return (!v || estaQueimado(v)) ? CONSOLE_LIMPO : v;
+})();
 
 const BLAST_ASSETS = { en: { listId: null, messageId: null, campaignId: null }, es: { listId: null, messageId: null, campaignId: null } };
 
