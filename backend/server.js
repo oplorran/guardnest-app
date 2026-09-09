@@ -349,6 +349,21 @@ app.get('/api/wa/checkout-config', (req, res) => {
     }
 });
 
+// Igual ao /api/wa/checkout-config, mas do Instagram. O checkout.js do funil só
+// usa o `map` (código-do-funil -> produto sem-afiliado) quando o tráfego é de
+// e-mail (utm_medium=email). Anúncio nunca cai nessa troca.
+app.get('/api/insta/checkout-config', (req, res) => {
+    res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.set('Vary', 'Origin');
+    res.set('Cache-Control', 'public, max-age=120');
+    try {
+        const ep = require('./src/lib/email-products');
+        res.json({ success: true, map: ep.instaOldToNew(), codes: ep.instaConfig() });
+    } catch (e) {
+        res.json({ success: false, map: {}, codes: {} });
+    }
+});
+
 // Par real/look-alike gravado pelo script no checkout da CenterPag (origem
 // cross-origin, igual /api/upsell-mode). Sem CORS aberto o save falha e a
 // entrega ainda funciona pelo invertLookalike — este endpoint cobre o caso

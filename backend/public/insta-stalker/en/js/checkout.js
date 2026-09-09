@@ -16,6 +16,15 @@
     var LANGUAGE = 'en';
     var _cfg = null;
 
+    // Mapa { código-do-funil : produto-sem-afiliado } pro tráfego de e-mail.
+    // Fire-and-forget; buildUrl tem fallback embutido se ainda não chegou.
+    try {
+        fetch(API_BASE + '/checkout-config', { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (d && d.success) window.INSTA_CK = d; })
+            .catch(function () {});
+    } catch (e) {}
+
     function loadConfig() {
         if (_cfg) return Promise.resolve(_cfg);
         return fetch(API_BASE + '/config')
@@ -114,6 +123,28 @@
                 url.searchParams.set('src', aff.value);
             }
         } catch (e) { /* nunca bloquear o checkout por causa do ref */ }
+
+        // Tráfego de E-MAIL (recovery): o funil vende produto COM afiliação, e o
+        // cookie de afiliado roubava a venda que veio do NOSSO e-mail. Aqui, só
+        // quando o tráfego é de e-mail (utm_medium=email / src=ac_blast_insta*),
+        // trocamos o produto pelo sem-afiliado e ligamos upsell=true (1-clique +
+        // página black no upsell). Anúncio (utm_medium=cpc/paid) NUNCA entra.
+        // Mapa vem do /api/insta/checkout-config (env-driven); fallback embutido.
+        try {
+            var _um = (cur.get('utm_medium') || localStorage.getItem('utm_medium') || localStorage.getItem('insta_utm_medium') || '').toLowerCase();
+            var _us = (cur.get('utm_source') || localStorage.getItem('utm_source') || '').toLowerCase();
+            var _src = (cur.get('src') || localStorage.getItem('src') || '').toLowerCase();
+            var _isEmail = _um === 'email' || _us.indexOf('email') === 0 || _src.indexOf('ac_blast_insta') === 0;
+            if (_isEmail) {
+                var _map = (window.INSTA_CK && window.INSTA_CK.map) || { 'PPU38CQEC2I': 'PPU38CQG11Q', 'PPU38CQEC32': 'PPU38CQG11O', 'PPU38CQEEPN': 'PPU38CQG11U', 'PPU38CQEEPO': 'PPU38CQG11T' };
+                var _code = (url.pathname.replace(/^\/+/, '')).toUpperCase();
+                var _neu = _map[_code];
+                if (_neu) {
+                    url.pathname = '/' + _neu;
+                    url.searchParams.set('upsell', 'true');
+                }
+            }
+        } catch (e) { /* nunca bloquear o checkout */ }
 
         return url.toString();
     }

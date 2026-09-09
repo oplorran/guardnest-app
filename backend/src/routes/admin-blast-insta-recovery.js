@@ -59,13 +59,20 @@ const FUNNEL_URL = {
 // espelha o front p/ manter a cadeia de 1-click; o email na querystring (setado
 // em buildCtaUrl) herda a identidade nos upsells. O e-mail #3 NÃO manda o
 // e-mail real na PerfectPay: passa por /go/pp que aplica o look-alike.
+// 09/set: o #3 passa a apontar pro PRODUTO SEM-AFILIAÇÃO (só e-mail), email3 =
+// $27 na escada padrão (EN PPU38CQG11P / ES PPU38CQG13E). Fecha o furo do cookie
+// de afiliado (a venda do NOSSO e-mail ia pro afiliado) e leva o comprador pra
+// página black do upsell (o /api/upsell-mode reconhece PPPBFDCL/PPPBFDCM).
+// ATENÇÃO RENDER: se as envs INSTA_RECOVERY_CHECKOUT_50OFF_EN_* /
+// INSTA_CHECKOUT_URL_ES_COMPLETE estiverem setadas com o produto ANTIGO, elas
+// vencem este default — remover/atualizar lá. PT não tem produto novo → segue igual.
 const CHECKOUT_50OFF = {
     en: {
-        basic: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_BASIC || 'https://go.centerpag.com/PPU38CQEHBO?upsell=true').trim(),
-        complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_COMPLETE || process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN || 'https://go.centerpag.com/PPU38CQEHBP?upsell=true').trim(),
+        basic: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_BASIC || 'https://go.centerpag.com/PPU38CQG11P?upsell=true').trim(),
+        complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_COMPLETE || process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN || 'https://go.centerpag.com/PPU38CQG11P?upsell=true').trim(),
     },
     es: {
-        complete: (process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPO?upsell=true').trim(),
+        complete: (process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQG13E?upsell=true').trim(),
     },
     pt: {
         complete: (process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true').trim(),

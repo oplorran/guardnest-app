@@ -65,6 +65,19 @@ const OLD_WPP = {
     es: { recovery: 'PPU38CQ82HJ', offer: 'PPU38CQ848T', lastchance: 'PPU38CQ848U', expired: 'PPU38CQ85II' },
 };
 
+// Instagram NÃO tem página de recovery/remarketing: os toques 1/2 do
+// blast_insta_recovery mandam o lead de volta ao FUNIL (cta.html -> checkout.js),
+// cujo produto tem afiliação. Pro tráfego de e-mail (utm_medium=email) o
+// checkout.js troca o código do funil pelo produto sem-afiliado:
+//   basic ($37)    -> email2 ($37) — bate com o preço exibido no funil
+//   complete ($67) -> email1 ($47) — cobra menos que o exibido (sem chargeback)
+// Anúncio (utm_medium=cpc/paid) NUNCA entra nessa troca. SÓ EN/ES disparam e-mail.
+const OLD_INSTA = {
+    en: { basic: 'PPU38CQEC2I', complete: 'PPU38CQEC32' },
+    es: { basic: 'PPU38CQEEPN', complete: 'PPU38CQEEPO' },
+};
+const INSTA_ROLE_TOUCH = { basic: 2, complete: 1 };
+
 // Código do plano novo (bare, sem URL) por funil/idioma/papel. Override por env:
 // EMAIL_CODE_<FUNIL>_<LANG>_<N> (ex: EMAIL_CODE_WPP_EN_2). Retorna null se não houver.
 function planCode(funil, lang, roleOrTouch) {
@@ -99,6 +112,33 @@ function waConfig() {
         out[l] = {};
         for (const role of Object.keys(ROLE_TOUCH)) {
             const c = planCode('wpp', l, role);
+            if (c) out[l][role] = c;
+        }
+    }
+    return out;
+}
+
+// Mapa { CODIGO_FUNIL(upper): codigo_novo } do Instagram — consumido pelo
+// checkout.js do funil pra trocar o produto SÓ no tráfego de e-mail.
+function instaOldToNew() {
+    const map = {};
+    for (const l of Object.keys(OLD_INSTA)) {
+        for (const role of Object.keys(OLD_INSTA[l])) {
+            const oldc = OLD_INSTA[l][role];
+            const neu = planCode('insta', l, INSTA_ROLE_TOUCH[role]);
+            if (oldc && neu) map[oldc.toUpperCase()] = neu;
+        }
+    }
+    return map;
+}
+
+// Códigos novos por idioma/papel (basic/complete) — pro /api/insta/checkout-config.
+function instaConfig() {
+    const out = {};
+    for (const l of Object.keys(OLD_INSTA)) {
+        out[l] = {};
+        for (const role of Object.keys(INSTA_ROLE_TOUCH)) {
+            const c = planCode('insta', l, INSTA_ROLE_TOUCH[role]);
             if (c) out[l][role] = c;
         }
     }
@@ -159,5 +199,7 @@ module.exports = {
     planCode,
     waOldToNew,
     waConfig,
+    instaOldToNew,
+    instaConfig,
     allProductCodes: () => [...ALL_PRODUCT_CODES],
 };

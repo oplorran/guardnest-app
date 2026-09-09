@@ -1,5 +1,41 @@
 # Pendências
 
+> ## FEITO: produto sem-afiliado (só e-mail) fiado em ES + Instagram + escada padrão (09/set)
+> **Por quê:** o cookie de afiliação roubava a venda que vinha do NOSSO e-mail.
+> Produtos novos têm afiliação DESLIGADA e são vendidos SÓ por e-mail — então
+> "venda deles == comprador de e-mail". O `/api/upsell-mode` usa isso pra forçar a
+> página black (esconde preço, recusa compra). Fonte única: `backend/src/lib/email-products.js`.
+> Escada padrão p/ todo funil/idioma: **email1 $47 · email2 $37 · email3 $27 · email4 $17**.
+>
+> **WhatsApp EN** (feito antes): páginas recovery/remarketing trocam pro produto
+> novo quando `utm_medium=email` (+`upsell=true`), fallback embutido, fetch
+> `/api/wa/checkout-config`. Anúncio segue no produto atual.
+>
+> **WhatsApp ES** (09/set): idem EN nas páginas (recovery/offer/lastchance/expired).
+> Preço EXIBIDO subiu $27/$18/$9 → **$37/$27/$17** (batia com o cobrado). E-mails ES
+> (`copy-esteiras.js`): toques 1/2/3 $37/$27/$17; caixas de "oferta final" espelham
+> o EN ($47→$33/$24). Override vitalício do `funnel_abandon_es_4` (`copy-abandono.js`)
+> alinhado ao EN: $147→$37, **75%**, save $110 (era $27/82%). Override casa 100%.
+>
+> **Instagram EN+ES** (09/set): o funil NÃO tem página de recovery — os toques 1/2
+> voltam pro funil (`cta.html`→`checkout.js`). Adicionado swap no `checkout.js`
+> (EN+ES): só quando `utm_medium=email`/`src=ac_blast_insta*`, troca o código do
+> funil (basic→email2 $37, complete→email1 $47) e liga `upsell=true`; anúncio nunca
+> entra. Config via novo `/api/insta/checkout-config` (fallback embutido). Toque #3
+> (checkout direto 50%OFF em `admin-blast-insta-recovery.js`) aponta pro produto
+> novo email3 **$27** (EN `PPU38CQG11P` / ES `PPU38CQG13E`).
+> ⚠️ **RENDER:** se `INSTA_RECOVERY_CHECKOUT_50OFF_EN_*` ou `INSTA_CHECKOUT_URL_ES_COMPLETE`
+> estiverem setadas com o produto ANTIGO, elas vencem o default → remover/atualizar.
+>
+> **FR/IT/DE:** códigos já em `PLANS` e reconhecidos pelo `upsell-mode`
+> (`isEmailProductCode`), `checkoutLink('wpp'|'insta', lang, 1..4)` já monta a URL
+> com `upsell=true`. **INERTES** só porque NÃO existe esteira de e-mail FR/IT/DE
+> ainda. Pra ativar: (1) criar a esteira (copy + categorias), (2) transformar o
+> funil desses idiomas em escada real de preço (hoje reusam 1 código p/ vários
+> papéis — mapear no old→new colidiria e poderia desviar tráfego de ANÚNCIO).
+>
+> **Não incluído (PT):** sem produto novo por enquanto (decisão do dono).
+
 > ## FIX: fechado o furo de validação no drip de recuperação (08/set, 19h55)
 > **Arquivos:** `backend/src/services/email-dispatch.js` + `resend-blast.js`.
 >
