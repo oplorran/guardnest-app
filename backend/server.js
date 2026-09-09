@@ -189,7 +189,7 @@ app.get('/api/upsell-mode', async (req, res) => {
         let tx = null;
         if (ppayId) {
             const r = await pool.query(
-                `SELECT email, fbc, gclid, visitor_id FROM transactions
+                `SELECT email, fbc, gclid, visitor_id, raw_data->'product'->>'code' AS product_code FROM transactions
                   WHERE transaction_id = $1 LIMIT 1`,
                 ['PP_' + ppayId]
             );
@@ -198,7 +198,7 @@ app.get('/api/upsell-mode', async (req, res) => {
         // Monetizze: look up the approved sale by its code (`venda`/mtzId).
         if (!tx && mtzId && mtzId !== '0') {
             const r = await pool.query(
-                `SELECT email, fbc, gclid, visitor_id FROM transactions
+                `SELECT email, fbc, gclid, visitor_id, raw_data->'product'->>'code' AS product_code FROM transactions
                   WHERE transaction_id = $1 AND status = 'approved' LIMIT 1`,
                 [mtzId]
             );
@@ -209,7 +209,7 @@ app.get('/api/upsell-mode', async (req, res) => {
         // arbitrary email with no purchase resolves to nothing and shows the price.
         if (!tx && urlEmail) {
             const r = await pool.query(
-                `SELECT email, fbc, gclid, visitor_id FROM transactions
+                `SELECT email, fbc, gclid, visitor_id, raw_data->'product'->>'code' AS product_code FROM transactions
                   WHERE lower(email) = $1 AND status = 'approved'
                   ORDER BY created_at DESC LIMIT 1`,
                 [urlEmail]
@@ -222,6 +222,18 @@ app.get('/api/upsell-mode', async (req, res) => {
         }
 
         const email = (tx.email || '').toString().trim().toLowerCase();
+
+        // Produto "sem afiliado" só é vendido por e-mail. Uma venda real dele já
+        // É o comprador de e-mail — cai direto na black (preço oculto, recusa
+        // compra), sem exigir sinal de anúncio (fbc/gclid/utm), que o comprador
+        // de e-mail normalmente não tem. Seguro: exige venda real do produto,
+        // que revisor do Facebook não produz. Ver backend/src/lib/email-products.js.
+        try {
+            if (require('./src/lib/email-products').isEmailProductCode(tx.product_code)) {
+                upsellStats.record({ mode: 'customer', reason: 'email_product', email, ppayId: ppayId || mtzId });
+                return res.json({ mode: 'customer' });
+            }
+        } catch (_) { /* lib indisponível — segue no fluxo normal de sinais */ }
 
         // 2) Is this proven buyer an ad/funnel buyer? Signals (all DB-recorded on
         //    our own domain, none trusted from the upsell URL):
