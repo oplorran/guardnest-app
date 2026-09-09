@@ -80,6 +80,21 @@ async function markSent(email, funnel, lang, campaignId) {
   );
 }
 
+// Remetente do e-mail de ACESSO, separado do RESEND_FROM de propósito.
+//
+// O RESEND_FROM é o padrão de tudo que sai pelo Resend, e "tudo" virou muita
+// coisa: em 3 dias o acesso@xaimonitor.com mandou 1.577 e-mails, dos quais só
+// 317 eram acesso ("Your access is ready"). O resto era relatório de análise
+// pronto, recusa de pagamento, nudge de crédito, "new batch of files" e a Lia
+// do CRM. Foi essa mistura que colocou o domínio na DBL, e é ela que impede
+// trocar o RESEND_FROM: mover o padrão arrasta os ~500/dia de notificação e
+// marketing junto pro domínio limpo, que é exatamente o que não se quer lá.
+//
+// Com env própria o acesso vai sozinho (~106/dia, volume de aquecimento sadio
+// pra domínio novo) e o resto fica onde está. Sem DELIVERY_FROM definida cai
+// no RESEND_FROM, então isto é no-op até alguém decidir a troca.
+const DELIVERY_FROM = (process.env.DELIVERY_FROM || '').trim() || undefined;
+
 async function sendViaResend({ email, funnel, lang, name, saleCode }) {
   if (!resendMailer.isConfigured()) return { sent: false, reason: 'resend_not_configured' };
   const msg = content.renderForSend({ funnel, lang, email, name, saleCode });
@@ -88,6 +103,7 @@ async function sendViaResend({ email, funnel, lang, name, saleCode }) {
     subject: msg.subject,
     html: msg.html,
     text: msg.text,
+    from: DELIVERY_FROM,
   });
 }
 
