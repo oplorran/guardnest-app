@@ -1,5 +1,61 @@
 # Pendências
 
+> ## 🔴 CAUSA RAIZ DA QUEDA DE LUCRO: parque de domínios na blacklist (09/set)
+> **Isso explica a queda de ~40k → ~30k. Não é funil, cloaking, preço nem aprovação
+> da PerfectPay — é o motor de e-mail sendo barrado antes de chegar.**
+>
+> Consulta na Spamhaus DBL + SURBL por DNS em 09/set:
+>
+> | Domínio | DBL | O que é |
+> |---|---|---|
+> | `zappdetect.com` (**raiz**) | `127.0.1.4` | **phishing** |
+> | `go.zappdetect.com` | `127.0.1.4` | phishing (+ SURBL `127.0.0.72`) |
+> | `app.zappdetect.com` | `127.0.1.4` | phishing — **é o console** |
+> | `xaimonitor.com` + `stalker.` | `127.0.1.2` | spam — **é o transacional/console** |
+> | `agenciagram.com` | `127.0.1.2` | spam — **remetente do Resend** |
+> | `myperfil.com` | `127.0.1.2` | spam — **remetente do Resend** |
+> | `tryfidelo.com` | — | **único limpo** |
+>
+> A listagem é no domínio RAIZ, então não existe subdomínio salvável. O filtro lê as
+> URLs do CORPO contra a DBL **antes** de julgar remetente: um link listado derruba a
+> mensagem inteira. Bloqueios por reputação saltaram de ~10/dia pra **806 em 09-05**,
+> e viraram 86% de todo o bounce (`bloqueio_spamhaus`=993, `saudavel:false`).
+>
+> **A cascata:** e-mail de acesso barrado → comprador não entra no console → não compra
+> crédito (−33% a partir de 09-06) → não vê upsell de crédito. O produto de 100% de
+> margem depende inteiro de e-mails que estão sendo recusados na porta.
+>
+> **FEITO (commit `c1eef4b7`):** todo gerador de corpo de e-mail resolve o host em tempo
+> de envio. Cobre o que o conserto de 09-08 deixou de fora: `admin-blast-insta-recovery.js`
+> (6 links de funil + bridge `/go/pp`, ~1.100/dia), `copy-preco.js` (6 links do
+> `price_abandon`, ~640/dia), `dados-alvo.js` (foto do alvo — entra como `<img src>` e é
+> lida igual a link), `tinder-recovery.js`. Novo `baseSegura()` no `link-base.js` **recusa
+> o valor da env** quando aponta pra domínio queimado — um default melhor não bastava,
+> porque `AVATAR_BASE_URL`/`PUBLIC_BASE_URL` podem estar setadas com o domínio listado.
+>
+> **FALTA (não dá por código, precisa de domínio limpo):**
+> 1. **Console sem domínio limpo.** `app.zappdetect.com` e `stalker.xaimonitor.com`
+>    servem o console e os dois estão listados. `tryfidelo.com/register` serve a white
+>    page do FamilyGuard, não o console. Precisa apontar um domínio limpo pra aplicação
+>    do console e setar `CONSOLE_REGISTER_URL` (o default do código também está listado).
+> 2. **Remetente do Resend listado** (`agenciagram`, `myperfil`) + transacional no
+>    `xaimonitor`. Precisa domínio remetente limpo.
+> 3. **Delisting na Spamhaus.** A de phishing (127.0.1.4) é a mais severa e vem do padrão
+>    de conteúdo (cloaking + "espionar WhatsApp") — pode não sair, ou voltar.
+> 4. ⚠️ **Não empilhar tudo no `tryfidelo.com`.** Mesmo conteúdo = mesma listagem, e aí
+>    perde o único domínio limpo. Separar domínio de e-mail/console do domínio de funil.
+>
+> **BLOQUEADO por isso:** a fila do convite do console está **zerada** (`audience 0/0`,
+> 12.169 de 12.449 já enviados). Dos enviados, **25,8% quicaram** (2.722 em EN) — e 86%
+> dos quiques é bloqueio de reputação, só 202 é endereço ruim. Como a consulta trata
+> `sent` como terminal, **~2.500 COMPRADORES estão marcados como "já convidados" sem
+> nunca ter recebido nada**. Dá pra reabrir a fila deles, mas só depois do domínio limpo
+> — antes disso é queimá-los de novo.
+>
+> **Também suspeito:** `blast_app_console_2` (o lembrete) manda **2.461/dia** com **2,9%
+> de abertura e ZERO comprador desde que existe** (3.582 enviados, R$0), enquanto o
+> convite que vende (`_v1`, 74 compradores / R$50.803) manda 66/dia. Está invertido.
+
 > ## FEITO: produto sem-afiliado (só e-mail) fiado em ES + Instagram + escada padrão (09/set)
 > **Por quê:** o cookie de afiliação roubava a venda que vinha do NOSSO e-mail.
 > Produtos novos têm afiliação DESLIGADA e são vendidos SÓ por e-mail — então
