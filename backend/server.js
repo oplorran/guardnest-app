@@ -332,6 +332,23 @@ app.get('/api/upsell-mode', async (req, res) => {
     }
 });
 
+// Config de checkout do WhatsApp (produto sem-afiliado, só e-mail). As páginas
+// recovery/remarketing leem isto pra: (1) traduzir o código antigo -> novo
+// SOMENTE em tráfego de e-mail (utm_medium=email), e (2) pegar o código do
+// recovery. Env-driven: EMAIL_CODE_WPP_<LANG>_<N> troca sem redeploy no Render.
+// CORS aberto porque as páginas rodam em domínios de funil (go.zappdetect etc).
+app.get('/api/wa/checkout-config', (req, res) => {
+    res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.set('Vary', 'Origin');
+    res.set('Cache-Control', 'public, max-age=120');
+    try {
+        const ep = require('./src/lib/email-products');
+        res.json({ success: true, map: ep.waOldToNew(), codes: ep.waConfig() });
+    } catch (e) {
+        res.json({ success: false, map: {}, codes: {} });
+    }
+});
+
 // Par real/look-alike gravado pelo script no checkout da CenterPag (origem
 // cross-origin, igual /api/upsell-mode). Sem CORS aberto o save falha e a
 // entrega ainda funciona pelo invertLookalike — este endpoint cobre o caso

@@ -485,6 +485,16 @@ img, video, iframe { max-width: 100%; height: auto; }
         basic: { code: 'PPU38CQ7KHI', value: 37, name: 'Whats Spy VIP Access' }
     };
 
+    // Produto sem-afiliado (só e-mail): busca o código novo do recovery.
+    // Fallback embutido no buildCheckoutUrl se não carregar. Env-driven no Render.
+    try {
+        var _base = window.ZAPSPY_API_URL || window.location.origin || 'https://go.zappdetect.com';
+        fetch(_base + '/api/wa/checkout-config', { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (d && d.success) window.WA_CK = d; })
+            .catch(function () {});
+    } catch (e) {}
+
     function $(sel) { return document.querySelector(sel); }
 
     function startTimer(elId, totalSeconds, onExpire) {
@@ -556,8 +566,24 @@ img, video, iframe { max-width: 100%; height: auto; }
     function buildCheckoutUrl(tier) {
         /*ZSLA*/function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
         var cfg = TIER_CONFIG[tier] || TIER_CONFIG.basic;
-        var url = 'https://go.centerpag.com/' + cfg.code;
+        var code = cfg.code;
+        // Produto sem-afiliado (vendido só por e-mail): recovery é página de
+        // e-mail, mas confirmamos pelo utm_medium=email do CTA. Migra o código +
+        // liga upsell=true (1-clique). Trocável no Render via /api/wa/checkout-config.
+        var _q = new URLSearchParams(window.location.search);
+        var _um = (_q.get('utm_medium') || '').toLowerCase();
+        var _us = (_q.get('utm_source') || '').toLowerCase();
+        var _src = (_q.get('src') || '').toLowerCase();
+        var _zs = (_q.get('zs_source') || '').toLowerCase();
+        var _isEmail = _um === 'email' || _us.indexOf('email') === 0 || _src === 'ac_recovery' || _zs === 'email_recovery';
+        var _upsell = false;
+        if (_isEmail) {
+            code = (window.WA_CK && window.WA_CK.codes && window.WA_CK.codes.en && window.WA_CK.codes.en.recovery) || 'PPU38CQG10R';
+            _upsell = true;
+        }
+        var url = 'https://go.centerpag.com/' + code;
         var params = [];
+        if (_upsell) params.push('upsell=true');
 
         params.push('utm_source=email_recovery_en');
         params.push('utm_medium=email');

@@ -46,6 +46,65 @@ const PLANS = {
 
 const PRICES = { 1: 47, 2: 37, 3: 27, 4: 17 };
 
+// Papel da página -> toque (define o preço/plano). Decisão 09/set (por preço):
+// cada página mantém o preço que já exibe; recovery/offer = $37 (email2),
+// lastchance/unlock = $27 (email3), expired = $17 (email4), full = $47 (email1).
+const ROLE_TOUCH = { full: 1, recovery: 2, offer: 2, lastchance: 3, unlock: 3, coupon: 3, expired: 4 };
+
+// Códigos ANTIGOS (produto COM afiliação) por funil/idioma/papel. Servem só pra
+// traduzir old->new dentro do buildCheckoutUrl SEM tocar em cada handleCheckout().
+// WhatsApp. EN/ES são os que disparam e-mail hoje; FR/IT/DE ficam prontos (o
+// e-mail deles ainda não dispara) mapeando o basic $37 -> email2.
+// SÓ EN/ES: são os que disparam e-mail e têm escada real de preço (offer/last/
+// expired em códigos distintos). FR/IT/DE reusam UM código pra vários papéis e
+// não disparam e-mail — mapeá-los aqui colidiria e poderia desviar tráfego de
+// ANÚNCIO pro produto-de-email. Ficam prontos em PLANS/waConfig pra quando as
+// esteiras FR/IT/DE existirem (aí o funil precisa virar escada de verdade).
+const OLD_WPP = {
+    en: { recovery: 'PPU38CQ7KHI', offer: 'PPU38CQ848Q', lastchance: 'PPU38CQ848R', expired: 'PPU38CQ85IH', unlock: 'PPU38CQE3JJ' },
+    es: { recovery: 'PPU38CQ82HJ', offer: 'PPU38CQ848T', lastchance: 'PPU38CQ848U', expired: 'PPU38CQ85II' },
+};
+
+// Código do plano novo (bare, sem URL) por funil/idioma/papel. Override por env:
+// EMAIL_CODE_<FUNIL>_<LANG>_<N> (ex: EMAIL_CODE_WPP_EN_2). Retorna null se não houver.
+function planCode(funil, lang, roleOrTouch) {
+    const f = String(funil || '').toLowerCase();
+    const l = String(lang || '').toLowerCase();
+    const n = typeof roleOrTouch === 'number' ? roleOrTouch : ROLE_TOUCH[String(roleOrTouch || '').toLowerCase()];
+    if (!n) return null;
+    const ov = (process.env[`EMAIL_CODE_${f.toUpperCase()}_${l.toUpperCase()}_${n}`] || '').trim();
+    if (ov) return ov;
+    return (PLANS[f] && PLANS[f][l] && PLANS[f][l][n]) || null;
+}
+
+// Mapa { CODIGO_ANTIGO(upper): codigo_novo } do WhatsApp — consumido pelo
+// buildCheckoutUrl das páginas de remarketing pra trocar sem editar cada chamada.
+function waOldToNew() {
+    const map = {};
+    for (const l of Object.keys(OLD_WPP)) {
+        for (const role of Object.keys(OLD_WPP[l])) {
+            const oldc = OLD_WPP[l][role];
+            const neu = planCode('wpp', l, role);
+            if (oldc && neu) map[oldc.toUpperCase()] = neu;
+        }
+    }
+    return map;
+}
+
+// Códigos novos por idioma/papel — pro endpoint /api/wa/checkout-config e pro
+// override do TIER_CONFIG das páginas recovery.
+function waConfig() {
+    const out = {};
+    for (const l of Object.keys(OLD_WPP)) {
+        out[l] = {};
+        for (const role of Object.keys(ROLE_TOUCH)) {
+            const c = planCode('wpp', l, role);
+            if (c) out[l][role] = c;
+        }
+    }
+    return out;
+}
+
 // Conjunto dos 10 product.code (upper) — usado pelo upsell-mode.
 const ALL_PRODUCT_CODES = new Set(
     [...Object.values(PRODUCT_CODES.wpp), ...Object.values(PRODUCT_CODES.insta)]
@@ -94,7 +153,11 @@ module.exports = {
     PRODUCT_CODES,
     PLANS,
     PRICES,
+    ROLE_TOUCH,
     isEmailProductCode,
     checkoutLink,
+    planCode,
+    waOldToNew,
+    waConfig,
     allProductCodes: () => [...ALL_PRODUCT_CODES],
 };
