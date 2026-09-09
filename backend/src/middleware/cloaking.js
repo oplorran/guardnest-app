@@ -530,7 +530,10 @@ const FUNNEL_PREFIXES = [
 // servir a white: deliverWhite/readInternalWhiteHtml lê o arquivo DIRETO do
 // disco (fs.readFileSync), não re-requisita pela rota. E mostrar o FamilyGuard
 // real a bot/revisor é exatamente o que se quer (produto legítimo).
-const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados', '/familyguard'];
+// '/privacy' nunca cloaca: o Gmail e o Yahoo exigem link de privacidade que
+// funcione pra quem manda volume, e quem abre esse link é justamente o perfil que
+// o cloaker bloqueia (desktop, sem sinal de anúncio) — inclusive o filtro.
+const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados', '/familyguard', '/privacy'];
 
 // Path SUFFIXES that should never be cloaked even when inside a funnel prefix.
 // Cloaking is meant ONLY for the FRONT funnel (landing/quiz/chat/cta, e.g.

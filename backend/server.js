@@ -774,6 +774,20 @@ app.use(express.static('public'));
 // Funnels served from perfectpay/ (repo root)
 const funnelPath = path.join(__dirname, '..', 'perfectpay');
 const staticOpts = { index: 'index.html', extensions: ['html'] };
+
+// Política de privacidade — precisa vir ANTES de qualquer static/catch-all, senão
+// o FamilyGuard responde no lugar dela (era o que acontecia: /privacy devolvia
+// 200 com o SPA da white page em qualquer caminho inventado).
+//
+// Não é página de vitrine, é requisito de entrega: Gmail e Yahoo exigem de quem
+// manda volume um link de privacidade que funcione, e o nosso apontava pro
+// `xaimonitor.com/privacy`, que dá 404 num domínio listado na Spamhaus. Link morto
+// em domínio listado, dentro de 200 mil e-mails/mês.
+app.get(['/privacy', '/privacy/', '/privacy.html', '/politica-de-privacidade', '/politica-de-privacidad'],
+    (_req, res) => {
+        res.set('Cache-Control', 'public, max-age=3600');
+        res.sendFile(path.join(__dirname, 'public', 'legal', 'privacy.html'));
+    });
 app.use('/ingles', express.static(path.join(funnelPath, 'ingles'), staticOpts));
 app.use('/espanhol', express.static(path.join(funnelPath, 'espanhol'), staticOpts));
 app.use('/portugues', express.static(path.join(funnelPath, 'portugues'), staticOpts));

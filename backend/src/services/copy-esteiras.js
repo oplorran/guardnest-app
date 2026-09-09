@@ -331,12 +331,25 @@ const HOST_LEGADO = 'go.zappdetect.com';
 // formas em que ele aparece, porque em todas o host está literal: o wrapper
 // `/t/click`, o pixel `/t/open` e a URL de destino dentro do param `url=`, onde
 // só `:` e `/` vêm percent-encoded.
+// URL da política que veio na copy exportada da AC. Ela tinha DOIS problemas, e o
+// segundo é o que custou caro: o caminho responde 404, e o `xaimonitor.com` é o
+// domínio que entrega o ACESSO do comprador. Como este link vai no rodapé de todo
+// blast FRIO, 200 mil e-mails/mês ficaram anunciando o domínio do acesso pros
+// filtros — foi assim que ele entrou na DBL sem nunca ter mandado marketing, e a
+// separação frio/transacional deste projeto foi derrotada por um <a href>.
+// Regra: o frio só cita domínio descartável.
+const URL_PRIVACIDADE_LEGADA = 'https://xaimonitor.com/privacy';
+
+// Troca só a URL inteira, nunca o host solto: `noreply@xaimonitor.com` também
+// aparece neste arquivo e reescrever o remetente derrubaria o envio (endereço não
+// autenticado no provedor).
 function reescreveHost(html) {
     if (!html) return html;
+    const base = baseRastreio();
     let host;
-    try { host = new URL(baseRastreio()).host; } catch (_) { return html; }
-    if (host === HOST_LEGADO) return html;
-    return html.split(HOST_LEGADO).join(host);
+    try { host = new URL(base).host; } catch (_) { return html; }
+    const comHost = host === HOST_LEGADO ? html : html.split(HOST_LEGADO).join(host);
+    return comHost.split(URL_PRIVACIDADE_LEGADA).join(`${base}/privacy`);
 }
 
 function instrumenta(html, categoria, idioma, numero, email) {
