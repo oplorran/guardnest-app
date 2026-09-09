@@ -1,5 +1,53 @@
 # Pendências
 
+> ## 💰 A RECEITA FOI MEDIDA: bruta −10,6%, líquida +16% (09/set, 19h10)
+> **Fecha a investigação da queda de lucro pelo lado que dava pra medir, e nenhum dos
+> diagnósticos anteriores deste arquivo se confirma.** Valores em USD, de `transactions`.
+>
+> | Semana | Bruta/dia | Líquida/dia | Perda | Aprovação |
+> |---|---|---|---|---|
+> | 17/08 (pico) | 18.061 | 13.714 | 20,4% | 55,3% |
+> | 24/08 | 17.875 | 15.422 | 12,2% | 56,7% |
+> | 31/08 | 16.796 | 15.218 | 8,1% | 56,2% |
+> | 07/09 | 16.152 | 15.949 | 1,4% | 56,0% |
+>
+> Por dia, não por semana: a semana de 07/09 tem 3 dias e a soma bruta mentiria.
+> Líquida = aprovado − (refunded + chargeback).
+>
+> **A bruta caiu 10,6% do pico, gradual em 3 semanas. A líquida SUBIU 16,3%.** Nenhuma das
+> duas descreve queda de 25% no lucro. ⚠️ As perdas de 8,1% e 1,4% são **imaturas** —
+> chargeback chega com semanas de atraso e vão subir; a queda de 37,8% (13/jul) para ~20%
+> é confiável, o 1,4% não.
+>
+> **Aprovação da PerfectPay: 51–59% em 9 semanas, hoje 56,0%, ACIMA da semana do pico.**
+> O Pablo estava certo desde o começo e eu tratei a tese dele como hipótese a testar por
+> tempo demais.
+>
+> **Estável e verificado:** lead novo ~1.000/dia (pico de 15.997 em 20/ago é importação),
+> recarga 43–61/dia, ticket US$ 53, console crescendo.
+>
+> **O que sobra e NÃO está neste banco** — é pra lá que a investigação tem que ir:
+> 1. **Gasto com anúncio/dia** (Meta, Google). Com lead estável e receita quase estável, um
+>    aumento no custo por lead derruba o lucro sem deixar rastro no banco. **Mais provável.**
+> 2. Reserva de chargeback na PerfectPay (o histórico era 20–37%).
+> 3. Taxa efetiva da plataforma por mix de método/país.
+
+> ## 📇 A base JÁ é disparada inteira — não fazer blast novo pra base toda (09/set)
+> 178.952 e-mails únicos; **99,0% receberam e-mail nos últimos 30 dias** (60.943 em 7 dias,
+> 116.239 em 8–30 dias). Só **1.703 nunca receberam nada**. Não existe reserva de lead
+> parado. Fora por regra: 12.973 compradores, **36.326 devolvidos/suprimidos (20% da base)**,
+> peso-morto 0 (a regra de `SUPPRESS_MIN=6` não pega ninguém).
+>
+> Uma **copy nova reabre 133.043** endereços, porque a audiência filtra por "já enviei nesta
+> CATEGORIA". Mas isso é **frequência, não alcance**: as mesmas pessoas, outras palavras.
+> **Disparar na base toda é literalmente o que quebrou** — 02/set foram 412.240 e-mails pra
+> 158.503 pessoas em um dia, e foi esse salto que o antifraude do Resend pegou; em 20-21/ago
+> o mesmo movimento levou 14k→353k/dia, abertura pra 2% e conversão de comprador em conta de
+> 55% pra 20%. Copy nova não muda a física: o que derruba reputação é volume/dia, não texto.
+>
+> **O lever que o dado aponta:** clicker rende **US$ 86,87/mil**, opener US$ 5,83, opener 3º
+> toque US$ 0. Crescer o segmento engajado rende mais que reimprimir a base.
+
 > ## ⚠️ CORREÇÃO da causa raiz: o volume caiu porque ESTEIRAS PARARAM (09/set, 19h)
 > **Corrige o bloco abaixo, escrito horas antes com dados incompletos.** A blacklist é
 > real e os consertos de link valem, mas ela NÃO é o que derrubou o volume, e a queda de
