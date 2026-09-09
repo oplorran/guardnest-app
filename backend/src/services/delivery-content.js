@@ -6,7 +6,14 @@
  * cadastro não tem senha; nome é atrito extra e %FIRSTNAME% costuma vir vazio.
  */
 
-const CONSOLE_REGISTER = (process.env.CONSOLE_REGISTER_URL || 'https://stalker.xaimonitor.com/register').trim();
+// É o e-mail que entrega o que a pessoa pagou: se o link cai em domínio
+// listado, o comprador não acessa e abre reembolso. Recusa domínio queimado
+// vindo da env em vez de confiar nela.
+const { baseConsole, estaQueimado } = require('../lib/link-base');
+const CONSOLE_REGISTER = (() => {
+    const v = String(process.env.CONSOLE_REGISTER_URL || '').trim();
+    return (!v || estaQueimado(v)) ? `${baseConsole()}/register` : v;
+})();
 const { signAccessToken } = require('../lib/access-token');
 
 // Combos em que o backend manda o e-mail de acesso (campaign_send). spy EN/ES/FR

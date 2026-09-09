@@ -58,4 +58,26 @@ function baseSegura(candidato) {
     return (!v || estaQueimado(v)) ? baseLinks() : v;
 }
 
-module.exports = { baseLinks, baseSegura, estaQueimado, HOST_LEGADO };
+// O console é outra aplicação, em outro serviço do Render. Precisa de base
+// própria: cair no HOST_LIMPO (que serve o funil) daria 404 em vez de link
+// limpo, e é justo o link que leva o comprador a recarregar.
+const HOST_CONSOLE = 'https://stalkerspy.xyz';
+
+/**
+ * Base do console, tentando os candidatos na ordem e recusando os listados.
+ *
+ * Existe porque o mesmo default queimado estava copiado em quatro arquivos —
+ * nudge de crédito, recuperação de recusa, CRM e o e-mail de ACESSO. Nenhum
+ * falhava alto: entregavam link que o filtro derruba. `CONSOLE_APP_URL` em
+ * produção valia `app.zappdetect.com` (DBL 127.0.1.4) e os defaults do código
+ * `stalker.xaimonitor.com` (127.0.1.2).
+ */
+function baseConsole(...candidatos) {
+    for (const c of candidatos) {
+        const v = String(c || '').trim().replace(/\/+$/, '');
+        if (v && !estaQueimado(v)) return v;
+    }
+    return HOST_CONSOLE;
+}
+
+module.exports = { baseLinks, baseSegura, baseConsole, estaQueimado, HOST_LEGADO };

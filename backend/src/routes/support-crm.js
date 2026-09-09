@@ -36,7 +36,7 @@ const { sendTransactionalEmail, isConfigured: emailConfigurado } = require('../s
 const { emailLookalike, resolveRealEmail } = require('../lib/email-lookalike');
 const { signAccessToken } = require('../lib/access-token');
 
-const CONSOLE_URL = (process.env.CONSOLE_APP_URL || 'https://app.zappdetect.com').replace(/\/+$/, '');
+const CONSOLE_URL = require('../lib/link-base').baseConsole(process.env.CONSOLE_APP_URL);
 
 // Identidade de remetente própria do suporte (mesmo domínio verificado do
 // RESEND_FROM) — o comprador distingue "suporte" de "acesso/entrega".

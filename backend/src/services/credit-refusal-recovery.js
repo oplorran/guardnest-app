@@ -34,9 +34,8 @@ const UPSELL_CHECKOUT = {
 
 // Recusa de RECARGA (modal do console): manda de volta pro fluxo de recarga do
 // console — lá o comprador reabre o checkout e escolhe outro meio de pagamento.
-const CONSOLE_RECHARGE_URL =
-    (process.env.CONSOLE_APP_URL || 'https://app.zappdetect.com').replace(/\/+$/, '')
-    + '/dashboard?recharge=1';
+const CONSOLE_RECHARGE_URL = require('../lib/link-base')
+    .baseConsole(process.env.CONSOLE_APP_URL) + '/dashboard?recharge=1';
 
 function enabled() {
     const v = String(process.env.CREDIT_REFUSAL_RECOVERY_ENABLED ?? '1').trim().toLowerCase();

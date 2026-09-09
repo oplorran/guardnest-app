@@ -44,9 +44,8 @@ const LIST_NAME = 'ZapSpy - Credit Nudges';
 // Um só interruptor pro domínio do console: NUDGE_APP_URL sobrescreve caso a
 // caso, CONSOLE_APP_URL unifica tudo (CRM, recuperação de recusa e nudges) e o
 // default mantém o domínio histórico pra não trocar link no meio do voo.
-const APP_URL = (process.env.NUDGE_APP_URL
-    || process.env.CONSOLE_APP_URL
-    || 'https://stalker.xaimonitor.com').replace(/\/+$/, '');
+const APP_URL = require('../lib/link-base')
+    .baseConsole(process.env.NUDGE_APP_URL, process.env.CONSOLE_APP_URL);
 // Remetente do nudge: configurável por env pra poder mover pra um subdomínio
 // dedicado (ex.: noreply@avisos.xaimonitor.com) e blindar 100% a reputação do
 // e-mail de acesso pós-compra (acesso@xaimonitor.com). Default = comportamento atual.
