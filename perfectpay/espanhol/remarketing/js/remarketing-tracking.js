@@ -3,6 +3,19 @@
  * Facebook Pixel + CAPI + localStorage integration
  */
 
+// Produto sem-afiliado (vendido só por e-mail): busca o mapa código-antigo->novo
+// pra corrigir atribuição + ligar 1-clique. Fallback embutido no buildCheckoutUrl.
+// Trocável no Render (env-driven).
+(function () {
+    try {
+        var base = window.ZAPSPY_API_URL || window.location.origin || 'https://go.zappdetect.com';
+        fetch(base + '/api/wa/checkout-config', { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (d && d.success) window.WA_CK = d; })
+            .catch(function () {});
+    } catch (e) {}
+})();
+
 const RmkTracking = {
     API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
 
@@ -162,8 +175,23 @@ const RmkTracking = {
 
     buildCheckoutUrl: function(baseCode, value) {
         /*ZSLA*/function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
+        // Só tráfego de E-MAIL migra pro produto sem-afiliado (+upsell=true pro
+        // 1-clique). Anúncio/remarketing (sem utm_medium=email) segue no produto atual.
+        var _q = new URLSearchParams(window.location.search);
+        var _um = (_q.get('utm_medium') || '').toLowerCase();
+        var _us = (_q.get('utm_source') || '').toLowerCase();
+        var _src = (_q.get('src') || '').toLowerCase();
+        var _zs = (_q.get('zs_source') || '').toLowerCase();
+        var _isEmail = _um === 'email' || _us.indexOf('email') === 0 || _src === 'ac_recovery' || _zs === 'email_recovery';
+        var _upsell = false;
+        if (_isEmail) {
+            var _map = (window.WA_CK && window.WA_CK.map) || { 'PPU38CQ82HJ': 'PPU38CQG117', 'PPU38CQ848T': 'PPU38CQG117', 'PPU38CQ848U': 'PPU38CQG118', 'PPU38CQ85II': 'PPU38CQG11A' };
+            var _neu = _map[(baseCode || '').toUpperCase()];
+            if (_neu) { baseCode = _neu; _upsell = true; }
+        }
         var url = 'https://go.centerpag.com/' + baseCode;
         var params = [];
+        if (_upsell) params.push('upsell=true');
         var email = localStorage.getItem('userEmail');
         var name = localStorage.getItem('userName');
         var phone = localStorage.getItem('userWhatsApp');

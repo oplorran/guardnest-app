@@ -168,19 +168,20 @@ const TROCAS = {
                     + '%SENAO_ALVO%Te fuiste sin tu informe.%FIM_ALVO% '
                     + 'Así que este último correo no es ese informe &mdash; es el de arriba: '
                     + '<strong style="color:#00ff88;">acceso vitalicio</strong>, números ilimitados, todas las funciones, '
-                    + 'con <strong style="color:#ff4444;">82% de descuento</strong>. Es el precio más bajo que ofreceremos.',
+                    + 'con <strong style="color:#ff4444;">75% de descuento</strong>. Es el precio más bajo que ofreceremos.',
                 ],
-                // A /espanhol/recovery/ cobra US$27 sobre US$147. O e-mail
-                // anunciava US$37 → US$22.
+                // A /espanhol/recovery/ agora cobra US$37 sobre US$147 (75%,
+                // igual ao EN — padronização 09/set). O copy-esteiras ES foi
+                // alinhado ao EN ($47→$28→save $19), então os `de` batem com o EN.
                 [
-                    '<p style="margin:0; font-family:Arial,sans-serif; font-size:42px; font-weight:900; color:#ff4444;">$22</p>',
-                    '<p style="margin:0; font-family:Arial,sans-serif; font-size:42px; font-weight:900; color:#ff4444;">$27</p>',
+                    '<p style="margin:0; font-family:Arial,sans-serif; font-size:42px; font-weight:900; color:#ff4444;">$28</p>',
+                    '<p style="margin:0; font-family:Arial,sans-serif; font-size:42px; font-weight:900; color:#ff4444;">$37</p>',
                 ],
                 [
-                    '<p style="margin:0; font-family:Arial,sans-serif; font-size:28px; color:#666666; text-decoration:line-through;">$37</p>',
+                    '<p style="margin:0; font-family:Arial,sans-serif; font-size:28px; color:#666666; text-decoration:line-through;">$47</p>',
                     '<p style="margin:0; font-family:Arial,sans-serif; font-size:28px; color:#666666; text-decoration:line-through;">$147</p>',
                 ],
-                ['&#127873; Ahorras $15 &mdash; LA MEJOR OFERTA', '&#127873; Ahorras $120 &mdash; ACCESO VITALICIO'],
+                ['&#127873; Ahorras $19 &mdash; LA MEJOR OFERTA', '&#127873; Ahorras $110 &mdash; ACCESO VITALICIO'],
             ],
         },
     },
@@ -199,16 +200,15 @@ const GLOBAIS = {
             ],
         },
         es: {
-            // 82%, não 75%: no espanhol a /recovery/ cobra US$27 sobre US$147.
-            // A própria página dizia "Ahorras $110 · 75% off" com preço final
-            // de US$27 — a subtração não fechava. Página corrigida junto.
+            // 75%: padronização 09/set subiu a /espanhol/recovery/ pra US$37
+            // sobre US$147 (igual EN). Antes era US$27/82%.
             4: [
-                ['50% DE DESCUENTO', '82% DE DESCUENTO'],
-                ['50% de descuento', '82% de descuento'],
+                ['50% DE DESCUENTO', '75% DE DESCUENTO'],
+                ['50% de descuento', '75% de descuento'],
                 // Sobrou em inglês dentro do e-mail espanhol (bloco copiado do
                 // template EN na exportação).
-                ['50% OFF', '82% OFF'],
-                ['50% off', '82% off'],
+                ['50% OFF', '75% OFF'],
+                ['50% off', '75% off'],
             ],
         },
     },
@@ -219,7 +219,7 @@ const GLOBAIS = {
 const ASSUNTO = {
     funnel_abandon: {
         en: { 4: 'Last call: lifetime access for $37 (was $147)' },
-        es: { 4: 'Última llamada: acceso vitalicio por $27 (antes $147)' },
+        es: { 4: 'Última llamada: acceso vitalicio por $37 (antes $147)' },
     },
 };
 
