@@ -1427,6 +1427,15 @@ app.listen(PORT, async () => {
         console.log(`📨 Insta-launch auto-driver ${process.env.BLAST_INSTA_LAUNCH_AUTO === '1' ? 'ENABLED (every 5min, EN+ES, drip #1-3)' : 'idle (set BLAST_INSTA_LAUNCH_AUTO=1)'}`);
     }
 
+    // Sai por último entre as do extra (offset 300s) porque é a de menor
+    // rendimento: as cruzadas e o clicker pegam a cota antes dela de propósito.
+    if (typeof adminBlastExtraRoutes.autoDriveBase === 'function') {
+        const driveBase = () => adminBlastExtraRoutes.autoDriveBase()
+            .catch((e) => console.error('⚠️ Cron blast-base error:', e.message));
+        setInterval(driveBase, 5 * 60 * 1000);
+        setTimeout(driveBase, 300 * 1000);
+        console.log(`📨 Base fria (ângulo novo) ${process.env.BLAST_BASE_AUTO === '1' ? `ENABLED (every 5min, teto ${process.env.BLAST_BASE_DAILY || '10000'}/dia)` : 'idle (set BLAST_BASE_AUTO=1)'}`);
+    }
     if (typeof adminBlastExtraRoutes.autoDriveCrossZap === 'function') {
         const driveCross = () => adminBlastExtraRoutes.autoDriveCrossZap()
             .catch((e) => console.error('⚠️ Cron blast-cross-zap error:', e.message));

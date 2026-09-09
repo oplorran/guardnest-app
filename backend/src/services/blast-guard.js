@@ -84,7 +84,11 @@ async function sentLast24h() {
 //
 // Depois de MASS_RECLAIM_HOUR a massa recupera o que sobrou — o quente já teve
 // o dia todo pra pegar o que precisava e cota parada é receita jogada fora.
-const MASS_LABELS = (process.env.BLAST_MASS_LABELS || 'v3,v4,insta-launch')
+// `blast_base_v1` entra aqui porque é massa pela definição que importa: 133 mil
+// endereços frios, US$114 por mil de histórico. Sem estar na lista ela comeria a
+// reserva do quente, que mede US$823 (insta-recovery) e US$448 (clickers) por
+// mil — trocar isso por volume frio seria perder dinheiro fazendo mais trabalho.
+const MASS_LABELS = (process.env.BLAST_MASS_LABELS || 'v3,v4,insta-launch,blast_base_v1')
     .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const MASS_RECLAIM_HOUR = (() => {
     const n = parseInt(process.env.BLAST_MASS_RECLAIM_HOUR ?? '21', 10);

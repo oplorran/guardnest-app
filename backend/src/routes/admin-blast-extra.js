@@ -869,6 +869,150 @@ function mount(spec, prefix, audienceFn, htmlFn, listNameFn) {
     });
 }
 
+// ==================== BASE FRIA, ÂNGULO NOVO (blast_base_v1) ====================
+// Por que uma categoria nova em vez de um #7 na v4: a sequência 2–6 é fechada em
+// abridor (`soAbridores` no piloto da v4), então quem não abriu o #1 nunca recebe
+// continuação — são 137.830 pessoas, das 155.783 que receberam o #1. Elas não
+// estão emperradas, foram cortadas de propósito, e o corte é certo enquanto a
+// copy é a mesma. Categoria nova zera o filtro de "já recebeu" e alcança essa
+// fila com outro ângulo, que é a única coisa que ainda não foi tentada com elas.
+//
+// A copy aqui NÃO afirma achado. A que existe hoje afirma, com número fixo igual
+// pra todo mundo — "147 mensagens apagadas, 23 contatos ocultos" cravado no HTML
+// de copy-esteiras.js. Não dá pra sustentar: 90,7% desta base é `recovered_ac`,
+// importada, nunca passou pelo funil, nunca digitou número; alvo real existe pra
+// 7,6%, e resultado de scan cruzável pra zero pessoa. Afirmar achado pra quem
+// nunca pediu nada é o padrão que rende DBL 127.0.1.4 (phishing) — que é
+// exatamente a listagem que o zappdetect.com carrega hoje, a mais severa das
+// nossas. Então o gancho aqui é o fato verdadeiro que temos: a pessoa nunca
+// rodou a checagem. E o corpo explica o que a checagem lê de verdade, que é dado
+// público que o dono do número expôs.
+//
+// Expectativa honesta: `recovered_ac` rende US$114 por mil ao longo de toda a
+// vida dela, contra US$7.086 por mil da coorte `login`. Isto aqui é volume de
+// baixo rendimento por decisão do dono, não uma aposta que os números apoiem.
+const BASE_URL_PG = {
+    en: `${TRACKING_BASE}/ingles/remarketing/offer/`,
+    es: `${TRACKING_BASE}/espanhol/remarketing/offer/`,
+};
+
+const BASE1 = {
+    category: 'blast_base_v1', table: 'blast_assets_base_v1',
+    assets: { en: {}, es: {} }, status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'You never actually ran your check',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `You signed up to look up a WhatsApp number and then never ran the check. It is still open on your email, so this is me closing the loop.`,
+                `Let me be straight about what the check does, because a lot of tools in this space are not: it reads what the number's owner has made public. Whether the profile has a photo, what the "about" line says, whether it is registered as a business account, and when that information last changed.`,
+                `It does not read messages. Nobody can, and anyone telling you they found deleted conversations on a stranger's number is lying to you.`,
+                `What it is good for is simple and it is usually enough: confirming a number is real, seeing who is actually behind it, and noticing when a profile that claimed to be one thing is quietly something else.`,
+                `If that is what you wanted, the check takes about a minute.`,
+            ],
+            cta: 'Run My Check', signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'Nunca llegaste a hacer tu consulta',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Te registraste para consultar un número de WhatsApp y nunca llegaste a hacerlo. Sigue disponible en tu correo, así que te escribo para cerrar el tema.`,
+                `Te digo con claridad qué hace la consulta, porque muchas herramientas de este rubro no lo hacen: lee lo que el dueño del número dejó público. Si el perfil tiene foto, qué dice la línea de "info", si está registrado como cuenta de empresa y cuándo cambió esa información por última vez.`,
+                `No lee mensajes. Nadie puede, y quien te diga que encontró conversaciones borradas en el número de otra persona te está mintiendo.`,
+                `Para lo que sí sirve es sencillo y casi siempre alcanza: confirmar que un número es real, ver quién está detrás y notar cuándo un perfil que decía ser una cosa es otra.`,
+                `Si era eso lo que buscabas, la consulta lleva un minuto.`,
+            ],
+            cta: 'Hacer Mi Consulta', signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+
+function baseHtml(lang) {
+    const c = BASE1.copy[lang];
+    const href = trackedHref(
+        buildUrl(BASE_URL_PG[lang], 'email_ac', BASE1.category, `base1_${lang}`),
+        BASE1.category, lang,
+    );
+    return htmlShell(c.greeting, c.paragraphs, c.cta, href, c.signoff, openPixel(BASE1.category, lang));
+}
+
+// Rampa própria, separada do teto global. O teto global (40k) é disputado por
+// todos os motores e não sabe distinguir quem está aquecendo; esta esteira toca
+// 133 mil pessoas que não recebem nada há tempo, e subir de uma vez é o que o
+// Resend estranhou em 03/09. Os degraus são manuais de propósito: sobe-se a env
+// depois de olhar a abertura do degrau anterior, não por relógio.
+const BASE_DAILY = (() => {
+    const n = parseInt(process.env.BLAST_BASE_DAILY || '10000', 10);
+    return Number.isFinite(n) && n >= 0 && n <= 40000 ? n : 10000;
+})();
+
+async function baseRestanteHoje() {
+    const r = await pool.queryRetry(
+        `SELECT COUNT(*)::int AS n FROM email_dispatch_log
+         WHERE category = $1 AND status = 'sent' AND sent_at > NOW() - INTERVAL '24 hours'`,
+        [BASE1.category],
+    );
+    return Math.max(0, BASE_DAILY - (r.rows[0]?.n || 0));
+}
+
+// Ordem da fila importa mais aqui do que nas outras: quem deu alvo real converte
+// a 5,94% contra 2,415% de quem não deu, e os endereços que devolvemos pra base
+// em 1º/set medem 0,021% contra 0,108% do resto. Então alvo real primeiro,
+// devolvido por último, e o lote do dia acaba antes de chegar no pior pedaço.
+async function audienceBase(language, limit) {
+    // O freio da rampa mora aqui, e não só no piloto, pra valer também no
+    // disparo manual: nas outras esteiras o manual fura o gate de propósito,
+    // mas aqui atrás do gate tem 133 mil pessoas frias e um clique errado no
+    // painel repetiria 02/09.
+    const restante = await baseRestanteHoje();
+    if (restante <= 0) {
+        console.log(`[${BASE1.category}] degrau do dia cumprido (${BASE_DAILY})`);
+        return [];
+    }
+    const teto = Math.min(parseInt(limit, 10) || restante, restante);
+    const limitClause = `LIMIT ${teto}`;
+    const langs = language === 'es'
+        ? ['es', 'espanhol', 'spanish', 'mtz-es']
+        : ['en', 'ingles', 'english', 'mtz-en'];
+    const ph = langs.map((_, i) => `$${i + 2}`).join(', ');
+    const r = await pool.queryRetry(`
+        WITH buyers AS (
+            SELECT DISTINCT LOWER(email) AS email FROM transactions
+            WHERE status='approved' AND email IS NOT NULL AND email <> ''
+        ), already AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE category=$1 AND status IN ${TERMINAL}
+            GROUP BY 1
+        ), recente AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE status='sent' AND sent_at > NOW() - INTERVAL '20 hours'
+            GROUP BY 1
+        ), devolvido AS (
+            SELECT LOWER(email) AS email FROM resend_suppressions_devolvidos
+        )
+        SELECT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone,
+               BOOL_OR(d.email IS NOT NULL) AS devolvido,
+               BOOL_OR(l.target_phone IS NOT NULL AND l.target_phone <> '') AS com_alvo
+        FROM leads l
+        LEFT JOIN buyers b   ON b.email  = LOWER(l.email)
+        LEFT JOIN already a  ON a.email  = LOWER(l.email)
+        LEFT JOIN recente rc ON rc.email = LOWER(l.email)
+        LEFT JOIN devolvido d ON d.email = LOWER(l.email)
+        WHERE l.email IS NOT NULL AND l.email <> ''
+          AND l.funnel_language IN (${ph})
+          AND COALESCE(l.total_spent, 0) = 0
+          AND b.email IS NULL AND a.email IS NULL AND rc.email IS NULL
+          AND ${blastGuard.freqCapClause('LOWER(l.email)')}
+          AND ${blastGuard.hygieneClause('LOWER(l.email)')}
+        GROUP BY LOWER(l.email)
+        ORDER BY devolvido ASC, com_alvo DESC
+        ${limitClause}
+    `, [BASE1.category, ...langs]);
+    return r.rows;
+}
+
+mount(BASE1, '/api/admin/dispatch/blast-base', audienceBase, baseHtml, (l) => `ZapSpy - Base v1 ${l.toUpperCase()}`);
+
 mount(CROSS, '/api/admin/dispatch/blast-cross-zap', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
 mount(CROSS_GRAM, '/api/admin/dispatch/blast-cross-gram', audienceCrossGram, crossGramHtml, (l) => `ZapSpy - Cross Gram ${l.toUpperCase()}`);
 mount(CLICK, '/api/admin/dispatch/blast-clickers', audienceClickers, clickHtml, (l) => `ZapSpy - Clickers ${l.toUpperCase()}`);
@@ -935,6 +1079,15 @@ async function autoDriveSpec(spec, envKey, audienceFn, htmlFn, listNameFn) {
     }
 }
 
+// Nasce DESLIGADA: BLAST_BASE_AUTO precisa valer '1'. As outras esteiras ligam
+// por padrão e se desligam com '0', mas esta toca 133 mil endereços frios e o
+// padrão seguro é o contrário — ninguém deve acordar com ela rodando por ter
+// feito deploy.
+async function autoDriveBase() {
+    if (process.env.BLAST_BASE_AUTO !== '1') return;
+    await autoDriveSpec(BASE1, 'BLAST_BASE_AUTO', audienceBase, baseHtml, (l) => `ZapSpy - Base v1 ${l.toUpperCase()}`);
+}
+
 async function autoDriveCrossZap() {
     await autoDriveSpec(CROSS, 'BLAST_CROSS_ZAP_AUTO', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
 }
@@ -963,6 +1116,7 @@ async function autoDriveFollowups() {
 }
 
 module.exports = router;
+module.exports.autoDriveBase = autoDriveBase;
 module.exports.autoDriveCrossZap = autoDriveCrossZap;
 module.exports.autoDriveCrossGram = autoDriveCrossGram;
 module.exports.autoDriveClickers = autoDriveClickers;
