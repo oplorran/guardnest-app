@@ -41,7 +41,7 @@ const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const BLAST_CATEGORY = 'blast_insta_recovery_v1';
 const MAX_EMAIL = 3;
-const LANGS = ['en', 'pt', 'es'];
+const LANGS = ['en', 'pt', 'es', 'fr', 'it', 'de'];
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 
 const FUNNEL_URL = {
@@ -76,6 +76,16 @@ const CHECKOUT_50OFF = {
     },
     pt: {
         complete: (process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true').trim(),
+    },
+    // FR/IT/DE → produto sem-afiliação (só e-mail), email3 = $27.
+    fr: {
+        complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQG13C?upsell=true').trim(),
+    },
+    it: {
+        complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQG124?upsell=true').trim(),
+    },
+    de: {
+        complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQG12B?upsell=true').trim(),
     },
 };
 
@@ -244,6 +254,111 @@ const COPY = {
             cta: 'Desbloquear Con Descuento',
         },
     },
+    fr: {
+        1: {
+            subject: 'Votre analyse Instagram vous attend toujours 👀',
+            preheader: 'Le rapport sur le profil que vous avez consulté est prêt — mais verrouillé.',
+            heading: 'Votre analyse est toujours ouverte',
+            paragraphs: [
+                `Vous avez commencé à vérifier <strong>%FIRSTNAME%</strong> avec nous mais vous n'avez jamais débloqué le rapport complet — tout ce que nous avons trouvé est encore là, à vous attendre.`,
+                `Les photos qui ressortent, les comptes avec lesquels ce profil interagit le plus, les stories et l'activité privée détectée par notre système : tout est à un clic.`,
+                `Cela prend moins d'une minute, et le propriétaire du profil n'est <strong>jamais notifié</strong>. 100% discret.`,
+            ],
+            cta: 'Ouvrir Mon Rapport',
+        },
+        2: {
+            subject: 'Le profil que vous avez consulté a une nouvelle activité',
+            preheader: 'Quelque chose a changé depuis votre dernière analyse.',
+            heading: 'Il y a du nouveau sur ce profil',
+            paragraphs: [
+                `Depuis votre dernière visite, <strong>%FIRSTNAME%</strong> a continué à bouger — nouvelles interactions, nouvelles stories et nouveaux signaux captés par notre système.`,
+                `Des milliers de personnes ont débloqué leur rapport complet cette semaine. Le vôtre est encore réservé, mais nous ne pouvons pas garder une analyse ouverte indéfiniment.`,
+                `Reprenez là où vous vous étiez arrêté et voyez exactement ce qui se passe derrière ce profil.`,
+            ],
+            cta: 'Voir Ce Qui A Changé',
+        },
+        3: {
+            subject: 'Dernière chance : -50% sur votre rapport complet',
+            preheader: 'Votre réduction expire bientôt — ensuite retour au prix normal.',
+            heading: 'Dernier rappel — -50%',
+            paragraphs: [
+                `C'est le dernier rappel concernant l'analyse que vous avez lancée sur <strong>%FIRSTNAME%</strong>. Pour vous aider à la terminer, nous la gardons ouverte avec une <strong>réduction exclusive de 50%</strong>.`,
+                `Débloquez le rapport complet — photos, principales interactions, stories et l'activité privée détectée — à moitié prix.`,
+                `Cette offre expire sous peu. Ensuite, le prix revient à la normale et votre analyse pourra être supprimée de notre système.`,
+            ],
+            cta: 'Débloquer avec -50%',
+        },
+    },
+    it: {
+        1: {
+            subject: 'La tua analisi di Instagram ti sta ancora aspettando 👀',
+            preheader: 'Il report sul profilo che hai controllato è pronto — ma bloccato.',
+            heading: 'La tua analisi è ancora aperta',
+            paragraphs: [
+                `Hai iniziato a controllare <strong>%FIRSTNAME%</strong> con noi ma non hai mai sbloccato il report completo — tutto ciò che abbiamo trovato è ancora lì ad aspettarti.`,
+                `Le foto che risaltano, gli account con cui interagisce di più, le storie e l'attività privata rilevata dal nostro sistema: è tutto a un clic di distanza.`,
+                `Ci vuole meno di un minuto, e il proprietario del profilo non viene <strong>mai avvisato</strong>. 100% discreto.`,
+            ],
+            cta: 'Apri Il Mio Report',
+        },
+        2: {
+            subject: 'Il profilo che hai controllato ha nuova attività',
+            preheader: 'Qualcosa è cambiato dalla tua ultima analisi.',
+            heading: 'C\u2019è nuovo movimento su quel profilo',
+            paragraphs: [
+                `Dalla tua ultima visita, <strong>%FIRSTNAME%</strong> ha continuato a muoversi — nuove interazioni, nuove storie e nuovi segnali captati dal nostro sistema.`,
+                `Migliaia di persone hanno sbloccato il report completo questa settimana. Il tuo è ancora riservato, ma non possiamo tenere un'analisi aperta per sempre.`,
+                `Riprendi da dove avevi lasciato e scopri esattamente cosa sta succedendo dietro quel profilo.`,
+            ],
+            cta: 'Vedi Cosa È Cambiato',
+        },
+        3: {
+            subject: 'Ultima possibilità: -50% sul tuo report completo',
+            preheader: 'Il tuo sconto scade presto — poi si torna al prezzo pieno.',
+            heading: 'Ultimo promemoria — -50%',
+            paragraphs: [
+                `Questo è l'ultimo promemoria sull'analisi che hai avviato su <strong>%FIRSTNAME%</strong>. Per aiutarti a completarla, la teniamo aperta con uno <strong>sconto esclusivo del 50%</strong>.`,
+                `Sblocca il report completo — foto, interazioni principali, storie e l'attività privata rilevata — a metà prezzo.`,
+                `Questa offerta scade a breve. Dopodiché il prezzo torna normale e la tua analisi potrebbe essere eliminata dal nostro sistema.`,
+            ],
+            cta: 'Sblocca con -50%',
+        },
+    },
+    de: {
+        1: {
+            subject: 'Deine Instagram-Analyse wartet noch auf dich 👀',
+            preheader: 'Der Bericht zum überprüften Profil ist fertig — aber gesperrt.',
+            heading: 'Deine Analyse ist noch offen',
+            paragraphs: [
+                `Du hast angefangen, <strong>%FIRSTNAME%</strong> bei uns zu überprüfen, aber den vollständigen Bericht nie freigeschaltet — alles, was wir gefunden haben, liegt noch für dich bereit.`,
+                `Die Fotos, die auffielen, die Accounts mit den meisten Interaktionen, die Storys und die private Aktivität, die unser System markiert hat: alles nur einen Klick entfernt.`,
+                `Es dauert weniger als eine Minute, und der Profilinhaber wird <strong>nie benachrichtigt</strong>. 100% diskret.`,
+            ],
+            cta: 'Meinen Bericht öffnen',
+        },
+        2: {
+            subject: 'Das überprüfte Profil hat neue Aktivität',
+            preheader: 'Seit deiner letzten Analyse hat sich etwas geändert.',
+            heading: 'Es gibt neue Bewegung auf diesem Profil',
+            paragraphs: [
+                `Seit deinem letzten Besuch war <strong>%FIRSTNAME%</strong> weiter aktiv — neue Interaktionen, neue Storys und frische Signale, die unser System erfasst hat.`,
+                `Tausende Menschen haben diese Woche ihren vollständigen Bericht freigeschaltet. Deiner ist noch reserviert, aber wir können eine Analyse nicht ewig offen halten.`,
+                `Mach genau da weiter, wo du aufgehört hast, und sieh, was hinter diesem Profil wirklich passiert.`,
+            ],
+            cta: 'Sehen, was sich geändert hat',
+        },
+        3: {
+            subject: 'Letzte Chance: 50% RABATT auf deinen vollständigen Bericht',
+            preheader: 'Dein Rabatt läuft bald ab — danach wieder voller Preis.',
+            heading: 'Letzte Erinnerung — 50% RABATT',
+            paragraphs: [
+                `Dies ist die letzte Erinnerung an die Analyse, die du zu <strong>%FIRSTNAME%</strong> gestartet hast. Damit du sie abschließen kannst, halten wir sie mit einem <strong>exklusiven Rabatt von 50%</strong> offen.`,
+                `Schalte den vollständigen Bericht frei — Fotos, wichtigste Interaktionen, Storys und die erkannte private Aktivität — zum halben Preis.`,
+                `Dieses Angebot läuft in Kürze ab. Danach kehrt der Preis zum Normalwert zurück und deine Analyse kann aus unserem System gelöscht werden.`,
+            ],
+            cta: 'Mit 50% RABATT freischalten',
+        },
+    },
 };
 
 function igDisplayName(lead, language = 'en') {
@@ -251,6 +366,9 @@ function igDisplayName(lead, language = 'en') {
     if (raw) return raw.startsWith('@') ? raw : `@${raw}`;
     if (language === 'pt') return 'esse perfil';
     if (language === 'es') return 'ese perfil';
+    if (language === 'fr') return 'ce profil';
+    if (language === 'it') return 'quel profilo';
+    if (language === 'de') return 'dieses Profil';
     return 'that profile';
 }
 
@@ -259,7 +377,12 @@ function buildEmailHtml(language = 'en', emailNum = 1) {
     const ctaHref = buildCtaUrl(language, emailNum);
     const supportEmail = 'suportwhatsdetect@gmail.com';
     const address = 'ZapSpy.ai, Av. Rivadavia 10219, C1408 Buenos Aires, AR';
-    const greeting = language === 'pt' ? 'Oi %FIRSTNAME%,' : language === 'es' ? 'Hola %FIRSTNAME%,' : 'Hi %FIRSTNAME%,';
+    const greeting = language === 'pt' ? 'Oi %FIRSTNAME%,'
+        : language === 'es' ? 'Hola %FIRSTNAME%,'
+        : language === 'fr' ? 'Bonjour %FIRSTNAME%,'
+        : language === 'it' ? 'Ciao %FIRSTNAME%,'
+        : language === 'de' ? 'Hallo %FIRSTNAME%,'
+        : 'Hi %FIRSTNAME%,';
     const signoff = `Talk soon,<br>The ZapSpy.ai Team`;
     const paragraphsHtml = c.paragraphs.map(s => `<p>${s}</p>`).join('\n');
 

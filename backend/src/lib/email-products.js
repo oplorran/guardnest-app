@@ -75,6 +75,9 @@ const OLD_WPP = {
 const OLD_INSTA = {
     en: { basic: 'PPU38CQEC2I', complete: 'PPU38CQEC32' },
     es: { basic: 'PPU38CQEEPN', complete: 'PPU38CQEEPO' },
+    fr: { basic: 'PPU38CQEF7J', complete: 'PPU38CQEF7K' },
+    it: { basic: 'PPU38CQEINQ', complete: 'PPU38CQEINR' },
+    de: { basic: 'PPU38CQEIOE', complete: 'PPU38CQEIOF' },
 };
 const INSTA_ROLE_TOUCH = { basic: 2, complete: 1 };
 

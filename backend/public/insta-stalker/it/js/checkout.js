@@ -16,6 +16,15 @@
     var LANGUAGE = 'it';
     var _cfg = null;
 
+    // Mapa { código-do-funil : produto-sem-afiliado } pro tráfego de e-mail.
+    // Fire-and-forget; buildUrl tem fallback embutido se ainda não chegou.
+    try {
+        fetch(API_BASE + '/checkout-config', { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (d && d.success) window.INSTA_CK = d; })
+            .catch(function () {});
+    } catch (e) {}
+
     function loadConfig() {
         if (_cfg) return Promise.resolve(_cfg);
         return fetch(API_BASE + '/config')
@@ -118,6 +127,27 @@
                 url.searchParams.set('src', aff.value);
             }
         } catch (e) { /* nunca bloquear o checkout por causa do ref */ }
+
+        // Tráfego de E-MAIL (recovery): troca o produto do funil pelo sem-afiliado
+        // (basic->email2 $37, complete->email1 $47) + upsell=true (1-clique) e zera
+        // os slots de afiliado (a venda do NOSSO e-mail não pode vazar comissão).
+        // Anúncio (utm_medium=cpc/paid) NUNCA entra aqui.
+        try {
+            var _um = (cur.get('utm_medium') || localStorage.getItem('utm_medium') || localStorage.getItem('insta_utm_medium') || '').toLowerCase();
+            var _us = (cur.get('utm_source') || localStorage.getItem('utm_source') || '').toLowerCase();
+            var _src = (cur.get('src') || localStorage.getItem('src') || '').toLowerCase();
+            var _isEmail = _um === 'email' || _us.indexOf('email') === 0 || _src.indexOf('ac_blast_insta') === 0;
+            if (_isEmail) {
+                var _map = (window.INSTA_CK && window.INSTA_CK.map) || { 'PPU38CQEC2I': 'PPU38CQG11Q', 'PPU38CQEC32': 'PPU38CQG11O', 'PPU38CQEEPN': 'PPU38CQG11U', 'PPU38CQEEPO': 'PPU38CQG11T', 'PPU38CQEF7J': 'PPU38CQG122', 'PPU38CQEF7K': 'PPU38CQG121', 'PPU38CQEINQ': 'PPU38CQG127', 'PPU38CQEINR': 'PPU38CQG126', 'PPU38CQEIOE': 'PPU38CQG12C', 'PPU38CQEIOF': 'PPU38CQG12A' };
+                var _code = (url.pathname.replace(/^\/+/, '')).toUpperCase();
+                var _neu = _map[_code];
+                if (_neu) {
+                    url.pathname = '/' + _neu;
+                    url.searchParams.set('upsell', 'true');
+                }
+                ['ref', 'src', 'aff', 'afiliado', 'afil'].forEach(function (k) { url.searchParams.delete(k); });
+            }
+        } catch (e) { /* nunca bloquear o checkout */ }
 
         return url.toString();
     }

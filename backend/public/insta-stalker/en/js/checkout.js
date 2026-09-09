@@ -143,6 +143,12 @@
                     url.pathname = '/' + _neu;
                     url.searchParams.set('upsell', 'true');
                 }
+                // e-mail NÃO é venda de afiliado: a PerfectPay atribui comissão pelo
+                // slot src/ref. Se sobrar um desses (cookie/anúncio de afiliado que
+                // trouxe o lead lá atrás), a venda do NOSSO e-mail vaza pro afiliado.
+                // Zera todos os slots de afiliação aqui — vale mesmo com o produto
+                // já marcado sem-afiliação no PerfectPay.
+                ['ref', 'src', 'aff', 'afiliado', 'afil'].forEach(function (k) { url.searchParams.delete(k); });
             }
         } catch (e) { /* nunca bloquear o checkout */ }
 
