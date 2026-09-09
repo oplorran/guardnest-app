@@ -50,8 +50,29 @@
 > performando; frio segue em `agenciagram`/`myperfil`. Console NÃO muda: com o resto
 > ficando no xaimonitor, o `EMAIL_FROM` dele já está certo.
 >
-> **PRÓXIMO PASSO (escolhido):** religar as 4 esteiras paradas — são 24 mil envios/semana
-> que sumiram, e é aí que está a queda, não na blacklist.
+> ### ⛔ NÃO religar as 4 esteiras: as 4 foram desligadas de PROPÓSITO
+> Corrigindo a recomendação acima, que eu escrevi antes de ler o motivo de cada parada.
+> As chaves no Render explicam as quatro, e o código documenta o porquê de cada uma:
+>
+> | Esteira | 7d | Chave | Por que está off |
+> |---|---|---|---|
+> | `blast_resend` | 13.379 | `RESEND_BLAST_AUTO=0` | **Antifraude do Resend pegou** o salto de 14.299 e-mails em 03/set. Conta reativada **sob condição de consentimento** |
+> | `blast_openers_2` | 1.537 | `BLAST_OPENERS_FOLLOWUP_AUTO=0` | Rendeu **US$ 5,83/mil** contra US$ 86,87/mil do clicker, disputando o mesmo teto |
+> | `blast_openers_3` | 1.160 | `BLAST_OPENERS_FOLLOWUP_AUTO=0` | Rendeu **US$ 0/mil** |
+> | `blast_recovery_v4_sb` | 8.170 | `BLAST_V4_SUBJECT_B_PCT=0` | **Não é fluxo perdido:** é o braço B do A/B de assunto. Com 0% o envio é idêntico ao atual, o volume voltou pro braço A |
+>
+> **Religar o `blast_resend` é o pior movimento disponível.** A conta do Resend hoje carrega
+> o e-mail de acesso, as notificações do console, o suporte, o CRM e o pool de marketing.
+> Mandar frio por ela outra vez arrisca perder tudo isso de uma vez, e foi justamente por
+> isso que o `email-router` passou a barrar `blast_resend` no cron E na porta manual do
+> painel (`admin-resend-blast.js`, POST /start).
+>
+> **O que isso implica na tese da queda:** o volume não caiu por avaria — o sistema
+> descartou de propósito o que não pagava (US$ 0 a 5,83/mil) e o que ameaçava a conta.
+> Então nem a blacklist nem a queda de volume explicam o lucro. **O número que ainda não
+> foi medido é a venda de front-end por dia**, e é lá que a investigação tem que ir.
+>
+> **NÃO fazer:** religar qualquer uma das quatro. **Fazer:** medir venda de front-end/dia.
 
 > ## 🔴 CAUSA RAIZ DA QUEDA DE LUCRO: parque de domínios na blacklist (09/set)
 > **⚠️ SUPERADO pelo bloco acima — a parte de "explica a queda de 40k → 30k" não se
