@@ -16,10 +16,36 @@
 
 const HOST_LEGADO = 'https://go.zappdetect.com';
 
+// Fallback de quando a env não está setada. Não pode ser o HOST_LEGADO: a
+// consulta de 09/09 na DBL devolve 127.0.1.4 (phishing) pro domínio RAIZ
+// `zappdetect.com`, então `go.` e `app.` estão listados junto e cair nele por
+// ausência de env é bloquear o disparo inteiro em silêncio.
+const HOST_LIMPO = 'https://tryfidelo.com';
+
+// O que não pode sair dentro de e-mail em nenhuma hipótese. Um default melhor
+// não bastava: `AVATAR_BASE_URL`, `PUBLIC_BASE_URL` e afins podem estar setadas
+// em produção com o domínio listado, e aí o fallback nunca era alcançado.
+const DOMINIOS_QUEIMADOS = ['zappdetect.com'];
+
+function estaQueimado(url) {
+    let host;
+    try { host = new URL(url).host.toLowerCase(); } catch (_) { return false; }
+    return DOMINIOS_QUEIMADOS.some(d => host === d || host.endsWith(`.${d}`));
+}
+
 /** Base sem barra no fim, pra concatenar caminho direto. */
 function baseLinks() {
     const v = String(process.env.TRACKING_BASE_URL || '').trim().replace(/\/+$/, '');
-    return v || HOST_LEGADO;
+    return (!v || estaQueimado(v)) ? HOST_LIMPO : v;
 }
 
-module.exports = { baseLinks, HOST_LEGADO };
+/**
+ * Base pra link de e-mail a partir de uma env específica: honra o valor, menos
+ * quando ele aponta pra domínio listado — daí volta pro de e-mail.
+ */
+function baseSegura(candidato) {
+    const v = String(candidato || '').trim().replace(/\/+$/, '');
+    return (!v || estaQueimado(v)) ? baseLinks() : v;
+}
+
+module.exports = { baseLinks, baseSegura, estaQueimado, HOST_LEGADO };

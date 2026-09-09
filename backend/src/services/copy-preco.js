@@ -35,7 +35,10 @@
  * prometer US$28 numa página de US$37.
  */
 
-const BASE = 'https://go.zappdetect.com';
+// Host resolvido em tempo de envio, não cravado: `zappdetect.com` está na
+// Spamhaus DBL como phishing no domínio raiz e o link no corpo derrubava o
+// e-mail antes de o remetente ser avaliado.
+const { baseLinks } = require('../lib/link-base');
 
 // O mesmo esqueleto dos outros e-mails: tabela centrada, largura fixa, estilo
 // embutido. Cliente de e-mail não tem CSS externo nem flexbox confiável.
@@ -100,7 +103,7 @@ const COPY = {
                 + '<p>The full report is what puts names, timestamps and the actual conversations next to those numbers.</p>'
                 + '<p style="color:#64748b;font-size:14px;">If the price was the reason you stopped: it is a one-time $37, not a subscription, and it is covered by a 60-day refund. No renewal, no card kept on file.</p>',
             botao: 'See the full report',
-            link: utm(`${BASE}/ingles/remarketing/offer/`, 1),
+            link: utm(`${baseLinks()}/ingles/remarketing/offer/`, 1),
             rodape: 'One-time access: $37 · 60-day money-back guarantee',
         }),
     },
@@ -116,7 +119,7 @@ const COPY = {
                 + cartaoAlvo(ROTULOS.en)
                 + '<p>Which means the only thing you are actually deciding today is whether you want to know.</p>',
             botao: 'Unlock the report',
-            link: utm(`${BASE}/ingles/remarketing/offer/`, 2),
+            link: utm(`${baseLinks()}/ingles/remarketing/offer/`, 2),
             rodape: '$37 once · refundable for 60 days · no subscription',
             cor: '#0ea5e9',
         }),
@@ -132,7 +135,7 @@ const COPY = {
                 + cartaoAlvo(ROTULOS.en)
                 + '<p>If $37 was the sticking point, there is a smaller door: <strong>$17</strong> for the same report on this one number. Same 60-day guarantee.</p>',
             botao: 'Get the report for $17',
-            link: utm(`${BASE}/ingles/remarketing/expired/`, 3),
+            link: utm(`${baseLinks()}/ingles/remarketing/expired/`, 3),
             rodape: '$17 · one number · 60-day money-back guarantee',
             cor: '#dc2626',
         }),
@@ -150,7 +153,7 @@ const COPY = {
                 + '<p>El informe completo es lo que pone nombres, horarios y las conversaciones reales al lado de esos números.</p>'
                 + '<p style="color:#64748b;font-size:14px;">Si el precio fue el motivo: son $27 una sola vez, no es suscripción, y está cubierto por 60 días de reembolso. Sin renovación y sin guardar tu tarjeta.</p>',
             botao: 'Ver el informe completo',
-            link: utm(`${BASE}/espanhol/remarketing/offer/`, 1),
+            link: utm(`${baseLinks()}/espanhol/remarketing/offer/`, 1),
             rodape: 'Acceso único: $27 · garantía de 60 días',
         }),
     },
@@ -166,7 +169,7 @@ const COPY = {
                 + cartaoAlvo(ROTULOS.es)
                 + '<p>Así que lo único que estás decidiendo hoy es si quieres saber.</p>',
             botao: 'Desbloquear el informe',
-            link: utm(`${BASE}/espanhol/remarketing/offer/`, 2),
+            link: utm(`${baseLinks()}/espanhol/remarketing/offer/`, 2),
             rodape: '$27 una vez · reembolsable 60 días · sin suscripción',
             cor: '#0ea5e9',
         }),
@@ -182,7 +185,7 @@ const COPY = {
                 + cartaoAlvo(ROTULOS.es)
                 + '<p>Si $27 era el problema, hay una puerta más chica: <strong>$9</strong> por el mismo informe de este número. Con la misma garantía de 60 días.</p>',
             botao: 'Obtener el informe por $9',
-            link: utm(`${BASE}/espanhol/remarketing/expired/`, 3),
+            link: utm(`${baseLinks()}/espanhol/remarketing/expired/`, 3),
             rodape: '$9 · un número · garantía de 60 días',
             cor: '#dc2626',
         }),

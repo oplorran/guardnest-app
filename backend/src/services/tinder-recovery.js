@@ -28,7 +28,8 @@ const { unsubUrl } = require('../routes/tinder-spy');
 
 const CATEGORY = 'tinder_recovery';
 const LANG = 'en';
-const BASE_URL = (process.env.TINDER_FUNNEL_BASE_URL || process.env.PUBLIC_BASE_URL || 'https://go.zappdetect.com').replace(/\/+$/, '');
+const BASE_URL = require('../lib/link-base')
+    .baseSegura(process.env.TINDER_FUNNEL_BASE_URL || process.env.PUBLIC_BASE_URL);
 const DELAY_MIN = parseInt(process.env.TINDER_RECOVERY_DELAY_MIN || '45', 10);
 const GAP_HOURS = { 2: parseInt(process.env.TINDER_RECOVERY_GAP_2 || '24', 10), 3: parseInt(process.env.TINDER_RECOVERY_GAP_3 || '48', 10) };
 const MAX_AGE_DAYS = parseInt(process.env.TINDER_RECOVERY_MAX_AGE_DAYS || '21', 10);

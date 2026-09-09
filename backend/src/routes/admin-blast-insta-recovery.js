@@ -38,19 +38,24 @@ const acService = require('../services/activecampaign');
 const blastGuard = require('../services/blast-guard');
 const { BLAST_FROM_EMAIL } = require('../services/blast-sender');
 const { AC_API_URL, AC_API_KEY } = require('../config');
+const { baseLinks } = require('../lib/link-base');
 
 const BLAST_CATEGORY = 'blast_insta_recovery_v1';
 const MAX_EMAIL = 3;
 const LANGS = ['en', 'pt', 'es', 'fr', 'it', 'de'];
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 
-const FUNNEL_URL = {
-    en: 'https://go.zappdetect.com/insta-en/',
-    es: 'https://go.zappdetect.com/insta-es/',
-    fr: 'https://go.zappdetect.com/insta-fr/',
-    pt: 'https://go.zappdetect.com/insta-pt/',
-    it: 'https://go.zappdetect.com/insta-it/',
-    de: 'https://go.zappdetect.com/insta-de/',
+// Só o caminho: o host sai de baseLinks() em tempo de envio. `zappdetect.com`
+// está na Spamhaus DBL como phishing (127.0.1.4) no DOMÍNIO RAIZ, então nenhum
+// subdomínio serve — e o filtro lê as URLs do corpo contra a DBL antes de julgar
+// remetente, o que bloqueava o e-mail inteiro por causa do link.
+const FUNNEL_PATH = {
+    en: '/insta-en/',
+    es: '/insta-es/',
+    fr: '/insta-fr/',
+    pt: '/insta-pt/',
+    it: '/insta-it/',
+    de: '/insta-de/',
 };
 
 // Checkouts com 50% OFF do e-mail #3 (Gram Detect). Há 2 planos no front (basic
@@ -140,9 +145,9 @@ function buildCtaUrl(language, emailNum) {
     // produto, upsell=true e UTMs; o comprador não ganha passo extra no funil.
     if (emailNum === 3 && CHECKOUT_50OFF[language]?.complete) {
         const pp = CHECKOUT_50OFF[language].complete;
-        return `https://go.zappdetect.com/go/pp?u=${encodeURIComponent(pp)}&${qs}`;
+        return `${baseLinks()}/go/pp?u=${encodeURIComponent(pp)}&${qs}`;
     }
-    const base = FUNNEL_URL[language] || FUNNEL_URL.en;
+    const base = `${baseLinks()}${FUNNEL_PATH[language] || FUNNEL_PATH.en}`;
     const sep = base.includes('?') ? '&' : '?';
     return `${base}${sep}${qs}`;
 }

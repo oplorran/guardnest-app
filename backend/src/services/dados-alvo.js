@@ -146,7 +146,10 @@ async function carrega(pool, email) {
     }
 
     const tel = linha ? linha.target_phone : null;
-    const base = process.env.AVATAR_BASE_URL || 'https://go.zappdetect.com';
+    // A foto entra como <img src> no corpo, então o host é lido contra a
+    // Spamhaus DBL junto com os links — por isso passa pelo baseSegura, que
+    // recusa a env se ela apontar pro domínio listado como phishing.
+    const base = require('../lib/link-base').baseSegura(process.env.AVATAR_BASE_URL);
     const d = digitos(tel);
 
     const dados = {
