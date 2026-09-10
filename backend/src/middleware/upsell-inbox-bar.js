@@ -54,6 +54,46 @@ function detectLang(pathname) {
     return 'en';
 }
 
+/**
+ * Enxugamento vertical para celular.
+ *
+ * Medido com Chrome em 390x844 (iPhone) na página no ar: o botão de compra
+ * terminava em 869-989px no up1 e 977-1077px no up2, ou seja FORA da primeira
+ * tela — e quase 100% do acesso é celular. Os degraus up3..up7 já cabem
+ * (575-711px) e o funil de crédito também (515-589px), então estas regras
+ * mexem no que sobra de espaço morto, sem tocar em nenhum texto de oferta.
+ *
+ * Aqui e não nos 126 index.html porque é um só lugar, é reversível na hora e
+ * CSS não tem como quebrar o cloaking de preço.
+ *
+ * Kill switch próprio: UPSELL_COMPACT=0.
+ */
+function compactCss() {
+    return `<style id="zsp-compact">
+@media(max-width:480px){
+  /* Emojis-selo em circulo: ocupavam 88px de altura + 32 de margem */
+  .hero-icon,.whatsapp-icon,.confetti-icon,.success-icon{
+    transform:scale(.62);transform-origin:center top;margin-top:6px!important;margin-bottom:0!important}
+  /* Respiro entre secoes: era 24-32px em cada emenda */
+  .hero,.hero-section,.success-header,.product-intro,.intro-section{margin-bottom:14px!important}
+  .intro-card{padding-top:12px!important;padding-bottom:12px!important}
+  /* Titulos longos: 28px estourava para 3 linhas no up2 */
+  .product-name{font-size:18px!important;line-height:1.25!important;margin-bottom:6px!important}
+  .product-description{font-size:14px!important;line-height:1.4!important}
+  .intro-card{padding-left:14px!important;padding-right:14px!important}
+  .headline,.main-title{margin-top:6px!important;margin-bottom:6px!important}
+  .subhead,.congratulations,.product-description{margin-bottom:10px!important}
+  /* Paragrafo dentro do cartao de compra: repetia a submanchete, 120px */
+  .final-cta-subtitle{display:none!important}
+  .final-cta-title,.cta-title{margin-bottom:8px!important}
+}
+</style>`;
+}
+
+function compactOn() {
+    return String(process.env.UPSELL_COMPACT ?? '1').trim().toLowerCase() !== '0';
+}
+
 function barHtml(lang) {
     const msg = COPY[lang] || COPY.en;
     // Estilos inline + id único (dedupe). z-index máximo pra aparecer inclusive
@@ -138,7 +178,8 @@ function upsellInboxBar(req, res, next) {
                 if (ct.includes('text/html')) {
                     let html = buf.toString('utf8');
                     if (html.includes('</body>') && !html.includes('zsp-inbox-bar')) {
-                        html = html.replace('</body>', barHtml(lang) + '</body>');
+                        const extra = (compactOn() ? compactCss() : '') + barHtml(lang);
+                        html = html.replace('</body>', extra + '</body>');
                         buf = Buffer.from(html, 'utf8');
                         res.removeHeader('Content-Length'); // corpo mudou de tamanho
                     }
