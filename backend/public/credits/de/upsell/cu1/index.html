@@ -176,11 +176,12 @@
                 keepalive: true,
                 body: JSON.stringify({
                     visitorId: vid, event: ev, page: window.location.pathname,
-                    metadata: { upsellFlow: true, t: Date.now() - __t0, revealMs: 5850 }
+                    metadata: { upsellFlow: true, t: Date.now() - __t0, revealMs: Math.max(5350, Math.min((Date.now() - __t0) + 350, 8850)) }
                 })
             }).catch(function(){});
         } catch (e) {}
     }
+    window.__zsReady = false;
     function __pa() {
         var el = document.getElementById('qbx'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
@@ -189,6 +190,7 @@
     }
     function __pb() {
         localStorage.setItem('_qb', '1');
+        window.__zsReady = true;
         var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
@@ -204,6 +206,7 @@
         var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
         var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
         var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (!(zsPpay || zsEmail || zsMtz)) { window.__zsReady = true; }
         if (zsPpay || zsEmail || zsMtz) {
             var ZS_API = window.ZAPSPY_API_URL || window.location.origin;
             var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
@@ -214,9 +217,9 @@
                     .then(function(r){ return r.json(); })
                     .then(function(d){
                         if (d && d.mode === 'customer') { __pb(); return; }
-                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                        if (++zsTry < zsWait.length) { setTimeout(zsCheck, zsWait[zsTry]); } else { window.__zsReady = true; }
                     })
-                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+                    .catch(function(){ if (++zsTry < zsWait.length) { setTimeout(zsCheck, zsWait[zsTry]); } else { window.__zsReady = true; } });
             })();
         }
     }
@@ -240,7 +243,7 @@
             { activateAt: 2500, completeAt: 3300,  progress: 88 },
             { activateAt: 3300, completeAt: 4200,  progress: 96 }
         ];
-        var TOTAL_DURATION = 5000, startTime = Date.now(), currentProgress = 0;
+        var TOTAL_DURATION = 5000, MAX_HOLD = 8500, startTime = Date.now(), currentProgress = 0;
         function activateStep(i){ if (i<steps.length) steps[i].classList.add('active'); }
         function completeStep(i){
             if (i>=steps.length) return;
@@ -272,7 +275,7 @@
                     updateProgress(Math.floor(pp+(stepTimeline[j].progress-pp)*sp)); break;
                 }
             }
-            if (elapsed>=TOTAL_DURATION){ finishLoading(); return; }
+            if (elapsed>=TOTAL_DURATION && (window.__zsReady !== false || elapsed>=MAX_HOLD)){ finishLoading(); return; }
             requestAnimationFrame(tick);
         }
         requestAnimationFrame(tick);
