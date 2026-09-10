@@ -70,6 +70,20 @@ function detectLang(pathname) {
  */
 function compactCss() {
     return `<style id="zsp-compact">
+/* Padrao de DOIS BOTOES, copiado do funil de credito (cu1..cu7), onde o "nao"
+   e um botao de bloco vermelho em vez de um link discreto. Valores iguais aos
+   de la, para os tres funis ficarem no mesmo padrao.
+   ATENCAO: no modo sem preco o cloaking reescreve o href da recusa para o
+   mesmo link de compra - quem clica no vermelho tambem e cobrado. Isso ja era
+   verdade quando a recusa era um link; o botao apenas deixa mais visivel. */
+.decline-link{
+  display:block!important;width:100%!important;box-sizing:border-box!important;
+  text-align:center!important;cursor:pointer!important;text-decoration:none!important;
+  background:#dc2626!important;color:#fff!important;font-size:15px!important;
+  font-weight:600!important;padding:16px 18px!important;border-radius:12px!important;
+  border:0!important;margin-top:12px!important;transition:opacity .15s ease}
+.decline-link:hover{opacity:.92!important;text-decoration:none!important}
+.decline-link:active{opacity:.88!important}
 @media(max-width:480px){
   /* Emojis-selo em circulo: 88px de altura + 32 de margem antes da manchete.
      Fora - na primeira tela do celular so precisa caber manchete e botao. */
