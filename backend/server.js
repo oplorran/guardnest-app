@@ -170,11 +170,36 @@ app.get('/api/upsell-mode', async (req, res) => {
         //    and the 1-click charge works. Tagged 'console' so they are counted in a
         //    SEPARATE bucket and kept OUT of the funnel-front cloaking metric.
         //    Guarded independently — a failure here just falls through to normal flow.
-        if (ppayId) {
+        //
+        //    Casa por sale_code OU por e-mail de recarga recente. O sale_code é o
+        //    caminho bom, mas ele depende da PerfectPay devolver o comprador com
+        //    ?ppayId= — e medido em 09/set, de 49 recargas com código do dia, 31
+        //    chegaram a consultar este endpoint e 18 nunca consultaram: sem
+        //    parâmetro nenhum a página nem pergunta (o `if (zsPpay || zsEmail ||
+        //    zsMtz)` do upsell), executa __pa() e MOSTRA O PREÇO num upsell de
+        //    1-clique que deveria ser sem preço. O localStorage não cobre esse
+        //    caso porque é por origem: quem recarrega dentro do console chega ao
+        //    domínio do funil com o navegador limpo, sem `_qb` e sem `userEmail`.
+        //
+        //    O casamento por e-mail é tão inforjável quanto o de baixo: exige uma
+        //    linha de recarga REAL que nós gravamos, aprovada, e recente. Revisor
+        //    do Facebook não produz recarga; e-mail chutado não acha nada. A
+        //    janela existe para o e-mail não virar chave permanente — passado o
+        //    prazo, quem volta na URL cai no fluxo normal e vê o preço.
+        const CONSOLE_EMAIL_WINDOW_H = (() => {
+            const n = parseInt(process.env.UPSELL_CONSOLE_EMAIL_WINDOW_HOURS || '6', 10);
+            return Number.isFinite(n) && n >= 1 && n <= 72 ? n : 6;
+        })();
+        if (ppayId || urlEmail) {
             try {
                 const rc = await pool.query(
-                    `SELECT 1 FROM zapspy_recharges WHERE sale_code = $1 LIMIT 1`,
-                    [ppayId]
+                    `SELECT 1 FROM zapspy_recharges
+                      WHERE ($1 <> '' AND sale_code = $1)
+                         OR ($2 <> '' AND lower(email) = $2
+                             AND sale_code IS NOT NULL
+                             AND created_at > NOW() - ($3 || ' hours')::interval)
+                      LIMIT 1`,
+                    [ppayId, urlEmail, String(CONSOLE_EMAIL_WINDOW_H)]
                 );
                 if (rc.rows.length > 0) {
                     upsellStats.record({ mode: 'customer', reason: 'console', email: urlEmail, ppayId });
