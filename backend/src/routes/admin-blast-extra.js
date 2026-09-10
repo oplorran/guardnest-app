@@ -21,6 +21,10 @@ const { baseLinks } = require('../lib/link-base');
 // no topo do modulo, e `const` nao hoista valor — declarar depois quebra o load.
 const TRACKING_BASE = baseLinks();
 
+// Mesmo fuso do blast-guard: o teto do dia precisa virar no mesmo instante nos
+// dois, senao um libera lote e o outro barra.
+const TZ = process.env.APP_TZ || 'America/Sao_Paulo';
+
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
 const INSTA_TX = `(product ILIKE '%gram detect%' OR product ILIKE '%gram esp%')`;
@@ -946,11 +950,17 @@ const BASE_DAILY = (() => {
     return Number.isFinite(n) && n >= 0 && n <= 40000 ? n : 10000;
 })();
 
+// Dia civil, nao janela rolante de 24h. Com a janela rolante o lote das 21h-23h
+// de 09/09 (11.216, acima do teto) manteve o restante em zero por 10/09 inteiro:
+// a esteira ficou muda o dia todo e so voltaria depois das 23h25. Pior, o horario
+// escorregava pra mais tarde a cada dia, virando um lump noturno em vez de ritmo
+// diario. Com data-TZ o teto zera a meia-noite e o degrau volta a ser por dia.
 async function baseRestanteHoje() {
     const r = await pool.queryRetry(
         `SELECT COUNT(*)::int AS n FROM email_dispatch_log
-         WHERE category = $1 AND status = 'sent' AND sent_at > NOW() - INTERVAL '24 hours'`,
-        [BASE1.category],
+         WHERE category = $1 AND status = 'sent'
+           AND (sent_at AT TIME ZONE $2)::date = (NOW() AT TIME ZONE $2)::date`,
+        [BASE1.category, TZ],
     );
     return Math.max(0, BASE_DAILY - (r.rows[0]?.n || 0));
 }
