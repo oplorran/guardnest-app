@@ -76,6 +76,16 @@ function compactCss() {
    ATENCAO: no modo sem preco o cloaking reescreve o href da recusa para o
    mesmo link de compra - quem clica no vermelho tambem e cobrado. Isso ja era
    verdade quando a recusa era um link; o botao apenas deixa mais visivel. */
+/* Botao de compra na mesma geometria do credito: 16px, padding 17/18, radius 12.
+   Sai o pulsar, a borda tracejada e o brilho - a cor de cada funil fica. */
+.btn-mega,.btn-mega.btn-pulse{
+  display:block!important;width:100%!important;box-sizing:border-box!important;
+  text-align:center!important;text-decoration:none!important;cursor:pointer!important;
+  font-size:16px!important;font-weight:700!important;padding:17px 18px!important;
+  border-radius:12px!important;border:0!important;outline:0!important;
+  box-shadow:none!important;animation:none!important;transform:none!important;
+  transition:opacity .15s ease}
+.btn-mega:active{opacity:.9!important}
 .decline-link{
   display:block!important;width:100%!important;box-sizing:border-box!important;
   text-align:center!important;cursor:pointer!important;text-decoration:none!important;
