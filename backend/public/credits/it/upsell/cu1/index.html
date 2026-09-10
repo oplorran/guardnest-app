@@ -145,10 +145,40 @@
 
     <script>
 (function(){
+    // Instrumentação de preço mostrado vs escondido. O upsell-tracking.js tem um
+    // gate ("only track REAL buyers") que descarta TODO evento de quem não tem
+    // ppayId na URL nem _qb no localStorage — ou seja, exatamente quem cai no
+    // __pa() e VÊ o preço num upsell de 1-clique fica fora de toda métrica.
+    // Medido em 09/set: 51 recargas com sale_code geraram só 36 upsell_1_view.
+    // Este beacon vai direto no /api/track, sem passar pelo gate, para essa
+    // perda deixar de ser invisível. Nomes de evento próprios, então não mexe
+    // em nenhuma métrica existente.
+    // Leitura: 'cu1_price_hidden' presente = terminou sem preço. Só
+    // 'cu1_price_shown' = viu preço. Os dois = o preço piscou antes de sumir.
+    function __mark(ev) {
+        try {
+            var vid = localStorage.getItem('funnelVisitorId')
+                || new URLSearchParams(window.location.search).get('vid') || '';
+            if (!vid) {
+                vid = 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
+                localStorage.setItem('funnelVisitorId', vid);
+            }
+            fetch((window.ZAPSPY_API_URL || window.location.origin) + '/api/track', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                keepalive: true,
+                body: JSON.stringify({
+                    visitorId: vid, event: ev, page: window.location.pathname,
+                    metadata: { upsellFlow: true }
+                })
+            }).catch(function(){});
+        } catch (e) {}
+    }
     function __pa() {
         var el = document.getElementById('qbx'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { links[i].href = '../cu2/'; }
+        __mark('cu1_price_shown');
     }
     function __pb() {
         localStorage.setItem('_qb', '1');
@@ -157,6 +187,7 @@
         var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
+        __mark('cu1_price_hidden');
     }
     if (localStorage.getItem('_qb') === '1') {
         __pb();
