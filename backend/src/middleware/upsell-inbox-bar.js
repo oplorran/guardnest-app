@@ -34,13 +34,17 @@ const LANG_BY_TOKEN = {
     alemao: 'de', de: 'de', 'insta-de': 'de', 'credits-de': 'de',
 };
 
+// Copy curta de propósito: no celular a tarja tomava 3 linhas (~75px) e comia
+// a primeira tela, onde precisam caber a manchete e o botão de compra. Ficou
+// só "Spam", que é a pasta que mais esconde o e-mail de acesso; "Promoções"
+// saiu para ganhar uma linha.
 const COPY = {
-    pt: 'Não feche esta página! O acesso do seu produto foi enviado por e-mail. Confira sua caixa de entrada — inclusive as abas <b>Promoções</b> e <b>Spam</b>.',
-    en: 'Do not close this page! Your product access was sent to your email. Check your inbox — including the <b>Promotions</b> and <b>Spam</b> folders.',
-    es: '¡No cierres esta página! El acceso a tu producto fue enviado por correo. Revisa tu bandeja de entrada — incluidas las carpetas <b>Promociones</b> y <b>Spam</b>.',
-    fr: 'Ne ferme pas cette page ! L\'accès à ton produit a été envoyé par e-mail. Vérifie ta boîte de réception — y compris les dossiers <b>Promotions</b> et <b>Spam</b>.',
-    it: 'Non chiudere questa pagina! L\'accesso al tuo prodotto è stato inviato via e-mail. Controlla la tua casella — comprese le cartelle <b>Promozioni</b> e <b>Spam</b>.',
-    de: 'Schließe diese Seite nicht! Der Zugang zu deinem Produkt wurde per E-Mail gesendet. Prüfe dein Postfach — auch die Ordner <b>Werbung</b> und <b>Spam</b>.',
+    pt: 'Não feche esta página! Seu acesso foi enviado por e-mail — confira o <b>Spam</b>.',
+    en: "Don't close this page! Your access was emailed — check <b>Spam</b> too.",
+    es: '¡No cierres esta página! Tu acceso fue enviado por correo — revisa el <b>Spam</b>.',
+    fr: 'Ne fermez pas cette page ! Votre accès a été envoyé par e-mail — vérifiez les <b>Spams</b>.',
+    it: 'Non chiudere questa pagina! Il tuo accesso è arrivato per e-mail — controlla lo <b>Spam</b>.',
+    de: 'Seite nicht schließen! Ihr Zugang kam per E-Mail — prüfen Sie den <b>Spam</b>.',
 };
 
 function detectLang(pathname) {
@@ -59,12 +63,39 @@ function barHtml(lang) {
 #zsp-inbox-bar{position:fixed;top:0;left:0;right:0;z-index:2147483647;background:linear-gradient(90deg,#c81e33,#e23b52,#c81e33);color:#fff;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:13px;line-height:1.35;font-weight:600;text-align:center;padding:9px 40px 9px 14px;box-shadow:0 2px 14px rgba(0,0,0,.35);animation:zspInbox 1.6s ease-in-out infinite}
 #zsp-inbox-bar b{font-weight:800;text-decoration:underline}
 #zsp-inbox-bar .zsp-ic{font-size:15px;margin-right:5px}
-#zsp-inbox-spacer{height:40px}
+#zsp-inbox-spacer{height:36px}
 @keyframes zspInbox{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
-@media(max-width:480px){#zsp-inbox-bar{font-size:12px;padding:8px 12px}#zsp-inbox-spacer{height:52px}}
+@media(max-width:480px){#zsp-inbox-bar{font-size:12px;padding:7px 12px}#zsp-inbox-spacer{height:34px}}
 </style>
 <div id="zsp-inbox-bar" role="alert"><span class="zsp-ic">⚠️</span>${msg}</div>
-<div id="zsp-inbox-spacer"></div>`;
+<div id="zsp-inbox-spacer"></div>
+<script>
+/* O espacador era fixo (52px no celular) e a tarja, com o texto quebrando em
+   3 linhas, passava de 70px. A diferenca ficava COBRINDO o topo do conteudo:
+   a manchete aparecia cortada ao meio. Agora o espacador copia a altura real
+   da tarja, em qualquer idioma e qualquer largura de tela. */
+(function () {
+    function ajusta() {
+        var b = document.getElementById('zsp-inbox-bar'),
+            s = document.getElementById('zsp-inbox-spacer');
+        if (!b || !s) return;
+        var h = b.offsetHeight || 0;
+        if (h > 0) s.style.height = h + 'px';
+    }
+    ajusta();
+    if (document.readyState === 'loading')
+        document.addEventListener('DOMContentLoaded', ajusta);
+    window.addEventListener('load', ajusta);
+    window.addEventListener('resize', ajusta);
+    window.addEventListener('orientationchange', function () { setTimeout(ajusta, 120); });
+    if (window.ResizeObserver) {
+        try {
+            var b = document.getElementById('zsp-inbox-bar');
+            if (b) new ResizeObserver(ajusta).observe(b);
+        } catch (e) { }
+    }
+})();
+</script>`;
 }
 
 function enabled() {
