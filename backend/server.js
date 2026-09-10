@@ -214,7 +214,7 @@ app.get('/api/upsell-mode', async (req, res) => {
         let tx = null;
         if (ppayId) {
             const r = await pool.query(
-                `SELECT email, fbc, gclid, visitor_id, raw_data->'product'->>'code' AS product_code FROM transactions
+                `SELECT email, fbc, gclid, visitor_id, funnel_source, raw_data->'product'->>'code' AS product_code FROM transactions
                   WHERE transaction_id = $1 LIMIT 1`,
                 ['PP_' + ppayId]
             );
@@ -223,7 +223,7 @@ app.get('/api/upsell-mode', async (req, res) => {
         // Monetizze: look up the approved sale by its code (`venda`/mtzId).
         if (!tx && mtzId && mtzId !== '0') {
             const r = await pool.query(
-                `SELECT email, fbc, gclid, visitor_id, raw_data->'product'->>'code' AS product_code FROM transactions
+                `SELECT email, fbc, gclid, visitor_id, funnel_source, raw_data->'product'->>'code' AS product_code FROM transactions
                   WHERE transaction_id = $1 AND status = 'approved' LIMIT 1`,
                 [mtzId]
             );
@@ -234,7 +234,7 @@ app.get('/api/upsell-mode', async (req, res) => {
         // arbitrary email with no purchase resolves to nothing and shows the price.
         if (!tx && urlEmail) {
             const r = await pool.query(
-                `SELECT email, fbc, gclid, visitor_id, raw_data->'product'->>'code' AS product_code FROM transactions
+                `SELECT email, fbc, gclid, visitor_id, funnel_source, raw_data->'product'->>'code' AS product_code FROM transactions
                   WHERE lower(email) = $1 AND status = 'approved'
                   ORDER BY created_at DESC LIMIT 1`,
                 [urlEmail]
@@ -247,6 +247,31 @@ app.get('/api/upsell-mode', async (req, res) => {
         }
 
         const email = (tx.email || '').toString().trim().toLowerCase();
+
+        // 1b) Venda real de crédito — recarga (p1–p5) ou upsell do console
+        //     (cu1–cu7). Sem isto a cadeia cu2..cu7 fica pendurada SÓ no
+        //     localStorage `_qb`, porque:
+        //       - o passo 0 não casa: o upsell não é encaminhado como recarga
+        //         (postbacks.js, `if (!creditUpsell) forwardCreditRecharge...`),
+        //         então não existe linha em zapspy_recharges com esse sale_code;
+        //       - o passo 2 rejeita: os códigos PPPBFB5D..PPPBFB5J não estão em
+        //         ALL_PRODUCT_CODES (só os 10 de wpp/insta entram lá);
+        //       - o passo 3 exige sinal de anúncio, e medido em 7 dias só 20 de
+        //         199 compras de cu têm fbc, e ZERO têm gclid.
+        //     Ou seja: quem não sai do cu1 com o `_qb` gravado vê preço em todos
+        //     os passos seguintes, sem resgate possível pelo servidor. Um único
+        //     ponto de falha no cu1 derrubava a cadeia inteira.
+        //
+        //     Uso funnel_source em vez de lista de códigos de propósito: ele é
+        //     escrito pelo NOSSO handler do webhook da PerfectPay, nunca vem da
+        //     URL, então é tão inforjável quanto o ppayId — e cobre de graça as
+        //     linhas em que a PerfectPay manda o webhook sem product.code no
+        //     corpo (24% das compras de cu em 7 dias), que uma lista de códigos
+        //     deixaria passar. Revisor do Facebook não gera venda de crédito.
+        if (tx.funnel_source === 'credit_upsell' || tx.funnel_source === 'credit_recharge') {
+            upsellStats.record({ mode: 'customer', reason: tx.funnel_source, email, ppayId: ppayId || mtzId });
+            return res.json({ mode: 'customer' });
+        }
 
         // Produto "sem afiliado" só é vendido por e-mail. Uma venda real dele já
         // É o comprador de e-mail — cai direto na black (preço oculto, recusa
