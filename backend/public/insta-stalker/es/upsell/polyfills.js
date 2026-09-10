@@ -101,3 +101,66 @@ if (!("classList" in document.documentElement)) {
         }
     };
 })();
+
+// Trava de clique repetido apos o sim/nao.
+// Medido em 5 dias: quem clicava uma vez seguia pra frente em 60% dos casos;
+// quem clicava duas vezes voltava pra oferta que ACABOU de comprar em 83%.
+// O segundo toque abria uma segunda navegacao e o navegador devolvia a pagina.
+(function () {
+    var TITULO = "Preparando tu acceso";
+    var LINHA = "Por favor, no cierres esta página.";
+    var LIBERA_MS = 8000;   // se a navegacao nao sair, devolve a pagina em vez de prender
+    var travado = false;
+
+    function ehBotao(el) {
+        while (el && el !== document && el.nodeType === 1) {
+            var c = el.className;
+            if (c && typeof c === 'string' &&
+                (c.indexOf('btn-mega') > -1 || c.indexOf('decline-link') > -1)) return true;
+            el = el.parentNode;
+        }
+        return false;
+    }
+
+    function tira() {
+        var d = document.getElementById('zs-hold');
+        if (d && d.parentNode) d.parentNode.removeChild(d);
+    }
+
+    function poe() {
+        if (document.getElementById('zs-hold')) return;
+        var d = document.createElement('div');
+        d.id = 'zs-hold';
+        d.setAttribute('style',
+            'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;' +
+            'background:rgba(8,12,20,.95);display:flex;flex-direction:column;' +
+            'align-items:center;justify-content:center;text-align:center;padding:24px;' +
+            'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#fff');
+        d.innerHTML =
+            '<div style="width:46px;height:46px;border:3px solid rgba(255,255,255,.18);' +
+            'border-top-color:#22c55e;border-radius:50%;animation:zshold .9s linear infinite"></div>' +
+            '<div style="margin-top:22px;font-size:19px;font-weight:700;line-height:1.3">' + TITULO + '</div>' +
+            '<div style="margin-top:8px;font-size:15px;opacity:.75;line-height:1.4">' + LINHA + '</div>' +
+            '<style>@keyframes zshold{to{transform:rotate(360deg)}}</style>';
+        (document.body || document.documentElement).appendChild(d);
+    }
+
+    document.addEventListener('click', function (ev) {
+        if (!ehBotao(ev.target)) return;
+        if (travado) {                      // segundo toque: morre aqui, sem nova navegacao
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+            return;
+        }
+        travado = true;
+        setTimeout(poe, 60);                // o clique original segue primeiro
+        setTimeout(function () { travado = false; tira(); }, LIBERA_MS);
+    }, true);
+
+    // Voltou pelo cache do navegador: a pagina volta congelada e nenhum script
+    // roda de novo. Sem isso, a cortina ficaria presa na tela.
+    window.addEventListener('pageshow', function (ev) {
+        if (ev && ev.persisted) { travado = false; tira(); }
+    });
+})();
