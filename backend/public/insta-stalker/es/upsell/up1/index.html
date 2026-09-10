@@ -413,6 +413,34 @@ img,video,iframe{max-width:100%;height:auto;}
     <script src="upsell2-script.js?v=10.0"></script>
     <script>
 (function(){
+    // Instrumentacao de preco mostrado vs escondido, igual a do cu1. O
+    // upsell-tracking.js descarta todo evento de quem nao tem ppayId nem _qb,
+    // entao quem ve o preco nao aparece em nenhuma metrica existente.
+    // revealMs e o instante em que o overlay comeca a sair: TOTAL_DURATION
+    // 5000, ou o teto de 8500 se o modo ainda nao resolveu, mais os 500 do
+    // setTimeout. Sem ele, 'preco mostrado' em t=200ms e em t=8000ms seriam
+    // indistinguiveis, sendo que no primeiro caso o preco nunca apareceu.
+    var __t0 = Date.now();
+    function __mark(ev) {
+        try {
+            var vid = localStorage.getItem('funnelVisitorId')
+                || new URLSearchParams(window.location.search).get('vid') || '';
+            if (!vid) {
+                vid = 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
+                localStorage.setItem('funnelVisitorId', vid);
+            }
+            fetch((window.ZAPSPY_API_URL || window.location.origin) + '/api/track', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                keepalive: true,
+                body: JSON.stringify({
+                    visitorId: vid, event: ev, page: window.location.pathname,
+                    metadata: { upsellFlow: true, t: Date.now() - __t0,
+                        revealMs: Math.max(5500, Math.min((Date.now() - __t0) + 500, 9000)) }
+                })
+            }).catch(function(){});
+        } catch (e) {}
+    }
     window.__zsReady = false;
     function __pa() {
         var el = document.getElementById('qbx'); if (el) el.style.display = '';
@@ -429,6 +457,9 @@ img,video,iframe{max-width:100%;height:auto;}
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
 
     }
+    var __paBase = __pa, __pbBase = __pb;
+    __pa = function(){ __paBase(); __mark('up1_price_shown'); };
+    __pb = function(){ __pbBase(); __mark('up1_price_hidden'); };
     if (localStorage.getItem('_qb') === '1') {
         __pb();
     } else {
