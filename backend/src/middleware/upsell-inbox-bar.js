@@ -76,7 +76,10 @@ function compactCss() {
     transform:scale(.62);transform-origin:center top;margin-top:6px!important;margin-bottom:0!important}
   /* Respiro entre secoes: era 24-32px em cada emenda */
   .hero,.hero-section,.success-header,.product-intro,.intro-section{margin-bottom:14px!important}
-  .intro-card{padding-top:12px!important;padding-bottom:12px!important}
+  /* Cartao de descricao do up2: a moldura custava ~50px so de respiro, e em
+     frances/alemao (palavra comprida) era o que jogava o botao fora da tela */
+  .intro-card{padding-top:8px!important;padding-bottom:8px!important}
+  .congratulations{font-size:15px!important;line-height:1.35!important}
   /* Titulos longos: 28px estourava para 3 linhas no up2 */
   .product-name{font-size:18px!important;line-height:1.25!important;margin-bottom:6px!important}
   .product-description{font-size:14px!important;line-height:1.4!important}
