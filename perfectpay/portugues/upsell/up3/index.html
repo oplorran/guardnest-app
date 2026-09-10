@@ -288,6 +288,7 @@ img,video,iframe{max-width:100%;height:auto;}
     <script src="upsell4-script.js?v=9.0"></script>
     <script>
 (function(){
+    window.__zsReady = false;
     function __pa() {
         var el = document.getElementById('geoPrice'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
@@ -295,6 +296,7 @@ img,video,iframe{max-width:100%;height:auto;}
     }
     function __pb() {
         localStorage.setItem('_qb', '1');
+        window.__zsReady = true;
         var pe = document.getElementById('geoPrice'); if (pe) pe.style.display = 'none';
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
@@ -309,6 +311,7 @@ img,video,iframe{max-width:100%;height:auto;}
         var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
         var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
         var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (!(zsPpay || zsEmail || zsMtz)) { window.__zsReady = true; }
         if (zsPpay || zsEmail || zsMtz) {
             var ZS_API = window.ZAPSPY_API_URL || window.location.origin;
             var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
@@ -319,9 +322,9 @@ img,video,iframe{max-width:100%;height:auto;}
                     .then(function(r){ return r.json(); })
                     .then(function(d){
                         if (d && d.mode === 'customer') { __pb(); return; }
-                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                        if (++zsTry < zsWait.length) { setTimeout(zsCheck, zsWait[zsTry]); } else { window.__zsReady = true; }
                     })
-                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+                    .catch(function(){ if (++zsTry < zsWait.length) { setTimeout(zsCheck, zsWait[zsTry]); } else { window.__zsReady = true; } });
             })();
         }
     }
@@ -337,7 +340,7 @@ img,video,iframe{max-width:100%;height:auto;}
             feed=document.getElementById('queueFeed'),vip=document.getElementById('vipUnlock');
         if(!o||!m)return;
 
-        var TOTAL=5000,start=Date.now(),vipShown=false;
+        var TOTAL=5000,MAX_HOLD=8500,start=Date.now(),vipShown=false;
         var queueStart=127,queueMin=118;
         var names=['João T.','Ana K.','Pedro P.','Carlos L.','Lucas R.','Maria M.','Bruno W.','Julia H.','Rafael S.','Camila D.','Felipe B.','Mariana N.'];
         var nameIdx=0;
@@ -391,7 +394,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 if(navigator.vibrate)navigator.vibrate([150,80,150]);
             }
 
-            if(e>=TOTAL){
+            if(e>=TOTAL&&(window.__zsReady!==false||e>=MAX_HOLD)){
                 setTimeout(function(){
                     o.classList.add('fade-out');
                     m.classList.remove('hidden-content');
