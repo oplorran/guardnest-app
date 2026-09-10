@@ -155,6 +155,13 @@
     // em nenhuma métrica existente.
     // Leitura: 'cu1_price_hidden' presente = terminou sem preço. Só
     // 'cu1_price_shown' = viu preço. Os dois = o preço piscou antes de sumir.
+    // t0 marca a carga: o overlay de loading deixa a página invisível e sem
+    // clique por ~5,9s (TOTAL_DURATION 5000 + 350 + 500 de fade), e o __pa()
+    // roda em t=0, debaixo dele. Então "entrou em modo branco" != "a pessoa viu
+    // o preço": se o __pb() chegar antes do reveal, o preço nunca apareceu na
+    // tela. Sem o tempo decorrido os dois casos são indistinguíveis, que é
+    // exatamente o erro que esta instrumentação existe para não repetir.
+    var __t0 = Date.now();
     function __mark(ev) {
         try {
             var vid = localStorage.getItem('funnelVisitorId')
@@ -169,7 +176,7 @@
                 keepalive: true,
                 body: JSON.stringify({
                     visitorId: vid, event: ev, page: window.location.pathname,
-                    metadata: { upsellFlow: true }
+                    metadata: { upsellFlow: true, t: Date.now() - __t0, revealMs: 5850 }
                 })
             }).catch(function(){});
         } catch (e) {}
