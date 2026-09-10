@@ -71,9 +71,9 @@ function detectLang(pathname) {
 function compactCss() {
     return `<style id="zsp-compact">
 @media(max-width:480px){
-  /* Emojis-selo em circulo: ocupavam 88px de altura + 32 de margem */
-  .hero-icon,.whatsapp-icon,.confetti-icon,.success-icon{
-    transform:scale(.62);transform-origin:center top;margin-top:6px!important;margin-bottom:0!important}
+  /* Emojis-selo em circulo: 88px de altura + 32 de margem antes da manchete.
+     Fora - na primeira tela do celular so precisa caber manchete e botao. */
+  .hero-icon,.whatsapp-icon,.confetti-icon,.success-icon{display:none!important}
   /* Respiro entre secoes: era 24-32px em cada emenda */
   .hero,.hero-section,.success-header,.product-intro,.intro-section{margin-bottom:14px!important}
   /* Cartao de descricao do up2: a moldura custava ~50px so de respiro, e em
@@ -106,7 +106,12 @@ function barHtml(lang) {
 #zsp-inbox-bar{position:fixed;top:0;left:0;right:0;z-index:2147483647;background:linear-gradient(90deg,#c81e33,#e23b52,#c81e33);color:#fff;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:13px;line-height:1.35;font-weight:600;text-align:center;padding:9px 40px 9px 14px;box-shadow:0 2px 14px rgba(0,0,0,.35);animation:zspInbox 1.6s ease-in-out infinite}
 #zsp-inbox-bar b{font-weight:800;text-decoration:underline}
 #zsp-inbox-bar .zsp-ic{font-size:15px;margin-right:5px}
-#zsp-inbox-spacer{height:36px}
+/* Empurrao base, valendo desde o 1o pixel pintado (o JS abaixo refina com a
+   altura real da tarja). Sem isto, existe uma janela em que a tarja cobre a
+   manchete antes do script rodar. */
+body{padding-top:42px}
+@media(max-width:480px){body{padding-top:50px}}
+#zsp-inbox-spacer{display:none}
 @keyframes zspInbox{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
 @media(max-width:480px){#zsp-inbox-bar{font-size:12px;padding:7px 12px}#zsp-inbox-spacer{height:34px}}
 </style>
@@ -118,25 +123,32 @@ function barHtml(lang) {
    a manchete aparecia cortada ao meio. Agora o espacador copia a altura real
    da tarja, em qualquer idioma e qualquer largura de tela. */
 (function () {
+    /* O espacador nao servia para nada: a injecao acontece antes do </body>,
+       logo ele nascia no FIM da pagina. A tarja e position:fixed no topo e o
+       conteudo comecava em y=0, atras dela - a manchete aparecia cortada.
+       O empurrao tem que vir de padding no proprio body, que funciona
+       independente de onde este bloco foi injetado. */
     function ajusta() {
-        var b = document.getElementById('zsp-inbox-bar'),
-            s = document.getElementById('zsp-inbox-spacer');
-        if (!b || !s) return;
+        var b = document.getElementById('zsp-inbox-bar');
+        if (!b || !document.body) return;
         var h = b.offsetHeight || 0;
-        if (h > 0) s.style.height = h + 'px';
+        if (h > 0) document.body.style.paddingTop = h + 'px';
+        var s = document.getElementById('zsp-inbox-spacer');
+        if (s) s.style.display = 'none';   /* sobra do modelo antigo */
     }
     ajusta();
     if (document.readyState === 'loading')
         document.addEventListener('DOMContentLoaded', ajusta);
     window.addEventListener('load', ajusta);
     window.addEventListener('resize', ajusta);
-    window.addEventListener('orientationchange', function () { setTimeout(ajusta, 120); });
+    window.addEventListener('orientationchange', function () { setTimeout(ajusta, 150); });
+    /* A fonte da pagina troca depois do load e a tarja muda de altura: sem
+       isto, o empurrao fica calculado na fonte errada. */
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajusta).catch(function () { });
     if (window.ResizeObserver) {
-        try {
-            var b = document.getElementById('zsp-inbox-bar');
-            if (b) new ResizeObserver(ajusta).observe(b);
-        } catch (e) { }
+        try { new ResizeObserver(ajusta).observe(b); } catch (e) { }
     }
+    setTimeout(ajusta, 400); setTimeout(ajusta, 1500);
 })();
 </script>`;
 }
