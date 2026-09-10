@@ -931,14 +931,30 @@ const BASE1 = {
     },
 };
 
-function baseHtml(lang) {
-    const c = BASE1.copy[lang];
+// Assunto B: mesmo corpo, so o assunto muda — e' a linha que decide a abertura.
+// A copy fica com uma unica fonte (spread de BASE1.copy) pra nunca divergir: se
+// os corpos divergirem, o teste passa a medir corpo, nao assunto.
+const BASE1B = {
+    category: 'blast_base_v1_sb', table: 'blast_assets_base_v1_sb',
+    assets: { en: {}, es: {} }, status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: { ...BASE1.copy.en, subject: 'Your check on that number is still open' },
+        es: { ...BASE1.copy.es, subject: 'Tu consulta sobre ese número sigue disponible' },
+    },
+};
+
+// Rastreio pela categoria do PROPRIO braco (ver o comentario do A/B acima): e' o
+// que permite ler a abertura de cada assunto separadamente.
+function baseHtmlFor(spec, lang) {
+    const c = spec.copy[lang];
     const href = trackedHref(
-        buildUrl(BASE_URL_PG[lang], 'email_ac', BASE1.category, `base1_${lang}`),
-        BASE1.category, lang,
+        buildUrl(BASE_URL_PG[lang], 'email_ac', spec.category, `base1_${lang}`),
+        spec.category, lang,
     );
-    return htmlShell(c.greeting, c.paragraphs, c.cta, href, c.signoff, openPixel(BASE1.category, lang));
+    return htmlShell(c.greeting, c.paragraphs, c.cta, href, c.signoff, openPixel(spec.category, lang));
 }
+function baseHtml(lang) { return baseHtmlFor(BASE1, lang); }
+function baseHtmlB(lang) { return baseHtmlFor(BASE1B, lang); }
 
 // Rampa própria, separada do teto global. O teto global (40k) é disputado por
 // todos os motores e não sabe distinguir quem está aquecendo; esta esteira toca
@@ -950,26 +966,72 @@ const BASE_DAILY = (() => {
     return Number.isFinite(n) && n >= 0 && n <= 40000 ? n : 10000;
 })();
 
+// ── A/B DE ASSUNTO NO DEGRAU 1 ──────────────────────────────────────────────
+// O degrau 1 da base fria abre 1,7% contra 4,2% da recovery_v4 na MESMA base, e
+// abertura e' o que o assunto decide. A diferenca de estrutura entre os dois:
+//   v4  (4,2%): "Your scan on that number is ready"    -> existe algo seu, pronto
+//   base (1,7%): "You never actually ran your check"   -> voce falhou
+// O assunto B copia a estrutura do vencedor usando frase que JA esta no corpo
+// ("It is still open on your email"), sem promessa nova.
+//
+// Por que uma esteira gemea em vez de um slot de variante: a tabela de assets e'
+// chaveada por idioma, sem slot. Spec propria reaproveita loadAssets/runSimple
+// sem migracao, e — de proposito, diferente do A/B da v4 — a variante carrega
+// rastreio PROPRIO. No teste da v4 o corpo/rastreio sao identicos ao original,
+// entao as aberturas dela sao gravadas na categoria do original e a abertura da
+// variante mede 0,72% contra 3,50% enquanto a receita fica a 15% de distancia.
+// Aquele teste nao consegue medir o que se propos a medir; este consegue.
+const BASE_SB_PCT = (() => {
+    const n = parseInt(process.env.BLAST_BASE_SB_PCT ?? '50', 10);
+    return Number.isFinite(n) && n >= 0 && n <= 100 ? n : 50;
+})();
+
+// Coorte estavel por e-mail: a mesma pessoa cai sempre no mesmo braco, entao
+// reenvio nao mistura os bracos e o resultado nao vira ruido. bit(28) em vez de
+// bit(32) porque abs() do menor int estoura.
+const COORTE_SQL = `(('x' || substr(md5('bsubj:' || LOWER(l.email)), 1, 7))::bit(28)::int % 100)`;
+
 // Dia civil, nao janela rolante de 24h. Com a janela rolante o lote das 21h-23h
 // de 09/09 (11.216, acima do teto) manteve o restante em zero por 10/09 inteiro:
 // a esteira ficou muda o dia todo e so voltaria depois das 23h25. Pior, o horario
 // escorregava pra mais tarde a cada dia, virando um lump noturno em vez de ritmo
 // diario. Com data-TZ o teto zera a meia-noite e o degrau volta a ser por dia.
+// Dentro de funcao de proposito: BASE1B e' declarado depois neste modulo, e o
+// valor de `const` nao hoista. Chamada em runtime ja ve os dois.
+function baseCats() { return [BASE1.category, BASE1B.category]; }
+
+// Reserva de curta duracao. O teto e' lido do banco a cada tick, mas os 4
+// corredores do degrau 1 (2 idiomas x 2 assuntos) leem antes de qualquer um
+// gravar, e cada um se acha sozinho — foi assim que ontem saiu 11.216 com teto
+// de 10.000, e com o A/B seriam 4 leituras cegas em vez de 2. Cada concessao
+// fica reservada por 10 min; depois disso as linhas ja estao no banco e a
+// contagem real assume, entao a reserva nunca bloqueia de forma permanente.
+const RESERVA_MS = 10 * 60 * 1000;
+let _reservas = [];
+function reservadoAgora() {
+    const corte = Date.now() - RESERVA_MS;
+    _reservas = _reservas.filter((r) => r.em > corte);
+    return _reservas.reduce((s, r) => s + r.n, 0);
+}
+function reservaBase(n) {
+    if (n > 0) { reservadoAgora(); _reservas.push({ em: Date.now(), n }); }
+}
+
 async function baseRestanteHoje() {
     const r = await pool.queryRetry(
         `SELECT COUNT(*)::int AS n FROM email_dispatch_log
-         WHERE category = $1 AND status = 'sent'
+         WHERE category = ANY($1) AND status = 'sent'
            AND (sent_at AT TIME ZONE $2)::date = (NOW() AT TIME ZONE $2)::date`,
-        [BASE1.category, TZ],
+        [baseCats(), TZ],
     );
-    return Math.max(0, BASE_DAILY - (r.rows[0]?.n || 0));
+    return Math.max(0, BASE_DAILY - (r.rows[0]?.n || 0) - reservadoAgora());
 }
 
 // Ordem da fila importa mais aqui do que nas outras: quem deu alvo real converte
 // a 5,94% contra 2,415% de quem não deu, e os endereços que devolvemos pra base
 // em 1º/set medem 0,021% contra 0,108% do resto. Então alvo real primeiro,
 // devolvido por último, e o lote do dia acaba antes de chegar no pior pedaço.
-async function audienceBase(language, limit) {
+async function audienceBase(language, limit, variante = 'a') {
     // O freio da rampa mora aqui, e não só no piloto, pra valer também no
     // disparo manual: nas outras esteiras o manual fura o gate de propósito,
     // mas aqui atrás do gate tem 133 mil pessoas frias e um clique errado no
@@ -991,7 +1053,7 @@ async function audienceBase(language, limit) {
             WHERE status='approved' AND email IS NOT NULL AND email <> ''
         ), already AS (
             SELECT LOWER(email) AS email FROM email_dispatch_log
-            WHERE category=$1 AND status IN ${TERMINAL}
+            WHERE category = ANY($1) AND status IN ${TERMINAL}
             GROUP BY 1
         ), recente AS (
             SELECT LOWER(email) AS email FROM email_dispatch_log
@@ -1014,14 +1076,20 @@ async function audienceBase(language, limit) {
           AND b.email IS NULL AND a.email IS NULL AND rc.email IS NULL
           AND ${blastGuard.freqCapClause('LOWER(l.email)')}
           AND ${blastGuard.hygieneClause('LOWER(l.email)')}
+          ${variante === 'b' ? `AND ${COORTE_SQL} < ${BASE_SB_PCT}` : `AND ${COORTE_SQL} >= ${BASE_SB_PCT}`}
         GROUP BY LOWER(l.email)
         ORDER BY devolvido ASC, com_alvo DESC
         ${limitClause}
-    `, [BASE1.category, ...langs]);
+    `, [baseCats(), ...langs]);
+    // Reserva o que foi concedido: o proximo corredor deste tick ja desconta.
+    reservaBase(r.rows.length);
     return r.rows;
 }
 
+async function audienceBaseB(language, limit) { return audienceBase(language, limit, 'b'); }
+
 mount(BASE1, '/api/admin/dispatch/blast-base', audienceBase, baseHtml, (l) => `ZapSpy - Base v1 ${l.toUpperCase()}`);
+mount(BASE1B, '/api/admin/dispatch/blast-base-sb', audienceBaseB, baseHtmlB, (l) => `ZapSpy - Base v1 SB ${l.toUpperCase()}`);
 
 mount(CROSS, '/api/admin/dispatch/blast-cross-zap', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
 mount(CROSS_GRAM, '/api/admin/dispatch/blast-cross-gram', audienceCrossGram, crossGramHtml, (l) => `ZapSpy - Cross Gram ${l.toUpperCase()}`);
@@ -1095,7 +1163,12 @@ async function autoDriveSpec(spec, envKey, audienceFn, htmlFn, listNameFn) {
 // feito deploy.
 async function autoDriveBase() {
     if (process.env.BLAST_BASE_AUTO !== '1') return;
+    // A antes de B de proposito: a reserva de A ja desconta do teto que B le, e
+    // o assunto conhecido tem prioridade se sobrar pouco no dia.
     await autoDriveSpec(BASE1, 'BLAST_BASE_AUTO', audienceBase, baseHtml, (l) => `ZapSpy - Base v1 ${l.toUpperCase()}`);
+    if (BASE_SB_PCT > 0) {
+        await autoDriveSpec(BASE1B, 'BLAST_BASE_AUTO', audienceBaseB, baseHtmlB, (l) => `ZapSpy - Base v1 SB ${l.toUpperCase()}`);
+    }
 }
 
 async function autoDriveCrossZap() {

@@ -88,7 +88,12 @@ async function sentLast24h() {
 // endereços frios, US$114 por mil de histórico. Sem estar na lista ela comeria a
 // reserva do quente, que mede US$823 (insta-recovery) e US$448 (clickers) por
 // mil — trocar isso por volume frio seria perder dinheiro fazendo mais trabalho.
-const MASS_LABELS = (process.env.BLAST_MASS_LABELS || 'v3,v4,insta-launch,blast_base_v1')
+// `blast_base_v1_sb` e' o braco B do A/B de assunto do degrau 1: mesma base fria,
+// mesmo custo de reputacao. Precisa estar aqui explicitamente porque isMass()
+// compara a etiqueta INTEIRA, nao por prefixo — fora da lista, o braco B nao
+// pagaria a reserva do quente e receberia orcamento maior que o A, e o teste
+// mediria teto em vez de assunto.
+const MASS_LABELS = (process.env.BLAST_MASS_LABELS || 'v3,v4,insta-launch,blast_base_v1,blast_base_v1_sb')
     .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const MASS_RECLAIM_HOUR = (() => {
     const n = parseInt(process.env.BLAST_MASS_RECLAIM_HOUR ?? '21', 10);
