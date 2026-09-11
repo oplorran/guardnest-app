@@ -1033,7 +1033,27 @@ async function baseQuotaTabela() {
         ultimo    INT NOT NULL DEFAULT 0,
         em        TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
+    // Colunas do teto por hora, adicionadas depois: a tabela ja nasceu em
+    // producao as 08:56 de 11/09 com 4 colunas.
+    await pool.query(`ALTER TABLE blast_base_quota
+        ADD COLUMN IF NOT EXISTS hora           INT NOT NULL DEFAULT -1,
+        ADD COLUMN IF NOT EXISTS concedido_hora INT NOT NULL DEFAULT 0`);
     _quotaPronta = true;
+}
+
+// Teto por HORA, não só por dia. Sem ele o teto diário virava rajada: em 11/09 os
+// 30.000 sairam em ~3 horas (10.894 na hora 00, 14.203 na hora 09, 1.580 na 10 e
+// silencio no resto do dia), pico de 237 e-mails frios por minuto. Volume o
+// filtro de spam tolera; taxa de subida ele nao — e a rajada nao rende mais,
+// porque a fila de quem abre nao muda de tamanho por sair mais rapido.
+// Padrao: espalha o teto do dia em 15 horas (30k -> 2.000/h), deixando 9 horas de
+// folga pra um driver perdido ou um restart nao custarem o degrau do dia.
+function baseHourly() {
+    const s = parseInt(appSettings.get('blast_base_hourly', ''), 10);
+    if (Number.isFinite(s) && s > 0) return s;
+    const n = parseInt(process.env.BLAST_BASE_HOURLY || '', 10);
+    if (Number.isFinite(n) && n > 0) return n;
+    return Math.max(500, Math.ceil(baseDaily() / 15));
 }
 
 // Concede no máximo `quer`, respeitando o que falta pro teto do dia. Devolve
@@ -1041,44 +1061,65 @@ async function baseQuotaTabela() {
 // A linha do dia nasce SEMEADA com o que já está no email_dispatch_log: sem
 // isso, um deploy no meio do dia (ou a estreia desta tabela) zeraria a conta e
 // liberaria um segundo teto inteiro no mesmo dia.
+// `excluded.hora` carrega a hora corrente pro ramo do conflito sem subconsulta
+// (subconsulta em ON CONFLICT DO UPDATE não é aceita em toda versão). Quando a
+// hora virou, o gasto da hora anterior conta como zero — é assim que a janela
+// deslizante nasce de uma linha só.
+const HORA_GASTA = `(CASE WHEN blast_base_quota.hora = excluded.hora
+                          THEN blast_base_quota.concedido_hora ELSE 0 END)`;
+const CONCESSAO = `LEAST($3::int,
+                         GREATEST(0, $4::int - blast_base_quota.concedido),
+                         GREATEST(0, $5::int - ${HORA_GASTA}))`;
+
 async function baseConcede(quer) {
     const n = Math.max(0, parseInt(quer, 10) || 0);
     if (!n) return 0;
     const teto = baseDaily();
+    const tetoHora = baseHourly();
     try {
         await baseQuotaTabela();
         const r = await pool.queryRetry(`
             WITH alvo AS (
-                SELECT (NOW() AT TIME ZONE $1)::date AS dia
+                SELECT (NOW() AT TIME ZONE $1)::date AS dia,
+                       EXTRACT(HOUR FROM NOW() AT TIME ZONE $1)::int AS hora
             ), ja AS (
                 SELECT COUNT(*)::int AS n FROM email_dispatch_log
                  WHERE category = ANY($2) AND status = 'sent'
                    AND (sent_at AT TIME ZONE $1)::date = (SELECT dia FROM alvo)
             )
-            INSERT INTO blast_base_quota (dia, concedido, ultimo)
+            INSERT INTO blast_base_quota (dia, concedido, ultimo, hora, concedido_hora)
             SELECT alvo.dia,
-                   ja.n + LEAST($3::int, GREATEST(0, $4::int - ja.n)),
-                   LEAST($3::int, GREATEST(0, $4::int - ja.n))
+                   ja.n + LEAST($3::int, GREATEST(0, $4::int - ja.n), $5::int),
+                   LEAST($3::int, GREATEST(0, $4::int - ja.n), $5::int),
+                   alvo.hora,
+                   LEAST($3::int, GREATEST(0, $4::int - ja.n), $5::int)
               FROM alvo, ja
             ON CONFLICT (dia) DO UPDATE
-               SET concedido = blast_base_quota.concedido
-                     + LEAST($3::int, GREATEST(0, $4::int - blast_base_quota.concedido)),
-                   ultimo = LEAST($3::int, GREATEST(0, $4::int - blast_base_quota.concedido)),
-                   em = NOW()
-            RETURNING ultimo`, [TZ, baseCats(), n, teto]);
+               SET concedido      = blast_base_quota.concedido + ${CONCESSAO},
+                   concedido_hora = ${HORA_GASTA} + ${CONCESSAO},
+                   hora           = excluded.hora,
+                   ultimo         = ${CONCESSAO},
+                   em             = NOW()
+            RETURNING ultimo`, [TZ, baseCats(), n, teto, tetoHora]);
         return r.rows[0]?.ultimo || 0;
     } catch (e) {
-        // Degrada pra contagem simples do log em vez de parar a esteira: sem a
-        // cota o teto volta a poder furar, mas furar é menos grave que não
-        // disparar. O log grita pra isso não passar em silêncio.
+        // Degrada pra contagem do log em vez de parar a esteira: sem a cota o
+        // teto volta a poder furar, mas furar é menos grave que não disparar. O
+        // log grita pra isso não passar em silêncio. O freio por hora vale
+        // também aqui — o caminho degradado é justamente quando não se quer uma
+        // rajada por cima de um banco que já está com problema.
         console.error('[blast_base] cota atômica falhou, caindo pra contagem do log:', e.message);
         const r = await pool.queryRetry(
-            `SELECT COUNT(*)::int AS n FROM email_dispatch_log
-             WHERE category = ANY($1) AND status = 'sent'
-               AND (sent_at AT TIME ZONE $2)::date = (NOW() AT TIME ZONE $2)::date`,
+            `SELECT COUNT(*)::int AS dia_n,
+                    COUNT(*) FILTER (WHERE date_trunc('hour', sent_at AT TIME ZONE $2)
+                                         = date_trunc('hour', NOW() AT TIME ZONE $2))::int AS hora_n
+               FROM email_dispatch_log
+              WHERE category = ANY($1) AND status = 'sent'
+                AND (sent_at AT TIME ZONE $2)::date = (NOW() AT TIME ZONE $2)::date`,
             [baseCats(), TZ],
-        ).catch(() => ({ rows: [{ n: 0 }] }));
-        return Math.max(0, Math.min(n, teto - (r.rows[0]?.n || 0)));
+        ).catch(() => ({ rows: [{ dia_n: 0, hora_n: 0 }] }));
+        const { dia_n = 0, hora_n = 0 } = r.rows[0] || {};
+        return Math.max(0, Math.min(n, teto - dia_n, tetoHora - hora_n));
     }
 }
 
@@ -1089,7 +1130,12 @@ async function baseDevolve(n) {
     if (!k) return;
     await pool.queryRetry(`
         UPDATE blast_base_quota
-           SET concedido = GREATEST(0, concedido - $2::int), em = NOW()
+           SET concedido = GREATEST(0, concedido - $2::int),
+               concedido_hora = CASE
+                   WHEN hora = EXTRACT(HOUR FROM NOW() AT TIME ZONE $1)::int
+                   THEN GREATEST(0, concedido_hora - $2::int)
+                   ELSE concedido_hora END,
+               em = NOW()
          WHERE dia = (NOW() AT TIME ZONE $1)::date`, [TZ, k]).catch(() => {});
 }
 
@@ -1122,7 +1168,12 @@ async function audienceBase(language, limit, variante = 'a') {
     // achando que tinham o teto todo.
     const concedido = await baseConcede(parseInt(limit, 10) || baseDaily());
     if (concedido <= 0) {
-        console.log(`[${BASE1.category}] degrau do dia cumprido (${baseDaily()})`);
+        // Distingue os dois freios de propósito: "cumpriu o dia" e "esperando a
+        // próxima hora" pedem reações opostas de quem lê o log.
+        const resta = await baseRestanteHoje();
+        console.log(`[${BASE1.category}] sem cota agora — ${resta > 0
+            ? `freio da hora (${baseHourly()}/h), ainda faltam ${resta} no dia`
+            : `degrau do dia cumprido (${baseDaily()})`}`);
         return [];
     }
     const limitClause = `LIMIT ${concedido}`;
