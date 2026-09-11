@@ -106,9 +106,15 @@ function isMass(label) {
 
 // Reserva absoluta, limitada a 25% do teto: se o auto-ramp derrubar o teto pro
 // piso (6k), uma reserva fixa de 4k travaria a massa quase inteira.
+// Precedência igual à do teto: app_settings > env > 4000. Em app_settings porque
+// a reserva passou a ser o que separa o frio do quente dentro do MESMO teto — com
+// o degrau do frio em 30k, uma reserva de 4k deixaria 6,9k pro resto e o frio
+// começaria a barrar insta, clickers e as transacionais.
 function warmReserve(cap) {
+    const s = parseInt(appSettings.get('blast_warm_reserve', ''), 10);
     const n = parseInt(process.env.BLAST_WARM_RESERVE ?? '4000', 10);
-    const want = Number.isFinite(n) && n >= 0 ? n : 4000;
+    const want = Number.isFinite(s) && s >= 0 ? s
+        : (Number.isFinite(n) && n >= 0 ? n : 4000);
     return Math.min(want, Math.floor(cap * 0.25));
 }
 
@@ -251,7 +257,15 @@ const RAMP_STEPS = (process.env.BLAST_RAMP_STEPS || '6000,12000,25000,40000,6000
 const RAMP_UP_PCT = parseFloat(process.env.BLAST_RAMP_UP_PCT || '18');   // sobe 1 degrau se abertura ≥ isto
 const RAMP_DOWN_PCT = parseFloat(process.env.BLAST_RAMP_DOWN_PCT || '10'); // desce 1 degrau se abertura < isto
 const RAMP_CRASH_PCT = parseFloat(process.env.BLAST_RAMP_CRASH_PCT || '3'); // despenca pro piso se abertura < isto
-const RAMP_MIN_SENT_FRAC = parseFloat(process.env.BLAST_RAMP_MIN_SENT_FRAC || '0.5'); // precisa ter enviado ≥ isto*teto p/ ter sinal
+// Piso de amostra ABSOLUTO, não fração do teto. A fração fazia sentido quando o
+// sinal e o teto olhavam a mesma população. Com a base fria fora do sinal (ver
+// maybeAutoRamp), o que sobra é o quente, que manda ~5.800/dia por limite de
+// AUDIÊNCIA e não de teto — uma fração de um teto de 60k pediria 30 mil e o ramp
+// ficaria mudo pra sempre. 2.000 envios já medem uma abertura de 10% com folga.
+const RAMP_MIN_SENT = (() => {
+    const n = parseInt(process.env.BLAST_RAMP_MIN_SENT || '2000', 10);
+    return Number.isFinite(n) && n > 0 ? n : 2000;
+})();
 
 // Índice do maior degrau ≤ cap (piso 0 se cap abaixo do menor degrau).
 function nearestStepIndex(cap) {
@@ -280,6 +294,17 @@ async function maybeAutoRamp() {
                 WHERE (sent_at AT TIME ZONE $1)::date = (now() AT TIME ZONE $1)::date - 1
                   AND status = 'sent'
                   AND category LIKE 'blast_%' AND category NOT LIKE 'blast_app_console%'
+                  -- A base fria sai do sinal pelo mesmo motivo do app_console:
+                  -- população diferente, com abertura estruturalmente baixa
+                  -- (1,7% medido, contra 12-25% das esteiras quentes). Com o
+                  -- degrau do frio em 30k ela é ~75% do volume, e a média cai
+                  -- pra 2,8-5% — abaixo dos 3% de colapso. O ramp então
+                  -- despencaria o teto GLOBAL pro piso de 6k e estrangularia
+                  -- justamente a v4, a insta e a clickers, que faturam US$
+                  -- 451-854 por mil. O frio já tem teto próprio (baseDaily) e
+                  -- portão próprio de abertura; quem manda no teto global tem
+                  -- que ser a reputação do que é quente.
+                  AND category NOT LIKE 'blast_base_v1%'
             ), opened AS (
                 SELECT DISTINCT lower(t.email) AS email
                 FROM email_tracking_events e
@@ -295,7 +320,7 @@ async function maybeAutoRamp() {
 
         const cap = dailyMax();
         const idx = nearestStepIndex(cap);
-        const minSent = Math.max(1000, Math.floor(cap * RAMP_MIN_SENT_FRAC));
+        const minSent = RAMP_MIN_SENT;
         let newIdx = idx;
         let reason;
         if (sent < minSent) {

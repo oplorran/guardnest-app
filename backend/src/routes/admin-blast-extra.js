@@ -13,6 +13,7 @@ const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
 const blastGuard = require('../services/blast-guard');
+const appSettings = require('../services/app-settings');
 const { BLAST_FROM_EMAIL } = require('../services/blast-sender');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 const { baseLinks } = require('../lib/link-base');
@@ -961,10 +962,18 @@ function baseHtmlB(lang) { return baseHtmlFor(BASE1B, lang); }
 // 133 mil pessoas que não recebem nada há tempo, e subir de uma vez é o que o
 // Resend estranhou em 03/09. Os degraus são manuais de propósito: sobe-se a env
 // depois de olhar a abertura do degrau anterior, não por relógio.
-const BASE_DAILY = (() => {
+// Precedência igual à do teto global: app_settings.blast_base_daily >
+// env BLAST_BASE_DAILY > 10000. Em app_settings porque o degrau é decisão de
+// negócio e mudava só com deploy — e deploy no meio do dia é o que menos se
+// quer numa esteira cujo teto conta por dia civil.
+// Teto de 60000 é o mesmo DEFAULT_MAX do blast-guard: o degrau do frio nunca
+// pode ser maior que o teto global, senão ele não é um degrau, é o teto todo.
+function baseDaily() {
+    const s = parseInt(appSettings.get('blast_base_daily', ''), 10);
     const n = parseInt(process.env.BLAST_BASE_DAILY || '10000', 10);
-    return Number.isFinite(n) && n >= 0 && n <= 40000 ? n : 10000;
-})();
+    const v = Number.isFinite(s) && s >= 0 ? s : n;
+    return Number.isFinite(v) && v >= 0 && v <= 60000 ? v : 10000;
+}
 
 // ── A/B DE ASSUNTO NO DEGRAU 1 ──────────────────────────────────────────────
 // O degrau 1 da base fria abre 1,7% contra 4,2% da recovery_v4 na MESMA base, e
@@ -1006,25 +1015,97 @@ function baseCats() { return [BASE1.category, BASE1B.category]; }
 // de 10.000, e com o A/B seriam 4 leituras cegas em vez de 2. Cada concessao
 // fica reservada por 10 min; depois disso as linhas ja estao no banco e a
 // contagem real assume, entao a reserva nunca bloqueia de forma permanente.
-const RESERVA_MS = 10 * 60 * 1000;
-let _reservas = [];
-function reservadoAgora() {
-    const corte = Date.now() - RESERVA_MS;
-    _reservas = _reservas.filter((r) => r.em > corte);
-    return _reservas.reduce((s, r) => s + r.n, 0);
-}
-function reservaBase(n) {
-    if (n > 0) { reservadoAgora(); _reservas.push({ em: Date.now(), n }); }
+// A reserva anterior vivia em memória do processo e expirava por relógio (10
+// min). Os dois furos que ela tinha, medidos: o Render roda mais de um processo
+// e a memória não atravessa processo; e um lote de ~1.000 leva ~9 min a 110/min,
+// então a reserva morria junto com o envio e o corredor seguinte concedia de
+// novo. Resultado: 10.894 com teto de 10.000 (11/09) e 11.216 (09/09).
+// Aqui a concessão é um UPDATE atômico numa linha por dia civil: o Postgres
+// serializa na chave, então quem ler depois já vê o concedido, em qualquer
+// processo. Conta CONCESSÃO, não envio — mais conservador de propósito, porque
+// pro teto de reputação é o que saiu pela porta que importa.
+let _quotaPronta = false;
+async function baseQuotaTabela() {
+    if (_quotaPronta) return;
+    await pool.query(`CREATE TABLE IF NOT EXISTS blast_base_quota (
+        dia       DATE PRIMARY KEY,
+        concedido INT NOT NULL DEFAULT 0,
+        ultimo    INT NOT NULL DEFAULT 0,
+        em        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    _quotaPronta = true;
 }
 
+// Concede no máximo `quer`, respeitando o que falta pro teto do dia. Devolve
+// quanto foi concedido (0 = degrau cumprido).
+// A linha do dia nasce SEMEADA com o que já está no email_dispatch_log: sem
+// isso, um deploy no meio do dia (ou a estreia desta tabela) zeraria a conta e
+// liberaria um segundo teto inteiro no mesmo dia.
+async function baseConcede(quer) {
+    const n = Math.max(0, parseInt(quer, 10) || 0);
+    if (!n) return 0;
+    const teto = baseDaily();
+    try {
+        await baseQuotaTabela();
+        const r = await pool.queryRetry(`
+            WITH alvo AS (
+                SELECT (NOW() AT TIME ZONE $1)::date AS dia
+            ), ja AS (
+                SELECT COUNT(*)::int AS n FROM email_dispatch_log
+                 WHERE category = ANY($2) AND status = 'sent'
+                   AND (sent_at AT TIME ZONE $1)::date = (SELECT dia FROM alvo)
+            )
+            INSERT INTO blast_base_quota (dia, concedido, ultimo)
+            SELECT alvo.dia,
+                   ja.n + LEAST($3::int, GREATEST(0, $4::int - ja.n)),
+                   LEAST($3::int, GREATEST(0, $4::int - ja.n))
+              FROM alvo, ja
+            ON CONFLICT (dia) DO UPDATE
+               SET concedido = blast_base_quota.concedido
+                     + LEAST($3::int, GREATEST(0, $4::int - blast_base_quota.concedido)),
+                   ultimo = LEAST($3::int, GREATEST(0, $4::int - blast_base_quota.concedido)),
+                   em = NOW()
+            RETURNING ultimo`, [TZ, baseCats(), n, teto]);
+        return r.rows[0]?.ultimo || 0;
+    } catch (e) {
+        // Degrada pra contagem simples do log em vez de parar a esteira: sem a
+        // cota o teto volta a poder furar, mas furar é menos grave que não
+        // disparar. O log grita pra isso não passar em silêncio.
+        console.error('[blast_base] cota atômica falhou, caindo pra contagem do log:', e.message);
+        const r = await pool.queryRetry(
+            `SELECT COUNT(*)::int AS n FROM email_dispatch_log
+             WHERE category = ANY($1) AND status = 'sent'
+               AND (sent_at AT TIME ZONE $2)::date = (NOW() AT TIME ZONE $2)::date`,
+            [baseCats(), TZ],
+        ).catch(() => ({ rows: [{ n: 0 }] }));
+        return Math.max(0, Math.min(n, teto - (r.rows[0]?.n || 0)));
+    }
+}
+
+// Devolve o que foi concedido e não virou envio (fila menor que a concessão).
+// Sem isto, um dia em que a fila seca cedo queimaria o resto do teto à toa.
+async function baseDevolve(n) {
+    const k = Math.max(0, parseInt(n, 10) || 0);
+    if (!k) return;
+    await pool.queryRetry(`
+        UPDATE blast_base_quota
+           SET concedido = GREATEST(0, concedido - $2::int), em = NOW()
+         WHERE dia = (NOW() AT TIME ZONE $1)::date`, [TZ, k]).catch(() => {});
+}
+
+// Só leitura, pra log e painel. Usa o MAIOR entre concedido e enviado: se a
+// cota cair, o envio real ainda segura a conta.
 async function baseRestanteHoje() {
-    const r = await pool.queryRetry(
-        `SELECT COUNT(*)::int AS n FROM email_dispatch_log
-         WHERE category = ANY($1) AND status = 'sent'
-           AND (sent_at AT TIME ZONE $2)::date = (NOW() AT TIME ZONE $2)::date`,
-        [baseCats(), TZ],
-    );
-    return Math.max(0, BASE_DAILY - (r.rows[0]?.n || 0) - reservadoAgora());
+    const r = await pool.queryRetry(`
+        SELECT GREATEST(0, $3::int - GREATEST(
+                   COALESCE((SELECT concedido FROM blast_base_quota
+                              WHERE dia = (NOW() AT TIME ZONE $1)::date), 0),
+                   (SELECT COUNT(*)::int FROM email_dispatch_log
+                     WHERE category = ANY($2) AND status = 'sent'
+                       AND (sent_at AT TIME ZONE $1)::date = (NOW() AT TIME ZONE $1)::date)
+               ))::int AS n`, [TZ, baseCats(), baseDaily()],
+    ).catch(() => ({ rows: [{ n: 0 }] }));
+    return r.rows[0]?.n || 0;
 }
 
 // Ordem da fila importa mais aqui do que nas outras: quem deu alvo real converte
@@ -1036,13 +1117,15 @@ async function audienceBase(language, limit, variante = 'a') {
     // disparo manual: nas outras esteiras o manual fura o gate de propósito,
     // mas aqui atrás do gate tem 133 mil pessoas frias e um clique errado no
     // painel repetiria 02/09.
-    const restante = await baseRestanteHoje();
-    if (restante <= 0) {
-        console.log(`[${BASE1.category}] degrau do dia cumprido (${BASE_DAILY})`);
+    // Concede ANTES de montar a fila. A ordem é o conserto: antes a fila era
+    // montada e só depois reservada, então dois corredores montavam 1.500 cada
+    // achando que tinham o teto todo.
+    const concedido = await baseConcede(parseInt(limit, 10) || baseDaily());
+    if (concedido <= 0) {
+        console.log(`[${BASE1.category}] degrau do dia cumprido (${baseDaily()})`);
         return [];
     }
-    const teto = Math.min(parseInt(limit, 10) || restante, restante);
-    const limitClause = `LIMIT ${teto}`;
+    const limitClause = `LIMIT ${concedido}`;
     const langs = language === 'es'
         ? ['es', 'espanhol', 'spanish', 'mtz-es']
         : ['en', 'ingles', 'english', 'mtz-en'];
@@ -1081,8 +1164,9 @@ async function audienceBase(language, limit, variante = 'a') {
         ORDER BY devolvido ASC, com_alvo DESC
         ${limitClause}
     `, [baseCats(), ...langs]);
-    // Reserva o que foi concedido: o proximo corredor deste tick ja desconta.
-    reservaBase(r.rows.length);
+    // Fila menor que a concessão (idioma esgotando): devolve a diferença, senão
+    // o espanhol — que tem pool pequeno — queimaria teto do inglês à toa.
+    if (r.rows.length < concedido) await baseDevolve(concedido - r.rows.length);
     return r.rows;
 }
 
