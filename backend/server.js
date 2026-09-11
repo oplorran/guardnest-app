@@ -810,6 +810,9 @@ function afiliadosGate(req, res, next) {
 </body></html>`);
 }
 app.use('/afiliados', afiliadosGate);
+// Resolve o código do afiliado no banco. Antes do express.static de propósito:
+// /afiliados/api/* tem que bater aqui e não procurar arquivo em public/.
+app.use('/afiliados', require('./src/routes/afiliados'));
 
 // Tarja "confira seu e-mail" no topo de toda página de upsell (todos os funis),
 // injetada num único ponto antes de servir os HTML estáticos. Depois do
@@ -1475,6 +1478,20 @@ app.listen(PORT, async () => {
         setInterval(driveLaunch, 5 * 60 * 1000);
         setTimeout(driveLaunch, 150 * 1000);
         console.log(`📨 Insta-launch auto-driver ${process.env.BLAST_INSTA_LAUNCH_AUTO === '1' ? 'ENABLED (every 5min, EN+ES, drip #1-3)' : 'idle (set BLAST_INSTA_LAUNCH_AUTO=1)'}`);
+    }
+
+    // Mapa de afiliado -> links do painel /afiliados. Atualiza no boot e a cada
+    // 30min. O resolve() já atualiza sozinho antes de responder, mas só quando
+    // alguém abre o painel: sem isso, um afiliado aprovado hoje esperaria pela
+    // próxima visita de alguém pra ser reconhecido. Offset de 60s pra não
+    // disputar CPU com o boot. Não gasta nada quando não há venda nova.
+    {
+        const afiliadosMapa = require('./src/services/afiliados-mapa');
+        const driveAfl = () => afiliadosMapa.atualiza({ forcar: true })
+            .catch((e) => console.error('⚠️ Cron afiliados-mapa error:', e.message));
+        setInterval(driveAfl, 30 * 60 * 1000);
+        setTimeout(driveAfl, 60 * 1000);
+        console.log('🔗 Mapa de afiliados: atualiza no boot e a cada 30min');
     }
 
     // Sai por último entre as do extra (offset 300s) porque é a de menor
