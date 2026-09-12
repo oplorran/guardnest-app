@@ -13,12 +13,25 @@ const express = require('express');
 const router = express.Router();
 const mapa = require('../services/afiliados-mapa');
 const { desempenho, placar } = require('../services/afiliados-desempenho');
+const { baseLinks } = require('../lib/link-base');
 
 router.get('/api/links', async (req, res) => {
     // Dado de afiliado não vai pra cache de CDN nem de browser.
     res.set('Cache-Control', 'no-store');
     try {
         const out = await mapa.resolve(req.query.code, req.query.email);
+        // Domínio dos links, decidido AQUI e não pelo endereço da janela.
+        //
+        // O painel montava os links com window.location.origin, então quem
+        // abrisse por go.zappdetect.com saía anunciando naquele domínio — que
+        // está na Spamhaus DBL como phishing desde 05/09, e é justamente o que o
+        // link-base existe pra evitar. Como o afiliado guarda o link do painel
+        // que recebeu, não dava pra corrigir só mandando um endereço novo: quem
+        // já tem o antigo continuaria copiando o domínio queimado.
+        //
+        // Sai de baseLinks() pra ter UM lugar pra girar quando o próximo for
+        // listado, o mesmo que os e-mails já usam.
+        out.base = baseLinks();
         res.json(out);
     } catch (e) {
         console.error('[afiliados] /api/links falhou:', e.message);
@@ -39,7 +52,12 @@ router.get('/api/desempenho', async (_req, res) => {
     res.set('Cache-Control', 'no-store');
     try {
         const d = await desempenho();
-        res.json(d ? { ok: true, ...d } : { ok: false, motivo: 'indisponivel' });
+        // O domínio também sai aqui, e não só em /api/links, porque este endpoint
+        // é chamado no carregamento da página, sem código nenhum. Assim o painel
+        // já sabe o domínio antes de o afiliado colar o código — inclusive pro
+        // gerador manual, que monta link sem passar pelo /api/links.
+        res.json(d ? { ok: true, base: baseLinks(), ...d }
+            : { ok: false, base: baseLinks(), motivo: 'indisponivel' });
     } catch (e) {
         console.error('[afiliados] /api/desempenho falhou:', e.message);
         res.status(500).json({ ok: false, motivo: 'indisponivel' });

@@ -306,6 +306,13 @@
   var WA_PRODUCT = {en:"ZapSpy.ai",es:"Detector de Infidelidad",fr:"Détecteur d'infidélité",it:"Rilevatore di infedeltà",de:"Untreue-Detektor"};
   var INSTA_PREFIX = {en:"/vw",es:"/vw-es",fr:"/vw-fr",pt:"/vw-pt",it:"/vw-it",de:"/vw-de"};
   var WA_PREFIX = {en:"/ingles",es:"/espanhol",pt:"/portugues",fr:"/frances",it:"/italiano",de:"/alemao"};
+  /* Domínio dos links.
+   *
+   * Começa no endereço da janela só como último recurso: quem manda é o `base`
+   * que o backend devolve em /api/links, porque o domínio dos anúncios não pode
+   * depender de por onde o afiliado abriu o painel. Quem recebeu o link do painel
+   * apontando pro domínio antigo continuaria copiando links dele — e o antigo
+   * está na Spamhaus DBL como phishing. */
   var ORIGIN = window.location.origin;
   var MEM = "afl_code";      // onde o código fica lembrado entre visitas
   var MEM_MAIL = "afl_mail"; // e o e-mail do placar, pra não pedir toda vez
@@ -408,6 +415,9 @@
   fetch("/afiliados/api/desempenho", { credentials:"same-origin" })
     .then(function(r){ return r.json(); })
     .then(function(d){
+      // O domínio é lido mesmo quando a estatística falha: ela é enfeite, o
+      // domínio do link não é.
+      if (d && d.base) ORIGIN = String(d.base).replace(/\/+$/, "");
       if (!d || !d.ok || !d.fronts) return;
       DESEMP = d;
       pintaDesempenho();
@@ -731,6 +741,10 @@
           lembra(code);
           try { window.localStorage.setItem(MEM_MAIL, mail); } catch(e){}
           NOME = d.nome || null;
+          // Antes de montar qualquer link: o domínio vem do backend. Tem que ser
+          // aqui, antes do renderFronts, senão a primeira leva de links sairia
+          // com o endereço da janela.
+          if (d.base) ORIGIN = String(d.base).replace(/\/+$/, "");
           // O slug do /vw é FNV-1a do próprio código, então é calculado aqui e
           // não precisa trafegar: o link sai idêntico ao que já está anunciado.
           renderFronts(d.entradas.map(function(e){

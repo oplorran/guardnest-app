@@ -15,6 +15,7 @@ const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const mapa = require('../services/afiliados-mapa');
 const { leTabela } = require('../services/xlsx-simples');
+const { baseLinks } = require('../lib/link-base');
 
 router.use(authenticateToken);
 
@@ -166,6 +167,11 @@ router.get('/painel', async (req, res) => {
             // manda pro afiliado, e sem ela o botão entregaria um link que pede
             // senha justamente pra quem ainda não tem.
             chave: process.env.AFILIADOS_KEY || null,
+            // Domínio do link do painel, do mesmo lugar que os e-mails usam.
+            // Antes saía o endereço da janela, então o link que você copiava
+            // levava o afiliado a abrir o painel no domínio queimado — e é o
+            // domínio de abertura que virava o link dos anúncios dele.
+            base: baseLinks(),
         });
     } catch (e) {
         console.error('[admin-afiliados] /painel:', e.message);

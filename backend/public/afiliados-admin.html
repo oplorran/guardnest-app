@@ -566,7 +566,11 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
    * aparece em vez de entregar um link que não vai funcionar.
    */
   function linkPessoal(a){
-    return location.origin + "/afiliados/?k=" + encodeURIComponent(PAINEL.chave || "") +
+    // O domínio vem do backend, não da janela: é o domínio em que o afiliado vai
+    // ABRIR o painel, e era ele que acabava dentro dos anúncios. Você abre este
+    // admin pelo endereço antigo e o link copiado continuava levando pra lá.
+    var base = String(PAINEL.base || location.origin).replace(/\/+$/, "");
+    return base + "/afiliados/?k=" + encodeURIComponent(PAINEL.chave || "") +
       "&code=" + encodeURIComponent(a.codigo_front) + "&email=" + encodeURIComponent(a.email);
   }
   function botaoLink(a, i){
