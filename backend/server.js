@@ -753,13 +753,23 @@ if (googleCloakingMiddleware.isEnabled()) {
 // ==================== STATIC FILE SERVING ====================
 
 // ── Portão de acesso da página self-service de afiliados (/afiliados) ──
-// A página embute os códigos de TODOS os afiliados no HTML; sem barreira no
-// servidor, quem descobrisse a URL veria tudo (um cadeado só no front não
-// adianta: os códigos estão no fonte). Aqui a página só é entregue com uma
-// chave válida. Fluxo: o afiliado abre uma vez /afiliados?k=<CHAVE>, o cookie
-// fica gravado 30 dias e ele não precisa digitar mais. Sem chave/cookie, cai
-// numa telinha de senha (que NÃO contém nenhum código). Troque a chave pela
-// env AFILIADOS_KEY sem precisar de deploy de código.
+// Portão do painel do afiliado. Nasceu porque a página embutia os códigos de
+// TODOS os afiliados no HTML, então quem descobrisse a URL levava a lista
+// inteira. Isso mudou: hoje os códigos vivem no banco e /afiliados/api/links
+// devolve só o afiliado do código perguntado. O portão continua, agora por outro
+// motivo — sem ele qualquer um consultaria códigos à vontade, e a página não é
+// pra público.
+//
+// Uma senha só, compartilhada pelos 40 afiliados. Não é por afiliado: a
+// identificação de quem é quem acontece depois, pelo código que ele digita.
+// Consequência a ter em mente: um afiliado que souber o código de outro vê os
+// links do outro. Antes ele veria a lista completa sem nem precisar do código.
+//
+// Fluxo: o afiliado abre uma vez /afiliados/?k=<CHAVE>, o cookie fica 30 dias e
+// ele não digita mais nada. O redirect 302 pra URL limpa é de propósito, pra a
+// chave sair da barra de endereço e não vazar em print. Sem chave nem cookie,
+// cai numa telinha de senha que NÃO contém nenhum código. Troque a chave pela
+// env AFILIADOS_KEY, sem deploy.
 const AFILIADOS_KEY = process.env.AFILIADOS_KEY || 'dfNxCJFQb59Z';
 if (!process.env.AFILIADOS_KEY) {
     console.warn('⚠️ /afiliados: usando chave HARDCODED (AFILIADOS_KEY não setada). Configure AFILIADOS_KEY no Railway — qualquer um com acesso ao código conhece a chave default.');
