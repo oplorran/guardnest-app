@@ -106,10 +106,13 @@
   .hidden{display:none}
   table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
   th{text-align:left;color:var(--muted2);font-weight:600;font-size:11px;text-transform:uppercase;
-    letter-spacing:.5px;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;
+    letter-spacing:.5px;padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap;
     /* 41 linhas: o cabeçalho grudado evita rolar de volta pra saber a coluna. */
     position:sticky;top:0;background:var(--panel);z-index:2}
-  td{padding:11px 8px;border-bottom:1px solid var(--linha);vertical-align:middle}
+  /* Cabecalho que pode quebrar em duas linhas. So nele, porque nos outros a
+     quebra deixaria a coluna mais estreita que o proprio conteudo. */
+  th.q{white-space:normal;line-height:1.25;max-width:56px}
+  td{padding:11px 6px;border-bottom:1px solid var(--linha);vertical-align:middle}
   tbody tr:last-child td{border-bottom:0}
   tbody tr{transition:background .12s}
   tbody tr:hover{background:var(--hover)}
@@ -135,6 +138,11 @@
   .num.forte{grid-column:span 2}
   .num.forte b{color:var(--ok-forte);font-size:26px}
   @media (max-width:520px){ .num.forte{grid-column:span 1} .num.forte b{font-size:23px} }
+  /* Faixa do meio: 3 colunas fixas. A grade automatica dava 5 vagas pra 6 e
+     deixava o ultimo cartao orfao numa linha propria. */
+  @media (min-width:521px) and (max-width:999px){
+    .nums{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
   /* O invisível: dentro da manutenção os números são inventário, não dinheiro. */
   #inventario .num b{font-size:19px}
   .aviso{font-size:13.5px;border-radius:10px;padding:11px 13px;margin-top:12px}
@@ -177,15 +185,15 @@
   /* Identificação da linha: iniciais em círculo. Era um paredão de 41 nomes em
      texto puro, e achar alguém exigia ler. A cor sai do próprio nome, então cada
      afiliado fica sempre com a mesma. */
-  .quem{display:flex;align-items:center;gap:11px;min-width:0}
+  .quem{display:flex;align-items:center;gap:9px;min-width:0}
   .ini{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;
     justify-content:center;font-size:12.5px;font-weight:700;color:#fff;letter-spacing:.3px}
   /* 280 e não 210: no print de 1280 os nomes cortavam em "Pamyla Chaiene Ribeiro
      Domi…" com a coluna sobrando espaço vazio à direita. */
   .quem .nm{font-weight:600;font-size:13.5px;line-height:1.25;overflow:hidden;
-    text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+    text-overflow:ellipsis;white-space:nowrap;max-width:240px}
   .quem .em{font-size:11.5px;color:var(--muted2);line-height:1.3;overflow:hidden;
-    text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+    text-overflow:ellipsis;white-space:nowrap;max-width:240px}
   .pos{color:var(--muted2);font-size:12px;font-variant-numeric:tabular-nums;width:26px;text-align:right}
 
   td.dir{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -202,7 +210,7 @@
   /* A largura vive na barra, não na célula. Com ela só na célula, a tabela
      encolhia esta coluna até zero quando as outras precisavam de espaço — foi o
      que aconteceu ao pôr nowrap nos cabeçalhos: o medidor sumiu da tela. */
-  td.trilha{padding-right:14px;padding-left:2px}
+  td.trilha{padding-right:10px;padding-left:2px}
   .fatia{width:48px;height:6px;border-radius:4px;background:var(--trilho);overflow:hidden}
   .fatia i{display:block;height:100%;border-radius:4px;
     background:linear-gradient(90deg,var(--ok),var(--ok-forte))}
@@ -214,10 +222,13 @@
   .mini.done{background:var(--ok);border-color:var(--ok);color:var(--btn-txt)}
   .rolar{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -20px;padding:0 20px}
 
-  /* No celular a tabela de 8 colunas não cabe de jeito nenhum, e rolar na
+  /* A tabela de 10 colunas não cabe de jeito nenhum abaixo de 1000px, e rolar na
      horizontal esconde justamente o nome de quem você está olhando. Cada linha
-     virou um cartão, com o rótulo da coluna vindo do data-r. */
-  @media (max-width:760px){
+     virou um cartão, com o rótulo da coluna vindo do data-r.
+     999 e não 760: medido, a tabela precisa de 942px mais 40 de respiro, então
+     numa janela de 860px o botão "Copiar link" ficava cortado em 121px. Era a
+     tabela aparecendo onde ela não cabia, não o cartão faltando. */
+  @media (max-width:999px){
     .rolar{overflow:visible;margin:0;padding:0}
     thead{display:none}
     table,tbody,tr,td{display:block;width:100%}
@@ -232,6 +243,12 @@
     .quem .nm,.quem .em{max-width:none}
     .pos{display:none}
     td.trilha{display:none}
+  }
+  /* Dos 640 aos 999 os cartões vão dois por linha. Um cartão de 900px de largura
+     com seis linhas rotuladas fica ridiculamente esparramado, e são 41 deles. */
+  @media (min-width:640px) and (max-width:999px){
+    tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+    tbody tr{margin-bottom:0}
   }
 </style>
 </head>
@@ -503,7 +520,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var teto = Math.max.apply(null, lin.map(function(a){ return a.c30 || 0; })) || 1;
     var html = '<div class="rolar"><table><thead><tr>' +
       "<th></th><th>Afiliado</th><th>Estado</th><th class='dir'>Comissão</th>" +
-      "<th></th><th class='dir'>Vendas 30d</th><th class='dir'>7d</th><th class='dir'>Links</th>" +
+      // "Vendas 30d" em duas linhas em vez de encurtado: medido, o rótulo inteiro
+      // pedia 93px numa coluna cujo número mais largo ("1114") ocupa 30, e era
+      // parte do que empurrava o botão "Copiar link" pra fora da tela.
+      "<th></th><th class='dir q'>Vendas 30d</th><th class='dir'>7d</th><th class='dir'>Links</th>" +
       "<th class='dir'>Última</th><th></th></tr></thead><tbody>";
     lin.forEach(function(a, i){
       var fatia = a.c30 > 0
