@@ -775,11 +775,14 @@ if (!process.env.AFILIADOS_KEY) {
     console.warn('⚠️ /afiliados: usando chave HARDCODED (AFILIADOS_KEY não setada). Configure AFILIADOS_KEY no Railway — qualquer um com acesso ao código conhece a chave default.');
 }
 const AFILIADOS_COOKIE = 'afl_ok';
+// Extraído porque o limitador de tentativas também precisa: quem já tem cookie
+// válido é isentado dele, pra não ser bloqueado por um desconhecido que esteja
+// chutando senha do mesmo IP (CGNAT de operadora móvel junta muita gente).
+const afiliadosTemCookie = (req) => (req.headers.cookie || '').split(';')
+    .some(c => c.trim() === `${AFILIADOS_COOKIE}=${AFILIADOS_KEY}`);
 function afiliadosGate(req, res, next) {
     const provided = (req.query.k || '').toString();
-    const cookieHeader = req.headers.cookie || '';
-    const hasCookie = cookieHeader.split(';')
-        .some(c => c.trim() === `${AFILIADOS_COOKIE}=${AFILIADOS_KEY}`);
+    const hasCookie = afiliadosTemCookie(req);
     // Chave na URL: grava cookie e manda pra URL limpa (tira o ?k= da barra/print).
     if (provided) {
         if (provided === AFILIADOS_KEY) {
@@ -822,7 +825,13 @@ function afiliadosGate(req, res, next) {
   </script>
 </body></html>`);
 }
+// Antes do portão: trava chute de senha. Só conta resposta >= 400, e quem já tem
+// cookie válido é isentado, então ninguém é bloqueado por usar o painel.
+app.use('/afiliados', require('./src/middleware').criaAfiliadosGateLimiter(afiliadosTemCookie));
 app.use('/afiliados', afiliadosGate);
+// Depois do portão e conta TODA consulta, inclusive as que dão certo: aqui a
+// ameaça não é senha errada, é varredura de código por quem já entrou.
+app.use('/afiliados/api', require('./src/middleware').afiliadosApiLimiter);
 // Resolve o código do afiliado no banco. Antes do express.static de propósito:
 // /afiliados/api/* tem que bater aqui e não procurar arquivo em public/.
 app.use('/afiliados', require('./src/routes/afiliados'));

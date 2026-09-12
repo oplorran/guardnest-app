@@ -81,6 +81,55 @@ const bulkLimiter = rateLimit({
     message: { error: 'Too many bulk operations, try again later.' }
 });
 
+/**
+ * Portão do painel /afiliados: trava chute de senha.
+ *
+ * A senha é curta (8 dígitos) e é a mesma pros 40 afiliados, então trocar ela
+ * ajuda mas não resolve — o que resolve é limitar tentativa. Medido sem limite:
+ * 3,8 tentativas/s de uma máquina só, nenhum 429, e o espaço de 8 dígitos cai em
+ * ~6 dias com 50 conexões em paralelo. Com 40 erros por 15 min o mesmo espaço
+ * passa de 70 anos.
+ *
+ * Duas travas, e a segunda existe por causa do Brasil: o limite é por IP, e
+ * operadora móvel coloca muita gente atrás do mesmo IP (CGNAT). Só com
+ * skipSuccessfulRequests, 40 erros de um desconhecido bloqueariam por 15 min
+ * todo afiliado que compartilhasse aquele IP — a contagem é conferida ANTES de
+ * processar, então nem cookie válido passaria. Por isso `jaEntrou` isenta do
+ * limitador quem já tem cookie válido: quem está dentro nunca é barrado, e a
+ * trava sobra só pra quem está tentando adivinhar.
+ */
+const criaAfiliadosGateLimiter = (jaEntrou) => rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 40,
+    skipSuccessfulRequests: true,
+    skip: (req) => {
+        try { return Boolean(jaEntrou && jaEntrou(req)); } catch { return false; }
+    },
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res) => res.status(429).type('html').send(
+        '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        + '<body style="margin:0;background:#0e1116;color:#e6edf3;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;'
+        + 'display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center">'
+        + '<div style="max-width:320px;padding:24px"><h1 style="font-size:17px;margin:0 0 8px">Muitas tentativas</h1>'
+        + '<p style="color:#9aa7b4;font-size:13.5px;margin:0">Espere 15 minutos e tente de novo. '
+        + 'Se você não lembra a senha, peça pra quem te aprovou como afiliado.</p></div></body>'),
+});
+
+/**
+ * Consulta de código. Aqui o limite não é por senha errada e sim por varredura:
+ * quem passou do portão poderia percorrer códigos pra colher afiliado e link
+ * alheios. Conta toda requisição, inclusive as que dão certo — é justamente a
+ * que dá certo que entrega informação. Afiliado de verdade consulta 1 a 3 vezes.
+ */
+const afiliadosApiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { ok: false, motivo: 'muitas_consultas' },
+});
+
 // In-memory cache
 const apiCache = new Map();
 
@@ -112,6 +161,8 @@ module.exports = {
     leadLimiter,
     adminLimiter,
     bulkLimiter,
+    criaAfiliadosGateLimiter,
+    afiliadosApiLimiter,
     getCached,
     setCache,
     invalidateCache
