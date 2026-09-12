@@ -18,7 +18,7 @@ router.get('/api/links', async (req, res) => {
     // Dado de afiliado não vai pra cache de CDN nem de browser.
     res.set('Cache-Control', 'no-store');
     try {
-        const out = await mapa.resolve(req.query.code);
+        const out = await mapa.resolve(req.query.code, req.query.email);
         res.json(out);
     } catch (e) {
         console.error('[afiliados] /api/links falhou:', e.message);

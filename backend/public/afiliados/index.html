@@ -151,7 +151,15 @@
     <!-- Exemplo fictício de propósito: o anterior era o código real de um
          afiliado, e era a última coisa que ainda vazava neste HTML. -->
     <input id="code" type="text" placeholder="Ex.: PPA25AB7" autocomplete="off" spellcheck="false">
+    <!-- O e-mail é obrigatório junto com o código. O código sozinho não serve de
+         senha: ele viaja no ?ref= de todo anúncio do afiliado, então qualquer um
+         que veja um anúncio já tem o código. O par é conferido no servidor. -->
+    <label for="mail" style="margin-top:13px">Seu e-mail de afiliado na PerfectPay</label>
+    <input id="mail" type="text" placeholder="voce@email.com" autocomplete="off" spellcheck="false" inputmode="email">
     <button class="btn block" id="go">Ver meus links</button>
+    <div class="note">Os dois juntos, porque o código aparece nos seus próprios
+      anúncios e sozinho não confirma que é você. Use o mesmo e-mail com que você
+      se cadastrou como afiliado.</div>
 
     <div id="manual" class="hidden" style="margin-top:18px">
       <div class="warnbox" id="manualMsg">Não reconheci esse código. Escolha o funil e o idioma manualmente:</div>
@@ -181,17 +189,11 @@
   <!-- Placar. Só aparece depois que o código resolve, e pede o e-mail antes de
        mostrar dinheiro: o código viaja dentro de todo anúncio do afiliado, então
        liberar receita só com ele seria publicar quanto cada um ganha. -->
+  <!-- Placar. Não tem formulário próprio: o e-mail já foi conferido lá em cima
+       pra liberar os links, então aqui ele carrega junto, sem pedir de novo. -->
   <div class="card" id="placarCard" style="display:none">
     <h3 class="secao">Seus números</h3>
-    <div id="placarForm">
-      <label for="mail">Confirme o e-mail da sua conta de afiliado</label>
-      <input id="mail" type="text" placeholder="voce@email.com" autocomplete="off" spellcheck="false" inputmode="email">
-      <button class="btn sec block" id="goPlacar">Ver meus números</button>
-      <div class="note">Só os links saem com o código. Aqui aparece quanto você
-        recebeu, e o código sozinho não serve de senha — ele vai dentro de todo
-        anúncio seu, no <code>?ref=</code> da URL.</div>
-    </div>
-    <div id="placarMsg" class="warnbox hidden" style="margin-top:12px"></div>
+    <div id="placarMsg" class="warnbox hidden"></div>
     <div id="placarOut" class="hidden"></div>
   </div>
 
@@ -277,6 +279,14 @@
     return null;
   }
   function dinheiro(v){ return "US$ " + v.toFixed(2).replace(".", ","); }
+
+  // Nome de afiliado vem em CAIXA ALTA da PerfectPay ("MIGUEL OLIVEIRA MORAES
+  // CHARET"). Só o primeiro nome, capitalizado, senão o cumprimento sai gritado.
+  function primeiroNome(nome){
+    var p = String(nome).trim().split(/\s+/)[0] || "";
+    return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+  }
+  var NOME = null;
 
   function pintaDesempenho(){
     if (!DESEMP) return;
@@ -447,6 +457,14 @@
     }
 
     var head = el("div","card");
+    if (NOME){
+      // Ver o próprio nome é a confirmação de que os links são dele. A página
+      // nunca dizia quem havia reconhecido, e ele só podia confiar.
+      var ola = el("div"); ola.style.fontSize = "15.5px"; ola.style.fontWeight = "700";
+      ola.style.marginBottom = "2px";
+      ola.textContent = "Olá, " + primeiroNome(NOME);
+      head.appendChild(ola);
+    }
     var bar = el("div","topbar");
     var h = el("div"); h.style.fontWeight="600"; h.style.fontSize="15px";
     h.textContent = "Suas ofertas (" + ord.length + ")";
@@ -501,7 +519,6 @@
       wrap.insertBefore(document.getElementById("cardRank"),
                         document.querySelector(".foot"));
     }
-    abrePlacar();
   }
 
   function renderSingle(entry){
@@ -526,7 +543,6 @@
   /* ------------------------------------------------------- placar do afiliado */
 
   var $placarCard = document.getElementById("placarCard");
-  var $placarForm = document.getElementById("placarForm");
   var $placarMsg = document.getElementById("placarMsg");
   var $placarOut = document.getElementById("placarOut");
   var $mail = document.getElementById("mail");
@@ -540,18 +556,10 @@
 
   function pintaPlacar(d){
     $placarOut.innerHTML = "";
-    $placarForm.style.display = "none";
     $placarMsg.classList.add("hidden");
 
-    if (d.nome){
-      // Ver o próprio nome é a confirmação de que os links são dele. Antes a
-      // página nunca dizia quem tinha reconhecido, e ele só podia confiar.
-      var ola = el("div"); ola.style.fontSize = "15px"; ola.style.fontWeight = "600";
-      ola.style.marginBottom = "12px";
-      ola.textContent = "Olá, " + d.nome;
-      $placarOut.appendChild(ola);
-    }
-
+    // Sem cumprimento aqui: o nome já aparece no topo dos links, e repetir duas
+    // vezes na mesma página fica esquisito.
     var st = el("div","stats");
     st.appendChild(stat(dinheiro(d.c30), "de comissão em <b>30 dias</b><br>" +
       d.v30.toLocaleString("pt-BR") + " vendas", true));
@@ -604,85 +612,76 @@
     $placarOut.classList.remove("hidden");
   }
 
-  function erroPlacar(motivo){
-    $placarOut.classList.add("hidden");
-    $placarForm.style.display = "block";
-    $placarMsg.textContent =
-      motivo === "nao_confere"
-        ? "Esse e-mail não é o da conta dona desse código. Use o mesmo e-mail com que você se cadastrou como afiliado na PerfectPay."
-        : motivo === "email_invalido"
-          ? "Confira o e-mail: faltou algo nele."
-          : motivo === "muitas_consultas"
-            ? "Muitas consultas em pouco tempo. Espere alguns minutos."
-            : "Não consegui buscar seus números agora. Tente de novo em instantes.";
-    $placarMsg.classList.remove("hidden");
-  }
-
-  function buscaPlacar(auto){
-    var code = ($code.value || "").trim().toUpperCase();
-    var mail = ($mail.value || "").trim();
-    if (!code || !mail){ if (!auto) $mail.focus(); return; }
-    var $b = document.getElementById("goPlacar");
-    $b.disabled = true; $b.textContent = "Buscando…";
+  /**
+   * Carrega o placar. Não pede nada: o e-mail já foi conferido no servidor pra
+   * liberar os links, então pedir de novo aqui seria burocracia.
+   *
+   * Falha silenciosa de propósito. Se o placar cair, o afiliado já tem o que
+   * veio buscar — os links — e um aviso vermelho embaixo deles só assustaria
+   * sem lhe dar nada. O card simplesmente não aparece.
+   */
+  function buscaPlacar(code, mail){
     fetch("/afiliados/api/placar?code=" + encodeURIComponent(code)
           + "&email=" + encodeURIComponent(mail), { credentials:"same-origin" })
       .then(function(r){ return r.json(); })
       .then(function(d){
-        $b.disabled = false; $b.textContent = "Ver meus números";
-        if (d && d.ok){
-          try { window.localStorage.setItem(MEM_MAIL, mail); } catch(e){}
-          pintaPlacar(d);
-        } else {
-          // No automático não acusa erro: o e-mail salvo pode ser de outro
-          // código, e brigar com quem só abriu a página seria ruído.
-          if (auto){ try { window.localStorage.removeItem(MEM_MAIL); } catch(e){} }
-          else erroPlacar(d && d.motivo);
-        }
+        if (d && d.ok){ $placarCard.style.display = "block"; pintaPlacar(d); }
       })
-      .catch(function(){
-        $b.disabled = false; $b.textContent = "Ver meus números";
-        if (!auto) erroPlacar();
-      });
+      .catch(function(){});
   }
 
-  document.getElementById("goPlacar").addEventListener("click", function(){ buscaPlacar(false); });
-  $mail.addEventListener("keydown", function(e){ if(e.key==="Enter") buscaPlacar(false); });
-
-  function abrePlacar(){
+  function avisa(msg){
+    // Erro do par código/e-mail NÃO abre o gerador manual. O manual entrega um
+    // link daquele código, e oferecê-lo a quem não provou ser o dono seria
+    // desfazer a conferência que acabou de reprovar.
+    $manual.classList.add("hidden");
     $placarCard.style.display = "block";
-    var salvo = null;
-    try { salvo = window.localStorage.getItem(MEM_MAIL); } catch(e){}
-    if (salvo && !$mail.value){ $mail.value = salvo; buscaPlacar(true); }
+    $placarOut.classList.add("hidden");
+    $placarMsg.textContent = msg;
+    $placarMsg.classList.remove("hidden");
+    document.querySelector("#placarCard .secao").textContent = "Não consegui confirmar";
   }
 
   function generate(){
     var code = ($code.value || "").trim().toUpperCase();
+    var mail = ($mail.value || "").trim();
     $result.classList.add("hidden");
     $manual.classList.add("hidden");
-    // Zera o placar: se ele trocou de código, os números na tela são de outro
-    // afiliado até o e-mail ser conferido de novo.
+    // Zera o placar: se ele trocou de código ou de e-mail, os números na tela
+    // são de outro afiliado até o par ser conferido de novo.
     $placarCard.style.display = "none";
     $placarOut.classList.add("hidden");
     $placarMsg.classList.add("hidden");
-    $placarForm.style.display = "block";
+    document.querySelector("#placarCard .secao").textContent = "Seus números";
     if (!code){ $code.focus(); return; }
+    if (!mail){ $mail.focus(); return; }
     $go.disabled = true; $go.textContent = "Buscando…";
     var solta = function(){ $go.disabled = false; $go.textContent = "Ver meus links"; };
-    fetch("/afiliados/api/links?code=" + encodeURIComponent(code), { credentials:"same-origin" })
+    fetch("/afiliados/api/links?code=" + encodeURIComponent(code)
+          + "&email=" + encodeURIComponent(mail), { credentials:"same-origin" })
       .then(function(r){ return r.json(); })
       .then(function(d){
         solta();
         if (d && d.ok && d.entradas && d.entradas.length){
           lembra(code);
+          try { window.localStorage.setItem(MEM_MAIL, mail); } catch(e){}
+          NOME = d.nome || null;
           // O slug do /vw é FNV-1a do próprio código, então é calculado aqui e
           // não precisa trafegar: o link sai idêntico ao que já está anunciado.
           renderFronts(d.entradas.map(function(e){
             return { c:e.c, f:e.f, l:e.l, s:(e.f === "i" ? slugFromCode(e.c) : undefined) };
           }), code);
+          buscaPlacar(code, mail);
           return;
         }
         var motivo = d && d.motivo;
-        if (motivo === "formato") {
+        if (motivo === "nao_confere") {
+          avisa("Esse e-mail não é o da conta dona desse código. Use o mesmo "
+              + "e-mail com que você se cadastrou como afiliado na PerfectPay — "
+              + "ele aparece no seu perfil, em Minha conta.");
+        } else if (motivo === "email_invalido") {
+          avisa("Confira o e-mail: faltou algo nele.");
+        } else if (motivo === "formato") {
           mostraManual("Esse não parece um código de afiliado — eles começam com PPA. Confira a digitação, ou escolha funil e idioma:");
         } else if (motivo === "indisponivel" || motivo === "muitas_consultas") {
           mostraManual("Não consegui consultar agora. Tente de novo em instantes, ou gere o link escolhendo funil e idioma:");
@@ -711,21 +710,24 @@
   $go.addEventListener("click", generate);
   document.getElementById("goManual").addEventListener("click", generateManual);
   $code.addEventListener("keydown", function(e){ if(e.key==="Enter") generate(); });
+  $mail.addEventListener("keydown", function(e){ if(e.key==="Enter") generate(); });
 
   // Entrada sem atrito. Duas origens, nesta ordem:
-  //   ?code=PPA... -> link pessoal, pra ele abrir e já ver os links dele
-  //   localStorage -> ele já usou o painel neste aparelho, não digita de novo
-  // O auto-buscar roda nos dois casos: digitar o código toda visita era o atrito
-  // que sobrava depois de o cookie de 30 dias resolver a senha.
+  //   ?code=…&email=… -> link pessoal, abre já resolvido
+  //   localStorage    -> já usou o painel neste aparelho, não digita de novo
+  // Só busca sozinho com os DOIS preenchidos, porque agora o par é obrigatório.
+  // Com um só, preenche o campo e espera — melhor que disparar uma busca que já
+  // se sabe que vai falhar e encher a tela de erro em quem só abriu a página.
   (function inicia(){
-    var url = null;
-    try { url = new URLSearchParams(window.location.search).get("code"); } catch(e){}
-    var salvo = null;
-    try { salvo = window.localStorage.getItem(MEM); } catch(e){}
-    var code = (url || salvo || "").trim().toUpperCase();
-    if (!/^PPA[0-9A-Z]{3,}$/.test(code)) return;
-    $code.value = code;
-    generate();
+    var q = null;
+    try { q = new URLSearchParams(window.location.search); } catch(e){}
+    var code = ((q && q.get("code")) || "").trim().toUpperCase();
+    var mail = ((q && q.get("email")) || "").trim();
+    if (!code){ try { code = (window.localStorage.getItem(MEM) || "").toUpperCase(); } catch(e){} }
+    if (!mail){ try { mail = window.localStorage.getItem(MEM_MAIL) || ""; } catch(e){} }
+    if (/^PPA[0-9A-Z]{3,}$/.test(code)) $code.value = code;
+    if (mail) $mail.value = mail;
+    if ($code.value && $mail.value) generate();
   })();
 })();
 </script>

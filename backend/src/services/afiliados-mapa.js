@@ -347,11 +347,46 @@ function resolveDoSeed(codigo) {
  * página. Conferido nos 68 slugs do snapshot, 68 iguais — os links que os
  * afiliados já colocaram em anúncio continuam idênticos.
  */
-async function resolve(codigoBruto) {
+/**
+ * Confere se o e-mail é do dono do código.
+ *
+ * Confere por GRUPO, não pela linha do código: o e-mail chega por venda e por
+ * planilha, então ele existe em algumas linhas do afiliado e não em todas.
+ * Conferir só a linha do código colado reprovaria o dono legítimo sempre que ele
+ * colasse justamente um código sem e-mail gravado.
+ *
+ * Devolve 'sem_registro' quando o grupo inteiro não tem e-mail nenhum. É 1 grupo
+ * de 41 (o PPA25KTV, que vendeu 6 vezes em agosto e não está na exportação de
+ * ativos): sem e-mail no banco não há o que conferir, e barrar seria trancar um
+ * afiliado real do lado de fora por falta de dado nosso, não por suspeita.
+ */
+async function confereDono(codigo, email) {
+    const { rows } = await pool.queryRetry(`
+        SELECT MAX(nome) nome,
+               BOOL_OR(LOWER(email) = $2) confere,
+               BOOL_OR(email IS NOT NULL) tem_email
+          FROM ${TABELA}
+         WHERE grupo = (SELECT grupo FROM ${TABELA} WHERE codigo = $1)`,
+    [codigo, email]);
+    const r = rows[0];
+    if (!r || (!r.confere && !r.tem_email && r.nome === null)) return { estado: 'desconhecido' };
+    if (r.confere) return { estado: 'ok', nome: r.nome };
+    if (!r.tem_email) return { estado: 'sem_registro', nome: r.nome };
+    return { estado: 'nao_confere' };
+}
+
+async function resolve(codigoBruto, emailBruto) {
     const codigo = String(codigoBruto || '').trim().toUpperCase();
     if (!/^PPA[0-9A-Z]{3,}$/.test(codigo)) return { ok: false, motivo: 'formato' };
+    const email = String(emailBruto || '').trim().toLowerCase();
+    if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(email)) return { ok: false, motivo: 'email_invalido' };
     try {
         await atualiza();
+        // O par é conferido ANTES de montar a lista. A lista é o que revela em
+        // quais mercados o afiliado atua, e o código sozinho não serve de senha:
+        // ele viaja no ?ref= de todo anúncio que ele publica.
+        const dono = await confereDono(codigo, email);
+        if (dono.estado === 'nao_confere') return { ok: false, motivo: 'nao_confere' };
         const { rows } = await pool.queryRetry(`
             SELECT irmao.codigo c, irmao.funil f, irmao.idioma l
               FROM ${TABELA} alvo
@@ -361,17 +396,22 @@ async function resolve(codigoBruto) {
              ORDER BY irmao.funil,
                       COALESCE(ARRAY_POSITION($2::text[], irmao.idioma), 99)`,
         [codigo, ORDEM_IDIOMA]);
-        if (rows.length) return { ok: true, fonte: 'banco', entradas: rows };
+        if (rows.length) {
+            return { ok: true, fonte: 'banco', nome: dono.nome || null, entradas: rows };
+        }
         // Reconhece o código mas não achou front dele: cai pro seed antes de
         // dizer "não reconheci", que é o erro que motivou este arquivo.
         const s = resolveDoSeed(codigo);
-        if (s) return { ok: true, fonte: 'seed', entradas: s };
+        if (s) return { ok: true, fonte: 'seed', nome: dono.nome || null, entradas: s };
         return { ok: false, motivo: 'desconhecido' };
     } catch (e) {
-        console.error('[afiliados] resolve caiu no seed:', e.message);
-        const s = resolveDoSeed(codigo);
-        return s ? { ok: true, fonte: 'seed-fallback', entradas: s }
-            : { ok: false, motivo: 'indisponivel' };
+        // Banco fora do ar. O seed não guarda e-mail — de propósito, porque vai
+        // pro git — então aqui não há como conferir o par. Devolve indisponível
+        // em vez de servir a lista sem conferência: o fallback existia pra não
+        // deixar o afiliado sem link, e não pra virar a porta que dispensa o
+        // e-mail justamente quando ninguém está olhando.
+        console.error('[afiliados] resolve falhou:', e.message);
+        return { ok: false, motivo: 'indisponivel' };
     }
 }
 
