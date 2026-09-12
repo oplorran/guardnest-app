@@ -111,4 +111,129 @@ async function desempenho() {
     return _voando;
 }
 
-module.exports = { desempenho };
+/* ------------------------------------------------------------------ placar */
+
+/**
+ * Placar por afiliado: quanto ELE vendeu e recebeu.
+ *
+ * Uma consulta só serve os 40, agrupando por grupo do mapa, e fica em cache de
+ * 15 min. O caminho óbvio seria consultar por afiliado quando ele pede, mas cada
+ * consulta abre o jsonb de 30 dias de vendas (~1,2s), e 40 afiliados chegando
+ * junto abririam 40 varreduras iguais. Como o agregado por grupo custa o mesmo
+ * que o de um, o placar de todos sai de uma vez — e a posição no ranking sai de
+ * graça, que consultando um por vez seria impossível.
+ */
+const PLACAR_MS = 15 * 60 * 1000;
+let _placar = null;
+let _placarEm = 0;
+let _placarVoando = null;
+
+async function consultaPlacar() {
+    const { rows } = await pool.queryRetry(`
+        WITH v AS (
+            SELECT m.grupo, m.funil, m.idioma, m.front,
+                   t.created_at,
+                   t.value::numeric AS venda,
+                   (x->>'commission_amount')::numeric AS comissao
+              FROM transactions t
+              CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+              JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+             WHERE t.status = 'approved'
+               AND t.created_at > NOW() - INTERVAL '30 days'
+               AND (x->>'affiliation_type_enum') = '5'
+               AND t.value ~ '^[0-9.]+$')
+        SELECT grupo, funil, idioma, front,
+               COUNT(*)::int AS v30,
+               ROUND(SUM(comissao), 2)::float8 AS c30,
+               COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '7 days')::int AS v7,
+               COALESCE(ROUND(SUM(comissao) FILTER (
+                   WHERE created_at > NOW() - INTERVAL '7 days'), 2), 0)::float8 AS c7
+          FROM v
+         GROUP BY 1, 2, 3, 4`);
+
+    const porGrupo = new Map();
+    for (const r of rows) {
+        let g = porGrupo.get(r.grupo);
+        if (!g) {
+            g = { v30: 0, c30: 0, v7: 0, c7: 0, fronts: [], upsell: { vendas: 0, comissao: 0 } };
+            porGrupo.set(r.grupo, g);
+        }
+        g.v30 += r.v30; g.c30 += r.c30 || 0;
+        g.v7 += r.v7; g.c7 += r.c7 || 0;
+        if (r.front && r.funil && r.idioma) {
+            g.fronts.push({ f: r.funil, l: r.idioma, vendas: r.v30, comissao: r.c30 || 0 });
+        } else {
+            g.upsell.vendas += r.v30;
+            g.upsell.comissao += r.c30 || 0;
+        }
+    }
+
+    // Posição no ranking dos últimos 30 dias. Calculada aqui porque só faz
+    // sentido com todos na mão.
+    const ordem = [...porGrupo.entries()].sort((a, b) => b[1].c30 - a[1].c30);
+    ordem.forEach(([grupo, g], i) => {
+        g.posicao = i + 1;
+        g.deQuantos = ordem.length;
+        g.fronts.sort((x, y) => y.vendas - x.vendas);
+        g.c30 = Math.round(g.c30 * 100) / 100;
+        g.c7 = Math.round(g.c7 * 100) / 100;
+        g.upsell.comissao = Math.round(g.upsell.comissao * 100) / 100;
+        porGrupo.set(grupo, g);
+    });
+    return porGrupo;
+}
+
+async function placarTodos() {
+    if (_placar && Date.now() - _placarEm < PLACAR_MS) return _placar;
+    if (_placarVoando) return _placarVoando;
+    _placarVoando = consultaPlacar()
+        .then((p) => { _placar = p; _placarEm = Date.now(); return p; })
+        .catch((e) => {
+            console.error('[afiliados] placar falhou:', e.message);
+            return _placar || null;
+        })
+        .finally(() => { _placarVoando = null; });
+    return _placarVoando;
+}
+
+/**
+ * Confere o par código + e-mail e devolve o placar do afiliado.
+ *
+ * A conferência do par é o que separa o placar dos links. Link pode sair só com
+ * o código porque o código já circula: ele vai dentro de todo anúncio do
+ * afiliado, no ?ref= da URL. Faturamento não pode sair com o mesmo critério, ou
+ * qualquer um que visse um anúncio leria quanto aquele afiliado ganha. O e-mail
+ * não circula, então exigir os dois juntos custa nada pro dono e barra quem só
+ * pegou o código na rua.
+ *
+ * Não é prova criptográfica de identidade, e não finjo que seja: quem souber o
+ * e-mail E o código de alguém entra. É bem mais forte que a senha única do
+ * portão, que hoje protege tudo, e não depende de e-mail chegar na caixa — o
+ * que importa num projeto que já tem problema de entregabilidade.
+ */
+async function placar({ codigo, email }) {
+    const cod = String(codigo || '').trim().toUpperCase();
+    const mail = String(email || '').trim().toLowerCase();
+    if (!/^PPA[0-9A-Z]{3,}$/.test(cod)) return { ok: false, motivo: 'formato' };
+    if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(mail)) return { ok: false, motivo: 'email_invalido' };
+
+    const { rows } = await pool.queryRetry(
+        `SELECT grupo, nome FROM afiliado_codigos
+          WHERE codigo = $1 AND LOWER(email) = $2 LIMIT 1`, [cod, mail]);
+    if (!rows.length) return { ok: false, motivo: 'nao_confere' };
+
+    const todos = await placarTodos();
+    if (!todos) return { ok: false, motivo: 'indisponivel' };
+    const meu = todos.get(rows[0].grupo);
+    // Sem venda em 30 dias o grupo nem aparece no agregado. Devolve zerado em vez
+    // de "não confere": ele conferiu, só não vendeu, e são 22 dos 40 nesse caso.
+    return {
+        ok: true,
+        nome: rows[0].nome || null,
+        dias: 30,
+        ...(meu || { v30: 0, c30: 0, v7: 0, c7: 0, fronts: [], upsell: null,
+            posicao: null, deQuantos: todos.size }),
+    };
+}
+
+module.exports = { desempenho, placar };

@@ -37,6 +37,9 @@
     border-radius:10px;padding:13px 14px;font-size:16px;outline:none}
   input[type=text]:focus,select:focus{border-color:var(--accent)}
   #code{letter-spacing:.5px;text-transform:uppercase}
+  /* O text-transform pegava o placeholder também e ele saía "EX.: PPA25AB7",
+     com cara de erro de digitação. */
+  #code::placeholder{text-transform:none}
   .btn{display:inline-block;border:0;border-radius:10px;padding:13px 18px;font-size:15px;
     font-weight:600;cursor:pointer;background:var(--accent);color:#fff;transition:background .15s}
   .btn:hover{background:var(--accent2)}
@@ -99,6 +102,22 @@
   .warnbox{font-size:13px;color:#fcd34d;background:rgba(245,158,11,.08);
     border:1px solid rgba(245,158,11,.25);border-radius:10px;padding:11px 13px}
   .foot{color:var(--muted2);font-size:12px;margin-top:26px;text-align:center}
+  .secao{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+    color:var(--muted);margin:0 0 12px}
+  /* Placar: os dois números que ele quer (7 e 30 dias) grandes, o resto miúdo. */
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .stat{flex:1;min-width:132px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:12px;padding:13px 14px}
+  .stat .v{font-size:22px;font-weight:700;letter-spacing:-.5px;line-height:1.15}
+  .stat .v.money{color:#4ade80}
+  .stat .k{font-size:12px;color:var(--muted);margin-top:2px}
+  .stat .k b{color:var(--txt);font-weight:600}
+  .quebra{display:flex;flex-direction:column;gap:6px}
+  .qb{display:flex;align-items:center;gap:9px;font-size:13.5px;
+    border-top:1px solid var(--line);padding-top:6px}
+  .qb:first-child{border-top:0;padding-top:0}
+  .qb .lb{flex:1} .qb .n{color:var(--muted);font-size:12.5px}
+  .qb .m{color:#86efac;min-width:88px;text-align:right}
   .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   @media (max-width:520px){
     .paga{gap:11px;padding:14px} .paga .big{font-size:25px}
@@ -157,6 +176,23 @@
 
   <div id="result" class="hidden"></div>
 
+  <!-- Placar. Só aparece depois que o código resolve, e pede o e-mail antes de
+       mostrar dinheiro: o código viaja dentro de todo anúncio do afiliado, então
+       liberar receita só com ele seria publicar quanto cada um ganha. -->
+  <div class="card" id="placarCard" style="display:none">
+    <h3 class="secao">Seus números</h3>
+    <div id="placarForm">
+      <label for="mail">Confirme o e-mail da sua conta de afiliado</label>
+      <input id="mail" type="text" placeholder="voce@email.com" autocomplete="off" spellcheck="false" inputmode="email">
+      <button class="btn sec block" id="goPlacar">Ver meus números</button>
+      <div class="note">Só os links saem com o código. Aqui aparece quanto você
+        recebeu, e o código sozinho não serve de senha — ele vai dentro de todo
+        anúncio seu, no <code>?ref=</code> da URL.</div>
+    </div>
+    <div id="placarMsg" class="warnbox hidden" style="margin-top:12px"></div>
+    <div id="placarOut" class="hidden"></div>
+  </div>
+
   <!-- Tudo daqui pra baixo ocupa o espaço que antes era preto e vazio: quanto
        ele ganha, onde achar o código e o que vende. Some quando ele já tem os
        links na tela, porque aí o assunto é copiar e anunciar. -->
@@ -202,7 +238,8 @@
   var INSTA_PREFIX = {en:"/vw",es:"/vw-es",fr:"/vw-fr",pt:"/vw-pt",it:"/vw-it",de:"/vw-de"};
   var WA_PREFIX = {en:"/ingles",es:"/espanhol",pt:"/portugues",fr:"/frances",it:"/italiano",de:"/alemao"};
   var ORIGIN = window.location.origin;
-  var MEM = "afl_code"; // onde o código fica lembrado entre visitas
+  var MEM = "afl_code";      // onde o código fica lembrado entre visitas
+  var MEM_MAIL = "afl_mail"; // e o e-mail do placar, pra não pedir toda vez
 
   // Slug opaco = hash FNV-1a do código (mesmo algoritmo do mapa gerado no
   // backend). Não revela nome nem dá pra reverter pro código do afiliado.
@@ -433,6 +470,7 @@
     // copiar. O placar de vendas continua útil, então volta pro fim da página.
     $ajuda.style.display = "none";
     if (DESEMP) $result.appendChild(document.getElementById("cardRank"));
+    abrePlacar();
   }
 
   function renderSingle(entry){
@@ -454,10 +492,148 @@
     try { window.localStorage.setItem(MEM, code); } catch(e){}
   }
 
+  /* ------------------------------------------------------- placar do afiliado */
+
+  var $placarCard = document.getElementById("placarCard");
+  var $placarForm = document.getElementById("placarForm");
+  var $placarMsg = document.getElementById("placarMsg");
+  var $placarOut = document.getElementById("placarOut");
+  var $mail = document.getElementById("mail");
+
+  function stat(valor, chave, money){
+    var d = el("div","stat");
+    var v = el("div","v" + (money ? " money" : "")); v.textContent = valor; d.appendChild(v);
+    var k = el("div","k"); k.innerHTML = chave; d.appendChild(k);
+    return d;
+  }
+
+  function pintaPlacar(d){
+    $placarOut.innerHTML = "";
+    $placarForm.style.display = "none";
+    $placarMsg.classList.add("hidden");
+
+    if (d.nome){
+      // Ver o próprio nome é a confirmação de que os links são dele. Antes a
+      // página nunca dizia quem tinha reconhecido, e ele só podia confiar.
+      var ola = el("div"); ola.style.fontSize = "15px"; ola.style.fontWeight = "600";
+      ola.style.marginBottom = "12px";
+      ola.textContent = "Olá, " + d.nome;
+      $placarOut.appendChild(ola);
+    }
+
+    var st = el("div","stats");
+    st.appendChild(stat(dinheiro(d.c30), "de comissão em <b>30 dias</b><br>" +
+      d.v30.toLocaleString("pt-BR") + " vendas", true));
+    st.appendChild(stat(dinheiro(d.c7), "de comissão em <b>7 dias</b><br>" +
+      d.v7.toLocaleString("pt-BR") + " vendas", true));
+    if (d.posicao){
+      // "de 20" e não "de 40" de propósito: o agregado só tem quem vendeu nos 30
+      // dias, e dizer "20 afiliados" quando o programa tem 40 seria impreciso.
+      st.appendChild(stat(d.posicao + "º", "entre os <b>" + d.deQuantos +
+        " que venderam</b><br>nos últimos 30 dias", false));
+    }
+    $placarOut.appendChild(st);
+
+    if (d.v30 === 0){
+      var zero = el("div","note");
+      zero.textContent = "Nenhuma venda nos últimos 30 dias — os links acima estão "
+        + "prontos e funcionando, é só anunciar. Comece pelo que tem o selo "
+        + "\"Mais vende\": é onde já existe público comprando.";
+      $placarOut.appendChild(zero);
+    } else if (d.fronts && d.fronts.length){
+      var t = el("div","secao"); t.style.marginTop = "16px";
+      t.textContent = "De onde veio";
+      $placarOut.appendChild(t);
+      var q = el("div","quebra");
+      d.fronts.forEach(function(f){
+        var li = el("div","qb");
+        li.appendChild(el("span","dot " + f.f));
+        li.appendChild(el("span","lb", FUNNEL_LABEL[f.f] + " " + (LANG_LABEL[f.l]||f.l).toLowerCase()));
+        li.appendChild(el("span","n", f.vendas.toLocaleString("pt-BR") + " vendas"));
+        li.appendChild(el("span","m", dinheiro(f.comissao)));
+        q.appendChild(li);
+      });
+      if (d.upsell && d.upsell.vendas){
+        // Linha separada de propósito: é dinheiro que ele ganhou sem anunciar
+        // nada, e é o argumento mais forte pra ele mandar mais tráfego.
+        var up = el("div","qb");
+        up.appendChild(el("span","dot", ""));
+        up.appendChild(el("span","lb","Upsells dentro do funil"));
+        up.appendChild(el("span","n", d.upsell.vendas.toLocaleString("pt-BR") + " vendas"));
+        up.appendChild(el("span","m", dinheiro(d.upsell.comissao)));
+        q.appendChild(up);
+      }
+      $placarOut.appendChild(q);
+      var obs = el("div","note");
+      obs.textContent = "Comissão de afiliado registrada pela PerfectPay nas vendas "
+        + "aprovadas dos últimos 30 dias. Reembolso e chargeback posteriores não "
+        + "estão descontados aqui.";
+      $placarOut.appendChild(obs);
+    }
+    $placarOut.classList.remove("hidden");
+  }
+
+  function erroPlacar(motivo){
+    $placarOut.classList.add("hidden");
+    $placarForm.style.display = "block";
+    $placarMsg.textContent =
+      motivo === "nao_confere"
+        ? "Esse e-mail não é o da conta dona desse código. Use o mesmo e-mail com que você se cadastrou como afiliado na PerfectPay."
+        : motivo === "email_invalido"
+          ? "Confira o e-mail: faltou algo nele."
+          : motivo === "muitas_consultas"
+            ? "Muitas consultas em pouco tempo. Espere alguns minutos."
+            : "Não consegui buscar seus números agora. Tente de novo em instantes.";
+    $placarMsg.classList.remove("hidden");
+  }
+
+  function buscaPlacar(auto){
+    var code = ($code.value || "").trim().toUpperCase();
+    var mail = ($mail.value || "").trim();
+    if (!code || !mail){ if (!auto) $mail.focus(); return; }
+    var $b = document.getElementById("goPlacar");
+    $b.disabled = true; $b.textContent = "Buscando…";
+    fetch("/afiliados/api/placar?code=" + encodeURIComponent(code)
+          + "&email=" + encodeURIComponent(mail), { credentials:"same-origin" })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        $b.disabled = false; $b.textContent = "Ver meus números";
+        if (d && d.ok){
+          try { window.localStorage.setItem(MEM_MAIL, mail); } catch(e){}
+          pintaPlacar(d);
+        } else {
+          // No automático não acusa erro: o e-mail salvo pode ser de outro
+          // código, e brigar com quem só abriu a página seria ruído.
+          if (auto){ try { window.localStorage.removeItem(MEM_MAIL); } catch(e){} }
+          else erroPlacar(d && d.motivo);
+        }
+      })
+      .catch(function(){
+        $b.disabled = false; $b.textContent = "Ver meus números";
+        if (!auto) erroPlacar();
+      });
+  }
+
+  document.getElementById("goPlacar").addEventListener("click", function(){ buscaPlacar(false); });
+  $mail.addEventListener("keydown", function(e){ if(e.key==="Enter") buscaPlacar(false); });
+
+  function abrePlacar(){
+    $placarCard.style.display = "block";
+    var salvo = null;
+    try { salvo = window.localStorage.getItem(MEM_MAIL); } catch(e){}
+    if (salvo && !$mail.value){ $mail.value = salvo; buscaPlacar(true); }
+  }
+
   function generate(){
     var code = ($code.value || "").trim().toUpperCase();
     $result.classList.add("hidden");
     $manual.classList.add("hidden");
+    // Zera o placar: se ele trocou de código, os números na tela são de outro
+    // afiliado até o e-mail ser conferido de novo.
+    $placarCard.style.display = "none";
+    $placarOut.classList.add("hidden");
+    $placarMsg.classList.add("hidden");
+    $placarForm.style.display = "block";
     if (!code){ $code.focus(); return; }
     $go.disabled = true; $go.textContent = "Buscando…";
     var solta = function(){ $go.disabled = false; $go.textContent = "Ver meus links"; };

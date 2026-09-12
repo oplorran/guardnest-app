@@ -12,7 +12,7 @@
 const express = require('express');
 const router = express.Router();
 const mapa = require('../services/afiliados-mapa');
-const { desempenho } = require('../services/afiliados-desempenho');
+const { desempenho, placar } = require('../services/afiliados-desempenho');
 
 router.get('/api/links', async (req, res) => {
     // Dado de afiliado não vai pra cache de CDN nem de browser.
@@ -42,6 +42,26 @@ router.get('/api/desempenho', async (_req, res) => {
         res.json(d ? { ok: true, ...d } : { ok: false, motivo: 'indisponivel' });
     } catch (e) {
         console.error('[afiliados] /api/desempenho falhou:', e.message);
+        res.status(500).json({ ok: false, motivo: 'indisponivel' });
+    }
+});
+
+/**
+ * GET /api/placar?code=…&email=…
+ *
+ * Números do próprio afiliado. Exige o par código + e-mail porque aqui, ao
+ * contrário dos links, o que sai é faturamento: o código viaja dentro de todo
+ * anúncio dele (?ref=), então liberar receita só com o código seria publicar
+ * quanto cada afiliado ganha pra quem visse um anúncio. Herda o limitador de
+ * /afiliados/api, que barra varredura.
+ */
+router.get('/api/placar', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+        const out = await placar({ codigo: req.query.code, email: req.query.email });
+        res.json(out);
+    } catch (e) {
+        console.error('[afiliados] /api/placar falhou:', e.message);
         res.status(500).json({ ok: false, motivo: 'indisponivel' });
     }
 });
