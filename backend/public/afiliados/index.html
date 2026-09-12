@@ -83,10 +83,12 @@
   .badge.prod{background:rgba(59,130,246,.15);color:#93c5fd;border-color:rgba(59,130,246,.3)}
   .badge.self{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.3)}
   .badge.hot{background:rgba(34,197,94,.18);color:#86efac;border-color:rgba(34,197,94,.4)}
-  .badge.fraco{background:rgba(245,158,11,.12);color:#fcd34d;border-color:rgba(245,158,11,.28)}
+  /* Mercado com pouca gente anunciando. Roxo e não âmbar de propósito: não é
+     alerta, é oportunidade — e o selo âmbar de antes ("Vende pouco") mandava o
+     afiliado fugir do que só não tinha concorrência. */
+  .badge.aberto{background:rgba(167,139,250,.14);color:#c4b5fd;border-color:rgba(167,139,250,.32)}
   .badge.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .ganho{font-size:12.5px;color:#86efac;margin-bottom:8px}
-  .ganho.fraco{color:var(--muted2)}
   .linkbox{display:flex;gap:8px;align-items:stretch}
   .linkbox input{flex:1;font-size:13.5px;background:var(--panel);border:1px solid var(--line);
     color:var(--txt);border-radius:9px;padding:10px 12px;outline:none;min-width:0}
@@ -203,7 +205,7 @@
     </div>
 
     <div class="card info" id="cardRank" style="display:none">
-      <h3>O que está vendendo agora</h3>
+      <h3>Onde há espaço agora</h3>
       <div class="rank" id="rank"></div>
       <div class="note" id="rankNota"></div>
     </div>
@@ -292,24 +294,32 @@
       document.getElementById("pagaTxt").innerHTML = t;
       document.getElementById("paga").style.display = "flex";
     }
-    var fr = DESEMP.fronts.filter(function(x){ return x.vendas > 0; }).slice(0, 5);
+    var fr = DESEMP.fronts.filter(function(x){ return x.vendas > 0; });
     if (!fr.length) return;
-    var max = fr[0].vendas;
+    // A barra é vendas POR AFILIADO, não o total. O total dizia mais sobre
+    // quanta gente está anunciando do que sobre o front: o francês aparecia
+    // como um tracinho ao lado do inglês, quando por afiliado é quase igual.
+    var porAf = fr.slice().sort(function(a,b){ return (b.porAfiliado||0) - (a.porAfiliado||0); });
+    var max = porAf[0].porAfiliado || 1;
     var $rank = document.getElementById("rank");
     $rank.innerHTML = "";
-    fr.forEach(function(x){
+    porAf.slice(0, 6).forEach(function(x){
       var li = el("div","rk");
       li.appendChild(el("span","dot " + x.f));
       li.appendChild(el("span","lb", FUNNEL_LABEL[x.f] + " " + (LANG_LABEL[x.l]||x.l).toLowerCase()));
       var bar = el("div","bar"); var sp = el("span");
-      sp.style.width = Math.max(4, Math.round(100 * x.vendas / max)) + "%";
+      sp.style.width = Math.max(4, Math.round(100 * (x.porAfiliado||0) / max)) + "%";
       bar.appendChild(sp); li.appendChild(bar);
-      li.appendChild(el("span","n", x.vendas.toLocaleString("pt-BR") + " vendas"));
+      li.appendChild(el("span","n",
+        (x.porAfiliado != null ? x.porAfiliado.toLocaleString("pt-BR") : "?") + " · "
+        + x.afiliados + (x.afiliados === 1 ? " afiliado" : " afiliados")));
       $rank.appendChild(li);
     });
-    document.getElementById("rankNota").textContent =
-      "Vendas de front nos últimos " + DESEMP.dias + " dias, somando todos os afiliados. "
-      + "Serve pra você escolher onde investir: o que está no topo já tem público comprando.";
+    document.getElementById("rankNota").innerHTML =
+      "Vendas <b>por afiliado</b> nos últimos " + DESEMP.dias + " dias, e quantos "
+      + "afiliados estão anunciando cada um. É de propósito que não é o total: "
+      + "o total mede quanta gente está empurrando, não se o front converte. "
+      + "Front com poucos anunciando e boa média é mercado quase vazio.";
     document.getElementById("cardRank").style.display = "block";
   }
 
@@ -374,9 +384,13 @@
 
   function buildItem(entry, pasted, destaque){
     var st = statDe(entry);
-    // Marca como fraco o front que quase não vende, pra ele não gastar anúncio
-    // no que fez 3 vendas em 30 dias achando que é igual ao que fez 830.
-    var fraco = st && DESEMP && st.vendas < Math.max(10, DESEMP.vendasFront * 0.02);
+    // Aqui havia um selo "Vende pouco" no front de volume baixo. Saiu porque
+    // afirmava uma causa que o dado não mostra: eu meço volume, não potencial. O
+    // WhatsApp francês fez 41 vendas contra 832 do inglês, mas tem UM afiliado
+    // contra 18 — por afiliado é 41 contra 46, praticamente igual. O volume era
+    // baixo por falta de gente anunciando, e o selo mandava o afiliado fugir
+    // justamente do mercado sem concorrência.
+    var sozinho = st && st.afiliados > 0 && st.afiliados <= 2;
     var item = el("div", "item" + (destaque ? " top" : "") + (entry.c===pasted ? " self" : ""));
     var top = el("div","item-top");
     top.appendChild(el("span","dot " + entry.f));
@@ -386,15 +400,19 @@
     if (prod) top.appendChild(el("span","badge prod", prod));
     top.appendChild(el("span","badge", LANG_LABEL[entry.l]));
     if (destaque) top.appendChild(el("span","badge hot","Mais vende"));
-    if (fraco && !destaque) top.appendChild(el("span","badge fraco","Vende pouco"));
+    if (sozinho && !destaque) top.appendChild(el("span","badge aberto","Pouca concorrência"));
     top.appendChild(el("span","badge code", entry.c));
     if (entry.c===pasted) top.appendChild(el("span","badge self","este é o que você colou"));
     item.appendChild(top);
 
     if (st && st.vendas > 0){
-      var g = el("div","ganho" + (fraco ? " fraco" : ""));
-      g.textContent = "≈ " + dinheiro(st.comissao) + " de comissão por venda · "
-        + st.vendas.toLocaleString("pt-BR") + " vendas em " + DESEMP.dias + " dias";
+      var g = el("div","ganho");
+      // Vendas por afiliado, não o total: é o que diz se o front funciona,
+      // separado de quanta gente está empurrando ele.
+      var quem = st.afiliados === 1 ? "1 afiliado anunciando" : st.afiliados + " afiliados anunciando";
+      g.textContent = "≈ " + dinheiro(st.comissao) + " por venda · " + quem
+        + " · " + (st.porAfiliado != null ? st.porAfiliado.toLocaleString("pt-BR") : st.vendas)
+        + " vendas cada em " + DESEMP.dias + " dias";
       item.appendChild(g);
     }
 

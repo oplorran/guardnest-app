@@ -50,6 +50,10 @@ async function consulta() {
                AND t.value ~ '^[0-9.]+$')
         SELECT m.funil, m.idioma, m.front,
                COUNT(*)::int AS vendas,
+               -- Quantos afiliados diferentes rodam este front. Sem isto o
+               -- volume total mente: francês fez 41 vendas contra 832 do inglês,
+               -- mas tem UM afiliado contra 18, e por afiliado é 41 contra 46.
+               COUNT(DISTINCT m.grupo)::int AS afiliados,
                ROUND(AVG(v.comissao), 2)::float8 AS comissao_media,
                ROUND(SUM(v.comissao), 2)::float8 AS comissao_total,
                ROUND(SUM(v.venda), 2)::float8 AS bruto
@@ -66,6 +70,11 @@ async function consulta() {
             fronts.push({
                 f: r.funil, l: r.idioma,
                 vendas: r.vendas,
+                afiliados: r.afiliados,
+                // Vendas por afiliado: é o número que diz se o front funciona,
+                // separado de quantas pessoas estão empurrando ele.
+                porAfiliado: r.afiliados
+                    ? Math.round((r.vendas / r.afiliados) * 10) / 10 : null,
                 comissao: r.comissao_media,
             });
         } else {
