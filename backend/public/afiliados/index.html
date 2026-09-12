@@ -399,7 +399,9 @@
     var prod = productForEntry(entry);
     if (prod) top.appendChild(el("span","badge prod", prod));
     top.appendChild(el("span","badge", LANG_LABEL[entry.l]));
-    if (destaque) top.appendChild(el("span","badge hot","Mais vende"));
+    // "Melhor média" e não "Mais vende": o que está no topo é o de melhor média
+    // por afiliado, que não é necessariamente o de maior volume.
+    if (destaque) top.appendChild(el("span","badge hot","Melhor média"));
     if (sozinho && !destaque) top.appendChild(el("span","badge aberto","Pouca concorrência"));
     top.appendChild(el("span","badge code", entry.c));
     if (entry.c===pasted) top.appendChild(el("span","badge self","este é o que você colou"));
@@ -409,10 +411,10 @@
       var g = el("div","ganho");
       // Vendas por afiliado, não o total: é o que diz se o front funciona,
       // separado de quanta gente está empurrando ele.
-      var quem = st.afiliados === 1 ? "1 afiliado anunciando" : st.afiliados + " afiliados anunciando";
-      g.textContent = "≈ " + dinheiro(st.comissao) + " por venda · " + quem
-        + " · " + (st.porAfiliado != null ? st.porAfiliado.toLocaleString("pt-BR") : st.vendas)
-        + " vendas cada em " + DESEMP.dias + " dias";
+      g.textContent = "≈ " + dinheiro(st.comissao) + " por venda · "
+        + (st.porAfiliado != null ? st.porAfiliado.toLocaleString("pt-BR") : st.vendas)
+        + " vendas por afiliado em " + DESEMP.dias + " dias · "
+        + st.afiliados + (st.afiliados === 1 ? " anunciando" : " anunciando");
       item.appendChild(g);
     }
 
@@ -434,9 +436,13 @@
     // página só porque era WhatsApp. Sem desempenho, mantém a ordem que veio.
     var ord = list.slice();
     if (DESEMP){
+      // Ordena por média POR AFILIADO, a mesma métrica que aparece na linha de
+      // cada oferta. Ordenar pelo total com a linha mostrando a média fazia o
+      // segundo item exibir 68,7 e o primeiro 46,2 — lê como erro de ordenação,
+      // e o selo caía no pior dos dois.
       ord.sort(function(a,b){
         var sa = statDe(a), sb = statDe(b);
-        return (sb ? sb.vendas : -1) - (sa ? sa.vendas : -1);
+        return (sb ? (sb.porAfiliado || 0) : -1) - (sa ? (sa.porAfiliado || 0) : -1);
       });
     }
 
@@ -457,7 +463,7 @@
 
     var p = el("div","note"); p.style.marginTop="4px";
     p.textContent = DESEMP
-      ? "Em ordem do que mais vende. Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente."
+      ? "Em ordem da melhor média por afiliado — não do maior volume, porque volume também mede quanta gente já está anunciando. Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente."
       : "Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente.";
     head.appendChild(p);
 
