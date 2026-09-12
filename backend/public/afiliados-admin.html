@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Cadastro de códigos de afiliado</title>
+<title>Afiliados — admin</title>
 <style>
   :root{--bg:#0e1116;--panel:#161b22;--panel2:#1c232d;--line:#2a323d;--txt:#e6edf3;
     --muted:#9aa7b4;--muted2:#6b7684;--accent:#3b82f6;--accent2:#2563eb;--ok:#22c55e;
@@ -221,7 +221,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
   var PAINEL = null;
   var FILTRO = "todos";
-  var ROTULO = { ativo: "Ativo", esfriando: "Esfriando", parou: "Parou", nunca: "Nunca vendeu" };
+  // Nome ESTADO_NOME e nao ROTULO: mais abaixo neste mesmo escopo ja existe um
+  // var ROTULO com nomes de idioma, e como var sobe pro topo da funcao ele
+  // sobrescrevia este antes de qualquer render — os estados saiam "undefined".
+  var ESTADO_NOME = { ativo: "Ativo", esfriando: "Esfriando", parou: "Parou", nunca: "Nunca vendeu" };
 
   function carrega(){
     // Inventário do mapa: continua existindo, mas dentro da manutenção. Era o
@@ -302,7 +305,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     }).map(function(k){
       var n = k === "todos" ? PAINEL.afiliados.length : porEstado[k];
       return '<button data-f="' + k + '"' + (k === FILTRO ? ' class="on"' : "") + ">" +
-        (k === "todos" ? "Todos" : ROTULO[k]) + " " + n + "</button>";
+        (k === "todos" ? "Todos" : ESTADO_NOME[k]) + " " + n + "</button>";
     }).join("");
     $("filtros").querySelectorAll("button").forEach(function(b){
       b.addEventListener("click", function(){
@@ -324,7 +327,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     lin.forEach(function(a, i){
       html += "<tr><td>" + esc(a.nome || "—") +
         "<div class='note' style='margin:2px 0 0'>" + esc(a.email || "sem e-mail") + "</div></td>" +
-        "<td><span class='est " + a.estado + "'>" + ROTULO[a.estado] + "</span></td>" +
+        "<td><span class='est " + a.estado + "'>" + ESTADO_NOME[a.estado] + "</span></td>" +
         "<td class='dir " + (a.c30 > 0 ? "money" : "zero") + "'>" + (a.c30 > 0 ? dinheiro(a.c30) : "—") + "</td>" +
         "<td class='dir" + (a.v30 ? "" : " zero") + "'>" + (a.v30 || "—") + "</td>" +
         "<td class='dir" + (a.v7 ? "" : " zero") + "'>" + (a.v7 || "—") + "</td>" +
