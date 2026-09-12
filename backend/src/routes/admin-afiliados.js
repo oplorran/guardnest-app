@@ -66,6 +66,114 @@ router.get('/lista', async (req, res) => {
 });
 
 /**
+ * GET /painel
+ *
+ * O que o dono precisa saber, que a tela antiga não dizia. Ela listava códigos e
+ * fronts — inventário, útil enquanto eu construía o mapa e inútil pra decidir
+ * qualquer coisa. Aqui sai dinheiro, atividade e o estado de cada afiliado.
+ *
+ * Estados, por ordem de urgência:
+ *   esfriando  - vendeu nos 30 dias e ZERO nos últimos 7. É o vazamento
+ *                recuperável: alguém que estava produzindo e calou. Medido hoje,
+ *                4 afiliados, e um deles fez 112 vendas / US$ 4.617 em 30 dias e
+ *                está calado desde 4 de setembro.
+ *   parou      - vendeu nos 180 dias mas nada nos 30.
+ *   nunca      - nunca vendeu (21 dos 41).
+ *   ativo      - vendeu nos últimos 7 dias.
+ *
+ * A janela é de 180 dias porque o estado precisa de história: sem ela, "parou"
+ * e "nunca vendeu" ficam indistinguíveis, e são coisas opostas.
+ */
+router.get('/painel', async (req, res) => {
+    try {
+        await mapa.garanteTabela();
+        const { rows } = await pool.query(`
+            WITH v AS (
+                SELECT m.grupo, t.created_at,
+                       (x->>'commission_amount')::numeric AS comissao,
+                       t.value::numeric AS venda
+                  FROM transactions t
+                  CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+                  JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+                 WHERE t.status = 'approved'
+                   AND (x->>'affiliation_type_enum') = '5'
+                   AND t.created_at > NOW() - INTERVAL '180 days'
+                   AND t.value ~ '^[0-9.]+$'),
+            porGrupo AS (
+                SELECT grupo,
+                       MAX(created_at) AS ultima,
+                       COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '7 days')::int AS v7,
+                       COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '30 days')::int AS v30,
+                       COUNT(*)::int AS v180,
+                       COALESCE(ROUND(SUM(comissao) FILTER (
+                           WHERE created_at > NOW() - INTERVAL '7 days'), 2), 0)::float8 AS c7,
+                       COALESCE(ROUND(SUM(comissao) FILTER (
+                           WHERE created_at > NOW() - INTERVAL '30 days'), 2), 0)::float8 AS c30,
+                       COALESCE(ROUND(SUM(venda) FILTER (
+                           WHERE created_at > NOW() - INTERVAL '30 days'), 2), 0)::float8 AS bruto30
+                  FROM v GROUP BY 1),
+            base AS (
+                SELECT grupo, MAX(nome) AS nome, MIN(email) AS email,
+                       COUNT(*)::int AS codigos,
+                       COUNT(*) FILTER (WHERE front)::int AS fronts,
+                       -- Um código de front qualquer, pro botão que monta o link
+                       -- pessoal. Qualquer código do grupo resolveria, mas de
+                       -- front o link já sai apontando pra uma página de venda.
+                       MIN(codigo) FILTER (WHERE front) AS codigo_front
+                  FROM afiliado_codigos GROUP BY grupo)
+            SELECT b.*, COALESCE(p.v7, 0) v7, COALESCE(p.v30, 0) v30,
+                   COALESCE(p.v180, 0) v180, COALESCE(p.c7, 0) c7,
+                   COALESCE(p.c30, 0) c30, COALESCE(p.bruto30, 0) bruto30,
+                   p.ultima,
+                   CASE WHEN COALESCE(p.v7, 0) > 0 THEN 'ativo'
+                        WHEN COALESCE(p.v30, 0) > 0 THEN 'esfriando'
+                        WHEN COALESCE(p.v180, 0) > 0 THEN 'parou'
+                        ELSE 'nunca' END AS estado,
+                   CASE WHEN p.ultima IS NULL THEN NULL
+                        ELSE EXTRACT(DAY FROM NOW() - p.ultima)::int END AS dias_calado
+              FROM base b LEFT JOIN porGrupo p ON p.grupo = b.grupo
+             ORDER BY COALESCE(p.c30, 0) DESC, b.fronts DESC, b.nome NULLS LAST`);
+
+        const soma = (f) => rows.reduce((s, r) => s + (Number(r[f]) || 0), 0);
+        const c30 = soma('c30');
+        const porEstado = rows.reduce((a, r) => {
+            a[r.estado] = (a[r.estado] || 0) + 1; return a;
+        }, {});
+        const esfriando = rows.filter((r) => r.estado === 'esfriando');
+
+        res.json({
+            ok: true,
+            afiliados: rows,
+            total: {
+                afiliados: rows.length,
+                semEmail: rows.filter((r) => !r.email).length,
+                c30: Math.round(c30 * 100) / 100,
+                c7: Math.round(soma('c7') * 100) / 100,
+                bruto30: Math.round(soma('bruto30') * 100) / 100,
+                v30: soma('v30'),
+                v7: soma('v7'),
+                porEstado,
+                // Concentração: hoje o topo 1 é 36% e o topo 3 é 58% da comissão
+                // paga. É risco de negócio, não curiosidade.
+                topo1: c30 ? Math.round((1000 * (Number(rows[0].c30) || 0)) / c30) / 10 : null,
+                topo3: c30 ? Math.round((1000 * rows.slice(0, 3)
+                    .reduce((s, r) => s + (Number(r.c30) || 0), 0)) / c30) / 10 : null,
+                esfriandoC30: Math.round(
+                    esfriando.reduce((s, r) => s + (Number(r.c30) || 0), 0) * 100) / 100,
+            },
+            // A chave do portão, pro botão de link pessoal montar a URL completa.
+            // Sai só aqui, atrás do authenticateToken: é a mesma chave que você
+            // manda pro afiliado, e sem ela o botão entregaria um link que pede
+            // senha justamente pra quem ainda não tem.
+            chave: process.env.AFILIADOS_KEY || null,
+        });
+    } catch (e) {
+        console.error('[admin-afiliados] /painel:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
  * POST /importar { email, nome, texto, aplicar }
  * Sem aplicar=true só devolve o que entendeu da colagem. O padrão é não gravar.
  */

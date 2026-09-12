@@ -58,6 +58,27 @@
   #arqNome{font-size:14.5px}
   #arqNome b{color:var(--txt)}
   details summary::-webkit-details-marker{color:var(--muted2)}
+  .topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .filtros{display:flex;gap:6px;flex-wrap:wrap}
+  .filtros button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .filtros button.on{background:rgba(59,130,246,.15);color:#93c5fd;border-color:var(--accent)}
+  /* Estados do afiliado. Só o "esfriando" é âmbar: é o único que pede ação. */
+  .est{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+  .est.ativo{background:rgba(34,197,94,.14);color:#86efac;border:1px solid rgba(34,197,94,.3)}
+  .est.esfriando{background:rgba(245,158,11,.14);color:#fcd34d;border:1px solid rgba(245,158,11,.34)}
+  .est.parou{background:rgba(239,68,68,.12);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+  .est.nunca{background:rgba(148,163,184,.12);color:#9aa7b4;border:1px solid rgba(148,163,184,.22)}
+  td.dir{text-align:right;white-space:nowrap}
+  th.dir{text-align:right}
+  td.money{color:#4ade80;font-weight:600}
+  td.zero{color:var(--muted2)}
+  .mini{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:7px;
+    padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .mini:hover{background:#232c37}
+  .mini.done{background:var(--ok);border-color:var(--ok);color:#fff}
+  .num b.money{color:#4ade80}
+  .rolar{overflow-x:auto;-webkit-overflow-scrolling:touch}
 </style>
 </head>
 <body>
@@ -74,17 +95,36 @@
 </div>
 
 <div class="wrap hidden" id="app">
-  <h1>Cadastro de códigos de afiliado</h1>
-  <p class="sub">Para o afiliado que <b>ainda não vendeu</b>. Quem já vendeu entra sozinho —
-    o mapa aprende do webhook e do <code>funnel_source</code>. Aqui é só o caso que
-    nenhuma fonte automática conhece.</p>
+  <h1>Afiliados</h1>
+  <p class="sub">Quanto cada um está pagando, quem parou de vender e quem nunca começou.</p>
 
   <div class="card">
     <div class="nums" id="resumo"><span class="sub" style="margin:0">carregando…</span></div>
-    <div class="note" id="cobertura"></div>
+    <div class="note" id="concentra"></div>
   </div>
 
+  <!-- Alertas antes da tabela: quem parou de vender é o único item aqui que
+       vira ação hoje, e numa tabela de 41 linhas ele passaria batido. -->
+  <div id="alertas"></div>
+
   <div class="card">
+    <div class="topo">
+      <label style="margin:0">Ranking por comissão paga nos últimos 30 dias</label>
+      <div class="filtros" id="filtros"></div>
+    </div>
+    <div id="lista" class="sub" style="margin:12px 0 0">carregando…</div>
+  </div>
+
+  <!-- Recolhido de propósito: subir exportação e cadastrar na mão é manutenção
+       ocasional, e ocupava o topo da tela como se fosse o assunto principal. -->
+  <details class="card" id="manut">
+    <summary style="cursor:pointer;color:var(--muted);font-size:14px">
+      Manutenção do mapa — subir a exportação da PerfectPay, cadastrar na mão, inventário</summary>
+
+    <div class="nums" id="inventario" style="margin-top:18px"></div>
+    <div class="note" id="cobertura"></div>
+
+    <div style="margin-top:20px">
     <label>Envie o relatório de afiliados da PerfectPay</label>
     <div id="solta" class="solta">
       <input id="arq" type="file" accept=".xlsx,.csv,.xls,.txt" hidden>
@@ -103,12 +143,10 @@
       <button class="btn sec hidden" id="btnLimparArq">Limpar</button>
     </div>
     <div id="saidaArq"></div>
-  </div>
+    </div>
 
-  <details class="card">
-    <summary style="cursor:pointer;color:var(--muted);font-size:14px">
-      Cadastrar um afiliado só, colando o código na mão</summary>
-    <div style="margin-top:16px">
+    <div style="margin-top:26px;border-top:1px solid var(--line);padding-top:20px">
+    <label style="margin-bottom:12px">Ou cadastre um afiliado só, colando o código na mão</label>
     <div class="row">
       <div>
         <label for="email">E-mail do afiliado <span style="color:var(--muted2)">(identidade dele)</span></label>
@@ -140,11 +178,6 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     <div id="saida"></div>
     </div>
   </details>
-
-  <div class="card">
-    <label style="margin-bottom:10px">Afiliados no mapa</label>
-    <div id="lista" class="sub" style="margin:0">carregando…</div>
-  </div>
 </div>
 
 <script>
@@ -186,10 +219,17 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   });
   $("loginPass").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnLogin").click(); });
 
+  var PAINEL = null;
+  var FILTRO = "todos";
+  var ROTULO = { ativo: "Ativo", esfriando: "Esfriando", parou: "Parou", nunca: "Nunca vendeu" };
+
   function carrega(){
+    // Inventário do mapa: continua existindo, mas dentro da manutenção. Era o
+    // topo da tela e respondia "quantos códigos existem", que é pergunta minha
+    // de quando eu estava construindo o mapa, não sua de todo dia.
     api("/api/admin/afiliados/resumo").then(function(d){
       if (!d || !d.ok) return;
-      $("resumo").innerHTML =
+      $("inventario").innerHTML =
         num(d.codigos, "códigos") + num(d.fronts, "links de front") +
         num(d.afiliados, "afiliados") + num(d.com_email, "com e-mail");
       var c = d.cobertura || {};
@@ -198,20 +238,149 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         " Por origem: " + (d.porOrigem || []).map(function(o){ return o.origem + " " + o.n; }).join(", ") + ".";
     }).catch(function(){});
 
-    api("/api/admin/afiliados/lista").then(function(d){
-      if (!d || !d.ok) return;
+    api("/api/admin/afiliados/painel").then(function(d){
+      if (!d || !d.ok) { $("lista").textContent = "Não consegui carregar."; return; }
+      PAINEL = d;
       var dl = $("conhecidos"); dl.innerHTML = "";
-      var linhas = d.afiliados.map(function(a){
+      d.afiliados.forEach(function(a){
         if (a.email){ var o = document.createElement("option"); o.value = a.email; dl.appendChild(o); }
-        return "<tr><td>" + esc(a.nome || "—") + "</td><td><code>" + esc(a.email || "sem e-mail") +
-          "</code></td><td>" + a.codigos + "</td><td>" + a.fronts + "</td></tr>";
-      }).join("");
-      $("lista").innerHTML = "<table><thead><tr><th>Nome</th><th>E-mail</th>" +
-        "<th>Códigos</th><th>Fronts</th></tr></thead><tbody>" + linhas + "</tbody></table>";
-    }).catch(function(){});
+      });
+      pintaTopo(d.total);
+      pintaAlertas(d);
+      pintaFiltros(d.total.porEstado);
+      pintaLista();
+    }).catch(function(e){ $("lista").textContent = "Não consegui carregar: " + e.message; });
   }
 
-  function num(v, rot){ return '<div class="num"><b>' + v + "</b><span>" + rot + "</span></div>"; }
+  function pintaTopo(t){
+    $("resumo").innerHTML =
+      num(dinheiro(t.c30), "comissão paga (30d)", true) +
+      num(t.v30.toLocaleString("pt-BR"), "vendas de afiliado (30d)") +
+      num((t.porEstado.ativo || 0), "vendendo agora") +
+      num((t.porEstado.esfriando || 0) + (t.porEstado.parou || 0), "pararam") +
+      num((t.porEstado.nunca || 0), "nunca venderam");
+    var p = [];
+    if (t.topo1 != null) {
+      p.push("O maior afiliado é " + t.topo1.toString().replace(".", ",") +
+        "% da comissão paga, e os 3 maiores somam " + t.topo3.toString().replace(".", ",") + "%.");
+    }
+    p.push("Bruto de " + dinheiro(t.bruto30) + " em 30 dias.");
+    if (t.semEmail) {
+      // Depois que o painel passou a exigir código + e-mail, afiliado sem e-mail
+      // no mapa não consegue entrar. Deixou de ser detalhe de cadastro.
+      p.push(t.semEmail + (t.semEmail === 1 ? " afiliado está sem e-mail no mapa e não consegue"
+        : " afiliados estão sem e-mail no mapa e não conseguem") + " entrar no painel.");
+    }
+    $("concentra").textContent = p.join(" ");
+  }
+
+  function pintaAlertas(d){
+    var box = $("alertas"); box.innerHTML = "";
+    var esf = d.afiliados.filter(function(a){ return a.estado === "esfriando" || a.estado === "parou"; });
+    if (!esf.length) return;
+    // Ordena pelo que mais pagava: quem estava produzindo mais é quem vale
+    // recuperar primeiro.
+    esf.sort(function(a, b){ return b.c30 - a.c30; });
+    var quem = esf.slice(0, 3).map(function(a){
+      return esc(a.nome || "sem nome") + " (" + dinheiro(a.c30) + " em 30d, calado há "
+        + a.dias_calado + (a.dias_calado === 1 ? " dia)" : " dias)");
+    }).join(", ");
+    var div = document.createElement("div");
+    div.className = "card aviso at";
+    div.style.marginBottom = "16px";
+    div.innerHTML = "<b>" + esf.length + (esf.length === 1 ? " afiliado vendia e parou" :
+      " afiliados vendiam e pararam") + "</b> — juntos, " + dinheiro(d.total.esfriandoC30) +
+      " de comissão nos últimos 30 dias e nenhuma venda nos últimos 7. Do maior pro menor: " +
+      quem + ".";
+    box.appendChild(div);
+  }
+
+  function pintaFiltros(porEstado){
+    var ordem = ["todos", "ativo", "esfriando", "parou", "nunca"];
+    $("filtros").innerHTML = ordem.filter(function(k){
+      return k === "todos" || porEstado[k];
+    }).map(function(k){
+      var n = k === "todos" ? PAINEL.afiliados.length : porEstado[k];
+      return '<button data-f="' + k + '"' + (k === FILTRO ? ' class="on"' : "") + ">" +
+        (k === "todos" ? "Todos" : ROTULO[k]) + " " + n + "</button>";
+    }).join("");
+    $("filtros").querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        FILTRO = b.getAttribute("data-f");
+        pintaFiltros(porEstado); pintaLista();
+      });
+    });
+  }
+
+  function pintaLista(){
+    var lin = PAINEL.afiliados.filter(function(a){
+      return FILTRO === "todos" || a.estado === FILTRO;
+    });
+    if (!lin.length){ $("lista").textContent = "Ninguém nesse estado."; return; }
+    var html = '<div class="rolar"><table><thead><tr>' +
+      "<th>Afiliado</th><th>Estado</th><th class='dir'>Comissão 30d</th>" +
+      "<th class='dir'>Vendas 30d</th><th class='dir'>7d</th><th class='dir'>Links</th>" +
+      "<th>Última venda</th><th></th></tr></thead><tbody>";
+    lin.forEach(function(a, i){
+      html += "<tr><td>" + esc(a.nome || "—") +
+        "<div class='note' style='margin:2px 0 0'>" + esc(a.email || "sem e-mail") + "</div></td>" +
+        "<td><span class='est " + a.estado + "'>" + ROTULO[a.estado] + "</span></td>" +
+        "<td class='dir " + (a.c30 > 0 ? "money" : "zero") + "'>" + (a.c30 > 0 ? dinheiro(a.c30) : "—") + "</td>" +
+        "<td class='dir" + (a.v30 ? "" : " zero") + "'>" + (a.v30 || "—") + "</td>" +
+        "<td class='dir" + (a.v7 ? "" : " zero") + "'>" + (a.v7 || "—") + "</td>" +
+        "<td class='dir'>" + a.fronts + "</td>" +
+        "<td class='zero'>" + (a.ultima ? data(a.ultima) +
+          (a.dias_calado > 1 ? " <span class='note'>(" + a.dias_calado + "d)</span>" : "") : "—") + "</td>" +
+        "<td class='dir'>" + botaoLink(a, i) + "</td></tr>";
+    });
+    $("lista").innerHTML = html + "</tbody></table></div>";
+    $("lista").querySelectorAll("button[data-i]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var a = lin[Number(b.getAttribute("data-i"))];
+        copia(linkPessoal(a), b);
+      });
+    });
+  }
+
+  /**
+   * Link pessoal do afiliado: chave do portão + código + e-mail, tudo pronto.
+   *
+   * Existe porque agora o painel exige o par código/e-mail, e montar isso à mão
+   * pra 40 pessoas é onde você erraria — trocar um código, colar o e-mail de
+   * outro. Sem código de front ou sem e-mail não dá pra montar, e aí o botão nem
+   * aparece em vez de entregar um link que não vai funcionar.
+   */
+  function linkPessoal(a){
+    return location.origin + "/afiliados/?k=" + encodeURIComponent(PAINEL.chave || "") +
+      "&code=" + encodeURIComponent(a.codigo_front) + "&email=" + encodeURIComponent(a.email);
+  }
+  function botaoLink(a, i){
+    if (!a.codigo_front || !a.email || !PAINEL.chave) return "";
+    return '<button class="mini" data-i="' + i + '">Copiar link</button>';
+  }
+  function copia(txt, btn){
+    var ok = function(){ var t = btn.textContent; btn.textContent = "Copiado";
+      btn.classList.add("done");
+      setTimeout(function(){ btn.textContent = t; btn.classList.remove("done"); }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(ok, function(){ ok(); });
+    } else {
+      var t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t);
+      t.select(); try { document.execCommand("copy"); } catch(e){} document.body.removeChild(t); ok();
+    }
+  }
+  function dinheiro(v){
+    return "US$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function data(iso){
+    var d = new Date(iso);
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  }
+
+  function num(v, rot, money){
+    return '<div class="num"><b' + (money ? ' class="money"' : "") + ">" + v +
+      "</b><span>" + rot + "</span></div>";
+  }
   function esc(s){ return String(s == null ? "" : s).replace(/[<>&"]/g, function(c){
     return ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]; }); }
 
