@@ -52,6 +52,9 @@
     --roxo-bg:rgba(167,139,250,.14); --roxo-line:rgba(167,139,250,.32); --roxo-txt:#c4b5fd;
     /* âmbar: atenção */
     --warn-bg:rgba(245,158,11,.08); --warn-line:rgba(245,158,11,.25); --warn-txt:#fcd34d;
+    /* rede: cor de marca no ponto, texto legivel na etiqueta */
+    --insta-bg:rgba(214,36,159,.15); --insta-line:rgba(214,36,159,.32); --insta-txt:#f0abfc;
+    --wa-bg:rgba(37,211,102,.13); --wa-line:rgba(37,211,102,.3); --wa-txt:#86efac;
     /* Faz select, cursor de texto e barra de rolagem nativos acompanharem. */
     color-scheme:dark;
   }
@@ -68,6 +71,11 @@
     --neutro-bg:rgba(100,116,139,.10); --neutro-line:rgba(100,116,139,.24); --neutro-txt:#475569;
     --roxo-bg:rgba(124,58,237,.10); --roxo-line:rgba(124,58,237,.28); --roxo-txt:#6d28d9;
     --warn-bg:rgba(217,119,6,.10); --warn-line:rgba(217,119,6,.32); --warn-txt:#b45309;
+    --insta-bg:rgba(190,24,159,.10); --insta-line:rgba(190,24,159,.3); --insta-txt:#a21caf;
+    /* #166534 e nao o #15803d da marca: medido, o verde da marca dava 4,03 de
+       contraste na etiqueta clara contra o minimo de 4,5. A cor de marca segue
+       no ponto colorido, onde contraste de texto nao se aplica. */
+    --wa-bg:rgba(21,128,61,.10); --wa-line:rgba(21,128,61,.3); --wa-txt:#166534;
     color-scheme:light;
   }
   *{box-sizing:border-box}
@@ -151,6 +159,14 @@
      alerta, é oportunidade — e o selo âmbar de antes ("Vende pouco") mandava o
      afiliado fugir do que só não tinha concorrência. */
   .badge.aberto{background:var(--roxo-bg);color:var(--roxo-txt);border-color:var(--roxo-line)}
+  /* Etiqueta da rede. Leva a bolinha dentro, no lugar da bolinha solta que
+     existia antes: assim a cor e o nome andam juntos e nao ha o que decorar. */
+  .badge.rede{display:inline-flex;align-items:center;gap:6px}
+  .badge.rede::before{content:"";width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+  .badge.rede.i{background:var(--insta-bg);color:var(--insta-txt);border-color:var(--insta-line)}
+  .badge.rede.i::before{background:var(--insta)}
+  .badge.rede.w{background:var(--wa-bg);color:var(--wa-txt);border-color:var(--wa-line)}
+  .badge.rede.w::before{background:var(--wa)}
   .badge.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .ganho{font-size:12.5px;color:var(--ok-suave);margin-bottom:8px}
   .linkbox{display:flex;gap:8px;align-items:stretch}
@@ -478,7 +494,12 @@
     var sozinho = st && st.afiliados > 0 && st.afiliados <= 2;
     var item = el("div", "item" + (destaque ? " top" : "") + (entry.c===pasted ? " self" : ""));
     var top = el("div","item-top");
-    top.appendChild(el("span","dot " + entry.f));
+    // A rede vem ESCRITA, não só na cor da bolinha. O nome do produto não diz de
+    // qual funil ele é — "Gram Detect" e "ZapSpy.ai" são a mesma coisa em redes
+    // diferentes, e quem está montando um anúncio precisa saber se aquele link é
+    // pra Instagram ou pra WhatsApp antes de escolher o criativo. A bolinha
+    // colorida sozinha exigia decorar que rosa é Instagram e verde é WhatsApp.
+    top.appendChild(el("span","badge rede " + entry.f, FUNNEL_LABEL[entry.f]));
     // Só cria a etiqueta se houver nome. Sem isso ela nascia vazia (el() não
     // escreve textContent undefined) e virava um retângulo azul sem texto.
     var prod = productForEntry(entry);
