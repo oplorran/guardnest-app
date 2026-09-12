@@ -1,5 +1,42 @@
 # Pendências
 
+> ## 🛠️ Dinheiro na mesa: 4 melhorias no ar (12/set, ~21h)
+> Saíram da investigação "por que menos recarga hoje?" (resposta: nada quebrou — dia
+> parcial + sábado fraco de comprador novo; base antiga estável). No caminho, o mapa
+> das alavancas foi medido no banco e 4 delas foram implantadas no mesmo dia:
+>
+> 1. **Toque 3 da ativação destravado** (`zapspy-funnel` `d42f7a01`). O driver parava no
+>    primeiro toque com audiência; o pinga-pinga do toque 2 monopolizava os ticks e o
+>    toque 3 tinha enviado ZERO — 4.716 compradores sem conta parados no portão
+>    (3.815 EN + 901 ES). Agora a cota vaza pro toque seguinte. Referência: toque 2
+>    converteu 1,24% em conta (143 de 11,5k). **Medir em 2-3 dias** antes de pensar em
+>    toque 4; audiência total de compradores 45d sem conta: 4.312.
+> 2. **Magic link nos e-mails de recarga** (`zapspy-app` `ca3662d`). O CTA de
+>    recovery/saldo-baixo exigia login com cookie expirado — atrito no momento da
+>    intenção. Agora o link (`/api/auth/magic`, token assinado 30d) entra logado
+>    direto na loja. Login já era só e-mail: zero privilégio novo.
+> 3. **Win-back** (`zapspy-app` `ca3662d`): 207 contas recarregaram 1x e pararam 7+
+>    dias (35% de quem já pagou). 3º bloco do `recharge-nudge`: +20% em 24h (carimba
+>    `recovery_emailed_at`, que é o que o webhook confere — promessa honrada), 1 toque
+>    por 30d, `winback_emailed_at` na `zapspy_users`. Acompanhar `winbackSent` no
+>    retorno do cron.
+> 4. **Downsell de entrada segmentado** (`zapspy-app` `7c4d8ae`): o p1 (US$ 9,90,
+>    escondido pelo teste `CREDITS_PKG_P1_OFFERED=0`) volta SÓ pra quem nunca
+>    recarregou + saldo < RUN_COST + conta 3+ dias — 1.754 contas nesse estado (829
+>    ativas/semana) que já provaram não converter no p2. Off: `CREDITS_DOWNSELL_ENTRY=0`.
+>    **Medir**: intents/aprovações p1 desse segmento vs canibalização do p2 em conta nova
+>    (não deve haver: conta nova não recebe o downsell).
+>
+> **Fora por decisão:** recusa de cartão (aprovação PerfectPay sempre foi ~55%, sem
+> alavanca nossa além do e-mail `sale_cancelled` que já roda — medir a conversão dele
+> segue pendente). **Pendente de ação do Pablo:** teste de SMS exige conta Twilio
+> (`TWILIO_*` não existem no Render); audiência de ativação com telefone é só 490/4.312,
+> então o teste faz mais sentido no abandono de recarga que na ativação.
+>
+> ⚠️ **Lição repetida do HANDOFF: `git pull` no zapspy-app ANTES de editar.** O clone
+> local estava **42 commits atrás** (a p1 já era teste deliberado de 30/08, ativação D1
+> já existia) — quase se refez trabalho já feito em produção.
+
 > ## 💰 A RECEITA FOI MEDIDA: bruta −10,6%, líquida +16% (09/set, 19h10)
 > **Fecha a investigação da queda de lucro pelo lado que dava pra medir, e nenhum dos
 > diagnósticos anteriores deste arquivo se confirma.** Valores em USD, de `transactions`.
