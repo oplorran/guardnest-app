@@ -46,10 +46,10 @@
   .hidden{display:none}
   table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
   th{text-align:left;color:var(--muted2);font-weight:600;font-size:11px;text-transform:uppercase;
-    letter-spacing:.5px;padding:9px 10px;border-bottom:1px solid var(--line);
+    letter-spacing:.5px;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;
     /* 41 linhas: o cabeçalho grudado evita rolar de volta pra saber a coluna. */
     position:sticky;top:0;background:var(--panel);z-index:2}
-  td{padding:11px 10px;border-bottom:1px solid #1e2530;vertical-align:middle}
+  td{padding:11px 8px;border-bottom:1px solid #1e2530;vertical-align:middle}
   tbody tr:last-child td{border-bottom:0}
   tbody tr{transition:background .12s}
   tbody tr:hover{background:#1a212b}
@@ -68,10 +68,13 @@
   .num span{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;
     letter-spacing:.5px;font-weight:600;margin-bottom:5px}
   .num b{display:block;font-size:23px;line-height:1.15;letter-spacing:-.6px;
-    font-variant-numeric:tabular-nums}
+    font-variant-numeric:tabular-nums;white-space:nowrap}
   .num.forte{background:linear-gradient(160deg,rgba(34,197,94,.12),rgba(34,197,94,.04));
     border-color:rgba(34,197,94,.3)}
+  /* Duas colunas: com uma só, "US$ 124.130,82" quebrava entre o US$ e o número. */
+  .num.forte{grid-column:span 2}
   .num.forte b{color:#4ade80;font-size:26px}
+  @media (max-width:520px){ .num.forte{grid-column:span 1} .num.forte b{font-size:23px} }
   /* O invisível: dentro da manutenção os números são inventário, não dinheiro. */
   #inventario .num b{font-size:19px}
   .aviso{font-size:13.5px;border-radius:10px;padding:11px 13px;margin-top:12px}
@@ -132,10 +135,17 @@
 
   /* Barra de participação na comissão. Faz o 36% do maior afiliado ser visível
      de relance, em vez de precisar comparar 41 números entre si. */
-  /* Fina e discreta: no print, 4px de verde cheio embaixo do valor lia como
-     sublinhado do número, e não como escala. */
-  .fatia{height:2px;border-radius:2px;background:#242d38;margin-top:6px;overflow:hidden}
-  .fatia i{display:block;height:100%;border-radius:2px;background:rgba(74,222,128,.55)}
+  /* Coluna própria, e não embaixo do valor. Embaixo do número ela lia como
+     sublinhado do texto — e afinar de 4px pra 2px piorou, porque 2px sob uma
+     palavra é exatamente o desenho de um sublinhado. Num trilho separado, com o
+     fundo do trilho à vista, fica claro que é medidor. */
+  /* A largura vive na barra, não na célula. Com ela só na célula, a tabela
+     encolhia esta coluna até zero quando as outras precisavam de espaço — foi o
+     que aconteceu ao pôr nowrap nos cabeçalhos: o medidor sumiu da tela. */
+  td.trilha{padding-right:14px;padding-left:2px}
+  .fatia{width:48px;height:6px;border-radius:4px;background:#232c37;overflow:hidden}
+  .fatia i{display:block;height:100%;border-radius:4px;
+    background:linear-gradient(90deg,rgba(34,197,94,.7),#4ade80)}
 
   .mini{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:7px;
     padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .12s}
@@ -161,7 +171,7 @@
     td.posc{display:none}
     .quem .nm,.quem .em{max-width:none}
     .pos{display:none}
-    .fatia{display:none}
+    td.trilha{display:none}
   }
 </style>
 </head>
@@ -429,12 +439,12 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     // resto some), e uma barra que ninguém vê não desenha nada.
     var teto = Math.max.apply(null, lin.map(function(a){ return a.c30 || 0; })) || 1;
     var html = '<div class="rolar"><table><thead><tr>' +
-      "<th></th><th>Afiliado</th><th>Estado</th><th class='dir'>Comissão 30d</th>" +
-      "<th class='dir'>Vendas 30d</th><th class='dir'>7d</th><th class='dir'>Links</th>" +
+      "<th></th><th>Afiliado</th><th>Estado</th><th class='dir'>Comissão</th>" +
+      "<th></th><th class='dir'>Vendas 30d</th><th class='dir'>7d</th><th class='dir'>Links</th>" +
       "<th class='dir'>Última</th><th></th></tr></thead><tbody>";
     lin.forEach(function(a, i){
       var fatia = a.c30 > 0
-        ? "<div class='fatia'><i style='width:" + Math.max(2, (100 * a.c30 / teto)).toFixed(1) + "%'></i></div>"
+        ? "<div class='fatia'><i style='width:" + Math.max(3, (100 * a.c30 / teto)).toFixed(1) + "%'></i></div>"
         : "";
       html += "<tr>" +
         "<td class='posc'><span class='pos'>" + (i + 1) + "</span></td>" +
@@ -446,7 +456,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         "<td class='celula' data-r='Estado'><span class='est " + a.estado + "'>" +
           ESTADO_NOME[a.estado] + "</span></td>" +
         "<td class='dir celula " + (a.c30 > 0 ? "money" : "zero") + "' data-r='Comissão 30d'>" +
-          (a.c30 > 0 ? dinheiro(a.c30) : "—") + fatia + "</td>" +
+          (a.c30 > 0 ? dinheiro(a.c30) : "—") + "</td>" +
+        "<td class='trilha'>" + fatia + "</td>" +
         "<td class='dir celula" + (a.v30 ? "" : " zero") + "' data-r='Vendas 30d'>" + (a.v30 || "—") + "</td>" +
         "<td class='dir celula" + (a.v7 ? "" : " zero") + "' data-r='Vendas 7d'>" + (a.v7 || "—") + "</td>" +
         "<td class='dir celula' data-r='Links'>" + a.fronts + "</td>" +
