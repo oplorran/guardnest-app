@@ -8,16 +8,25 @@
  * justamente o 2º e o 3º maiores afiliados (405 e 288 vendas em 30 dias, US$
  * 39.607 de bruto): colavam o código e recebiam "não reconheci esse código".
  *
- * Aqui o mapa vem de duas fontes, e a primeira existe só por causa da segunda:
- *   - seed  (afiliados-seed.json): snapshot do que estava no HTML. Guarda a
- *            única informação que o banco NÃO tem — código que ainda não
- *            vendeu. Sem ele, um afiliado aprovado em alemão que nunca vendeu
- *            em alemão perderia esse link.
+ * O mapa vem de três fontes, em ordem de autoridade:
+ *   - seed  (afiliados-seed.json): a exportação de afiliados da PerfectPay.
+ *            1.979 códigos, 40 afiliados, 250 fronts. É a ÚNICA fonte que
+ *            conhece afiliado que nunca vendeu, porque todas as outras nascem
+ *            de venda. Reimportado sempre que a versão do arquivo muda.
  *   - vendas: todo webhook aprovado traz commission[].affiliation_code com nome
- *            e e-mail do afiliado, então código novo entra sozinho na primeira
- *            venda. É por isso que não há endpoint da API da PerfectPay aqui:
- *            ela não lista afiliados, só devolve o afiliado dentro da venda —
- *            a mesma coisa que o webhook já entrega, pelo caminho mais lento.
+ *            e e-mail, então afiliado aprovado depois da exportação entra
+ *            sozinho na primeira venda, sem exportação nova. É também o que dá
+ *            o e-mail real, que o seed não carrega.
+ *   - funnel_source: o código que vinha como metadata.src. Cobre abril a
+ *            agosto, quando o commission ainda não chegava no webhook.
+ *
+ * Não há chamada à API da PerfectPay aqui, e não é por preguiça: sondados 10
+ * endpoints de afiliado, todos 404. O /v1/sales/get devolve affiliation_name e
+ * affiliation_email, mas NÃO devolve affiliation_code — sabe dizer quem é o
+ * afiliado, nunca qual código é dele. O webhook é estritamente mais rico.
+ *
+ * Conferido contra a exportação: nos 201 códigos em que banco e planilha se
+ * sobrepunham, zero divergência de dono e zero de funil/idioma.
  */
 
 const pool = require('../database');
@@ -75,17 +84,37 @@ async function garanteTabela() {
         em     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         CHECK (id = 1)
     )`);
+    // Versão do seed aplicada. Sem isto, trocar o arquivo não teria efeito em
+    // banco já semeado, e foi exatamente o que aconteceu quando a exportação da
+    // PerfectPay chegou com 660 códigos a mais.
+    await pool.query(`ALTER TABLE ${TABELA}_estado ADD COLUMN IF NOT EXISTS seed_versao TEXT`);
     _tabelaPronta = true;
 }
 
 /**
- * Importa o snapshot do HTML. Roda uma vez e nunca sobrescreve o que já existe:
- * o que vem de venda é mais fresco que o seed e tem nome/e-mail de verdade.
+ * Importa o seed, que hoje é a exportação de afiliados da PerfectPay.
+ *
+ * Roda de novo sempre que o arquivo muda (compara seed.versao com a versão
+ * gravada), porque é assim que uma exportação nova entra: 1.979 códigos, 40
+ * afiliados, 250 fronts, incluindo afiliado que nunca vendeu — o único caso que
+ * nenhuma fonte automática alcança.
+ *
+ * No reimport o seed MANDA no agrupamento, inclusive sobre 'e:<email>' já
+ * gravado. Parece contraintuitivo preferir o seed ao e-mail vindo da venda, mas
+ * o contrário partia o afiliado em dois: os códigos que já venderam ficariam em
+ * 'e:x@mail' e os códigos novos em 's:<i>', e colar um código velho mostraria
+ * menos links que colar um novo. Como reconcilia() roda depois e promove o grupo
+ * inteiro de volta pra 'e:<email>', o resultado converge com todos juntos.
+ *
+ * Funil, idioma e front nunca são rebaixados: só entram quando faltavam.
  */
 async function semeia() {
     if (_semeado) return 0;
-    const { rows } = await pool.query(`SELECT COUNT(*)::int n FROM ${TABELA} WHERE origem = 'seed'`);
-    if (rows[0].n > 0) { _semeado = true; return 0; }
+    const { rows } = await pool.query(
+        `SELECT seed_versao FROM ${TABELA}_estado WHERE id = 1`);
+    if (rows[0]?.seed_versao && rows[0].seed_versao === seed.versao) {
+        _semeado = true; return 0;
+    }
 
     // owners[i] lista os FRONTS do afiliado i; codeOwner cobre todos os códigos
     // dele (front e upsell), e é o que faz "cole qualquer código seu" funcionar.
@@ -101,13 +130,25 @@ async function semeia() {
         idiomas.push(fr ? fr.l : null);
         fronts.push(Boolean(fr));
     }
-    await pool.queryRetry(`
+    const r = await pool.queryRetry(`
         INSERT INTO ${TABELA} (codigo, grupo, funil, idioma, front, origem)
         SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[], $5::bool[]),
                     (SELECT 'seed') AS o
-        ON CONFLICT (codigo) DO NOTHING`, [codigos, grupos, funis, idiomas, fronts]);
+        ON CONFLICT (codigo) DO UPDATE
+           SET grupo  = excluded.grupo,
+               funil  = COALESCE(${TABELA}.funil, excluded.funil),
+               idioma = COALESCE(${TABELA}.idioma, excluded.idioma),
+               front  = ${TABELA}.front OR excluded.front
+        RETURNING (xmax = 0) AS inserido`, [codigos, grupos, funis, idiomas, fronts]);
+
+    await pool.query(`
+        INSERT INTO ${TABELA}_estado (id, seed_versao, em) VALUES (1, $1, NOW())
+        ON CONFLICT (id) DO UPDATE SET seed_versao = $1, em = NOW()`, [seed.versao]);
+
     _semeado = true;
-    console.log(`[afiliados] seed importado: ${codigos.length} códigos, ${seed.owners.length} grupos`);
+    const novos = r.rows.filter((x) => x.inserido).length;
+    console.log(`[afiliados] seed ${seed.versao} aplicado: ${codigos.length} códigos `
+        + `(${novos} novos), ${seed.owners.length} afiliados`);
     return codigos.length;
 }
 
@@ -334,4 +375,207 @@ async function resolve(codigoBruto) {
     }
 }
 
-module.exports = { atualiza, resolve, garanteTabela, FRONT_POR_PRODUTO, ORDEM_IDIOMA };
+// ─────────────────────────── importação manual ───────────────────────────
+//
+// O único caso que nenhuma fonte automática cobre: afiliado aprovado que ainda
+// não vendeu nada. O webhook só fala em venda, o funnel_source só existe em
+// venda, e a API da PerfectPay não devolve affiliation_code (sondados 10
+// endpoints de afiliado, todos 404). Então esse caso só entra pela mão.
+
+// Prefixos de URL dos funis, iguais aos da página. Se a colagem tiver os LINKS
+// em vez de códigos soltos, o caminho já diz funil e idioma — é a colagem mais
+// rica possível, então vale reconhecê-la.
+const PREFIXO = [
+    ['/vw-es', 'i', 'es'], ['/vw-pt', 'i', 'pt'], ['/vw-fr', 'i', 'fr'],
+    ['/vw-it', 'i', 'it'], ['/vw-de', 'i', 'de'], ['/vw', 'i', 'en'],
+    ['/ingles', 'w', 'en'], ['/espanhol', 'w', 'es'], ['/portugues', 'w', 'pt'],
+    ['/frances', 'w', 'fr'], ['/italiano', 'w', 'it'], ['/alemao', 'w', 'de'],
+];
+
+const LABEL_IDIOMA = {
+    ingles: 'en', english: 'en', espanhol: 'es', spanish: 'es', portugues: 'pt',
+    frances: 'fr', french: 'fr', italiano: 'it', italian: 'it', alemao: 'de', german: 'de',
+};
+
+const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+const PRODUTO_NORM = new Map(
+    Object.entries(FRONT_POR_PRODUTO).map(([nome, v]) => [semAcento(nome), v]),
+);
+
+// Marcadores de upsell/crédito, tirados dos nomes reais do catálogo. Existem
+// porque 34 dos 69 produtos que NÃO são front carregam o nome de um front
+// dentro ('Gram Detect — Message Vault', 'Créditos: Gram Espía', 'EXC - Gram
+// Detect'). Numa linha com qualquer um destes, não se promove nada a front: o
+// código é de upsell, e um link de front com código de upsell provavelmente não
+// paga o afiliado — pior que não ter link.
+const MARCA_UPSELL = /credit|credito|credits?\b|cofre|boveda|coffre|cassaforte|vault|tracker|rastreador|\bvip\b|invisib|manto|radar|multiperfil|multi-?profile|multi-?device|multi-?appareils|behavior|comportam|comportemental|salle|live room|instant access|fantome|fantasma|\bexc\b|console boost|recuperacion|vision total|dossier|historico de conversas/;
+
+/**
+ * Acha o nome do produto na linha e devolve (funil, idioma).
+ *
+ * Exige correspondência EXATA do nome, não pedaço: 'Gram Detect' é pedaço de
+ * 'Gram Detect credits', e por isso a versão por pedaço marcava código de
+ * crédito como front. Divide só em separador de coluna forte (tab, |, ;, vírgula
+ * ou 2+ espaços) e nunca em '-', '—' ou ':', que é justamente o que os upsells
+ * usam entre o nome do front e o sufixo. Assim uma tabela colada continua
+ * funcionando e 'Gram Detect — Message Vault' não vira front.
+ */
+function nomeFront(linha) {
+    const limpo = String(linha)
+        .replace(/https?:\/\/\S+/gi, ' ')
+        .replace(/PPA[0-9A-Z]{3,}/gi, ' ')
+        .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, ' ');
+    for (const pedaco of limpo.split(/\t|\||;|,|\s{2,}/)) {
+        const chave = semAcento(pedaco).replace(/^[\s\-–—:.]+|[\s\-–—:.]+$/g, '').trim();
+        if (chave && PRODUTO_NORM.has(chave)) return PRODUTO_NORM.get(chave);
+    }
+    return null;
+}
+
+/**
+ * Lê uma colagem livre e tira dela código + funil + idioma.
+ *
+ * Tolerante de propósito: não sei em que formato a PerfectPay entrega, então
+ * tenta na ordem mais confiável primeiro (URL do funil > nome do produto >
+ * palavras "WhatsApp/Instagram" + idioma) e, se nada casar, ainda guarda o
+ * código. Guardar código sem funil já vale: é ele que faz "cole QUALQUER código
+ * seu" reconhecer o afiliado, mesmo que aquele código não gere link.
+ */
+function parseColagem(texto) {
+    const linhas = String(texto || '').split(/\r?\n/);
+    const achados = new Map();
+    for (const linha of linhas) {
+        const codigos = linha.match(/PPA[0-9A-Z]{3,}/gi);
+        if (!codigos) continue;
+        const norm = semAcento(linha);
+
+        let par = null;
+        // 1) URL do funil: o caminho já É o funil e o idioma, não tem como errar.
+        for (const [pre, f, l] of PREFIXO) {
+            if (norm.includes(pre)) { par = { f, l }; break; }
+        }
+        // 2) e 3) só valem se a linha não for de upsell/crédito.
+        const upsell = MARCA_UPSELL.test(norm);
+        if (!par && !upsell) par = nomeFront(linha);
+        if (!par && !upsell) {
+            const funil = /whatsapp|whats|zap/.test(norm) ? 'w'
+                : (/instagram|insta|gram/.test(norm) ? 'i' : null);
+            const idioma = Object.entries(LABEL_IDIOMA)
+                .find(([k]) => new RegExp(`\\b${k}\\b`).test(norm))?.[1] || null;
+            if (funil && idioma) par = { f: funil, l: idioma };
+        }
+        // E-mail na própria linha manda mais que o do formulário: permite colar
+        // uma tabela com vários afiliados de uma vez.
+        const email = (linha.match(/[\w.+-]+@[\w-]+\.[\w.-]+/) || [])[0] || null;
+
+        for (const c of codigos) {
+            const codigo = c.toUpperCase();
+            const ja = achados.get(codigo);
+            // Primeira ocorrência com funil ganha; sem funil não sobrescreve.
+            if (ja && (ja.f || !par)) { if (email && !ja.email) ja.email = email.toLowerCase(); continue; }
+            achados.set(codigo, {
+                codigo, f: par?.f || null, l: par?.l || null,
+                email: (email || ja?.email || '').toLowerCase() || null,
+            });
+        }
+    }
+    return [...achados.values()];
+}
+
+/**
+ * Importa a colagem. Com aplicar=false só mostra o que entendeu (é o padrão:
+ * gravar mapa de afiliado às cegas é como se erra bonito aqui).
+ *
+ * Nunca move código que já pertence a OUTRO e-mail. Se movesse, um afiliado
+ * passaria a ver os links de outro — o mesmo risco que a trava do reconcilia()
+ * evita. Esses casos saem na resposta como conflito, pra decisão humana.
+ */
+async function importa({ email, nome, texto, aplicar = false }) {
+    const dono = String(email || '').trim().toLowerCase();
+    if (dono && !/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(dono)) {
+        return { ok: false, motivo: 'email_invalido' };
+    }
+    const itens = parseColagem(texto);
+    if (!itens.length) return { ok: false, motivo: 'nada_encontrado' };
+
+    const semDono = itens.filter((i) => !i.email && !dono);
+    if (semDono.length) {
+        return {
+            ok: false, motivo: 'sem_dono',
+            detalhe: `${semDono.length} códigos sem e-mail na linha e sem e-mail no formulário`,
+        };
+    }
+
+    await garanteTabela();
+    const codigos = itens.map((i) => i.codigo);
+    const { rows: existentes } = await pool.query(
+        `SELECT codigo, grupo, email, funil, idioma, front FROM ${TABELA} WHERE codigo = ANY($1)`,
+        [codigos],
+    );
+    const mapaExistente = new Map(existentes.map((r) => [r.codigo, r]));
+
+    const conflitos = [], novos = [], enriquece = [], iguais = [];
+    for (const it of itens) {
+        const alvo = it.email || dono;
+        const ja = mapaExistente.get(it.codigo);
+        if (!ja) { novos.push({ ...it, grupo: `e:${alvo}` }); continue; }
+        if (ja.email && ja.email !== alvo) {
+            conflitos.push({ codigo: it.codigo, atual: ja.email, colado: alvo });
+            continue;
+        }
+        const ganhaFunil = it.f && !ja.funil;
+        const ganhaGrupo = ja.grupo !== `e:${alvo}`;
+        if (ganhaFunil || ganhaGrupo) enriquece.push({ ...it, grupo: `e:${alvo}` });
+        else iguais.push(it.codigo);
+    }
+
+    const resumo = {
+        ok: true, aplicado: false,
+        lidos: itens.length,
+        novos: novos.length,
+        enriquecidos: enriquece.length,
+        inalterados: iguais.length,
+        conflitos,
+        comFunil: itens.filter((i) => i.f).length,
+        semFunil: itens.filter((i) => !i.f).length,
+        amostra: itens.slice(0, 40),
+    };
+    if (!aplicar) return resumo;
+
+    const grava = [...novos, ...enriquece];
+    if (grava.length) {
+        await pool.queryRetry(`
+            INSERT INTO ${TABELA} (codigo, grupo, nome, email, funil, idioma, front, origem, visto_em)
+            SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[],
+                                 $5::text[], $6::text[], $7::bool[]),
+                        (SELECT 'painel'), (SELECT NOW())
+            ON CONFLICT (codigo) DO UPDATE
+               SET grupo  = excluded.grupo,
+                   nome   = COALESCE(excluded.nome, ${TABELA}.nome),
+                   email  = COALESCE(excluded.email, ${TABELA}.email),
+                   funil  = COALESCE(${TABELA}.funil, excluded.funil),
+                   idioma = COALESCE(${TABELA}.idioma, excluded.idioma),
+                   front  = ${TABELA}.front OR excluded.front,
+                   visto_em = NOW()`,
+        [
+            grava.map((g) => g.codigo),
+            grava.map((g) => g.grupo),
+            grava.map(() => (nome ? String(nome).trim() : null)),
+            grava.map((g) => g.email || dono),
+            grava.map((g) => g.f),
+            grava.map((g) => g.l),
+            grava.map((g) => Boolean(g.f)),
+        ]);
+    }
+    resumo.aplicado = true;
+    resumo.gravados = grava.length;
+    console.log(`[afiliados] importação manual: ${grava.length} códigos gravados `
+        + `(${novos.length} novos, ${enriquece.length} enriquecidos, ${conflitos.length} conflitos)`);
+    return resumo;
+}
+
+module.exports = {
+    atualiza, resolve, garanteTabela, importa, parseColagem,
+    FRONT_POR_PRODUTO, ORDEM_IDIOMA,
+};

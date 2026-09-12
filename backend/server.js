@@ -1099,6 +1099,7 @@ app.use('/api/admin/upsell', require('./src/routes/admin-upsell'));
 app.use('/api/admin/subscriptions', adminSubscriptionsRoutes);
 app.use('/api/admin/perfectpay', perfectpayApiRoutes);
 app.use('/api/admin/criativos', require('./src/routes/admin-criativos'));
+app.use('/api/admin/afiliados', require('./src/routes/admin-afiliados'));
 app.use('/api/t', funnelAnalyticsRoutes);  // Public tracking endpoints
 app.use('/api/admin/funnel-analytics', funnelAnalyticsRoutes);  // Admin analytics
 app.use('/', fixPlaceholdersRoutes);

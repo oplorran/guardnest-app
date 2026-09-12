@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cadastro de códigos de afiliado</title>
+<style>
+  :root{--bg:#0e1116;--panel:#161b22;--panel2:#1c232d;--line:#2a323d;--txt:#e6edf3;
+    --muted:#9aa7b4;--muted2:#6b7684;--accent:#3b82f6;--accent2:#2563eb;--ok:#22c55e;
+    --warn:#f59e0b;--bad:#ef4444;--insta:#d6249f;--wa:#25d366}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);line-height:1.5;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 64px}
+  h1{font-size:21px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+  input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);
+    color:var(--txt);border-radius:10px;padding:12px 13px;font-size:15px;outline:none;font-family:inherit}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  textarea{min-height:190px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+  .btn{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:600;
+    cursor:pointer;background:var(--accent);color:#fff}
+  .btn:hover{background:var(--accent2)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .btn.ok{background:var(--ok)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .row>div{flex:1;min-width:200px}
+  .acoes{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  #loginBox{max-width:380px;margin:90px auto}
+  .hidden{display:none}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;
+    letter-spacing:.4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+  td{padding:8px 10px;border-bottom:1px solid #212936}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+  .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;
+    background:rgba(148,163,184,.14);color:#cbd5e1;border:1px solid rgba(148,163,184,.22)}
+  .tag.i{background:rgba(214,36,159,.15);color:#f0abfc;border-color:rgba(214,36,159,.3)}
+  .tag.w{background:rgba(37,211,102,.13);color:#86efac;border-color:rgba(37,211,102,.3)}
+  .tag.no{background:rgba(245,158,11,.12);color:#fcd34d;border-color:rgba(245,158,11,.3)}
+  .nums{display:flex;gap:22px;flex-wrap:wrap}
+  .num b{display:block;font-size:22px;line-height:1.2}
+  .num span{font-size:12px;color:var(--muted)}
+  .aviso{font-size:13.5px;border-radius:10px;padding:11px 13px;margin-top:12px}
+  .aviso.bom{background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.28);color:#86efac}
+  .aviso.mau{background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.28);color:#fca5a5}
+  .aviso.at{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);color:#fcd34d}
+  .note{font-size:12.5px;color:var(--muted2);margin-top:8px}
+</style>
+</head>
+<body>
+
+<div id="loginBox" class="card hidden">
+  <h1 style="font-size:17px">Acesso admin</h1>
+  <p class="sub" style="margin-bottom:16px">Mesma conta do painel.</p>
+  <label for="loginEmail">E-mail</label>
+  <input id="loginEmail" type="email" autocomplete="username">
+  <label for="loginPass" style="margin-top:12px">Senha</label>
+  <input id="loginPass" type="password" autocomplete="current-password">
+  <button class="btn" id="btnLogin" style="width:100%;margin-top:14px">Entrar</button>
+  <div id="loginErro" class="aviso mau hidden"></div>
+</div>
+
+<div class="wrap hidden" id="app">
+  <h1>Cadastro de códigos de afiliado</h1>
+  <p class="sub">Para o afiliado que <b>ainda não vendeu</b>. Quem já vendeu entra sozinho —
+    o mapa aprende do webhook e do <code>funnel_source</code>. Aqui é só o caso que
+    nenhuma fonte automática conhece.</p>
+
+  <div class="card">
+    <div class="nums" id="resumo"><span class="sub" style="margin:0">carregando…</span></div>
+    <div class="note" id="cobertura"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label for="email">E-mail do afiliado <span style="color:var(--muted2)">(identidade dele)</span></label>
+        <input id="email" list="conhecidos" type="email" placeholder="afiliado@exemplo.com" autocomplete="off">
+        <datalist id="conhecidos"></datalist>
+      </div>
+      <div>
+        <label for="nome">Nome <span style="color:var(--muted2)">(opcional)</span></label>
+        <input id="nome" type="text" placeholder="Como aparece na PerfectPay" autocomplete="off">
+      </div>
+    </div>
+
+    <label for="texto">Cole a lista da PerfectPay</label>
+    <textarea id="texto" spellcheck="false" placeholder="Pode colar de qualquer jeito — uma linha por código, tabela copiada, ou os links inteiros.
+
+Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
+  https://go.zappdetect.com/vw-es/abc123/?ref=PPA25XXX   (link: acerto certo)
+  Gram Espia - PPA25XXX                                  (nome do produto: acerto)
+  WhatsApp Ingles PPA25XXX                               (funil + idioma: acerto)
+  PPA25XXX                                               (só o código: guardo, sem link)"></textarea>
+    <div class="note">Nada é gravado no "Conferir". Só o "Gravar" escreve, e depois de
+      você ver o que eu entendi.</div>
+
+    <div class="acoes">
+      <button class="btn sec" id="btnConferir">Conferir</button>
+      <button class="btn ok hidden" id="btnGravar">Gravar</button>
+      <button class="btn sec hidden" id="btnLimpar">Limpar</button>
+    </div>
+    <div id="saida"></div>
+  </div>
+
+  <div class="card">
+    <label style="margin-bottom:10px">Afiliados no mapa</label>
+    <div id="lista" class="sub" style="margin:0">carregando…</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var CHAVE = "afl_admin_token";
+  var token = localStorage.getItem(CHAVE);
+  var previa = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  function mostra(el, v){ el.classList[v ? "remove" : "add"]("hidden"); }
+
+  function headers(){ return { Authorization: "Bearer " + token, "Content-Type": "application/json" }; }
+
+  function api(path, opts){
+    return fetch(path, Object.assign({ headers: headers() }, opts || {}))
+      .then(function(r){
+        if (r.status === 401 || r.status === 403){
+          localStorage.removeItem(CHAVE); token = null; telaLogin();
+          throw new Error("sessão expirada");
+        }
+        return r.json();
+      });
+  }
+
+  function telaLogin(){ mostra($("loginBox"), true); mostra($("app"), false); }
+  function telaApp(){ mostra($("loginBox"), false); mostra($("app"), true); carrega(); }
+
+  $("btnLogin").addEventListener("click", function(){
+    var erro = $("loginErro");
+    mostra(erro, false);
+    fetch("/api/admin/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("loginEmail").value, password: $("loginPass").value })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (d && d.token){ token = d.token; localStorage.setItem(CHAVE, token); telaApp(); }
+      else { erro.textContent = "Login falhou: " + ((d && d.error) || "erro"); mostra(erro, true); }
+    }).catch(function(e){ erro.textContent = "Login falhou: " + e.message; mostra(erro, true); });
+  });
+  $("loginPass").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnLogin").click(); });
+
+  function carrega(){
+    api("/api/admin/afiliados/resumo").then(function(d){
+      if (!d || !d.ok) return;
+      $("resumo").innerHTML =
+        num(d.codigos, "códigos") + num(d.fronts, "links de front") +
+        num(d.afiliados, "afiliados") + num(d.com_email, "com e-mail");
+      var c = d.cobertura || {};
+      $("cobertura").textContent = "Dos " + c.vendidos + " códigos que já geraram venda, " +
+        (c.faltando === 0 ? "nenhum está fora do mapa." : c.faltando + " estão fora do mapa.") +
+        " Por origem: " + (d.porOrigem || []).map(function(o){ return o.origem + " " + o.n; }).join(", ") + ".";
+    }).catch(function(){});
+
+    api("/api/admin/afiliados/lista").then(function(d){
+      if (!d || !d.ok) return;
+      var dl = $("conhecidos"); dl.innerHTML = "";
+      var linhas = d.afiliados.map(function(a){
+        if (a.email){ var o = document.createElement("option"); o.value = a.email; dl.appendChild(o); }
+        return "<tr><td>" + esc(a.nome || "—") + "</td><td><code>" + esc(a.email || "sem e-mail") +
+          "</code></td><td>" + a.codigos + "</td><td>" + a.fronts + "</td></tr>";
+      }).join("");
+      $("lista").innerHTML = "<table><thead><tr><th>Nome</th><th>E-mail</th>" +
+        "<th>Códigos</th><th>Fronts</th></tr></thead><tbody>" + linhas + "</tbody></table>";
+    }).catch(function(){});
+  }
+
+  function num(v, rot){ return '<div class="num"><b>' + v + "</b><span>" + rot + "</span></div>"; }
+  function esc(s){ return String(s == null ? "" : s).replace(/[<>&"]/g, function(c){
+    return ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]; }); }
+
+  function corpo(aplicar){
+    return JSON.stringify({
+      email: $("email").value, nome: $("nome").value,
+      texto: $("texto").value, aplicar: aplicar
+    });
+  }
+
+  function motivoEmTexto(d){
+    if (d.motivo === "nada_encontrado") return "Não achei nenhum código PPA nesse texto.";
+    if (d.motivo === "email_invalido") return "Esse e-mail não parece válido.";
+    if (d.motivo === "sem_dono") return "Preciso saber de quem são os códigos: " +
+      (d.detalhe || "") + ". Preencha o e-mail do afiliado, ou cole linhas que tenham o e-mail.";
+    return "Não deu: " + (d.motivo || "erro");
+  }
+
+  $("btnConferir").addEventListener("click", function(){
+    var b = $("btnConferir");
+    b.disabled = true; b.textContent = "Conferindo…";
+    mostra($("btnGravar"), false);
+    api("/api/admin/afiliados/importar", { method: "POST", body: corpo(false) })
+      .then(function(d){
+        b.disabled = false; b.textContent = "Conferir";
+        if (!d || !d.ok){ $("saida").innerHTML = aviso("mau", motivoEmTexto(d || {})); return; }
+        previa = d;
+        desenhaPrevia(d);
+        mostra($("btnGravar"), d.novos + d.enriquecidos > 0);
+        mostra($("btnLimpar"), true);
+      })
+      .catch(function(e){
+        b.disabled = false; b.textContent = "Conferir";
+        $("saida").innerHTML = aviso("mau", "Falhou: " + e.message);
+      });
+  });
+
+  $("btnGravar").addEventListener("click", function(){
+    var b = $("btnGravar");
+    b.disabled = true; b.textContent = "Gravando…";
+    api("/api/admin/afiliados/importar", { method: "POST", body: corpo(true) })
+      .then(function(d){
+        b.disabled = false; b.textContent = "Gravar";
+        if (!d || !d.ok){ $("saida").innerHTML = aviso("mau", motivoEmTexto(d || {})); return; }
+        $("saida").innerHTML = aviso("bom", "Gravado: " + d.gravados + " códigos (" +
+          d.novos + " novos, " + d.enriquecidos + " completados)." +
+          " O afiliado já pode colar qualquer um deles no painel.");
+        mostra(b, false);
+        carrega();
+      })
+      .catch(function(e){
+        b.disabled = false; b.textContent = "Gravar";
+        $("saida").innerHTML = aviso("mau", "Falhou: " + e.message);
+      });
+  });
+
+  $("btnLimpar").addEventListener("click", function(){
+    $("texto").value = ""; $("saida").innerHTML = "";
+    mostra($("btnGravar"), false); mostra($("btnLimpar"), false);
+  });
+
+  function aviso(tipo, txt){ return '<div class="aviso ' + tipo + '">' + esc(txt) + "</div>"; }
+
+  var ROTULO = { en:"Inglês", es:"Espanhol", pt:"Português", fr:"Francês", it:"Italiano", de:"Alemão" };
+
+  function desenhaPrevia(d){
+    var html = "";
+    html += aviso(d.novos + d.enriquecidos > 0 ? "at" : "bom",
+      "Li " + d.lidos + " códigos: " + d.novos + " novos, " + d.enriquecidos +
+      " que ganham informação, " + d.inalterados + " já iguais ao que está gravado. " +
+      d.comFunil + " com funil e idioma reconhecidos, " + d.semFunil + " sem.");
+
+    if (d.conflitos && d.conflitos.length){
+      html += aviso("mau", d.conflitos.length + " códigos já pertencem a OUTRO e-mail e " +
+        "eu não vou mexer neles — mover faria um afiliado ver os links do outro. " +
+        d.conflitos.slice(0, 6).map(function(c){
+          return c.codigo + " (é de " + c.atual + ")"; }).join(", "));
+    }
+    if (d.semFunil > 0){
+      html += aviso("at", "Os " + d.semFunil + " sem funil/idioma ficam guardados e fazem o " +
+        "afiliado ser reconhecido quando ele colar qualquer um deles — mas não geram link. " +
+        "Se quiser link para esses, cole a linha com o nome do produto ou a URL completa.");
+    }
+
+    var linhas = (d.amostra || []).map(function(i){
+      var t = i.f
+        ? '<span class="tag ' + i.f + '">' + (i.f === "i" ? "Instagram" : "WhatsApp") + "</span> " +
+          '<span class="tag">' + (ROTULO[i.l] || i.l) + "</span>"
+        : '<span class="tag no">sem funil</span>';
+      return "<tr><td><code>" + esc(i.codigo) + "</code></td><td>" + t + "</td><td><code>" +
+        esc(i.email || "(do formulário)") + "</code></td></tr>";
+    }).join("");
+    html += "<table><thead><tr><th>Código</th><th>O que eu entendi</th><th>Dono</th>" +
+      "</tr></thead><tbody>" + linhas + "</tbody></table>";
+    if (d.lidos > (d.amostra || []).length){
+      html += '<div class="note">Mostrando ' + d.amostra.length + " de " + d.lidos + ".</div>";
+    }
+    $("saida").innerHTML = html;
+  }
+
+  if (token) telaApp(); else telaLogin();
+})();
+</script>
+</body>
+</html>
