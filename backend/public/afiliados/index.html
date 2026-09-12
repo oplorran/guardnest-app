@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Gerador de link de afiliado</title>
+<title>Programa de Afiliados — ZappDetect</title>
 <style>
   :root{
     --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a323d;
@@ -16,10 +16,21 @@
   body{margin:0;background:var(--bg);color:var(--txt);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     line-height:1.5;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:720px;margin:0 auto;padding:32px 20px 64px}
-  h1{font-size:22px;margin:0 0 4px}
-  .sub{color:var(--muted);font-size:14px;margin:0 0 24px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 64px}
+
+  /* Marca. Não existe arquivo de logo no projeto, então o símbolo é SVG inline:
+     um radar, que é o que os dois funis fazem. Trocar por um PNG depois é só
+     substituir o <svg>. */
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
+  .brand .mark{flex:0 0 auto;width:38px;height:38px;border-radius:11px;
+    background:linear-gradient(145deg,#1d4ed8,#3b82f6);display:flex;
+    align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(59,130,246,.3)}
+  .brand .nm{font-size:15.5px;font-weight:700;letter-spacing:-.2px;line-height:1.2}
+  .brand .tag{font-size:12.5px;color:var(--muted);line-height:1.3}
+
+  h1{font-size:21px;margin:0 0 5px;letter-spacing:-.3px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}
   label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
   input[type=text],select{
     width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
@@ -33,21 +44,49 @@
   .btn.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
   .btn.sec:hover{background:#232c37}
   .hidden{display:none}
+
+  /* Faixa dos 70%: é o número que o afiliado mais quer saber e não estava em
+     lugar nenhum da página. Medido, não prometido. */
+  .paga{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,rgba(34,197,94,.1),rgba(34,197,94,.03));
+    border:1px solid rgba(34,197,94,.25);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+  .paga .big{font-size:30px;font-weight:800;color:#4ade80;letter-spacing:-1px;line-height:1}
+  .paga .txt{font-size:13.5px;color:#bbf7d0}
+  .paga .txt b{color:#dcfce7}
+
+  .info{font-size:13.5px;color:var(--muted)}
+  .info h3{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+    color:var(--muted);margin:0 0 10px}
+  .info ol{margin:0;padding-left:19px} .info ol li{margin-bottom:5px}
+  .info code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;
+    padding:1px 5px;font-size:12.5px}
+
+  /* Placar do que vende, no espaço que antes era preto e vazio. */
+  .rank{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+  .rk{display:flex;align-items:center;gap:9px;font-size:13.5px}
+  .rk .bar{flex:1;height:7px;border-radius:4px;background:var(--panel2);overflow:hidden}
+  .rk .bar span{display:block;height:100%;border-radius:4px;background:var(--accent)}
+  .rk .n{color:var(--muted);font-size:12.5px;min-width:74px;text-align:right}
+  .rk .lb{min-width:130px}
+
   .section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
-    text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:22px 0 10px}
-  .dot{width:9px;height:9px;border-radius:50%}
+    text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:20px 0 10px}
+  .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
   .dot.i{background:var(--insta)} .dot.w{background:var(--wa)}
   .item{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:13px 14px;margin-bottom:10px}
-  .item.self{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .item.top{border-color:rgba(34,197,94,.45);background:linear-gradient(180deg,rgba(34,197,94,.06),var(--panel2))}
   .item-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px}
   .badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;
     background:rgba(148,163,184,.14);color:#cbd5e1;border:1px solid rgba(148,163,184,.22)}
   .badge.prod{background:rgba(59,130,246,.15);color:#93c5fd;border-color:rgba(59,130,246,.3)}
   .badge.self{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.3)}
+  .badge.hot{background:rgba(34,197,94,.18);color:#86efac;border-color:rgba(34,197,94,.4)}
+  .badge.fraco{background:rgba(245,158,11,.12);color:#fcd34d;border-color:rgba(245,158,11,.28)}
   .badge.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .ganho{font-size:12.5px;color:#86efac;margin-bottom:8px}
+  .ganho.fraco{color:var(--muted2)}
   .linkbox{display:flex;gap:8px;align-items:stretch}
   .linkbox input{flex:1;font-size:13.5px;background:var(--panel);border:1px solid var(--line);
-    color:var(--txt);border-radius:9px;padding:10px 12px;outline:none}
+    color:var(--txt);border-radius:9px;padding:10px 12px;outline:none;min-width:0}
   .copybtn{white-space:nowrap;padding:10px 14px;font-size:14px}
   .copybtn.done{background:var(--ok)}
   .note{font-size:12.5px;color:var(--muted2);margin-top:8px}
@@ -60,12 +99,31 @@
   .warnbox{font-size:13px;color:#fcd34d;background:rgba(245,158,11,.08);
     border:1px solid rgba(245,158,11,.25);border-radius:10px;padding:11px 13px}
   .foot{color:var(--muted2);font-size:12px;margin-top:26px;text-align:center}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  @media (max-width:520px){
+    .paga{gap:11px;padding:14px} .paga .big{font-size:25px}
+    .rk .lb{min-width:104px} .rk .n{min-width:64px}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Gerador de link de afiliado</h1>
-  <p class="sub">Cole <b>qualquer</b> código de afiliado seu (o <b>PPA…</b> do painel da PerfectPay). A página mostra <b>todos os seus links prontos</b> — Instagram e WhatsApp, em cada idioma que você promove.</p>
+
+  <div class="brand">
+    <div class="mark">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="M11 7.5v3.5l2.5 1.6"></path><path d="M16.2 16.2 21 21"></path>
+      </svg>
+    </div>
+    <div>
+      <div class="nm">ZappDetect</div>
+      <div class="tag">Programa de Afiliados</div>
+    </div>
+  </div>
+
+  <h1>Seus links de afiliado</h1>
+  <p class="sub">Cole <b>qualquer</b> código seu (o <b>PPA…</b> do painel da PerfectPay). Eu identifico quem você é e mostro <b>todas as suas ofertas</b>, já ordenadas pelo que mais vende.</p>
 
   <div class="card">
     <label for="code">Seu código de afiliado</label>
@@ -99,6 +157,32 @@
 
   <div id="result" class="hidden"></div>
 
+  <!-- Tudo daqui pra baixo ocupa o espaço que antes era preto e vazio: quanto
+       ele ganha, onde achar o código e o que vende. Some quando ele já tem os
+       links na tela, porque aí o assunto é copiar e anunciar. -->
+  <div id="ajuda">
+    <div class="paga" id="paga" style="display:none">
+      <div class="big" id="pagaPct">70%</div>
+      <div class="txt" id="pagaTxt"></div>
+    </div>
+
+    <div class="card info" id="cardRank" style="display:none">
+      <h3>O que está vendendo agora</h3>
+      <div class="rank" id="rank"></div>
+      <div class="note" id="rankNota"></div>
+    </div>
+
+    <div class="card info">
+      <h3>Não sabe seu código?</h3>
+      <ol>
+        <li>Entre na <b>PerfectPay</b> e abra <b>Afiliados → Meus produtos</b>.</li>
+        <li>Cada produto que você promove tem um código que começa com <code>PPA</code>.</li>
+        <li>Copie <b>qualquer um</b> deles e cole aqui em cima — todos levam ao mesmo lugar,
+            porque eu agrupo pelo afiliado, não pelo produto.</li>
+      </ol>
+    </div>
+  </div>
+
   <p class="foot">Uso interno para afiliados. Cada link é exclusivo do seu código — a comissão continua sendo atribuída a você pela PerfectPay. Order bumps/upsells são vendidos dentro do funil automaticamente (não precisam de link).</p>
 </div>
 
@@ -112,11 +196,13 @@
   // primeira venda. Bônus: a lista inteira parou de sair no HTML.
 
   var LANG_LABEL = {en:"Inglês",es:"Espanhol",pt:"Português",fr:"Francês",it:"Italiano",de:"Alemão"};
+  var FUNNEL_LABEL = {i:"Instagram", w:"WhatsApp"};
   var INSTA_PRODUCT = {en:"Gram Detect",es:"Gram Espía",fr:"Gram Espion",pt:"Gram Espião",it:"Gram Spia",de:"Gram Späher"};
   var WA_PRODUCT = {en:"ZapSpy.ai",es:"Detector de Infidelidad",fr:"Détecteur d'infidélité",it:"Rilevatore di infedeltà",de:"Untreue-Detektor"};
   var INSTA_PREFIX = {en:"/vw",es:"/vw-es",fr:"/vw-fr",pt:"/vw-pt",it:"/vw-it",de:"/vw-de"};
   var WA_PREFIX = {en:"/ingles",es:"/espanhol",pt:"/portugues",fr:"/frances",it:"/italiano",de:"/alemao"};
   var ORIGIN = window.location.origin;
+  var MEM = "afl_code"; // onde o código fica lembrado entre visitas
 
   // Slug opaco = hash FNV-1a do código (mesmo algoritmo do mapa gerado no
   // backend). Não revela nome nem dá pra reverter pro código do afiliado.
@@ -136,7 +222,76 @@
   var $manualMsg = document.getElementById("manualMsg");
   var $result = document.getElementById("result");
   var $lang = document.getElementById("lang");
+  var $ajuda = document.getElementById("ajuda");
   var manualFunnel = "instagram";
+
+  // Desempenho medido por front (vendas e comissão média em 30 dias). Chega
+  // sozinho e não bloqueia nada: se não vier, os links saem na ordem crua.
+  var DESEMP = null;
+
+  function chave(f, l){ return f + ":" + l; }
+  function statDe(e){
+    if (!DESEMP) return null;
+    for (var i=0;i<DESEMP.fronts.length;i++){
+      if (chave(DESEMP.fronts[i].f, DESEMP.fronts[i].l) === chave(e.f, e.l)) return DESEMP.fronts[i];
+    }
+    return null;
+  }
+  function dinheiro(v){ return "US$ " + v.toFixed(2).replace(".", ","); }
+
+  function pintaDesempenho(){
+    if (!DESEMP) return;
+    if (DESEMP.pct){
+      document.getElementById("pagaPct").textContent = DESEMP.pct + "%";
+      var t = "<b>da venda é sua</b>, em qualquer oferta.";
+      if (DESEMP.upsell){
+        // O afiliado não sabe que ganha nos upsells: eles são vendidos dentro do
+        // funil, sem link dele. Em 30 dias foram 1.502 vendas a US$ 48 de média.
+        t += " E os upsells vendidos dentro do funil também pagam você: "
+           + DESEMP.upsell.vendas.toLocaleString("pt-BR") + " vendas nos últimos "
+           + DESEMP.dias + " dias, média de <b>" + dinheiro(DESEMP.upsell.comissao)
+           + "</b> cada, sem precisar de link.";
+      }
+      document.getElementById("pagaTxt").innerHTML = t;
+      document.getElementById("paga").style.display = "flex";
+    }
+    var fr = DESEMP.fronts.filter(function(x){ return x.vendas > 0; }).slice(0, 5);
+    if (!fr.length) return;
+    var max = fr[0].vendas;
+    var $rank = document.getElementById("rank");
+    $rank.innerHTML = "";
+    fr.forEach(function(x){
+      var li = el("div","rk");
+      li.appendChild(el("span","dot " + x.f));
+      li.appendChild(el("span","lb", FUNNEL_LABEL[x.f] + " " + (LANG_LABEL[x.l]||x.l).toLowerCase()));
+      var bar = el("div","bar"); var sp = el("span");
+      sp.style.width = Math.max(4, Math.round(100 * x.vendas / max)) + "%";
+      bar.appendChild(sp); li.appendChild(bar);
+      li.appendChild(el("span","n", x.vendas.toLocaleString("pt-BR") + " vendas"));
+      $rank.appendChild(li);
+    });
+    document.getElementById("rankNota").textContent =
+      "Vendas de front nos últimos " + DESEMP.dias + " dias, somando todos os afiliados. "
+      + "Serve pra você escolher onde investir: o que está no topo já tem público comprando.";
+    document.getElementById("cardRank").style.display = "block";
+  }
+
+  // Guarda o último resultado pra poder repintar. Sem isto havia uma corrida
+  // real, não teórica: com o código lembrado ou no ?code=, a busca dispara no
+  // carregamento e volta em ~200ms, enquanto o desempenho leva ~1,2s (abre o
+  // jsonb de 30 dias de vendas). Os links apareciam sem ordem e sem comissão, e
+  // o que chegava depois não pintava mais nada.
+  var ULTIMA = null;
+
+  fetch("/afiliados/api/desempenho", { credentials:"same-origin" })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d || !d.ok || !d.fronts) return;
+      DESEMP = d;
+      pintaDesempenho();
+      if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
+    })
+    .catch(function(){ /* silencioso de propósito: é enfeite, não função */ });
 
   // O WhatsApp não tem front em português: em 90 dias, zero venda, e por isso
   // WA_PRODUCT nunca teve a chave "pt". O idioma ficava no dropdown mesmo assim
@@ -163,10 +318,11 @@
 
   function el(tag, cls, txt){ var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
 
-  function attachCopy(btn, value){
+  function attachCopy(btn, value, rotulo){
     btn.addEventListener("click", function(){
+      var normal = rotulo || "Copiar";
       var done = function(){ btn.textContent="Copiado"; btn.classList.add("done");
-        setTimeout(function(){ btn.textContent="Copiar"; btn.classList.remove("done"); },1600); };
+        setTimeout(function(){ btn.textContent=normal; btn.classList.remove("done"); },1600); };
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(value).then(done, function(){ fallbackCopy(value); done(); });
@@ -179,17 +335,31 @@
     t.select(); try{document.execCommand("copy");}catch(e){} document.body.removeChild(t);
   }
 
-  function buildItem(entry, pasted){
-    var item = el("div", "item" + (entry.c===pasted ? " self" : ""));
+  function buildItem(entry, pasted, destaque){
+    var st = statDe(entry);
+    // Marca como fraco o front que quase não vende, pra ele não gastar anúncio
+    // no que fez 3 vendas em 30 dias achando que é igual ao que fez 830.
+    var fraco = st && DESEMP && st.vendas < Math.max(10, DESEMP.vendasFront * 0.02);
+    var item = el("div", "item" + (destaque ? " top" : "") + (entry.c===pasted ? " self" : ""));
     var top = el("div","item-top");
+    top.appendChild(el("span","dot " + entry.f));
     // Só cria a etiqueta se houver nome. Sem isso ela nascia vazia (el() não
     // escreve textContent undefined) e virava um retângulo azul sem texto.
     var prod = productForEntry(entry);
     if (prod) top.appendChild(el("span","badge prod", prod));
     top.appendChild(el("span","badge", LANG_LABEL[entry.l]));
+    if (destaque) top.appendChild(el("span","badge hot","Mais vende"));
+    if (fraco && !destaque) top.appendChild(el("span","badge fraco","Vende pouco"));
     top.appendChild(el("span","badge code", entry.c));
     if (entry.c===pasted) top.appendChild(el("span","badge self","este é o que você colou"));
     item.appendChild(top);
+
+    if (st && st.vendas > 0){
+      var g = el("div","ganho" + (fraco ? " fraco" : ""));
+      g.textContent = "≈ " + dinheiro(st.comissao) + " de comissão por venda · "
+        + st.vendas.toLocaleString("pt-BR") + " vendas em " + DESEMP.dias + " dias";
+      item.appendChild(g);
+    }
 
     var lb = el("div","linkbox");
     var inp = el("input"); inp.type="text"; inp.readOnly=true; inp.value=linkForEntry(entry);
@@ -201,29 +371,50 @@
   }
 
   function renderFronts(list, pasted){
+    ULTIMA = { list: list, pasted: pasted };
     $manual.classList.add("hidden");
     $result.innerHTML = "";
-    var insta = list.filter(function(e){return e.f==="i";});
-    var wa = list.filter(function(e){return e.f==="w";});
+    // Lista única ordenada por vendas, não separada por funil. A separação por
+    // funil brigava com a ordem: o melhor link do afiliado podia ficar no fim da
+    // página só porque era WhatsApp. Sem desempenho, mantém a ordem que veio.
+    var ord = list.slice();
+    if (DESEMP){
+      ord.sort(function(a,b){
+        var sa = statDe(a), sb = statDe(b);
+        return (sb ? sb.vendas : -1) - (sa ? sa.vendas : -1);
+      });
+    }
 
     var head = el("div","card");
+    var bar = el("div","topbar");
     var h = el("div"); h.style.fontWeight="600"; h.style.fontSize="15px";
-    h.textContent = "Seus links de front (" + list.length + ") — é só copiar e anunciar";
-    head.appendChild(h);
+    h.textContent = "Suas ofertas (" + ord.length + ")";
+    bar.appendChild(h);
+    var todos = el("button","btn sec","Copiar todos");
+    todos.style.padding = "8px 13px"; todos.style.fontSize = "13px";
+    // Um link por linha, com o nome do produto na frente: colado no bloco de
+    // notas ou no grupo, ele consegue saber qual é qual.
+    attachCopy(todos, ord.map(function(e){
+      return (productForEntry(e) || FUNNEL_LABEL[e.f]) + " (" + LANG_LABEL[e.l] + "): " + linkForEntry(e);
+    }).join("\n"), "Copiar todos");
+    bar.appendChild(todos);
+    head.appendChild(bar);
+
     var p = el("div","note"); p.style.marginTop="4px";
-    p.textContent = "Cada oferta tem seu próprio código. Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente.";
+    p.textContent = DESEMP
+      ? "Em ordem do que mais vende. Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente."
+      : "Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente.";
     head.appendChild(p);
 
-    if (insta.length){
-      var t1 = el("div","section-title"); t1.appendChild(el("span","dot i")); t1.appendChild(el("span",null,"Instagram — links isolados (/vw)"));
-      head.appendChild(t1);
-      insta.forEach(function(e){ head.appendChild(buildItem(e, pasted)); });
-    }
-    if (wa.length){
-      var t2 = el("div","section-title"); t2.appendChild(el("span","dot w")); t2.appendChild(el("span",null,"WhatsApp"));
-      head.appendChild(t2);
-      wa.forEach(function(e){ head.appendChild(buildItem(e, pasted)); });
-    }
+    var t1 = el("div","section-title"); t1.appendChild(el("span",null,"Seus links, é só copiar e anunciar"));
+    head.appendChild(t1);
+    ord.forEach(function(e, i){
+      // Destaque só no primeiro, e só se ele realmente vende: sem isso o topo de
+      // um afiliado que só tem idioma fraco receberia selo de "mais vende".
+      var st = statDe(e);
+      head.appendChild(buildItem(e, pasted, i === 0 && !!st && st.vendas >= 10));
+    });
+
     var falta = el("div","note");
     falta.style.marginTop = "14px";
     falta.appendChild(el("span", null, "Promove algum idioma que não está aí? "));
@@ -238,6 +429,10 @@
 
     $result.appendChild(head);
     $result.classList.remove("hidden");
+    // Com os links na tela, os blocos de ajuda viram ruído: o assunto agora é
+    // copiar. O placar de vendas continua útil, então volta pro fim da página.
+    $ajuda.style.display = "none";
+    if (DESEMP) $result.appendChild(document.getElementById("cardRank"));
   }
 
   function renderSingle(entry){
@@ -245,7 +440,7 @@
     var head = el("div","card");
     var h = el("div"); h.style.fontWeight="600"; h.style.fontSize="15px"; h.textContent="Seu link";
     head.appendChild(h);
-    head.appendChild(buildItem(entry, entry.c));
+    head.appendChild(buildItem(entry, entry.c, false));
     $result.appendChild(head);
     $result.classList.remove("hidden");
   }
@@ -253,6 +448,10 @@
   function mostraManual(msg){
     $manualMsg.textContent = msg;
     $manual.classList.remove("hidden");
+  }
+
+  function lembra(code){
+    try { window.localStorage.setItem(MEM, code); } catch(e){}
   }
 
   function generate(){
@@ -267,6 +466,7 @@
       .then(function(d){
         solta();
         if (d && d.ok && d.entradas && d.entradas.length){
+          lembra(code);
           // O slug do /vw é FNV-1a do próprio código, então é calculado aqui e
           // não precisa trafegar: o link sai idêntico ao que já está anunciado.
           renderFronts(d.entradas.map(function(e){
@@ -277,7 +477,7 @@
         var motivo = d && d.motivo;
         if (motivo === "formato") {
           mostraManual("Esse não parece um código de afiliado — eles começam com PPA. Confira a digitação, ou escolha funil e idioma:");
-        } else if (motivo === "indisponivel") {
+        } else if (motivo === "indisponivel" || motivo === "muitas_consultas") {
           mostraManual("Não consegui consultar agora. Tente de novo em instantes, ou gere o link escolhendo funil e idioma:");
         } else {
           mostraManual("Não achei fronts ligados a esse código. Se você foi aprovado agora e ainda não vendeu, gere o link escolhendo funil e idioma:");
@@ -292,6 +492,7 @@
   function generateManual(){
     var code = ($code.value || "").trim().toUpperCase();
     if (!code){ $code.focus(); return; }
+    lembra(code);
     var lang = $lang.value;
     if (manualFunnel === "instagram"){
       renderSingle({ c:code, f:"i", l:lang, s:slugFromCode(code) });
@@ -303,6 +504,22 @@
   $go.addEventListener("click", generate);
   document.getElementById("goManual").addEventListener("click", generateManual);
   $code.addEventListener("keydown", function(e){ if(e.key==="Enter") generate(); });
+
+  // Entrada sem atrito. Duas origens, nesta ordem:
+  //   ?code=PPA... -> link pessoal, pra ele abrir e já ver os links dele
+  //   localStorage -> ele já usou o painel neste aparelho, não digita de novo
+  // O auto-buscar roda nos dois casos: digitar o código toda visita era o atrito
+  // que sobrava depois de o cookie de 30 dias resolver a senha.
+  (function inicia(){
+    var url = null;
+    try { url = new URLSearchParams(window.location.search).get("code"); } catch(e){}
+    var salvo = null;
+    try { salvo = window.localStorage.getItem(MEM); } catch(e){}
+    var code = (url || salvo || "").trim().toUpperCase();
+    if (!/^PPA[0-9A-Z]{3,}$/.test(code)) return;
+    $code.value = code;
+    generate();
+  })();
 })();
 </script>
 </body>

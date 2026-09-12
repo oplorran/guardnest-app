@@ -12,6 +12,7 @@
 const express = require('express');
 const router = express.Router();
 const mapa = require('../services/afiliados-mapa');
+const { desempenho } = require('../services/afiliados-desempenho');
 
 router.get('/api/links', async (req, res) => {
     // Dado de afiliado não vai pra cache de CDN nem de browser.
@@ -21,6 +22,26 @@ router.get('/api/links', async (req, res) => {
         res.json(out);
     } catch (e) {
         console.error('[afiliados] /api/links falhou:', e.message);
+        res.status(500).json({ ok: false, motivo: 'indisponivel' });
+    }
+});
+
+/**
+ * GET /api/desempenho
+ *
+ * Quanto cada front vende e quanto paga de comissão, medido. É o que permite
+ * ordenar os links pelo que dá dinheiro em vez de por idioma, e é agregado —
+ * nenhum número aqui é de um afiliado específico, então serve a todos e pode
+ * ficar em cache. Não é bloqueante pro painel: se falhar, os links continuam
+ * saindo, só sem estatística.
+ */
+router.get('/api/desempenho', async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+        const d = await desempenho();
+        res.json(d ? { ok: true, ...d } : { ok: false, motivo: 'indisponivel' });
+    } catch (e) {
+        console.error('[afiliados] /api/desempenho falhou:', e.message);
         res.status(500).json({ ok: false, motivo: 'indisponivel' });
     }
 });

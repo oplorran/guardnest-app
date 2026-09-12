@@ -788,7 +788,15 @@ function afiliadosGate(req, res, next) {
         if (provided === AFILIADOS_KEY) {
             res.setHeader('Set-Cookie',
                 `${AFILIADOS_COOKIE}=${AFILIADOS_KEY}; Path=/afiliados; Max-Age=2592000; HttpOnly; SameSite=Lax; Secure`);
-            return res.redirect(302, '/afiliados/');
+            // Tira só o k e preserva o resto da query. Existe por causa do link
+            // pessoal (?k=…&code=PPA…): antes o redirect apagava tudo, então o
+            // código ia embora junto com a chave e o afiliado caía na tela vazia.
+            const resto = new URLSearchParams();
+            for (const [chave, valor] of Object.entries(req.query)) {
+                if (chave !== 'k') resto.append(chave, String(valor));
+            }
+            const qs = resto.toString();
+            return res.redirect(302, '/afiliados/' + (qs ? `?${qs}` : ''));
         }
         // Chave errada: cai na telinha de senha abaixo (com aviso).
     }
