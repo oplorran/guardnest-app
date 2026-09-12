@@ -506,7 +506,16 @@ async function importa({ email, nome, texto, aplicar = false }) {
             detalhe: `${semDono.length} códigos sem e-mail na linha e sem e-mail no formulário`,
         };
     }
+    return aplicaItens(itens, { dono, nome, aplicar });
+}
 
+/**
+ * Grava (ou só simula) uma lista de {codigo, f, l, email, nome}.
+ *
+ * Separado de quem produz a lista porque hoje há dois produtores — colagem de
+ * texto e arquivo da PerfectPay — e a parte perigosa é esta, não a leitura.
+ */
+async function aplicaItens(itens, { dono = '', nome = '', aplicar = false } = {}) {
     await garanteTabela();
     const codigos = itens.map((i) => i.codigo);
     const { rows: existentes } = await pool.query(
@@ -561,7 +570,9 @@ async function importa({ email, nome, texto, aplicar = false }) {
         [
             grava.map((g) => g.codigo),
             grava.map((g) => g.grupo),
-            grava.map(() => (nome ? String(nome).trim() : null)),
+            // Nome por item primeiro: no arquivo da PerfectPay cada linha traz o
+            // nome do seu afiliado, e são 40 afiliados diferentes no mesmo envio.
+            grava.map((g) => g.nome || (nome ? String(nome).trim() : null)),
             grava.map((g) => g.email || dono),
             grava.map((g) => g.f),
             grava.map((g) => g.l),
@@ -575,7 +586,105 @@ async function importa({ email, nome, texto, aplicar = false }) {
     return resumo;
 }
 
+// ───────────────────── importação do arquivo da PerfectPay ─────────────────
+//
+// Caminho preferido sobre a colagem: o relatório baixado traz e-mail e nome do
+// produto na mesma linha do código, então não há adivinhação nenhuma — nem de
+// dono, nem de funil, nem de idioma.
+
+// Colunas procuradas pelo cabeçalho, não por posição: se a PerfectPay
+// acrescentar uma coluna no meio, posição fixa quebraria calada.
+const COLUNAS = {
+    codigo: [/^codigo\s*(do\s*)?afiliado$/, /^codigo$/, /codigo.*afiliad/],
+    email: [/^e-?mail\s*(do\s*)?afiliado$/, /^e-?mail$/, /e-?mail.*afiliad/],
+    nome: [/^nome\s*(do\s*)?afiliado$/, /^nome$/, /nome.*afiliad/],
+    produto: [/^produto$/, /produto/],
+    status: [/^status$/, /situacao/],
+    tipo: [/tipo.*afilia/, /^tipo$/],
+};
+
+function achaCabecalho(linhas) {
+    for (let i = 0; i < Math.min(linhas.length, 20); i++) {
+        const norm = (linhas[i] || []).map((c) => semAcento(c).trim());
+        const col = {};
+        for (const [campo, padroes] of Object.entries(COLUNAS)) {
+            for (const p of padroes) {
+                const j = norm.findIndex((c) => c && p.test(c));
+                if (j >= 0) { col[campo] = j; break; }
+            }
+        }
+        if (col.codigo != null && col.produto != null) return { linha: i, col };
+    }
+    return null;
+}
+
+/**
+ * Importa o relatório de afiliados da PerfectPay (xlsx ou csv).
+ *
+ * Só entra linha com status Ativo e tipo Afiliado, quando essas colunas
+ * existirem: afiliação desativada não deve voltar a gerar link, e 'Produtor' ou
+ * 'Co-Produtor' na lista é você mesmo, não afiliado.
+ */
+async function importaTabela(linhas, { aplicar = false } = {}) {
+    const cab = achaCabecalho(linhas);
+    if (!cab) return { ok: false, motivo: 'cabecalho_nao_encontrado' };
+    const { col } = cab;
+    if (col.email == null) return { ok: false, motivo: 'sem_coluna_email' };
+
+    const pega = (linha, campo) => (col[campo] == null ? '' : String(linha[col[campo]] ?? '').trim());
+    const itens = new Map();
+    let ignoradas = 0, foraDeStatus = 0, foraDeTipo = 0, semEmail = 0;
+
+    for (const linha of linhas.slice(cab.linha + 1)) {
+        const codigo = pega(linha, 'codigo').toUpperCase();
+        if (!/^PPA[0-9A-Z]{3,}$/.test(codigo)) { ignoradas++; continue; }
+        // Ancorado no início de propósito: /ativ/ solto casa dentro de
+        // "inativo" e deixaria entrar afiliação desativada.
+        const status = semAcento(pega(linha, 'status'));
+        if (col.status != null && status && !/^ativ/.test(status)) { foraDeStatus++; continue; }
+        const tipo = semAcento(pega(linha, 'tipo'));
+        if (col.tipo != null && tipo && !/^afiliad/.test(tipo)) { foraDeTipo++; continue; }
+        const email = pega(linha, 'email').toLowerCase();
+        if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(email)) { semEmail++; continue; }
+
+        const produto = pega(linha, 'produto');
+        const fr = FRONT_POR_PRODUTO[produto] || null;
+        const ja = itens.get(codigo);
+        // Mesmo código em duas linhas: a que identifica front ganha.
+        if (ja && (ja.f || !fr)) continue;
+        itens.set(codigo, {
+            codigo, email, nome: pega(linha, 'nome') || null,
+            f: fr ? fr.f : null, l: fr ? fr.l : null, produto,
+        });
+    }
+
+    if (!itens.size) {
+        return { ok: false, motivo: 'nada_encontrado', ignoradas, foraDeStatus, foraDeTipo, semEmail };
+    }
+
+    const lista = [...itens.values()];
+    const out = await aplicaItens(lista, { aplicar });
+    out.arquivo = {
+        linhas: linhas.length, ignoradas, foraDeStatus, foraDeTipo, semEmail,
+        colunas: Object.keys(col).filter((k) => col[k] != null),
+    };
+
+    // Resumo por afiliado: 1.979 linhas numa tabela não dizem nada, o que
+    // interessa é quantos links cada pessoa passa a ter.
+    const porAfiliado = new Map();
+    for (const i of lista) {
+        if (!porAfiliado.has(i.email)) porAfiliado.set(i.email, { nome: i.nome, email: i.email, codigos: 0, fronts: 0 });
+        const a = porAfiliado.get(i.email);
+        a.codigos++;
+        if (i.f) a.fronts++;
+        if (!a.nome && i.nome) a.nome = i.nome;
+    }
+    out.afiliados = [...porAfiliado.values()].sort((a, b) => b.fronts - a.fronts);
+    out.amostra = undefined;
+    return out;
+}
+
 module.exports = {
-    atualiza, resolve, garanteTabela, importa, parseColagem,
+    atualiza, resolve, garanteTabela, importa, importaTabela, parseColagem,
     FRONT_POR_PRODUTO, ORDEM_IDIOMA,
 };

@@ -14,6 +14,7 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const mapa = require('../services/afiliados-mapa');
+const { leTabela } = require('../services/xlsx-simples');
 
 router.use(authenticateToken);
 
@@ -75,6 +76,38 @@ router.post('/importar', async (req, res) => {
         res.json(out);
     } catch (e) {
         console.error('[admin-afiliados] /importar:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * POST /importar-arquivo { arquivo: base64, nome, aplicar }
+ *
+ * O relatório vem baixado da PerfectPay, então este é o caminho principal — a
+ * colagem de texto existe pro caso de uma correção pontual. Recebe o arquivo em
+ * base64 dentro do JSON, que é o padrão que o projeto já usa em
+ * /api/admin/criativos, em vez de trazer multer só por isto.
+ */
+router.post('/importar-arquivo', async (req, res) => {
+    try {
+        const { arquivo, aplicar } = req.body || {};
+        if (!arquivo || typeof arquivo !== 'string') {
+            return res.json({ ok: false, motivo: 'sem_arquivo' });
+        }
+        // Aceita tanto base64 puro quanto data URL (é o que o FileReader dá).
+        const cru = Buffer.from(arquivo.replace(/^data:[^;]*;base64,/, ''), 'base64');
+        if (!cru.length) return res.json({ ok: false, motivo: 'arquivo_vazio' });
+
+        let linhas;
+        try {
+            linhas = leTabela(cru);
+        } catch (e) {
+            return res.json({ ok: false, motivo: 'ilegivel', detalhe: e.message });
+        }
+        const out = await mapa.importaTabela(linhas, { aplicar: aplicar === true });
+        res.json(out);
+    } catch (e) {
+        console.error('[admin-afiliados] /importar-arquivo:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
     }
 });

@@ -596,6 +596,9 @@ app.use('/api/insta/cache-profile', express.json({ limit: '2mb' }));
 // Prompt Lab envia JPEG/PNG em base64 (criativo 9:16 comprimido no browser).
 // Parser dedicado ANTES do global (100kb) — senão estoura 413.
 app.use('/api/admin/criativos/prompt-from-image', express.json({ limit: '8mb' }));
+// Relatorio de afiliados da PerfectPay em base64. O de 1.979 linhas dá 84 KB,
+// que em base64 passa de 100 KB e estouraria o limite padrão com 413.
+app.use('/api/admin/afiliados/importar-arquivo', express.json({ limit: '25mb' }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());

@@ -50,6 +50,14 @@
   .aviso.mau{background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.28);color:#fca5a5}
   .aviso.at{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);color:#fcd34d}
   .note{font-size:12.5px;color:var(--muted2);margin-top:8px}
+  .solta{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;
+    background:#141a22;transition:border-color .15s,background .15s}
+  .solta.ativo{border-color:var(--accent);background:rgba(59,130,246,.07)}
+  .solta.cheio{border-style:solid;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.05)}
+  .solta-txt{font-size:14.5px;color:var(--muted)}
+  #arqNome{font-size:14.5px}
+  #arqNome b{color:var(--txt)}
+  details summary::-webkit-details-marker{color:var(--muted2)}
 </style>
 </head>
 <body>
@@ -77,6 +85,30 @@
   </div>
 
   <div class="card">
+    <label>Envie o relatório de afiliados da PerfectPay</label>
+    <div id="solta" class="solta">
+      <input id="arq" type="file" accept=".xlsx,.csv,.xls,.txt" hidden>
+      <div class="solta-txt">
+        <b>Arraste o arquivo aqui</b> ou <button type="button" class="btn sec" id="btnEscolher">escolher arquivo</button>
+        <div class="note" style="margin-top:8px">O mesmo arquivo que você baixa da PerfectPay,
+          sem editar nada. Aceita <code>.xlsx</code> e <code>.csv</code>. Eu acho as colunas pelo
+          cabeçalho, e uso só as linhas com status <b>Ativo</b> e tipo <b>Afiliado</b>.</div>
+      </div>
+      <div id="arqNome" class="hidden"></div>
+    </div>
+
+    <div class="acoes">
+      <button class="btn sec" id="btnConferirArq" disabled>Conferir arquivo</button>
+      <button class="btn ok hidden" id="btnGravarArq">Gravar</button>
+      <button class="btn sec hidden" id="btnLimparArq">Limpar</button>
+    </div>
+    <div id="saidaArq"></div>
+  </div>
+
+  <details class="card">
+    <summary style="cursor:pointer;color:var(--muted);font-size:14px">
+      Cadastrar um afiliado só, colando o código na mão</summary>
+    <div style="margin-top:16px">
     <div class="row">
       <div>
         <label for="email">E-mail do afiliado <span style="color:var(--muted2)">(identidade dele)</span></label>
@@ -89,7 +121,7 @@
       </div>
     </div>
 
-    <label for="texto">Cole a lista da PerfectPay</label>
+    <label for="texto">Cole a lista</label>
     <textarea id="texto" spellcheck="false" placeholder="Pode colar de qualquer jeito — uma linha por código, tabela copiada, ou os links inteiros.
 
 Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
@@ -106,7 +138,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       <button class="btn sec hidden" id="btnLimpar">Limpar</button>
     </div>
     <div id="saida"></div>
-  </div>
+    </div>
+  </details>
 
   <div class="card">
     <label style="margin-bottom:10px">Afiliados no mapa</label>
@@ -241,6 +274,146 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   });
 
   function aviso(tipo, txt){ return '<div class="aviso ' + tipo + '">' + esc(txt) + "</div>"; }
+
+  // ─── upload do relatorio da PerfectPay ───────────────────────────────────
+  var arqB64 = null, previaArq = null;
+
+  function pegaArquivo(f){
+    if (!f) return;
+    if (f.size > 20 * 1024 * 1024){
+      $("saidaArq").innerHTML = aviso("mau", "Arquivo grande demais (" +
+        Math.round(f.size / 1048576) + " MB). O relatório de afiliados costuma ter menos de 1 MB.");
+      return;
+    }
+    var fr = new FileReader();
+    fr.onload = function(){
+      // O FileReader devolve data URL; o servidor aceita com ou sem prefixo.
+      arqB64 = String(fr.result);
+      $("solta").classList.add("cheio");
+      $("solta").querySelector(".solta-txt").classList.add("hidden");
+      var n = $("arqNome");
+      n.classList.remove("hidden");
+      n.innerHTML = "<b>" + esc(f.name) + "</b> — " + Math.max(1, Math.round(f.size / 1024)) + " KB";
+      $("btnConferirArq").disabled = false;
+      $("saidaArq").innerHTML = "";
+      mostra($("btnGravarArq"), false);
+      mostra($("btnLimparArq"), true);
+    };
+    fr.onerror = function(){ $("saidaArq").innerHTML = aviso("mau", "Não consegui ler o arquivo."); };
+    fr.readAsDataURL(f);
+  }
+
+  $("btnEscolher").addEventListener("click", function(){ $("arq").click(); });
+  $("arq").addEventListener("change", function(e){ pegaArquivo(e.target.files[0]); });
+
+  var alvo = $("solta");
+  ["dragenter", "dragover"].forEach(function(ev){
+    alvo.addEventListener(ev, function(e){ e.preventDefault(); alvo.classList.add("ativo"); });
+  });
+  ["dragleave", "drop"].forEach(function(ev){
+    alvo.addEventListener(ev, function(e){ e.preventDefault(); alvo.classList.remove("ativo"); });
+  });
+  alvo.addEventListener("drop", function(e){
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      pegaArquivo(e.dataTransfer.files[0]);
+    }
+  });
+
+  function motivoArquivo(d){
+    var m = d && d.motivo;
+    if (m === "cabecalho_nao_encontrado") return "Não achei o cabeçalho nesse arquivo. " +
+      "Preciso de uma coluna de código de afiliado e uma de produto — envie o relatório " +
+      "da PerfectPay sem editar.";
+    if (m === "sem_coluna_email") return "O arquivo não tem coluna de e-mail do afiliado, e sem " +
+      "ela eu não sei de quem é cada código.";
+    if (m === "ilegivel") return "Não consegui abrir o arquivo (" + (d.detalhe || "formato") +
+      "). Aceito .xlsx e .csv.";
+    if (m === "arquivo_vazio" || m === "sem_arquivo") return "O arquivo chegou vazio.";
+    if (m === "nada_encontrado") return "Li o arquivo mas não sobrou nenhuma linha usável.";
+    return "Não deu: " + (m || "erro");
+  }
+
+  function chamaArquivo(aplicar, botao, depois){
+    var rot = botao.textContent;
+    botao.disabled = true; botao.textContent = aplicar ? "Gravando…" : "Lendo…";
+    api("/api/admin/afiliados/importar-arquivo", {
+      method: "POST", body: JSON.stringify({ arquivo: arqB64, aplicar: aplicar })
+    }).then(function(d){
+      botao.disabled = false; botao.textContent = rot;
+      if (!d || !d.ok){ $("saidaArq").innerHTML = aviso("mau", motivoArquivo(d)); return; }
+      depois(d);
+    }).catch(function(e){
+      botao.disabled = false; botao.textContent = rot;
+      $("saidaArq").innerHTML = aviso("mau", "Falhou: " + e.message);
+    });
+  }
+
+  $("btnConferirArq").addEventListener("click", function(){
+    chamaArquivo(false, $("btnConferirArq"), function(d){
+      previaArq = d;
+      desenhaArquivo(d, false);
+      mostra($("btnGravarArq"), d.novos + d.enriquecidos > 0);
+    });
+  });
+
+  $("btnGravarArq").addEventListener("click", function(){
+    chamaArquivo(true, $("btnGravarArq"), function(d){
+      desenhaArquivo(d, true);
+      mostra($("btnGravarArq"), false);
+      carrega();
+    });
+  });
+
+  $("btnLimparArq").addEventListener("click", function(){
+    arqB64 = null; previaArq = null; $("arq").value = "";
+    $("solta").classList.remove("cheio");
+    $("solta").querySelector(".solta-txt").classList.remove("hidden");
+    mostra($("arqNome"), false);
+    $("btnConferirArq").disabled = true;
+    $("saidaArq").innerHTML = "";
+    mostra($("btnGravarArq"), false); mostra($("btnLimparArq"), false);
+  });
+
+  function desenhaArquivo(d, gravado){
+    var a = d.arquivo || {};
+    var html = "";
+    if (gravado){
+      html += aviso("bom", "Gravado: " + d.gravados + " códigos de " + (d.afiliados || []).length +
+        " afiliados (" + d.novos + " novos, " + d.enriquecidos + " completados). " +
+        "Eles já podem colar qualquer código no painel.");
+    } else {
+      html += aviso(d.novos + d.enriquecidos > 0 ? "at" : "bom",
+        "Li " + d.lidos + " códigos de " + (d.afiliados || []).length + " afiliados: " +
+        d.novos + " novos, " + d.enriquecidos + " que ganham informação, " +
+        d.inalterados + " já iguais. " + d.comFunil + " geram link, " + d.semFunil +
+        " são upsell (guardo, sem link).");
+    }
+
+    var pulos = [];
+    if (a.foraDeStatus) pulos.push(a.foraDeStatus + " fora do status Ativo");
+    if (a.foraDeTipo) pulos.push(a.foraDeTipo + " que não são do tipo Afiliado");
+    if (a.semEmail) pulos.push(a.semEmail + " sem e-mail válido");
+    if (a.ignoradas) pulos.push(a.ignoradas + " sem código PPA (cabeçalho, totais)");
+    if (pulos.length){
+      html += '<div class="note">Puladas: ' + esc(pulos.join(", ")) +
+        ". Colunas encontradas: " + esc((a.colunas || []).join(", ")) + ".</div>";
+    }
+
+    if (d.conflitos && d.conflitos.length){
+      html += aviso("mau", d.conflitos.length + " códigos aparecem no arquivo com um dono " +
+        "diferente do que já está gravado, e eu não vou mexer neles — mover faria um afiliado " +
+        "ver os links do outro. " + d.conflitos.slice(0, 5).map(function(c){
+          return c.codigo + " (gravado: " + c.atual + ", arquivo: " + c.colado + ")"; }).join("; "));
+    }
+
+    var linhas = (d.afiliados || []).map(function(x){
+      return "<tr><td>" + esc(x.nome || "—") + "</td><td><code>" + esc(x.email) +
+        "</code></td><td>" + x.fronts + "</td><td>" + x.codigos + "</td></tr>";
+    }).join("");
+    html += "<table><thead><tr><th>Afiliado</th><th>E-mail</th><th>Links</th>" +
+      "<th>Códigos</th></tr></thead><tbody>" + linhas + "</tbody></table>";
+    $("saidaArq").innerHTML = html;
+  }
 
   var ROTULO = { en:"Inglês", es:"Espanhol", pt:"Português", fr:"Francês", it:"Italiano", de:"Alemão" };
 
