@@ -12,9 +12,21 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);line-height:1.5;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 64px}
-  h1{font-size:21px;margin:0 0 4px}
+  /* 1080 e não 920: a tabela tem 8 colunas e no limite antigo os números de
+     dinheiro quebravam em duas linhas. */
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 20px 64px}
+  h1{font-size:23px;margin:0 0 5px;letter-spacing:-.4px}
   .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+
+  /* Mesma marca do painel do afiliado, pras duas telas serem o mesmo produto.
+     O símbolo é SVG inline porque não existe arquivo de logo no projeto. */
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:24px}
+  .brand .mark{flex:0 0 auto;width:38px;height:38px;border-radius:11px;
+    background:linear-gradient(145deg,#1d4ed8,#3b82f6);display:flex;
+    align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(59,130,246,.3)}
+  .brand .nm{font-size:15.5px;font-weight:700;letter-spacing:-.2px;line-height:1.2}
+  .brand .tag{font-size:12.5px;color:var(--muted);line-height:1.3}
+  .brand .sair{margin-left:auto}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
   label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
   input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);
@@ -33,23 +45,50 @@
   #loginBox{max-width:380px;margin:90px auto}
   .hidden{display:none}
   table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
-  th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;
-    letter-spacing:.4px;padding:8px 10px;border-bottom:1px solid var(--line)}
-  td{padding:8px 10px;border-bottom:1px solid #212936}
+  th{text-align:left;color:var(--muted2);font-weight:600;font-size:11px;text-transform:uppercase;
+    letter-spacing:.5px;padding:9px 10px;border-bottom:1px solid var(--line);
+    /* 41 linhas: o cabeçalho grudado evita rolar de volta pra saber a coluna. */
+    position:sticky;top:0;background:var(--panel);z-index:2}
+  td{padding:11px 10px;border-bottom:1px solid #1e2530;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr{transition:background .12s}
+  tbody tr:hover{background:#1a212b}
   code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
   .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;
     background:rgba(148,163,184,.14);color:#cbd5e1;border:1px solid rgba(148,163,184,.22)}
   .tag.i{background:rgba(214,36,159,.15);color:#f0abfc;border-color:rgba(214,36,159,.3)}
   .tag.w{background:rgba(37,211,102,.13);color:#86efac;border-color:rgba(37,211,102,.3)}
   .tag.no{background:rgba(245,158,11,.12);color:#fcd34d;border-color:rgba(245,158,11,.3)}
-  .nums{display:flex;gap:22px;flex-wrap:wrap}
-  .num b{display:block;font-size:22px;line-height:1.2}
-  .num span{font-size:12px;color:var(--muted)}
+  /* Os números eram uma fileira solta dentro de um cartão só, todos do mesmo
+     tamanho: nada dizia qual importa. Agora cada um é um cartão, o rótulo vem
+     ANTES (leitura de cima pra baixo: "o quê", depois "quanto") e a comissão
+     paga ganha destaque verde por ser o número que resume o programa. */
+  .nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
+  .num{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .num span{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.5px;font-weight:600;margin-bottom:5px}
+  .num b{display:block;font-size:23px;line-height:1.15;letter-spacing:-.6px;
+    font-variant-numeric:tabular-nums}
+  .num.forte{background:linear-gradient(160deg,rgba(34,197,94,.12),rgba(34,197,94,.04));
+    border-color:rgba(34,197,94,.3)}
+  .num.forte b{color:#4ade80;font-size:26px}
+  /* O invisível: dentro da manutenção os números são inventário, não dinheiro. */
+  #inventario .num b{font-size:19px}
   .aviso{font-size:13.5px;border-radius:10px;padding:11px 13px;margin-top:12px}
   .aviso.bom{background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.28);color:#86efac}
   .aviso.mau{background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.28);color:#fca5a5}
   .aviso.at{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);color:#fcd34d}
   .note{font-size:12.5px;color:var(--muted2);margin-top:8px}
+  /* O alerta empilhava .card com .aviso e ficava com dois fundos. Desenho
+     próprio: faixa âmbar na borda esquerda e um sinal, pra ele ler como aviso e
+     não como mais um cartão de conteúdo. */
+  .alerta{display:flex;gap:13px;background:linear-gradient(100deg,rgba(245,158,11,.1),rgba(245,158,11,.03));
+    border:1px solid rgba(245,158,11,.28);border-left:3px solid var(--warn);
+    border-radius:12px;padding:15px 17px;margin-bottom:16px;font-size:13.5px;line-height:1.55}
+  .alerta .sinal{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:rgba(245,158,11,.2);
+    color:#fcd34d;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .alerta b{color:#fcd34d}
+  .alerta .quem-parou{color:var(--txt)}
   .solta{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;
     background:#141a22;transition:border-color .15s,background .15s}
   .solta.ativo{border-color:var(--accent);background:rgba(59,130,246,.07)}
@@ -63,22 +102,67 @@
   .filtros button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
     border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
   .filtros button.on{background:rgba(59,130,246,.15);color:#93c5fd;border-color:var(--accent)}
-  /* Estados do afiliado. Só o "esfriando" é âmbar: é o único que pede ação. */
-  .est{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
-  .est.ativo{background:rgba(34,197,94,.14);color:#86efac;border:1px solid rgba(34,197,94,.3)}
-  .est.esfriando{background:rgba(245,158,11,.14);color:#fcd34d;border:1px solid rgba(245,158,11,.34)}
-  .est.parou{background:rgba(239,68,68,.12);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
-  .est.nunca{background:rgba(148,163,184,.12);color:#9aa7b4;border:1px solid rgba(148,163,184,.22)}
-  td.dir{text-align:right;white-space:nowrap}
+  /* Estado como ponto colorido, não pílula. Com 41 linhas, 41 pílulas viravam um
+     campo de retângulos coloridos competindo com o dinheiro pela atenção. */
+  .est{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;color:var(--muted)}
+  .est::before{content:"";width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--muted2)}
+  .est.ativo{color:#86efac} .est.ativo::before{background:var(--ok);box-shadow:0 0 0 3px rgba(34,197,94,.15)}
+  .est.esfriando{color:#fcd34d} .est.esfriando::before{background:var(--warn);box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+  .est.parou{color:#fca5a5} .est.parou::before{background:var(--bad)}
+  .est.nunca{color:var(--muted2)}
+
+  /* Identificação da linha: iniciais em círculo. Era um paredão de 41 nomes em
+     texto puro, e achar alguém exigia ler. A cor sai do próprio nome, então cada
+     afiliado fica sempre com a mesma. */
+  .quem{display:flex;align-items:center;gap:11px;min-width:0}
+  .ini{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;
+    justify-content:center;font-size:12.5px;font-weight:700;color:#fff;letter-spacing:.3px}
+  /* 280 e não 210: no print de 1280 os nomes cortavam em "Pamyla Chaiene Ribeiro
+     Domi…" com a coluna sobrando espaço vazio à direita. */
+  .quem .nm{font-weight:600;font-size:13.5px;line-height:1.25;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+  .quem .em{font-size:11.5px;color:var(--muted2);line-height:1.3;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+  .pos{color:var(--muted2);font-size:12px;font-variant-numeric:tabular-nums;width:26px;text-align:right}
+
+  td.dir{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   th.dir{text-align:right}
-  td.money{color:#4ade80;font-weight:600}
+  td.money{color:#4ade80;font-weight:600;font-size:13.5px}
   td.zero{color:var(--muted2)}
-  .mini{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:7px;
-    padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
-  .mini:hover{background:#232c37}
+
+  /* Barra de participação na comissão. Faz o 36% do maior afiliado ser visível
+     de relance, em vez de precisar comparar 41 números entre si. */
+  /* Fina e discreta: no print, 4px de verde cheio embaixo do valor lia como
+     sublinhado do número, e não como escala. */
+  .fatia{height:2px;border-radius:2px;background:#242d38;margin-top:6px;overflow:hidden}
+  .fatia i{display:block;height:100%;border-radius:2px;background:rgba(74,222,128,.55)}
+
+  .mini{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:7px;
+    padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .12s}
+  tbody tr:hover .mini{color:var(--txt);border-color:#3a4553}
+  .mini:hover{background:#2a333f}
   .mini.done{background:var(--ok);border-color:var(--ok);color:#fff}
-  .num b.money{color:#4ade80}
-  .rolar{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .rolar{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -20px;padding:0 20px}
+
+  /* No celular a tabela de 8 colunas não cabe de jeito nenhum, e rolar na
+     horizontal esconde justamente o nome de quem você está olhando. Cada linha
+     virou um cartão, com o rótulo da coluna vindo do data-r. */
+  @media (max-width:760px){
+    .rolar{overflow:visible;margin:0;padding:0}
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tbody tr{background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+      padding:13px 14px;margin-bottom:10px}
+    tbody tr:hover{background:var(--panel2)}
+    td{border:0;padding:3px 0;text-align:left!important}
+    td.celula{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+    td.celula::before{content:attr(data-r);color:var(--muted2);font-size:11.5px;
+      text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+    td.posc{display:none}
+    .quem .nm,.quem .em{max-width:none}
+    .pos{display:none}
+    .fatia{display:none}
+  }
 </style>
 </head>
 <body>
@@ -95,6 +179,20 @@
 </div>
 
 <div class="wrap hidden" id="app">
+  <div class="brand">
+    <div class="mark">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="M11 7.5v3.5l2.5 1.6"></path><path d="M16.2 16.2 21 21"></path>
+      </svg>
+    </div>
+    <div>
+      <div class="nm">ZappDetect</div>
+      <div class="tag">Admin do programa de afiliados</div>
+    </div>
+    <button class="btn sec sair" id="btnSair" style="padding:8px 14px;font-size:13px">Sair</button>
+  </div>
+
   <h1>Afiliados</h1>
   <p class="sub">Quanto cada um está pagando, quem parou de vender e quem nunca começou.</p>
 
@@ -219,6 +317,11 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   });
   $("loginPass").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnLogin").click(); });
 
+  // Não existia jeito de sair a não ser limpar o localStorage na mão.
+  $("btnSair").addEventListener("click", function(){
+    localStorage.removeItem(CHAVE); token = null; telaLogin();
+  });
+
   var PAINEL = null;
   var FILTRO = "todos";
   // Nome ESTADO_NOME e nao ROTULO: mais abaixo neste mesmo escopo ja existe um
@@ -257,8 +360,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
   function pintaTopo(t){
     $("resumo").innerHTML =
-      num(dinheiro(t.c30), "comissão paga (30d)", true) +
-      num(t.v30.toLocaleString("pt-BR"), "vendas de afiliado (30d)") +
+      num(dinheiro(t.c30), "comissão paga · 30d", true) +
+      num(t.v30.toLocaleString("pt-BR"), "vendas · 30d") +
       num((t.porEstado.ativo || 0), "vendendo agora") +
       num((t.porEstado.esfriando || 0) + (t.porEstado.parou || 0), "pararam") +
       num((t.porEstado.nunca || 0), "nunca venderam");
@@ -285,16 +388,17 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     // recuperar primeiro.
     esf.sort(function(a, b){ return b.c30 - a.c30; });
     var quem = esf.slice(0, 3).map(function(a){
-      return esc(a.nome || "sem nome") + " (" + dinheiro(a.c30) + " em 30d, calado há "
-        + a.dias_calado + (a.dias_calado === 1 ? " dia)" : " dias)");
+      return "<span class='quem-parou'>" + esc(a.nome || "sem nome") + "</span> (" +
+        dinheiro(a.c30) + " em 30d, calado há " + a.dias_calado +
+        (a.dias_calado === 1 ? " dia)" : " dias)");
     }).join(", ");
     var div = document.createElement("div");
-    div.className = "card aviso at";
-    div.style.marginBottom = "16px";
-    div.innerHTML = "<b>" + esf.length + (esf.length === 1 ? " afiliado vendia e parou" :
-      " afiliados vendiam e pararam") + "</b> — juntos, " + dinheiro(d.total.esfriandoC30) +
+    div.className = "alerta";
+    div.innerHTML = "<div class='sinal'>!</div><div><b>" + esf.length +
+      (esf.length === 1 ? " afiliado vendia e parou" : " afiliados vendiam e pararam") +
+      "</b> — juntos, " + dinheiro(d.total.esfriandoC30) +
       " de comissão nos últimos 30 dias e nenhuma venda nos últimos 7. Do maior pro menor: " +
-      quem + ".";
+      quem + ".</div>";
     box.appendChild(div);
   }
 
@@ -320,21 +424,35 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       return FILTRO === "todos" || a.estado === FILTRO;
     });
     if (!lin.length){ $("lista").textContent = "Ninguém nesse estado."; return; }
+    // A barra de cada linha é relativa ao MAIOR da lista filtrada, não ao total.
+    // Contra o total, 39 das 41 barras ficariam invisíveis (o maior é 36% e o
+    // resto some), e uma barra que ninguém vê não desenha nada.
+    var teto = Math.max.apply(null, lin.map(function(a){ return a.c30 || 0; })) || 1;
     var html = '<div class="rolar"><table><thead><tr>' +
-      "<th>Afiliado</th><th>Estado</th><th class='dir'>Comissão 30d</th>" +
+      "<th></th><th>Afiliado</th><th>Estado</th><th class='dir'>Comissão 30d</th>" +
       "<th class='dir'>Vendas 30d</th><th class='dir'>7d</th><th class='dir'>Links</th>" +
-      "<th>Última venda</th><th></th></tr></thead><tbody>";
+      "<th class='dir'>Última</th><th></th></tr></thead><tbody>";
     lin.forEach(function(a, i){
-      html += "<tr><td>" + esc(a.nome || "—") +
-        "<div class='note' style='margin:2px 0 0'>" + esc(a.email || "sem e-mail") + "</div></td>" +
-        "<td><span class='est " + a.estado + "'>" + ESTADO_NOME[a.estado] + "</span></td>" +
-        "<td class='dir " + (a.c30 > 0 ? "money" : "zero") + "'>" + (a.c30 > 0 ? dinheiro(a.c30) : "—") + "</td>" +
-        "<td class='dir" + (a.v30 ? "" : " zero") + "'>" + (a.v30 || "—") + "</td>" +
-        "<td class='dir" + (a.v7 ? "" : " zero") + "'>" + (a.v7 || "—") + "</td>" +
-        "<td class='dir'>" + a.fronts + "</td>" +
-        "<td class='zero'>" + (a.ultima ? data(a.ultima) +
-          (a.dias_calado > 1 ? " <span class='note'>(" + a.dias_calado + "d)</span>" : "") : "—") + "</td>" +
-        "<td class='dir'>" + botaoLink(a, i) + "</td></tr>";
+      var fatia = a.c30 > 0
+        ? "<div class='fatia'><i style='width:" + Math.max(2, (100 * a.c30 / teto)).toFixed(1) + "%'></i></div>"
+        : "";
+      html += "<tr>" +
+        "<td class='posc'><span class='pos'>" + (i + 1) + "</span></td>" +
+        "<td><div class='quem'><div class='ini' style='background:" + corDe(a.nome || "?") + "'>" +
+          esc(iniciais(a.nome)) + "</div><div style='min-width:0'>" +
+          "<div class='nm'>" + esc(a.nome || "sem nome") + "</div>" +
+          "<div class='em'>" + esc(a.email || "sem e-mail") + "</div>" +
+          "</div></div></td>" +
+        "<td class='celula' data-r='Estado'><span class='est " + a.estado + "'>" +
+          ESTADO_NOME[a.estado] + "</span></td>" +
+        "<td class='dir celula " + (a.c30 > 0 ? "money" : "zero") + "' data-r='Comissão 30d'>" +
+          (a.c30 > 0 ? dinheiro(a.c30) : "—") + fatia + "</td>" +
+        "<td class='dir celula" + (a.v30 ? "" : " zero") + "' data-r='Vendas 30d'>" + (a.v30 || "—") + "</td>" +
+        "<td class='dir celula" + (a.v7 ? "" : " zero") + "' data-r='Vendas 7d'>" + (a.v7 || "—") + "</td>" +
+        "<td class='dir celula' data-r='Links'>" + a.fronts + "</td>" +
+        "<td class='dir celula zero' data-r='Última venda'>" + (a.ultima ? data(a.ultima) +
+          (a.dias_calado > 1 ? " <span class='note' style='display:inline'>(" + a.dias_calado + "d)</span>" : "") : "—") + "</td>" +
+        "<td class='dir' style='padding-top:9px'>" + botaoLink(a, i) + "</td></tr>";
     });
     $("lista").innerHTML = html + "</tbody></table></div>";
     $("lista").querySelectorAll("button[data-i]").forEach(function(b){
@@ -372,6 +490,28 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       t.select(); try { document.execCommand("copy"); } catch(e){} document.body.removeChild(t); ok();
     }
   }
+  /**
+   * Iniciais e cor do afiliado.
+   *
+   * A cor sai de um hash do nome, e não de uma lista em ordem, pra cada afiliado
+   * ficar sempre com a mesma cor mesmo quando ele muda de posição no ranking —
+   * se a cor viesse da ordem, o filtro trocaria a cor de todo mundo. A paleta é
+   * fechada em tons que aguentam texto branco em cima.
+   */
+  var PALETA = ["#4f46e5","#0891b2","#b45309","#be185d","#15803d","#6d28d9",
+    "#0f766e","#a16207","#9d174d","#1d4ed8","#7c2d12","#4d7c0f"];
+  function corDe(nome){
+    var h = 0;
+    for (var i = 0; i < nome.length; i++) h = (h * 31 + nome.charCodeAt(i)) % 100000;
+    return PALETA[h % PALETA.length];
+  }
+  function iniciais(nome){
+    if (!nome) return "?";
+    var p = String(nome).replace(/^@/, "").trim().split(/\s+/).filter(Boolean);
+    if (!p.length) return "?";
+    if (p.length === 1) return p[0].slice(0, 2).toUpperCase();
+    return (p[0][0] + p[p.length - 1][0]).toUpperCase();
+  }
   function dinheiro(v){
     return "US$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
@@ -380,9 +520,12 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
   }
 
-  function num(v, rot, money){
-    return '<div class="num"><b' + (money ? ' class="money"' : "") + ">" + v +
-      "</b><span>" + rot + "</span></div>";
+  // Rótulo ANTES do número: a leitura fica "o quê", depois "quanto". Com o
+  // número em cima, os cinco cartões viravam cinco números soltos e você tinha
+  // que descer pra descobrir o que cada um era.
+  function num(v, rot, forte){
+    return '<div class="num' + (forte ? " forte" : "") + '"><span>' + rot +
+      "</span><b>" + v + "</b></div>";
   }
   function esc(s){ return String(s == null ? "" : s).replace(/[<>&"]/g, function(c){
     return ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]; }); }
