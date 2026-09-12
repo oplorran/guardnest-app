@@ -313,13 +313,19 @@ async function autoDriveAppFollowup() {
         const batch = Math.max(parseInt(process.env.BLAST_APP_FUP_BATCH || '300', 10), 20);
         const last = await lastFollowupSentAt();
         if (last && (Date.now() - last.getTime()) < gapMin * 60 * 1000) return; // throttle global
-        // Toque 2 antes do 3, es antes de en. Um lote por tick.
+        // Um lote por tick, preenchido na ordem toque 2 → 3, es antes de en.
+        // A versão anterior parava no PRIMEIRO toque com audiência: depois que o
+        // backlog do toque 2 esgotou (12/09), o pinga-pinga de 5–15 novos
+        // elegíveis a cada tick monopolizava o driver e o toque 3 nunca enviou
+        // NADA — 4,7 mil compradores elegíveis parados no portão dos 3 dias.
+        // Agora a cota que o toque 2 não usa vaza pro toque 3 no mesmo tick;
+        // o volume total por tick continua limitado por `batch`.
+        let budget = batch;
         for (const touch of [2, 3]) {
             for (const lang of ['es', 'en']) {
-                const audience = await audienceFollowup(touch, lang, batch);
-                if (!audience.length) continue;
-                await runFollowup(touch, lang, batch);
-                return;
+                if (budget <= 0) return;
+                const r = await runFollowup(touch, lang, budget);
+                budget -= (r?.audience || 0);
             }
         }
     } catch (e) {
