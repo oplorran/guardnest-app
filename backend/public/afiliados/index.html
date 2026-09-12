@@ -469,7 +469,14 @@
     // Com os links na tela, os blocos de ajuda viram ruído: o assunto agora é
     // copiar. O placar de vendas continua útil, então volta pro fim da página.
     $ajuda.style.display = "none";
-    if (DESEMP) $result.appendChild(document.getElementById("cardRank"));
+    // O placar geral desce pro fim, DEPOIS do "Seus números": o número dele
+    // interessa mais que a média de todos, e antes ficava na frente porque o
+    // cardRank era anexado dentro do resultado.
+    if (DESEMP){
+      var wrap = document.querySelector(".wrap");
+      wrap.insertBefore(document.getElementById("cardRank"),
+                        document.querySelector(".foot"));
+    }
     abrePlacar();
   }
 
