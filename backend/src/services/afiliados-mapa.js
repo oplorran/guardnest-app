@@ -186,7 +186,53 @@ async function aprende() {
         ON CONFLICT (id) DO UPDATE SET marca = $1, em = NOW()`, [maxQuando]);
 
     const novos = r.rows.filter((x) => x.inserido).length;
-    return { novos, vistos: rows.length };
+    const extra = await aprendeDoSrc();
+    return { novos: novos + extra, vistos: rows.length };
+}
+
+/**
+ * Segunda fonte: funnel_source, que às vezes É o código do afiliado.
+ *
+ * O `commission` só passou a chegar no webhook no fim de agosto — antes disso
+ * nenhuma venda tem a chave, nem vazia. O que existia era o código vindo como
+ * `metadata.src` da PerfectPay, gravado aqui em funnel_source, e isso cobre
+ * abril a agosto (9.692 vendas, 43 códigos). As duas fontes são complementares
+ * no tempo: sem esta, todo afiliado que só vendeu antes de agosto ficaria de
+ * fora. Medido: acrescenta 1 código que o `commission` nunca viu.
+ *
+ * Aqui não há e-mail, então o grupo nasce como 'c:<codigo>' e o afiliado vê só
+ * esse link. reconcilia() promove pra 'e:<email>' se o código reaparecer numa
+ * venda com comissão de afiliado.
+ */
+async function aprendeDoSrc() {
+    const { rows } = await pool.queryRetry(`
+        SELECT funnel_source codigo,
+               MAX(product) FILTER (WHERE product = ANY($1)) produto
+          FROM transactions
+         WHERE status = 'approved'
+           AND funnel_source ~ '^PPA[0-9A-Z]{3,}$'
+         GROUP BY 1`, [Object.keys(FRONT_POR_PRODUTO)]);
+    if (!rows.length) return 0;
+
+    const codigos = [], grupos = [], funis = [], idiomas = [], fronts = [];
+    for (const r of rows) {
+        const fr = r.produto ? FRONT_POR_PRODUTO[r.produto] : null;
+        codigos.push(r.codigo);
+        grupos.push(`c:${r.codigo}`);
+        funis.push(fr ? fr.f : null);
+        idiomas.push(fr ? fr.l : null);
+        fronts.push(Boolean(fr));
+    }
+    const r = await pool.queryRetry(`
+        INSERT INTO ${TABELA} (codigo, grupo, funil, idioma, front, origem, visto_em)
+        SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[], $5::bool[]),
+                    (SELECT 'src'), (SELECT NOW())
+        ON CONFLICT (codigo) DO UPDATE
+           SET funil  = COALESCE(${TABELA}.funil, excluded.funil),
+               idioma = COALESCE(${TABELA}.idioma, excluded.idioma),
+               front  = ${TABELA}.front OR excluded.front
+        RETURNING (xmax = 0) AS inserido`, [codigos, grupos, funis, idiomas, fronts]);
+    return r.rows.filter((x) => x.inserido).length;
 }
 
 /**
@@ -219,7 +265,18 @@ async function reconcilia() {
           FROM unanime
          WHERE c.grupo = unanime.grupo
         RETURNING c.codigo`);
-    return r.rowCount || 0;
+
+    // Sobras: código que nasceu em grupo provisório ('c:' do funnel_source, 'n:'
+    // de nome) e depois apareceu numa venda com e-mail. O INSERT não atualiza
+    // grupo no conflito, então sem isto ele ficaria isolado pra sempre. Também
+    // é o caminho do grupo de seed NÃO unânime: cada código vendido vai pro
+    // grupo do próprio e-mail, nunca pro de outra pessoa.
+    const p = await pool.queryRetry(`
+        UPDATE ${TABELA}
+           SET grupo = 'e:' || email
+         WHERE email IS NOT NULL AND grupo NOT LIKE 'e:%'
+        RETURNING codigo`);
+    return (r.rowCount || 0) + (p.rowCount || 0);
 }
 
 async function atualiza({ forcar = false } = {}) {
