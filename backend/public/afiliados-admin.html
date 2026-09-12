@@ -5,10 +5,64 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Afiliados — admin</title>
+<script>
+// Tema decidido ANTES da primeira pintura, e por isso aqui no <head>: se
+// esperasse o fim da página, o tema claro nasceria preto e viraria branco em
+// cada carregamento. Escolha manda; sem escolha, segue o sistema.
+(function(){
+  try {
+    var t = localStorage.getItem("afl_tema");
+    if (t !== "claro" && t !== "escuro") {
+      t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches)
+        ? "claro" : "escuro";
+    }
+    document.documentElement.setAttribute("data-tema", t);
+  } catch (e) { document.documentElement.setAttribute("data-tema", "escuro"); }
+})();
+</script>
 <style>
+  /* Tema escuro e claro pelo mesmo conjunto de tokens, igual ao painel do
+   * afiliado. Cada família de cor tem fundo, borda e texto separados, porque o
+   * tema claro precisa trocar o TEXTO por tom escuro — o verde do dinheiro e o
+   * âmbar do "Esfriando" foram feitos pra brilhar no escuro e desaparecem no
+   * branco. Trocar só o fundo daria uma tela branca com o dado invisível. */
   :root{--bg:#0e1116;--panel:#161b22;--panel2:#1c232d;--line:#2a323d;--txt:#e6edf3;
-    --muted:#9aa7b4;--muted2:#6b7684;--accent:#3b82f6;--accent2:#2563eb;--ok:#22c55e;
-    --warn:#f59e0b;--bad:#ef4444;--insta:#d6249f;--wa:#25d366}
+    --muted:#9aa7b4;--muted2:#7d8894;--accent:#3b82f6;--accent2:#2563eb;--ok:#22c55e;
+    --warn:#f59e0b;--bad:#ef4444;--insta:#d6249f;--wa:#25d366;
+    --btn-txt:#fff;--hover:#1a212b;--hover2:#2a333f;--linha:#1e2530;--line2:#3a4553;
+    --trilho:#232c37;--solta-bg:#141a22;
+    --marca1:#1d4ed8;--marca2:#3b82f6;--marca-sombra:rgba(59,130,246,.3);
+    --ok-bg:rgba(34,197,94,.12);--ok-bg2:rgba(34,197,94,.04);
+    --ok-line:rgba(34,197,94,.3);--ok-line2:rgba(34,197,94,.4);
+    --ok-halo:rgba(34,197,94,.15);--ok-forte:#4ade80;--ok-suave:#86efac;
+    --info-bg:rgba(59,130,246,.15);--info-line:rgba(59,130,246,.3);--info-txt:#93c5fd;
+    --info-bg2:rgba(59,130,246,.07);
+    --neutro-bg:rgba(148,163,184,.14);--neutro-line:rgba(148,163,184,.22);--neutro-txt:#cbd5e1;
+    --warn-bg:rgba(245,158,11,.1);--warn-bg2:rgba(245,158,11,.03);
+    --warn-line:rgba(245,158,11,.28);--warn-halo:rgba(245,158,11,.2);--warn-txt:#fcd34d;
+    --bad-bg:rgba(239,68,68,.09);--bad-line:rgba(239,68,68,.28);--bad-txt:#fca5a5;
+    --insta-bg:rgba(214,36,159,.15);--insta-line:rgba(214,36,159,.3);--insta-txt:#f0abfc;
+    --wa-bg:rgba(37,211,102,.13);--wa-line:rgba(37,211,102,.3);--wa-txt:#86efac;
+    /* Faz select, cursor de texto e barra de rolagem nativos acompanharem. */
+    color-scheme:dark}
+  [data-tema="claro"]{--bg:#f4f6f9;--panel:#ffffff;--panel2:#f2f5f9;--line:#dbe1e8;--txt:#1b2027;
+    --muted:#5a6672;--muted2:#6b7280;--accent:#2563eb;--accent2:#1d4ed8;--ok:#16a34a;
+    --warn:#d97706;--bad:#dc2626;
+    --hover:#f7f9fc;--hover2:#e8edf3;--linha:#eaeef3;--line2:#c3ccd6;
+    --trilho:#e5eaf0;--solta-bg:#f8fafc;
+    --marca-sombra:rgba(37,99,235,.22);
+    --ok-bg:rgba(22,163,74,.12);--ok-bg2:rgba(22,163,74,.05);
+    --ok-line:rgba(22,163,74,.3);--ok-line2:rgba(22,163,74,.45);
+    --ok-halo:rgba(22,163,74,.18);--ok-forte:#15803d;--ok-suave:#166534;
+    --info-bg:rgba(37,99,235,.1);--info-line:rgba(37,99,235,.3);--info-txt:#1d4ed8;
+    --info-bg2:rgba(37,99,235,.06);
+    --neutro-bg:rgba(100,116,139,.1);--neutro-line:rgba(100,116,139,.24);--neutro-txt:#475569;
+    --warn-bg:rgba(217,119,6,.12);--warn-bg2:rgba(217,119,6,.04);
+    --warn-line:rgba(217,119,6,.34);--warn-halo:rgba(217,119,6,.22);--warn-txt:#b45309;
+    --bad-bg:rgba(220,38,38,.09);--bad-line:rgba(220,38,38,.3);--bad-txt:#b91c1c;
+    --insta-bg:rgba(190,24,159,.1);--insta-line:rgba(190,24,159,.3);--insta-txt:#a21caf;
+    --wa-bg:rgba(21,128,61,.1);--wa-line:rgba(21,128,61,.3);--wa-txt:#15803d;
+    color-scheme:light}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);line-height:1.5;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -22,11 +76,17 @@
      O símbolo é SVG inline porque não existe arquivo de logo no projeto. */
   .brand{display:flex;align-items:center;gap:11px;margin-bottom:24px}
   .brand .mark{flex:0 0 auto;width:38px;height:38px;border-radius:11px;
-    background:linear-gradient(145deg,#1d4ed8,#3b82f6);display:flex;
-    align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(59,130,246,.3)}
+    background:linear-gradient(145deg,var(--marca1),var(--marca2));display:flex;
+    align-items:center;justify-content:center;box-shadow:0 2px 10px var(--marca-sombra)}
   .brand .nm{font-size:15.5px;font-weight:700;letter-spacing:-.2px;line-height:1.2}
   .brand .tag{font-size:12.5px;color:var(--muted);line-height:1.3}
-  .brand .sair{margin-left:auto}
+  .brand .acoes-topo{margin-left:auto;display:flex;align-items:center;gap:8px}
+  /* Icone so, sem rotulo: o rotulo teria que dizer o tema de DESTINO e isso
+     confunde ("claro" e o atual ou o proximo?). */
+  .brand .tema{flex:0 0 auto;width:34px;height:34px;border-radius:9px;background:var(--panel2);
+    border:1px solid var(--line);color:var(--muted);cursor:pointer;display:flex;
+    align-items:center;justify-content:center;transition:color .15s,background .15s}
+  .brand .tema:hover{background:var(--hover2);color:var(--txt)}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
   label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
   input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);
@@ -34,7 +94,7 @@
   input:focus,textarea:focus{border-color:var(--accent)}
   textarea{min-height:190px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
   .btn{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:600;
-    cursor:pointer;background:var(--accent);color:#fff}
+    cursor:pointer;background:var(--accent);color:var(--btn-txt)}
   .btn:hover{background:var(--accent2)}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
@@ -49,16 +109,16 @@
     letter-spacing:.5px;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;
     /* 41 linhas: o cabeçalho grudado evita rolar de volta pra saber a coluna. */
     position:sticky;top:0;background:var(--panel);z-index:2}
-  td{padding:11px 8px;border-bottom:1px solid #1e2530;vertical-align:middle}
+  td{padding:11px 8px;border-bottom:1px solid var(--linha);vertical-align:middle}
   tbody tr:last-child td{border-bottom:0}
   tbody tr{transition:background .12s}
-  tbody tr:hover{background:#1a212b}
+  tbody tr:hover{background:var(--hover)}
   code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
   .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;
-    background:rgba(148,163,184,.14);color:#cbd5e1;border:1px solid rgba(148,163,184,.22)}
-  .tag.i{background:rgba(214,36,159,.15);color:#f0abfc;border-color:rgba(214,36,159,.3)}
-  .tag.w{background:rgba(37,211,102,.13);color:#86efac;border-color:rgba(37,211,102,.3)}
-  .tag.no{background:rgba(245,158,11,.12);color:#fcd34d;border-color:rgba(245,158,11,.3)}
+    background:var(--neutro-bg);color:var(--neutro-txt);border:1px solid var(--neutro-line)}
+  .tag.i{background:var(--insta-bg);color:var(--insta-txt);border-color:var(--insta-line)}
+  .tag.w{background:var(--wa-bg);color:var(--wa-txt);border-color:var(--wa-line)}
+  .tag.no{background:var(--warn-bg);color:var(--warn-txt);border-color:var(--warn-line)}
   /* Os números eram uma fileira solta dentro de um cartão só, todos do mesmo
      tamanho: nada dizia qual importa. Agora cada um é um cartão, o rótulo vem
      ANTES (leitura de cima pra baixo: "o quê", depois "quanto") e a comissão
@@ -69,33 +129,33 @@
     letter-spacing:.5px;font-weight:600;margin-bottom:5px}
   .num b{display:block;font-size:23px;line-height:1.15;letter-spacing:-.6px;
     font-variant-numeric:tabular-nums;white-space:nowrap}
-  .num.forte{background:linear-gradient(160deg,rgba(34,197,94,.12),rgba(34,197,94,.04));
-    border-color:rgba(34,197,94,.3)}
+  .num.forte{background:linear-gradient(160deg,var(--ok-bg),var(--ok-bg2));
+    border-color:var(--ok-line)}
   /* Duas colunas: com uma só, "US$ 124.130,82" quebrava entre o US$ e o número. */
   .num.forte{grid-column:span 2}
-  .num.forte b{color:#4ade80;font-size:26px}
+  .num.forte b{color:var(--ok-forte);font-size:26px}
   @media (max-width:520px){ .num.forte{grid-column:span 1} .num.forte b{font-size:23px} }
   /* O invisível: dentro da manutenção os números são inventário, não dinheiro. */
   #inventario .num b{font-size:19px}
   .aviso{font-size:13.5px;border-radius:10px;padding:11px 13px;margin-top:12px}
-  .aviso.bom{background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.28);color:#86efac}
-  .aviso.mau{background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.28);color:#fca5a5}
-  .aviso.at{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);color:#fcd34d}
+  .aviso.bom{background:var(--ok-bg2);border:1px solid var(--ok-line);color:var(--ok-suave)}
+  .aviso.mau{background:var(--bad-bg);border:1px solid var(--bad-line);color:var(--bad-txt)}
+  .aviso.at{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-txt)}
   .note{font-size:12.5px;color:var(--muted2);margin-top:8px}
   /* O alerta empilhava .card com .aviso e ficava com dois fundos. Desenho
      próprio: faixa âmbar na borda esquerda e um sinal, pra ele ler como aviso e
      não como mais um cartão de conteúdo. */
-  .alerta{display:flex;gap:13px;background:linear-gradient(100deg,rgba(245,158,11,.1),rgba(245,158,11,.03));
-    border:1px solid rgba(245,158,11,.28);border-left:3px solid var(--warn);
+  .alerta{display:flex;gap:13px;background:linear-gradient(100deg,var(--warn-bg),var(--warn-bg2));
+    border:1px solid var(--warn-line);border-left:3px solid var(--warn);
     border-radius:12px;padding:15px 17px;margin-bottom:16px;font-size:13.5px;line-height:1.55}
-  .alerta .sinal{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:rgba(245,158,11,.2);
-    color:#fcd34d;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
-  .alerta b{color:#fcd34d}
+  .alerta .sinal{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--warn-halo);
+    color:var(--warn-txt);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .alerta b{color:var(--warn-txt)}
   .alerta .quem-parou{color:var(--txt)}
   .solta{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;
-    background:#141a22;transition:border-color .15s,background .15s}
-  .solta.ativo{border-color:var(--accent);background:rgba(59,130,246,.07)}
-  .solta.cheio{border-style:solid;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.05)}
+    background:var(--solta-bg);transition:border-color .15s,background .15s}
+  .solta.ativo{border-color:var(--accent);background:var(--info-bg2)}
+  .solta.cheio{border-style:solid;border-color:var(--ok-line2);background:var(--ok-bg2)}
   .solta-txt{font-size:14.5px;color:var(--muted)}
   #arqNome{font-size:14.5px}
   #arqNome b{color:var(--txt)}
@@ -104,14 +164,14 @@
   .filtros{display:flex;gap:6px;flex-wrap:wrap}
   .filtros button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
     border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
-  .filtros button.on{background:rgba(59,130,246,.15);color:#93c5fd;border-color:var(--accent)}
+  .filtros button.on{background:var(--info-bg);color:var(--info-txt);border-color:var(--accent)}
   /* Estado como ponto colorido, não pílula. Com 41 linhas, 41 pílulas viravam um
      campo de retângulos coloridos competindo com o dinheiro pela atenção. */
   .est{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;color:var(--muted)}
   .est::before{content:"";width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--muted2)}
-  .est.ativo{color:#86efac} .est.ativo::before{background:var(--ok);box-shadow:0 0 0 3px rgba(34,197,94,.15)}
-  .est.esfriando{color:#fcd34d} .est.esfriando::before{background:var(--warn);box-shadow:0 0 0 3px rgba(245,158,11,.16)}
-  .est.parou{color:#fca5a5} .est.parou::before{background:var(--bad)}
+  .est.ativo{color:var(--ok-suave)} .est.ativo::before{background:var(--ok);box-shadow:0 0 0 3px var(--ok-halo)}
+  .est.esfriando{color:var(--warn-txt)} .est.esfriando::before{background:var(--warn);box-shadow:0 0 0 3px var(--warn-halo)}
+  .est.parou{color:var(--bad-txt)} .est.parou::before{background:var(--bad)}
   .est.nunca{color:var(--muted2)}
 
   /* Identificação da linha: iniciais em círculo. Era um paredão de 41 nomes em
@@ -130,7 +190,7 @@
 
   td.dir{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   th.dir{text-align:right}
-  td.money{color:#4ade80;font-weight:600;font-size:13.5px}
+  td.money{color:var(--ok-forte);font-weight:600;font-size:13.5px}
   td.zero{color:var(--muted2)}
 
   /* Barra de participação na comissão. Faz o 36% do maior afiliado ser visível
@@ -143,15 +203,15 @@
      encolhia esta coluna até zero quando as outras precisavam de espaço — foi o
      que aconteceu ao pôr nowrap nos cabeçalhos: o medidor sumiu da tela. */
   td.trilha{padding-right:14px;padding-left:2px}
-  .fatia{width:48px;height:6px;border-radius:4px;background:#232c37;overflow:hidden}
+  .fatia{width:48px;height:6px;border-radius:4px;background:var(--trilho);overflow:hidden}
   .fatia i{display:block;height:100%;border-radius:4px;
-    background:linear-gradient(90deg,rgba(34,197,94,.7),#4ade80)}
+    background:linear-gradient(90deg,var(--ok),var(--ok-forte))}
 
   .mini{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:7px;
     padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .12s}
-  tbody tr:hover .mini{color:var(--txt);border-color:#3a4553}
-  .mini:hover{background:#2a333f}
-  .mini.done{background:var(--ok);border-color:var(--ok);color:#fff}
+  tbody tr:hover .mini{color:var(--txt);border-color:var(--line2)}
+  .mini:hover{background:var(--hover2)}
+  .mini.done{background:var(--ok);border-color:var(--ok);color:var(--btn-txt)}
   .rolar{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -20px;padding:0 20px}
 
   /* No celular a tabela de 8 colunas não cabe de jeito nenhum, e rolar na
@@ -200,7 +260,10 @@
       <div class="nm">ZappDetect</div>
       <div class="tag">Admin do programa de afiliados</div>
     </div>
-    <button class="btn sec sair" id="btnSair" style="padding:8px 14px;font-size:13px">Sair</button>
+    <div class="acoes-topo">
+      <button class="tema" id="btnTema" type="button" aria-label="Alternar tema claro e escuro"></button>
+      <button class="btn sec" id="btnSair" style="padding:8px 14px;font-size:13px">Sair</button>
+    </div>
   </div>
 
   <h1>Afiliados</h1>
@@ -779,6 +842,39 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   }
 
   if (token) telaApp(); else telaLogin();
+})();
+
+/**
+ * Alternador de tema.
+ *
+ * Bloco próprio, fora do IIFE de cima, pra não depender de nada que possa falhar
+ * lá dentro. Guarda a escolha na mesma chave do painel do afiliado ("afl_tema"),
+ * de propósito: é o mesmo host, então escolher claro aqui já vale nas duas telas.
+ *
+ * O ícone mostra o tema de DESTINO, não o atual.
+ */
+(function(){
+  var SOL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+    + ' stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/>'
+    + '<path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2'
+    + 'M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>';
+  var LUA = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+    + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></svg>';
+  var btn = document.getElementById("btnTema");
+  if (!btn) return;
+  function pinta(){
+    var claro = document.documentElement.getAttribute("data-tema") === "claro";
+    btn.innerHTML = claro ? LUA : SOL;
+    btn.title = claro ? "Mudar para o tema escuro" : "Mudar para o tema claro";
+  }
+  btn.addEventListener("click", function(){
+    var novo = document.documentElement.getAttribute("data-tema") === "claro" ? "escuro" : "claro";
+    document.documentElement.setAttribute("data-tema", novo);
+    try { localStorage.setItem("afl_tema", novo); } catch(e){}
+    pinta();
+  });
+  pinta();
 })();
 </script>
 </body>
