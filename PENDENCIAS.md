@@ -1,5 +1,19 @@
 # Pendências
 
+> ## 🩹 painel-mentorados: OOM da madrugada corrigido (13/set, ~10h)
+> Projeto vizinho (não é ZapSpy): o painel da Cúpula na Render caía toda madrugada
+> com status 134 (OOM, plano de 512 MB) — e-mails "Server failure detected" às 3h+.
+> Causa: backup diário fazia `SELECT *` de TODAS as tabelas de uma vez, incluindo a
+> `webhook_log` (payload bruto de todo webhook PP desde o início, sem poda), e ainda
+> serializava tudo + `gzipSync` em RAM. Como `backup_ultimo` só grava no sucesso,
+> repetia a cada 30 min e caía de novo. Fix em `oplorran/painel-mentorados`
+> `ee1be86`: webhook_log entra no backup só com 30 dias, gzip em stream tabela a
+> tabela (formato do dump idêntico), e poda diária de webhook processado 180+ dias.
+> Repo não vive neste Mac (último trabalho foi no Windows, `C:\dev\painel-mentorados`);
+> clone usado: `/tmp/painel-mentorados`. **Vigiar**: e-mails do Render devem parar;
+> conferir no painel se `backup_nota` volta a atualizar (o backup provavelmente não
+> era gerado há dias).
+
 > ## 🛠️ Dinheiro na mesa: 4 melhorias no ar (12/set, ~21h)
 > Saíram da investigação "por que menos recarga hoje?" (resposta: nada quebrou — dia
 > parcial + sábado fraco de comprador novo; base antiga estável). No caminho, o mapa
