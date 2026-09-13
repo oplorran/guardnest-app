@@ -34,6 +34,15 @@
 >    `recovery_emailed_at`, que é o que o webhook confere — promessa honrada), 1 toque
 >    por 30d, `winback_emailed_at` na `zapspy_users`. Acompanhar `winbackSent` no
 >    retorno do cron.
+>    ⚠️ **Consertado em 13/09 (~10h30)**: o bloco nasceu MORTO — o role do app não
+>    pode ALTER TABLE, o `ADD COLUMN IF NOT EXISTS` inline falhava em silêncio
+>    (`.catch(()=>{})`) e a query seguinte derrubava a seção 3 em toda execução
+>    (zero win-backs, zero erro visível; seções 1-2 intactas). Coluna criada na mão
+>    na produção + migração `db/025_winback.sql` (`zapspy-app` `31ee7e6`). **Lição:
+>    coluna nova SEMPRE por migração — ALTER inline do cron não tem privilégio.**
+>    Elegíveis no momento do conserto: só 14 (o resto dos 207 entra conforme vence
+>    o cooldown de 7d do saldo-baixo — cadências se excluem por desenho). Conferir
+>    `winback_emailed_at` em 1-2 dias.
 > 4. **Downsell de entrada segmentado** (`zapspy-app` `7c4d8ae`): o p1 (US$ 9,90,
 >    escondido pelo teste `CREDITS_PKG_P1_OFFERED=0`) volta SÓ pra quem nunca
 >    recarregou + saldo < RUN_COST + conta 3+ dias — 1.754 contas nesse estado (829
