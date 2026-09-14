@@ -226,6 +226,11 @@
     captureAffiliateRef();
     getOrCreateVisitorId();
     loadBrowserPixel();
+    // ViewContent no LOAD (dedup browser+CAPI), IGUAL ao funil de WhatsApp, que
+    // dispara ViewContent em TODA pagina do funil. Sem isso o Instagram so mandava
+    // PageView no load -> 1 evento (vs 2 no zap) e o Meta nao montava as "acoes
+    // principais" do pixel. Rotulo NEUTRO (nunca manda "insta"/username).
+    try { window.sendCAPIEvent('ViewContent', { content_category: 'app', content_type: 'product', value: 47, currency: 'USD' }, window.newEventId('vc')); } catch (e) {}
     loadConfig().then(config => {
         if (config) {
             window.INSTA_CHECKOUT_URL = config['checkout_url_' + LANGUAGE] || config.checkout_url_en;
