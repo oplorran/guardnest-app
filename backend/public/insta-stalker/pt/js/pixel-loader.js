@@ -149,6 +149,7 @@
         } catch (e) {}
         window.fbq('init', BROWSER_PIXEL_ID, adv);
         window.fbq('track', 'PageView', {}, { eventID: window.newEventId('pv') });
+        try { console.log('📊 Insta tracking pronto — pixel ' + BROWSER_PIXEL_ID + ' (' + LANGUAGE + ')'); console.log('📊 BP: PageView (' + BROWSER_PIXEL_ID + ')'); } catch (e) {}
     }
 
     // Envia evento via Pixel de browser + CAPI com o MESMO eventID (dedup no
@@ -156,10 +157,10 @@
     window.sendCAPIEvent = async function(eventName, customData = {}, eventId) {
         const eid = eventId || window.newEventId('ev');
         if (eventName !== 'Purchase') {
-            try { if (window.fbq) window.fbq('track', eventName, customData || {}, { eventID: eid }); } catch (e) {}
+            try { if (window.fbq) { window.fbq('track', eventName, customData || {}, { eventID: eid }); console.log('📊 BP: ' + eventName + ' (' + eid + ')'); } } catch (e) {}
         }
         try {
-            await fetch(`${API_BASE}/capi`, {
+            const _resp = await fetch(`${API_BASE}/capi`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 // keepalive: garante o envio mesmo com redirect imediato p/ checkout.
@@ -183,6 +184,7 @@
                     custom_data: customData
                 })
             });
+            try { console.log((_resp && _resp.ok ? '✅' : '⚠️') + ' S: ' + eventName + ' (' + eid + ')'); } catch (e) {}
         } catch (e) {}
     };
 
