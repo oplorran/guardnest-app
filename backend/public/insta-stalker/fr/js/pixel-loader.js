@@ -1,15 +1,17 @@
 /**
- * Meta CAPI Loader - Insta Stalker (STEALTH: server-side only, sem Pixel de browser)
+ * Meta Tracking Loader - Insta Stalker (rastreamento DUPLO: Pixel de browser + CAPI)
  *
- * Por que não carrega mais o Pixel de browser (fbevents.js/fbq):
- *  - O Pixel de browser dispara a partir do público liberado pelo cloaking
- *    (mobile, fora do BR) e entrega pro Meta o event_source_url = URL real
- *    cloakada + a categoria do evento. Isso queimava a URL do funil.
- *  - Agora tudo vai SÓ por CAPI (server-side), com event_source_url NEUTRO e
- *    categorias genéricas. O backend injeta IP + user-agent + geo + PII, então
- *    a otimização/atribuição se mantém.
- *  - fbc/fbp (match do clique) são derivados do fbclid / gerados aqui, já que
- *    sem o Pixel de browser os cookies _fbc/_fbp não seriam criados.
+ * Histórico da decisão:
+ *  - Até 16/08 o funil tinha Pixel de browser; foi removido (stealth CAPI-only)
+ *    porque o event_source_url real queimava a URL cloakada no Meta.
+ *  - Em 14/09 o Pablo pediu a volta do rastreamento completo, IGUAL ao funil de
+ *    WhatsApp: Pixel de browser por idioma (pixels dedicados GRAM SPY - 2026)
+ *    + CAPI server-side, com deduplicação via eventID compartilhado.
+ *  - O CAPI continua mandando event_source_url NEUTRO; o Pixel de browser envia
+ *    a URL real (mesmo trade-off já aceito no funil de WhatsApp).
+ *  - Purchase segue SÓ server-side (postback PerfectPay), como no funil de zap.
+ *  - fbc/fbp continuam bootstrapados aqui (o fbq também cria os dele; os nossos
+ *    garantem o match do CAPI mesmo se o fbevents.js for bloqueado).
  */
 
 (function() {
@@ -28,6 +30,19 @@
         de: 'https://go.zappdetect.com/alemao/'
     };
     const SAFE_SOURCE_URL = NEUTRAL_SRC[LANGUAGE] || NEUTRAL_SRC.en;
+
+    // Pixels de browser DEDICADOS por idioma (conjunto "GRAM SPY - 2026").
+    // O CAPI usa os mesmos IDs no backend (INSTA_PIXEL_ID_<LANG> no Render),
+    // então browser e servidor batem no MESMO pixel e deduplicam por eventID.
+    const BROWSER_PIXELS = {
+        en: '1511221260183373',
+        es: '992392907152672',
+        pt: '894907326565104',
+        fr: '1782030366444441',
+        it: '4663056003978130',
+        de: '1523959606196468'
+    };
+    const BROWSER_PIXEL_ID = BROWSER_PIXELS[LANGUAGE] || BROWSER_PIXELS.en;
 
     function getCookie(name) {
         const m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
@@ -115,8 +130,34 @@
         return (prefix || 'ev') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
     };
 
-    // Envia evento SOMENTE via CAPI. event_source_url é SEMPRE neutro.
+    // Carrega o Pixel de browser (fbevents.js) com advanced matching, igual ao
+    // funil de WhatsApp. PageView dispara só aqui (o CAPI não manda PageView).
+    function loadBrowserPixel() {
+        if (window.fbq) return;
+        /* eslint-disable */
+        !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+        n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+        document,'script','https://connect.facebook.net/en_US/fbevents.js');
+        /* eslint-enable */
+        var adv = {};
+        try {
+            var em = ls('userEmail'); if (em) adv.em = em.trim().toLowerCase();
+            var ph = ls('userWhatsApp') || ls('userPhone'); if (ph) adv.ph = String(ph).replace(/\D/g, '');
+            var vid = ls('visitor_id'); if (vid) adv.external_id = vid;
+        } catch (e) {}
+        window.fbq('init', BROWSER_PIXEL_ID, adv);
+        window.fbq('track', 'PageView', {}, { eventID: window.newEventId('pv') });
+    }
+
+    // Envia evento via Pixel de browser + CAPI com o MESMO eventID (dedup no
+    // Meta). Purchase fica fora do browser de propósito: o oficial é o postback.
     window.sendCAPIEvent = async function(eventName, customData = {}, eventId) {
+        const eid = eventId || window.newEventId('ev');
+        if (eventName !== 'Purchase') {
+            try { if (window.fbq) window.fbq('track', eventName, customData || {}, { eventID: eid }); } catch (e) {}
+        }
         try {
             await fetch(`${API_BASE}/capi`, {
                 method: 'POST',
@@ -125,7 +166,7 @@
                 keepalive: true,
                 body: JSON.stringify({
                     event_name: eventName,
-                    event_id: eventId || null,
+                    event_id: eid,
                     event_source_url: SAFE_SOURCE_URL,
                     language: LANGUAGE,
                     user_data: {
@@ -179,10 +220,12 @@
         catch (e) { return null; }
     }
 
-    // Init: cookies de match + ref de afiliado + visitor id + config de checkout.
+    // Init: cookies de match + ref de afiliado + visitor id + Pixel de browser +
+    // config de checkout. O visitor id vem ANTES do pixel (vira external_id).
     bootstrapFbCookies();
     captureAffiliateRef();
     getOrCreateVisitorId();
+    loadBrowserPixel();
     loadConfig().then(config => {
         if (config) {
             window.INSTA_CHECKOUT_URL = config['checkout_url_' + LANGUAGE] || config.checkout_url_en;
