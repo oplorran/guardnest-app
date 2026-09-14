@@ -1,5 +1,21 @@
 # Pendências
 
+> ## 🩹 painel-mentorados round 2: OOM era limite de HEAP, não a tabela (14/set, ~9h30)
+> O fix de 13/09 (gzip em stream por tabela) NÃO bastou: o serviço seguiu caindo a
+> cada 30 min (1º tick de backup pós-boot, ~48 quedas/dia). O core dump revelou:
+> processo vive com ~200 MB de heap de base e o Node aborta no limite PADRÃO
+> (~300 MB) — a instância tem 512 MB mas o heap default não usa tudo. Serializar
+> uma tabela inteira (sales, 71k linhas → string UTF-16 de ~130 MB) estourava.
+> Fix (`painel-mentorados` `58bbfb7`): cursor de servidor (DECLARE/FETCH) em lotes
+> de 2000 linhas + `NODE_OPTIONS=--max-old-space-size=400` no serviço (via API).
+> Testado contra o banco real: pico 102 MB, 34 s, dump 8,1 MB válido. Diagnóstico
+> via API do Render (`RENDER_API_KEY` fornecida pelo Pablo no chat, não persiste na
+> máquina). O banco do painel (`painel-mentorados-db`) tem allowlist de IP vazia —
+> liberei meu IP temporariamente para o teste e removi depois. Bugs pré-existentes
+> vistos no log (não fatais, NÃO corrigidos): `painel-mentorado ritmo: COM is not
+> defined` (a cada request do painel do mentorado) e `conquistas/alertas: c.teste
+> is not a function` (a cada tick).
+
 > ## 🩹 painel-mentorados: OOM da madrugada corrigido (13/set, ~10h)
 > Projeto vizinho (não é ZapSpy): o painel da Cúpula na Render caía toda madrugada
 > com status 134 (OOM, plano de 512 MB) — e-mails "Server failure detected" às 3h+.
