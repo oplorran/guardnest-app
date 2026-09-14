@@ -3,6 +3,7 @@ const util = require('util');
 const router = express.Router();
 const pool = require('../database');
 const funnelRegistry = require('../lib/funnel-registry');
+const { INSTA_PIXELS } = require('../config');
 const { authenticateToken, requireAdmin, leadLimiter, apiLimiter, waCheckLimiter, invalidateCache } = require('../middleware');
 const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransactionFbcFbp, enrichUserDataFromLead } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
@@ -1263,7 +1264,8 @@ const capiHandler = async (req, res) => {
             // Language and custom pixel support for multi-language funnels
             funnelLanguage,    // 'en' or 'es'
             pixelIds,          // Array of custom pixel IDs (from frontend)
-            accessToken        // Custom access token (from frontend)
+            accessToken,       // Custom access token (from frontend)
+            funnel             // 'instagram' -> usa o pixel GRAM SPY do idioma (server-side)
         } = req.body;
 
         if (!eventName) {
@@ -1342,6 +1344,25 @@ const capiHandler = async (req, res) => {
             pixelIds: pixelIds,
             accessToken: accessToken
         };
+
+        // Funil de Instagram (upsells/thankyou): reportar no pixel dedicado GRAM SPY
+        // do idioma (INSTA_PIXEL_ID_<LANG> + TOKEN), resolvido no servidor p/ não expor
+        // o token no browser. Sem isso, o fc.js inglês caía no pixel do WhatsApp EN.
+        // Só sobrescreve quando a página não mandou pixelIds explícitos.
+        if (String(funnel || '').toLowerCase() === 'instagram' && !(pixelIds && pixelIds.length)) {
+            const LANG = String(funnelLanguage || 'en').toUpperCase();
+            const lang = LANG.toLowerCase();
+            const instaId = process.env['INSTA_PIXEL_ID_' + LANG]
+                || (INSTA_PIXELS[lang] && INSTA_PIXELS[lang].id)
+                || (INSTA_PIXELS.en && INSTA_PIXELS.en.id);
+            const instaToken = process.env['INSTA_PIXEL_TOKEN_' + LANG]
+                || (INSTA_PIXELS[lang] && INSTA_PIXELS[lang].token)
+                || (INSTA_PIXELS.en && INSTA_PIXELS.en.token);
+            if (instaId && instaToken) {
+                options.pixelIds = [instaId];
+                options.accessToken = instaToken;
+            }
+        }
         
         // Send to Facebook CAPI with eventId for deduplication
         const results = await sendToFacebookCAPI(eventName, userData, customData, eventSourceUrl, eventId, options);
