@@ -8,7 +8,34 @@
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
 <style>
-    .trust { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 4px 0; }
+    .back {
+        display: inline-flex; align-items: center; gap: 4px;
+        background: none; border: 0; color: var(--muted);
+        font: inherit; font-size: 14px; font-weight: 600;
+        padding: 4px 0; cursor: pointer;
+    }
+    .search-head { margin: 28px 0 22px; text-align: center; }
+    .search-head h1 { font-size: clamp(22px, 6vw, 26px); margin-bottom: 10px; }
+    .search-head p { font-size: 15px; line-height: 1.45; margin: 0 auto; max-width: 340px; }
+
+    .form-card { padding: 22px 18px 20px; }
+    .form-card .field-label { margin-bottom: 8px; }
+    .form-gap { height: 18px; }
+
+    .phone-row { display: flex; gap: 10px; align-items: stretch; }
+    .ddi {
+        flex: 0 0 118px; appearance: none; -webkit-appearance: none;
+        background: var(--bg-soft);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a9aad' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 10px center;
+        border: 1.5px solid var(--line); border-radius: 14px;
+        color: var(--text); font-family: inherit; font-size: 16px; font-weight: 700;
+        padding: 0 28px 0 12px; cursor: pointer;
+    }
+    .ddi:focus { outline: none; border-color: var(--accent); }
+    .phone-row .field { flex: 1; min-width: 0; }
+
+    .trust { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 18px 0 16px; text-align: center; }
     .shield-ring {
         width: 92px; height: 92px; margin: 0 auto; border-radius: 50%;
         display: grid; place-items: center; font-size: 36px;
@@ -29,33 +56,39 @@
     <span class="tinder-live"><i class="dot-live"></i> <span id="tinderViewers">412</span> online</span>
 </div>
 
-<div class="wrap" style="padding-top:22px;padding-bottom:40px">
+<div class="wrap" style="padding-top:18px;padding-bottom:40px">
 
     <div id="search">
-        <button class="btn btn-ghost" style="width:auto;padding:6px 0;margin-bottom:8px;border:0" onclick="location.href=TinderCore.carry('index.html')">← Change</button>
+        <button class="back" type="button" onclick="location.href=TinderCore.carry('index.html')">← Change</button>
 
-        <h1 class="center" style="font-size:clamp(22px,6vw,26px);margin-bottom:8px">Let's find <span class="pn-poss">their</span> Tinder</h1>
-        <p class="center" style="max-width:340px;margin:0 auto 18px;font-size:15px">Instagram + WhatsApp to confirm the linked account and pull <span class="pn-poss">their</span> photos.</p>
+        <div class="search-head">
+            <h1>Let's find <span class="pn-poss">their</span> Tinder</h1>
+            <p>Instagram + WhatsApp to confirm the linked account and pull <span class="pn-poss">their</span> photos.</p>
+        </div>
 
-        <div class="card">
+        <div class="card form-card">
             <div class="field-label"><span class="pn-poss pn-cap">Their</span> Instagram username</div>
-            <div class="field mb14">
+            <div class="field">
                 <span class="at">@</span>
                 <input id="ig" type="text" inputmode="latin" autocapitalize="none"
                        autocorrect="off" spellcheck="false" placeholder="username"
                        maxlength="40" enterkeyhint="next">
             </div>
-            <div id="uerr" class="tiny hl-danger mb10" style="display:none">Enter a valid Instagram username.</div>
+            <div id="uerr" class="tiny hl-danger" style="display:none;margin-top:8px">Enter a valid Instagram username.</div>
+
+            <div class="form-gap"></div>
 
             <div class="field-label"><span class="pn-poss pn-cap">Their</span> WhatsApp number</div>
-            <div class="field mb10">
-                <span class="at">＋</span>
-                <input id="phone" type="tel" inputmode="tel" autocomplete="off"
-                       placeholder="1 555 123 4567" maxlength="24" enterkeyhint="search">
+            <div class="phone-row" id="phoneRow">
+                <select class="ddi" id="countryCode" aria-label="Country code"></select>
+                <div class="field">
+                    <input id="phone" type="tel" inputmode="numeric" autocomplete="off"
+                           placeholder="555 123 4567" maxlength="15" enterkeyhint="search">
+                </div>
             </div>
-            <div id="perr" class="tiny hl-danger mb10" style="display:none">Enter <span class="pn-poss">their</span> WhatsApp with the country code.</div>
+            <div id="perr" class="tiny hl-danger" style="display:none;margin-top:8px">Enter the area code and number — without the country code.</div>
 
-            <div class="trust center" style="margin:12px 0 16px">🔒 <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
+            <div class="trust">🔒 <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
 
             <button class="btn btn-primary btn-pulse" id="findBtn" onclick="findAccount()">
                 <span id="findLabel">🔍 Find <span class="pn-poss">their</span> Tinder</span>
@@ -94,7 +127,6 @@
         <button class="btn btn-ghost mt10" onclick="backToSearch()">No, search again</button>
         <div class="tiny center mt14">🔒 They are never notified. No login required.</div>
 
-        <!-- IDs mantidos pro JS (escondidos — a prova visual vem no profile). -->
         <div id="preScan" style="display:none">
             <span id="preMatches"></span><span id="prePhotos"></span>
             <div id="preStrip"></div>
@@ -102,6 +134,7 @@
     </div>
 </div>
 
+<script src="/tinder-spy/shared/js/tinder-ddi.js"></script>
 <script src="/tinder-spy/shared/js/tinder-core.js"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
 <script>
@@ -117,7 +150,78 @@
     C.track.step('search');
     C.track.fire('ViewContent', { content_name: 'search' });
 
-    var resolved = null;
+    var PH_EX = {
+        '+1': '555 123 4567', '+44': '7700 900123', '+55': '11 98765 4321',
+        '+351': '912 345 678', '+34': '612 345 678', '+33': '6 12 34 56 78',
+        '+49': '1512 3456789', '+39': '312 345 6789', '+52': '55 1234 5678',
+        '+54': '11 1234 5678', '+57': '301 234 5678'
+    };
+    var ISO_DDI = {
+        US: '+1', CA: '+1', GB: '+44', AU: '+61', NZ: '+64', IE: '+353', ZA: '+27',
+        IN: '+91', BR: '+55', PT: '+351', ES: '+34', FR: '+33', DE: '+49', IT: '+39',
+        NL: '+31', BE: '+32', MX: '+52', AR: '+54', CL: '+56', CO: '+57', PE: '+51',
+        JP: '+81', KR: '+82', CN: '+86', AE: '+971', SA: '+966', TR: '+90'
+    };
+
+    var sel = document.getElementById('countryCode');
+    (window.TINDER_DDI || []).forEach(function (d) {
+        var o = document.createElement('option');
+        o.value = d.v;
+        o.textContent = d.t;
+        sel.appendChild(o);
+    });
+
+    function setDdi(code) {
+        if (!code) return;
+        var want = code.charAt(0) === '+' ? code : '+' + code;
+        for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value === want) { sel.selectedIndex = i; break; }
+        }
+        document.getElementById('phone').placeholder = PH_EX[sel.value] || 'area code + number';
+    }
+    sel.addEventListener('change', function () {
+        document.getElementById('phone').placeholder = PH_EX[sel.value] || 'area code + number';
+        C.state.set('ddi', sel.value);
+    });
+    setDdi(C.state.get('ddi', '') || '+1');
+
+    function ddiDigits() { return sel.value.replace(/\D/g, ''); }
+
+    function localPart(raw) {
+        var phone = String(raw || '').replace(/\D/g, '');
+        if (phone.charAt(0) === '0' && phone.length > 8) phone = phone.slice(1);
+        var cc = ddiDigits();
+        if (cc.length >= 1 && phone.indexOf(cc) === 0 && phone.length > cc.length + 6) {
+            phone = phone.slice(cc.length);
+        }
+        return phone;
+    }
+
+    function fullPhone(local) {
+        return ddiDigits() + localPart(local);
+    }
+
+    function splitKnown(digits) {
+        var list = (window.TINDER_DDI || []).map(function (d) { return d.v.replace(/\D/g, ''); });
+        list.sort(function (a, b) { return b.length - a.length; });
+        var seen = {};
+        for (var i = 0; i < list.length; i++) {
+            var cc = list[i];
+            if (seen[cc]) continue;
+            seen[cc] = 1;
+            if (cc && digits.indexOf(cc) === 0 && digits.length > cc.length + 6) {
+                return { ddi: '+' + cc, local: digits.slice(cc.length) };
+            }
+        }
+        return { ddi: null, local: digits };
+    }
+
+    // Geo: escolhe o DDI do país do visitante (igual ao Zap).
+    fetch('https://ipapi.co/json/').then(function (r) { return r.json(); }).then(function (d) {
+        if (C.state.get('ddi', '')) return;
+        var iso = (d && d.country_code) || '';
+        if (ISO_DDI[iso]) setDdi(ISO_DDI[iso]);
+    }).catch(function () {});
 
     window.backToSearch = function () {
         document.getElementById('confirm').style.display = 'none';
@@ -134,27 +238,26 @@
     document.getElementById('ig').addEventListener('input', function () { document.getElementById('uerr').style.display = 'none'; });
     document.getElementById('phone').addEventListener('input', function () { document.getElementById('perr').style.display = 'none'; });
 
-    function shake(sel) {
-        var f = document.querySelector(sel);
-        if (!f) return;
-        f = f.closest('.field') || f;
-        f.classList.add('shake');
-        setTimeout(function () { f.classList.remove('shake'); }, 500);
+    function shake(el) {
+        if (!el) return;
+        el.classList.add('shake');
+        setTimeout(function () { el.classList.remove('shake'); }, 500);
     }
 
     window.findAccount = function () {
         var ig = document.getElementById('ig').value.trim().replace(/^@+/, '');
-        var ph = document.getElementById('phone').value.replace(/\D/g, '');
+        var local = localPart(document.getElementById('phone').value);
+        var ph = fullPhone(local);
         var ok = true;
 
         if (!/^[\w.\-]{2,40}$/.test(ig)) {
             document.getElementById('uerr').style.display = 'block';
-            shake('#ig');
+            shake(document.getElementById('ig').closest('.field'));
             ok = false;
         } else { document.getElementById('uerr').style.display = 'none'; }
-        if (ph.length < 8 || ph.length > 15) {
+        if (local.length < 8 || ph.length < 10 || ph.length > 15) {
             document.getElementById('perr').style.display = 'block';
-            shake('#phone');
+            shake(document.getElementById('phoneRow'));
             ok = false;
         } else { document.getElementById('perr').style.display = 'none'; }
         if (!ok) {
@@ -169,11 +272,12 @@
 
         C.state.set('ig', ig.toLowerCase());
         C.state.set('phone', ph);
+        C.state.set('ddi', sel.value);
         C.track.fire('Search', { search_string: ig });
         C.track.lead({ ig_handle: ig, phone_number: ph });
 
         C.api.resolve(ig, ph).then(function (r) {
-            resolved = r || { found: false };
+            var resolved = r || { found: false };
             btn.disabled = false;
             document.getElementById('findLabel').textContent = '🔍 Find ' + C.persona().poss + ' Tinder';
             renderConfirm(resolved, ig);
@@ -237,8 +341,14 @@
 
     var preIg = C.qs('ig') || C.qs('username');
     var prePhone = C.qs('phone') || C.state.get('phone', '');
-    if (prePhone) { C.state.set('phone', String(prePhone).replace(/\D/g, '')); document.getElementById('phone').value = String(prePhone).replace(/\D/g, ''); }
     if (preIg) document.getElementById('ig').value = String(preIg).replace(/^@+/, '');
+    if (prePhone) {
+        var digits = String(prePhone).replace(/\D/g, '');
+        var split = splitKnown(digits);
+        if (split.ddi) { setDdi(split.ddi); C.state.set('ddi', sel.value); }
+        document.getElementById('phone').value = split.local;
+        C.state.set('phone', digits);
+    }
     if (preIg && prePhone) findAccount();
 })();
 </script>

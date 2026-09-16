@@ -156,7 +156,11 @@ async function shot(page, nome) {
     await page.click('#findBtn');
     await page.waitForTimeout(400);
     checa(await page.isVisible('#perr'), 'telefone curto: erro inline (número é obrigatório, como no Zap)');
-    await page.fill('#phone', '15551234567');
+    checa(await page.isVisible('#countryCode'), 'DDI selecionável (bandeira + código do país)');
+    checa((await page.$$eval('#countryCode option', function (os) { return os.length; })) > 100,
+        'lista de DDI cobre os países');
+    await page.selectOption('#countryCode', '+1');
+    await page.fill('#phone', '5551234567');
     await shot(page, '01b-pagina2-dados');
 
     // ─────────── 2b. Busca → confirmação com cruzamento IG ⇄ WhatsApp ───────────

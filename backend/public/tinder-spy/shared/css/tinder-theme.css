@@ -134,6 +134,14 @@ p { margin: 0 0 12px; line-height: 1.55; color: var(--muted); font-size: 15px; }
     padding: 16px 0; min-width: 0;
 }
 .field input::placeholder { color: #55556a; }
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text);
+    -webkit-box-shadow: 0 0 0 1000px var(--bg-soft) inset;
+    caret-color: var(--text);
+    transition: background-color 9999s ease-out;
+}
 .field-label { font-size: 14px; font-weight: 700; color: var(--muted); margin: 0 0 6px 4px; }
 
 /* ── Chips / badges ── */

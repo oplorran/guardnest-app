@@ -52,7 +52,13 @@ function url(p) {
         console.log('página 2 (dados) :', (await page.isVisible('#ig')) && (await page.isVisible('#phone'))
             ? '@ + WhatsApp (ok)' : 'FALTA campo na search.html');
         await page.fill('#ig', 'oplorran');
-        await page.fill('#phone', process.argv[3] || '5511999999999');
+        const rawPhone = String(process.argv[3] || '5511999999999').replace(/\D/g, '');
+        if (rawPhone.startsWith('55') && rawPhone.length >= 12) {
+            await page.selectOption('#countryCode', '+55');
+            await page.fill('#phone', rawPhone.replace(/^55/, ''));
+        } else {
+            await page.fill('#phone', rawPhone);
+        }
         await page.click('#findBtn');
         await page.waitForSelector('#confirm', { state: 'visible', timeout: 40000 });
         await page.waitForTimeout(4000);
