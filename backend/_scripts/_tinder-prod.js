@@ -1,7 +1,7 @@
 /**
  * Confere o funil Tinder EM PRODUÇÃO com um acesso realista de celular.
  * Passa o token do cloaker quando disponível:
- *   node _scripts/_tinder-prod.js <CLOAKING_BYPASS_TOKEN>
+ *   node _scripts/_tinder-prod.js <CLOAKING_BYPASS_TOKEN> [telefone-do-alvo]
  */
 const path = require('path');
 const fs = require('fs');
@@ -41,48 +41,51 @@ function url(p) {
     await page.screenshot({ path: path.join(SHOTS, '01-prod-hero.png') });
 
     if (temNovo) {
-        const semTelefone = !(await page.isVisible('#phone'));
         const h1 = (await page.textContent('h1')).replace(/\s+/g, ' ').trim();
         console.log('headline        :', h1);
-        console.log('telefone na entrada:', semTelefone ? 'ausente (ok)' : 'PRESENTE (errado)');
+        console.log('entrada única   :', (await page.isVisible('#gpick')) && (await page.isVisible('#phone'))
+            ? 'gênero + @ + WhatsApp (ok)' : 'FALTA campo na entrada');
 
+        await page.click('#gpick .opt[data-v="male"]');
         await page.fill('#hero #ig', 'oplorran');
+        await page.fill('#hero #phone', process.argv[3] || '5511999999999');
         await page.click('#findBtn');
         await page.waitForSelector('#confirm', { state: 'visible', timeout: 40000 });
         await page.waitForTimeout(4000);
         console.log('alvo resolvido  :', (await page.textContent('#cName')).trim());
         console.log('chip            :', (await page.textContent('#foundChip')).trim());
-        console.log('waBoost visível :', await page.isVisible('#waBoost'));
         await page.screenshot({ path: path.join(SHOTS, '02-prod-confirmacao.png') });
 
-        await page.click('button:has-text("open their Tinder")');
-        await page.waitForSelector('#quiz', { state: 'visible', timeout: 15000 });
-        console.log('quiz pós-confirmação: ok');
-        await page.screenshot({ path: path.join(SHOTS, '03-prod-quiz.png') });
-
-        await page.click('.opt[data-q="goal"][data-v="all"]');
-        await page.waitForTimeout(500);
-        await page.click('.opt[data-q="who"][data-v="partner"]');
-        await page.waitForTimeout(500);
-        await page.click('.opt[data-q="gender"][data-v="female"]');
+        await page.click('button:has-text("Yes — open")');
         await page.waitForURL('**/analyzing.html*', { timeout: 20000 });
         console.log('analyzing       : ok');
 
-        // Vai direto ao app (o analyzing leva 36s)
-        await page.goto(url('/app.html') + '&ig=oplorran', { waitUntil: 'domcontentloaded' });
-        await page.waitForSelector('#deckWrap .swcard', { timeout: 40000 });
+        // Vai direto ao perfil (o analyzing leva 36s)
+        await page.goto(url('/profile.html') + '&ig=oplorran', { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#profPhotos .pp', { timeout: 40000 });
         await page.waitForTimeout(2500);
         const prazo = await page.evaluate(() => !!localStorage.getItem('tinder_app_deadline'));
-        const widgets = await page.evaluate(() => typeof window.TinderWidgets === 'object');
+        console.log('profile         :', (await page.textContent('#profName')).trim(), '·', (await page.textContent('.foundtag')).trim());
         console.log('prazo invisível :', prazo ? 'armado' : 'NÃO armado');
-        console.log('widgets no app  :', widgets ? 'carregados' : 'AUSENTES');
-        await page.screenshot({ path: path.join(SHOTS, '04-prod-app.png') });
+        console.log('fotos reais     :', await page.evaluate(() => document.querySelectorAll('#profPhotos .pp.real').length));
+        await page.screenshot({ path: path.join(SHOTS, '03-prod-profile.png') });
 
-        // Conversa: o diálogo tem que responder a si mesmo e o relógio andar
-        // pra frente. Era o que estava quebrado.
-        await page.evaluate(() => setTab('matches'));
-        await page.waitForTimeout(1200);
-        await page.evaluate(() => document.querySelectorAll('#msgList .mrow')[0].click());
+        // CTA do perfil → e-mail (next=matches)
+        await page.click('#unlockBtn', { force: true });
+        await page.waitForURL('**/lead-capture.html*', { timeout: 20000 });
+        console.log('lead-capture    :', page.url().includes('next=matches') ? 'ok (next=matches)' : 'SEM next=matches');
+        await page.fill('#email', 'qa+tinder@example.com');
+        await page.click('#go', { force: true });
+        await page.waitForURL('**/matches.html*', { timeout: 20000 });
+        console.log('matches         : ok');
+        await page.waitForSelector('#msgList .mrow', { timeout: 40000 });
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: path.join(SHOTS, '04-prod-matches.png') });
+
+        // Conversa: o diálogo tem que responder a si mesmo e o relógio andar pra frente.
+        await page.click('#msgList .mrow');
+        await page.waitForURL('**/chat.html*', { timeout: 20000 });
+        await page.waitForSelector('#chatBody .bub', { timeout: 20000 });
         await page.waitForTimeout(1500);
         const chat = await page.evaluate(() => {
             const body = document.getElementById('chatBody');
@@ -90,7 +93,7 @@ function url(p) {
             return {
                 stamps: [...document.querySelectorAll('#chatBody .tstamp')].map((e) => e.textContent.trim().slice(0, 5)),
                 falas: bolhas.map((b) => b.textContent.replace(/\s+/g, ' ').trim()),
-                revelada: (bolhas.filter((b) => b.classList.contains('free'))[0] || {}).textContent,
+                livres: bolhas.filter((b) => b.classList.contains('free')).length,
                 ultimaEhRevelada: bolhas.length && bolhas[bolhas.length - 1].classList.contains('free'),
                 apagadas: document.querySelectorAll('#chatBody .delmark').length,
                 noFim: body.scrollHeight - body.clientHeight - body.scrollTop < 40,
@@ -102,19 +105,21 @@ function url(p) {
         for (let i = 1; i < mins.length; i++) if (mins[i] < mins[i - 1]) quedas++;
         console.log('horários chat   :', chat.stamps.join(' '));
         console.log('  andam p/frente:', quedas <= 1 ? 'sim' : `NÃO (${quedas} quedas)`);
+        console.log('  livres         :', chat.livres, '(esperado 4 na 1ª conversa)');
         console.log('  revelada no fim:', chat.ultimaEhRevelada ? 'sim' : 'NÃO');
         console.log('  abre no fim    :', chat.noFim ? 'sim' : 'NÃO');
         console.log('  apagadas       :', chat.apagadas);
         console.log('  bolhas vazias  :', chat.colapsadas);
-        console.log('  revelada       :', (chat.revelada || '').trim());
         console.log('  diálogo        :\n' + chat.falas.map((f, i) => `     ${i + 1}. ${f}`).join('\n'));
         await page.screenshot({ path: path.join(SHOTS, '05-prod-chat.png') });
 
-        await page.evaluate(() => setTab('discover'));
-        await page.waitForSelector('#appNotif.show', { timeout: 40000 }).catch(() => {});
-        const notif = await page.isVisible('#appNotif.show');
-        console.log('interrupção     :', notif ? 'chegou' : 'não chegou em 40s');
-        if (notif) await page.screenshot({ path: path.join(SHOTS, '06-prod-notificacao.png') });
+        // Unlock → CTA
+        await page.click('.chatlock .btn', { force: true });
+        await page.waitForURL('**/cta.html*', { timeout: 20000 });
+        await page.waitForTimeout(3000);
+        const cfgOk = await page.evaluate(() => fetch('/api/tinder/config').then((r) => r.json()).then((j) => j.checkout_configured).catch(() => null));
+        console.log('cta             : ok · checkout_configured =', cfgOk);
+        await page.screenshot({ path: path.join(SHOTS, '06-prod-cta.png') });
     }
 
     console.log('\nerros de js     :', erros.length ? [...new Set(erros)].slice(0, 10) : 'nenhum');

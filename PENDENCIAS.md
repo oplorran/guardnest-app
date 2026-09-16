@@ -2324,6 +2324,41 @@ webhook do Resend na chave do blast (item de 4/set) — hoje o `resend_events` v
 >
 > URL do funil: `https://go.zappdetect.com/tinder-en/`
 
+### Ordem das etapas (reformada 15/set — mesma sequência do Zap e do Insta)
+
+> Antes o funil jogava a pessoa num `app.html` único com 5 abas (deck de swipe,
+> Explore, Likes, Chat, Profile) — um sandbox onde ela escolhia o que ver. Zap e
+> Insta não deixam escolher: conduzem prova → e-mail → conversas → oferta. O
+> Tinder agora segue a mesma linha; o resultado final continua sendo **provar
+> que o alvo tem Tinder e entrar na conta dele**.
+
+| # | Página | Equivale a (Zap / Insta) | O que faz |
+|---|--------|--------------------------|-----------|
+| 1 | `index.html` | `phone.html` screen1 / `index` | **Gênero + @ do Instagram + WhatsApp numa tela só** (os três obrigatórios — @ e número alimentam as APIs de foto/bio/posts/seguidos). Confirmação com foto real e cruzamento IG ⇄ WhatsApp. Quiz de 3 passos removido. |
+| 2 | `analyzing.html` | brute force+terminal / login crack | Invasão 36s, termina em "Access granted" + card do Tinder do alvo. |
+| 3 | `profile.html` **(novo)** | foto/número do WA / `feed.html` | **A prova**: o perfil do Tinder do alvo com fotos reais do IG, selo "TINDER ACCOUNT FOUND", bio real, "active Nm ago", contadores. Um só botão: *See his N matches & chats*. |
+| 4 | `lead-capture.html` | `account.html` | **E-mail antes da lista** (padrão Zap — captura mais leads pra recuperação). `?next=matches` (padrão) / `cta` / `chat`. |
+| 5 | `matches.html` **(novo)** | `conversas.html` / `direct.html` | Lista de 12 matches/conversas (fotos reais dos seguidos do gênero oposto, prévias borradas, 1ª prévia legível). Gate: sem e-mail volta pro lead-capture. |
+| 6 | `chat.html?m=N` **(novo)** | `chat.html` | Conversa individual: **3 falas + kicker legíveis na 1ª conversa, 2 nas outras**, resto trancado; mídia/áudio sempre trancados; barra "N deleted recovered". |
+| 7 | `cta.html` → checkout → up1…up7 | igual | Sem mudança. |
+
+- `app.html` (deck de swipe + Explore + Likes) virou **aba secundária**: continua
+  vivo pela aba "Swipe" da tabbar, mas toda porta dele (match forçado, deck vazio,
+  Rewind, etc.) leva de volta ao caminho principal (matches via e-mail, ou CTA).
+- Motor comum das páginas do app em `shared/js/tinder-app.js` (fotos com
+  cascata, bandeja de unlock, notificações do alvo, prazo invisível de 10 min,
+  trava de voltar, re-resolve, renderers). Cada página é HTML fino + 1 tela.
+- Travas de voltar: profile → lead-capture; matches → profile; chat → matches
+  (mesmo loop feed↔direct do Insta). Prazo estourado: sem e-mail → lead-capture
+  (modo "restore"); com e-mail → CTA no estado "apagado".
+- Ranks de etapa (`/api/tinder/step`) reordenados pra ordem real:
+  analyzing 2 · profile/app 3 · **lead_capture 4** · matches/chat 5 · cta 6 ·
+  checkout 7. `reached_lead_capture_at` agora dispara no rank 4 e
+  `reached_matches_at` no 5.
+- E2E: `node _scripts/_tinder-e2e.js` (68 asserções; precisa do Playwright
+  fora do repo: `NODE_PATH=/tmp/pw/node_modules`). Smoke em produção:
+  `_scripts/_tinder-prod.js <token-cloaker> [telefone]`.
+
 ### 1) Pablo cria 9 produtos na PerfectPay (API é só leitura — tem que ser no painel)
 
 Mesmos preços dos funis Insta/Zap. Entrega pelo console (igual aos outros).

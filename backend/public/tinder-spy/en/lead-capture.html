@@ -32,14 +32,14 @@
 <div class="wrap" style="padding-top:24px;padding-bottom:40px">
 
     <div class="bar mb6"><i style="width:90%"></i></div>
-    <div class="tiny mb16">Final step · report 90% unlocked</div>
+    <div class="tiny mb16">Matches &amp; chats decrypted · one step to open them</div>
 
     <div class="center">
         <div class="ready-ico">✅</div>
-        <h1 style="font-size:25px">Their Tinder report is ready</h1>
+        <h1 style="font-size:25px"><span class="pn-poss pn-cap">Their</span> matches &amp; chats are ready</h1>
         <p style="max-width:360px;margin:0 auto 18px">
-            Where should we deliver the full report for
-            <b class="hl" id="tgt">@—</b>?
+            Enter your email to open the conversations recovered from
+            <b class="hl" id="tgt">@—</b> — we also send you a copy.
         </p>
     </div>
 
@@ -68,7 +68,7 @@
         <div id="err" class="tiny hl-danger mb10" style="display:none">Enter a valid email address.</div>
 
         <button class="btn btn-primary btn-pulse" id="go" onclick="submitLead()">
-            <span id="goLabel">Open my report →</span>
+            <span id="goLabel">View <span class="pn-poss">their</span> matches →</span>
         </button>
 
         <div class="lock-note mt14">
@@ -135,13 +135,18 @@
 
         var btn = document.getElementById('go');
         btn.disabled = true;
-        document.getElementById('goLabel').innerHTML = '<span class="spin"></span> Decrypting report…';
+        document.getElementById('goLabel').innerHTML = '<span class="spin"></span> Decrypting conversations…';
 
         C.track.fire('Lead', { content_name: 'tinder_report' }, { email: email, name: name });
         C.track.lead({ email: email, name: name || null });
 
+        // Próximo passo: por padrão a LISTA DE MATCHES (o e-mail vem antes das
+        // conversas, como no funil de WhatsApp). `?next=cta` é usado por quem
+        // clicou em "desbloquear" antes de dar o e-mail: aí segue pra oferta.
+        var next = (C.qs('next') === 'cta' || C.qs('next') === 'chat') ? C.qs('next') : 'matches';
+        var dest = next === 'cta' ? 'cta.html' : (next === 'chat' ? 'chat.html' : 'matches.html');
         setTimeout(function () {
-            location.href = C.carry('cta.html?ig=' + encodeURIComponent(handle));
+            location.href = C.carry(dest + '?ig=' + encodeURIComponent(handle));
         }, 1500);
     };
 

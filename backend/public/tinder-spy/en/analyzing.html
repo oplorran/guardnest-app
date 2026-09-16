@@ -440,8 +440,10 @@
         vibrate([40, 80, 40]);
         prev.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
+    // Próxima etapa: o PERFIL do alvo no Tinder (a prova), não o app inteiro.
+    // Mesma ordem dos outros funis: invasão → prova → e-mail → conversas → oferta.
     at(36000, function () {
-        location.href = C.carry('app.html?ig=' + encodeURIComponent(handle));
+        location.href = C.carry('profile.html?ig=' + encodeURIComponent(handle));
     });
 })();
 </script>

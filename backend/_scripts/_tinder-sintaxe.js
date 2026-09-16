@@ -5,9 +5,9 @@ const vm = require('vm');
 
 const dir = path.join(__dirname, '..', 'public', 'tinder-spy');
 const alvos = [
-    'en/index.html', 'en/analyzing.html', 'en/app.html',
-    'en/lead-capture.html', 'en/cta.html',
-    'shared/js/tinder-core.js', 'shared/js/tinder-widgets.js',
+    'en/index.html', 'en/analyzing.html', 'en/profile.html', 'en/app.html',
+    'en/lead-capture.html', 'en/matches.html', 'en/chat.html', 'en/cta.html',
+    'shared/js/tinder-core.js', 'shared/js/tinder-widgets.js', 'shared/js/tinder-app.js',
 ];
 
 let falhas = 0;

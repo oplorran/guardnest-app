@@ -844,7 +844,12 @@
      * O relógio só ANDA PRA FRENTE, atravessando a meia-noite (é conversa de
      * madrugada), e o corte de dia vira divisória na tela.
      */
-    function chatMessages(m, revealKicker) {
+    /**
+     * @param {number} [freeFirst] — quantas bolhas de TEXTO do começo ficam
+     *   legíveis. É a amostra grátis da página de conversa (o funil de WhatsApp
+     *   mostra 4 mensagens e tranca o resto); sem isto só o kicker abre.
+     */
+    function chatMessages(m, revealKicker, freeFirst) {
         var arc = chatArc(m);
         var rng = mulberry(hash('chat|' + nomeDe(m) + '|' + target()));
         var mediaPool = shuffledPool('chatmedia');
@@ -854,6 +859,7 @@
         var t = 22 * 60 + 10 + Math.floor(rng() * 90);
         var passouMeiaNoite = false;
         var mediaIdx = 0;
+        var textosLivres = 0;
 
         var beats = arc.beats.slice();
         if (revealKicker) beats.push(['them', arc.kicker]);
@@ -872,6 +878,10 @@
             var cruzou = !passouMeiaNoite && t >= 1440;
             if (cruzou) passouMeiaNoite = true;
             var ultima = i === beats.length - 1;
+            // Amostra grátis: as primeiras N bolhas de texto abrem; mídia e áudio
+            // continuam trancados (são o que a oferta vende).
+            var livre = false;
+            if (!isMedia && !isAudio && freeFirst && textosLivres < freeFirst) { livre = true; textosLivres++; }
 
             out.push({
                 from: lado,
@@ -885,8 +895,8 @@
                 // "Deleted conversations recovered" é a promessa central da
                 // oferta — precisa estar VISÍVEL dentro do app, não só no CTA.
                 deleted: !isMedia && !ultima && rng() < 0.22,
-                // O kicker é a prova grátis: única bolha legível.
-                blurred: !(revealKicker && ultima),
+                // Legível: o kicker (prova grátis) e a amostra inicial, se pedida.
+                blurred: !((revealKicker && ultima) || livre),
                 read: ultima,
             });
         }

@@ -68,16 +68,19 @@ async function stub(page) {
     });
     const page = await ctx.newPage();
     await stub(page);
-    await page.goto(BASE + '/app.html?ig=jdoe');
-    await page.waitForSelector('#deckWrap .swcard', { timeout: 15000 });
-    await page.waitForTimeout(800);
+    // O chat fica atrás do gate de e-mail: planta o estado e o alvo.
+    await page.goto(BASE + '/profile.html?ig=jdoe');
+    await page.waitForTimeout(500);
+    await page.evaluate(() => {
+        localStorage.setItem('tinder_lead_captured', '1');
+        localStorage.setItem('tinder_target_gender', JSON.stringify('male'));
+    });
 
-    // Duas conversas: a primeira (com a fala revelada) e outra qualquer, pra
+    // Duas conversas: a primeira (com a amostra grátis) e outra qualquer, pra
     // conferir que arcos diferentes não caem no mesmo diálogo.
     for (const [idx, nome] of [[0, 'chat-1-revelada'], [3, 'chat-2-outra']]) {
-        await page.evaluate(() => setTab('matches'));
-        await page.waitForTimeout(400);
-        await page.evaluate((i) => document.querySelectorAll('#msgList .mrow')[i].click(), idx);
+        await page.goto(BASE + '/chat.html?ig=jdoe&m=' + idx);
+        await page.waitForSelector('#chatBody .bub', { timeout: 15000 });
         await page.waitForTimeout(700);
         await page.screenshot({ path: path.join(SHOTS, nome + '.png') });
         const txt = await page.evaluate(() => ({

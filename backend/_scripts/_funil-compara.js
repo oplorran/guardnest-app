@@ -50,7 +50,10 @@ async function funil(tabela, rotulos) {
 (async () => {
     try {
         await funil('insta_stalker_leads', ['analyzing', 'feed', 'direct']);
-        await funil('tinder_spy_leads', ['analyzing', 'app', 'app matches/chat']);
+        // Nota: no Tinder o e-mail (rank 5) vem ANTES de matches/chat (rank 4)
+        // desde set/2026 — a coluna de rank continua monotônica, só a ordem de
+        // leitura mudou.
+        await funil('tinder_spy_leads', ['analyzing', 'profile (ou deck)', 'matches/chat']);
     } catch (e) {
         console.error('erro:', e);
     }

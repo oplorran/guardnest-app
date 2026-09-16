@@ -4,35 +4,29 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Their Tinder — live</title>
+<title>Their Tinder — swipe activity</title>
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-app.css">
 </head>
-<!-- data-pn: a copy fixa do app fala do alvo e segue o gênero do passo 1.
-     A lista de conversas e o chat ficam de fora (data-pn-skip): ali o "they"
-     é da pessoa traída dentro do diálogo, não do dono da conta. -->
+<!-- ABA SECUNDÁRIA. O caminho principal do funil é linear (profile → e-mail →
+     matches → chat → oferta), igual aos funis de WhatsApp e Instagram. Esta
+     página guarda o deck de swipe, o Explore e o "Likes You": quem toca em
+     "Swipe" na tabbar cai aqui, e daqui toda porta leva de volta pro caminho.
+     data-pn: a copy fixa segue o gênero do alvo. -->
 <body data-pn>
 
 <div class="phone">
 
-    <!-- Faixa spy (narrativa do funil) -->
-    <!-- A foto real do alvo mora AQUI: fica visível em todas as abas como prova
-         de que a sessão é da conta dele. Antes essa prova era o card dele no
-         topo do deck, o que não fazia sentido (ninguém aparece como match de si
-         mesmo) — agora o deck mostra só quem ELE está vendo. -->
     <div class="spybar">
         <span class="dot"></span> LIVE — inside
         <img id="spyFace" class="spyface" referrerpolicy="no-referrer" alt="" style="display:none">
         <b id="spyName">their</b> account · 100% anonymous
     </div>
 
-    <!-- Header do app -->
     <div class="appbar" id="appbar">
-        <div class="ic" id="abLeft" title="Profile">&#128100;</div>
+        <div class="ic" id="abLeft" data-local="1" title="Filters">&#128100;</div>
         <div class="logo" id="abCenter"><span class="fl">&#128293;</span><span class="wm">tinder</span></div>
-        <div class="ic" id="abRight" title="Likes You">&#11088;</div>
+        <div class="ic" id="abRight" data-local="1" title="Boost">&#11088;</div>
     </div>
-
-    <!-- ============================ SCREENS ============================ -->
 
     <!-- DISCOVER -->
     <div class="screen noscroll" id="scDiscover">
@@ -42,7 +36,7 @@
                 <div style="font-size:40px">&#128064;</div>
                 <h3>That's their recent swipe history</h3>
                 <p>The full swipe log, matches and messages are recovered in the report.</p>
-                <button class="btn pulse" style="max-width:300px;margin-top:8px" onclick="goUnlock('deck_empty')">&#128274; Unlock full history</button>
+                <button class="btn pulse" style="max-width:300px;margin-top:8px" onclick="TinderApp.goUnlock('deck_empty')">&#128274; Unlock full history</button>
             </div>
         </div>
         <div class="upbtn" id="upBtn" title="View profile">&#8593;</div>
@@ -79,127 +73,23 @@
         <div class="likegrid" id="likeGrid"></div>
     </div>
 
-    <!-- MATCHES / MESSAGES -->
-    <div class="screen hidden" id="scMatches">
-        <div class="chatTop">
-            <div class="h1">Chat</div>
-            <div class="ics">
-                <div class="cic" title="Safety">&#128737;</div>
-                <div class="cic" title="Matches">&#128149;</div>
-            </div>
-        </div>
-        <div class="gold-banner" style="margin:0 16px 12px">&#128293; Get ahead with priority likes — up to 30% more matches.</div>
-        <div class="newm">
-            <div class="lbl">New Matches</div>
-            <div class="rowx" id="newMatches"></div>
-        </div>
-        <div class="msgs">
-            <div class="lbl">Messages</div>
-            <div id="msgList" data-pn-skip></div>
-        </div>
-    </div>
-
-    <!-- CHAT -->
-    <div class="screen hidden" id="scChat">
-        <div class="chatHead">
-            <div class="back" onclick="setTab('matches')">&#8249;</div>
-            <div class="av"><img id="chatAv" referrerpolicy="no-referrer" alt=""></div>
-            <div class="nm"><span id="chatName">Match</span></div>
-            <div class="opt" onclick="openSheet('Chat options locked','Unlock the full report to see everything in this conversation.')">&#8943;</div>
-        </div>
-        <div class="chatBody" id="chatBody" data-pn-skip></div>
-        <div class="chatInput">
-            <div class="gif">GIF</div>
-            <div class="fake">Type a message&#8230;</div>
-            <div class="lockbtn" onclick="goUnlock('chat_input')">&#128274;</div>
-        </div>
-    </div>
-
-    <!-- PROFILE (do alvo) -->
-    <div class="screen hidden" id="scProfile">
-        <div class="prof">
-            <div class="hero">
-                <div class="dots" id="profDots"></div>
-                <img id="profPhoto" referrerpolicy="no-referrer" alt="">
-                <div class="shade"></div>
-                <div class="online" id="profOnline"><span class="g"></span> Online now</div>
-                <div class="who">
-                    <div class="nm"><span id="profName">—</span> <span class="ag" id="profAge"></span> <span class="vf" id="profVerified" style="display:none">&#10004;</span></div>
-                    <div class="row" id="profRow">&#128205; <span id="profDist">—</span> mi away</div>
-                </div>
-            </div>
-            <div class="pgold" id="profGold" style="display:none">&#11088; Tinder Gold member — sees everyone who likes them</div>
-            <div class="pinfo">
-                <div class="pi"><b id="piMatches">0</b><span>matches</span></div>
-                <div class="pi"><b id="piLikes">0</b><span>likes sent</span></div>
-                <div class="pi"><b id="piActive">—</b><span>last active</span></div>
-            </div>
-            <div class="pcard">
-                <div class="h">ABOUT</div>
-                <div class="bio" id="profBio">—</div>
-            </div>
-            <div class="pcard">
-                <div class="h">&#128269; LOOKING FOR</div>
-                <div class="big" id="profLooking">—</div>
-            </div>
-            <div class="pcard">
-                <div class="h">&#128100; BASICS</div>
-                <div id="profBasics"></div>
-            </div>
-            <div class="pcard" id="profJobCard">
-                <div class="h">LIFESTYLE</div>
-                <div class="bio"><span id="profJob"></span><span id="profSchoolWrap" style="display:none"> · <span id="profSchool"></span></span></div>
-            </div>
-            <div class="pcard">
-                <div class="h">&#10084;&#65039; INTERESTS</div>
-                <div class="pchips" id="profInterests"></div>
-            </div>
-            <div class="pmatched" id="profMatchedCard" style="display:none">
-                <div class="top">&#8644; Matched on <span id="profMatchedN">1</span> preference <span class="gbadge">Tinder Gold</span></div>
-                <div id="profMatchedPills"></div>
-            </div>
-            <div class="pcard">
-                <div class="h">&#127925; MY ANTHEM</div>
-                <div class="panthem">
-                    <div class="cover">&#9835;</div>
-                    <div class="meta">
-                        <div class="t" id="profAnthemT">—</div>
-                        <div class="a"><span class="sp">&#9679;</span> Spotify · <span id="profAnthemA">—</span></div>
-                    </div>
-                </div>
-            </div>
-            <div class="pheadlbl">THEIR PHOTOS &#8212; <span id="profPhotoN">0</span></div>
-            <div class="pphotos" id="profPhotos"></div>
-            <div class="pcard">
-                <div class="h">&#127925; TOP ARTISTS</div>
-                <div id="profArtists"></div>
-            </div>
-            <div class="pactions">
-                <div class="pa" onclick="openSheet('Locked','The full report unlocks everything on this profile.')">Share <span id="paShareName">their</span> profile</div>
-                <div class="pa" onclick="openSheet('Locked','The full report unlocks everything on this profile.')">Unmatch</div>
-                <div class="pa" onclick="openSheet('Locked','The full report unlocks everything on this profile.')">Block</div>
-                <div class="pa danger" onclick="openSheet('Locked','The full report unlocks everything on this profile.')">Report</div>
-            </div>
-            <div class="tinybar">&#128274; The rest of their profile & activity is in the full report</div>
-        </div>
-    </div>
-
-    <!-- Barra de unlock (some no chat) -->
+    <!-- Barra de unlock (some no discover, que tem os botões de ação) -->
     <div class="ubar hidden" id="ubar">
-        <button class="btn pulse" id="unlockBtn" onclick="goUnlock('ubar')">&#128274; Unlock everything</button>
+        <button class="btn pulse" id="unlockBtn" onclick="TinderApp.goUnlock('ubar')">&#128274; Unlock everything</button>
     </div>
 
-    <!-- Tab bar (5 abas, com rótulos — igual ao app atual) -->
+    <!-- Tab bar: Swipe/Explore/Likes trocam de tela aqui; Chat e Profile são
+         páginas próprias do caminho principal (o motor cuida do link). -->
     <div class="tabbar" id="tabbar">
-        <div class="tab on" data-tab="discover">
+        <div class="tab on" data-tab="discover" data-local="1">
             <svg viewBox="0 0 24 24"><path d="M13.5 1.5c.4 2.4-.7 3.7-1.9 5.3-1.3 1.7-2.7 3.6-2.7 6.2 0 .9.2 1.7.6 2.4-1.3-.5-2.3-1.7-2.7-3.2-1.1 1.3-1.8 3-1.8 4.9A6.8 6.8 0 0 0 18 18c0-4.2-2.6-6.2-3.4-9.8-.3-1.5-.4-3.9-1.1-6.7z"/></svg>
             <span class="navlabel">Swipe</span>
         </div>
-        <div class="tab" data-tab="explore">
+        <div class="tab" data-tab="explore" data-local="1">
             <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.9 6.1l-2 5.1-5.1 2 2-5.1 5.1-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
             <span class="navlabel">Explore</span>
         </div>
-        <div class="tab gold" data-tab="likes">
+        <div class="tab gold" data-tab="likes" data-local="1">
             <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
             <span class="navlabel">Likes</span>
         </div>
@@ -222,116 +112,44 @@
             <img id="matchMe" referrerpolicy="no-referrer" alt="">
             <img id="matchOther" class="blur" referrerpolicy="no-referrer" alt="">
         </div>
-        <button class="mbtn primary" onclick="goUnlock('match_overlay')">&#128274; See who it is & their chat</button>
+        <button class="mbtn primary" onclick="TinderApp.goMatches('match_overlay')">&#128274; See who it is &amp; their chat</button>
         <button class="mbtn ghost" onclick="closeMatch()">Keep swiping</button>
-    </div>
-
-    <!-- Sheet de unlock -->
-    <div class="sheet" id="sheet">
-        <div class="ov" onclick="closeSheet()"></div>
-        <div class="panel">
-            <div class="em">&#128274;</div>
-            <h3 id="sheetTitle">Unlock the full report</h3>
-            <p id="sheetMsg">Faces, names, every conversation and the recovered photos are one step away.</p>
-            <div class="sheetstats hidden" id="sheetStats">
-                <div class="ss"><b id="ssMatches">0</b><span>matches</span></div>
-                <div class="ss"><b id="ssChats">0</b><span>deleted chats</span></div>
-                <div class="ss"><b id="ssMedia">0</b><span>private photos</span></div>
-            </div>
-            <button class="btn pulse" onclick="goUnlock('sheet')"><span id="sheetCta">Reveal everything now</span></button>
-            <div class="close" onclick="closeSheet()">Not now</div>
-        </div>
-    </div>
-
-    <!-- Notificação de interrupção: o alvo recebendo atividade AGORA.
-         O app era um sandbox sem escalada — a pessoa deslizava à vontade e
-         saía. Estas interrupções empurram pra parede em vez de deixar vagar. -->
-    <div class="appnotif" id="appNotif" onclick="notifTap()">
-        <div class="nav"><img id="anAv" referrerpolicy="no-referrer" alt=""></div>
-        <div class="nbd">
-            <div class="nt"><b id="anName">Match</b><span id="anWhen">now</span></div>
-            <div class="npv" id="anMsg"></div>
-        </div>
-        <span class="nlk">&#128274;</span>
     </div>
 
 </div>
 
 <script src="/tinder-spy/shared/js/tinder-core.js"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
+<script src="/tinder-spy/shared/js/tinder-app.js"></script>
 <script>
 (function () {
+    var A = window.TinderApp;
     var C = window.TinderCore;
-    var W = window.TinderWidgets;
-    var handle = C.target();
-    if (!handle) { location.replace('index.html'); return; }
-
-    // A janela do grátis já fechou neste aparelho: o app não abre mais. Mesma
-    // regra do funil de Instagram, onde feed/direct/chats passam a redirecionar
-    // pro CTA depois que o prazo estoura.
-    if (W && W.freeExpired()) { location.replace(C.carry('lead-capture.html?ig=' + encodeURIComponent(handle))); return; }
-
-    var D = C.dossier();
-    var pers = C.persona();
-    // Pronomes seguem o genero declarado no passo 1 da entrada.
-    C.applyPronouns();
-    var profile = C.targetProfile();
     var $ = function (id) { return document.getElementById(id); };
-    var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
 
-    // Foto que nunca quebra: cascata de fontes (nosso proxy cacheado -> weserv ->
-    // URL crua do IG -> wsrv) e, no fim, a inicial do nome. Assim um hiccup de
-    // qualquer proxy nao apaga o rosto.
-    function psrc(url, name) { var l = C.photoList(url); return l[0] || C.fallbackAvatar(name); }
-    window.TIN_imgfail = function (img) {
-        var cands = (img.getAttribute('data-cands') || '').split('|').filter(Boolean);
-        var i = (parseInt(img.getAttribute('data-ci') || '0', 10) || 0) + 1;
-        if (i < cands.length) { img.setAttribute('data-ci', String(i)); img.onerror = function () { TIN_imgfail(img); }; img.src = cands[i]; return; }
-        img.onerror = null;
-        img.src = C.fallbackAvatar(img.getAttribute('data-nm') || '');
-    };
-    function imgTag(url, name, cls) {
-        var nm = String(name || '').replace(/"/g, '');
-        var list = C.photoList(url);
-        var first = list[0] || C.fallbackAvatar(name);
-        return '<img class="' + (cls || '') + '" src="' + first + '"' +
-            ' data-nm="' + nm + '" data-cands="' + list.join('|') + '" data-ci="0" onerror="TIN_imgfail(this)"' +
-            ' referrerpolicy="no-referrer" alt="">';
-    }
+    var ctx = A.init({
+        page: 'deck',
+        step: 'app',
+        tab: 'discover',
+        // Voltar joga pro caminho principal: a lista de matches (via e-mail).
+        backTrap: function () { A.goMatches('back_trap'); },
+        onResolved: function () { renderPeople(); }
+    });
+    if (!ctx) return;
 
-    // ── Tracking ──
-    C.track.init();
-    C.track.step('app');
-    C.track.fire('ViewContent', { content_name: 'tinder_app' });
-    try { C.track.lead(); } catch (e) {}
-
-    // Candidatos de foto do alvo (IG -> WhatsApp -> proxy) com cascata em <img>.
-    var photoCands = (profile.photoCandidates && profile.photoCandidates.length) ? profile.photoCandidates.slice() : [];
-    function paintTargetPhotos() {
-        ['profPhoto', 'matchMe'].forEach(function (id) { C.applyPhoto($(id), photoCands, profile.name); });
-        // Rosto na faixa LIVE: só aparece se a foto REAL carregar. Sem foto, a
-        // faixa fica só com o texto — melhor que um avatar genérico ali.
-        var face = $('spyFace');
-        if (face && photoCands.length) {
-            C.applyPhoto(face, photoCands, profile.name, function (ok) {
-                face.style.display = ok ? '' : 'none';
-            });
-        }
-    }
-
-    // Nome/pronomes na narrativa. Sujeito/objeto/possessivo vêm do gênero
-    // declarado no passo 1 — "him"/"her" pesa mais que o "them" genérico.
+    var pers = ctx.pers;
     var OBJ = pers.obj;
-    $('spyName').textContent = profile.hasPhoto ? profile.name + "'s" : pers.poss;
-    $('likesWho').textContent = OBJ;      // "...like them"
-    $('likesWho2').textContent = pers.poss; // "...on their profile"
-    $('likesWho3').textContent = OBJ;      // "...who likes them"
+    var cap = A.cap;
+    var imgTag = A.imgTag;
+    var openSheet = A.openSheet;
+    $('likesWho').textContent = OBJ;
+    $('likesWho2').textContent = pers.poss;
+    $('likesWho3').textContent = OBJ;
 
-    // ============================ TAB SWITCHING ============================
-    var SCREENS = { discover: 'scDiscover', explore: 'scExplore', likes: 'scLikes', matches: 'scMatches', chat: 'scChat', profile: 'scProfile' };
+    // ============================ TAB SWITCHING (local) ============================
+    var SCREENS = { discover: 'scDiscover', explore: 'scExplore', likes: 'scLikes' };
     var current = 'discover';
 
-    // Ícones do topo (SVG) — filtro/boost no Discover; pessoa/estrela nas demais.
     var SVG_FILTER = '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="15" cy="7" r="2.7"/><circle cx="9" cy="17" r="2.7"/></svg>';
     var SVG_BOLT = '<svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10H13z"/></svg>';
     var SVG_PERSON = '<svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.6-9 6v2h18v-2c0-3.4-4-6-9-6z"/></svg>';
@@ -346,7 +164,6 @@
 
     function updateAppbar(tab) {
         var L = $('abLeft'), Cc = $('abCenter'), R = $('abRight');
-        L.style.visibility = 'visible'; R.style.visibility = 'visible';
         if (tab === 'discover') {
             L.innerHTML = SVG_FILTER; L.title = 'Filters'; L.style.color = '';
             R.innerHTML = SVG_BOLT; R.title = 'Boost'; R.style.color = 'var(--t-purple)';
@@ -359,32 +176,29 @@
         L.innerHTML = SVG_PERSON; L.title = 'Profile'; L.style.color = '';
         R.innerHTML = SVG_STAR; R.title = 'Likes You'; R.style.color = '';
         Cc.className = 'title';
-        if (tab === 'explore') Cc.textContent = 'Explore';
-        else if (tab === 'likes') Cc.textContent = 'Likes You';
-        else if (tab === 'matches') Cc.textContent = 'Chat';
-        else if (tab === 'profile') Cc.textContent = profile.name;
+        Cc.textContent = tab === 'explore' ? 'Explore' : 'Likes You';
     }
 
     window.setTab = function (tab) {
-        if (tab !== 'chat') current = tab;
+        if (!SCREENS[tab]) return;
+        current = tab;
         Object.keys(SCREENS).forEach(function (k) { $(SCREENS[k]).classList.add('hidden'); });
         $(SCREENS[tab]).classList.remove('hidden');
         document.querySelectorAll('.tab').forEach(function (t) {
-            t.classList.toggle('on', t.getAttribute('data-tab') === (tab === 'chat' ? 'matches' : tab));
+            t.classList.toggle('on', t.getAttribute('data-tab') === tab);
         });
-        updateAppbar(tab === 'chat' ? 'matches' : tab);
-        // Barra de unlock: some no discover (tem botões) e no chat (tem input)
-        $('ubar').classList.toggle('hidden', tab === 'discover' || tab === 'chat');
+        updateAppbar(tab);
+        $('ubar').classList.toggle('hidden', tab === 'discover');
         $(SCREENS[tab]).scrollTop = 0;
         C.track.step('app_' + tab);
     };
 
-    document.querySelectorAll('.tab').forEach(function (t) {
+    document.querySelectorAll('.tab[data-local="1"]').forEach(function (t) {
         t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
     });
     $('abLeft').addEventListener('click', function () {
         if (current === 'discover') return openSheet('Filters locked', 'Distance, age and preference filters are part of the full report.');
-        setTab('profile');
+        location.href = A.url('profile.html');
     });
     $('abRight').addEventListener('click', function () {
         if (current === 'discover') return openSheet('Boost locked', 'See who they boosted to and their peak activity in the report.');
@@ -411,115 +225,11 @@
         });
     })();
 
-    // ============================ UNLOCK ============================
-    window.goUnlock = function (reason) {
-        C.track.fire('InitiateCheckout', { content_name: 'unlock_' + (reason || 'app') });
-        location.href = C.carry('lead-capture.html?ig=' + encodeURIComponent(handle));
-    };
-
-    // ═════════════════ Máquina de pressão (espelha o funil de Insta) ═════════════════
-    // O app era um sandbox infinito: sem prazo, sem trava de voltar, sem
-    // narrativa ao vivo. A pessoa matava a curiosidade deslizando e ia embora.
-    // Nada de toasts de prova social aqui — o feed falso do Insta também não
-    // tem, justamente pra não quebrar a ilusão de estar dentro da conta.
-    if (W) {
-        W.init({
-            toasts: false,
-            viewers: false,
-            // Pings de atividade do ALVO (não de outros compradores): reforça
-            // que a sessão é ao vivo e mantém a tensão subindo.
-            liveActivity: { firstDelay: 5000, interval: 13000 },
-            // Prazo invisível: nenhum contador na tela. Quando estoura, o
-            // grátis fecha de verdade e a pessoa cai na oferta.
-            freeBackstop: {
-                key: 'tinder_app_deadline',
-                minutes: 10,
-                onExpire: function () { goUnlock('session_expired'); }
-            },
-            // Voltar não sai do funil: joga pra aba de mensagens, que é a de
-            // maior desejo (nomes e conversas borrados).
-            backTrap: function () { setTab('matches'); }
-        });
-    }
-    // Cada batida na parede conta. A partir da terceira a bandeja para de
-    // prometer e passa a mostrar o que já está recuperado — repetir a mesma
-    // frase genérica em toda recusa só ensinava a pessoa a ignorá-la.
-    var wallHits = 0;
-    window.openSheet = function (title, msg) {
-        wallHits++;
-        var hard = wallHits >= 3;
-        if (hard) {
-            $('sheetTitle').textContent = 'You\u2019ve seen 12% of what we recovered';
-            $('sheetMsg').textContent = 'Every face, name, message and photo is already sitting in '
-                + pers.poss + ' report. Every door in this app leads to the same place.';
-            $('sheetStats').classList.remove('hidden');
-            $('ssMatches').textContent = D.matches;
-            $('ssChats').textContent = D.deletedChats;
-            $('ssMedia').textContent = D.intimateMedia;
-            $('sheetCta').textContent = '\uD83D\uDD13 Open the full report';
-        } else {
-            if (title) $('sheetTitle').textContent = title;
-            if (msg) $('sheetMsg').textContent = msg;
-        }
-        $('sheet').classList.add('show');
-        C.track.fire('ViewContent', { content_name: 'wall_' + wallHits });
-    };
-    window.closeSheet = function () { $('sheet').classList.remove('show'); };
-
-    // ═════════════════ Interrupções: o alvo recebendo atividade agora ═════════════════
-    var notifEl = $('appNotif');
-    var notifTimer = null;
-    var notifMatch = null;
-
-    window.notifTap = function () {
-        hideNotif();
-        if (notifMatch) openChat(notifMatch);
-        else setTab('matches');
-    };
-    function hideNotif() {
-        notifEl.classList.remove('show');
-        if (notifTimer) { clearTimeout(notifTimer); notifTimer = null; }
-    }
-    function showNotif(m, text, when) {
-        notifMatch = m;
-        C.applyPhoto($('anAv'), C.photoList(m.avatar), m.name);
-        $('anName').textContent = m.name + ' \u00b7 new message';
-        $('anWhen').textContent = when || 'now';
-        $('anMsg').textContent = text;
-        notifEl.classList.add('show');
-        try { if (navigator.vibrate) navigator.vibrate([18, 70, 18]); } catch (e) {}
-        $('tabRedDot').style.display = 'block';
-        C.track.fire('ViewContent', { content_name: 'live_notif' });
-        notifTimer = setTimeout(hideNotif, 7000);
-    }
-
-    // Duas interrupções roteirizadas. A primeira chega quando a pessoa ainda
-    // está deslizando (curiosidade alta), a segunda quando o interesse começa
-    // a cair — é o momento em que ela ia embora.
-    (function agendaInterrupcoes() {
-        var pool = C.matches(12);
-        var LINHAS = [
-            'are you free tonight?',
-            'don\u2019t text me here, use the other app',
-            'i deleted the last ones, don\u2019t worry',
-            'when are they out of the house?',
-            'same place as last time?'
-        ];
-        [[24000, 0], [62000, 1]].forEach(function (par, idx) {
-            setTimeout(function () {
-                if (W && W.freeExpired()) return;
-                var m = pool[par[1] % pool.length];
-                if (!m) return;
-                showNotif(m, LINHAS[(idx * 2) % LINHAS.length], idx === 0 ? 'now' : '1m ago');
-            }, par[0]);
-        });
-    })();
-
     // ============================ DISCOVER: card stack ============================
     var deckWrap = $('deckWrap');
+    var profile = ctx.profile;
 
     var FEED_PREFS = ['Something casual', 'Non-smoker', 'Drinks sometimes', 'Loves dogs', 'Works out'];
-    // Ícone por preferência (igual ao Tinder real: ícone à esquerda, check à direita).
     function prefIcon(p) {
         var s = String(p || '').toLowerCase();
         if (/smok/.test(s)) return '\uD83D\uDEAD';
@@ -532,12 +242,8 @@
     function prefPill(label) {
         return '<span class="prefpill"><span class="ic">' + prefIcon(label) + '</span> ' + label + ' <span class="ck">\u2713</span></span>';
     }
-    // O que o ALVO fez com este perfil. É a informação que vende: não interessa
-    // quem é a pessoa do card, interessa que ele deu like/super like/já conversou.
-    // Sem isso o deck parecia só um Tinder genérico com fotos borradas.
-    // Estes rótulos nascem depois de applyPronouns(), então não passam pela
-    // varredura: o pronome tem que vir do persona aqui mesmo.
-    function acaoDoAlvo(p, i) {
+    // O que o ALVO fez com este perfil — é a informação que vende.
+    function acaoDoAlvo(p) {
         var ELE = cap(pers.pron);
         if (p.superLike) return { cls: 'sup', txt: '\u2b50 ' + ELE + ' Super Liked ' + p.name };
         if (p.matched) return { cls: 'match', txt: '\uD83D\uDCAC Matched \u00b7 ' + p.msgs + ' messages exchanged' };
@@ -545,7 +251,7 @@
         return { cls: 'nope', txt: '\u2716 ' + ELE + ' passed on ' + p.name };
     }
 
-    function buildCard(p, i) {
+    function buildCard(p) {
         var el = document.createElement('div');
         el.className = 'swcard';
         var np = 1 + Math.floor(Math.random() * 2);
@@ -555,7 +261,7 @@
             var pr = used.splice(Math.floor(Math.random() * used.length), 1)[0];
             pills += prefPill(pr);
         }
-        var act = acaoDoAlvo(p, i);
+        var act = acaoDoAlvo(p);
         el.innerHTML =
             imgTag(p.avatar, p.name, 'photo blur') +
             '<div class="shade"></div>' +
@@ -572,22 +278,10 @@
         return el;
     }
 
-    // (Re)constrói a pilha com os perfis que o ALVO está vendo/curtindo.
-    //
-    // O card do próprio alvo saiu daqui de propósito: a sessão é dentro da conta
-    // DELE, então ele aparecer como primeiro match era contraditório — ninguém vê
-    // o próprio perfil no feed. A prova de identidade ficou onde é natural: o
-    // rosto dele na faixa LIVE (sempre visível) e o perfil completo na aba
-    // Profile. Aqui, o valor é a AÇÃO dele sobre cada perfil.
-    //
-    // Recriável para trocar suspeitos sintéticos pelos follows REAIS quando o
-    // resolve (IG + WhatsApp) terminar.
     function buildDeck() {
         deckWrap.innerHTML = '';
         var feed = C.swipeFeed(8);
-        // Append de trás pra frente: o índice 0 é o último a entrar e fica no
-        // topo da pilha (é o card com a ação mais forte).
-        for (var i = feed.length - 1; i >= 0; i--) deckWrap.appendChild(buildCard(feed[i], i));
+        for (var i = feed.length - 1; i >= 0; i--) deckWrap.appendChild(buildCard(feed[i]));
         $('deckEmpty').style.display = 'none';
         $('actions').style.display = '';
         bindTop();
@@ -632,19 +326,16 @@
         topCard.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + (dx / 18) + 'deg)';
         setStamps(dx, dy);
     }
-    function onUp(e) {
+    function onUp() {
         if (!dragging) return;
         dragging = false;
         var up = dy < -110 && Math.abs(dx) < 90;
         if (up) return fling('up');
         if (dx > THRESH) return fling('right');
         if (dx < -THRESH) return fling('left');
-        // Toque (sem arrastar) num card: a foto do match é material bloqueado —
-        // abre a bandeja de upsell em vez de trocar foto.
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
             openSheet('Photo locked', 'Their matches\u2019 photos are unblurred in the full report \u2014 along with every message they exchanged.');
         }
-        // volta ao centro
         topCard.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)';
         topCard.style.transform = '';
         setStamps(0, 0);
@@ -665,23 +356,20 @@
         setTimeout(function () {
             card.remove();
             bindTop();
-            // O match era sorteado (55% depois de um like), então dava pra
-            // atravessar o deck inteiro sem nunca bater na parede. Agora o
-            // terceiro swipe força o momento de maior tensão do app.
+            // O terceiro swipe força o momento de maior tensão do app.
             if (swipes === 3 || (liked && Math.random() < 0.55)) showMatch();
         }, 300);
         if (dir === 'up') C.track.fire('AddToWishlist', { content_name: 'superlike' });
     }
 
-    // Botões de ação
     document.querySelectorAll('#actions .act[data-dir]').forEach(function (b) {
         b.addEventListener('click', function () { if (topCard && !dragging) fling(b.getAttribute('data-dir')); });
     });
     $('actions').querySelector('.rewind').addEventListener('click', function () { openSheet('Rewind is locked', 'See every profile they swiped on — including the ones they went back for.'); });
     $('actions').querySelector('.send').addEventListener('click', function () { openSheet('Messages are locked', 'Read the messages they sent and received — recovered in the full report.'); });
-    $('upBtn').addEventListener('click', function () { setTab('profile'); });
+    $('upBtn').addEventListener('click', function () { location.href = A.url('profile.html'); });
 
-    // Match overlay
+    // Match overlay — o botão leva pra lista de matches (caminho principal).
     var matchOtherSrc = '';
     window.showMatch = function () {
         vibrate([15, 60, 15, 60, 25]);
@@ -711,273 +399,18 @@
         });
     }
 
-    // ============================ MATCHES / MESSAGES ============================
-    function renderMatches() {
-        var matchList = C.matches(12);
-        matchOtherSrc = (matchList[0] || {}).avatar || '';
-        var nm = $('newMatches'); nm.innerHTML = '';
-        matchList.slice(0, 6).forEach(function (m) {
-            var el = document.createElement('div');
-            el.className = 'newface';
-            var wave = m.superLike ? '\u2b50' : '\uD83D\uDC4B';
-            el.innerHTML = '<div class="av">' + imgTag(m.avatar, m.name, '') +
-                (m.active ? '<span class="on"></span>' : '') +
-                '<span class="wave">' + wave + '</span></div>' +
-                '<div class="nm">' + m.name + '</div>';
-            el.addEventListener('click', function () { openChat(m); });
-            nm.appendChild(el);
-        });
-        var ml = $('msgList'); ml.innerHTML = '';
-        matchList.forEach(function (m, i) {
-            var el = document.createElement('div');
-            el.className = 'mrow';
-            // A prévia da primeira conversa é o MESMO kicker que aparece
-            // revelado dentro do chat. Sem passar o nome, a lista mostrava uma
-            // frase e o chat outra.
-            var preview = i === 0
-                ? '<span class="vis" style="color:var(--ink-2)">' + C.freeReveal(m) + '</span>'
-                : '<span class="blurtxt">' + (m.preview || 'hey, i saw your profile and\u2026') + '</span>';
-            el.innerHTML =
-                '<div class="av">' + imgTag(m.avatar, m.name, '') + (m.active ? '<span class="on"></span>' : '') + '</div>' +
-                '<div class="bd"><div class="t1"><span class="nm">' + m.name + (m.verified ? ' <span style="color:#1f9cf0">\u2714</span>' : '') + '</span>' +
-                '<span class="tm">' + m.lastMsg + '</span></div>' +
-                '<div class="pv">' + preview + '</div></div>' +
-                (m.unread ? '<span class="unread">' + m.unread + '</span>' : (i === 0 ? '<span class="newpill">NEW</span>' : ''));
-            el.addEventListener('click', function () { openChat(m, i === 0); });
-            ml.appendChild(el);
-        });
+    function renderPeople() {
+        profile = A.ctx().profile;
+        matchOtherSrc = (C.matches(1)[0] || {}).avatar || '';
+        buildDeck(); renderLikes();
     }
-
-    // Render (re)utilizável de todas as pessoas (deck + likes + matches).
-    function renderPeople() { buildDeck(); renderLikes(); renderMatches(); }
     renderPeople();
 
-    // ============================ CHAT ============================
-    window.openChat = function (m, freeSample) {
-        C.applyPhoto($('chatAv'), C.photoList(m.avatar), m.name);
-        $('chatName').textContent = m.name + ', ' + m.age;
-        var body = $('chatBody');
-        // O match é de semanas atrás, não de hoje: "matched today" batia de
-        // frente com o "talking for N days" que a oferta promete.
-        var meta = C.chatMeta(m);
-        body.innerHTML = '<div class="matchline">You matched with <b>' + m.name + '</b> on ' + meta.matchedOn + '</div>' +
-            '<div class="matchline"><b>' + meta.days + ' days</b> of conversation recovered &#183; ' + pers.pron + ' never deleted the account</div>' +
-            '<div class="daydiv">YESTERDAY</div>';
-
-        var msgs = C.chatMessages(m, !!freeSample);
-        var apagadas = 0;
-
-        msgs.forEach(function (msg) {
-            // Passou da meia-noite: a conversa entra no dia seguinte.
-            if (msg.dayBreak) {
-                var dv = document.createElement('div');
-                dv.className = 'daydiv';
-                dv.textContent = 'TODAY';
-                body.appendChild(dv);
-            }
-
-            var b = document.createElement('div');
-            var side = msg.from === 'them' ? 'them' : 'match';
-            if (msg.media) {
-                b.className = 'bub ' + side + ' media';
-                b.innerHTML = '<img src="' + msg.mediaSrc + '" referrerpolicy="no-referrer" alt="">' +
-                    '<div class="lk">\uD83D\uDD12</div>';
-                b.addEventListener('click', function () { openSheet('Private photo locked', 'Photos exchanged inside this chat are recovered in the report.'); });
-            } else if (msg.audio) {
-                var wave = '';
-                for (var k = 0; k < 18; k++) { wave += '<i style="height:' + (5 + ((k * 7 + 4) % 15)) + 'px"></i>'; }
-                b.className = 'bub ' + side + ' audio';
-                b.innerHTML = '<span class="play">\u25B6</span><span class="wave">' + wave + '</span><span class="adur">' + msg.dur + '</span><span class="lk">\uD83D\uDD12</span>';
-                b.addEventListener('click', function () { openSheet('Voice message locked', 'Recovered voice notes from this chat are unlocked in the full report.'); });
-            } else if (!msg.blurred) {
-                b.className = 'bub ' + side + ' free';
-                b.textContent = msg.text;
-            } else {
-                b.className = 'bub ' + side + ' locked';
-                b.innerHTML = '<span>' + msg.text + '</span><span class="lk">\uD83D\uDD12</span>';
-                b.addEventListener('click', function () { openSheet('Message locked', 'Unlock to read every message in this conversation.'); });
-            }
-            body.appendChild(b);
-
-            // Rodapé da bolha: horário + "apagada e recuperada" + confirmação de
-            // leitura. É a prova visual do que a oferta vende.
-            var t = document.createElement('div');
-            t.className = 'tstamp ' + side;
-            var extras = msg.time;
-            if (msg.deleted) { apagadas++; extras += ' \u00b7 <span class="delmark">\uD83D\uDDD1 deleted \u00b7 recovered</span>'; }
-            else if (msg.read && side === 'them') { extras += ' \u00b7 Read'; }
-            t.innerHTML = extras;
-            body.appendChild(t);
-        });
-
-        if (freeSample) {
-            var flag = document.createElement('div');
-            flag.className = 'freeflag';
-            flag.textContent = '\u2713 1 message revealed free \u2014 the rest is locked';
-            body.appendChild(flag);
-        }
-        if (apagadas) {
-            var rec = document.createElement('div');
-            rec.className = 'delbar';
-            rec.innerHTML = '\uD83D\uDDD1 <b>' + apagadas + '</b> message' + (apagadas > 1 ? 's' : '')
-                + ' in this chat were deleted after being read \u2014 recovered';
-            body.appendChild(rec);
-        }
-
-        setTab('chat');
-        // App de mensagem abre na última mensagem, não na primeira. Além de ser
-        // o comportamento real, é o que coloca a bolha revelada na altura do
-        // olho assim que a conversa abre.
-        requestAnimationFrame(function () { body.scrollTop = body.scrollHeight; });
-        C.track.fire('ViewContent', { content_name: 'chat_thread' });
-    };
-
-    // ============================ PROFILE (do alvo) ============================
-    // (foto pintada por paintTargetPhotos via cascata de candidatos)
-    $('profName').textContent = profile.name;
-    $('profAge').textContent = profile.age;
-    if (profile.verified) $('profVerified').style.display = 'inline';
-    $('profDist').textContent = profile.distance;
-    if (profile.online) { $('profOnline').style.display = 'flex'; }
-    else { $('profOnline').innerHTML = '<span class="g" style="background:#f5b400"></span> Active ' + profile.lastActiveMin + 'm ago'; }
-    $('piMatches').textContent = D.matches;
-    $('piLikes').textContent = D.likesSent;
-    $('piActive').textContent = profile.online ? 'now' : profile.lastActiveMin + 'm';
-    // Bio real do Instagram = "é ele mesmo"; a frase sugestiva vai embaixo, como
-    // a linha de abertura que ele "usa no Tinder". Sem bio real, só a sugestiva.
-    if (profile.bioIsReal) {
-        $('profBio').innerHTML = '<div>' + String(profile.bio).replace(/[<>&]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]; }) + '</div>' +
-            '<div style="margin-top:8px;color:var(--hl,#ff4b6e);font-weight:600">\u201C' + profile.hookLine + '\u201D</div>' +
-            '<div class="tiny" style="margin-top:6px;opacity:.7">Bio matches their Instagram \u00b7 identity confirmed</div>';
-    } else {
-        $('profBio').textContent = profile.bio;
-    }
-    $('profJob').textContent = profile.job;
-    if (profile.school) { $('profSchoolWrap').style.display = 'inline'; $('profSchool').textContent = profile.school; }
-    if (profile.gold) $('profGold').style.display = 'flex';
-    // Looking for / Basics / Interests / Matched / Anthem
-    $('profLooking').textContent = profile.lookingFor;
-    var basics = [
-        { i: '\uD83D\uDCCD', t: profile.distance + ' ' + (profile.distanceUnit || 'mi') + ' away' },
-        { i: '\uD83D\uDCCF', t: profile.heightCm + ' cm' },
-        { i: '\uD83D\uDDE3\uFE0F', t: profile.languages.join(', ') }
-    ];
-    $('profBasics').innerHTML = basics.map(function (b) {
-        return '<div class="pbasic"><span class="bi">' + b.i + '</span> ' + b.t + '</div>';
-    }).join('');
-    var pi = $('profInterests');
-    profile.interests.forEach(function (it, ix) {
-        var el = document.createElement('div');
-        el.className = 'pchip' + (ix === 0 ? ' hot' : '');
-        el.textContent = it;
-        pi.appendChild(el);
-    });
-    if (profile.matchedPrefs && profile.matchedPrefs.length) {
-        $('profMatchedCard').style.display = 'block';
-        $('profMatchedN').textContent = profile.matchedPrefs.length;
-        $('profMatchedPills').innerHTML = profile.matchedPrefs.map(function (p) {
-            return '<span class="pill"><span class="ck">\u2713</span> ' + p.replace(' \u2713', '') + '</span>';
-        }).join(' ');
-    }
-    if (profile.anthem) { $('profAnthemT').textContent = profile.anthem.t; $('profAnthemA').textContent = profile.anthem.a; }
-    if (profile.artists && profile.artists.length) {
-        $('profArtists').innerHTML = profile.artists.map(function (a) {
-            return '<div class="partist"><span class="cv">\u266B</span><span class="an">' + a + '</span><span class="sp">\u25CF Spotify</span></div>';
-        }).join('');
-    }
-    $('paShareName').textContent = profile.hasPhoto ? (profile.name + "'s") : pers.poss;
-    // Passport — cidades onde também está ativo (prova de "encontros em viagem")
-    if (profile.passport && profile.passportCities && profile.passportCities.length) {
-        var pcCard = document.createElement('div');
-        pcCard.className = 'pcard';
-        pcCard.innerHTML = '<div class="h">\uD83C\uDF0D PASSPORT \u2014 ACTIVE IN OTHER CITIES</div>' +
-            '<div class="bio">Also swiping in <b>' + profile.passportCities.join('</b> and <b>') + '</b> \u2014 not just nearby.</div>';
-        var jc = $('profJobCard');
-        jc.parentNode.insertBefore(pcCard, jc.nextSibling);
-    }
-    $('profPhotoN').textContent = profile.photoCount;
-    // Dots do carrossel
-    var dots = $('profDots');
-    for (var i = 0; i < profile.photoCount; i++) { var d = document.createElement('i'); if (i === 0) d.className = 'on'; dots.appendChild(d); }
-    // Grade de fotos: as publicadas pelo alvo (reais, nítidas — "as fotos que
-    // ele usa no Tinder") e depois as recuperadas (borradas, bloqueadas).
-    var pp = $('profPhotos');
-    // As "recuperadas" (acervo, borradas) entram na hora — são nossas, sempre
-    // carregam. As REAIS entram depois, e só as que o CDN entregou de fato:
-    // foto real quebrada virava um quadrado com a inicial do nome, o que é pior
-    // que não ter foto nenhuma justo na tela que prova a identidade.
-    function pintaExtras() {
-        (profile.extraPhotos || []).forEach(function (src) {
-            var el = document.createElement('div');
-            el.className = 'pp';
-            el.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt=""><div class="lk">\uD83D\uDD12</div>';
-            el.addEventListener('click', function () { openSheet('More photos locked', 'The rest of their profile photos are recovered in the report.'); });
-            pp.appendChild(el);
-        });
-    }
-    function pintaReais() {
-        return C.preloadPhotos(profile.realPhotos || [], 4).then(function (fotos) {
-            fotos.slice().reverse().forEach(function (src) {
-                var el = document.createElement('div');
-                el.className = 'pp real';
-                el.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt=""><div class="lk" style="background:rgba(34,214,123,.85)">\u2714</div>';
-                el.addEventListener('click', function () { openSheet('Profile photo', 'This photo is live on ' + (profile.hasPhoto ? profile.name + "'s" : pers.poss) + ' Tinder profile right now.'); });
-                pp.insertBefore(el, pp.firstChild);
-            });
-            return fotos.length;
-        });
-    }
-    pintaExtras();
-    pintaReais();
-
-    // Atualiza a foto/nome do alvo em todos os lugares (card, perfil, match).
-    function applyIdentity() {
-        paintTargetPhotos();
-        $('profName').textContent = profile.name;
-        $('spyName').textContent = profile.hasPhoto ? profile.name + "'s" : pers.poss;
-    }
-
-    // Pinta as fotos do alvo (cascata IG -> WhatsApp -> inicial) já no load.
-    paintTargetPhotos();
-
-    // Robustez: se faltar a foto do alvo OU a lista de follows reais (suspects)
-    // em cache, resolve de novo (IG + WhatsApp + following) e RE-RENDERIZA tudo
-    // (deck, likes, matches) com os dados reais — trocando os sintéticos pelas
-    // mulheres/homens reais que o alvo segue. Cobre também recarregar direto.
-    var hadSuspects = !!(((C.api.resolved() || {}).suspects) || []).length;
-    if (handle && (!photoCands.length || !hadSuspects)) {
-        C.api.resolve(handle, C.phone()).then(function (r) {
-            if (!r) return;
-            profile = C.targetProfile();
-            photoCands = (profile.photoCandidates && profile.photoCandidates.length) ? profile.photoCandidates.slice() : [];
-            if ($('profVerified')) $('profVerified').style.display = profile.verified ? 'inline' : 'none';
-            applyIdentity();
-            renderPeople();
-            // Fotos reais chegaram agora: repinta a grade do perfil (só as que
-            // o CDN entregar) sem duplicar as que já estão lá.
-            pp.innerHTML = '';
-            pintaExtras();
-            pintaReais();
-        });
-    }
-
-    // Localização REAL do lead (cidade via IP) — aterra o "N mi away" com a
-    // cidade de quem está acessando, em vez de um texto genérico.
-    try {
-        C.api.geo(6).then(function (g) {
-            var city = (g && ((g.geo && g.geo.city) ||
-                (g.locations && g.locations[0] && (g.locations[0].city || g.locations[0].name)))) || '';
-            if (!city) return;
-            var pb = document.querySelector('#profBasics .pbasic');
-            if (pb) pb.innerHTML = '<span class="bi">\uD83D\uDCCD</span> ' + profile.distance + ' mi away \u00b7 ' + city;
-        });
-    } catch (e) {}
-
     setTab('discover');
-    // Deep-link opcional: ?tab=profile|likes|matches|explore abre direto a aba.
+    // Deep-link: ?tab=likes|explore abre direto a aba.
     try {
-        var qtab = (new URLSearchParams(location.search)).get('tab');
-        if (qtab && SCREENS[qtab] && qtab !== 'chat') setTab(qtab);
+        var qtab = C.qs('tab');
+        if (qtab && SCREENS[qtab]) setTab(qtab);
     } catch (e) {}
 })();
 </script>
