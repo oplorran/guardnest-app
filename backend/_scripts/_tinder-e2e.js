@@ -192,12 +192,12 @@ async function shot(page, nome) {
     await page.waitForURL('**/analyzing.html*', { timeout: 8000 });
     checa(page.url().includes('analyzing.html'), 'confirmar o alvo leva ao analyzing');
 
-    // ─────────── 3. Analyzing → PROFILE (a prova), não o app ───────────
+    // ─────────── 3. Analyzing → APP (dentro do Tinder), depois CTA ───────────
     const destinoAnalyzing = await page.evaluate(() => {
         const m = document.documentElement.innerHTML.match(/location\.href = C\.carry\('([a-z-]+\.html)/);
         return m ? m[1] : null;
     });
-    checa(destinoAnalyzing === 'profile.html', `analyzing termina em profile.html (achou: ${destinoAnalyzing})`);
+    checa(destinoAnalyzing === 'app.html', `analyzing abre o app do Tinder (achou: ${destinoAnalyzing})`);
     checa(await page.locator('#openTinder').count() === 1, 'analyzing tem botão "Open their Tinder" depois da invasão');
 
     // ─────────── 4. PROFILE: prova de que o alvo tem Tinder ───────────

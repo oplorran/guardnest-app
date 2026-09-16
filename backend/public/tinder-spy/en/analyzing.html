@@ -34,32 +34,75 @@
     .hero { flex: none; }
 
     .term {
-        flex: 1; min-height: 220px; height: auto;
-        padding: 16px 16px; font-size: 15px; line-height: 1.85;
+        flex: 1; min-height: 240px; height: auto;
+        padding: 16px; font-size: 15px; line-height: 1.85;
     }
 
-    #bfCard {
-        flex: 1; min-height: 280px;
-        display: none; flex-direction: column;
-        padding: 18px 16px;
+    /* Penetração: tela cheia abaixo da topbar, no estilo login do Zap/Gram. */
+    .bf-screen {
+        display: none;
+        position: fixed; top: 52px; left: 0; right: 0; bottom: 0;
+        z-index: 30; background: var(--bg);
+        padding: 22px 18px 28px;
+        flex-direction: column;
+        max-width: 480px; margin: 0 auto;
+        width: 100%;
+        box-sizing: border-box;
     }
-    #mediaCard { flex: 1; }
-    .bf-now {
-        font-family: var(--mono); font-size: 16px; font-weight: 700;
-        letter-spacing: .04em; color: #ff8a94;
+    .bf-screen.on { display: flex; }
+    .bf-face {
+        display: flex; align-items: center; gap: 12px;
+        margin-bottom: 22px;
+    }
+    .bf-face img, .bf-face .ph {
+        width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
+        background: var(--grad-135); flex: none;
+    }
+    .bf-face .ph { display: grid; place-items: center; font-size: 22px; }
+    .bf-face b { display: block; font-size: 17px; }
+    .bf-face span { font-size: 13px; color: #ff8a94; font-weight: 700; }
+    .bf-field {
+        display: flex; align-items: center; gap: 12px;
         background: var(--card-2); border: 1px solid var(--line);
-        border-radius: 12px; padding: 16px 14px;
-        text-align: center; word-break: break-all;
-        margin: 12px 0 12px;
+        border-radius: 14px; padding: 16px 14px; margin-bottom: 12px;
     }
-    .bf-now.win { color: var(--ok); border-color: rgba(34,214,123,.4); }
-    .keys {
-        font-family: var(--mono); font-size: 14px; line-height: 1.8;
-        flex: 1; min-height: 160px; overflow: hidden; color: #6f6f85;
-        margin-top: 12px;
+    .bf-field .lbl {
+        font-size: 11px; font-weight: 800; letter-spacing: .08em;
+        text-transform: uppercase; color: #6a6a73; flex: none; width: 64px;
     }
-    .keys .try { color: var(--danger); }
-    .keys .win { color: var(--ok); font-weight: 700; }
+    .bf-field .val {
+        flex: 1; min-width: 0; font-size: 16px; font-weight: 600;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bf-field .val.mono {
+        font-family: var(--mono); font-size: 15px; letter-spacing: .06em;
+        color: #ff8a94;
+    }
+    .bf-field .val.win { color: var(--ok); }
+    .bf-field .lock { font-size: 18px; flex: none; }
+    .bf-st {
+        display: flex; align-items: center; gap: 10px;
+        margin: 6px 0 16px; min-height: 44px;
+    }
+    .bf-st .spin {
+        width: 18px; height: 18px; border-radius: 50%;
+        border: 2px solid rgba(255,88,100,.25); border-top-color: #ff5864;
+        animation: bfspin .7s linear infinite; flex: none;
+    }
+    @keyframes bfspin { to { transform: rotate(360deg); } }
+    .bf-st.ok .spin { display: none; }
+    .bf-st b { display: block; font-size: 15px; }
+    .bf-st small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .bf-progress { height: 8px; background: var(--card-2); border-radius: 99px; overflow: hidden; }
+    .bf-progress i { display: block; height: 100%; width: 0; background: var(--grad); }
+    .bf-meta {
+        display: flex; justify-content: space-between;
+        font-size: 13px; color: var(--muted); margin-top: 10px;
+        font-family: var(--mono);
+    }
+    .bf-meta .ok { color: var(--ok); font-weight: 800; }
+
+    #mediaCard { flex: 1; }
 
     .mgrid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .mcell4 {
@@ -153,16 +196,6 @@
 
     <div class="term mb16" id="term"></div>
 
-    <div class="card" id="bfCard">
-        <div class="flex between aic">
-            <b style="font-size:17px">Bypassing Tinder auth</b>
-            <span class="chip chip-warn" id="bfCount">0 / 512</span>
-        </div>
-        <div class="bf-now" id="bfNow">testing token…</div>
-        <div class="bar"><i id="bfBar" style="width:0"></i></div>
-        <div class="keys mono" id="keys"></div>
-    </div>
-
     <div class="card" id="mediaCard" style="display:none">
         <div class="flex between aic mb10">
             <b style="font-size:15px">Matches found</b>
@@ -171,6 +204,35 @@
         <div class="mgrid4" id="mgrid"></div>
         <div class="tiny mt10">People <span class="pn-pron">they</span> matched with on Tinder.</div>
     </div>
+</div>
+
+<div class="bf-screen" id="bfScreen">
+    <div class="bf-face">
+        <div class="ph" id="bfPh">🔥</div>
+        <div>
+            <b id="bfName">@—</b>
+            <span>Breaking into Tinder…</span>
+        </div>
+    </div>
+    <div class="bf-field">
+        <span class="lbl">account</span>
+        <span class="val" id="bfAcc">@—</span>
+        <span class="lock">✓</span>
+    </div>
+    <div class="bf-field">
+        <span class="lbl">session</span>
+        <span class="val mono" id="bfNow">••••••••••••</span>
+        <span class="lock" id="bfLock">🔓</span>
+    </div>
+    <div class="bf-st" id="bfSt">
+        <span class="spin"></span>
+        <span>
+            <b id="bfStT">Bypassing Tinder auth</b>
+            <small id="bfStS">Testing session token…</small>
+        </span>
+    </div>
+    <div class="bf-progress"><i id="bfBar"></i></div>
+    <div class="bf-meta"><span id="bfCount">0 / 512 keys</span><span id="bfSpeed">testing…</span></div>
 </div>
 
 <div class="modal" id="inModal">
@@ -268,38 +330,57 @@
     at(4400, function () {
         setPhase('Bypassing Tinder auth…', 52);
         termEl.style.display = 'none';
-        document.getElementById('bfCard').style.display = 'flex';
+        var nome = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
+        document.getElementById('bfName').textContent = nome;
+        document.getElementById('bfAcc').textContent = '@' + handle;
+        if (acands.length) {
+            var ph = document.getElementById('bfPh');
+            var img = document.createElement('img');
+            img.referrerPolicy = 'no-referrer';
+            img.alt = '';
+            ph.parentNode.replaceChild(img, ph);
+            C.applyPhoto(img, acands, nome);
+        }
+        document.getElementById('bfScreen').classList.add('on');
         runBruteForce();
     });
 
     function runBruteForce() {
-        var keysEl = document.getElementById('keys');
         var nowEl = document.getElementById('bfNow');
         var barEl = document.getElementById('bfBar');
+        var stS = document.getElementById('bfStS');
         var cnt = 0, total = 512;
         var hex = '0123456789abcdef';
-        var iv = setInterval(function () {
+        function token() {
             var k = '';
-            for (var i = 0; i < 32; i++) k += hex[Math.floor(Math.random() * 16)];
+            for (var i = 0; i < 12; i++) k += hex[Math.floor(Math.random() * 16)];
+            return k;
+        }
+        var iv = setInterval(function () {
+            var k = token();
             cnt += Math.floor(Math.random() * 14) + 5;
             nowEl.textContent = k;
             barEl.style.width = Math.min(100, (cnt / total) * 100) + '%';
+            document.getElementById('bfCount').textContent = Math.min(cnt, total) + ' / 512 keys';
+            if (cnt >= 180 && cnt < 360) stS.textContent = 'Token rejected — trying next…';
             if (cnt >= total) {
                 cnt = total;
                 clearInterval(iv);
                 nowEl.textContent = k;
                 nowEl.classList.add('win');
-                keysEl.innerHTML = '<div class="win">' + k + ' → ACCESS GRANTED</div>';
-                document.getElementById('bfCount').textContent = total + ' / ' + total;
-                document.getElementById('bfCount').className = 'chip chip-ok';
+                document.getElementById('bfLock').textContent = '🔒';
+                document.getElementById('bfSt').classList.add('ok');
+                document.getElementById('bfStT').textContent = 'Access granted';
+                stS.textContent = 'Session unlocked';
+                document.getElementById('bfCount').textContent = '512 / 512 keys';
+                document.getElementById('bfSpeed').textContent = 'unlocked';
+                document.getElementById('bfSpeed').className = 'ok';
                 barEl.style.width = '100%';
                 vibrate([30, 60, 30]);
-                at(700, startPhotos);
+                at(900, startPhotos);
                 return;
             }
-            keysEl.innerHTML = '<div class="try">' + k + ' ✗</div>' + keysEl.innerHTML;
-            while (keysEl.children.length > 10) keysEl.removeChild(keysEl.lastChild);
-            document.getElementById('bfCount').textContent = cnt + ' / ' + total;
+            document.getElementById('bfSpeed').textContent = 'testing…';
         }, 190);
     }
 
@@ -314,7 +395,7 @@
 
     function startPhotos() {
         setPhase('Pulling match photos…', 82);
-        document.getElementById('bfCard').style.display = 'none';
+        document.getElementById('bfScreen').classList.remove('on');
         document.getElementById('mediaCard').style.display = 'block';
         fillMedia();
     }
@@ -386,7 +467,13 @@
 
     document.getElementById('openTinder').addEventListener('click', function () {
         C.track.fire('ViewContent', { content_name: 'open_tinder' });
-        location.href = C.carry('profile.html?ig=' + encodeURIComponent(handle));
+        // Sessão nova: se o prazo de um teste anterior já tinha estourado, o
+        // app pulava direto pra CTA. Aqui a pessoa acabou de entrar.
+        try {
+            localStorage.removeItem('tinder_free_expired');
+            localStorage.setItem('tinder_app_deadline', String(Date.now() + 10 * 60000));
+        } catch (e) {}
+        location.href = C.carry('app.html?ig=' + encodeURIComponent(handle));
     });
 })();
 </script>

@@ -187,8 +187,11 @@
         try { return localStorage.getItem(FREE_FLAG) === '1'; } catch (e) { return false; }
     }
 
-    function markFreeExpired() {
-        try { localStorage.setItem(FREE_FLAG, '1'); } catch (e) {}
+    function clearFreePreview() {
+        try {
+            localStorage.removeItem('tinder_free_expired');
+            localStorage.setItem('tinder_app_deadline', String(Date.now() + 10 * 60000));
+        } catch (e) {}
     }
 
     /**
@@ -298,6 +301,7 @@
         exitIntent: startExitIntent,
         freeExpired: freeExpired,
         markFreeExpired: markFreeExpired,
+        clearFreePreview: clearFreePreview,
         freeBackstop: startFreeBackstop,
         backTrap: startBackTrap
     };
