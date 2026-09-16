@@ -308,12 +308,12 @@
         $('piMatches').textContent = D.matches;
         $('piLikes').textContent = D.likesSent;
         $('piActive').textContent = profile.online ? 'now' : profile.lastActiveMin + 'm';
-        // Bio real do Instagram = "é ele mesmo"; a frase sugestiva vai embaixo,
-        // como a linha de abertura que ele "usa no Tinder".
+        // Bio real (puxada nos bastidores) = "é ele mesmo"; a frase sugestiva
+        // vai embaixo, como a linha de abertura que ele "usa no Tinder".
         if (profile.bioIsReal) {
             $('profBio').innerHTML = '<div>' + esc(profile.bio) + '</div>' +
                 '<div style="margin-top:8px;color:var(--hl,#ff4b6e);font-weight:600">\u201C' + esc(profile.hookLine) + '\u201D</div>' +
-                '<div class="tiny" style="margin-top:6px;opacity:.7">Bio matches ' + pers.poss + ' Instagram \u00b7 identity confirmed</div>';
+                '<div class="tiny" style="margin-top:6px;opacity:.7">Tinder bio \u00b7 identity confirmed</div>';
         } else {
             $('profBio').textContent = profile.bio;
         }

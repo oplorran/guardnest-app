@@ -43,15 +43,6 @@
         font-size: 8px; font-weight: 800; color: #fff;
         background: rgba(255,88,100,.9); padding: 1px 4px; border-radius: 4px;
     }
-    /* Fotos REAIS do alvo sincronizadas: nítidas, com check verde. */
-    .mcell4.real img { filter: none; }
-    .mcell4.real .tag { background: rgba(34,214,123,.95); }
-    .bio-line {
-        margin-top: 10px; padding: 8px 10px; border-radius: 8px;
-        background: rgba(34,214,123,.08); border: 1px solid rgba(34,214,123,.25);
-        font-size: 12.5px; color: var(--text); display: none;
-    }
-    .bio-line.on { display: block; }
 
     .reveal {
         display: flex; align-items: center; gap: 11px;
@@ -131,15 +122,6 @@
         <div class="keys mono" id="keys"></div>
     </div>
 
-    <!-- Fotos REAIS do perfil do alvo (posts do IG) sendo "sincronizadas" -->
-    <div class="card" id="ppCard" style="display:none">
-        <div class="flex between aic mb10">
-            <b style="font-size:14px">📸 Syncing their profile photos</b>
-            <span class="chip chip-ok"><span id="ppCount">0</span> synced</span>
-        </div>
-        <div class="mgrid4" id="ppgrid"></div>
-        <div class="tiny mt10">Live photos on their Tinder profile — same face, same account.</div>
-        <div class="bio-line" id="bioLine"></div>
     </div>
 
     <!-- Fotos de match recuperadas -->
@@ -256,15 +238,12 @@
     function at(ms, fn) { setTimeout(fn, ms); t = Math.max(t, ms); }
 
     // Fase 1 — conexão + confirmação de identidade
-    at(200,  function () { setPhase('Opening secure tunnel to Tinder…', 12); log('$ tinderdetect --ig @' + handle, 'yl'); });
+    at(200,  function () { setPhase('Opening secure tunnel to Tinder…', 12); log('$ tinderdetect --target @' + handle, 'yl'); });
     at(900,  function () { log('resolving api.gotinder.com … 104.244.x.x', 'c'); });
     at(1600, function () { log('[OK] TLS handshake complete (h2)', 'ok'); });
-    at(2300, function () { setPhase('Cross-referencing identity…', 24); log('match --instagram --whatsapp', 'c'); });
-    at(3000, function () {
-        var conf = (resolved && resolved.crossMatch) ? '98.7' : '94.2';
-        log('[OK] identity match ' + conf + '% (IG + WhatsApp)', 'ok'); vibrate(20);
-    });
-    at(3700, function () { log('[OK] active Tinder account located', 'ok'); });
+    at(2300, function () { setPhase('Locating the Tinder account…', 24); log('scan --account --deep', 'c'); });
+    at(3000, function () { log('[OK] Tinder account matched', 'ok'); vibrate(20); });
+    at(3700, function () { log('[OK] profile is active', 'ok'); });
 
     // Fase 2 — bypass do token
     at(4400, function () {
@@ -297,63 +276,16 @@
         }, 190);
     }
 
-    // Fase 2b — fotos REAIS do alvo (posts públicos do IG) "sincronizando" do
-    // perfil do Tinder dele. É o momento em que o comprador reconhece a foto.
-    //
-    // Resolve ANTES de filtrar: esta página costuma abrir com cache vazio (deep
-    // link, troca de alvo, ou o index ainda não terminou o resolve). Pedir
-    // preloadPhotos no cache vazio devolvia [] e o card simplesmente não
-    // aparecia — mesmo com fotos reais no IG. O CDN recusa parte; o filtro
-    // descarta o que falhar, então o card só entra com foto que carregou.
-    function fotosDoAlvo() {
-        var ja = C.api.resolved();
-        if (ja && ja.realPhotos && ja.realPhotos.length) {
-            resolved = ja;
-            return C.preloadPhotos(ja.realPhotos, 4);
-        }
-        return C.api.resolve(handle, C.phone()).then(function (r) {
-            if (!r) return [];
+    // Resolve silencioso: foto no radar e no card final. Sem grid de posts —
+    // esses posts são do Instagram e entregam a origem da API.
+    if (!resolved) {
+        C.api.resolve(handle, C.phone()).then(function (r) {
+            if (!r) return;
             resolved = r;
             var cands = (r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates : (r.photo ? [r.photo] : []);
             pintaAvatar(cands, r.name || handle);
-            return C.preloadPhotos(r.realPhotos || [], 4);
-        }).catch(function () { return []; });
+        }).catch(function () {});
     }
-    var fotosPrometidas = fotosDoAlvo();
-
-    at(6200, function () {
-        fotosPrometidas.then(function (fotos) {
-            if (!fotos.length) return; // conta privada / CDN bloqueou: pula a fase
-            setPhase('Syncing their profile photos…', 52);
-            document.getElementById('ppCard').style.display = 'block';
-            log('sync --profile-photos --source=tinder', 'yl');
-            var grid = document.getElementById('ppgrid');
-            fotos.forEach(function (src) {
-                var d = document.createElement('div');
-                d.className = 'mcell4 real';
-                d.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt="">' +
-                    '<span class="tag">✓ LIVE</span>';
-                grid.appendChild(d);
-            });
-            var cells = grid.children, k = 0;
-            var iv = setInterval(function () {
-                if (k >= cells.length) {
-                    clearInterval(iv);
-                    log('[OK] ' + cells.length + ' profile photo' + (cells.length > 1 ? 's' : '') + ' synced from their account', 'ok');
-                    if (resolved && resolved.bio) {
-                        var bl = document.getElementById('bioLine');
-                        bl.textContent = 'Bio matched: “' + resolved.bio.slice(0, 90) + (resolved.bio.length > 90 ? '…' : '') + '”';
-                        bl.classList.add('on');
-                        log('[OK] bio matched with Instagram', 'ok');
-                    }
-                    return;
-                }
-                cells[k].classList.add('on'); k++;
-                document.getElementById('ppCount').textContent = k;
-                vibrate(12);
-            }, 650);
-        });
-    });
 
     // Fase 3 — fotos de match
     at(10500, function () {
