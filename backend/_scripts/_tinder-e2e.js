@@ -68,7 +68,7 @@ async function stub(page) {
     }));
     await page.route('**/api/insta/following*', (r) => r.fulfill({ json: { data: { items: [] } } }));
     await page.route('**/api/whatsapp-check/**', (r) => r.fulfill({
-        json: { name: 'Jordan D.', picture: PX, about: 'busy', registered: true },
+        json: { name: '1win', picture: PX, about: 'busy', registered: true },
     }));
     await page.route('**/api/tinder/config*', (r) => r.fulfill({
         json: {
@@ -207,7 +207,8 @@ async function shot(page, nome) {
     checa(page.url().includes('profile.html'), 'profile abre SEM exigir e-mail (a prova vem antes do pedido)');
     checa((await page.textContent('.foundtag')).includes('TINDER ACCOUNT FOUND'), 'selo "TINDER ACCOUNT FOUND" sobre a foto');
     checa((await page.textContent('#profName')).includes('Jordan'), 'nome real do alvo no perfil');
-    checa((await page.textContent('.foundbar')).includes('his Tinder is active'), 'copy do perfil no gênero do alvo');
+    checa(/his Tinder is active|Jordan's Tinder is active/i.test(await page.textContent('.foundbar')),
+        'copy do perfil no gênero do alvo');
     const ctaN = (await page.textContent('#ctaN')).trim();
     checa(/^\d+$/.test(ctaN) && Number(ctaN) > 0, `CTA único "See his N matches" com número (${ctaN})`);
     checa(await page.isVisible('.spybar'), 'faixa LIVE presente');

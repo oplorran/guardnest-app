@@ -300,9 +300,11 @@
     function renderProfile() {
         var profile = ctx.profile, D = ctx.D, pers = ctx.pers;
         $('profName').textContent = profile.name;
-        $('profAge').textContent = profile.age;
+        if ($('profAge')) { $('profAge').textContent = ''; $('profAge').style.display = 'none'; }
         if ($('profVerified')) $('profVerified').style.display = profile.verified ? 'inline' : 'none';
-        $('profDist').textContent = profile.distance;
+        var here = C.placeLabel();
+        if ($('profDist')) $('profDist').textContent = here;
+        if ($('profRow')) $('profRow').innerHTML = '\uD83D\uDCCD ' + here;
         if (profile.online) { $('profOnline').style.display = 'flex'; }
         else { $('profOnline').innerHTML = '<span class="g" style="background:#f5b400"></span> Active ' + profile.lastActiveMin + 'm ago'; }
         $('piMatches').textContent = D.matches;
@@ -322,7 +324,7 @@
         if (profile.gold) $('profGold').style.display = 'flex';
         $('profLooking').textContent = profile.lookingFor;
         var basics = [
-            { i: '\uD83D\uDCCD', t: profile.distance + ' ' + (profile.distanceUnit || 'mi') + ' away' },
+            { i: '\uD83D\uDCCD', t: C.placeLabel() },
             { i: '\uD83D\uDCCF', t: profile.heightCm + ' cm' },
             { i: '\uD83D\uDDE3\uFE0F', t: profile.languages.join(', ') }
         ];
@@ -386,16 +388,13 @@
             });
         });
 
-        // Cidade REAL do lead (via IP) aterra o "N mi away".
-        try {
-            C.api.geo(6).then(function (g) {
-                var city = (g && ((g.geo && g.geo.city) ||
-                    (g.locations && g.locations[0] && (g.locations[0].city || g.locations[0].name)))) || '';
-                if (!city) return;
-                var pb = document.querySelector('#profBasics .pbasic');
-                if (pb) pb.innerHTML = '<span class="bi">\uD83D\uDCCD</span> ' + profile.distance + ' mi away \u00b7 ' + city;
-            });
-        } catch (e) {}
+        C.api.geo(6).then(function () {
+            var city = C.placeLabel();
+            if ($('profDist')) $('profDist').textContent = city;
+            if ($('profRow')) $('profRow').innerHTML = '\uD83D\uDCCD ' + city;
+            var pb = document.querySelector('#profBasics .pbasic');
+            if (pb) pb.innerHTML = '<span class="bi">\uD83D\uDCCD</span> ' + city;
+        });
     }
 
     // ═══════════════════════ MATCHES (lista de conversas) ═════════════════

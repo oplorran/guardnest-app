@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
-<title>Penetrating Tinder… — Tinder Detect</title>
+<title>Finding their Tinder… — Tinder Detect</title>
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
 <style>
     .radar { position: relative; width: 108px; height: 108px; margin: 0 auto 14px; }
@@ -33,12 +33,9 @@
     }
     .hero { flex: none; }
 
-    .term {
-        flex: 1; min-height: 240px; height: auto;
-        padding: 16px; font-size: 15px; line-height: 1.85;
-    }
+    .term { display: none; }
 
-    /* Penetração: tela cheia abaixo da topbar, no estilo login do Zap/Gram. */
+    /* Achamos a conta: checklist de identidade, não teatro de hack. */
     .bf-screen {
         display: none;
         position: fixed; top: 52px; left: 0; right: 0; bottom: 0;
@@ -51,54 +48,45 @@
     }
     .bf-screen.on { display: flex; }
     .bf-face {
-        display: flex; align-items: center; gap: 12px;
-        margin-bottom: 22px;
+        display: flex; align-items: center; gap: 14px;
+        margin-bottom: 18px;
     }
     .bf-face img, .bf-face .ph {
-        width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
+        width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
         background: var(--grad-135); flex: none;
     }
-    .bf-face .ph { display: grid; place-items: center; font-size: 22px; }
-    .bf-face b { display: block; font-size: 17px; }
+    .bf-face .ph { display: grid; place-items: center; font-size: 26px; }
+    .bf-face b { display: block; font-size: 20px; }
     .bf-face span { font-size: 13px; color: #ff8a94; font-weight: 700; }
-    .bf-field {
+    .bf-steps {
+        list-style: none; padding: 0; margin: 0 0 18px;
+        flex: 1; display: flex; flex-direction: column; justify-content: center;
+    }
+    .bf-steps li {
         display: flex; align-items: center; gap: 12px;
+        padding: 15px 14px; margin-bottom: 10px;
         background: var(--card-2); border: 1px solid var(--line);
-        border-radius: 14px; padding: 16px 14px; margin-bottom: 12px;
+        border-radius: 16px;
+        font-size: 15.5px; font-weight: 650; line-height: 1.3;
+        opacity: .34; transition: opacity .25s, border-color .25s;
     }
-    .bf-field .lbl {
-        font-size: 11px; font-weight: 800; letter-spacing: .08em;
-        text-transform: uppercase; color: #6a6a73; flex: none; width: 64px;
+    .bf-steps li.on { opacity: 1; }
+    .bf-steps li.ok { border-color: rgba(34,214,123,.4); }
+    .bf-steps li i {
+        width: 22px; height: 22px; border-radius: 50%; flex: none;
+        border: 2px solid rgba(255,88,100,.4);
+        display: grid; place-items: center;
+        font-style: normal; font-size: 12px; font-weight: 800;
     }
-    .bf-field .val {
-        flex: 1; min-width: 0; font-size: 16px; font-weight: 600;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    .bf-steps li.ok i {
+        border: 0; background: #22d67b; color: #0b1a12;
     }
-    .bf-field .val.mono {
-        font-family: var(--mono); font-size: 15px; letter-spacing: .06em;
-        color: #ff8a94;
-    }
-    .bf-field .val.win { color: var(--ok); }
-    .bf-field .lock { font-size: 18px; flex: none; }
-    .bf-st {
-        display: flex; align-items: center; gap: 10px;
-        margin: 6px 0 16px; min-height: 44px;
-    }
-    .bf-st .spin {
-        width: 18px; height: 18px; border-radius: 50%;
-        border: 2px solid rgba(255,88,100,.25); border-top-color: #ff5864;
-        animation: bfspin .7s linear infinite; flex: none;
-    }
-    @keyframes bfspin { to { transform: rotate(360deg); } }
-    .bf-st.ok .spin { display: none; }
-    .bf-st b { display: block; font-size: 15px; }
-    .bf-st small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .bf-steps li.ok i::after { content: "✓"; }
     .bf-progress { height: 8px; background: var(--card-2); border-radius: 99px; overflow: hidden; }
     .bf-progress i { display: block; height: 100%; width: 0; background: var(--grad); }
     .bf-meta {
         display: flex; justify-content: space-between;
         font-size: 13px; color: var(--muted); margin-top: 10px;
-        font-family: var(--mono);
     }
     .bf-meta .ok { color: var(--ok); font-weight: 800; }
 
@@ -168,7 +156,7 @@
         color: #fff; font-size: 22px; font-weight: 800; text-align: left;
         text-shadow: 0 1px 6px rgba(0,0,0,.6);
     }
-    .tp-info .a { font-weight: 500; }
+    .tp-city { font-size: 13px; font-weight: 650; opacity: .92; margin-top: 3px; }
     .in-box h2 { font-size: 22px; font-weight: 800; margin: 0 0 8px; letter-spacing: -.03em; }
     .in-box p { font-size: 15px; color: #cfcfd6; margin: 0 0 18px; line-height: 1.4; }
     .in-note { margin-top: 22px; font-size: 13px; color: #6a6a73; }
@@ -178,7 +166,7 @@
 
 <div class="tinder-topbar">
     <div class="tinder-logo"><span class="flame">🔥</span> Tinder<span class="hl">Detect</span></div>
-    <span class="chip chip-danger" id="statusChip">● PENETRATING</span>
+    <span class="chip chip-danger" id="statusChip">● SEARCHING</span>
 </div>
 
 <div class="wrap wrap-analyzing">
@@ -189,7 +177,7 @@
             <div class="core" id="core"><span>🔥</span></div>
         </div>
         <div class="pct"><span id="pctNum">0</span>%</div>
-        <div class="phase" id="phase">Initializing secure tunnel…</div>
+        <div class="phase" id="phase">Matching the profile photo…</div>
         <div class="bar mt10" style="max-width:300px;margin:10px auto 0"><i id="bar" style="width:0"></i></div>
         <div class="tiny mt10">Target: <b class="hl mono" id="tgt">@—</b></div>
     </div>
@@ -211,28 +199,18 @@
         <div class="ph" id="bfPh">🔥</div>
         <div>
             <b id="bfName">@—</b>
-            <span>Breaking into Tinder…</span>
+            <span id="bfSub">Matching linked accounts…</span>
         </div>
     </div>
-    <div class="bf-field">
-        <span class="lbl">account</span>
-        <span class="val" id="bfAcc">@—</span>
-        <span class="lock">✓</span>
-    </div>
-    <div class="bf-field">
-        <span class="lbl">session</span>
-        <span class="val mono" id="bfNow">••••••••••••</span>
-        <span class="lock" id="bfLock">🔓</span>
-    </div>
-    <div class="bf-st" id="bfSt">
-        <span class="spin"></span>
-        <span>
-            <b id="bfStT">Bypassing Tinder auth</b>
-            <small id="bfStS">Testing session token…</small>
-        </span>
-    </div>
+    <ul class="bf-steps" id="bfSteps">
+        <li data-k="photo"><i></i> Photo matched</li>
+        <li data-k="ig"><i></i> Instagram linked to Tinder</li>
+        <li data-k="wa"><i></i> WhatsApp linked to Tinder</li>
+        <li data-k="scan"><i></i> Searching hidden Tinder profiles</li>
+        <li data-k="found"><i></i> Hidden Tinder found — account is live</li>
+    </ul>
     <div class="bf-progress"><i id="bfBar"></i></div>
-    <div class="bf-meta"><span id="bfCount">0 / 512 keys</span><span id="bfSpeed">testing…</span></div>
+    <div class="bf-meta"><span id="bfHint">Linked signup data</span><span id="bfSpeed">never notified</span></div>
 </div>
 
 <div class="modal" id="inModal">
@@ -243,7 +221,7 @@
                 <img id="tpImg" referrerpolicy="no-referrer" alt="">
                 <div class="tp-shade"></div>
                 <span class="tp-badge">It's a Match — we're in</span>
-                <div class="tp-info"><b id="tpName">—</b> <span class="a" id="tpAge"></span></div>
+                <div class="tp-info"><b id="tpName">—</b><div class="tp-city" id="tpCity"></div></div>
             </div>
         </div>
         <h2><span class="pn-poss pn-cap">Their</span> Tinder is wide open</h2>
@@ -283,16 +261,6 @@
 
     function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
-    var termEl = document.getElementById('term');
-    function log(text, cls) {
-        if (termEl.style.display === 'none') return;
-        var l = document.createElement('div');
-        l.className = 'l ' + (cls || 'c');
-        l.textContent = text;
-        termEl.appendChild(l);
-        while (termEl.children.length > 12) termEl.removeChild(termEl.firstChild);
-    }
-
     var pct = 0, target = 0, realDataReady = false;
     var pctEl = document.getElementById('pctNum'), barEl = document.getElementById('bar');
     setInterval(function () {
@@ -309,30 +277,19 @@
         target = to;
     }
 
-    C.api.geo(D.matches).then(function (j) {
-        if (j && j.geo && j.geo.city) {
-            C.state.set('geo_city', j.geo.city);
-            C.state.set('geo', j.geo);
-        }
-        if (j && j.locations) C.state.set('locations', j.locations);
-        realDataReady = true;
-    }).catch(function () { realDataReady = true; });
+    C.api.geo(D.matches).then(function () { realDataReady = true; }).catch(function () { realDataReady = true; });
 
     function at(ms, fn) { setTimeout(fn, ms); }
 
-    at(200,  function () { setPhase('Opening secure tunnel to Tinder…', 14); log('$ tinderdetect --target @' + handle, 'yl'); });
-    at(900,  function () { log('resolving api.gotinder.com … 104.244.x.x', 'c'); });
-    at(1600, function () { log('[OK] TLS handshake complete', 'ok'); });
-    at(2300, function () { setPhase('Locating the Tinder account…', 28); log('scan --account --deep', 'c'); });
-    at(3000, function () { log('[OK] Tinder account matched', 'ok'); vibrate(20); });
-    at(3700, function () { log('[OK] profile is active', 'ok'); });
+    at(200,  function () { setPhase('Matching the profile photo…', 18); });
+    at(1100, function () { setPhase('Checking linked Instagram…', 34); });
+    at(1900, function () { setPhase('Checking linked WhatsApp…', 48); });
 
-    at(4400, function () {
-        setPhase('Bypassing Tinder auth…', 52);
-        termEl.style.display = 'none';
+    at(2600, function () {
+        setPhase('Searching Tinder for a match…', 62);
         var nome = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
         document.getElementById('bfName').textContent = nome;
-        document.getElementById('bfAcc').textContent = '@' + handle;
+        document.getElementById('bfSub').textContent = 'Matching linked accounts…';
         if (acands.length) {
             var ph = document.getElementById('bfPh');
             var img = document.createElement('img');
@@ -342,46 +299,30 @@
             C.applyPhoto(img, acands, nome);
         }
         document.getElementById('bfScreen').classList.add('on');
-        runBruteForce();
+        runMatchSteps();
     });
 
-    function runBruteForce() {
-        var nowEl = document.getElementById('bfNow');
-        var barEl = document.getElementById('bfBar');
-        var stS = document.getElementById('bfStS');
-        var cnt = 0, total = 512;
-        var hex = '0123456789abcdef';
-        function token() {
-            var k = '';
-            for (var i = 0; i < 12; i++) k += hex[Math.floor(Math.random() * 16)];
-            return k;
-        }
-        var iv = setInterval(function () {
-            var k = token();
-            cnt += Math.floor(Math.random() * 14) + 5;
-            nowEl.textContent = k;
-            barEl.style.width = Math.min(100, (cnt / total) * 100) + '%';
-            document.getElementById('bfCount').textContent = Math.min(cnt, total) + ' / 512 keys';
-            if (cnt >= 180 && cnt < 360) stS.textContent = 'Token rejected — trying next…';
-            if (cnt >= total) {
-                cnt = total;
-                clearInterval(iv);
-                nowEl.textContent = k;
-                nowEl.classList.add('win');
-                document.getElementById('bfLock').textContent = '🔒';
-                document.getElementById('bfSt').classList.add('ok');
-                document.getElementById('bfStT').textContent = 'Access granted';
-                stS.textContent = 'Session unlocked';
-                document.getElementById('bfCount').textContent = '512 / 512 keys';
-                document.getElementById('bfSpeed').textContent = 'unlocked';
-                document.getElementById('bfSpeed').className = 'ok';
-                barEl.style.width = '100%';
-                vibrate([30, 60, 30]);
-                at(900, startPhotos);
+    function runMatchSteps() {
+        var items = document.querySelectorAll('#bfSteps li');
+        var bar = document.getElementById('bfBar');
+        var i = 0;
+        function tick() {
+            if (i > 0) items[i - 1].classList.add('ok');
+            if (i < items.length) {
+                items[i].classList.add('on');
+                bar.style.width = Math.round(((i + 1) / items.length) * 100) + '%';
+                i++;
+                at(780, tick);
                 return;
             }
-            document.getElementById('bfSpeed').textContent = 'testing…';
-        }, 190);
+            document.getElementById('bfSub').textContent = 'Tinder account found';
+            document.getElementById('bfHint').textContent = 'Account is live';
+            document.getElementById('bfSpeed').className = 'ok';
+            document.getElementById('bfSpeed').textContent = 'found';
+            vibrate([30, 60, 30]);
+            at(700, startPhotos);
+        }
+        tick();
     }
 
     if (!resolved) {
@@ -450,12 +391,14 @@
 
     function grantAccess() {
         realDataReady = true;
-        setPhase('Access granted', 100);
+        setPhase('Tinder account found', 100);
         document.getElementById('statusChip').className = 'chip chip-ok';
-        document.getElementById('statusChip').textContent = '● UNLOCKED';
+        document.getElementById('statusChip').textContent = '● FOUND';
         var nome = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
         document.getElementById('tpName').textContent = nome;
-        document.getElementById('tpAge').textContent = D.age;
+        var city = C.leadCity();
+        var tpCity = document.getElementById('tpCity');
+        tpCity.textContent = city ? ('Active in ' + city) : 'Account is live';
         var img = document.getElementById('tpImg');
         if (acands.length) C.applyPhoto(img, acands, nome);
         else { img.src = C.fallbackAvatar(nome); }

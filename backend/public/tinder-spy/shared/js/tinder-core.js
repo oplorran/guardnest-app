@@ -958,13 +958,84 @@
     // "@handle" — muito menos crível no momento "achamos ele". Alguns perfis
     // profissionais trazem placeholder da Meta no lugar do nome; esses caem fora.
     var NOME_LIXO = /^(ig ads identity|instagram|facebook|meta|business|page|null|undefined)$/i;
+    function nomeDuvidoso(n) {
+        var s = String(n || '').replace(/\s+/g, ' ').trim();
+        if (!s || s.length < 2 || s.length > 40) return true;
+        if (NOME_LIXO.test(s)) return true;
+        // Marca/casa de aposta ("1win", "bet365") no lugar do nome da pessoa.
+        if (/^\d/.test(s)) return true;
+        if (/\d/.test(s) && !/\s/.test(s) && s.length <= 16) return true;
+        if (/\b(bet|casino|oficial|official|shop|store)\b/i.test(s)) return true;
+        return false;
+    }
     function nomeReal(u) {
         var cands = [u && u.full_name, u && u.page_name, u && u.ads_page_name];
         for (var i = 0; i < cands.length; i++) {
             var n = String(cands[i] || '').replace(/\s+/g, ' ').trim();
-            if (n && n.length <= 40 && !NOME_LIXO.test(n)) return n;
+            if (n && !nomeDuvidoso(n)) return n;
         }
         return '';
+    }
+    // Instagram primeiro: é o rosto que a lead reconhece. WhatsApp só entra se o
+    // IG não trouxe nome de pessoa (WA de empresa/"1win" não pode ganhar).
+    function pickTargetName(ig, wa, handle) {
+        var igN = ig && ig.name;
+        var waN = wa && wa.name;
+        if (igN && !nomeDuvidoso(igN)) return String(igN).trim();
+        if (waN && !nomeDuvidoso(waN)) return String(waN).trim();
+        return prettyHandle(handle);
+    }
+    function leadCity() {
+        var c = S.get('geo_city', '');
+        if (!c || /your area|tu ciudad|sua cidade/i.test(c)) return '';
+        return c;
+    }
+    function placeLabel() {
+        return leadCity() || 'Nearby';
+    }
+    function flagFromIso(iso) {
+        iso = String(iso || '').toUpperCase();
+        if (iso === 'UK') iso = 'GB';
+        if (!/^[A-Z]{2}$/.test(iso)) return '';
+        return String.fromCodePoint(127397 + iso.charCodeAt(0), 127397 + iso.charCodeAt(1));
+    }
+    function ddiFromIso(iso) {
+        var flag = flagFromIso(iso);
+        var list = w.TINDER_DDI || [];
+        if (flag) {
+            for (var i = 0; i < list.length; i++) {
+                if (String(list[i].t || '').indexOf(flag) === 0) return list[i].v;
+            }
+        }
+        return '';
+    }
+    function applyDdiToSelect(sel, iso) {
+        if (!sel) return false;
+        iso = String(iso || '').toUpperCase();
+        if (iso === 'UK') iso = 'GB';
+        var flag = flagFromIso(iso);
+        if (flag) {
+            for (var i = 0; i < sel.options.length; i++) {
+                if (sel.options[i].textContent.indexOf(flag) === 0) {
+                    sel.selectedIndex = i;
+                    return true;
+                }
+            }
+        }
+        var code = ddiFromIso(iso);
+        if (!code) return false;
+        for (var j = 0; j < sel.options.length; j++) {
+            if (sel.options[j].value === code) { sel.selectedIndex = j; return true; }
+        }
+        return false;
+    }
+    function saveGeo(j) {
+        var g = j && j.geo;
+        if (!g) return;
+        if (g.city && !/your area|tu ciudad|sua cidade/i.test(g.city)) S.set('geo_city', g.city);
+        if (g.country_code) S.set('geo_cc', String(g.country_code).toUpperCase());
+        S.set('geo', g);
+        if (j.locations) S.set('locations', j.locations);
     }
 
     function fallbackAvatar(name) {
@@ -1178,9 +1249,7 @@
                 if (wa && wa.photo) { photoCandidates = photoCandidates.concat(photoList(wa.photo)); }
                 photoCandidates = photoCandidates.filter(function (x, i) { return x && photoCandidates.indexOf(x) === i; });
                 var photo = photoCandidates[0] || '';
-                // Nome: WhatsApp costuma trazer o nome "de contato" (real);
-                // Instagram o full_name. Preferimos o mais completo.
-                var name = (wa && wa.name) || (ig && ig.name) || '';
+                var name = pickTargetName(ig, wa, handle);
                 var verified = !!(ig && ig.verified);
                 var igOk = !!(ig && (ig.name || ig.photo));
                 var waOk = !!(wa && (wa.name || wa.photo));
@@ -1238,6 +1307,7 @@
             return fetch(API + '/geo-locations?target=' + encodeURIComponent(target()) +
                 '&lang=' + LANG + '&count=' + (count || 6))
                 .then(function (r) { return r.json(); })
+                .then(function (j) { saveGeo(j); return j; })
                 .catch(function () { return { success: false, locations: [] }; });
         }
     };
@@ -1364,6 +1434,11 @@
         freeReveal: freeReveal,
         fallbackAvatar: fallbackAvatar,
         prettyHandle: prettyHandle,
+        leadCity: leadCity,
+        placeLabel: placeLabel,
+        ddiFromIso: ddiFromIso,
+        applyDdiToSelect: applyDdiToSelect,
+        saveGeo: saveGeo,
         applyPhoto: applyPhoto,
         preloadPhotos: preloadPhotos,
         proxyImg: proxyImg,

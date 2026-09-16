@@ -141,7 +141,8 @@ function generateSuspiciousPlaces({ geo, target = 'anon', count = 7, lang = 'en'
 
     return {
         geo: {
-            city, state,
+            city: hasRealCity ? city : '',
+            state,
             country_code: country,
             lat: userLat,
             lon: userLon,

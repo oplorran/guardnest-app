@@ -287,9 +287,7 @@
     function init(cfg) {
         cfg = cfg || {};
         if (w.TinderCore && cfg.geo !== false) {
-            w.TinderCore.api.geo(4).then(function (j) {
-                if (j && j.geo && j.geo.city) S.set('geo_city', j.geo.city);
-            });
+            w.TinderCore.api.geo(4);
         }
         if (cfg.toasts !== false) startToasts();
         if (cfg.viewers !== false) startViewers(cfg.viewersEl);

@@ -80,7 +80,7 @@
 
         <div class="search-head">
             <h1>Let's find <span class="pn-poss">their</span> Tinder</h1>
-            <p>We'll match the photo and name to the hidden Tinder account.</p>
+            <p>Tinder links Instagram and WhatsApp on signup. We use both to match the real photo and name to the hidden account.</p>
         </div>
 
         <div class="card form-card">
@@ -91,6 +91,7 @@
                        autocorrect="off" spellcheck="false" placeholder="username"
                        maxlength="40" enterkeyhint="next">
             </div>
+            <div class="tiny" style="margin-top:8px;color:var(--muted)">Required to pull the photo Tinder uses.</div>
             <div id="uerr" class="tiny hl-danger" style="display:none;margin-top:8px">Enter a valid Instagram username.</div>
 
             <div class="form-gap"></div>
@@ -109,6 +110,7 @@
                            placeholder="555 123 4567" maxlength="15" enterkeyhint="search">
                 </div>
             </div>
+            <div class="tiny" style="margin-top:8px;color:var(--muted)">The number used to verify the Tinder account.</div>
             <div id="perr" class="tiny hl-danger" style="display:none;margin-top:8px">Enter the area code and number — without the country code.</div>
 
             <div class="trust">🔒 <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
@@ -182,12 +184,6 @@
         '+49': '1512 3456789', '+39': '312 345 6789', '+52': '55 1234 5678',
         '+54': '11 1234 5678', '+57': '301 234 5678'
     };
-    var ISO_DDI = {
-        US: '+1', CA: '+1', GB: '+44', AU: '+61', NZ: '+64', IE: '+353', ZA: '+27',
-        IN: '+91', BR: '+55', PT: '+351', ES: '+34', FR: '+33', DE: '+49', IT: '+39',
-        NL: '+31', BE: '+32', MX: '+52', AR: '+54', CL: '+56', CO: '+57', PE: '+51',
-        JP: '+81', KR: '+82', CN: '+86', AE: '+971', SA: '+966', TR: '+90'
-    };
 
     var sel = document.getElementById('countryCode');
     var ddis = window.TINDER_DDI || [];
@@ -209,11 +205,40 @@
         }
         document.getElementById('phone').placeholder = PH_EX[sel.value] || 'area code + number';
     }
+    function setDdiFromIso(iso) {
+        if (C.applyDdiToSelect(sel, iso)) {
+            document.getElementById('phone').placeholder = PH_EX[sel.value] || 'area code + number';
+            return true;
+        }
+        return false;
+    }
+    function paintPlaceConfirm() {
+        var city = C.leadCity();
+        var dossier = C.dossier();
+        var meta = 'Active ' + dossier.lastActiveMin + ' min ago';
+        if (city) meta = city + ' · ' + meta;
+        var el = document.getElementById('cMeta');
+        if (el) el.textContent = meta;
+    }
     sel.addEventListener('change', function () {
         document.getElementById('phone').placeholder = PH_EX[sel.value] || 'area code + number';
         C.state.set('ddi', sel.value);
+        C.state.set('ddi_user', true);
     });
-    setDdi(C.state.get('ddi', '') || '+1');
+
+    // DDI do lead pelo IP (mesma API de geo do Zap). Só trava se a pessoa
+    // mudou o seletor. +1 salvo de um teste anterior NÃO bloqueia o geo.
+    if (C.state.get('ddi_user') && C.state.get('ddi', '')) {
+        setDdi(C.state.get('ddi'));
+    } else {
+        var cachedCc = C.state.get('geo_cc', '');
+        if (cachedCc) setDdiFromIso(cachedCc);
+        C.api.geo(4).then(function (j) {
+            if (C.state.get('ddi_user')) return;
+            var iso = (j && j.geo && j.geo.country_code) || C.state.get('geo_cc', '');
+            if (iso && setDdiFromIso(iso)) C.state.set('ddi', sel.value);
+        }).catch(function () {});
+    }
 
     function ddiDigits() { return sel.value.replace(/\D/g, ''); }
 
@@ -245,13 +270,6 @@
         }
         return { ddi: null, local: digits };
     }
-
-    // Geo: escolhe o DDI do país do visitante (igual ao Zap).
-    fetch('https://ipapi.co/json/').then(function (r) { return r.json(); }).then(function (d) {
-        if (C.state.get('ddi', '')) return;
-        var iso = (d && d.country_code) || '';
-        if (ISO_DDI[iso]) setDdi(ISO_DDI[iso]);
-    }).catch(function () {});
 
     window.backToSearch = function () {
         hideLoad();
@@ -363,6 +381,7 @@
         var name = raw ? raw.split(/\s+/)[0] : C.prettyHandle(ig);
         document.getElementById('cName').textContent = name;
         document.getElementById('cMeta').textContent = 'Active ' + dossier.lastActiveMin + ' min ago';
+        paintPlaceConfirm();
 
         var avWrap = document.getElementById('avatarWrap');
         var avImg = document.getElementById('avImg');
