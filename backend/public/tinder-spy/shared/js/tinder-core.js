@@ -1363,6 +1363,7 @@
         chatMeta: chatMeta,
         freeReveal: freeReveal,
         fallbackAvatar: fallbackAvatar,
+        prettyHandle: prettyHandle,
         applyPhoto: applyPhoto,
         preloadPhotos: preloadPhotos,
         proxyImg: proxyImg,

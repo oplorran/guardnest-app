@@ -40,11 +40,13 @@
 
     .trust { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 18px 0 16px; text-align: center; }
     .shield-ring {
-        width: 92px; height: 92px; margin: 0 auto; border-radius: 50%;
-        display: grid; place-items: center; font-size: 36px;
+        width: 120px; height: 120px; margin: 0 auto; border-radius: 50%;
+        display: grid; place-items: center; font-size: 40px;
         background: radial-gradient(circle at 50% 40%, rgba(255,88,100,.18), var(--card-2));
         border: 2px solid rgba(255,88,100,.4);
     }
+    #avatarWrap .av-ring { width: 124px; height: 124px; }
+    #avatarWrap .av { width: 116px; height: 116px; }
 
     .load-ov {
         position: fixed; inset: 0; z-index: 80;
@@ -121,20 +123,21 @@
         <div class="center mb16">
             <span class="chip chip-ok mb10" id="foundChip">✓ TINDER ACCOUNT FOUND</span>
 
-            <div id="avatarWrap" style="display:none;margin:0 auto 6px">
-                <div class="av-ring" style="width:96px;height:96px;margin:0 auto">
-                    <img id="avImg" class="av" style="width:88px;height:88px" alt="">
+            <div id="avatarWrap" style="display:none;margin:8px auto 8px">
+                <div class="av-ring" style="margin:0 auto">
+                    <img id="avImg" class="av" alt="">
                 </div>
             </div>
-            <div id="avShield" style="display:none;margin:0 auto 6px">
+            <div id="avShield" style="display:none;margin:8px auto 8px">
                 <div class="shield-ring">🔥</div>
             </div>
 
-            <h2 id="cName" style="margin-bottom:2px">—</h2>
+            <h2 id="cName" style="margin-bottom:4px">—</h2>
             <div class="tiny" id="cMeta">—</div>
         </div>
 
-        <p class="center" style="font-size:16px;font-weight:800;margin:8px 0 16px;color:var(--text)">Is this the right person?</p>
+        <p class="center" style="font-size:17px;font-weight:800;margin:10px 0 6px;color:var(--text)">Is this <span class="pn-obj">them</span>?</p>
+        <p class="tiny center" style="margin:0 auto 16px;max-width:280px">This is your one free look. Confirm it&rsquo;s <span class="pn-obj">them</span>.</p>
 
         <button class="btn btn-primary btn-pulse" onclick="runScan()">
             ✓ Yes — open <span class="pn-poss">their</span> Tinder
@@ -356,10 +359,10 @@
 
     function renderConfirm(r, ig) {
         var dossier = C.dossier();
-        var name = (r && r.name) || ('@' + ig);
-        document.getElementById('cName').textContent = name + (dossier.age ? ', ' + dossier.age : '');
-        document.getElementById('cMeta').textContent =
-            '~' + dossier.distance + ' ' + dossier.distanceUnit + ' away · active ' + dossier.lastActiveMin + ' min ago';
+        var raw = (r && r.name) ? String(r.name).trim() : '';
+        var name = raw ? raw.split(/\s+/)[0] : C.prettyHandle(ig);
+        document.getElementById('cName').textContent = name;
+        document.getElementById('cMeta').textContent = 'Active ' + dossier.lastActiveMin + ' min ago';
 
         var avWrap = document.getElementById('avatarWrap');
         var avImg = document.getElementById('avImg');
