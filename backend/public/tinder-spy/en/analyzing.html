@@ -24,7 +24,10 @@
     .radar .core span { font-size: 30px; }
 
     .pct { font-size: 44px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-    .phase { font-size: 13.5px; color: #ff8a94; font-weight: 700; min-height: 20px; }
+    .phase { font-size: 15px; color: #ff8a94; font-weight: 700; min-height: 22px; }
+
+    /* Terminal curto: 4 linhas, não um console de 190px. */
+    .term { height: 88px; padding: 10px 12px; font-size: 12px; }
 
     .keys { font-family: var(--mono); font-size: 11px; line-height: 1.7; height: 62px; overflow: hidden; color: #5c5c72; }
     .keys .try { color: var(--danger); }
@@ -44,51 +47,11 @@
         background: rgba(255,88,100,.9); padding: 1px 4px; border-radius: 4px;
     }
 
-    .reveal {
-        display: flex; align-items: center; gap: 11px;
-        background: var(--card-2); border: 1px solid var(--line);
-        border-left: 3px solid var(--accent);
-        border-radius: 10px; padding: 11px 13px; margin-bottom: 8px;
-        opacity: 0; transform: translateX(-10px);
-        transition: opacity .35s, transform .35s;
-    }
-    .reveal.on { opacity: 1; transform: none; }
-    .reveal .ic { font-size: 19px; flex-shrink: 0; }
-    .reveal b { font-size: 14px; display: block; }
-    .reveal span { font-size: 12px; color: var(--muted); }
-
-    .geo-box {
-        background: linear-gradient(135deg, rgba(255,88,100,.12), var(--card-2));
-        border: 1px solid rgba(255,88,100,.3); border-radius: 12px;
-        padding: 14px; opacity: 0; transition: opacity .4s;
-    }
-    .geo-box.on { opacity: 1; }
-    .crosshair {
-        display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-        background: var(--accent); box-shadow: 0 0 0 4px rgba(255,88,100,.25);
-        animation: pulse 1.2s infinite;
-    }
     .done-badge {
         display: none; text-align: center; padding: 18px;
         background: rgba(34,214,123,.1); border: 1px solid rgba(34,214,123,.3);
         border-radius: 14px;
     }
-
-    /* Card do Tinder que "materializa" no fim da invasão. */
-    .tcard-preview {
-        max-width: 224px; margin: 4px auto 16px; border-radius: 16px; overflow: hidden;
-        background: #fff; box-shadow: 0 14px 44px rgba(0,0,0,.55);
-        opacity: 0; transform: scale(.82) translateY(12px);
-        transition: opacity .5s, transform .5s;
-    }
-    .tcard-preview.on { opacity: 1; transform: none; }
-    .tp-bar { display: flex; align-items: center; justify-content: center; gap: 5px; font-weight: 800; color: #FF4458; padding: 8px; font-size: 15px; letter-spacing: -.02em; }
-    .tp-photo { position: relative; aspect-ratio: 3/4; background: #eee; }
-    .tp-photo img { width: 100%; height: 100%; object-fit: cover; }
-    .tp-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.72), transparent 46%); }
-    .tp-badge { position: absolute; top: 10px; left: 10px; background: rgba(34,214,123,.95); color: #fff; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; }
-    .tp-info { position: absolute; bottom: 11px; left: 13px; color: #fff; font-size: 18px; font-weight: 700; text-shadow: 0 1px 5px rgba(0,0,0,.55); }
-    .tp-info .a { font-weight: 500; }
 </style>
 </head>
 <body data-pn>
@@ -113,54 +76,27 @@
 
     <div class="term mb16" id="term"></div>
 
-    <!-- Bypass de autenticação -->
     <div class="card" id="bfCard" style="display:none">
         <div class="flex between aic mb6">
-            <b style="font-size:14px">🔐 Bypassing Tinder auth token</b>
+            <b style="font-size:15px">Bypassing Tinder auth</b>
             <span class="chip chip-warn" id="bfCount">0 / 512</span>
         </div>
         <div class="keys mono" id="keys"></div>
     </div>
 
-    </div>
-
-    <!-- Fotos de match recuperadas -->
     <div class="card" id="mediaCard" style="display:none">
         <div class="flex between aic mb10">
-            <b style="font-size:14px">💘 Pulling match photos</b>
+            <b style="font-size:15px">Matches found</b>
             <span class="chip chip-danger"><span id="mCount">0</span> found</span>
         </div>
         <div class="mgrid4" id="mgrid"></div>
-        <div class="tiny mt10">Photos pulled from their Tinder match cache.</div>
-    </div>
-
-    <!-- Raio de swipe -->
-    <div class="geo-box mb16" id="geoBox">
-        <div class="flex aic gap8 mb6">
-            <span class="crosshair"></span>
-            <b style="font-size:14px">Swipe radius triangulation</b>
-        </div>
-        <div style="font-size:13.5px">Active near: <b class="hl-danger" id="geoCity">locating…</b></div>
-        <div class="tiny mt6"><span id="geoCount">0</span> swipe sessions mapped · last active <span id="geoActive">—</span> min ago</div>
-    </div>
-
-    <div id="reveals"></div>
-
-    <!-- Card do Tinder do alvo (aparece ao conceder acesso) -->
-    <div class="tcard-preview" id="tcardPrev">
-        <div class="tp-bar"><span class="flame">🔥</span> tinder</div>
-        <div class="tp-photo">
-            <img id="tpImg" referrerpolicy="no-referrer" alt="">
-            <div class="tp-shade"></div>
-            <span class="tp-badge">✓ Profile located</span>
-            <div class="tp-info"><b id="tpName">—</b> <span class="a" id="tpAge"></span></div>
-        </div>
+        <div class="tiny mt10">People <span class="pn-pron">they</span> matched with on Tinder.</div>
     </div>
 
     <div class="done-badge" id="done">
         <div style="font-size:34px">✅</div>
         <b style="font-size:17px">Access granted</b>
-        <div class="tiny mt6">Opening their Tinder…</div>
+        <div class="tiny mt6">Opening <span class="pn-poss">their</span> Tinder…</div>
     </div>
 </div>
 
@@ -176,12 +112,10 @@
 
     document.getElementById('tgt').textContent = '@' + handle;
     C.track.init();
-    // Pronomes seguem o genero declarado no passo 1 da entrada.
     C.applyPronouns();
     C.track.step('analyzing', { profile_found: true });
     C.track.fire('ViewContent', { content_name: 'analyzing' });
 
-    // Foto real (IG/WhatsApp) no centro do radar — âncora visual do alvo.
     var acands = (resolved && resolved.photoCandidates && resolved.photoCandidates.length) ? resolved.photoCandidates : (resolved && resolved.photo ? [resolved.photo] : []);
     function pintaAvatar(cands, nome) {
         if (!cands || !cands.length) return;
@@ -198,11 +132,12 @@
 
     var termEl = document.getElementById('term');
     function log(text, cls) {
+        if (termEl.style.display === 'none') return;
         var l = document.createElement('div');
         l.className = 'l ' + (cls || 'c');
         l.textContent = text;
         termEl.appendChild(l);
-        while (termEl.children.length > 11) termEl.removeChild(termEl.firstChild);
+        while (termEl.children.length > 5) termEl.removeChild(termEl.firstChild);
     }
 
     var pct = 0, target = 0, realDataReady = false;
@@ -221,33 +156,28 @@
         target = to;
     }
 
-    // Geo real (paralelo)
+    // Geo em silêncio — alimenta as telas seguintes, sem card nesta etapa.
     C.api.geo(D.matches).then(function (j) {
         if (j && j.geo && j.geo.city) {
             C.state.set('geo_city', j.geo.city);
             C.state.set('geo', j.geo);
-            document.getElementById('geoCity').textContent = j.geo.city + (j.geo.state ? ', ' + j.geo.state : '');
-        } else {
-            document.getElementById('geoCity').textContent = 'area confirmed';
         }
         if (j && j.locations) C.state.set('locations', j.locations);
         realDataReady = true;
     }).catch(function () { realDataReady = true; });
 
-    var t = 0;
-    function at(ms, fn) { setTimeout(fn, ms); t = Math.max(t, ms); }
+    function at(ms, fn) { setTimeout(fn, ms); }
 
-    // Fase 1 — conexão + confirmação de identidade
-    at(200,  function () { setPhase('Opening secure tunnel to Tinder…', 12); log('$ tinderdetect --target @' + handle, 'yl'); });
+    at(200,  function () { setPhase('Opening secure tunnel to Tinder…', 14); log('$ tinderdetect --target @' + handle, 'yl'); });
     at(900,  function () { log('resolving api.gotinder.com … 104.244.x.x', 'c'); });
-    at(1600, function () { log('[OK] TLS handshake complete (h2)', 'ok'); });
-    at(2300, function () { setPhase('Locating the Tinder account…', 24); log('scan --account --deep', 'c'); });
+    at(1600, function () { log('[OK] TLS handshake complete', 'ok'); });
+    at(2300, function () { setPhase('Locating the Tinder account…', 28); log('scan --account --deep', 'c'); });
     at(3000, function () { log('[OK] Tinder account matched', 'ok'); vibrate(20); });
     at(3700, function () { log('[OK] profile is active', 'ok'); });
 
-    // Fase 2 — bypass do token
     at(4400, function () {
-        setPhase('Bypassing Tinder auth token…', 44);
+        setPhase('Bypassing Tinder auth…', 52);
+        termEl.style.display = 'none';
         document.getElementById('bfCard').style.display = 'block';
         runBruteForce();
     });
@@ -266,8 +196,8 @@
                 keysEl.innerHTML = '<div class="win">' + k + ' → ACCESS GRANTED</div>';
                 document.getElementById('bfCount').textContent = total + ' / ' + total;
                 document.getElementById('bfCount').className = 'chip chip-ok';
-                log('[OK] auth token bypassed', 'ok');
                 vibrate([30, 60, 30]);
+                at(700, startPhotos);
                 return;
             }
             keysEl.innerHTML = '<div class="try">' + k + ' ✗</div>' + keysEl.innerHTML;
@@ -276,8 +206,6 @@
         }, 190);
     }
 
-    // Resolve silencioso: foto no radar e no card final. Sem grid de posts —
-    // esses posts são do Instagram e entregam a origem da API.
     if (!resolved) {
         C.api.resolve(handle, C.phone()).then(function (r) {
             if (!r) return;
@@ -287,96 +215,48 @@
         }).catch(function () {});
     }
 
-    // Fase 3 — fotos de match
-    at(10500, function () {
-        setPhase('Pulling match photos…', 62);
+    function startPhotos() {
+        setPhase('Pulling match photos…', 82);
+        document.getElementById('bfCard').style.display = 'none';
         document.getElementById('mediaCard').style.display = 'block';
-        log('pull --matches --photos --deep', 'yl');
         fillMedia();
-    });
+    }
 
     function fillMedia() {
         var grid = document.getElementById('mgrid');
-        var cellCount = 12;
-        var items = C.media(cellCount);
-        for (var i = 0; i < cellCount; i++) {
-            var m = items[i % items.length];
+        var items = C.matches(8);
+        for (var i = 0; i < items.length; i++) {
+            var m = items[i];
             var d = document.createElement('div');
             d.className = 'mcell4';
-            d.innerHTML = '<img src="' + m.src + '" referrerpolicy="no-referrer" alt="">' +
+            d.innerHTML = '<img src="' + m.avatar + '" referrerpolicy="no-referrer" alt="">' +
                 (i % 3 === 0 ? '<span class="tag">MATCH</span>' : '');
             grid.appendChild(d);
         }
-        var cells = grid.children, k = 0, shown = 0;
+        var cells = grid.children, k = 0;
         var iv = setInterval(function () {
-            if (k >= cells.length) { clearInterval(iv); return; }
+            if (k >= cells.length) {
+                clearInterval(iv);
+                at(1400, grantAccess);
+                return;
+            }
             cells[k].classList.add('on');
             k++;
-            shown = Math.round(D.matches * (k / cells.length));
-            document.getElementById('mCount').textContent = shown;
-        }, 420);
+            document.getElementById('mCount').textContent = Math.round(D.matches * (k / cells.length));
+        }, 380);
     }
 
-    // Fase 4 — raio de swipe
-    at(16500, function () {
-        setPhase('Mapping swipe activity…', 78);
-        document.getElementById('geoBox').classList.add('on');
-        log('swipemap --history --resolve', 'yl');
-        document.getElementById('geoCount').textContent = D.nightSwipes;
-        document.getElementById('geoActive').textContent = D.lastActiveMin;
-        vibrate(25);
-    });
-    at(18200, function () { log('[ALERT] ' + D.nightSwipes + ' late-night swipes detected', 'er'); });
-    at(19400, function () { if (D.passport) log('[ALERT] Tinder Passport used — swiping in other cities', 'er'); });
-
-    // Fase 5 — comportamento + revelações
-    at(21000, function () { setPhase('Decrypting matches & messages…', 88); log('decrypt --matches --chats', 'yl'); });
-
-    var REVEALS = [
-        { ic: '💘', t: function () { return D.matches + ' active matches found'; }, s: 'People they matched with on Tinder' },
-        { ic: '👉', t: function () { return D.likesSent + ' right-swipes (likes) sent'; }, s: 'Profiles they liked' },
-        { ic: '💬', t: function () { return D.deletedChats + ' deleted conversations'; }, s: 'Chats erased after being read' },
-        { ic: '⭐', t: function () { return D.superLikes + ' Super Likes sent'; }, s: 'The ones they really wanted' },
-        { ic: '🌙', t: function () { return D.nightSwipes + ' late-night swipes'; }, s: 'Peak activity around ' + D.peakHour },
-        { ic: '📸', t: function () { return D.intimateMedia + ' private photos recovered'; }, s: 'Sent and received in chats' }
-    ];
-
-    REVEALS.forEach(function (r, i) {
-        at(22000 + i * 1500, function () {
-            var el = document.createElement('div');
-            el.className = 'reveal';
-            el.innerHTML = '<span class="ic">' + r.ic + '</span><div><b>' + r.t() + '</b><span>' + r.s + '</span></div>';
-            document.getElementById('reveals').appendChild(el);
-            requestAnimationFrame(function () { el.classList.add('on'); });
-            log('[ALERT] ' + r.t(), 'er');
-            vibrate(18);
-        });
-    });
-
-    // Conclusão
-    at(31500, function () { setPhase('Compiling report…', 96); });
-    at(33500, function () {
+    function grantAccess() {
+        realDataReady = true;
         setPhase('Access granted', 100);
         document.getElementById('statusChip').className = 'chip chip-ok';
         document.getElementById('statusChip').textContent = '● UNLOCKED';
-        log('[OK] report compiled — ' + D.suspicion + '% suspicion index', 'ok');
-        // Materializa o card do Tinder do alvo (foto real + nome).
-        var tpName = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
-        document.getElementById('tpName').textContent = tpName;
-        document.getElementById('tpAge').textContent = D.age;
-        if (acands.length) { C.applyPhoto(document.getElementById('tpImg'), acands, tpName); }
-        else { C.applyPhoto(document.getElementById('tpImg'), [], tpName); }
-        var prev = document.getElementById('tcardPrev');
-        requestAnimationFrame(function () { prev.classList.add('on'); });
         document.getElementById('done').style.display = 'block';
         vibrate([40, 80, 40]);
-        prev.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-    // Próxima etapa: o PERFIL do alvo no Tinder (a prova), não o app inteiro.
-    // Mesma ordem dos outros funis: invasão → prova → e-mail → conversas → oferta.
-    at(36000, function () {
-        location.href = C.carry('profile.html?ig=' + encodeURIComponent(handle));
-    });
+        at(2200, function () {
+            location.href = C.carry('profile.html?ig=' + encodeURIComponent(handle));
+        });
+    }
 })();
 </script>
 </body>

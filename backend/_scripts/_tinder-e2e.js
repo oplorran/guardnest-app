@@ -206,7 +206,7 @@ async function shot(page, nome) {
     checa(page.url().includes('profile.html'), 'profile abre SEM exigir e-mail (a prova vem antes do pedido)');
     checa((await page.textContent('.foundtag')).includes('TINDER ACCOUNT FOUND'), 'selo "TINDER ACCOUNT FOUND" sobre a foto');
     checa((await page.textContent('#profName')).includes('Jordan'), 'nome real do alvo no perfil');
-    checa((await page.textContent('.foundbar')).includes('his Instagram'), 'copy do perfil no gênero do alvo');
+    checa((await page.textContent('.foundbar')).includes('his Tinder is active'), 'copy do perfil no gênero do alvo');
     const ctaN = (await page.textContent('#ctaN')).trim();
     checa(/^\d+$/.test(ctaN) && Number(ctaN) > 0, `CTA único "See his N matches" com número (${ctaN})`);
     checa(await page.isVisible('.spybar'), 'faixa LIVE presente');
