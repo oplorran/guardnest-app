@@ -66,9 +66,8 @@
     var C = window.TinderCore;
 
     C.track.init();
-    TinderWidgets.init({ toasts: false, viewers: true });
-    C.track.step('gender');
-    C.track.fire('ViewContent', { content_name: 'gender' });
+    try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
+    try { C.track.step('gender'); C.track.fire('ViewContent', { content_name: 'gender' }); } catch (e) {}
 
     var preIg = C.qs('ig') || C.qs('username');
     var prePhone = C.qs('phone');

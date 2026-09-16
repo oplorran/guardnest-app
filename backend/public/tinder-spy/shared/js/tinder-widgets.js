@@ -187,6 +187,10 @@
         try { return localStorage.getItem(FREE_FLAG) === '1'; } catch (e) { return false; }
     }
 
+    function markFreeExpired() {
+        try { localStorage.setItem(FREE_FLAG, '1'); } catch (e) {}
+    }
+
     function clearFreePreview() {
         try {
             localStorage.removeItem('tinder_free_expired');

@@ -168,7 +168,7 @@
     if (g !== 'male' && g !== 'female') { location.replace(C.carry('index.html')); return; }
 
     C.track.init();
-    TinderWidgets.init({ toasts: false, viewers: true });
+    try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
     C.applyPronouns();
     C.track.step('search');
     C.track.fire('ViewContent', { content_name: 'search' });
