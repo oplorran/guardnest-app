@@ -26,9 +26,33 @@
     .pct { font-size: 44px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
     .phase { font-size: 15px; color: #ff8a94; font-weight: 700; min-height: 22px; }
 
-    .term { height: 88px; padding: 10px 12px; font-size: 12px; }
+    .wrap-analyzing {
+        min-height: calc(100dvh - 52px);
+        display: flex; flex-direction: column;
+        padding-top: 18px; padding-bottom: 28px;
+    }
+    .hero { flex: none; }
 
-    .keys { font-family: var(--mono); font-size: 11px; line-height: 1.7; height: 62px; overflow: hidden; color: #5c5c72; }
+    .term {
+        flex: 1; min-height: 220px; height: auto;
+        padding: 16px 16px; font-size: 15px; line-height: 1.85;
+    }
+
+    #mediaCard { flex: 1; }
+    .bf-now {
+        font-family: var(--mono); font-size: 16px; font-weight: 700;
+        letter-spacing: .04em; color: #ff8a94;
+        background: var(--card-2); border: 1px solid var(--line);
+        border-radius: 12px; padding: 16px 14px;
+        text-align: center; word-break: break-all;
+        margin: 12px 0 12px;
+    }
+    .bf-now.win { color: var(--ok); border-color: rgba(34,214,123,.4); }
+    .keys {
+        font-family: var(--mono); font-size: 14px; line-height: 1.8;
+        flex: 1; min-height: 160px; overflow: hidden; color: #6f6f85;
+        margin-top: 12px;
+    }
     .keys .try { color: var(--danger); }
     .keys .win { color: var(--ok); font-weight: 700; }
 
@@ -87,9 +111,9 @@
     <span class="chip chip-danger" id="statusChip">● PENETRATING</span>
 </div>
 
-<div class="wrap" style="padding-top:22px;padding-bottom:36px">
+<div class="wrap wrap-analyzing">
 
-    <div class="center mb16">
+    <div class="center mb16 hero">
         <div class="radar">
             <div class="ring"></div><div class="ring"></div><div class="ring"></div>
             <div class="core" id="core"><span>🔥</span></div>
@@ -102,11 +126,13 @@
 
     <div class="term mb16" id="term"></div>
 
-    <div class="card" id="bfCard" style="display:none">
-        <div class="flex between aic mb6">
-            <b style="font-size:15px">Bypassing Tinder auth</b>
+    <div class="card" id="bfCard">
+        <div class="flex between aic">
+            <b style="font-size:17px">Bypassing Tinder auth</b>
             <span class="chip chip-warn" id="bfCount">0 / 512</span>
         </div>
+        <div class="bf-now" id="bfNow">testing token…</div>
+        <div class="bar"><i id="bfBar" style="width:0"></i></div>
         <div class="keys mono" id="keys"></div>
     </div>
 
@@ -168,7 +194,7 @@
         l.className = 'l ' + (cls || 'c');
         l.textContent = text;
         termEl.appendChild(l);
-        while (termEl.children.length > 5) termEl.removeChild(termEl.firstChild);
+        while (termEl.children.length > 12) termEl.removeChild(termEl.firstChild);
     }
 
     var pct = 0, target = 0, realDataReady = false;
@@ -208,30 +234,37 @@
     at(4400, function () {
         setPhase('Bypassing Tinder auth…', 52);
         termEl.style.display = 'none';
-        document.getElementById('bfCard').style.display = 'block';
+        document.getElementById('bfCard').style.display = 'flex';
         runBruteForce();
     });
 
     function runBruteForce() {
         var keysEl = document.getElementById('keys');
+        var nowEl = document.getElementById('bfNow');
+        var barEl = document.getElementById('bfBar');
         var cnt = 0, total = 512;
         var hex = '0123456789abcdef';
         var iv = setInterval(function () {
             var k = '';
             for (var i = 0; i < 32; i++) k += hex[Math.floor(Math.random() * 16)];
             cnt += Math.floor(Math.random() * 14) + 5;
+            nowEl.textContent = k;
+            barEl.style.width = Math.min(100, (cnt / total) * 100) + '%';
             if (cnt >= total) {
                 cnt = total;
                 clearInterval(iv);
+                nowEl.textContent = k;
+                nowEl.classList.add('win');
                 keysEl.innerHTML = '<div class="win">' + k + ' → ACCESS GRANTED</div>';
                 document.getElementById('bfCount').textContent = total + ' / ' + total;
                 document.getElementById('bfCount').className = 'chip chip-ok';
+                barEl.style.width = '100%';
                 vibrate([30, 60, 30]);
                 at(700, startPhotos);
                 return;
             }
             keysEl.innerHTML = '<div class="try">' + k + ' ✗</div>' + keysEl.innerHTML;
-            while (keysEl.children.length > 3) keysEl.removeChild(keysEl.lastChild);
+            while (keysEl.children.length > 10) keysEl.removeChild(keysEl.lastChild);
             document.getElementById('bfCount').textContent = cnt + ' / ' + total;
         }, 190);
     }
