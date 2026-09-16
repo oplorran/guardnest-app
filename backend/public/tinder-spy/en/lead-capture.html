@@ -16,7 +16,7 @@
     .sum b { color: var(--danger); }
     .lock-note {
         display: flex; gap: 9px; align-items: flex-start;
-        background: var(--card-2); border-radius: 10px; padding: 11px; font-size: 12px;
+        background: var(--card-2); border-radius: 10px; padding: 11px; font-size: 14px;
     }
 </style>
 </head>
@@ -35,22 +35,18 @@
     <div class="tiny mb16">Matches &amp; chats decrypted · one step to open them</div>
 
     <div class="center">
-        <div class="ready-ico">✅</div>
-        <h1 style="font-size:25px"><span class="pn-poss pn-cap">Their</span> matches &amp; chats are ready</h1>
-        <p style="max-width:360px;margin:0 auto 18px">
-            Enter your email to open the conversations recovered from
+        <span class="chip chip-ok" style="margin-bottom:12px">● Report ready</span>
+        <h1 style="font-size:24px;margin-top:10px"><span class="pn-poss pn-cap">Their</span> matches &amp; chats are ready</h1>
+        <p style="max-width:340px;margin:0 auto 18px;font-size:15px">
+            Enter your email to open the conversations from
             <b class="hl" id="tgt">@—</b> — we also send you a copy.
         </p>
-    </div>
-
-    <div class="card card-flat">
-        <div class="tiny mb6" style="font-weight:800;letter-spacing:.06em">RECOVERED &amp; WAITING</div>
-        <div class="sum">🔥 <span><b id="sMatches">—</b> active matches identified</span></div>
-        <div class="sum">💬 <span><b id="sChats">—</b> deleted conversations recovered</span></div>
-        <div class="sum">📸 <span><b id="sMedia">—</b> private photos &amp; videos recovered</span></div>
-        <div class="sum">👉 <span><b id="sLikes">—</b> right-swipes (likes) mapped</span></div>
-        <div class="sum">⭐ <span><b id="sSuper">—</b> Super Likes sent</span></div>
-        <div class="sum">🌙 <span><b id="sNight">—</b> late-night swipes logged</span></div>
+        <span id="sMatches" style="display:none"></span>
+        <span id="sChats" style="display:none"></span>
+        <span id="sMedia" style="display:none"></span>
+        <span id="sLikes" style="display:none"></span>
+        <span id="sSuper" style="display:none"></span>
+        <span id="sNight" style="display:none"></span>
     </div>
 
     <div class="card">

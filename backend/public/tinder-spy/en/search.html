@@ -8,43 +8,18 @@
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
 <style>
-    .hero-badge {
-        display: inline-flex; align-items: center; gap: 6px;
-        background: rgba(255,88,100,.1); border: 1px solid rgba(255,88,100,.3);
-        color: #ff8a94; font-size: 11.5px; font-weight: 800;
-        padding: 5px 11px; border-radius: 999px; margin-bottom: 14px;
-    }
-    .dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 16px; }
-    .dots i { width: 26px; height: 4px; border-radius: 99px; background: var(--line); transition: background .25s; }
-    .dots i.on { background: var(--accent); }
-
-    .proof { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
-    .proof:last-child { border-bottom: 0; }
-
+    .trust { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 4px 0; }
     .shield-ring {
         width: 92px; height: 92px; margin: 0 auto; border-radius: 50%;
         display: grid; place-items: center; font-size: 36px;
         background: radial-gradient(circle at 50% 40%, rgba(255,88,100,.18), var(--card-2));
         border: 2px solid rgba(255,88,100,.4);
-        box-shadow: 0 0 0 6px rgba(255,88,100,.06);
-        animation: shieldPulse 2.2s ease-in-out infinite;
     }
-    @keyframes shieldPulse {
-        0%,100% { box-shadow: 0 0 0 6px rgba(255,88,100,.06); }
-        50% { box-shadow: 0 0 0 10px rgba(255,88,100,.12); }
-    }
-    .cross-src { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px 0; }
-    .cross-src .s { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
-    .cross-src .s .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: var(--card-2); border: 1px solid var(--line); }
+    .cross-src { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 14px 0 4px; }
+    .cross-src .s { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+    .cross-src .s .ic { width: 36px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: var(--card-2); border: 1px solid var(--line); }
     .cross-src .s.ok .ic { border-color: rgba(34,214,123,.5); color: var(--ok); }
     .cross-src .link { color: var(--accent); font-size: 20px; }
-
-    .teaser { border: 1px solid rgba(255,88,100,.3); background: rgba(255,88,100,.06); }
-    .teaser-strip { display: flex; gap: 6px; margin-top: 10px; }
-    .teaser-strip .t { position: relative; flex: 1; aspect-ratio: 3/4; border-radius: 8px; overflow: hidden; background: var(--card-2); }
-    .teaser-strip .t img { width: 100%; height: 100%; object-fit: cover; filter: blur(12px); transform: scale(1.2); }
-    .teaser-strip .t .lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; }
-    .teaser-strip .t .tt { position: absolute; top: 4px; left: 4px; font-size: 7.5px; font-weight: 800; color: #fff; background: rgba(0,0,0,.55); padding: 1px 4px; border-radius: 4px; letter-spacing: .03em; }
 </style>
 </head>
 <body data-pn>
@@ -54,54 +29,40 @@
     <span class="tinder-live"><i class="dot-live"></i> <span id="tinderViewers">412</span> online</span>
 </div>
 
-<div class="wrap" style="padding-top:26px;padding-bottom:40px">
+<div class="wrap" style="padding-top:22px;padding-bottom:40px">
 
-    <!-- ═══════════ PASSO 2 (página própria) — DADOS DA VARREDURA ═══════════
-         @ do Instagram + WhatsApp: o cruzamento IG ⇄ WhatsApp que confirma se o
-         alvo tem uma conta no Tinder vinculada e puxa as fotos/bio reais. O
-         gênero (passo 1) já está salvo; sem ele, esta página devolve pro index. -->
     <div id="search">
-        <div class="dots"><i class="on"></i><i class="on"></i></div>
-        <div class="center mb14">
-            <span class="chip chip-ok">✓ SCAN CALIBRATED</span>
-            <div class="tiny mt6">Step 2 of 2 · where do we look for <span class="pn-poss">their</span> account?</div>
-        </div>
+        <button class="btn btn-ghost" style="width:auto;padding:6px 0;margin-bottom:8px;border:0" onclick="location.href=TinderCore.carry('index.html')">← Change</button>
 
-        <h2>Let's find <span class="pn-poss">their</span> Tinder</h2>
-        <p>We cross-check <span class="pn-poss">their</span> Instagram and WhatsApp to confirm a linked Tinder account and pull <span class="pn-poss">their</span> real photos.</p>
+        <h1 class="center" style="font-size:clamp(22px,6vw,26px);margin-bottom:8px">Let's find <span class="pn-poss">their</span> Tinder</h1>
+        <p class="center" style="max-width:340px;margin:0 auto 18px;font-size:15px">Instagram + WhatsApp to confirm the linked account and pull <span class="pn-poss">their</span> photos.</p>
 
-        <div class="field-label" style="text-align:left"><span class="pn-poss pn-cap">Their</span> Instagram username</div>
-        <div class="field mb10">
-            <span class="at">@</span>
-            <input id="ig" type="text" inputmode="latin" autocapitalize="none"
-                   autocorrect="off" spellcheck="false" placeholder="username"
-                   maxlength="40" enterkeyhint="next">
-        </div>
-        <div id="uerr" class="tiny hl-danger mb10" style="display:none;text-align:left">Enter a valid Instagram username.</div>
+        <div class="card">
+            <div class="field-label"><span class="pn-poss pn-cap">Their</span> Instagram username</div>
+            <div class="field mb14">
+                <span class="at">@</span>
+                <input id="ig" type="text" inputmode="latin" autocapitalize="none"
+                       autocorrect="off" spellcheck="false" placeholder="username"
+                       maxlength="40" enterkeyhint="next">
+            </div>
+            <div id="uerr" class="tiny hl-danger mb10" style="display:none">Enter a valid Instagram username.</div>
 
-        <div class="field-label" style="text-align:left"><span class="pn-poss pn-cap">Their</span> WhatsApp number <span style="color:var(--muted);font-weight:400">(with country code)</span></div>
-        <div class="field mb10">
-            <span class="at">＋</span>
-            <input id="phone" type="tel" inputmode="tel" autocomplete="off"
-                   placeholder="1 555 123 4567" maxlength="24" enterkeyhint="search">
-        </div>
-        <div id="perr" class="tiny hl-danger mb10" style="display:none;text-align:left">Enter <span class="pn-poss">their</span> WhatsApp number with the country code (e.g. +1 for US).</div>
+            <div class="field-label"><span class="pn-poss pn-cap">Their</span> WhatsApp number</div>
+            <div class="field mb10">
+                <span class="at">＋</span>
+                <input id="phone" type="tel" inputmode="tel" autocomplete="off"
+                       placeholder="1 555 123 4567" maxlength="24" enterkeyhint="search">
+            </div>
+            <div id="perr" class="tiny hl-danger mb10" style="display:none">Enter <span class="pn-poss">their</span> WhatsApp with the country code.</div>
 
-        <button class="btn btn-primary btn-pulse" id="findBtn" onclick="findAccount()">
-            <span id="findLabel">🔍 Find <span class="pn-poss">their</span> Tinder</span>
-        </button>
-        <button class="btn btn-ghost mt10" onclick="location.href=TinderCore.carry('index.html')">← Change who I'm checking</button>
-        <div class="tiny mt10">🔒 100% anonymous · <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
+            <div class="trust center" style="margin:12px 0 16px">🔒 <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
 
-        <div class="card card-flat mt20" style="text-align:left">
-            <div class="proof">🔥 <span><b>Hidden Tinder profile</b> — <span class="pn-poss">their</span> real photos &amp; bio</span></div>
-            <div class="proof">💘 <span><b>Active matches</b> — who <span class="pn-pron">they</span><span class="pn-contr">’re</span> talking to right now</span></div>
-            <div class="proof">👉 <span><b>Swipe history</b> — everyone <span class="pn-pron">they</span> liked &amp; passed</span></div>
-            <div class="proof">💬 <span><b>Recovered chats &amp; photos</b> <span class="pn-pron">they</span> thought were private</span></div>
+            <button class="btn btn-primary btn-pulse" id="findBtn" onclick="findAccount()">
+                <span id="findLabel">🔍 Find <span class="pn-poss">their</span> Tinder</span>
+            </button>
         </div>
     </div>
 
-    <!-- ═══════════ CONFIRMAÇÃO (aparece após resolver) ═══════════ -->
     <div id="confirm" style="display:none">
         <div class="center mb16">
             <span class="chip chip-ok mb10" id="foundChip">✓ IDENTITY LOCATED</span>
@@ -118,7 +79,6 @@
             <h2 id="cName" style="margin-bottom:2px">—</h2>
             <div class="tiny" id="cMeta">—</div>
 
-            <!-- Cruzamento IG + WhatsApp: a âncora real -->
             <div class="cross-src" id="crossSrc">
                 <div class="s" id="srcIg"><span class="ic">📷</span>Instagram</div>
                 <span class="link">⇄</span>
@@ -126,46 +86,18 @@
             </div>
         </div>
 
-        <!-- Teaser de pré-scan: primeira PROVA VISUAL (matches borrados + números) -->
-        <div class="card teaser mb10" id="preScan" style="display:none">
-            <div class="flex between aic mb6">
-                <b style="font-size:14px">🔥 Tinder trace complete</b>
-                <span class="chip chip-danger">ACTIVE ACCOUNT</span>
-            </div>
-            <div class="tiny">A first pass already found <b style="color:var(--text)"><span id="preMatches">—</span> active matches</b> and <b style="color:var(--text)"><span id="prePhotos">—</span> private photos</b> tied to this identity. Run the full scan to unlock them.</div>
-            <div class="teaser-strip" id="preStrip"></div>
-        </div>
+        <p class="center" style="font-size:16px;font-weight:800;margin:8px 0 16px;color:var(--text)">Is this the right person?</p>
 
-        <div class="card card-alert">
-            <div class="flex between aic mb6">
-                <b style="font-size:14.5px">🔥 Hidden Tinder profile detected</b>
-                <span class="chip chip-danger">LIVE</span>
-            </div>
-            <div class="tiny" id="lockDesc">This identity has an active Tinder account that doesn't show up in <span class="pn-poss">their</span> public profiles. The match photo, swipe history and conversations are stored behind Tinder's private layer.</div>
-        </div>
-
-        <div class="card card-flat">
-            <div class="tiny mb10" style="font-weight:800;letter-spacing:.06em;color:var(--muted)">WHAT WE CAN RECOVER</div>
-            <div class="proof">🔥 <span><span class="pn-poss pn-cap">Their</span> Tinder profile &amp; photos <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
-            <div class="proof">💘 <span>Active matches &amp; conversations <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
-            <div class="proof">👉 <span>Full swipe (like/pass) history <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
-            <div class="proof">💬 <span>Recovered chats &amp; private photos <span class="chip chip-warn" style="margin-left:4px">ENCRYPTED</span></span></div>
-        </div>
-
-        <div class="card card-flat" id="socialProof">
-            <div class="flex aic gap8">
-                <span style="font-size:18px">🛡️</span>
-                <div class="tiny"><b style="color:var(--text)"><span id="spCount">4,100</span>+ hidden Tinder accounts</b> were uncovered in the last 30 days — <b style="color:var(--text)">92%</b> of traced identities had an active or dormant profile.</div>
-            </div>
-        </div>
-
-        <button class="btn btn-danger btn-pulse" onclick="runScan()">
-            🔥 Yes — open <span class="pn-poss">their</span> Tinder
+        <button class="btn btn-primary btn-pulse" onclick="runScan()">
+            ✓ Yes — open <span class="pn-poss">their</span> Tinder
         </button>
-        <button class="btn btn-ghost mt10" onclick="backToSearch()">That's not them — search again</button>
+        <button class="btn btn-ghost mt10" onclick="backToSearch()">No, search again</button>
+        <div class="tiny center mt14">🔒 They are never notified. No login required.</div>
 
-        <div class="tiny center mt14">
-            🔒 They are never notified. No login required.
+        <!-- IDs mantidos pro JS (escondidos — a prova visual vem no profile). -->
+        <div id="preScan" style="display:none">
+            <span id="preMatches"></span><span id="prePhotos"></span>
+            <div id="preStrip"></div>
         </div>
     </div>
 </div>
@@ -176,12 +108,11 @@
 (function () {
     var C = window.TinderCore;
 
-    // Gate: sem o gênero (passo 1) não dá pra montar o dossiê do lado certo.
     var g = C.state.get('target_gender', '');
     if (g !== 'male' && g !== 'female') { location.replace(C.carry('index.html')); return; }
 
     C.track.init();
-    TinderWidgets.init({ toasts: true, viewers: true });
+    TinderWidgets.init({ toasts: false, viewers: true });
     C.applyPronouns();
     C.track.step('search');
     C.track.fire('ViewContent', { content_name: 'search' });
@@ -211,8 +142,6 @@
         setTimeout(function () { f.classList.remove('shake'); }, 500);
     }
 
-    // @ (foto/bio/posts/seguidos reais) + WhatsApp (foto e nome do contato) — o
-    // cruzamento IG ⇄ WhatsApp que confirma "é ele". Os dois obrigatórios.
     window.findAccount = function () {
         var ig = document.getElementById('ig').value.trim().replace(/^@+/, '');
         var ph = document.getElementById('phone').value.replace(/\D/g, '');
@@ -261,16 +190,11 @@
 
     function renderConfirm(r, ig) {
         var dossier = C.dossier();
-
         var name = (r && r.name) || ('@' + ig);
         document.getElementById('cName').textContent = name + (dossier.age ? ', ' + dossier.age : '');
+        document.getElementById('cMeta').textContent =
+            '~' + dossier.distance + ' ' + dossier.distanceUnit + ' away · active ' + dossier.lastActiveMin + ' min ago';
 
-        var meta = [];
-        meta.push('~' + dossier.distance + ' ' + dossier.distanceUnit + ' away');
-        meta.push('active ' + dossier.lastActiveMin + ' min ago');
-        document.getElementById('cMeta').textContent = meta.join(' · ');
-
-        // Foto real (IG/WhatsApp). Sem foto -> escudo (privacidade).
         var avWrap = document.getElementById('avatarWrap');
         var avImg = document.getElementById('avImg');
         var avShield = document.getElementById('avShield');
@@ -289,42 +213,28 @@
             avShield.style.display = 'block';
         }
 
-        // Cruzamento IG ⇄ WhatsApp: fontes acesas conforme a API respondeu.
         var igOk = !!(r && r.ig && (r.ig.name || r.ig.photo));
         var waOk = !!(r && r.wa && (r.wa.name || r.wa.photo));
         document.getElementById('srcIg').className = 's' + (igOk ? ' ok' : '');
         document.getElementById('srcWa').className = 's' + (waOk ? ' ok' : '');
         var chip = document.getElementById('foundChip');
         if (r && r.crossMatch) {
-            chip.textContent = '✓ IDENTITY CONFIRMED · matched on Instagram + WhatsApp';
+            chip.textContent = '✓ IDENTITY CONFIRMED';
         } else if (igOk || waOk) {
-            chip.textContent = '✓ IDENTITY LOCATED · ' + (igOk ? 'Instagram' : 'WhatsApp') + ' matched';
+            chip.textContent = '✓ IDENTITY LOCATED';
         } else {
-            chip.textContent = '✓ TINDER TRACE ACTIVE · identity locked down';
+            chip.textContent = '✓ TINDER TRACE ACTIVE';
         }
 
         document.getElementById('preMatches').textContent = dossier.matches;
         document.getElementById('prePhotos').textContent = dossier.intimateMedia;
-        var strip = document.getElementById('preStrip');
-        strip.innerHTML = '';
-        C.media(3).forEach(function (m) {
-            var t = document.createElement('div');
-            t.className = 't';
-            t.innerHTML = '<img src="' + m.src + '" referrerpolicy="no-referrer" alt="">' +
-                '<span class="tt">MATCH</span><div class="lk">🔒</div>';
-            strip.appendChild(t);
-        });
-        document.getElementById('preScan').style.display = 'block';
     }
 
-    // Confirmou o alvo: analisa.
     window.runScan = function () {
         C.track.fire('InitiateScan', { content_name: 'scan_start' });
         location.href = C.carry('analyzing.html?ig=' + encodeURIComponent(C.state.get('ig', '')));
     };
 
-    // Deep-link: ?ig= e ?phone= pré-preenchem e, com os dois, já disparam a
-    // busca — o e-mail de recuperação manda a pessoa direto pra cá.
     var preIg = C.qs('ig') || C.qs('username');
     var prePhone = C.qs('phone') || C.state.get('phone', '');
     if (prePhone) { C.state.set('phone', String(prePhone).replace(/\D/g, '')); document.getElementById('phone').value = String(prePhone).replace(/\D/g, ''); }

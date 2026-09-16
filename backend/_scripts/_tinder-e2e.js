@@ -143,9 +143,9 @@ async function shot(page, nome) {
     await page.waitForSelector('#ig', { timeout: 8000 });
 
     // Voltar pro passo 1 (botão "change who I'm checking")
-    await page.click('button:has-text("Change who")');
+    await page.click('button:has-text("Change")');
     await page.waitForURL(/index\.html|\/tinder-spy\/en\/?(\?|$)/, { timeout: 8000 }).catch(() => {});
-    checa(await page.isVisible('#gpick .opt[data-v="male"]'), 'botão "change who I\'m checking" volta pro index');
+    checa(await page.isVisible('#gpick .opt[data-v="male"]'), 'botão "Change" volta pro index');
     await page.click('#gpick .opt[data-v="male"]');
     await page.waitForURL('**/search.html*', { timeout: 8000 });
     await page.waitForSelector('#ig', { timeout: 8000 });

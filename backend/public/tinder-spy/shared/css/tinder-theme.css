@@ -59,7 +59,7 @@ p { margin: 0 0 12px; line-height: 1.55; color: var(--muted); font-size: 15px; }
 .hl { color: var(--accent); }
 .hl-grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .hl-danger { color: var(--danger); }
-.tiny { font-size: 12px; color: var(--muted); }
+.tiny { font-size: 14px; color: var(--muted); line-height: 1.45; }
 .mono { font-family: var(--mono); }
 .center { text-align: center; }
 
@@ -80,7 +80,7 @@ p { margin: 0 0 12px; line-height: 1.55; color: var(--muted); font-size: 15px; }
 }
 .tinder-live {
     display: inline-flex; align-items: center; gap: 6px;
-    font-size: 11px; font-weight: 700; color: var(--ok);
+    font-size: 13px; font-weight: 700; color: var(--ok);
     background: rgba(34, 214, 123, .1); border: 1px solid rgba(34, 214, 123, .25);
     padding: 4px 9px; border-radius: 999px;
 }
@@ -104,7 +104,7 @@ p { margin: 0 0 12px; line-height: 1.55; color: var(--muted); font-size: 15px; }
     display: flex; align-items: center; justify-content: center; gap: 8px;
     width: 100%; padding: 16px 18px;
     border: 0; border-radius: 99px;
-    font-family: var(--font); font-size: 16px; font-weight: 800;
+    font-family: var(--font); font-size: 17px; font-weight: 800;
     cursor: pointer; transition: transform .12s ease, filter .12s ease;
 }
 .btn:active { transform: scale(.985); }
@@ -134,12 +134,12 @@ p { margin: 0 0 12px; line-height: 1.55; color: var(--muted); font-size: 15px; }
     padding: 16px 0; min-width: 0;
 }
 .field input::placeholder { color: #55556a; }
-.field-label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 0 0 6px 4px; letter-spacing: .02em; }
+.field-label { font-size: 14px; font-weight: 700; color: var(--muted); margin: 0 0 6px 4px; }
 
 /* ── Chips / badges ── */
 .chip {
     display: inline-flex; align-items: center; gap: 5px;
-    font-size: 11px; font-weight: 800; letter-spacing: .02em;
+    font-size: 13px; font-weight: 800;
     padding: 4px 9px; border-radius: 999px;
     background: var(--card-2); border: 1px solid var(--line); color: var(--muted);
 }

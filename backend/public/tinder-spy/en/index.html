@@ -8,52 +8,22 @@
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
 <style>
-    .hero-badge {
-        display: inline-flex; align-items: center; gap: 6px;
-        background: rgba(255,88,100,.1); border: 1px solid rgba(255,88,100,.3);
-        color: #ff8a94; font-size: 11.5px; font-weight: 800;
-        padding: 5px 11px; border-radius: 999px; margin-bottom: 14px;
+    /* Mesmo gesto do Zap/Gram: dois botões CHEIOS, 17px, um embaixo do outro. */
+    .gpick { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 0; }
+    .gpick .opt {
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+        width: 100%; padding: 18px 16px; margin: 0; border: none; border-radius: 14px;
+        color: #fff; cursor: pointer; font-weight: 800; letter-spacing: .2px;
+        box-shadow: 0 4px 14px rgba(0,0,0,.18);
+        -webkit-tap-highlight-color: transparent;
+        transition: transform .12s ease, filter .15s ease;
     }
-    .flame-hero {
-        width: 74px; height: 74px; margin: 0 auto 16px;
-        background: var(--grad-135); border-radius: 22px;
-        display: grid; place-items: center; font-size: 42px;
-        box-shadow: 0 12px 40px rgba(255,88,100,.32);
-        animation: float 3.4s ease-in-out infinite;
-    }
-    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
-
-    .dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 16px; }
-    .dots i { width: 26px; height: 4px; border-radius: 99px; background: var(--line); transition: background .25s; }
-    .dots i.on { background: var(--accent); }
-    .opt {
-        display: flex; align-items: center; gap: 12px;
-        background: var(--card-2); border: 1.5px solid var(--line);
-        border-radius: 14px; padding: 15px; margin-bottom: 10px;
-        cursor: pointer; transition: border-color .15s, transform .12s;
-    }
-    .opt:active { transform: scale(.99); }
-    .opt.sel { border-color: var(--accent); background: rgba(255,88,100,.07); }
-    .opt .ico { font-size: 22px; width: 26px; text-align: center; flex-shrink: 0; }
-    .opt .txt { flex: 1; }
-    .opt .txt b { display: block; font-size: 15px; font-weight: 700; }
-    .opt .txt span { font-size: 12.5px; color: var(--muted); }
-
-    /* Gênero: dois cartões lado a lado. */
-    .gpick { display: flex; gap: 10px; margin-bottom: 14px; }
-    .gpick .opt { flex: 1; flex-direction: column; text-align: center; gap: 8px; padding: 20px 10px; margin: 0; }
-    .gpick .opt .ico { font-size: 34px; width: auto; }
-    .gpick .opt .txt b { font-size: 15px; }
-    .gpick .opt.sel { box-shadow: 0 0 0 3px rgba(255,88,100,.18); }
-
-    .howrow { display: flex; gap: 12px; margin-bottom: 14px; }
-    .hownum {
-        width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
-        background: rgba(255,88,100,.14); color: #ff8a94;
-        display: grid; place-items: center; font-size: 12.5px; font-weight: 800;
-    }
-    .proof { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
-    .proof:last-child { border-bottom: 0; }
+    .gpick .opt:active { transform: scale(.98); }
+    .gpick .opt .ico { font-size: 22px; line-height: 1; }
+    .gpick .opt .txt b { display: block; font-size: 17px; color: #fff; font-weight: 800; }
+    .gpick .opt[data-v="male"] { background: linear-gradient(135deg,#3b82f6,#2563eb); }
+    .gpick .opt[data-v="female"] { background: linear-gradient(135deg,#f472b6,#db2777); }
+    .gpick .opt.sel { filter: brightness(.95); transform: scale(.98); }
 </style>
 </head>
 <body>
@@ -63,84 +33,30 @@
     <span class="tinder-live"><i class="dot-live"></i> <span id="tinderViewers">412</span> online</span>
 </div>
 
-<!-- ═══════════ PASSO 1 (página própria) — GÊNERO DO ALVO ═══════════════════
-     Página separada de propósito (URL própria = evento de funil próprio, igual
-     ao Zap/Insta). O gênero vem PRIMEIRO porque decide de que lado a API do
-     Instagram puxa as fotos: alvo homem → puxamos as MULHERES que ele segue;
-     alvo mulher → os HOMENS que ela segue. Escolheu → vai pra search.html. ═══ -->
-<div class="wrap" style="padding-top:26px;padding-bottom:40px">
-
-    <div class="center mb16">
-        <div class="flame-hero">🔥</div>
-        <div class="hero-badge">⚡ 1 free scan per device</div>
-        <h1 style="font-size:26px;margin-bottom:6px">Find <span class="hl-grad">their hidden Tinder</span></h1>
-        <p class="tiny" style="max-width:360px;margin:0 auto">
-            Their secret profile, active matches and the messages they deleted —
-            <b style="color:var(--text)">without them ever knowing</b>.
+<div class="wrap" style="padding-top:28px;padding-bottom:40px">
+    <div class="center" style="margin-bottom:22px">
+        <h1 style="font-size:clamp(22px,6vw,26px);margin-bottom:8px">Find <span class="hl-grad">their hidden Tinder</span></h1>
+        <p style="max-width:340px;margin:0 auto;font-size:15px;line-height:1.45">
+            Secret profile, matches and deleted messages — in under a minute, 100% anonymous.
         </p>
     </div>
 
-    <div class="dots"><i class="on"></i><i></i></div>
-
-    <div class="center mb14">
-        <span class="chip chip-danger">⚙️ SETTING UP THE SCAN</span>
-        <div class="tiny mt6">Step 1 of 2 · this decides which side we scan.</div>
+    <div class="card">
+        <div class="center" style="font-size:14px;font-weight:600;color:var(--muted);margin-bottom:12px">Who do you want to check?</div>
+        <div class="gpick" id="gpick">
+            <button type="button" class="opt" data-q="gender" data-v="male">
+                <span class="ico">👨</span>
+                <span class="txt"><b>A man</b></span>
+            </button>
+            <button type="button" class="opt" data-q="gender" data-v="female">
+                <span class="ico">👩</span>
+                <span class="txt"><b>A woman</b></span>
+            </button>
+        </div>
+        <div id="gerr" class="tiny hl-danger mt10" style="display:none;text-align:center">Tell us if it's a man or a woman.</div>
     </div>
 
-    <h2>Who are you checking on?</h2>
-    <p>Tinder splits the swipe feed by gender — we need the right side to pull the right faces.</p>
-    <div class="gpick" id="gpick">
-        <div class="opt" data-q="gender" data-v="male">
-            <span class="ico">👨</span>
-            <span class="txt"><b>A man</b></span>
-        </div>
-        <div class="opt" data-q="gender" data-v="female">
-            <span class="ico">👩</span>
-            <span class="txt"><b>A woman</b></span>
-        </div>
-    </div>
-    <div id="gerr" class="tiny hl-danger mb10" style="display:none;text-align:left">Tell us if it's a man or a woman — Tinder splits the feed by gender.</div>
-
-    <div class="card card-flame" style="margin-bottom:0">
-        <div class="flex aic gap8 mb6"><span>🔎</span><b style="font-size:14px">Why this comes first</b></div>
-        <div class="tiny">Every profile, match and recovered photo depends on this. If it's a man, we pull the women he follows; if it's a woman, the men she follows. Get it wrong and the engine reads the opposite side of the account.</div>
-    </div>
-
-    <div class="card card-flat mt20" style="text-align:left">
-        <div class="proof">🔥 <span><b>Hidden Tinder profile</b> — their real photos &amp; bio</span></div>
-        <div class="proof">💘 <span><b>Active matches</b> — who they’re talking to right now</span></div>
-        <div class="proof">👉 <span><b>Swipe history</b> — everyone they liked &amp; passed</span></div>
-        <div class="proof">💬 <span><b>Recovered chats &amp; photos</b> they thought were private</span></div>
-    </div>
-
-    <!-- ═══════════ COMO FUNCIONA (rodapé) ═══════════ -->
-    <div class="mt28">
-        <div class="sep"><span>How it works</span></div>
-        <div class="howrow">
-            <span class="hownum">1</span>
-            <div><b style="font-size:14.5px">We confirm the identity</b>
-            <div class="tiny">We pull their real Instagram photo and bio to lock onto the exact same person on Tinder.</div></div>
-        </div>
-        <div class="howrow">
-            <span class="hownum">2</span>
-            <div><b style="font-size:14.5px">We scan the Tinder network</b>
-            <div class="tiny">We locate their account and pull the profile, swipe history, matches and messages behind the private layer.</div></div>
-        </div>
-        <div class="howrow">
-            <span class="hownum">3</span>
-            <div><b style="font-size:14.5px">You get the full report</b>
-            <div class="tiny">Their photos, matches, recovered chats and late-night swipe activity — in one dashboard.</div></div>
-        </div>
-
-        <div class="card card-flat mt20">
-            <div class="tiny" style="line-height:1.6">
-                Tinder Detect is an independent monitoring tool and is not affiliated with,
-                endorsed by, or connected to Tinder, Match Group, Meta, Instagram or WhatsApp.
-                Intended for adults (18+) checking accounts they own or are legally authorized
-                to monitor.
-            </div>
-        </div>
-    </div>
+    <div class="tiny center" style="margin-top:16px">🔒 They are never notified</div>
 </div>
 
 <script src="/tinder-spy/shared/js/tinder-core.js"></script>
@@ -150,12 +66,10 @@
     var C = window.TinderCore;
 
     C.track.init();
-    TinderWidgets.init({ toasts: true, viewers: true });
+    TinderWidgets.init({ toasts: false, viewers: true });
     C.track.step('gender');
     C.track.fire('ViewContent', { content_name: 'gender' });
 
-    // Deep-link de recuperação (?ig=&phone=): com o gênero já salvo no aparelho,
-    // não faz sentido perguntar de novo — segue direto pra página de busca.
     var preIg = C.qs('ig') || C.qs('username');
     var prePhone = C.qs('phone');
     var g0 = C.state.get('target_gender', '');
@@ -168,15 +82,12 @@
         opt.addEventListener('click', function () {
             var v = opt.getAttribute('data-v');
             C.state.set('target_gender', v);
-            // O funil usa `quiz.who` pra montar a persona; sem o quiz de 3 passos,
-            // assume "partner" (o caso mais comum e o de copy mais forte).
             C.state.set('quiz', { who: 'partner' });
             document.querySelectorAll('#gpick .opt').forEach(function (o) { o.classList.remove('sel'); });
             opt.classList.add('sel');
             document.getElementById('gerr').style.display = 'none';
             C.track.fire('ViewContent', { content_name: 'gender_select', content_ids: [v] });
-            // Página própria pro próximo passo (evento de funil separado).
-            setTimeout(function () { location.href = C.carry('search.html'); }, 220);
+            setTimeout(function () { location.href = C.carry('search.html'); }, 180);
         });
     });
 })();

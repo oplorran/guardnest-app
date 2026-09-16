@@ -24,7 +24,7 @@
         border: 1px solid rgba(255,88,100,.35);
     }
     .foundbar b { display: block; font-size: 15px; color: #fff; margin-bottom: 3px; }
-    .foundbar span { font-size: 12.5px; color: var(--ink-2); line-height: 1.4; }
+    .foundbar span { font-size: 14px; color: var(--ink-2); line-height: 1.4; }
     .pinfo .pi.tap { cursor: pointer; }
     .pinfo .pi.tap b { color: var(--t-red); }
     /* Espaço pra barra fixa não cobrir o fim do perfil */
@@ -64,7 +64,7 @@
 
             <div class="foundbar">
                 <b>&#128293; <span id="fbName">Their</span> Tinder is active</b>
-                <span>Same face, same bio as <span class="pn-poss">their</span> Instagram. Profile last edited <b style="display:inline;color:var(--ink);font-size:12.5px" id="fbEdited">—</b>. Matches and conversations below.</span>
+                <span>Same face and bio as <span class="pn-poss">their</span> Instagram.</span>
             </div>
 
             <div class="pgold" id="profGold" style="display:none">&#11088; Tinder Gold member — sees everyone who likes them</div>
@@ -175,10 +175,6 @@
         var c = A.ctx();
         document.getElementById('ctaN').textContent = c.D.matches;
         document.getElementById('fbName').textContent = c.profile.hasPhoto ? c.profile.name + "'s" : A.cap(c.pers.poss);
-        // "Editado há N dias": determinístico pelo alvo, pra não mudar a cada reload.
-        var rng = window.TinderCore.rng('edited|' + c.handle);
-        var dias = 1 + Math.floor(rng() * 6);
-        document.getElementById('fbEdited').textContent = dias === 1 ? 'yesterday' : dias + ' days ago';
     }
     pinta();
 })();
