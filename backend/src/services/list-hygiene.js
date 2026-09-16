@@ -71,13 +71,27 @@ async function validatedToday() {
 // pessoas travadas contra 165 enviadas em 7 dias, com o validador OCIOSO
 // (fila = 1 e-mail, leads 100% validados). Prio 0 e janela de 14 dias porque
 // essa audiência expira em 72h — validar depois não serve.
+//
+// O e-mail da sessão é o LOOK-ALIKE (letra duplicada, ver lib/email-lookalike),
+// uma caixa que não existe por construção — validá-lo cru é crédito jogado
+// fora (o 1º lote devolveu 89% 'no_mailbox', corretamente). Resolve pro real
+// via checkout_email_pairs / leads.email_checkout antes de entrar na fila; o
+// que não resolver entra como está (é quem digitou outro e-mail no checkout).
 async function pickUnvalidated(limit) {
     const sql = `
         WITH cand AS (
-            SELECT LOWER(email) AS email, MAX(created_at) AS seen, 0 AS prio
-            FROM checkout_sessions
-            WHERE created_at > now() - interval '14 days'
-              AND email IS NOT NULL AND email <> '' AND position('@' in email) > 1
+            SELECT LOWER(COALESCE(p.email_original, l.email, cs.email)) AS email,
+                   MAX(cs.created_at) AS seen, 0 AS prio
+            FROM checkout_sessions cs
+            LEFT JOIN checkout_email_pairs p ON LOWER(p.email_checkout) = LOWER(cs.email)
+            LEFT JOIN LATERAL (
+              -- sem ORDER BY: look-alike é determinístico (mesmo real p/ todos)
+              -- e o ORDER BY created_at fazia o planner ignorar o índice.
+              SELECT l.email FROM leads l
+               WHERE LOWER(l.email_checkout) = LOWER(cs.email) LIMIT 1
+            ) l ON TRUE
+            WHERE cs.created_at > now() - interval '14 days'
+              AND cs.email IS NOT NULL AND cs.email <> '' AND position('@' in cs.email) > 1
             GROUP BY 1
             UNION ALL
             SELECT LOWER(email) AS email, MAX(created_at) AS seen, 0 AS prio

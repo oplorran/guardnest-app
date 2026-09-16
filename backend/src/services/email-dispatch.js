@@ -78,30 +78,67 @@ const RECUSA_NAO_CREDITO = `(t.product IS NULL OR (
 // timeout: `leads` tem 174 mil linhas e o índice era em `email`, não em
 // `lower(email)`, então cada LOWER() virava varredura completa — três vezes por
 // sessão. Índice `idx_leads_email_lower` criado junto com esta mudança.
+//
+// O E-MAIL DA SESSÃO É O LOOK-ALIKE, NÃO O REAL. O funil manda ao checkout do
+// processador uma variação determinística do e-mail (uma letra duplicada —
+// ver lib/email-lookalike.js) pra que o reembolso 1-clique do processador caia
+// numa caixa que ninguém lê. `checkout_sessions.email` é capturado do
+// formulário do processador, então é essa caixa inexistente. Esta audiência
+// usava `cs.email` cru: em 72h, 93% dos endereços tinham o par duplicado
+// (contra 35% nos leads, a taxa natural) e o validador, quando finalmente os
+// checou, devolveu 89% 'invalid/no_mailbox' — estava certo, a caixa não
+// existe. Ou seja: a esteira de MAIOR conversão do sistema nunca mirou a
+// pessoa; os poucos 'sent' eram quem digitou outro e-mail no checkout.
+//
+// `em` agora é o e-mail REAL, revertido por `checkout_email_pairs` (92% das
+// sessões), `leads.email_checkout` e `insta_stalker_leads.email_checkout`
+// (juntos 97%), com o próprio cs.email como último recurso. Medido no
+// momento da correção: 1.694 dos 1.948 reais já estavam validados. Nome,
+// telefone e idioma do funil passam a vir do lead REAL — antes o lead quase
+// nunca casava (o look-alike não está em `leads.email`) e o idioma caía no
+// locale do navegador, jogando francês em 'en'. Os três índices em
+// lower(email_checkout) já existem.
 const CHECKOUT_ABANDON_BASE = `
-        SELECT LOWER(cs.email) AS em,
-               COALESCE(NULLIF(lead.name, ''), split_part(cs.email, '@', 1)) AS nome,
+        SELECT r.em,
+               COALESCE(NULLIF(lead.name, ''), split_part(r.em, '@', 1)) AS nome,
                NULLIF(lead.whatsapp, '') AS tel,
                -- Idioma do FUNIL, não do navegador: cs.language é locale
                -- ('hi_IN', 'de_DE', 'en-US'), então filtrar por ele sozinho
                -- deixaria de fora quase todo mundo do funil inglês. O lead
                -- sabe qual funil a pessoa viu; o locale entra só como reserva.
                COALESCE(
-                 CASE WHEN lead.funnel_language IN ('en','es','pt','fr')
+                 CASE WHEN lead.funnel_language IN ('en','es','pt','fr','it','de')
                       THEN lead.funnel_language END,
                  CASE
                    WHEN LOWER(COALESCE(cs.language,'')) LIKE 'es%' THEN 'es'
                    WHEN LOWER(COALESCE(cs.language,'')) LIKE 'pt%' THEN 'pt'
                    WHEN LOWER(COALESCE(cs.language,'')) LIKE 'fr%' THEN 'fr'
+                   WHEN LOWER(COALESCE(cs.language,'')) LIKE 'it%' THEN 'it'
+                   WHEN LOWER(COALESCE(cs.language,'')) LIKE 'de%' THEN 'de'
                    ELSE 'en'
                  END
                ) AS idioma,
                cs.created_at
         FROM checkout_sessions cs
+        CROSS JOIN LATERAL (
+          -- Sem ORDER BY de propósito: o look-alike é determinístico, então
+          -- toda linha com o mesmo email_checkout tem o mesmo e-mail real, e
+          -- um ORDER BY created_at LIMIT 1 fazia o planner varrer o índice de
+          -- data em vez do de email_checkout (127ms × sessão = 24s, timeout).
+          SELECT COALESCE(
+            (SELECT LOWER(p.email_original) FROM checkout_email_pairs p
+              WHERE LOWER(p.email_checkout) = LOWER(cs.email) LIMIT 1),
+            (SELECT LOWER(l.email) FROM leads l
+              WHERE LOWER(l.email_checkout) = LOWER(cs.email) LIMIT 1),
+            (SELECT LOWER(l.email) FROM insta_stalker_leads l
+              WHERE LOWER(l.email_checkout) = LOWER(cs.email) LIMIT 1),
+            LOWER(cs.email)
+          ) AS em
+        ) r
         LEFT JOIN LATERAL (
           SELECT l.name, l.whatsapp, l.funnel_language
           FROM leads l
-          WHERE LOWER(l.email) = LOWER(cs.email)
+          WHERE LOWER(l.email) = r.em
           ORDER BY l.created_at DESC
           LIMIT 1
         ) lead ON TRUE
@@ -580,7 +617,7 @@ async function getLeadCounts() {
       -- quente levava a copy genérica em vez da do checkout.
       AND NOT EXISTS (
         SELECT 1 FROM checkout_sessions cs
-        WHERE LOWER(cs.email) = LOWER(l.email)
+        WHERE LOWER(cs.email) IN (LOWER(l.email), LOWER(l.email_checkout))
           AND cs.created_at > NOW() - INTERVAL '72 hours'
       )
       -- Mesma exclusão da audiência: sem ela o painel conta gente que o
@@ -609,7 +646,7 @@ async function getLeadCounts() {
       -- quente levava a copy genérica em vez da do checkout.
       AND NOT EXISTS (
         SELECT 1 FROM checkout_sessions cs
-        WHERE LOWER(cs.email) = LOWER(l.email)
+        WHERE LOWER(cs.email) IN (LOWER(l.email), LOWER(l.email_checkout))
           AND cs.created_at > NOW() - INTERVAL '72 hours'
       )
       -- Mesma exclusão da audiência: sem ela o painel conta gente que o
@@ -646,7 +683,7 @@ async function getLeadCounts() {
         SELECT COUNT(DISTINCT l.email) as count FROM leads l
         WHERE l.email IS NOT NULL AND l.email != '' AND l.funnel_language = $1
         AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved')
-        AND NOT EXISTS (SELECT 1 FROM checkout_sessions cs WHERE LOWER(cs.email) = LOWER(l.email) AND cs.created_at > NOW() - INTERVAL '72 hours')
+        AND NOT EXISTS (SELECT 1 FROM checkout_sessions cs WHERE LOWER(cs.email) IN (LOWER(l.email), LOWER(l.email_checkout)) AND cs.created_at > NOW() - INTERVAL '72 hours')
         AND NOT ${VIU_PRECO}
         AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH})
       `, [lang]);
@@ -820,7 +857,7 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       -- quente levava a copy genérica em vez da do checkout.
       AND NOT EXISTS (
         SELECT 1 FROM checkout_sessions cs
-        WHERE LOWER(cs.email) = LOWER(l.email)
+        WHERE LOWER(cs.email) IN (LOWER(l.email), LOWER(l.email_checkout))
           AND cs.created_at > NOW() - INTERVAL '72 hours'
       )
       -- Quem chegou na tela de preço é do price_abandon (ver VIU_PRECO). Sem
@@ -873,7 +910,7 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       )
       AND NOT EXISTS (
         SELECT 1 FROM checkout_sessions cs
-        WHERE LOWER(cs.email) = LOWER(l.email)
+        WHERE LOWER(cs.email) IN (LOWER(l.email), LOWER(l.email_checkout))
           AND cs.created_at > NOW() - INTERVAL '96 hours'
       )
       -- Nunca repetir esta esteira pra mesma pessoa, e nunca sobrepor à do
@@ -1094,6 +1131,19 @@ async function runDispatch(category, language, batchSize, batchId) {
             ON CONFLICT (email, category, language, email_num) DO UPDATE SET 
               status = 'sent', batch_id = $4, ac_contact_id = $5, sent_at = NOW()
           `, [lead.email, category, language, batchId, contactId ? String(contactId) : null]);
+
+          // 3.5. "Checkout vence": quem já estava no price_abandon/funnel_abandon
+          // (entrou antes de chegar ao checkout) tem os toques ainda agendados
+          // dessas duas cancelados — senão empilha até 7 e-mails em 5 dias com
+          // copies que se contradizem ("viu o preço e parou" vs "chegou no
+          // pagamento"). O toque 1 delas, já enviado, fica registrado.
+          if (category === 'checkout_abandon') {
+            await pool.queryRetry(`
+              UPDATE email_dispatch_log SET status = 'cancelled'
+              WHERE LOWER(email) = LOWER($1) AND status = 'scheduled'
+                AND category IN ('price_abandon', 'funnel_abandon')
+            `, [lead.email]).catch(() => {});
+          }
 
           // 4. Schedule Emails 2, 3, 4
           const now = Date.now();

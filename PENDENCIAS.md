@@ -1,5 +1,44 @@
 # Pendências
 
+> ## 🩹 Esteiras de e-mail: 3 vazamentos na frente de quem não compra (16/set, ~14h)
+> Pablo: "nossa maior arma são os disparos de e-mail, principalmente pra lead que
+> entra e não compra". Fui medir cobertura e achei três buracos (commit `50f3fa1e`):
+> **(1) checkout_abandon NUNCA mirou a pessoa** — a esteira de maior conversão
+> (US$5,6k/mil) mandou 165 e-mails em 7 dias com 3.731 pessoas travadas em
+> "aguardando validação de lista". Primeira leitura: o validador (`list-hygiene`) não
+> olhava `checkout_sessions`. Corrigi isso e o 1º lote devolveu 89% `no_mailbox` —
+> e aí a causa real: `checkout_sessions.email` é o **look-alike** (letra duplicada
+> que o funil manda ao processador de propósito, `lib/email-lookalike.js`), uma
+> caixa que não existe. A `CHECKOUT_ABANDON_BASE` usava `cs.email` cru desde
+> sempre; 93% dos endereços tinham par duplicado (leads: 35%). Agora `em` é
+> revertido pro real via `checkout_email_pairs` (92%) + `leads/insta.email_checkout`
+> (97%); nome/telefone/idioma passam a vir do lead real (francês caía em 'en').
+> Audiência real medida: EN 1.076 (995 já válidos), ES 192, FR 58, DE 9. As
+> exclusões "chegou no checkout" do funnel/price_abandon tinham o mesmo furo
+> (comparavam look-alike com real, nunca casavam) — corrigidas com
+> `l.email_checkout`. Ao enviar checkout #1, toques agendados de price/funnel da
+> pessoa são cancelados ("checkout vence"). Higiene valida o real, não o look-alike.
+> Armadilha de performance encontrada no caminho: `ORDER BY created_at LIMIT 1` na
+> subquery fazia o planner ignorar o índice de `email_checkout` (24s → 2s sem ele).
+> **(2) price_abandon com 1 toque em vez de 3** — `processScheduledEmails` chamava a
+> AC (`subscribeContactForCampaign`) antes de enviar e isso lança "No campaign found"
+> pra esteira só-Resend. 30d: #2 = 1 enviado / 6.374 error, #3 = 0 / 5.083. Guarda
+> `soResend` igual ao `runDispatch`; falha transitória agora reagenda +2h (até 7d)
+> em vez de 'error' terminal. Backfill rodado após o deploy: 5.601 #2 + 4.330 #3
+> reagendados (espalhados em 48h; #3 48h depois do #2).
+> **(3) fr/de sem esteira nenhuma** — 522 de 534 leads FR não-compradores/semana
+> sem UM e-mail (DE 44/46). `AUTO_DISPATCH_LANGUAGES` era `['en','es']` cravado e
+> não havia copy. Novo `copy-idiomas.js` (4 esteiras × fr/de, molde do copy-preco,
+> preços LIDOS das páginas: oferta €37, recovery Basique €37/Complet €67, expired
+> sem preço; garantia só citada onde a página exibe). Idiomas via env
+> `DISPATCH_LANGUAGES` (default `en,es,fr,de`). pt/it: sem leads na semana, sem copy
+> — pra ligar basta copiar o bloco FR em `copy-idiomas.js`.
+> **Conferir em 24–48h:** `checkout_abandon` en/es sent≫error; `price_abandon` #2/#3
+> com 'sent'; primeiros lotes `*_fr` e `*_de` no log; bounce dos domínios Resend
+> (audiência nova de checkout é menos limpa que leads validados).
+> **Lição:** toda vez que uma esteira só-Resend nasce, checar os DOIS laços (toque 1
+> e agendados) — e toda fonte nova de audiência precisa estar na fila do validador.
+
 > ## 🩹 painel-mentorados round 2: OOM era limite de HEAP, não a tabela (14/set, ~9h30)
 > O fix de 13/09 (gzip em stream por tabela) NÃO bastou: o serviço seguiu caindo a
 > cada 30 min (1º tick de backup pós-boot, ~48 quedas/dia). O core dump revelou:
