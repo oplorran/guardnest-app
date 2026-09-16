@@ -254,6 +254,11 @@ router.post('/lead', async (req, res) => {
 // conversas, então lead_capture (4) < matches (5). Como o rank só avança, a
 // coluna furthest_step reflete de fato a etapa mais fundo que a pessoa viu.
 const TINDER_STEP_RANKS = {
+    // Páginas de entrada (rank 1, o mesmo do default "buscou"): não sobrescrevem
+    // etapas mais fundas nem gravam reached_* (isso começa no rank 2). Existem no
+    // mapa só pra `/step` não recusar o beacon e pro evento nascer com a URL certa.
+    gender: 1,
+    search: 1,
     analyzing: 2,
     // Prova: o Tinder do alvo. O deck de swipe (app.html, aba secundária)
     // conta como o mesmo degrau.

@@ -35,7 +35,7 @@ function url(p) {
     await page.goto(url('/index.html'), { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForTimeout(2500);
     const titulo = await page.title();
-    const temNovo = await page.evaluate(() => !!document.querySelector('#hero #gpick'));
+    const temNovo = await page.evaluate(() => !!document.querySelector('#gpick'));
     console.log('título servido :', titulo);
     console.log('cloaker         :', temNovo ? 'PASSOU — página real' : 'BLOQUEOU — página white');
     await page.screenshot({ path: path.join(SHOTS, '01-prod-hero.png') });
@@ -43,15 +43,16 @@ function url(p) {
     if (temNovo) {
         const h1 = (await page.textContent('h1')).replace(/\s+/g, ' ').trim();
         console.log('headline        :', h1);
-        console.log('passo 1 (gênero):', await page.isVisible('#hs1.on') ? 'ok' : 'NÃO é o primeiro passo');
+        console.log('página 1 (gênero):', await page.isVisible('#gpick .opt[data-v="male"]') ? 'ok' : 'NÃO é a primeira página');
 
-        // Passo 1: gênero → passo 2
+        // Página 1 (index): gênero → navega pra search.html
         await page.click('#gpick .opt[data-v="male"]');
-        await page.waitForSelector('#hs2.on', { timeout: 8000 });
-        console.log('passo 2 (dados) :', (await page.isVisible('#hs2 #ig')) && (await page.isVisible('#hs2 #phone'))
-            ? '@ + WhatsApp (ok)' : 'FALTA campo no passo 2');
-        await page.fill('#hs2 #ig', 'oplorran');
-        await page.fill('#hs2 #phone', process.argv[3] || '5511999999999');
+        await page.waitForURL('**/search.html*', { timeout: 8000 });
+        await page.waitForSelector('#ig', { timeout: 8000 });
+        console.log('página 2 (dados) :', (await page.isVisible('#ig')) && (await page.isVisible('#phone'))
+            ? '@ + WhatsApp (ok)' : 'FALTA campo na search.html');
+        await page.fill('#ig', 'oplorran');
+        await page.fill('#phone', process.argv[3] || '5511999999999');
         await page.click('#findBtn');
         await page.waitForSelector('#confirm', { state: 'visible', timeout: 40000 });
         await page.waitForTimeout(4000);

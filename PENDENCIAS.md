@@ -1,44 +1,5 @@
 # Pendências
 
-> ## 🩹 Esteiras de e-mail: 3 vazamentos na frente de quem não compra (16/set, ~14h)
-> Pablo: "nossa maior arma são os disparos de e-mail, principalmente pra lead que
-> entra e não compra". Fui medir cobertura e achei três buracos (commit `50f3fa1e`):
-> **(1) checkout_abandon NUNCA mirou a pessoa** — a esteira de maior conversão
-> (US$5,6k/mil) mandou 165 e-mails em 7 dias com 3.731 pessoas travadas em
-> "aguardando validação de lista". Primeira leitura: o validador (`list-hygiene`) não
-> olhava `checkout_sessions`. Corrigi isso e o 1º lote devolveu 89% `no_mailbox` —
-> e aí a causa real: `checkout_sessions.email` é o **look-alike** (letra duplicada
-> que o funil manda ao processador de propósito, `lib/email-lookalike.js`), uma
-> caixa que não existe. A `CHECKOUT_ABANDON_BASE` usava `cs.email` cru desde
-> sempre; 93% dos endereços tinham par duplicado (leads: 35%). Agora `em` é
-> revertido pro real via `checkout_email_pairs` (92%) + `leads/insta.email_checkout`
-> (97%); nome/telefone/idioma passam a vir do lead real (francês caía em 'en').
-> Audiência real medida: EN 1.076 (995 já válidos), ES 192, FR 58, DE 9. As
-> exclusões "chegou no checkout" do funnel/price_abandon tinham o mesmo furo
-> (comparavam look-alike com real, nunca casavam) — corrigidas com
-> `l.email_checkout`. Ao enviar checkout #1, toques agendados de price/funnel da
-> pessoa são cancelados ("checkout vence"). Higiene valida o real, não o look-alike.
-> Armadilha de performance encontrada no caminho: `ORDER BY created_at LIMIT 1` na
-> subquery fazia o planner ignorar o índice de `email_checkout` (24s → 2s sem ele).
-> **(2) price_abandon com 1 toque em vez de 3** — `processScheduledEmails` chamava a
-> AC (`subscribeContactForCampaign`) antes de enviar e isso lança "No campaign found"
-> pra esteira só-Resend. 30d: #2 = 1 enviado / 6.374 error, #3 = 0 / 5.083. Guarda
-> `soResend` igual ao `runDispatch`; falha transitória agora reagenda +2h (até 7d)
-> em vez de 'error' terminal. Backfill rodado após o deploy: 5.601 #2 + 4.330 #3
-> reagendados (espalhados em 48h; #3 48h depois do #2).
-> **(3) fr/de sem esteira nenhuma** — 522 de 534 leads FR não-compradores/semana
-> sem UM e-mail (DE 44/46). `AUTO_DISPATCH_LANGUAGES` era `['en','es']` cravado e
-> não havia copy. Novo `copy-idiomas.js` (4 esteiras × fr/de, molde do copy-preco,
-> preços LIDOS das páginas: oferta €37, recovery Basique €37/Complet €67, expired
-> sem preço; garantia só citada onde a página exibe). Idiomas via env
-> `DISPATCH_LANGUAGES` (default `en,es,fr,de`). pt/it: sem leads na semana, sem copy
-> — pra ligar basta copiar o bloco FR em `copy-idiomas.js`.
-> **Conferir em 24–48h:** `checkout_abandon` en/es sent≫error; `price_abandon` #2/#3
-> com 'sent'; primeiros lotes `*_fr` e `*_de` no log; bounce dos domínios Resend
-> (audiência nova de checkout é menos limpa que leads validados).
-> **Lição:** toda vez que uma esteira só-Resend nasce, checar os DOIS laços (toque 1
-> e agendados) — e toda fonte nova de audiência precisa estar na fila do validador.
-
 > ## 🩹 painel-mentorados round 2: OOM era limite de HEAP, não a tabela (14/set, ~9h30)
 > O fix de 13/09 (gzip em stream por tabela) NÃO bastou: o serviço seguiu caindo a
 > cada 30 min (1º tick de backup pós-boot, ~48 quedas/dia). O core dump revelou:
@@ -2373,13 +2334,14 @@ webhook do Resend na chave do blast (item de 4/set) — hoje o `resend_events` v
 
 | # | Página | Equivale a (Zap / Insta) | O que faz |
 |---|--------|--------------------------|-----------|
-| 1 | `index.html` | `phone.html` screen1 / `index` | **Gênero + @ do Instagram + WhatsApp numa tela só** (os três obrigatórios — @ e número alimentam as APIs de foto/bio/posts/seguidos). Confirmação com foto real e cruzamento IG ⇄ WhatsApp. Quiz de 3 passos removido. |
-| 2 | `analyzing.html` | brute force+terminal / login crack | Invasão 36s, termina em "Access granted" + card do Tinder do alvo. |
-| 3 | `profile.html` **(novo)** | foto/número do WA / `feed.html` | **A prova**: o perfil do Tinder do alvo com fotos reais do IG, selo "TINDER ACCOUNT FOUND", bio real, "active Nm ago", contadores. Um só botão: *See his N matches & chats*. |
-| 4 | `lead-capture.html` | `account.html` | **E-mail antes da lista** (padrão Zap — captura mais leads pra recuperação). `?next=matches` (padrão) / `cta` / `chat`. |
-| 5 | `matches.html` **(novo)** | `conversas.html` / `direct.html` | Lista de 12 matches/conversas (fotos reais dos seguidos do gênero oposto, prévias borradas, 1ª prévia legível). Gate: sem e-mail volta pro lead-capture. |
-| 6 | `chat.html?m=N` **(novo)** | `chat.html` | Conversa individual: **3 falas + kicker legíveis na 1ª conversa, 2 nas outras**, resto trancado; mídia/áudio sempre trancados; barra "N deleted recovered". |
-| 7 | `cta.html` → checkout → up1…up7 | igual | Sem mudança. |
+| 1 | `index.html` | `index` / `phone.html` screen1 | **Só o gênero** (página/URL própria = evento de funil próprio, pra trackeamento como Zap/Insta). Decide de que lado a API do IG puxa as fotos (homem → mulheres seguidas; mulher → homens seguidos). Escolheu → navega pra `search.html`. Quiz de 3 passos removido. |
+| 2 | `search.html` **(novo)** | `phone.html` screen1 | **@ do Instagram + WhatsApp** (os dois obrigatórios — alimentam as APIs de foto/bio/posts/seguidos e o cruzamento IG ⇄ WhatsApp). Confirmação com foto real na mesma página; gate volta pro `index` se não houver gênero. |
+| 3 | `analyzing.html` | brute force+terminal / login crack | Invasão 36s, termina em "Access granted" + card do Tinder do alvo. |
+| 4 | `profile.html` **(novo)** | foto/número do WA / `feed.html` | **A prova**: o perfil do Tinder do alvo com fotos reais do IG, selo "TINDER ACCOUNT FOUND", bio real, "active Nm ago", contadores. Um só botão: *See his N matches & chats*. |
+| 5 | `lead-capture.html` | `account.html` | **E-mail antes da lista** (padrão Zap — captura mais leads pra recuperação). `?next=matches` (padrão) / `cta` / `chat`. |
+| 6 | `matches.html` **(novo)** | `conversas.html` / `direct.html` | Lista de 12 matches/conversas (fotos reais dos seguidos do gênero oposto, prévias borradas, 1ª prévia legível). Gate: sem e-mail volta pro lead-capture. |
+| 7 | `chat.html?m=N` **(novo)** | `chat.html` | Conversa individual: **3 falas + kicker legíveis na 1ª conversa, 2 nas outras**, resto trancado; mídia/áudio sempre trancados; barra "N deleted recovered". |
+| 8 | `cta.html` → checkout → up1…up7 | igual | Sem mudança. |
 
 - `app.html` (deck de swipe + Explore + Likes) virou **aba secundária**: continua
   vivo pela aba "Swipe" da tabbar, mas toda porta dele (match forçado, deck vazio,
@@ -2475,9 +2437,9 @@ estrutura. Corrigido:
 
 | Antes | Agora | Por quê |
 |-------|-------|---------|
-| 7 ações até o `analyzing` (hero → 3 do quiz → @ → telefone → confirmar) | **1 ação**: o campo do @ está no hero, igual ao Insta | O Insta pede 1 dado e converte muito; exigir WhatsApp com código do país de tráfego frio era o maior ponto de queda |
-| Telefone obrigatório na entrada | **Opcional**, na tela de confirmação, como reforço de precisão | A pessoa já viu a foto real do alvo — aí o pedido soa como precisão, não como pedágio |
-| Quiz de 3 passos barrando a entrada | Quiz **depois** da confirmação, enquadrado como "calibrating the scan" | Mantém o compromisso declarado e a pré-venda do plano Complete, sem travar a porta |
+| 7 ações até o `analyzing` (hero → 3 do quiz → @ → telefone → confirmar) | **2 páginas**: `index` (só gênero) → `search` (@ + WhatsApp) → confirmar | Mesma quebra em etapas/URLs do Zap e do Insta — cada passo vira um evento de funil próprio pra trackeamento |
+| Gênero + @ + WhatsApp na mesma tela | **Gênero é a página 1** (URL própria); `search.html` é a página 2 | O gênero decide de que lado a API do IG puxa as fotos, então precisa vir isolado e trackeável antes da varredura |
+| Quiz de 3 passos barrando a entrada | Quiz removido; a persona assume "partner" | O quiz não puxava dado real de API — só atrito; o gênero (página 1) já resolve o lado da varredura |
 | `app.html` era sandbox infinito: sem prazo, sem trava de voltar, sem escalada | Prazo **invisível** de 10 min que fecha o grátis de verdade, trava do botão voltar, pings de atividade do alvo | Espelha o backstop de `insta-stalker/en/feed.html` + `cta_timer_expired` |
 | Match sorteado (55% após um like) | **3º swipe força** o match | Dava pra atravessar o deck sem nunca bater na parede |
 | Toda parede repetia a mesma frase genérica | A partir da **3ª** parede a bandeja mostra os números recuperados | Repetir promessa ensina a ignorar; número pesa |

@@ -102,51 +102,64 @@ async function shot(page, nome) {
     const falhou = [];
     const checa = (cond, msg) => (cond ? ok : falhou).push(msg);
 
-    // ─────────── 1. Entrada em ETAPAS: passo 1 GÊNERO, passo 2 dados ───────────
-    // O gênero vem sozinho porque decide de que lado a API do Instagram puxa as
-    // fotos (homem → seguidas mulheres; mulher → seguidos homens). Só depois
-    // pedimos @ + WhatsApp pra confirmar a conta no Tinder.
+    // ─────────── 1. PÁGINA 1 (index.html): só o GÊNERO ───────────
+    // Página própria (URL/evento de funil próprios, como Zap/Insta). O gênero
+    // decide de que lado a API do Instagram puxa as fotos (homem → seguidas
+    // mulheres; mulher → seguidos homens) e leva pra página de busca.
     await page.goto(BASE + '/index.html');
-    await page.waitForSelector('#hs1.on', { timeout: 8000 });
-    checa(await page.isVisible('#gpick .opt[data-v="male"]'), 'passo 1 mostra a escolha de gênero');
-    checa(!(await page.isVisible('#hs2 #ig')), 'campo do @ ainda NÃO aparece no passo 1');
-    checa(!(await page.isVisible('#hs2 #phone')), 'campo do WhatsApp ainda NÃO aparece no passo 1');
-    checa(await page.isVisible('#d1') && await page.isVisible('#d2'), 'indicador de 2 passos (dots) presente');
+    await page.waitForSelector('#gpick .opt[data-v="male"]', { timeout: 8000 });
+    checa(await page.isVisible('#gpick .opt[data-v="male"]'), 'index.html mostra só a escolha de gênero');
+    checa(!(await page.$('#ig')), 'index.html NÃO tem campo de @ (isso é outra página)');
+    checa(!(await page.$('#phone')), 'index.html NÃO tem campo de WhatsApp (isso é outra página)');
     checa(!(await page.isVisible('#quiz')), 'quiz de 3 passos removido');
-    await shot(page, '01-passo1-genero');
+    await shot(page, '01-pagina1-genero');
 
-    // Escolher o gênero grava o estado e avança pro passo 2
+    // Escolher o gênero grava o estado e NAVEGA pra search.html (página nova)
     await page.click('#gpick .opt[data-v="male"]');
-    await page.waitForSelector('#hs2.on', { timeout: 5000 });
+    await page.waitForURL('**/search.html*', { timeout: 8000 });
+    checa(page.url().includes('search.html'), 'escolher o gênero leva pra search.html (página separada)');
     checa(await page.evaluate(() => JSON.stringify(localStorage).includes('target_gender')),
         'gênero gravado no estado antes de qualquer chamada de API');
-    checa(!(await page.isVisible('#hs1.on')), 'passo 1 sai de cena depois de escolher o gênero');
-    checa(await page.isVisible('#hs2 #ig') && await page.isVisible('#hs2 #phone'),
-        'passo 2 pede @ do Instagram + WhatsApp');
-    const heroTxt = (await page.textContent('#hero')).replace(/\s+/g, ' ');
+
+    // ─────────── 2. PÁGINA 2 (search.html): @ + WhatsApp ───────────
+    await page.waitForSelector('#ig', { timeout: 8000 });
+    checa(await page.isVisible('#ig') && await page.isVisible('#phone'),
+        'search.html pede @ do Instagram + WhatsApp');
+    const heroTxt = (await page.textContent('#search')).replace(/\s+/g, ' ');
     checa(heroTxt.includes("Let's find his Tinder"),
-        'a copy do passo 2 passa a falar "his" assim que o gênero é escolhido');
+        'a copy de search.html fala "his" (gênero declarado no passo 1)');
     checa(heroTxt.includes('he is never notified'),
         'concordância fecha no singular ("he is", não "he are")');
-    checa(!/\btheir\b|\bthem\b/.test(heroTxt), 'nenhum pronome genérico sobrou no hero');
+    checa(!/\btheir\b|\bthem\b/.test(heroTxt), 'nenhum pronome genérico sobrou na busca');
 
-    // Voltar pro passo 1 e seguir de novo (o botão "change who I'm checking")
-    await page.click('#backToGender');
-    await page.waitForSelector('#hs1.on', { timeout: 5000 });
-    checa(await page.isVisible('#hs1.on'), 'botão "change who I\'m checking" volta ao passo 1');
+    // Gate: search.html sem gênero salvo volta pro index
+    await page.evaluate(() => localStorage.removeItem('tinder_target_gender'));
+    await page.goto(BASE + '/search.html');
+    await page.waitForTimeout(800);
+    checa(page.url().includes('index.html'), 'search.html sem gênero redireciona pro index (gate)');
+    // Reescolhe o gênero e segue
     await page.click('#gpick .opt[data-v="male"]');
-    await page.waitForSelector('#hs2.on', { timeout: 5000 });
+    await page.waitForURL('**/search.html*', { timeout: 8000 });
+    await page.waitForSelector('#ig', { timeout: 8000 });
+
+    // Voltar pro passo 1 (botão "change who I'm checking")
+    await page.click('button:has-text("Change who")');
+    await page.waitForURL(/index\.html|\/tinder-spy\/en\/?(\?|$)/, { timeout: 8000 }).catch(() => {});
+    checa(await page.isVisible('#gpick .opt[data-v="male"]'), 'botão "change who I\'m checking" volta pro index');
+    await page.click('#gpick .opt[data-v="male"]');
+    await page.waitForURL('**/search.html*', { timeout: 8000 });
+    await page.waitForSelector('#ig', { timeout: 8000 });
 
     // Sem @/telefone, a busca não roda
-    await page.fill('#hs2 #ig', 'jdoe');
-    await page.fill('#hs2 #phone', '123');
+    await page.fill('#ig', 'jdoe');
+    await page.fill('#phone', '123');
     await page.click('#findBtn');
     await page.waitForTimeout(400);
     checa(await page.isVisible('#perr'), 'telefone curto: erro inline (número é obrigatório, como no Zap)');
-    await page.fill('#hs2 #phone', '15551234567');
-    await shot(page, '01b-passo2-dados');
+    await page.fill('#phone', '15551234567');
+    await shot(page, '01b-pagina2-dados');
 
-    // ─────────── 2. Busca → confirmação com cruzamento IG ⇄ WhatsApp ───────────
+    // ─────────── 2b. Busca → confirmação com cruzamento IG ⇄ WhatsApp ───────────
     await page.click('#findBtn');
     await page.waitForSelector('#confirm', { state: 'visible', timeout: 15000 });
     await page.waitForTimeout(1200);
