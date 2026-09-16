@@ -621,9 +621,14 @@ async function getLeadCounts() {
       )
     `);
 
-    // PT and FR counts (same queries, different language filter)
+    // Demais idiomas (same queries, different language filter). Tem que cobrir
+    // todo idioma do auto-dispatch: o laço lá trata `counts[cat][lang]`
+    // ausente como zero e PULA o idioma — foi assim que 'de' ficaria fora
+    // mesmo listado em AUTO_DISPATCH_LANGUAGES.
     const ptFrCounts = {};
-    for (const lang of ['pt', 'fr']) {
+    const outros = Array.from(new Set(['pt', 'fr', ...AUTO_DISPATCH_LANGUAGES]))
+      .filter((l) => l !== 'en' && l !== 'es');
+    for (const lang of outros) {
       const checkoutLang = await pool.queryRetry(`
         SELECT COUNT(DISTINCT s.em) as count
         FROM (${CHECKOUT_ABANDON_BASE}) s
@@ -652,24 +657,24 @@ async function getLeadCounts() {
       };
     }
 
+    const porIdioma = (campo) => Object.fromEntries(
+      Object.entries(ptFrCounts).map(([l, c]) => [l, c[campo]])
+    );
     return {
       checkout_abandon: {
         en: parseInt(checkoutEN.rows[0]?.count || 0),
         es: parseInt(checkoutES.rows[0]?.count || 0),
-        pt: ptFrCounts.pt.checkout,
-        fr: ptFrCounts.fr.checkout
+        ...porIdioma('checkout'),
       },
       sale_cancelled: {
         en: parseInt(cancelledEN.rows[0]?.count || 0),
         es: parseInt(cancelledES.rows[0]?.count || 0),
-        pt: ptFrCounts.pt.cancelled,
-        fr: ptFrCounts.fr.cancelled
+        ...porIdioma('cancelled'),
       },
       funnel_abandon: {
         en: parseInt(funnelEN.rows[0]?.count || 0),
         es: parseInt(funnelES.rows[0]?.count || 0),
-        pt: ptFrCounts.pt.funnel,
-        fr: ptFrCounts.fr.funnel
+        ...porIdioma('funnel'),
       }
     };
   } catch (error) {
@@ -1176,7 +1181,7 @@ async function processScheduledEmails() {
 
     // Find emails that are scheduled and due now
     const result = await pool.queryRetry(`
-      SELECT id, email, category, language, email_num, ac_contact_id
+      SELECT id, email, category, language, email_num, ac_contact_id, dispatched_at
       FROM email_dispatch_log
       WHERE status = 'scheduled'
       AND scheduled_for <= NOW()
@@ -1217,24 +1222,36 @@ async function processScheduledEmails() {
           continue;
         }
 
+        // Esteira que só sai pelo Resend NÃO passa pela ActiveCampaign — a mesma
+        // guarda `soResend` do runDispatch. Sem ela, este laço criava o contato
+        // na AC e chamava subscribeContactForCampaign, que lança "No campaign
+        // found" pra chave sem campanha ANTES de chegar no envio. Resultado
+        // medido (30d): price_abandon #2 = 1 enviado / 6.374 'error', #3 = 0 /
+        // 5.083. A esteira de 3 toques saía com 1 — a garantia (#2) e o
+        // downsell (#3) nunca chegaram a ninguém. O mesmo valeria pra qualquer
+        // idioma novo sem campanha na AC (fr/de).
+        const soResend = !CAMPAIGN_MAP[`${row.category}_${row.language}_${row.email_num}`];
+
         // Re-create contact → subscribe → send → unsubscribe → delete
         // Contact must be re-synced because it was deleted after previous email
         let contactId = row.ac_contact_id;
-        try {
-          const syncResult = await acService.syncContact(row.email);
-          if (syncResult) {
-            contactId = syncResult;
-            await pool.queryRetry(`
-              UPDATE email_dispatch_log SET ac_contact_id = $1
-              WHERE LOWER(email) = LOWER($2) AND category = $3 AND language = $4
-            `, [contactId, row.email, row.category, row.language]);
+        if (!soResend) {
+          try {
+            const syncResult = await acService.syncContact(row.email);
+            if (syncResult) {
+              contactId = syncResult;
+              await pool.queryRetry(`
+                UPDATE email_dispatch_log SET ac_contact_id = $1
+                WHERE LOWER(email) = LOWER($2) AND category = $3 AND language = $4
+              `, [contactId, row.email, row.category, row.language]);
+            }
+          } catch (syncErr) {
+            console.error(`AC: Error re-syncing ${row.email} for scheduled email:`, syncErr.message);
           }
-        } catch (syncErr) {
-          console.error(`AC: Error re-syncing ${row.email} for scheduled email:`, syncErr.message);
-        }
 
-        if (contactId) {
-          await subscribeContactForCampaign(contactId, row.category, row.language, row.email_num);
+          if (contactId) {
+            await subscribeContactForCampaign(contactId, row.category, row.language, row.email_num);
+          }
         }
 
         // Send the email via campaign_send. Se não saiu por provedor real
@@ -1248,7 +1265,9 @@ async function processScheduledEmails() {
         }
 
         // Full cleanup: unsubscribe from ALL lists + delete contact
-        await acService.fullCleanupByEmail(row.email);
+        if (!soResend) {
+          await acService.fullCleanupByEmail(row.email);
+        }
 
         // Create tracking record
         try {
@@ -1268,12 +1287,29 @@ async function processScheduledEmails() {
       } catch (error) {
         console.error(`Error sending scheduled email ${row.email} #${row.email_num}:`, error.message);
 
-        // Update status to error
-        await pool.queryRetry(`
-          UPDATE email_dispatch_log
-          SET status = 'error'
-          WHERE id = $1
-        `, [row.id]);
+        // Falha TRANSITÓRIA não mata o toque. 'error' aqui era terminal — o
+        // agendador só relê 'scheduled' —, então um soluço do Resend (sem cota
+        // no aquecimento, roteador caído) ou um endereço ainda na fila do
+        // validador apagavam o e-mail 2/3/4 pra sempre. Reagenda +2h enquanto
+        // o toque tem menos de 7 dias; depois disso desiste de vez. Recusa
+        // permanente (inválido/suprimido) continua saindo na hora.
+        const msg = String(error.message || '');
+        const transitoria = /resend_indisponivel|aguardando valida|nunca_validado|roteador|sem cota|budget|timeout|ECONNRESET|ETIMEDOUT|429|5\d\d/i.test(msg)
+          && !isPermanentRefusal(msg);
+        const idadeMs = row.dispatched_at ? Date.now() - new Date(row.dispatched_at).getTime() : Infinity;
+        if (transitoria && idadeMs < 7 * 24 * 60 * 60 * 1000) {
+          await pool.queryRetry(`
+            UPDATE email_dispatch_log
+            SET status = 'scheduled', scheduled_for = NOW() + interval '2 hours'
+            WHERE id = $1
+          `, [row.id]);
+        } else {
+          await pool.queryRetry(`
+            UPDATE email_dispatch_log
+            SET status = 'error'
+            WHERE id = $1
+          `, [row.id]);
+        }
 
         errors++;
       }
@@ -1571,7 +1607,16 @@ async function sendTestEmails(testEmail, category, language, emailNumbers = [1, 
 // sai só pelo Resend — não tem campanha na AC —, então não briga pela vazão de
 // 4 chamadas de API que limita os outros.
 const AUTO_DISPATCH_CATEGORIES = ['checkout_abandon', 'sale_cancelled', 'price_abandon', 'funnel_abandon'];
-const AUTO_DISPATCH_LANGUAGES = ['en', 'es'];
+// Idiomas que o auto-dispatch percorre. Era ['en','es'] cravado, e o funil
+// tem 6 idiomas: medido em 16/09, o francês gerava 534 não-compradores por
+// semana e 522 (98%) nunca receberam UM e-mail — nem funil, nem preço, nem
+// checkout, nem recusa; alemão 44 de 46. Não é falta de página (todas as
+// línguas têm /recovery/ e /remarketing/), era o laço que não passava por
+// elas. fr/de saem só pelo Resend, com a copy de copy-idiomas.js — o laço
+// abaixo já pula idioma sem campanha na AC E sem copy no repositório, então
+// listar um idioma aqui sem copy não manda nada errado, só não manda.
+const AUTO_DISPATCH_LANGUAGES = String(process.env.DISPATCH_LANGUAGES || 'en,es,fr,de')
+  .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
 // Teto de pessoas NOVAS por rodada, por categoria.
 //

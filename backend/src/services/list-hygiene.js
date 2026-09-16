@@ -60,9 +60,32 @@ async function validatedToday() {
 // O transacional NÃO depende disto: o e-mail de acesso sai pelo resend-mailer,
 // que tem caminho próprio e não passa pelo piso de qualidade. Comprador sem
 // validação continua recebendo acesso normalmente.
+//
+// CHECKOUT E TRANSAÇÕES RECENTES VÊM ANTES DE TUDO (prio 0). A esteira
+// `checkout_abandon` — a de maior conversão do sistema — tira a audiência de
+// `checkout_sessions`, e o e-mail digitado no checkout quase nunca é o do lead:
+// medido em 16/09, de 2.425 e-mails de checkout em 72h, 2.202 (91%) não
+// estavam em NENHUMA das fontes abaixo. Como o piso de qualidade do Resend
+// (temQualidadeMinima) barra endereço nunca validado, o dispatch gravava
+// 'error' e tentava de novo a cada tick até a janela de 72h fechar: 3.731
+// pessoas travadas contra 165 enviadas em 7 dias, com o validador OCIOSO
+// (fila = 1 e-mail, leads 100% validados). Prio 0 e janela de 14 dias porque
+// essa audiência expira em 72h — validar depois não serve.
 async function pickUnvalidated(limit) {
     const sql = `
         WITH cand AS (
+            SELECT LOWER(email) AS email, MAX(created_at) AS seen, 0 AS prio
+            FROM checkout_sessions
+            WHERE created_at > now() - interval '14 days'
+              AND email IS NOT NULL AND email <> '' AND position('@' in email) > 1
+            GROUP BY 1
+            UNION ALL
+            SELECT LOWER(email) AS email, MAX(created_at) AS seen, 0 AS prio
+            FROM transactions
+            WHERE created_at > now() - interval '14 days'
+              AND email IS NOT NULL AND email <> '' AND position('@' in email) > 1
+            GROUP BY 1
+            UNION ALL
             SELECT LOWER(email) AS email, MAX(created_at) AS seen, 1 AS prio
             FROM transactions
             WHERE status='approved' AND email IS NOT NULL AND email <> ''

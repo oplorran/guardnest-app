@@ -42,7 +42,7 @@ const { baseLinks } = require('../lib/link-base');
 
 // O mesmo esqueleto dos outros e-mails: tabela centrada, largura fixa, estilo
 // embutido. Cliente de e-mail não tem CSS externo nem flexbox confiável.
-function molde({ selo, titulo, corpo, botao, link, rodape, cor = '#22c55e' }) {
+function molde({ selo, titulo, corpo, botao, link, rodape, cor = '#22c55e', desinscrever = 'Unsubscribe' }) {
     return `<!doctype html><html><head><meta charset="utf-8">`
         + `<meta name="viewport" content="width=device-width,initial-scale=1"></head>`
         + `<body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1a1a2e;">`
@@ -58,7 +58,7 @@ function molde({ selo, titulo, corpo, botao, link, rodape, cor = '#22c55e' }) {
         + `</td></tr>`
         + `<tr><td style="padding:10px 28px 26px;text-align:center;font-size:12px;color:#94a3b8;">${rodape}</td></tr>`
         + `<tr><td style="padding:0 28px 22px;text-align:center;font-size:11px;color:#b6bdc7;">`
-        + `<a href="%UNSUBSCRIBELINK%" style="color:#b6bdc7;">Unsubscribe</a></td></tr>`
+        + `<a href="%UNSUBSCRIBELINK%" style="color:#b6bdc7;">${desinscrever}</a></td></tr>`
         + `</table></center></body></html>`;
 }
 
@@ -204,4 +204,6 @@ function aplica(categoria, idioma, numero) {
     return COPY[`price_abandon_${idioma}_${Number(numero)}`] || null;
 }
 
-module.exports = { aplica, COPY };
+// `molde` e `cartaoAlvo` são reaproveitados por copy-idiomas.js (fr/de), que
+// nasceu do mesmo jeito que esta esteira: fora da AC, só Resend.
+module.exports = { aplica, COPY, molde, cartaoAlvo };

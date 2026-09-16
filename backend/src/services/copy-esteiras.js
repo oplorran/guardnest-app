@@ -281,7 +281,9 @@ function aplicaPlaceholders(texto, dados = {}) {
 // correção de cada uma tem motivo próprio, documentado lá dentro, e porque um
 // erro de casamento em uma não pode apagar a outra. A ordem importa pouco: hoje
 // nenhum par toca na mesma esteira.
-const OVERRIDES = ['./copy-recusa', './copy-abandono', './copy-preco'];
+// copy-idiomas: esteiras inteiras em fr/de (não existem na AC), mesma mecânica
+// do copy-preco.
+const OVERRIDES = ['./copy-recusa', './copy-abandono', './copy-preco', './copy-idiomas'];
 
 function pega(categoria, idioma, numero) {
     // Copy nossa vence a da AC. Este arquivo é gerado — sem este gancho,
