@@ -217,7 +217,7 @@
         var handle = target();
         var handles = d.querySelectorAll('[data-target]');
         for (var j = 0; j < handles.length; j++) {
-            handles[j].textContent = handle ? '@' + handle : 'Your target';
+            handles[j].textContent = handle || 'Your target';
         }
 
         fetch(API + '/config')

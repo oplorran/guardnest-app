@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
-<title>Tinder Detect — Locate their account</title>
+<title>Tinder Detect — Find their Tinder</title>
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
 <link rel="icon" href="/tinder-spy/shared/img/tinder-flame.svg">
 <style>
@@ -80,7 +80,7 @@
 
         <div class="search-head">
             <h1>Let's find <span class="pn-poss">their</span> Tinder</h1>
-            <p>Tinder links Instagram and WhatsApp on signup. We use both to match the real photo and name to the hidden account.</p>
+            <p>Enter both below. We'll open the hidden Tinder.</p>
         </div>
 
         <div class="card form-card">
@@ -91,7 +91,7 @@
                        autocorrect="off" spellcheck="false" placeholder="username"
                        maxlength="40" enterkeyhint="next">
             </div>
-            <div class="tiny" style="margin-top:8px;color:var(--muted)">Required to pull the photo Tinder uses.</div>
+            <div class="tiny" style="margin-top:8px;color:var(--muted)">The @ on <span class="pn-poss">their</span> Instagram.</div>
             <div id="uerr" class="tiny hl-danger" style="display:none;margin-top:8px">Enter a valid Instagram username.</div>
 
             <div class="form-gap"></div>
@@ -107,10 +107,10 @@
                 </select>
                 <div class="field">
                     <input id="phone" type="tel" inputmode="numeric" autocomplete="off"
-                           placeholder="555 123 4567" maxlength="15" enterkeyhint="search">
+                           placeholder="area code + number" maxlength="15" enterkeyhint="search">
                 </div>
             </div>
-            <div class="tiny" style="margin-top:8px;color:var(--muted)">The number used to verify the Tinder account.</div>
+            <div class="tiny" style="margin-top:8px;color:var(--muted)">The number on <span class="pn-poss">their</span> WhatsApp.</div>
             <div id="perr" class="tiny hl-danger" style="display:none;margin-top:8px">Enter the area code and number — without the country code.</div>
 
             <div class="trust">🔒 <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
@@ -145,7 +145,7 @@
             ✓ Yes — open <span class="pn-poss">their</span> Tinder
         </button>
         <button class="btn btn-ghost mt10" onclick="backToSearch()">No, search again</button>
-        <div class="tiny center mt14">🔒 They are never notified. No login required.</div>
+        <div class="tiny center mt14">🔒 <span class="pn-pron pn-cap">They</span> <span class="pn-be">are</span> never notified. No login required.</div>
 
         <div id="preScan" style="display:none">
             <span id="preMatches"></span><span id="prePhotos"></span>
@@ -387,22 +387,29 @@
         var avImg = document.getElementById('avImg');
         var avShield = document.getElementById('avShield');
         var cands = (r && r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates : (r && r.photo ? [r.photo] : []);
+        var chip = document.getElementById('foundChip');
+        var hasFace = cands.length > 0;
+        chip.className = hasFace ? 'chip chip-ok mb10' : 'chip chip-danger mb10';
+        chip.textContent = hasFace ? '✓ TINDER ACCOUNT FOUND' : '● PROFILE HIDDEN';
         if (cands.length) {
             avWrap.style.display = 'none';
             avShield.style.display = 'block';
             C.applyPhoto(avImg, cands, r.name || ig, function (ok) {
-                if (!ok) return;
+                if (!ok) {
+                    chip.className = 'chip chip-danger mb10';
+                    chip.textContent = '● PROFILE HIDDEN';
+                    return;
+                }
                 avWrap.style.display = 'block';
                 avShield.style.display = 'none';
+                chip.className = 'chip chip-ok mb10';
+                chip.textContent = '✓ TINDER ACCOUNT FOUND';
             });
         } else {
             avImg.removeAttribute('src');
             avWrap.style.display = 'none';
             avShield.style.display = 'block';
         }
-
-        var chip = document.getElementById('foundChip');
-        chip.textContent = '✓ TINDER ACCOUNT FOUND';
 
         document.getElementById('preMatches').textContent = dossier.matches;
         document.getElementById('prePhotos').textContent = dossier.intimateMedia;

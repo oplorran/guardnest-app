@@ -27,20 +27,20 @@
 
 <div class="tinder-topbar">
     <div class="tinder-logo"><img class="flame" src="/tinder-spy/shared/img/tinder-flame.svg" alt=""> Tinder<span class="hl">Detect</span></div>
-    <span class="chip chip-ok">● UNLOCKED</span>
+    <span class="chip chip-ok">● READY</span>
 </div>
 
 <div class="wrap" style="padding-top:24px;padding-bottom:40px">
 
     <div class="bar mb6"><i style="width:90%"></i></div>
-    <div class="tiny mb16">Matches &amp; chats decrypted · one step to open them</div>
+    <div class="tiny mb16">Matches &amp; chats decrypted · one step left</div>
 
     <div class="center">
         <span class="chip chip-ok" style="margin-bottom:12px">● Report ready</span>
         <h1 style="font-size:24px;margin-top:10px"><span class="pn-poss pn-cap">Their</span> matches &amp; chats are ready</h1>
         <p style="max-width:340px;margin:0 auto 18px;font-size:15px">
-            Enter your email to open the conversations from
-            <b class="hl" id="tgt">@—</b> — we also send you a copy.
+            Enter your email to open the conversations on
+            <b class="hl" id="tgt">—</b>'s Tinder — we also send you a copy.
         </p>
         <span id="sMatches" style="display:none"></span>
         <span id="sChats" style="display:none"></span>
@@ -98,7 +98,9 @@
     C.track.step('lead_capture');
     C.track.fire('ViewContent', { content_name: 'lead_capture' });
 
-    document.getElementById('tgt').textContent = '@' + handle;
+    var resolved = C.api.resolved();
+    var nomeAlvo = (resolved && resolved.name) ? String(resolved.name).split(/\s+/)[0] : C.prettyHandle(handle);
+    document.getElementById('tgt').textContent = nomeAlvo;
     document.getElementById('sMatches').textContent = D.matches;
     document.getElementById('sChats').textContent = D.deletedChats;
     document.getElementById('sMedia').textContent = D.intimateMedia;
@@ -157,7 +159,10 @@
             bar.innerHTML = '\uD83D\uDDD1\uFE0F Hold expired \u00b7 <b>1 restore available</b>';
         }
         var h = document.querySelector('h1');
-        if (h) h.textContent = 'Their report was archived';
+        if (h) {
+            h.innerHTML = '<span class="pn-poss pn-cap">Their</span> report was archived';
+            C.applyPronouns(h);
+        }
         var p = h && h.nextElementSibling;
         if (p) {
             p.innerHTML = 'The hold on <b class="hl">' + document.getElementById('tgt').textContent

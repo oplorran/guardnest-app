@@ -128,7 +128,7 @@
 
         <div class="locked-block">
             <div class="card card-flat" style="margin:0">
-                <div class="blur-text" style="font-size:13px;line-height:1.8">
+                <div class="blur-text" style="font-size:13px;line-height:1.8" data-pn-skip>
                     Match #1 — talking for 34 days — last message 01:42 —
                     "come over, they're out late" — deleted 2 min after opening — 6 photos exchanged —
                     Super Liked on the first day — still active this week.
@@ -212,7 +212,7 @@
     <button class="btn btn-danger btn-pulse mt14" id="buyBtn" onclick="checkout()">
         <span id="buyLabel">🔓 Unlock my report — $67</span>
     </button>
-    <div class="tiny center mt10">🔒 Secure checkout · instant access · they're never notified</div>
+    <div class="tiny center mt10">🔒 Secure checkout · instant access · 60-day guarantee</div>
 
     <!-- ═══ Bônus ═══ -->
     <div class="sep"><span>Included free today</span></div>
@@ -238,7 +238,7 @@
             <tr><td>Finds hidden Tinder profile</td><td class="yes">✓</td><td class="no">✗</td></tr>
             <tr><td>Recovers matches &amp; chats</td><td class="yes">✓</td><td class="no">✗</td></tr>
             <tr><td>Results in minutes</td><td class="yes">✓</td><td class="no">✗</td></tr>
-            <tr><td>They never find out</td><td class="yes">✓</td><td class="no">✗</td></tr>
+            <tr><td><span class="pn-pron pn-cap">They</span> never find out</td><td class="yes">✓</td><td class="no">✗</td></tr>
             <tr><td>Cost</td><td class="yes">$<span class="payToday">67</span></td><td class="no">$800+</td></tr>
         </table>
     </div>
@@ -268,20 +268,20 @@
     <div class="card guarantee">
         <div class="flex aic gap10 mb6">
             <span style="font-size:26px">🛡️</span>
-            <b style="font-size:15.5px">Zero-risk — the clarity is on us</b>
+            <b style="font-size:15.5px">60-day “find proof or refund” guarantee</b>
         </div>
-        <div class="tiny">Open the report. If it doesn't give you the clarity you came for, reply to your
-        receipt within 7 days and we refund <b style="color:var(--text)">every cent</b> — no forms, no questions.
+        <div class="tiny">Open the report. If it doesn't give you the proof you came for, reply to your
+        receipt within 60 days and we refund <b style="color:var(--text)">every cent</b> — no forms, no questions.
         The only way to lose is to keep wondering.</div>
     </div>
 
     <!-- ═══ FAQ ═══ -->
     <div class="sep"><span>Questions</span></div>
     <div class="card">
-        <div class="faq"><b>Will they know I did this?</b><p>No. Tinder Detect never interacts with their account — it reads the
-        recovery layer. There is no login, no request and no notification. Ever.</p></div>
-        <div class="faq"><b>How do you find their Tinder from Instagram + WhatsApp?</b><p>We cross-match the photo and identity across platforms to locate the same
-        person's Tinder account, even when it's hidden from their public profiles.</p></div>
+        <div class="faq"><b>Will they know I did this?</b><p>No. We never log into their Tinder, never send a request
+        and never notify them. There is no ping, no friend request and no email. Ever.</p></div>
+        <div class="faq"><b>How do you find a hidden Tinder?</b><p>Hidden and dormant profiles stay on Tinder's servers.
+        We locate the account and recover the activity — matches, chats and photos — even when they deleted the app.</p></div>
         <div class="faq"><b>What if they deleted the app?</b><p>Deleting the app doesn't delete the account. Dormant and hidden profiles are
         still stored — and still recoverable.</p></div>
         <div class="faq"><b>How fast do I get it?</b><p>Instantly. Your report opens right after checkout and a copy goes to
@@ -424,7 +424,7 @@
     }
 
     // ── Cabeçalho / números ──
-    var name = (resolved && resolved.name) || ('@' + handle);
+    var name = (resolved && resolved.name) || C.prettyHandle(handle);
     document.getElementById('tName').textContent = name;
     document.getElementById('tName2').textContent = pers.poss;
     document.getElementById('who1').textContent = pers.pron;

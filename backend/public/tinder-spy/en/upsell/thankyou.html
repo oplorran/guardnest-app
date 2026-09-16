@@ -31,9 +31,9 @@
     <div class="card guarantee" style="background:linear-gradient(135deg,rgba(34,214,123,.1),var(--card));border:1px solid rgba(34,214,123,.3)">
         <div class="flex aic gap10 mb6">
             <span style="font-size:24px">🛡️</span>
-            <b style="font-size:15px">Backed by our 7-day guarantee</b>
+            <b style="font-size:15px">Backed by our 60-day guarantee</b>
         </div>
-        <div class="tiny">Not the clarity you came for? Reply to your receipt within 7 days for a full refund — no questions asked.</div>
+        <div class="tiny">Not the clarity you came for? Reply to your receipt within 60 days for a full refund — no questions asked.</div>
     </div>
 
     <div class="card card-flat">
@@ -53,7 +53,7 @@
         var ig = qs.get('ig') || qs.get('username') || '';
         if (!ig) { try { ig = JSON.parse(localStorage.getItem('tinder_ig') || '""'); } catch (e) {} }
         var els = document.querySelectorAll('[data-target]');
-        for (var i = 0; i < els.length; i++) els[i].textContent = ig ? '@' + ig : 'your target';
+        for (var i = 0; i < els.length; i++) els[i].textContent = ig ? String(ig).replace(/^@+/, '') : 'your target';
     })();
 </script>
     <script src="/shared/js/console-access.js?v=3"></script>

@@ -300,6 +300,16 @@
     function renderProfile() {
         var profile = ctx.profile, D = ctx.D, pers = ctx.pers;
         $('profName').textContent = profile.name;
+        var foundTag = document.querySelector('.foundtag');
+        if (foundTag) {
+            if (profile.hasPhoto) {
+                foundTag.classList.remove('warn');
+                foundTag.innerHTML = '<i></i> TINDER ACCOUNT FOUND';
+            } else {
+                foundTag.classList.add('warn');
+                foundTag.innerHTML = '<i></i> PROFILE HIDDEN';
+            }
+        }
         if ($('profAge')) { $('profAge').textContent = ''; $('profAge').style.display = 'none'; }
         if ($('profVerified')) $('profVerified').style.display = profile.verified ? 'inline' : 'none';
         var here = C.placeLabel();
@@ -323,9 +333,12 @@
         if (profile.school) { $('profSchoolWrap').style.display = 'inline'; $('profSchool').textContent = profile.school; }
         if (profile.gold) $('profGold').style.display = 'flex';
         $('profLooking').textContent = profile.lookingFor;
+        var inches = Math.round((profile.heightCm || 170) / 2.54);
+        var ft = Math.floor(inches / 12);
+        var inn = inches % 12;
         var basics = [
             { i: '\uD83D\uDCCD', t: C.placeLabel() },
-            { i: '\uD83D\uDCCF', t: profile.heightCm + ' cm' },
+            { i: '\uD83D\uDCCF', t: ft + '\u2032' + inn + '\u2033' },
             { i: '\uD83D\uDDE3\uFE0F', t: profile.languages.join(', ') }
         ];
         $('profBasics').innerHTML = basics.map(function (b) {

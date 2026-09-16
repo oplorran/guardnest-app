@@ -128,6 +128,10 @@ async function shot(page, nome) {
     const heroTxt = (await page.textContent('#search')).replace(/\s+/g, ' ');
     checa(heroTxt.includes("Let's find his Tinder"),
         'a copy de search.html fala "his" (gênero declarado no passo 1)');
+    checa(heroTxt.includes('Instagram username') && heroTxt.includes('WhatsApp number'),
+        'rótulos do formulário ainda nomeiam Instagram e WhatsApp');
+    checa(!heroTxt.includes('We use both') && !heroTxt.includes('Tinder links Instagram'),
+        'copy da busca não explica o cruzamento IG/WA');
     checa(heroTxt.includes('he is never notified'),
         'concordância fecha no singular ("he is", não "he are")');
     checa(!/\btheir\b|\bthem\b/.test(heroTxt), 'nenhum pronome genérico sobrou na busca');
@@ -192,18 +196,20 @@ async function shot(page, nome) {
     await page.waitForURL('**/analyzing.html*', { timeout: 8000 });
     checa(page.url().includes('analyzing.html'), 'confirmar o alvo leva ao analyzing');
 
-    // ─────────── 3. Analyzing → APP (dentro do Tinder), depois CTA ───────────
+    // ─────────── 3. Analyzing → PROFILE (prova), depois CTA ───────────
     const destinoAnalyzing = await page.evaluate(() => {
         const m = document.documentElement.innerHTML.match(/location\.href = C\.carry\('([a-z-]+\.html)/);
         return m ? m[1] : null;
     });
-    checa(destinoAnalyzing === 'app.html', `analyzing abre o app do Tinder (achou: ${destinoAnalyzing})`);
+    checa(destinoAnalyzing === 'profile.html', `analyzing abre o perfil do Tinder (achou: ${destinoAnalyzing})`);
     checa(await page.locator('#openTinder').count() === 1, 'analyzing tem botão "Open their Tinder" depois da invasão');
     checa(await page.locator('#tdLogin').count() === 1, 'analyzing abre com clone do login do Tinder (penetração)');
     checa(await page.locator('#tdLogin .tdl-logo img[src*="tinder-logo.svg"]').count() === 1,
         'login usa a wordmark oficial do Tinder (não emoji)');
     checa(await page.locator('.tp-bar img[src*="tinder-logo.svg"]').count() === 1,
         'popup we\'re in usa a logo oficial do Tinder');
+    checa(!(await page.content()).includes('Linked Instagram'),
+        'ritual de login não nomeia Instagram');
     checa((await page.locator('#tdlBtnTxt').textContent()).includes('Log in') || (await page.locator('#tdlStTitle').count()) === 1,
         'login do Tinder tem status de invasão');
 

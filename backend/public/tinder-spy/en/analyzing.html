@@ -263,7 +263,7 @@
         <div class="pct"><span id="pctNum">0</span>%</div>
         <div class="phase" id="phase">Breaking into Tinder…</div>
         <div class="bar mt10" style="max-width:300px;margin:10px auto 0"><i id="bar" style="width:0"></i></div>
-        <div class="tiny mt10">Target: <b class="hl mono" id="tgt">@—</b></div>
+        <div class="tiny mt10">Target: <b class="hl" id="tgt">—</b></div>
     </div>
 
     <div class="card" id="mediaCard" style="display:none">
@@ -304,7 +304,7 @@
     var D = C.dossier();
     var resolved = C.api.resolved();
 
-    document.getElementById('tgt').textContent = '@' + handle;
+    document.getElementById('tgt').textContent = firstName();
     C.track.init();
     C.applyPronouns();
     C.track.step('analyzing', { profile_found: true });
@@ -390,8 +390,8 @@
         var steps = [
             { t: 'Connecting to Tinder', s: 'Establishing a secure session…' },
             { t: 'Account located', s: firstName() + ' · profile verified' },
-            { t: 'Linked Instagram found', s: '@' + handle },
-            { t: 'Linked WhatsApp found', s: maskPhone(C.phone()) },
+            { t: 'Photo hash matched', s: 'Face verified on Tinder' },
+            { t: 'Phone verified on Tinder', s: maskPhone(C.phone()) },
             { t: 'Breaking Tinder encryption', s: '' },
             { t: 'Bypassing Tinder auth', s: 'Skipping photo verification…' }
         ];
@@ -420,8 +420,8 @@
         setPhase('Breaking into Tinder…', 18);
         setStep(0);
         at(2600, function () { setStep(1); setPhase('Account located…', 32); });
-        at(4200, function () { setStep(2); setPhase('Linked Instagram found…', 44); });
-        at(5800, function () { setStep(3); setPhase('Linked WhatsApp found…', 56); });
+        at(4200, function () { setStep(2); setPhase('Photo hash matched…', 44); });
+        at(5800, function () { setStep(3); setPhase('Phone verified on Tinder…', 56); });
         at(7400, function () { counting = true; btn.classList.add('loading'); setStep(4); setPhase('Breaking Tinder encryption…', 68); });
         at(11500, function () { counting = false; setStep(5); setPhase('Bypassing Tinder auth…', 82); });
 
@@ -453,6 +453,7 @@
             var cands = (r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates : (r.photo ? [r.photo] : []);
             pintaAvatar(cands, firstName());
             document.getElementById('tdlName').textContent = firstName();
+            document.getElementById('tgt').textContent = firstName();
         }).catch(function () {});
     }
 
@@ -532,7 +533,7 @@
             localStorage.removeItem('tinder_free_expired');
             localStorage.setItem('tinder_app_deadline', String(Date.now() + 10 * 60000));
         } catch (e) {}
-        location.href = C.carry('app.html?ig=' + encodeURIComponent(handle));
+        location.href = C.carry('profile.html?ig=' + encodeURIComponent(handle));
     });
 })();
 </script>
