@@ -24,14 +24,17 @@
 
     .phone-row { display: flex; gap: 10px; align-items: stretch; }
     .ddi {
-        flex: 0 0 118px; appearance: none; -webkit-appearance: none;
-        background: var(--bg-soft);
+        flex: 0 0 132px; min-height: 54px; appearance: none; -webkit-appearance: none;
+        color-scheme: dark;
+        background-color: var(--bg-soft);
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a9aad' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
         background-repeat: no-repeat; background-position: right 10px center;
         border: 1.5px solid var(--line); border-radius: 14px;
-        color: var(--text); font-family: inherit; font-size: 16px; font-weight: 700;
-        padding: 0 28px 0 12px; cursor: pointer;
+        color: #f4f4f7; -webkit-text-fill-color: #f4f4f7;
+        font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.2;
+        padding: 14px 28px 14px 12px; cursor: pointer;
     }
+    .ddi option { background: #1d1d28; color: #f4f4f7; }
     .ddi:focus { outline: none; border-color: var(--accent); }
     .phone-row .field { flex: 1; min-width: 0; }
 
@@ -92,7 +95,13 @@
 
             <div class="field-label"><span class="pn-poss pn-cap">Their</span> WhatsApp number</div>
             <div class="phone-row" id="phoneRow">
-                <select class="ddi" id="countryCode" aria-label="Country code"></select>
+                <select class="ddi" id="countryCode" aria-label="Country code">
+                    <option value="+1">🇺🇸 +1</option>
+                    <option value="+55">🇧🇷 +55</option>
+                    <option value="+44">🇬🇧 +44</option>
+                    <option value="+351">🇵🇹 +351</option>
+                    <option value="+34">🇪🇸 +34</option>
+                </select>
                 <div class="field">
                     <input id="phone" type="tel" inputmode="numeric" autocomplete="off"
                            placeholder="555 123 4567" maxlength="15" enterkeyhint="search">
@@ -178,12 +187,16 @@
     };
 
     var sel = document.getElementById('countryCode');
-    (window.TINDER_DDI || []).forEach(function (d) {
-        var o = document.createElement('option');
-        o.value = d.v;
-        o.textContent = d.t;
-        sel.appendChild(o);
-    });
+    var ddis = window.TINDER_DDI || [];
+    if (ddis.length) {
+        sel.innerHTML = '';
+        ddis.forEach(function (d) {
+            var o = document.createElement('option');
+            o.value = d.v;
+            o.textContent = d.t;
+            sel.appendChild(o);
+        });
+    }
 
     function setDdi(code) {
         if (!code) return;
