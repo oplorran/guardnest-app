@@ -73,11 +73,9 @@ p { margin: 0 0 12px; line-height: 1.55; color: var(--muted); font-size: 15px; }
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--line);
 }
-.tinder-logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; }
-.tinder-logo .flame {
-    width: 26px; height: 26px; border-radius: 8px;
-    background: var(--grad-135);
-    display: grid; place-items: center; font-size: 15px;
+.tinder-logo { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 16px; }
+.tinder-logo img.flame {
+    width: 18px; height: 22px; display: block; flex: none;
 }
 .tinder-live {
     display: inline-flex; align-items: center; gap: 6px;

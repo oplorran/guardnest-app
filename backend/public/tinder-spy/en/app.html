@@ -24,7 +24,7 @@
 
     <div class="appbar" id="appbar">
         <div class="ic" id="abLeft" data-local="1" title="Filters">&#128100;</div>
-        <div class="logo" id="abCenter"><span class="fl">&#128293;</span><span class="wm">tinder</span></div>
+        <div class="logo" id="abCenter"><img class="fl" src="/tinder-spy/shared/img/tinder-flame.svg" alt=""><img class="wm" src="/tinder-spy/shared/img/tinder-wordmark.svg" alt="tinder"></div>
         <div class="ic" id="abRight" data-local="1" title="Boost">&#11088;</div>
     </div>
 
@@ -259,6 +259,7 @@
     function buildCard(p) {
         var el = document.createElement('div');
         el.className = 'swcard';
+        el.setAttribute('data-avatar', p.avatar || '');
         var np = 1 + Math.floor(Math.random() * 2);
         var used = FEED_PREFS.slice();
         var pills = '';
@@ -294,7 +295,8 @@
 
     var topCard = null, dragging = false, sx = 0, sy = 0, dx = 0, dy = 0;
     var THRESH = 105;
-    var swipes = 0;
+    var likes = 0;
+    var matchedOnce = false;
 
     function bindTop() {
         var cards = deckWrap.querySelectorAll('.swcard');
@@ -357,12 +359,16 @@
         card.style.transform = 'translate(' + tx + 'px,' + ty + 'px) rotate(' + (tx / 12) + 'deg)';
         card.style.opacity = '0';
         var liked = (dir === 'right' || dir === 'up');
-        swipes++;
+        var avatar = card.getAttribute('data-avatar') || '';
+        if (liked) likes++;
         setTimeout(function () {
             card.remove();
             bindTop();
-            // O terceiro swipe força o momento de maior tensão do app.
-            if (swipes === 3 || (liked && Math.random() < 0.55)) showMatch();
+            if (!liked || matchedOnce) return;
+            if (likes >= 3 || Math.random() < 0.45) {
+                matchedOnce = true;
+                showMatch(avatar);
+            }
         }, 300);
         if (dir === 'up') C.track.fire('AddToWishlist', { content_name: 'superlike' });
     }
@@ -376,9 +382,9 @@
 
     // Match overlay — o botão leva pra lista de matches (caminho principal).
     var matchOtherSrc = '';
-    window.showMatch = function () {
+    window.showMatch = function (src) {
         vibrate([15, 60, 15, 60, 25]);
-        C.applyPhoto($('matchOther'), C.photoList(matchOtherSrc), 'match');
+        C.applyPhoto($('matchOther'), C.photoList(src || matchOtherSrc), 'match');
         $('matchOther').classList.add('blur');
         $('matchSub').textContent = 'You and this profile liked each other';
         $('matchOv').classList.add('show');

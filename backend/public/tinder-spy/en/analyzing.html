@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Accessing Tinder… — Tinder Detect</title>
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
+<link rel="icon" href="/tinder-spy/shared/img/tinder-flame.svg">
 <style>
     .radar { position: relative; width: 108px; height: 108px; margin: 0 auto 14px; }
     .radar .ring {
@@ -80,10 +81,10 @@
         box-shadow: 0 16px 40px rgba(0,0,0,.55);
     }
     .tp-bar {
-        display: flex; align-items: center; justify-content: center; gap: 5px;
-        font-weight: 800; color: #FF4458; padding: 8px; font-size: 16px;
-        letter-spacing: -.03em; background: #111;
+        display: flex; align-items: center; justify-content: center;
+        padding: 10px 8px 8px; background: #111;
     }
+    .tp-bar img { height: 16px; width: auto; display: block; }
     .tp-photo { position: relative; aspect-ratio: 3/4; background: #2a2a32; }
     .tp-photo img { width: 100%; height: 100%; object-fit: cover; }
     .tp-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.78), transparent 46%); }
@@ -128,11 +129,10 @@
         display: grid; place-items: center; font-size: 13px; flex: none;
     }
     #tdLogin .tdl-logo {
-        display: flex; align-items: center; justify-content: center; gap: 8px;
-        color: #FF4458; font-weight: 800; font-size: 40px; letter-spacing: -.04em;
+        display: flex; align-items: center; justify-content: center;
         margin: 4px 0 18px;
     }
-    #tdLogin .tdl-logo svg { width: 36px; height: 36px; fill: #FF4458; }
+    #tdLogin .tdl-logo img { height: 38px; width: auto; display: block; }
     #tdLogin .tdl-face {
         display: flex; flex-direction: column; align-items: center; gap: 8px;
         margin: 0 0 20px;
@@ -142,6 +142,9 @@
         background: var(--grad-135);
     }
     #tdLogin .tdl-face .ph { display: grid; place-items: center; font-size: 32px; }
+    #tdLogin .tdl-face .ph img {
+        width: 40px; height: 48px; border-radius: 0; object-fit: contain; background: none;
+    }
     #tdLogin .tdl-face b { font-size: 20px; font-weight: 800; }
     #tdLogin .tdl-field {
         width: 100%; background: #1a1a1a; border: 1px solid #2c2c2c;
@@ -216,11 +219,10 @@
             <span>Account accessed<br>successfully!</span>
         </div>
         <div class="tdl-logo">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 2.4c2.2 3.7 2.1 7.3.6 9.6C7.3 14.7 5 16.4 5 19.1 5 21.4 6.8 23 9.3 23c3.6 0 6.7-2.9 6.7-7.2 0-3.2-1.5-5.6-3.1-8.4C12.1 6 11.4 4.2 11.6 2c-2.3.5-3.1 1.4-3.4.4z"/></svg>
-            tinder
+            <img src="/tinder-spy/shared/img/tinder-logo.svg" alt="tinder">
         </div>
         <div class="tdl-face">
-            <div class="ph" id="tdlPh">🔥</div>
+            <div class="ph" id="tdlPh"><img src="/tinder-spy/shared/img/tinder-flame.svg" alt=""></div>
             <b id="tdlName">—</b>
         </div>
         <div class="tdl-field">
@@ -248,7 +250,7 @@
 </div>
 
 <div class="tinder-topbar">
-    <div class="tinder-logo"><span class="flame">🔥</span> Tinder<span class="hl">Detect</span></div>
+    <div class="tinder-logo"><img class="flame" src="/tinder-spy/shared/img/tinder-flame.svg" alt=""> Tinder<span class="hl">Detect</span></div>
     <span class="chip chip-danger" id="statusChip">● PENETRATING</span>
 </div>
 
@@ -256,7 +258,7 @@
     <div class="center mb16 hero">
         <div class="radar">
             <div class="ring"></div><div class="ring"></div><div class="ring"></div>
-            <div class="core" id="core"><span>🔥</span></div>
+            <div class="core" id="core"><img src="/tinder-spy/shared/img/tinder-flame.svg" alt="" style="width:42%;height:auto;object-fit:contain"></div>
         </div>
         <div class="pct"><span id="pctNum">0</span>%</div>
         <div class="phase" id="phase">Breaking into Tinder…</div>
@@ -277,7 +279,7 @@
 <div class="modal" id="inModal">
     <div class="in-box">
         <div class="tphone">
-            <div class="tp-bar"><span>🔥</span> tinder</div>
+            <div class="tp-bar"><img src="/tinder-spy/shared/img/tinder-logo.svg" alt="tinder"></div>
             <div class="tp-photo">
                 <img id="tpImg" referrerpolicy="no-referrer" alt="">
                 <div class="tp-shade"></div>

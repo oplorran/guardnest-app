@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Unlock Report — Tinder Detect</title>
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
+<link rel="icon" href="/tinder-spy/shared/img/tinder-flame.svg">
 <style>
     .report-head {
         background: linear-gradient(135deg, rgba(255,88,100,.16), var(--card));
@@ -82,7 +83,7 @@
 <div class="urgency">🔥 Report expires in <b data-tinder-timer>10:00</b> — then it's wiped</div>
 
 <div class="tinder-topbar">
-    <div class="tinder-logo"><span class="flame">🔥</span> Tinder<span class="hl">Detect</span></div>
+    <div class="tinder-logo"><img class="flame" src="/tinder-spy/shared/img/tinder-flame.svg" alt=""> Tinder<span class="hl">Detect</span></div>
     <span class="tinder-live"><i class="dot-live"></i> <span id="tinderViewers">380</span> viewing</span>
 </div>
 
@@ -445,7 +446,7 @@
     if (avCands.length) {
         C.applyPhoto(document.getElementById('tAv'), avCands, name);
     } else {
-        document.getElementById('tAv').parentNode.innerHTML = '<div style="width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:var(--grad-135)">🔥</div>';
+        document.getElementById('tAv').parentNode.innerHTML = '<div style="width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--grad-135)"><img src="/tinder-spy/shared/img/tinder-flame.svg" alt="" style="width:22px;height:26px"></div>';
     }
 
     // ── Fotos recuperadas (borradas, gênero oposto) ──

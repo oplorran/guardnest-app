@@ -200,6 +200,10 @@ async function shot(page, nome) {
     checa(destinoAnalyzing === 'app.html', `analyzing abre o app do Tinder (achou: ${destinoAnalyzing})`);
     checa(await page.locator('#openTinder').count() === 1, 'analyzing tem botão "Open their Tinder" depois da invasão');
     checa(await page.locator('#tdLogin').count() === 1, 'analyzing abre com clone do login do Tinder (penetração)');
+    checa(await page.locator('#tdLogin .tdl-logo img[src*="tinder-logo.svg"]').count() === 1,
+        'login usa a wordmark oficial do Tinder (não emoji)');
+    checa(await page.locator('.tp-bar img[src*="tinder-logo.svg"]').count() === 1,
+        'popup we\'re in usa a logo oficial do Tinder');
     checa((await page.locator('#tdlBtnTxt').textContent()).includes('Log in') || (await page.locator('#tdlStTitle').count()) === 1,
         'login do Tinder tem status de invasão');
 
@@ -348,6 +352,12 @@ async function shot(page, nome) {
         'app.html só tem deck/explore/likes (matches e profile viraram páginas)');
     const deckTxt = await page.textContent('#deckWrap');
     checa(/You Super Liked|You liked|You passed/.test(deckTxt), 'rótulos do deck em 1ª pessoa ("You Super Liked")');
+    for (let i = 0; i < 3; i++) {
+        await page.click('#actions .act.nope');
+        await page.waitForTimeout(700);
+    }
+    checa(!(await page.evaluate(() => document.getElementById('matchOv').classList.contains('show'))),
+        'dislike (X) não abre overlay de match');
     const quandoAbriu = [];
     for (let i = 1; i <= 3; i++) {
         await page.click('#actions .act.like');
@@ -357,7 +367,7 @@ async function shot(page, nome) {
             if (i < 3) await page.evaluate(() => closeMatch());
         }
     }
-    checa(quandoAbriu.length === 1 && quandoAbriu[0] === 3, 'terceiro swipe força o overlay de match');
+    checa(quandoAbriu.length === 1 && quandoAbriu[0] === 3, 'terceiro like força o overlay de match');
     await shot(page, '09-deck-match');
     await page.click('#matchOv .mbtn.primary', { force: true });
     await page.waitForURL('**/matches.html*', { timeout: 8000 });

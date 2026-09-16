@@ -60,7 +60,7 @@
 
         var t = document.createElement('div');
         t.className = 'toast';
-        t.innerHTML = '<div style="width:30px;height:30px;border-radius:50%;background:var(--grad-135);display:grid;place-items:center;font-size:15px;flex-shrink:0">🔥</div>' +
+        t.innerHTML = '<div style="width:30px;height:30px;border-radius:50%;background:var(--grad-135);display:grid;place-items:center;flex-shrink:0"><img src="/tinder-spy/shared/img/tinder-flame.svg" alt="" style="width:14px;height:17px"></div>' +
             '<div class="tx">' + line + '<div class="tiny" style="margin-top:2px">' +
             (1 + Math.floor(Math.random() * 4)) + ' min ago · verified</div></div>';
         stack.appendChild(t);

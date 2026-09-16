@@ -87,12 +87,9 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 }
 .appbar .ic { width: 30px; height: 30px; color: var(--ink-2); display: grid; place-items: center; font-size: 22px; flex-shrink: 0; }
 .appbar .ic svg { width: 25px; height: 25px; fill: currentColor; }
-.appbar .logo { display: flex; align-items: center; gap: 5px; font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
-.appbar .logo .fl {
-    font-size: 25px;
-    background: var(--t-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-}
-.appbar .logo .wm { color: #fff; }
+.appbar .logo { display: flex; align-items: center; gap: 6px; }
+.appbar .logo img.fl { width: 22px; height: 26px; display: block; }
+.appbar .logo img.wm { height: 20px; width: auto; display: block; }
 .appbar .title { font-size: 22px; font-weight: 800; color: #fff; }
 
 /* Abas de categoria do Discover (For You / Double Date / Astrology / Music) */
