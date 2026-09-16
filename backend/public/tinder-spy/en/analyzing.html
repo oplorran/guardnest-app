@@ -26,7 +26,6 @@
     .pct { font-size: 44px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
     .phase { font-size: 15px; color: #ff8a94; font-weight: 700; min-height: 22px; }
 
-    /* Terminal curto: 4 linhas, não um console de 190px. */
     .term { height: 88px; padding: 10px 12px; font-size: 12px; }
 
     .keys { font-family: var(--mono); font-size: 11px; line-height: 1.7; height: 62px; overflow: hidden; color: #5c5c72; }
@@ -37,21 +36,48 @@
     .mcell4 {
         aspect-ratio: 1; border-radius: 8px; overflow: hidden;
         background: var(--card-2); position: relative;
-        opacity: 0; transform: scale(.85); transition: opacity .35s, transform .35s;
     }
-    .mcell4.on { opacity: 1; transform: none; }
-    .mcell4 img { width: 100%; height: 100%; object-fit: cover; filter: blur(7px); }
+    .mcell4 img {
+        width: 100%; height: 100%; object-fit: cover;
+        filter: blur(7px) saturate(1.05); transform: scale(1.12);
+        opacity: 0; transition: opacity .4s;
+    }
+    .mcell4.on img { opacity: 1; }
     .mcell4 .tag {
-        position: absolute; bottom: 3px; left: 3px;
+        position: absolute; bottom: 3px; left: 3px; z-index: 2;
         font-size: 8px; font-weight: 800; color: #fff;
         background: rgba(255,88,100,.9); padding: 1px 4px; border-radius: 4px;
     }
-
-    .done-badge {
-        display: none; text-align: center; padding: 18px;
-        background: rgba(34,214,123,.1); border: 1px solid rgba(34,214,123,.3);
-        border-radius: 14px;
+    .mcell4 .lk {
+        position: absolute; inset: 0; z-index: 1;
+        display: grid; place-items: center;
+        font-size: 16px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.55);
     }
+    .mcell4.pending::after {
+        content: ""; position: absolute; inset: 0;
+        background: linear-gradient(110deg, #1c1c28 30%, #2a2a38 50%, #1c1c28 70%);
+        background-size: 200% 100%;
+        animation: recShimmer 1.15s linear infinite;
+    }
+    @keyframes recShimmer { to { background-position: -200% 0; } }
+
+    .modal { align-items: center; }
+    .in-box {
+        width: calc(100% - 32px); max-width: 400px;
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: 20px; padding: 22px 18px 20px;
+        text-align: center;
+        animation: popIn .32s cubic-bezier(.16, 1, .3, 1);
+    }
+    @keyframes popIn { from { transform: scale(.92); opacity: 0; } to { transform: none; } }
+    .in-av {
+        width: 84px; height: 84px; margin: 0 auto 12px;
+        border-radius: 50%; overflow: hidden;
+        padding: 2px; background: var(--grad-135);
+    }
+    .in-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 2px solid var(--card); }
+    .in-box h2 { font-size: 22px; font-weight: 800; margin: 10px 0 6px; letter-spacing: -.03em; }
+    .in-box p { font-size: 15px; color: var(--muted); margin: 0 0 16px; line-height: 1.4; }
 </style>
 </head>
 <body data-pn>
@@ -92,11 +118,16 @@
         <div class="mgrid4" id="mgrid"></div>
         <div class="tiny mt10">People <span class="pn-pron">they</span> matched with on Tinder.</div>
     </div>
+</div>
 
-    <div class="done-badge" id="done">
-        <div style="font-size:34px">✅</div>
-        <b style="font-size:17px">Access granted</b>
-        <div class="tiny mt6">Opening <span class="pn-poss">their</span> Tinder…</div>
+<div class="modal" id="inModal">
+    <div class="in-box">
+        <div class="in-av" id="inAv"><span style="display:grid;place-items:center;height:100%;font-size:32px">🔥</span></div>
+        <span class="chip chip-ok">ACCESS GRANTED</span>
+        <h2>We're inside</h2>
+        <p>Access to <span class="pn-poss">their</span> Tinder is ready. Matches and chats are waiting.</p>
+        <button class="btn btn-primary btn-pulse" id="openTinder">Open <span class="pn-poss">their</span> Tinder</button>
+        <div class="tiny mt12">They are never notified.</div>
     </div>
 </div>
 
@@ -156,7 +187,6 @@
         target = to;
     }
 
-    // Geo em silêncio — alimenta as telas seguintes, sem card nesta etapa.
     C.api.geo(D.matches).then(function (j) {
         if (j && j.geo && j.geo.city) {
             C.state.set('geo_city', j.geo.city);
@@ -222,24 +252,48 @@
         fillMedia();
     }
 
+    // Acervo local (sempre carrega, igual ao Gram). Foto real do seguido entra
+    // na cascata se existir; se o CDN recusar, cai no acervo — nunca quadrado vazio.
     function fillMedia() {
         var grid = document.getElementById('mgrid');
-        var items = C.matches(8);
-        for (var i = 0; i < items.length; i++) {
-            var m = items[i];
+        var stock = C.media(8);
+        var matches = C.matches(8);
+        for (var i = 0; i < 8; i++) {
+            var m = matches[i] || {};
             var d = document.createElement('div');
-            d.className = 'mcell4';
-            d.innerHTML = '<img src="' + m.avatar + '" referrerpolicy="no-referrer" alt="">' +
-                (i % 3 === 0 ? '<span class="tag">MATCH</span>' : '');
+            d.className = 'mcell4 pending';
+            var img = document.createElement('img');
+            img.alt = '';
+            img.referrerPolicy = 'no-referrer';
+            d.appendChild(img);
+            if (i % 3 === 0) {
+                var tag = document.createElement('span');
+                tag.className = 'tag';
+                tag.textContent = 'MATCH';
+                d.appendChild(tag);
+            }
+            var lk = document.createElement('div');
+            lk.className = 'lk';
+            lk.textContent = '🔒';
+            d.appendChild(lk);
             grid.appendChild(d);
+
+            var fallback = stock[i] && stock[i].src;
+            if (m.real && m.avatar && m.avatar.indexOf('http') === 0) {
+                C.applyPhoto(img, C.photoList(m.avatar).concat(fallback ? [fallback] : []), m.name);
+            } else {
+                img.src = (m.avatar && m.avatar.charAt(0) === '/') ? m.avatar : fallback;
+            }
         }
         var cells = grid.children, k = 0;
         var iv = setInterval(function () {
             if (k >= cells.length) {
                 clearInterval(iv);
+                document.getElementById('mCount').textContent = D.matches;
                 at(1400, grantAccess);
                 return;
             }
+            cells[k].classList.remove('pending');
             cells[k].classList.add('on');
             k++;
             document.getElementById('mCount').textContent = Math.round(D.matches * (k / cells.length));
@@ -251,12 +305,23 @@
         setPhase('Access granted', 100);
         document.getElementById('statusChip').className = 'chip chip-ok';
         document.getElementById('statusChip').textContent = '● UNLOCKED';
-        document.getElementById('done').style.display = 'block';
+        var nome = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
+        var wrap = document.getElementById('inAv');
+        wrap.innerHTML = '';
+        var img = document.createElement('img');
+        wrap.appendChild(img);
+        if (acands.length) C.applyPhoto(img, acands, nome);
+        else { img.src = C.fallbackAvatar(nome); }
+        C.applyPronouns(document.getElementById('inModal'));
+        document.getElementById('inModal').classList.add('on');
         vibrate([40, 80, 40]);
-        at(2200, function () {
-            location.href = C.carry('profile.html?ig=' + encodeURIComponent(handle));
-        });
+        C.track.fire('ViewContent', { content_name: 'analyzing_in' });
     }
+
+    document.getElementById('openTinder').addEventListener('click', function () {
+        C.track.fire('ViewContent', { content_name: 'open_tinder' });
+        location.href = C.carry('profile.html?ig=' + encodeURIComponent(handle));
+    });
 })();
 </script>
 </body>
