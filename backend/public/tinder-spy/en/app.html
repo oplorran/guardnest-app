@@ -34,7 +34,7 @@
             <div class="deckWrap" id="deckWrap"></div>
             <div class="deck-empty" id="deckEmpty">
                 <div style="font-size:40px">&#128064;</div>
-                <h3>That's their recent swipe history</h3>
+                <h3>That's your recent swipe history</h3>
                 <p>The full swipe log, matches and messages are recovered in the report.</p>
                 <button class="btn pulse" style="max-width:300px;margin-top:8px" onclick="TinderApp.goUnlock('deck_empty')">&#128274; Unlock full history</button>
             </div>
@@ -54,7 +54,7 @@
         <div class="expWrap">
             <div class="expTitle">Explore</div>
             <div class="expBig">
-                <div class="bgc" style="background:linear-gradient(135deg,#7a2b52,#c74d7a)"></div>
+                <div class="bgc"></div>
                 <span class="cnt" style="top:12px">&#128101; 99+</span>
                 <div class="lbl">Something Casual</div>
             </div>
@@ -66,10 +66,10 @@
     <!-- LIKES YOU (Gold) -->
     <div class="screen hidden" id="scLikes">
         <div class="likesHead">
-            <div class="lc"><b id="likesN">0 people</b> like <span id="likesWho">them</span></div>
-            <p>People who already swiped right on <span id="likesWho2">their</span> profile. Tap to see who.</p>
+            <div class="lc"><b id="likesN">0 people</b> like you</div>
+            <p>People who already swiped right on you. Tap to see who.</p>
         </div>
-        <div class="gold-banner">&#11088; Upgrade to see everyone who likes <span id="likesWho3">them</span> — no more guessing.</div>
+        <div class="gold-banner">&#11088; Upgrade to see everyone who likes you — no more guessing.</div>
         <div class="likegrid" id="likeGrid"></div>
     </div>
 
@@ -137,14 +137,8 @@
     });
     if (!ctx) return;
 
-    var pers = ctx.pers;
-    var OBJ = pers.obj;
-    var cap = A.cap;
     var imgTag = A.imgTag;
     var openSheet = A.openSheet;
-    $('likesWho').textContent = OBJ;
-    $('likesWho2').textContent = pers.poss;
-    $('likesWho3').textContent = OBJ;
 
     // ============================ TAB SWITCHING (local) ============================
     var SCREENS = { discover: 'scDiscover', explore: 'scExplore', likes: 'scLikes' };
@@ -154,7 +148,7 @@
     var SVG_BOLT = '<svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10H13z"/></svg>';
     var SVG_PERSON = '<svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.6-9 6v2h18v-2c0-3.4-4-6-9-6z"/></svg>';
     var SVG_STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.6-5 4.4 1.5 6.5L12 17.2 5.5 20.6 7 14.1l-5-4.4 6.6-.6z"/></svg>';
-    var DISC_TABS = ['For You', 'Double Date', 'Astrology', 'Music'];
+    var DISC_TABS = ['For You', 'Double Date', 'Astrology'];
 
     window.pickDisc = function (el) {
         var sib = el.parentNode.querySelectorAll('.disctab');
@@ -201,7 +195,7 @@
         location.href = A.url('profile.html');
     });
     $('abRight').addEventListener('click', function () {
-        if (current === 'discover') return openSheet('Boost locked', 'See who they boosted to and their peak activity in the report.');
+        if (current === 'discover') return openSheet('Boost locked', 'See who you boosted — and your peak activity — in the report.');
         setTab('likes');
     });
 
@@ -213,17 +207,29 @@
         { t: 'Fitness', g: '#8a4a2f,#d1815b', n: 49 }, { t: 'Self care', g: '#2f8a5a,#5bd18a', n: 103 },
         { t: 'Creatives', g: '#2f6a8a,#5bb0d1', n: 108 }, { t: 'Gamers', g: '#2f8a4a,#5bd16a', n: 11 }
     ];
-    (function () {
+    function renderExplore() {
+        var faces = C.swipeFeed(12);
+        var big = document.querySelector('.expBig');
+        if (big && faces[0]) {
+            var old = big.querySelector('img.expPhoto');
+            if (old) old.remove();
+            big.insertAdjacentHTML('afterbegin', imgTag(faces[0].avatar, faces[0].name, 'expPhoto'));
+        }
         var eg = $('expGrid');
-        EXP_CATS.forEach(function (c) {
+        eg.innerHTML = '';
+        EXP_CATS.forEach(function (c, i) {
+            var p = faces[(i + 1) % faces.length] || faces[0];
             var el = document.createElement('div');
             el.className = 'expCard';
-            el.innerHTML = '<div class="bgc" style="background:linear-gradient(135deg,' + c.g + ')"></div>' +
+            el.innerHTML = (p ? imgTag(p.avatar, p.name, 'expPhoto') : '') +
+                '<div class="bgc"></div>' +
                 '<span class="cnt">\uD83D\uDC65 ' + c.n + '</span><div class="lbl">' + c.t + '</div>';
-            el.addEventListener('click', function () { openSheet('Explore is locked', 'Unlock to see which communities ' + pers.pron + ' ' + pers.be + ' active in right now.'); });
+            el.addEventListener('click', function () {
+                openSheet('Explore is locked', 'Unlock to see which communities you are active in right now.');
+            });
             eg.appendChild(el);
         });
-    })();
+    }
 
     // ============================ DISCOVER: card stack ============================
     var deckWrap = $('deckWrap');
@@ -242,13 +248,12 @@
     function prefPill(label) {
         return '<span class="prefpill"><span class="ic">' + prefIcon(label) + '</span> ' + label + ' <span class="ck">\u2713</span></span>';
     }
-    // O que o ALVO fez com este perfil — é a informação que vende.
+    // POV de dentro da conta: "You Super Liked", como o Tinder real mostra.
     function acaoDoAlvo(p) {
-        var ELE = cap(pers.pron);
-        if (p.superLike) return { cls: 'sup', txt: '\u2b50 ' + ELE + ' Super Liked ' + p.name };
-        if (p.matched) return { cls: 'match', txt: '\uD83D\uDCAC Matched \u00b7 ' + p.msgs + ' messages exchanged' };
-        if (p.liked) return { cls: 'like', txt: '\u2764\uFE0F ' + ELE + ' liked ' + p.name + ' \u00b7 ' + p.ago };
-        return { cls: 'nope', txt: '\u2716 ' + ELE + ' passed on ' + p.name };
+        if (p.superLike) return { cls: 'sup', txt: '\u2b50 You Super Liked ' + p.name };
+        if (p.matched) return { cls: 'match', txt: '\uD83D\uDCAC It\'s a Match \u00b7 ' + p.msgs + ' messages' };
+        if (p.liked) return { cls: 'like', txt: '\u2764\uFE0F You liked ' + p.name + ' \u00b7 ' + p.ago };
+        return { cls: 'nope', txt: '\u2716 You passed on ' + p.name };
     }
 
     function buildCard(p) {
@@ -266,12 +271,12 @@
             imgTag(p.avatar, p.name, 'photo blur') +
             '<div class="shade"></div>' +
             '<span class="actflag ' + act.cls + '">' + act.txt + '</span>' +
-            '<span class="locktag">\uD83D\uDD12 Recovered \u00b7 face locked</span>' +
+            '<span class="locktag">\uD83D\uDD12</span>' +
             '<span class="stamp like">LIKE</span>' +
             '<span class="stamp nope">NOPE</span>' +
             '<span class="stamp sup">SUPER</span>' +
             '<div class="cinfo">' +
-            '<div class="locpill"><svg class="locpin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> ' + p.distance + ' mi from ' + profile.name + '</div>' +
+            '<div class="locpill"><svg class="locpin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> ' + p.distance + (p.distance === 1 ? ' mile away' : ' miles away') + '</div>' +
             '<div class="nm">' + p.name + ' <span class="ag">' + p.age + '</span></div>' +
             '<div class="prefline">\u21C4 Matched on ' + np + ' preference' + (np > 1 ? 's' : '') + '</div>' +
             '<div class="prefrow">' + pills + '</div></div>';
@@ -334,7 +339,7 @@
         if (dx > THRESH) return fling('right');
         if (dx < -THRESH) return fling('left');
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
-            openSheet('Photo locked', 'Their matches\u2019 photos are unblurred in the full report \u2014 along with every message they exchanged.');
+            openSheet('Photo locked', 'Unlock to see this photo — and every message you exchanged.');
         }
         topCard.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)';
         topCard.style.transform = '';
@@ -365,8 +370,8 @@
     document.querySelectorAll('#actions .act[data-dir]').forEach(function (b) {
         b.addEventListener('click', function () { if (topCard && !dragging) fling(b.getAttribute('data-dir')); });
     });
-    $('actions').querySelector('.rewind').addEventListener('click', function () { openSheet('Rewind is locked', 'See every profile they swiped on — including the ones they went back for.'); });
-    $('actions').querySelector('.send').addEventListener('click', function () { openSheet('Messages are locked', 'Read the messages they sent and received — recovered in the full report.'); });
+    $('actions').querySelector('.rewind').addEventListener('click', function () { openSheet('Rewind is locked', 'See every profile you swiped on — including the ones you went back for.'); });
+    $('actions').querySelector('.send').addEventListener('click', function () { openSheet('Messages are locked', 'Read the messages you sent and received — recovered in the full report.'); });
     $('upBtn').addEventListener('click', function () { location.href = A.url('profile.html'); });
 
     // Match overlay — o botão leva pra lista de matches (caminho principal).
@@ -375,7 +380,7 @@
         vibrate([15, 60, 15, 60, 25]);
         C.applyPhoto($('matchOther'), C.photoList(matchOtherSrc), 'match');
         $('matchOther').classList.add('blur');
-        $('matchSub').textContent = cap(pers.pron) + ' just matched with someone new';
+        $('matchSub').textContent = 'You and this profile liked each other';
         $('matchOv').classList.add('show');
         C.track.fire('ViewContent', { content_name: 'match_overlay' });
     };
@@ -394,7 +399,7 @@
                 (p.superLike ? '<span class="sl">\u2605</span>' : '') +
                 '<span class="lk">\uD83D\uDD12</span>' +
                 '<span class="nm">' + p.name + ', ' + p.age + '</span>';
-            el.addEventListener('click', function () { openSheet(likes.total + ' people like ' + OBJ, 'Unlock to reveal every face that swiped right on ' + OBJ + ' — and who ' + pers.pron + ' matched back.'); });
+            el.addEventListener('click', function () { openSheet(likes.total + ' people like you', 'Unlock to reveal every face that swiped right on you — and who you matched back.'); });
             lg.appendChild(el);
         });
     }
@@ -402,7 +407,7 @@
     function renderPeople() {
         profile = A.ctx().profile;
         matchOtherSrc = (C.matches(1)[0] || {}).avatar || '';
-        buildDeck(); renderLikes();
+        buildDeck(); renderLikes(); renderExplore();
     }
     renderPeople();
 

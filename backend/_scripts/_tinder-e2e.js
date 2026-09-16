@@ -343,7 +343,7 @@ async function shot(page, nome) {
     checa(!(await page.isVisible('#scMatches')) && !(await page.isVisible('#scProfile')),
         'app.html só tem deck/explore/likes (matches e profile viraram páginas)');
     const deckTxt = await page.textContent('#deckWrap');
-    checa(!/\bThey\b/.test(deckTxt), 'rótulos do deck seguem o gênero ("He Super Liked")');
+    checa(/You Super Liked|You liked|You passed/.test(deckTxt), 'rótulos do deck em 1ª pessoa ("You Super Liked")');
     const quandoAbriu = [];
     for (let i = 1; i <= 3; i++) {
         await page.click('#actions .act.like');

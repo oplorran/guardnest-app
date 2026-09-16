@@ -99,18 +99,22 @@
         var C = w.TinderCore;
 
         var EVENTS = [
-            '🟢 @{u} is active on Tinder right now',
-            '🔥 a new match was just made',
-            '👉 {n} new right-swipes in the last hour',
-            '💬 a new message was just sent',
-            '📍 swiping detected near you',
-            '🌙 late-night activity detected'
+            'It\u2019s a Match \u2014 someone new',
+            '{n} people just liked you',
+            'You Super Liked someone',
+            'You have a new message',
+            'Someone Super Liked you',
+            'New right-swipes in the last hour'
         ];
 
         var bar = document.createElement('div');
         bar.className = 'live-activity';
-        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:64px;z-index:60;display:flex;justify-content:center;pointer-events:none;padding:0 12px';
-        document.body.appendChild(bar);
+        var host = document.querySelector('.phone') || document.body;
+        var inPhone = !!(host && host.classList && host.classList.contains('phone'));
+        bar.style.cssText = inPhone
+            ? 'position:absolute;left:10px;right:10px;top:4px;bottom:auto;z-index:55;display:flex;justify-content:center;pointer-events:none'
+            : 'position:fixed;left:0;right:0;bottom:64px;z-index:60;display:flex;justify-content:center;pointer-events:none;padding:0 12px';
+        host.appendChild(bar);
 
         var u = C.target();
         var i = 0;
@@ -122,14 +126,14 @@
             var pill = document.createElement('div');
             pill.style.cssText = 'max-width:420px;width:100%;background:rgba(20,20,28,.94);border:1px solid rgba(255,88,100,.4);' +
                 'border-radius:12px;padding:9px 13px;font-size:12.5px;font-weight:600;color:#fff;' +
-                'box-shadow:0 8px 26px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;' +
+                'box-shadow:0 8px 26px rgba(0,0,0,.5);opacity:0;transform:translateY(' + (inPhone ? '-8px' : '8px') + ');transition:opacity .35s,transform .35s;' +
                 'display:flex;align-items:center;gap:8px';
             pill.innerHTML = '<i style="width:7px;height:7px;border-radius:50%;background:#ff5864;flex-shrink:0;animation:lpulse 1.4s infinite"></i>' +
                 '<span>' + line + '</span>';
             bar.innerHTML = '';
             bar.appendChild(pill);
             requestAnimationFrame(function () { pill.style.opacity = '1'; pill.style.transform = 'translateY(0)'; });
-            setTimeout(function () { pill.style.opacity = '0'; pill.style.transform = 'translateY(8px)'; }, 4600);
+            setTimeout(function () { pill.style.opacity = '0'; pill.style.transform = 'translateY(' + (inPhone ? '-8px' : '8px') + ')'; }, 4600);
         }
 
         if (!document.getElementById('lpulseKf')) {
