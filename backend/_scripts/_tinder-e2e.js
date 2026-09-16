@@ -165,13 +165,17 @@ async function shot(page, nome) {
 
     // ─────────── 2b. Busca → confirmação com cruzamento IG ⇄ WhatsApp ───────────
     await page.click('#findBtn');
+    await page.waitForSelector('#loadOv.on', { timeout: 5000 });
+    checa(await page.isVisible('#loadOv'), 'loading ocupa a tela depois do clique');
     await page.waitForSelector('#confirm', { state: 'visible', timeout: 15000 });
     await page.waitForTimeout(1200);
     checa(await page.isVisible('#confirm'), 'confirmação abre');
     checa((await page.textContent('#cName')).includes('Jordan'), 'nome real do alvo na confirmação');
     checa(!(await page.isVisible('#waBoost')), 'card de WhatsApp opcional não existe mais (número já veio)');
-    checa((await page.textContent('#foundChip')).includes('CONFIRMED'),
-        'chip vira IDENTITY CONFIRMED já na primeira busca (IG + WhatsApp juntos)');
+    checa((await page.textContent('#foundChip')).includes('TINDER ACCOUNT FOUND'),
+        'chip da confirmação fala de Tinder, não de Instagram/WhatsApp');
+    checa(!(await page.$('#srcIg')) && !(await page.$('#srcWa')),
+        'confirmação não mostra Instagram/WhatsApp (só foto + nome)');
     checa(await page.evaluate(() => JSON.parse(localStorage.getItem('tinder_phone') || '""') === '15551234567'),
         'telefone gravado no estado');
     await shot(page, '02-confirmacao');
