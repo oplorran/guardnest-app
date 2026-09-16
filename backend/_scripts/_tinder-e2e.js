@@ -199,6 +199,9 @@ async function shot(page, nome) {
     });
     checa(destinoAnalyzing === 'app.html', `analyzing abre o app do Tinder (achou: ${destinoAnalyzing})`);
     checa(await page.locator('#openTinder').count() === 1, 'analyzing tem botão "Open their Tinder" depois da invasão');
+    checa(await page.locator('#tdLogin').count() === 1, 'analyzing abre com clone do login do Tinder (penetração)');
+    checa((await page.locator('#tdlBtnTxt').textContent()).includes('Log in') || (await page.locator('#tdlStTitle').count()) === 1,
+        'login do Tinder tem status de invasão');
 
     // ─────────── 4. PROFILE: prova de que o alvo tem Tinder ───────────
     await page.goto(BASE + '/profile.html?ig=jdoe');

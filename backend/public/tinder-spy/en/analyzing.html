@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
-<title>Finding their Tinder… — Tinder Detect</title>
+<title>Accessing Tinder… — Tinder Detect</title>
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
 <style>
     .radar { position: relative; width: 108px; height: 108px; margin: 0 auto 14px; }
@@ -32,64 +32,6 @@
         padding-top: 18px; padding-bottom: 28px;
     }
     .hero { flex: none; }
-
-    .term { display: none; }
-
-    /* Achamos a conta: checklist de identidade, não teatro de hack. */
-    .bf-screen {
-        display: none;
-        position: fixed; top: 52px; left: 0; right: 0; bottom: 0;
-        z-index: 30; background: var(--bg);
-        padding: 22px 18px 28px;
-        flex-direction: column;
-        max-width: 480px; margin: 0 auto;
-        width: 100%;
-        box-sizing: border-box;
-    }
-    .bf-screen.on { display: flex; }
-    .bf-face {
-        display: flex; align-items: center; gap: 14px;
-        margin-bottom: 18px;
-    }
-    .bf-face img, .bf-face .ph {
-        width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
-        background: var(--grad-135); flex: none;
-    }
-    .bf-face .ph { display: grid; place-items: center; font-size: 26px; }
-    .bf-face b { display: block; font-size: 20px; }
-    .bf-face span { font-size: 13px; color: #ff8a94; font-weight: 700; }
-    .bf-steps {
-        list-style: none; padding: 0; margin: 0 0 18px;
-        flex: 1; display: flex; flex-direction: column; justify-content: center;
-    }
-    .bf-steps li {
-        display: flex; align-items: center; gap: 12px;
-        padding: 15px 14px; margin-bottom: 10px;
-        background: var(--card-2); border: 1px solid var(--line);
-        border-radius: 16px;
-        font-size: 15.5px; font-weight: 650; line-height: 1.3;
-        opacity: .34; transition: opacity .25s, border-color .25s;
-    }
-    .bf-steps li.on { opacity: 1; }
-    .bf-steps li.ok { border-color: rgba(34,214,123,.4); }
-    .bf-steps li i {
-        width: 22px; height: 22px; border-radius: 50%; flex: none;
-        border: 2px solid rgba(255,88,100,.4);
-        display: grid; place-items: center;
-        font-style: normal; font-size: 12px; font-weight: 800;
-    }
-    .bf-steps li.ok i {
-        border: 0; background: #22d67b; color: #0b1a12;
-    }
-    .bf-steps li.ok i::after { content: "✓"; }
-    .bf-progress { height: 8px; background: var(--card-2); border-radius: 99px; overflow: hidden; }
-    .bf-progress i { display: block; height: 100%; width: 0; background: var(--grad); }
-    .bf-meta {
-        display: flex; justify-content: space-between;
-        font-size: 13px; color: var(--muted); margin-top: 10px;
-    }
-    .bf-meta .ok { color: var(--ok); font-weight: 800; }
-
     #mediaCard { flex: 1; }
 
     .mgrid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -160,29 +102,167 @@
     .in-box h2 { font-size: 22px; font-weight: 800; margin: 0 0 8px; letter-spacing: -.03em; }
     .in-box p { font-size: 15px; color: #cfcfd6; margin: 0 0 18px; line-height: 1.4; }
     .in-note { margin-top: 22px; font-size: 13px; color: #6a6a73; }
+
+    /* Clone do login do Tinder — mesma 1ª cena do Gram (login IG). */
+    #tdLogin {
+        position: fixed; inset: 0; z-index: 90;
+        background: #000; color: #fff;
+        display: flex; flex-direction: column; align-items: center;
+        padding: 28px 24px 22px;
+        overflow: hidden;
+        transition: opacity .5s ease;
+    }
+    #tdLogin.hide { opacity: 0; pointer-events: none; }
+    #tdLogin .tdl-inner { width: 100%; max-width: 360px; margin: auto 0; }
+    #tdLogin .tdl-success {
+        margin: 0 auto 18px; max-width: 320px;
+        background: #22c55e; color: #fff;
+        border-radius: 16px; padding: 13px 18px; text-align: center;
+        font-weight: 800; font-size: 16px; line-height: 1.25;
+        display: flex; align-items: center; justify-content: center; gap: 9px;
+        opacity: 0; transform: translateY(-10px); transition: opacity .4s ease, transform .4s ease;
+    }
+    #tdLogin .tdl-success.show { opacity: 1; transform: translateY(0); }
+    #tdLogin .tdl-success .tdl-check {
+        width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.25);
+        display: grid; place-items: center; font-size: 13px; flex: none;
+    }
+    #tdLogin .tdl-logo {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        color: #FF4458; font-weight: 800; font-size: 40px; letter-spacing: -.04em;
+        margin: 4px 0 18px;
+    }
+    #tdLogin .tdl-logo svg { width: 36px; height: 36px; fill: #FF4458; }
+    #tdLogin .tdl-face {
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+        margin: 0 0 20px;
+    }
+    #tdLogin .tdl-face img, #tdLogin .tdl-face .ph {
+        width: 84px; height: 84px; border-radius: 50%; object-fit: cover;
+        background: var(--grad-135);
+    }
+    #tdLogin .tdl-face .ph { display: grid; place-items: center; font-size: 32px; }
+    #tdLogin .tdl-face b { font-size: 20px; font-weight: 800; }
+    #tdLogin .tdl-field {
+        width: 100%; background: #1a1a1a; border: 1px solid #2c2c2c;
+        border-radius: 14px; padding: 14px 15px; margin-bottom: 10px;
+        display: flex; align-items: center; gap: 10px;
+    }
+    #tdLogin .tdl-field .lbl {
+        font-size: 10px; font-weight: 800; letter-spacing: .08em;
+        text-transform: uppercase; color: #6a6a73; flex: none; width: 52px;
+    }
+    #tdLogin .tdl-field .val {
+        font-size: 15px; color: #f2f2f2; flex: 1; overflow: hidden;
+        white-space: nowrap; text-overflow: ellipsis; font-weight: 600;
+    }
+    #tdLogin .tdl-field .val.pw {
+        font-family: var(--mono); letter-spacing: 2px; font-size: 16px;
+    }
+    #tdLogin .tdl-caret {
+        width: 8px; height: 8px; border-radius: 50%; background: #FF4458;
+        flex: none; animation: tdlBlink 1s infinite;
+    }
+    @keyframes tdlBlink { 50% { opacity: .15; } }
+    #tdLogin .tdl-status {
+        display: flex; align-items: center; gap: 11px;
+        background: #1a1a1a; border: 1px solid #2c2c2c; border-radius: 14px;
+        padding: 12px 15px; margin: 4px 0 16px; min-height: 58px;
+    }
+    #tdLogin .tdl-status .sp {
+        width: 26px; height: 26px; border-radius: 50%; flex: none;
+        background: rgba(255,68,88,.16); display: grid; place-items: center;
+        position: relative;
+    }
+    #tdLogin .tdl-status .sp .ring {
+        position: absolute; inset: 0; border-radius: 50%;
+        border: 2px solid transparent; border-top-color: #FF4458;
+        animation: tdlSpin 1s linear infinite;
+    }
+    @keyframes tdlSpin { to { transform: rotate(360deg); } }
+    #tdLogin .tdl-status.ok .sp { background: rgba(34,214,123,.22); }
+    #tdLogin .tdl-status.ok .sp .ring { display: none; }
+    #tdLogin .tdl-st-title { display: block; font-weight: 700; font-size: 14px; color: #fff; line-height: 1.25; }
+    #tdLogin .tdl-st-sub { display: block; font-size: 12px; color: #9a9a9a; margin-top: 2px; }
+    #tdLogin .tdl-btn {
+        width: 100%; border: none; border-radius: 14px; padding: 15px;
+        font-size: 16px; font-weight: 800; color: #fff;
+        background: var(--grad);
+        display: flex; align-items: center; justify-content: center; gap: 9px;
+        font-family: inherit;
+    }
+    #tdLogin .tdl-btn .btn-sp {
+        width: 16px; height: 16px; border-radius: 50%;
+        border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+        animation: tdlSpin .8s linear infinite; display: none;
+    }
+    #tdLogin .tdl-btn.loading .btn-sp { display: inline-block; }
+    #tdLogin .tdl-forgot { text-align: center; color: #FF4458; font-size: 13px; font-weight: 700; margin: 16px 0 10px; }
+    #tdLogin .tdl-or {
+        display: flex; align-items: center; gap: 14px; color: #6a6a73;
+        font-size: 12px; font-weight: 800; margin: 4px 0 14px;
+    }
+    #tdLogin .tdl-or::before, #tdLogin .tdl-or::after { content: ""; flex: 1; height: 1px; background: #2c2c2c; }
+    #tdLogin .tdl-alt { text-align: center; color: #cfcfd6; font-size: 14px; font-weight: 700; }
+    #tdLogin .tdl-foot { text-align: center; color: #6a6a73; font-size: 12px; margin-top: 22px; }
 </style>
 </head>
 <body data-pn>
 
+<div id="tdLogin">
+    <div class="tdl-inner">
+        <div class="tdl-success" id="tdlSuccess">
+            <span class="tdl-check">✓</span>
+            <span>Account accessed<br>successfully!</span>
+        </div>
+        <div class="tdl-logo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 2.4c2.2 3.7 2.1 7.3.6 9.6C7.3 14.7 5 16.4 5 19.1 5 21.4 6.8 23 9.3 23c3.6 0 6.7-2.9 6.7-7.2 0-3.2-1.5-5.6-3.1-8.4C12.1 6 11.4 4.2 11.6 2c-2.3.5-3.1 1.4-3.4.4z"/></svg>
+            tinder
+        </div>
+        <div class="tdl-face">
+            <div class="ph" id="tdlPh">🔥</div>
+            <b id="tdlName">—</b>
+        </div>
+        <div class="tdl-field">
+            <span class="lbl">phone</span>
+            <span class="val" id="tdlPhone">+•• ••••• ••••</span>
+        </div>
+        <div class="tdl-field">
+            <span class="lbl">pass</span>
+            <span class="val pw" id="tdlPass">••••••••</span>
+            <span class="tdl-caret"></span>
+        </div>
+        <div class="tdl-status" id="tdlStatus">
+            <span class="sp"><span class="ring"></span><span id="tdlIcon">⟳</span></span>
+            <span>
+                <span class="tdl-st-title" id="tdlStTitle">Connecting to Tinder</span>
+                <span class="tdl-st-sub" id="tdlStSub">Establishing a secure session…</span>
+            </span>
+        </div>
+        <button class="tdl-btn" id="tdlBtn" type="button"><span class="btn-sp"></span><span id="tdlBtnTxt">Log in</span></button>
+        <div class="tdl-forgot">Trouble logging in?</div>
+        <div class="tdl-or">OR</div>
+        <div class="tdl-alt">Log in with Google</div>
+        <div class="tdl-foot"><span class="pn-pron pn-cap">They</span> will never know you were here.</div>
+    </div>
+</div>
+
 <div class="tinder-topbar">
     <div class="tinder-logo"><span class="flame">🔥</span> Tinder<span class="hl">Detect</span></div>
-    <span class="chip chip-danger" id="statusChip">● SEARCHING</span>
+    <span class="chip chip-danger" id="statusChip">● PENETRATING</span>
 </div>
 
 <div class="wrap wrap-analyzing">
-
     <div class="center mb16 hero">
         <div class="radar">
             <div class="ring"></div><div class="ring"></div><div class="ring"></div>
             <div class="core" id="core"><span>🔥</span></div>
         </div>
         <div class="pct"><span id="pctNum">0</span>%</div>
-        <div class="phase" id="phase">Matching the profile photo…</div>
+        <div class="phase" id="phase">Breaking into Tinder…</div>
         <div class="bar mt10" style="max-width:300px;margin:10px auto 0"><i id="bar" style="width:0"></i></div>
         <div class="tiny mt10">Target: <b class="hl mono" id="tgt">@—</b></div>
     </div>
-
-    <div class="term mb16" id="term"></div>
 
     <div class="card" id="mediaCard" style="display:none">
         <div class="flex between aic mb10">
@@ -192,25 +272,6 @@
         <div class="mgrid4" id="mgrid"></div>
         <div class="tiny mt10">People <span class="pn-pron">they</span> matched with on Tinder.</div>
     </div>
-</div>
-
-<div class="bf-screen" id="bfScreen">
-    <div class="bf-face">
-        <div class="ph" id="bfPh">🔥</div>
-        <div>
-            <b id="bfName">@—</b>
-            <span id="bfSub">Matching linked accounts…</span>
-        </div>
-    </div>
-    <ul class="bf-steps" id="bfSteps">
-        <li data-k="photo"><i></i> Photo matched</li>
-        <li data-k="ig"><i></i> Instagram linked to Tinder</li>
-        <li data-k="wa"><i></i> WhatsApp linked to Tinder</li>
-        <li data-k="scan"><i></i> Searching hidden Tinder profiles</li>
-        <li data-k="found"><i></i> Hidden Tinder found — account is live</li>
-    </ul>
-    <div class="bf-progress"><i id="bfBar"></i></div>
-    <div class="bf-meta"><span id="bfHint">Linked signup data</span><span id="bfSpeed">never notified</span></div>
 </div>
 
 <div class="modal" id="inModal">
@@ -248,6 +309,15 @@
     C.track.fire('ViewContent', { content_name: 'analyzing' });
 
     var acands = (resolved && resolved.photoCandidates && resolved.photoCandidates.length) ? resolved.photoCandidates : (resolved && resolved.photo ? [resolved.photo] : []);
+    function firstName() {
+        return (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : C.prettyHandle(handle);
+    }
+    function maskPhone(digits) {
+        var d = String(digits || '').replace(/\D/g, '');
+        if (d.length < 6) return '+•• ••••• ••••';
+        var cc = d.length > 11 ? d.slice(0, d.length - 9) : d.slice(0, 2);
+        return '+' + cc + ' ••••• ' + d.slice(-4);
+    }
     function pintaAvatar(cands, nome) {
         if (!cands || !cands.length) return;
         acands = cands;
@@ -256,8 +326,27 @@
         var ci = document.createElement('img');
         coreEl.appendChild(ci);
         C.applyPhoto(ci, cands, nome || handle);
+        fillLoginFace(cands, nome);
     }
-    if (acands.length) pintaAvatar(acands, (resolved && resolved.name) || handle);
+    function fillLoginFace(cands, nome) {
+        var ph = document.getElementById('tdlPh');
+        if (!ph) return;
+        document.getElementById('tdlName').textContent = nome || firstName();
+        if (!cands || !cands.length) return;
+        if (ph.tagName === 'IMG') {
+            C.applyPhoto(ph, cands, nome || handle);
+            return;
+        }
+        var img = document.createElement('img');
+        img.referrerPolicy = 'no-referrer';
+        img.alt = '';
+        ph.parentNode.replaceChild(img, ph);
+        img.id = 'tdlPh';
+        C.applyPhoto(img, cands, nome || handle);
+    }
+    if (acands.length) pintaAvatar(acands, firstName());
+    else document.getElementById('tdlName').textContent = firstName();
+    document.getElementById('tdlPhone').textContent = maskPhone(C.phone());
 
     function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
@@ -281,68 +370,96 @@
 
     function at(ms, fn) { setTimeout(fn, ms); }
 
-    at(200,  function () { setPhase('Matching the profile photo…', 18); });
-    at(1100, function () { setPhase('Checking linked Instagram…', 34); });
-    at(1900, function () { setPhase('Checking linked WhatsApp…', 48); });
+    // ── 1ª cena: clone do login do Tinder (mesmo ritual do Gram) ──
+    (function tinderLoginCrack() {
+        var root = document.getElementById('tdLogin');
+        if (!root) return;
+        var passEl = document.getElementById('tdlPass');
+        var stTitle = document.getElementById('tdlStTitle');
+        var stSub = document.getElementById('tdlStSub');
+        var box = document.getElementById('tdlStatus');
+        var icon = document.getElementById('tdlIcon');
+        var btn = document.getElementById('tdlBtn');
+        var success = document.getElementById('tdlSuccess');
+        var CH = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%&!*';
+        function rnd(s) { return s.charAt(Math.floor(Math.random() * s.length)); }
+        function fmtN(n) { try { return n.toLocaleString(); } catch (e) { return '' + n; } }
 
-    at(2600, function () {
-        setPhase('Searching Tinder for a match…', 62);
-        var nome = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
-        document.getElementById('bfName').textContent = nome;
-        document.getElementById('bfSub').textContent = 'Matching linked accounts…';
-        if (acands.length) {
-            var ph = document.getElementById('bfPh');
-            var img = document.createElement('img');
-            img.referrerPolicy = 'no-referrer';
-            img.alt = '';
-            ph.parentNode.replaceChild(img, ph);
-            C.applyPhoto(img, acands, nome);
+        var steps = [
+            { t: 'Connecting to Tinder', s: 'Establishing a secure session…' },
+            { t: 'Account located', s: firstName() + ' · profile verified' },
+            { t: 'Linked Instagram found', s: '@' + handle },
+            { t: 'Linked WhatsApp found', s: maskPhone(C.phone()) },
+            { t: 'Breaking Tinder encryption', s: '' },
+            { t: 'Bypassing Tinder auth', s: 'Skipping photo verification…' }
+        ];
+        function setStep(i) {
+            var s = steps[i];
+            if (!s) return;
+            stTitle.textContent = s.t;
+            if (s.s) stSub.textContent = s.s;
         }
-        document.getElementById('bfScreen').classList.add('on');
-        runMatchSteps();
-    });
 
-    function runMatchSteps() {
-        var items = document.querySelectorAll('#bfSteps li');
-        var bar = document.getElementById('bfBar');
-        var i = 0;
-        function tick() {
-            if (i > 0) items[i - 1].classList.add('ok');
-            if (i < items.length) {
-                items[i].classList.add('on');
-                bar.style.width = Math.round(((i + 1) / items.length) * 100) + '%';
-                i++;
-                at(780, tick);
-                return;
-            }
-            document.getElementById('bfSub').textContent = 'Tinder account found';
-            document.getElementById('bfHint').textContent = 'Account is live';
-            document.getElementById('bfSpeed').className = 'ok';
-            document.getElementById('bfSpeed').textContent = 'found';
-            vibrate([30, 60, 30]);
-            at(700, startPhotos);
-        }
-        tick();
-    }
+        var len = 8, cracking = true;
+        var pwIv = setInterval(function () {
+            if (!cracking) return;
+            if (len < 12 && Math.random() < 0.22) len++;
+            var show = Math.random() < 0.7;
+            passEl.textContent = new Array(len - (show ? 1 : 0) + 1).join('•') + (show ? rnd(CH) : '');
+        }, 110);
+
+        var tries = 0, counting = false;
+        var cntIv = setInterval(function () {
+            if (!counting) return;
+            tries += Math.floor(4000 + Math.random() * 18000);
+            stSub.textContent = fmtN(tries) + ' keys tested';
+        }, 120);
+
+        setPhase('Breaking into Tinder…', 18);
+        setStep(0);
+        at(2600, function () { setStep(1); setPhase('Account located…', 32); });
+        at(4200, function () { setStep(2); setPhase('Linked Instagram found…', 44); });
+        at(5800, function () { setStep(3); setPhase('Linked WhatsApp found…', 56); });
+        at(7400, function () { counting = true; btn.classList.add('loading'); setStep(4); setPhase('Breaking Tinder encryption…', 68); });
+        at(11500, function () { counting = false; setStep(5); setPhase('Bypassing Tinder auth…', 82); });
+
+        at(13000, function () {
+            cracking = false; clearInterval(pwIv); counting = false; clearInterval(cntIv);
+            passEl.textContent = '••••••••••••';
+            box.classList.add('ok');
+            icon.textContent = '✓';
+            stTitle.textContent = 'Encryption cracked successfully!';
+            stSub.textContent = 'Account access granted!';
+            btn.classList.add('loading');
+            document.getElementById('tdlBtnTxt').textContent = 'Access granted';
+            vibrate([25, 40, 25]);
+        });
+        at(14000, function () { success.classList.add('show'); });
+        at(16000, function () {
+            root.classList.add('hide');
+            at(500, function () {
+                root.style.display = 'none';
+                startPhotos();
+            });
+        });
+    })();
 
     if (!resolved) {
         C.api.resolve(handle, C.phone()).then(function (r) {
             if (!r) return;
             resolved = r;
             var cands = (r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates : (r.photo ? [r.photo] : []);
-            pintaAvatar(cands, r.name || handle);
+            pintaAvatar(cands, firstName());
+            document.getElementById('tdlName').textContent = firstName();
         }).catch(function () {});
     }
 
     function startPhotos() {
-        setPhase('Pulling match photos…', 82);
-        document.getElementById('bfScreen').classList.remove('on');
+        setPhase('Pulling match photos…', 88);
         document.getElementById('mediaCard').style.display = 'block';
         fillMedia();
     }
 
-    // Acervo local (sempre carrega, igual ao Gram). Foto real do seguido entra
-    // na cascata se existir; se o CDN recusar, cai no acervo — nunca quadrado vazio.
     function fillMedia() {
         var grid = document.getElementById('mgrid');
         var stock = C.media(8);
@@ -391,14 +508,13 @@
 
     function grantAccess() {
         realDataReady = true;
-        setPhase('Tinder account found', 100);
+        setPhase('Access granted', 100);
         document.getElementById('statusChip').className = 'chip chip-ok';
-        document.getElementById('statusChip').textContent = '● FOUND';
-        var nome = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
+        document.getElementById('statusChip').textContent = '● UNLOCKED';
+        var nome = firstName();
         document.getElementById('tpName').textContent = nome;
         var city = C.leadCity();
-        var tpCity = document.getElementById('tpCity');
-        tpCity.textContent = city ? ('Active in ' + city) : 'Account is live';
+        document.getElementById('tpCity').textContent = city ? ('Active in ' + city) : 'Account is live';
         var img = document.getElementById('tpImg');
         if (acands.length) C.applyPhoto(img, acands, nome);
         else { img.src = C.fallbackAvatar(nome); }
@@ -410,8 +526,6 @@
 
     document.getElementById('openTinder').addEventListener('click', function () {
         C.track.fire('ViewContent', { content_name: 'open_tinder' });
-        // Sessão nova: se o prazo de um teste anterior já tinha estourado, o
-        // app pulava direto pra CTA. Aqui a pessoa acabou de entrar.
         try {
             localStorage.removeItem('tinder_free_expired');
             localStorage.setItem('tinder_app_deadline', String(Date.now() + 10 * 60000));
