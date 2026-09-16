@@ -44,6 +44,10 @@
     .step { display: none; }
     .step.on { display: block; animation: fadeIn .3s ease both; }
 
+    /* Passos da entrada (gênero → dados), no mesmo padrão de etapas dos outros funis. */
+    .hstep { display: none; }
+    .hstep.on { display: block; animation: fadeIn .3s ease both; }
+
     /* Gênero na MESMA tela do @ e do telefone (padrão do funil de WhatsApp):
        duas opções lado a lado, sem passo separado. */
     .gpick { display: flex; gap: 10px; margin-bottom: 14px; }
@@ -99,58 +103,87 @@
 
 <div class="wrap" style="padding-top:26px;padding-bottom:40px">
 
-    <!-- ═══════════ ENTRADA — uma tela só (padrão do funil de WhatsApp) ═══════
-         Gênero do alvo + @ do Instagram + número do WhatsApp, juntos. O gênero
-         PRECISA vir antes da busca porque decide de que lado do feed saem os
-         perfis, os nomes e quais seguidos reais viram "suspeitos". O @ e o
-         número alimentam as APIs (foto, bio, posts, seguidos, foto do WhatsApp)
-         que montam o "Tinder dele" com material real. ═══════════════════════ -->
-    <div id="hero" class="center">
-        <div class="flame-hero">🔥</div>
-        <div class="hero-badge">⚡ 1 free scan per device</div>
-        <h1>Find out if <span class="pn-poss">their</span> Tinder<br><span class="hl-grad">is secretly active.</span></h1>
-        <p style="font-size:15.5px;max-width:400px;margin:0 auto 20px">
-            We locate <span class="pn-poss">their</span> hidden Tinder profile, active matches,
-            swipe history and the messages <span class="pn-pron">they</span> deleted —
-            <b style="color:var(--text)">without <span class="pn-obj">them</span> ever knowing</b>.
-        </p>
+    <!-- ═══════════ ENTRADA — em ETAPAS, como os funis de Zap/Insta ═══════════
+         Passo 1: GÊNERO do alvo. Vem sozinho de propósito — é ele que decide de
+         que lado a API do Instagram puxa as fotos: alvo homem → puxamos os
+         seguidos MULHERES dele; alvo mulher → seguidos HOMENS. Se perguntar
+         junto do resto, a pessoa pula e o motor monta o Tinder com o gênero
+         errado.
+         Passo 2: os dados da varredura (@ do Instagram + WhatsApp), usados pra
+         confirmar se esse alvo tem conta no Tinder vinculada. ═══════════════ -->
+    <div id="hero">
+        <div class="center mb16" data-pn>
+            <div class="flame-hero">🔥</div>
+            <div class="hero-badge">⚡ 1 free scan per device</div>
+            <h1 style="font-size:26px;margin-bottom:6px">Find <span class="hl-grad">their hidden Tinder</span></h1>
+            <p class="tiny" style="max-width:360px;margin:0 auto">
+                Their secret profile, active matches and the messages they deleted —
+                <b style="color:var(--text)">without them ever knowing</b>.
+            </p>
+        </div>
 
-        <div class="field-label" style="text-align:left">Who are you checking on?</div>
-        <div class="gpick" id="gpick">
-            <div class="opt" data-q="gender" data-v="male">
-                <span class="ico">👨</span>
-                <span class="txt"><b>A man</b></span>
-                <span class="rad"></span>
+        <div class="dots"><i id="d1"></i><i id="d2"></i></div>
+
+        <!-- ── Passo 1 — GÊNERO ── -->
+        <div class="hstep on" id="hs1">
+            <div class="center mb14">
+                <span class="chip chip-danger">⚙️ SETTING UP THE SCAN</span>
+                <div class="tiny mt6">Step 1 of 2 · this decides which side we scan.</div>
             </div>
-            <div class="opt" data-q="gender" data-v="female">
-                <span class="ico">👩</span>
-                <span class="txt"><b>A woman</b></span>
-                <span class="rad"></span>
+            <h2>Who are you checking on?</h2>
+            <p>Tinder splits the swipe feed by gender — we need the right side to pull the right faces.</p>
+            <div class="gpick" id="gpick">
+                <div class="opt" data-q="gender" data-v="male">
+                    <span class="ico">👨</span>
+                    <span class="txt"><b>A man</b></span>
+                    <span class="rad"></span>
+                </div>
+                <div class="opt" data-q="gender" data-v="female">
+                    <span class="ico">👩</span>
+                    <span class="txt"><b>A woman</b></span>
+                    <span class="rad"></span>
+                </div>
+            </div>
+            <div id="gerr" class="tiny hl-danger mb10" style="display:none;text-align:left">Tell us if it's a man or a woman — Tinder splits the feed by gender.</div>
+
+            <div class="card card-flame mt10" style="margin-bottom:0">
+                <div class="flex aic gap8 mb6"><span>🔎</span><b style="font-size:14px">Why this comes first</b></div>
+                <div class="tiny">Every profile, match and recovered photo depends on this. If it's a man, we pull the women he follows; if it's a woman, the men she follows. Get it wrong and the engine reads the opposite side of the account.</div>
             </div>
         </div>
-        <div id="gerr" class="tiny hl-danger mb10" style="display:none;text-align:left">Tell us if it's a man or a woman — Tinder splits the feed by gender.</div>
 
-        <div class="field-label" style="text-align:left"><span class="pn-poss pn-cap">Their</span> Instagram username</div>
-        <div class="field mb10">
-            <span class="at">@</span>
-            <input id="ig" type="text" inputmode="latin" autocapitalize="none"
-                   autocorrect="off" spellcheck="false" placeholder="username"
-                   maxlength="40" enterkeyhint="next">
+        <!-- ── Passo 2 — DADOS DA VARREDURA (@ + WhatsApp) ── -->
+        <div class="hstep" id="hs2">
+            <div class="center mb14">
+                <span class="chip chip-ok">✓ SCAN CALIBRATED</span>
+                <div class="tiny mt6">Step 2 of 2 · where do we look for <span class="pn-poss">their</span> account?</div>
+            </div>
+            <h2>Let's find <span class="pn-poss">their</span> Tinder</h2>
+            <p>We cross-check <span class="pn-poss">their</span> Instagram and WhatsApp to confirm a linked Tinder account and pull <span class="pn-poss">their</span> real photos.</p>
+
+            <div class="field-label" style="text-align:left"><span class="pn-poss pn-cap">Their</span> Instagram username</div>
+            <div class="field mb10">
+                <span class="at">@</span>
+                <input id="ig" type="text" inputmode="latin" autocapitalize="none"
+                       autocorrect="off" spellcheck="false" placeholder="username"
+                       maxlength="40" enterkeyhint="next">
+            </div>
+            <div id="uerr" class="tiny hl-danger mb10" style="display:none;text-align:left">Enter a valid Instagram username.</div>
+
+            <div class="field-label" style="text-align:left"><span class="pn-poss pn-cap">Their</span> WhatsApp number <span style="color:var(--muted);font-weight:400">(with country code)</span></div>
+            <div class="field mb10">
+                <span class="at">＋</span>
+                <input id="phone" type="tel" inputmode="tel" autocomplete="off"
+                       placeholder="1 555 123 4567" maxlength="24" enterkeyhint="search">
+            </div>
+            <div id="perr" class="tiny hl-danger mb10" style="display:none;text-align:left">Enter <span class="pn-poss">their</span> WhatsApp number with the country code (e.g. +1 for US).</div>
+
+            <button class="btn btn-primary btn-pulse" id="findBtn" onclick="findAccount()">
+                <span id="findLabel">🔍 Find <span class="pn-poss">their</span> Tinder</span>
+            </button>
+            <button class="btn btn-ghost mt10" id="backToGender" onclick="showGenderStep()">← Change who I'm checking</button>
+            <div class="tiny mt10">🔒 100% anonymous · <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
         </div>
-        <div id="uerr" class="tiny hl-danger mb10" style="display:none;text-align:left">Enter a valid Instagram username.</div>
-
-        <div class="field-label" style="text-align:left"><span class="pn-poss pn-cap">Their</span> WhatsApp number <span style="color:var(--muted);font-weight:400">(with country code)</span></div>
-        <div class="field mb10">
-            <span class="at">＋</span>
-            <input id="phone" type="tel" inputmode="tel" autocomplete="off"
-                   placeholder="1 555 123 4567" maxlength="24" enterkeyhint="search">
-        </div>
-        <div id="perr" class="tiny hl-danger mb10" style="display:none;text-align:left">Enter <span class="pn-poss">their</span> WhatsApp number with the country code (e.g. +1 for US).</div>
-
-        <button class="btn btn-primary btn-pulse" id="findBtn" onclick="findAccount()">
-            <span id="findLabel">🔍 Find <span class="pn-poss">their</span> Tinder</span>
-        </button>
-        <div class="tiny mt10">🔒 100% anonymous · <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
 
         <div class="card card-flat mt20" style="text-align:left">
             <div class="proof">🔥 <span><b>Hidden Tinder profile</b> — <span class="pn-poss">their</span> real photos &amp; bio</span></div>
@@ -267,10 +300,32 @@
     C.track.init();
     TinderWidgets.init({ toasts: true, viewers: true });
 
-    // ── Gênero: mesma tela do @ e do telefone ──
-    // Não é pergunta de aquecimento: alimenta `suspectGender()`, e `api.resolve()`
-    // congela os suspeitos (seguidos reais do gênero oposto) dentro do dossiê.
-    // Escolheu → a copy passa a falar "his/he" ou "her/she" na hora.
+    // ── Navegação entre os passos da entrada (gênero → dados) ──
+    function setDots(step) {
+        document.getElementById('d1').className = 'on';
+        document.getElementById('d2').className = step >= 2 ? 'on' : '';
+    }
+    function showGenderStep() {
+        document.getElementById('hs1').classList.add('on');
+        document.getElementById('hs2').classList.remove('on');
+        setDots(1);
+        window.scrollTo(0, 0);
+    }
+    function showSearchStep() {
+        document.getElementById('hs1').classList.remove('on');
+        document.getElementById('hs2').classList.add('on');
+        setDots(2);
+        window.scrollTo(0, 0);
+        C.track.fire('ViewContent', { content_name: 'search_step' });
+        setTimeout(function () { document.getElementById('ig').focus({ preventScroll: true }); }, 60);
+    }
+    window.showGenderStep = showGenderStep;
+
+    // ── Passo 1: GÊNERO ──
+    // Não é pergunta de aquecimento: decide de que lado a API do Instagram puxa
+    // as fotos (alvo homem → seguidos mulheres; alvo mulher → seguidos homens),
+    // alimenta `suspectGender()` e congela os suspeitos no dossiê. Escolheu → a
+    // copy passa a falar "his/he" ou "her/she" e avança pro passo 2.
     function pintaGenero() {
         var g = C.state.get('target_gender', '');
         document.querySelectorAll('#gpick .opt').forEach(function (o) {
@@ -285,6 +340,8 @@
             document.getElementById('gerr').style.display = 'none';
             pintaGenero();
             C.track.fire('ViewContent', { content_name: 'gender_select' });
+            // Pequena pausa pro highlight aparecer antes de trocar de tela.
+            setTimeout(showSearchStep, 230);
         });
     });
 
@@ -295,7 +352,7 @@
         document.getElementById('confirm').style.display = 'none';
         document.getElementById('hero').style.display = 'block';
         document.getElementById('footer').style.display = 'block';
-        window.scrollTo(0, 0);
+        showSearchStep();
     };
 
     document.getElementById('ig').addEventListener('keydown', function (e) {
@@ -316,10 +373,10 @@
         setTimeout(function () { f.classList.remove('shake'); }, 500);
     }
 
-    // Três dados, uma tela: gênero (lado do feed), @ (foto, bio, posts, seguidos
-    // reais) e WhatsApp (foto e nome do contato — o cruzamento IG ⇄ WhatsApp que
-    // prova "é ele"). Os três são obrigatórios, como o telefone é no funil de
-    // WhatsApp e o @ no de Instagram.
+    // Passo 2: os dados da varredura. O @ traz foto/bio/posts/seguidos reais e o
+    // WhatsApp traz foto e nome do contato — juntos são o cruzamento IG ⇄
+    // WhatsApp que confirma "é ele". Os dois são obrigatórios; o gênero já veio
+    // no passo 1 (se faltar, volta pra lá).
     window.findAccount = function () {
         var g = C.state.get('target_gender', '');
         var ig = document.getElementById('ig').value.trim().replace(/^@+/, '');
@@ -327,9 +384,11 @@
         var ok = true;
 
         if (g !== 'male' && g !== 'female') {
+            // Sem gênero não dá pra buscar — volta ao passo 1 e sinaliza.
+            showGenderStep();
             document.getElementById('gerr').style.display = 'block';
             shake('#gpick');
-            ok = false;
+            return;
         }
         if (!/^[\w.\-]{2,40}$/.test(ig)) {
             document.getElementById('uerr').style.display = 'block';
@@ -342,7 +401,7 @@
             ok = false;
         } else { document.getElementById('perr').style.display = 'none'; }
         if (!ok) {
-            var first = document.querySelector('#gerr[style*="block"], #uerr[style*="block"], #perr[style*="block"]');
+            var first = document.querySelector('#uerr[style*="block"], #perr[style*="block"]');
             if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
@@ -451,7 +510,17 @@
     if (preIg) document.getElementById('ig').value = String(preIg).replace(/^@+/, '');
 
     pintaGenero();
-    if (preIg && prePhone && C.state.get('target_gender', '')) findAccount();
+    // Quem já escolheu o gênero (nesta sessão ou numa anterior no aparelho) não
+    // repete o passo 1 — vai direto pros dados.
+    var jaTemGenero = C.state.get('target_gender', '') === 'male' || C.state.get('target_gender', '') === 'female';
+    if (preIg && prePhone && jaTemGenero) {
+        showSearchStep();
+        findAccount();
+    } else if (jaTemGenero) {
+        showSearchStep();
+    } else {
+        showGenderStep();
+    }
 })();
 </script>
 </body>
