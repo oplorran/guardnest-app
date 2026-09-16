@@ -1780,6 +1780,62 @@ const IMG_CACHE_DIR = path.join(os.tmpdir(), 'ig-img-cache');
 try { fs.mkdirSync(IMG_CACHE_DIR, { recursive: true }); } catch (e) {}
 const IMG_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+// ORCAMENTO DE DISCO + VARREDURA. O TTL acima sozinho NAO limpa nada: ele so era
+// conferido na LEITURA (readImgCache) e o arquivo vencido ficava no disco pra
+// sempre. Sem varredura nem teto, cada foto proxiada (x cada tamanho `w=`, x2
+// arquivos: bytes + .t) acumulava ate o /tmp estourar o limite de 2GB da Render,
+// que entao EVICTA a instancia ("Size of temporary storage volume /tmp exceeded
+// the limit of 2GB" — 15/09 20:08 BRT, ~41s fora do ar, e repetiria a cada
+// enchimento). A varredura apaga o vencido e, se ainda passar do teto, apaga o
+// mais antigo primeiro (LRU por mtime) ate voltar a 80% do teto. Roda no boot e
+// a cada IMG_CACHE_SWEEP_MIN. Async e best-effort: nunca derruba o processo.
+const IMG_CACHE_MAX_BYTES = Math.max(50, Number(process.env.IMG_CACHE_MAX_MB) || 700) * 1024 * 1024;
+const IMG_CACHE_SWEEP_MS = Math.max(5, Number(process.env.IMG_CACHE_SWEEP_MIN) || 30) * 60 * 1000;
+let imgSweepRunning = false;
+
+async function sweepImgCache() {
+    if (imgSweepRunning) return;
+    imgSweepRunning = true;
+    const t0 = Date.now();
+    let removed = 0;
+    let total = 0;
+    try {
+        const names = await fs.promises.readdir(IMG_CACHE_DIR);
+        const now = Date.now();
+        const live = [];
+        for (const name of names) {
+            const p = path.join(IMG_CACHE_DIR, name);
+            let st;
+            try { st = await fs.promises.stat(p); } catch (e) { continue; }
+            if (!st.isFile()) continue;
+            if (now - st.mtimeMs > IMG_CACHE_TTL_MS) {
+                try { await fs.promises.unlink(p); removed++; } catch (e) {}
+                continue;
+            }
+            live.push({ p, size: st.size, mtime: st.mtimeMs });
+            total += st.size;
+        }
+        if (total > IMG_CACHE_MAX_BYTES) {
+            live.sort((a, b) => a.mtime - b.mtime); // mais antigo primeiro
+            const target = Math.floor(IMG_CACHE_MAX_BYTES * 0.8);
+            for (const e of live) {
+                if (total <= target) break;
+                try { await fs.promises.unlink(e.p); total -= e.size; removed++; } catch (e2) {}
+            }
+        }
+        if (removed > 0) {
+            console.log(`🧹 ig-img-cache: removidos ${removed} arquivo(s), restam ${(total / 1048576).toFixed(0)}MB (teto ${(IMG_CACHE_MAX_BYTES / 1048576).toFixed(0)}MB) em ${Date.now() - t0}ms`);
+        }
+    } catch (e) {
+        // diretorio ausente / falha transitoria: ignora, tenta no proximo ciclo
+    } finally {
+        imgSweepRunning = false;
+    }
+}
+setTimeout(() => { sweepImgCache(); }, 30 * 1000);
+const imgSweepTimer = setInterval(sweepImgCache, IMG_CACHE_SWEEP_MS);
+if (imgSweepTimer.unref) imgSweepTimer.unref();
+
 const IMG_BROWSER_HEADERS = {
     'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
     'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
