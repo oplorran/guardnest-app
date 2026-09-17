@@ -66,8 +66,7 @@
     var ctx = A.init({
         page: 'chat',
         gate: 'lead',
-        // Voltar volta pra lista — é o comportamento real, e a lista é outra
-        // parede (11 conversas borradas).
+        // Voltar volta pra lista — é o comportamento real.
         backTrap: function () { location.href = A.url('matches.html'); },
         // Uma interrupção só, mais cedo: a pessoa já está lendo uma conversa.
         notifDelays: [[30000, 3]],
@@ -80,7 +79,7 @@
     });
 
     function pinta() {
-        var lista = C.matches(12);
+        var lista = C.matches();
         var m = lista[idx % lista.length];
         // Amostra grátis, como as 4 mensagens livres do chat do WhatsApp: a
         // primeira conversa abre 3 falas + o kicker; as outras, 2 falas.

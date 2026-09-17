@@ -125,7 +125,7 @@
         var rng = mulberry(hash(handle || 'anon'));
         rng(); rng();
 
-        var matches = ri(rng, 12, 48);
+        var matches = ri(rng, 18, 32);
         var likesSent = ri(rng, 140, 920);      // swipes p/ a direita
         var passes = ri(rng, 220, 1500);         // swipes p/ a esquerda (nope)
         var superLikes = ri(rng, 1, 14);
@@ -176,7 +176,7 @@
     function dossier() {
         var u = target();
         var d = S.get('dossier', null);
-        if (d && d.handle === u) return d;
+        if (d && d.handle === u && d.matches >= 18) return d;
         d = buildDossier(u);
         S.set('dossier', d);
         return d;
@@ -185,8 +185,8 @@
     // ───────────────────────── gênero / persona ─────────────────────────
     // O "match" é sempre do gênero OPOSTO ao alvo (é o que dispara o ciúme).
     var NAMES = {
-        female: ['Ashley', 'Megan', 'Bri', 'Jess', 'Kayla', 'Nicole', 'Sam', 'Taylor', 'Chloe', 'Madi', 'Alexis', 'Jordan', 'Riley', 'Sierra', 'Paige', 'Hannah', 'Emma', 'Sophie', 'Olivia', 'Ava', 'Mia', 'Lily', 'Brooke', 'Lauren', 'Maya', 'Zoe', 'Ivy', 'Nora', 'Kenzie', 'Hailey', 'Grace', 'Bella', 'Quinn', 'Reese', 'Sadie', 'Piper'],
-        male: ['Tyler', 'Jake', 'Chris', 'Ryan', 'Dylan', 'Austin', 'Brandon', 'Kyle', 'Nate', 'Cody', 'Trey', 'Marcus', 'Devin', 'Shane', 'Blake', 'Logan', 'Josh', 'Aaron', 'Ethan', 'Connor', 'Hunter', 'Cole', 'Miles', 'Grant', 'Reid', 'Chase', 'Colt', 'Drew', 'Caleb', 'Owen', 'Nolan', 'Parker', 'Gavin', 'Seth']
+        female: ['Ashley', 'Megan', 'Bri', 'Jess', 'Kayla', 'Nicole', 'Sam', 'Taylor', 'Chloe', 'Madi', 'Alexis', 'Jordan', 'Riley', 'Sierra', 'Paige', 'Hannah', 'Emma', 'Sophie', 'Olivia', 'Ava', 'Mia', 'Lily', 'Brooke', 'Lauren', 'Maya', 'Zoe', 'Ivy', 'Nora', 'Kenzie', 'Hailey', 'Grace', 'Bella', 'Quinn', 'Reese', 'Sadie', 'Piper', 'Willow', 'Daisy', 'Ruby', 'Skylar', 'Peyton', 'Tessa', 'Lila', 'Cora', 'Wren', 'June', 'Freya', 'Luna', 'Stella', 'Harper', 'Addison', 'Keira', 'Hallie', 'Esme', 'Sloane', 'Blair', 'Lennon', 'Tatum', 'Gia', 'Willa', 'Noelle', 'Elise', 'Marley', 'Callie', 'Shiloh', 'Sutton', 'Hadley', 'Margot', 'Thea', 'Sage', 'Raina', 'Alina', 'Nia', 'Indie', 'Palmer', 'Kira'],
+        male: ['Tyler', 'Jake', 'Chris', 'Ryan', 'Dylan', 'Austin', 'Brandon', 'Kyle', 'Nate', 'Cody', 'Trey', 'Marcus', 'Devin', 'Shane', 'Blake', 'Logan', 'Josh', 'Aaron', 'Ethan', 'Connor', 'Hunter', 'Cole', 'Miles', 'Grant', 'Reid', 'Chase', 'Colt', 'Drew', 'Caleb', 'Owen', 'Nolan', 'Parker', 'Gavin', 'Seth', 'Wyatt', 'Brody', 'Jace', 'Mason', 'Landon', 'Tristan', 'Hayden', 'Grayson', 'Hudson', 'Finn', 'Levi', 'Asher', 'Bennett', 'Cooper', 'Beau', 'Kane', 'Briggs', 'Wells', 'Ford', 'Cruz', 'Callum', 'Knox', 'Rhett', 'Jett', 'Nash', 'Beckett', 'Cash', 'Wade', 'Dean', 'Troy', 'Kurt', 'Vince', 'Lance', 'Clay', 'Zane', 'Rex', 'Sterling']
     };
 
     function suspectGender() {
@@ -228,9 +228,9 @@
         if (last === 'o') return 'male';
         return 'unknown';
     }
-    function displayName(fullName, username) {
+    function displayName(fullName) {
         var toks = nameTokens(fullName);
-        if (!toks.length) return username ? ('@' + username) : 'Someone';
+        if (!toks.length) return '';
         var first = toks[0].charAt(0).toUpperCase() + toks[0].slice(1);
         if (toks[1]) {
             var li = toks[1].replace(/[^a-zA-ZÀ-ÿ]/g, '').charAt(0).toUpperCase();
@@ -255,8 +255,9 @@
             var pic = it.profile_pic_url || it.profile_pic_url_hd || '';
             if (!pic) continue;
             var fn = it.full_name || '';
-            if (classifyGender(fn || it.username) !== g) continue;
-            var disp = displayName(fn, it.username);
+            if (!fn || classifyGender(fn) !== g) continue;
+            var disp = displayName(fn);
+            if (!disp) continue;
             out.push({ name: disp, firstName: disp.split(' ')[0], photo: pic, username: it.username || '', verified: !!it.is_verified });
             if (out.length >= 24) break;
         }
@@ -423,33 +424,36 @@
      * (gênero oposto) — sem depender de endpoint externo.
      * @returns {Array<{name,age,avatar,distance,lastMsg,unread,liked,superLike,active}>}
      */
+    function matchCount() { return dossier().matches; }
+
     function matches(n) {
-        n = n || 12;
+        n = n || matchCount();
         var pool = shuffledPool('matchav');
         var sus = suspectsShuffled('matches');
         var g = suspectGender();
         var rng = mulberry(hash('matches|' + target()));
-        // Nome único por linha: os suspeitos REAIS entram no máximo uma vez cada
-        // (antes `sus[i % sus.length]` dava a volta e repetia nome E foto — a
-        // lista aparecia com "Anna C." e "Fernanda P." duplicadas, o que denuncia
-        // que a tela é gerada). Esgotados os reais, sorteia nomes sem repor.
+        // Único por PRIMEIRO nome: "Nicole J." e "Nicole" na mesma lista
+        // denunciam que a tela é gerada. Seguidos reais entram uma vez; o
+        // estoque preenche o resto sem repor o first name.
         var nomes = NAMES[g].slice();
-        var usados = {};
+        var firstUsed = {};
         var out = [];
-        // Arco de conversa por linha, distribuído SEM repetir: sorteando o arco
-        // pelo nome, duas conversas caíam no mesmo diálogo e quem abrisse as
-        // duas via texto idêntico. Assim as primeiras conversas são todas
-        // diferentes, e a repetição só começa depois de esgotar o repertório.
         var arcos = CHAT_ARCS.map(function (_, k) { return k; });
         for (var a = arcos.length - 1; a > 0; a--) {
             var ja = Math.floor(rng() * (a + 1));
             var tmp = arcos[a]; arcos[a] = arcos[ja]; arcos[ja] = tmp;
         }
+        var si = 0;
         for (var i = 0; i < n; i++) {
-            var s = i < sus.length ? sus[i] : null;
-            var name = s ? s.name : sorteiaNome(nomes, rng, g, i);
-            if (usados[name.toLowerCase()]) name = sorteiaNome(nomes, rng, g, i + 7);
-            usados[name.toLowerCase()] = 1;
+            var s = null;
+            while (si < sus.length) {
+                var cand = sus[si++];
+                var fk = firstNameKey(cand.name);
+                if (fk && !firstUsed[fk]) { s = cand; break; }
+            }
+            var name = s ? s.name : sorteiaNomeLivre(nomes, rng, g, i, firstUsed, firstUsed);
+            firstUsed[firstNameKey(name)] = 1;
+            firstUsed[String(name).toLowerCase()] = 1;
             var superLike = rng() < 0.18;
             out.push({
                 name: name,
@@ -489,7 +493,7 @@
     /** Nomes/fotos já usados no DIRECT (seguidos reais). Swipe e likes não repetem. */
     function takenFromMatches() {
         var names = {}, avatars = {};
-        var list = matches(12);
+        var list = matches();
         for (var i = 0; i < list.length; i++) {
             names[list[i].name.toLowerCase()] = 1;
             names[firstNameKey(list[i].name)] = 1;
@@ -502,9 +506,21 @@
         while (sacola.length) {
             var nm = sacola.splice(Math.floor(rng() * sacola.length), 1)[0];
             var k = nm.toLowerCase();
-            if (!takenNames[k] && !usados[k]) return nm;
+            var fk = firstNameKey(nm);
+            if (!takenNames[k] && !takenNames[fk] && !usados[k] && !usados[fk]) return nm;
         }
-        return NAMES[g][i % NAMES[g].length] + ' ' + String.fromCharCode(65 + (i % 26)) + '.';
+        var extra = ['Willa', 'Noelle', 'Elise', 'Marley', 'Gia', 'Callum', 'Knox', 'Rhett', 'Jett', 'Nash', 'Keira', 'Sloane', 'Blair', 'Kane', 'Cruz', 'Beckett'];
+        for (var e = 0; e < extra.length; e++) {
+            var ek = extra[e].toLowerCase();
+            if (!takenNames[ek] && !usados[ek]) return extra[e];
+        }
+        var pool = NAMES[g] || [];
+        for (var t = 0; t < pool.length; t++) {
+            var cand = pool[(i + t) % pool.length];
+            var fk2 = firstNameKey(cand);
+            if (!takenNames[fk2] && !usados[fk2]) return cand;
+        }
+        return 'Match ' + (i + 1);
     }
 
     /**
@@ -527,6 +543,7 @@
         for (var i = 0; i < n; i++) {
             var name = sorteiaNomeLivre(nomes, rng, g, i, taken.names, usados);
             usados[name.toLowerCase()] = 1;
+            usados[firstNameKey(name)] = 1;
             var src = '';
             while (fi < files.length) {
                 var cand = files[fi++];
@@ -588,7 +605,7 @@
         var handle = target();
         var d = dossier();
         var resolved = api.resolved();
-        var name = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : prettyHandle(handle);
+        var name = shownName(resolved, handle);
         var photo = (resolved && resolved.photo) || '';
         var photoCandidates = (resolved && resolved.photoCandidates && resolved.photoCandidates.length)
             ? resolved.photoCandidates.slice() : (photo ? [photo] : []);
@@ -678,7 +695,7 @@
                 ['match', 'ok that helped 🙊'],
                 ['match', 'same place at 11?'],
             ],
-            kicker: 'im leaving my phone at home. see you at 11',
+            kicker: 'im leaving tonight. see you at the hotel',
         },
         {
             beats: [
@@ -772,7 +789,113 @@
                 ['them', 'delete this chat when youre done. i mean it'],
                 ['match', 'youre so paranoid'],
             ],
-            kicker: 'im careful. leave the door unlocked, im on my way',
+            kicker: 'im careful. hotel in 10, dont wait up',
+        },
+        {
+            beats: [
+                ['them', 'hotel wifi is terrible'],
+                ['match', 'youre already there?'],
+                ['them', 'just checked in'],
+                ['match', 'what room'],
+                ['them', '412. come up the back stairs'],
+                ['match', 'give me 15'],
+                ['them', 'dont knock, just text'],
+                ['match', 'ok'],
+                ['them', '@media'],
+            ],
+            kicker: 'tonight only. delete this after you get here',
+        },
+        {
+            beats: [
+                ['match', 'i saw you with them at the store'],
+                ['them', 'that was nothing'],
+                ['match', 'you held their hand'],
+                ['them', 'i have to. you know that'],
+                ['match', 'i hate this'],
+                ['them', 'sunday im yours. whole day'],
+                ['match', 'promise'],
+                ['them', 'hotel. ill send the pin'],
+            ],
+            kicker: 'sunday 10am. they think im at the gym',
+        },
+        {
+            beats: [
+                ['them', 'can you talk'],
+                ['match', 'yeah. they asleep?'],
+                ['them', 'yeah. finally'],
+                ['match', 'i miss you'],
+                ['them', 'same. this is killing me'],
+                ['match', 'then leave'],
+                ['them', 'you know i cant. not yet'],
+                ['match', '@audio'],
+                ['them', 'ill be over in 40'],
+            ],
+            kicker: 'keep the hotel key. i might stay till morning',
+        },
+        {
+            beats: [
+                ['match', 'why did you unlike my photo'],
+                ['them', 'they were looking at my phone'],
+                ['match', 'so i get hidden'],
+                ['them', 'its just for now'],
+                ['match', 'you always say that'],
+                ['them', 'dont post us. please'],
+                ['match', 'i never do'],
+                ['them', 'good. come here tonight'],
+            ],
+            kicker: 'know the back door. 23:40. no lights',
+        },
+        {
+            beats: [
+                ['them', 'you free after 11'],
+                ['match', 'depends what for'],
+                ['them', 'the usual'],
+                ['match', 'youre lucky youre cute'],
+                ['them', 'is that a yes'],
+                ['match', 'send the address'],
+                ['them', 'same hotel. different floor'],
+                ['match', 'dont be late this time'],
+            ],
+            kicker: 'tonight. room 608. i already paid',
+        },
+        {
+            beats: [
+                ['match', 'are we ever going to be real'],
+                ['them', 'we are real. just not public'],
+                ['match', 'i want more than a hotel'],
+                ['them', 'soon. i mean it this time'],
+                ['match', 'you said that in march'],
+                ['them', 'this is different'],
+                ['match', 'prove it sunday'],
+                ['them', 'ill book two nights'],
+            ],
+            kicker: 'delete the confirmation email. they check my inbox',
+        },
+        {
+            beats: [
+                ['them', 'sorry i went quiet'],
+                ['match', 'three days is not quiet'],
+                ['them', 'they almost saw a notification'],
+                ['match', 'then get a second phone'],
+                ['them', 'i did. this is it'],
+                ['match', 'finally'],
+                ['them', 'tonight. i need to see you'],
+                ['match', 'hotel or mine'],
+            ],
+            kicker: 'yours. theyre out of town till sunday',
+        },
+        {
+            beats: [
+                ['match', 'your location said downtown'],
+                ['them', 'work thing'],
+                ['match', 'at midnight'],
+                ['them', 'dont start'],
+                ['match', 'i know that bar'],
+                ['them', 'it was drinks. thats all'],
+                ['match', 'with who'],
+                ['them', 'nobody you know. come over'],
+            ],
+            kicker: 'know i wouldnt lie about tonight. hotel in 20',
         },
     ];
 
@@ -821,7 +944,7 @@
     }
 
     // Palavras que o lead PODE ler: o resto da frase fica borrado.
-    var PEEK_HOOKS = wordSet('know tonight hotel delete deleted alone tomorrow secret asleep never room sunday caught over phone door promise unlocked home place friday thursday later meet coming text dont 11');
+    var PEEK_HOOKS = wordSet('know tonight hotel delete deleted asleep secret sunday caught never room alone');
 
     /**
      * HTML de uma fala com 1–2 palavras nítidas. Curiosidade sem entregar
@@ -844,12 +967,6 @@
         for (var j = 0; j < idxs.length && kept < maxKeep; j++) {
             var w = parts[idxs[j]].toLowerCase().replace(/[^a-z0-9]/g, '');
             if (PEEK_HOOKS[w]) { keep[idxs[j]] = 1; kept++; }
-        }
-        if (!kept) {
-            for (var k = idxs.length - 1; k >= 0 && kept < maxKeep; k--) {
-                var w2 = parts[idxs[k]].replace(/[^a-zA-Z0-9]/g, '');
-                if (w2.length >= 4) { keep[idxs[k]] = 1; kept++; }
-            }
         }
         var html = '';
         for (var n = 0; n < parts.length; n++) {
@@ -1016,7 +1133,15 @@
         var waN = wa && wa.name;
         if (igN && !nomeDuvidoso(igN)) return String(igN).trim();
         if (waN && !nomeDuvidoso(waN)) return String(waN).trim();
-        return prettyHandle(handle);
+        return '';
+    }
+    // Sem nome real: "Hidden" — nunca @handle. Lead desconfia no instante
+    // em que o Tinder "achado" se chama @jdoe.
+    function shownName(resolved, handle) {
+        var r = resolved || api.resolved();
+        var n = r && r.name;
+        if (n && !nomeDuvidoso(n)) return String(n).trim().split(/\s+/)[0];
+        return 'Hidden';
     }
     function leadCity() {
         var c = S.get('geo_city', '');
@@ -1513,6 +1638,7 @@
         dossier: dossier,
         rebuildDossier: function () { S.del('dossier'); return dossier(); },
         matches: matches,
+        matchCount: matchCount,
         swipeFeed: swipeFeed,
         suspectGender: suspectGender,
         persona: persona,
@@ -1526,6 +1652,7 @@
         peekHtml: peekHtml,
         fallbackAvatar: fallbackAvatar,
         prettyHandle: prettyHandle,
+        shownName: shownName,
         leadCity: leadCity,
         placeLabel: placeLabel,
         ddiFromIso: ddiFromIso,

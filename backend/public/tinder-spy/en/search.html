@@ -377,8 +377,7 @@
 
     function renderConfirm(r, ig) {
         var dossier = C.dossier();
-        var raw = (r && r.name) ? String(r.name).trim() : '';
-        var name = raw ? raw.split(/\s+/)[0] : C.prettyHandle(ig);
+        var name = C.shownName(r, ig);
         document.getElementById('cName').textContent = name;
         document.getElementById('cMeta').textContent = 'Active ' + dossier.lastActiveMin + ' min ago';
         paintPlaceConfirm();

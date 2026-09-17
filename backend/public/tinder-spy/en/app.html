@@ -278,7 +278,7 @@
             '<span class="stamp sup">SUPER</span>' +
             '<div class="cinfo">' +
             '<div class="locpill"><svg class="locpin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> <span data-place>' + C.placeLabel() + '</span></div>' +
-            '<div class="nm">' + p.name + ' <span class="ag">' + p.age + '</span></div>' +
+            '<div class="nm">' + p.name + '</div>' +
             '<div class="prefline">\u21C4 Matched on ' + np + ' preference' + (np > 1 ? 's' : '') + '</div>' +
             '<div class="prefrow">' + pills + '</div></div>';
         return el;
@@ -404,7 +404,7 @@
                 '<div class="gr"></div>' +
                 (p.superLike ? '<span class="sl">\u2605</span>' : '') +
                 '<span class="lk">\uD83D\uDD12</span>' +
-                '<span class="nm">' + p.name + ', ' + p.age + '</span>';
+                '<span class="nm">' + p.name + '</span>';
             el.addEventListener('click', function () { openSheet(likes.total + ' people like you', 'Unlock to reveal every face that swiped right on you — and who you matched back.'); });
             lg.appendChild(el);
         });

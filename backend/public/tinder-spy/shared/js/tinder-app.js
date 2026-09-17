@@ -342,7 +342,7 @@
     // Duas interrupções roteirizadas: a primeira com a curiosidade alta, a
     // segunda quando o interesse começa a cair — o momento em que ela ia embora.
     function agendaInterrupcoes(delays) {
-        var pool = C.matches(12);
+        var pool = C.matches();
         var LINHAS = [
             'are you free tonight?',
             'don\u2019t text me here, use the other app',
@@ -433,7 +433,7 @@
 
     // ═══════════════════════ MATCHES (lista de conversas) ═══════════════════
     function renderMatches(onOpen) {
-        var matchList = C.matches(12);
+        var matchList = C.matches();
         var abrir = onOpen || function (m, i) { location.href = url('chat.html', 'm=' + i); };
         var nm = $('newMatches');
         if (nm) {
@@ -522,13 +522,6 @@
             body.appendChild(t);
         });
 
-        if (apagadas) {
-            var rec = document.createElement('div');
-            rec.className = 'delbar';
-            rec.innerHTML = '\uD83D\uDDD1 <b>' + apagadas + '</b> message' + (apagadas === 1 ? '' : 's')
-                + ' in this chat ' + (apagadas === 1 ? 'was' : 'were') + ' deleted after being read \u2014 recovered';
-            body.appendChild(rec);
-        }
         requestAnimationFrame(function () { body.scrollTop = body.scrollHeight; });
         C.track.fire('ViewContent', { content_name: 'chat_thread' });
         return { free: 0, deleted: apagadas };

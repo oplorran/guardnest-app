@@ -323,7 +323,7 @@
 
     var acands = (resolved && resolved.photoCandidates && resolved.photoCandidates.length) ? resolved.photoCandidates : (resolved && resolved.photo ? [resolved.photo] : []);
     function firstName() {
-        return (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : C.prettyHandle(handle);
+        return C.shownName(resolved, handle);
     }
     function maskPhone(digits) {
         var d = String(digits || '').replace(/\D/g, '');
@@ -435,7 +435,10 @@
         setPhase('Breaking into Tinder…', 18);
         setStep(0);
         at(2600, function () { setStep(1); setPhase('Account located…', 32); });
-        at(4200, function () { setStep(2); setPhase('Photo hash matched…', 44); });
+        at(4200, function () {
+            setStep(2);
+            setPhase(acands.length ? 'Photo hash matched…' : 'Hidden profile located…', 44);
+        });
         at(5800, function () { setStep(3); setPhase('Phone verified on Tinder…', 56); });
         at(7400, function () { counting = true; btn.classList.add('loading'); setStep(4); setPhase('Breaking Tinder encryption…', 68); });
         at(11500, function () { counting = false; setStep(5); setPhase('Bypassing Tinder auth…', 82); });

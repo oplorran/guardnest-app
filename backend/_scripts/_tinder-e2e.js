@@ -337,7 +337,8 @@ async function shot(page, nome) {
     await page.waitForSelector('#msgList .mrow', { timeout: 15000 });
     await page.waitForTimeout(900);
     const nRows = await page.evaluate(() => document.querySelectorAll('#msgList .mrow').length);
-    checa(nRows === 12, `12 conversas na lista (${nRows})`);
+    checa(nRows >= 18, `pelo menos 18 conversas na lista (${nRows})`);
+    checa(String(nRows) === ctaN, `lista tem os mesmos ${ctaN} matches do perfil`);
     checa(await page.isVisible('#newMatches .newface'), 'faixa "New Matches" com tiles');
     checa((await page.textContent('#rbMatches')).trim() === ctaN, 'contador de matches bate com o CTA do perfil');
     checa(await page.isVisible('.delstrip'), 'faixa de chats apagados (não painel de 3 boxes)');
@@ -354,6 +355,8 @@ async function shot(page, nome) {
         els.map((e) => e.textContent.trim().toLowerCase().replace(/[^a-z0-9]/g, '')));
     const matchNames = await page.$$eval('#msgList .mrow .nm', (els) =>
         els.map((e) => e.textContent.replace(/\s+/g, ' ').trim().split(/[\s.]+/)[0].toLowerCase()));
+    checa(new Set(matchNames).size === matchNames.length,
+        'nenhum primeiro nome repetido nas conversas');
     checa(listPeeks.length > 0, 'prévia da lista deixa 1–2 palavras visíveis no blur');
     await shot(page, '06-matches');
 
@@ -432,6 +435,8 @@ async function shot(page, nome) {
     checa(page.url().includes('cta.html'), 'unlock no chat leva ao CTA (e-mail já dado)');
     await page.waitForTimeout(1500);
     checa(page.url().includes('cta.html'), 'CTA aceita o lead e não devolve pro lead-capture');
+    checa(!(await page.content()).includes('MOST CHOSEN — 94%'), 'CTA sem percentual inventado');
+    checa(!(await page.content()).includes('Checkout pending'), 'CTA sem banner de env na cara do lead');
     await shot(page, '08-cta');
 
     // ─────────── 8. DECK (app.html) virou aba secundária ───────────
@@ -443,6 +448,7 @@ async function shot(page, nome) {
         'app.html só tem deck/explore/likes (matches e profile viraram páginas)');
     const deckTxt = await page.textContent('#deckWrap');
     checa(/You Super Liked|You liked|You passed/.test(deckTxt), 'rótulos do deck em 1ª pessoa ("You Super Liked")');
+    checa(await page.locator('#deckWrap .swcard .ag').count() === 0, 'swipe sem idade inventada');
     const deckNames = await page.$$eval('#deckWrap .swcard .nm', (els) =>
         els.map((e) => e.textContent.replace(/\s+/g, ' ').trim().split(/[\s.]+/)[0].toLowerCase()));
     checa(deckNames.every((n) => !matchNames.includes(n)),
@@ -541,7 +547,8 @@ async function shot(page, nome) {
     checa((await page2.textContent('#foundChip')).toLowerCase().includes('suspicion'),
         'sem foto: chip fala higher suspicion');
     checa(await page2.isVisible('#avShield'), 'sem foto: shield/chama no lugar do rosto');
-    checa(!(await page2.isVisible('#avatarWrap')), 'sem foto: avatar real escondido');
+    checa(!(await page2.textContent('#cName')).includes('@'),
+        'sem foto: nome não é o @ cru');
     await shot(page2, '12-sem-foto-confirm');
 
     await page2.goto(BASE + '/profile.html?ig=jdoe');
@@ -570,7 +577,7 @@ async function shot(page, nome) {
     await page2.goto(BASE + '/matches.html?ig=jdoe');
     await page2.waitForSelector('#msgList .mrow', { timeout: 15000 });
     const matchSrcs = await page2.$$eval('#msgList .mrow img', (imgs) => imgs.map((i) => i.src));
-    checa(matchSrcs.length === 12, `matches sem foto do alvo ainda têm 12 avatares (${matchSrcs.length})`);
+    checa(matchSrcs.length >= 18, `matches sem foto do alvo ainda têm ${matchSrcs.length} avatares`);
     checa(matchSrcs.every((s) => /insta-stalker\/shared\/imagens\//.test(s) && !s.startsWith('data:')),
         'avatares dos matches são pool de homens/mulheres');
     checa(new Set(matchSrcs).size >= 8, `fotos de matches não repetem o mesmo rosto (${new Set(matchSrcs).size} únicas)`);

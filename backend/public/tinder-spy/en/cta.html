@@ -107,7 +107,7 @@
         </div>
     </div>
 
-    <h1 style="font-size:25px">Everything they hid on Tinder<br><span class="hl-grad">is one tap away.</span></h1>
+    <h1 style="font-size:25px">Everything <span class="pn-pron">they</span> hid on Tinder<br><span class="hl-grad">is one tap away.</span></h1>
     <p style="margin-bottom:16px">
         We already pulled it. It's sitting on our server, encrypted, under
         <b class="hl" id="tName2">their</b> report ID. Unlock it before the wipe timer hits zero.
@@ -138,42 +138,11 @@
         </div>
     </div>
 
-    <!-- ═══ Fotos recuperadas ═══ -->
-    <div class="sep"><span>Recovered photos</span></div>
-    <div class="card">
-        <div class="flex between aic mb6">
-            <b style="font-size:15px">📸 Photos in their Tinder chats</b>
-            <span class="chip chip-danger"><span id="mediaCount">0</span></span>
-        </div>
-        <p class="tiny" style="margin:0 0 12px">
-            Photos <span id="who1">they</span> sent and received inside matches — including
-            <b class="hl-danger" id="privN">0</b> flagged private and
-            <b class="hl-danger" id="hidN">0</b> hidden after being opened.
-        </p>
-        <div class="mgrid" id="mediaGrid"></div>
-        <div class="nsfw-note">🔞 <span>Sensitive content is auto-blurred. Some recovered photos are flagged explicit — unlock to view at full resolution.</span></div>
-        <button class="btn btn-danger mt14" onclick="scrollPlans()">🔓 See the recovered photos</button>
-    </div>
-
-    <!-- ═══ Álbum privado (cofre) ═══ -->
-    <div class="card vault-card">
-        <div class="flex between aic mb6">
-            <b style="font-size:15px">🔒 Private album</b>
-            <span class="chip chip-warn">LOCKED</span>
-        </div>
-        <p class="tiny" style="margin:0 0 12px">
-            The photos they only share after matching. We recovered
-            <b class="hl" id="vaultN">0</b> files exchanged in private conversations.
-        </p>
-        <div class="mgrid" id="vaultGrid"></div>
-        <div class="tiny mt10" style="color:var(--warn)">⚠️ Private album is only decrypted in the Complete Report.</div>
-    </div>
-
     <!-- ═══ Planos ═══ -->
     <div class="sep"><span>Choose your access</span></div>
 
     <div class="plan" id="planComplete" onclick="selectPlan('complete')">
-        <span class="badge">⭐ MOST CHOSEN — 94%</span>
+        <span class="badge">⭐ MOST CHOSEN</span>
         <span class="radio"></span>
         <div class="ttl">Complete Report</div>
         <div class="flex aic gap8 mt6">
@@ -182,7 +151,7 @@
             <span class="chip chip-ok">one-time</span>
         </div>
         <ul>
-            <li>✅ <b>Their full Tinder profile</b> + all photos</li>
+            <li>✅ <b><span class="pn-poss pn-cap">Their</span> full Tinder profile</b> + all photos</li>
             <li>✅ <b>All <span class="cMatches">—</span> matches</b> + full conversations</li>
             <li>✅ <b>Every deleted message</b> recovered</li>
             <li>✅ <b>Complete swipe history</b> (likes &amp; passes)</li>
@@ -213,6 +182,37 @@
         <span id="buyLabel">🔓 Unlock my report — $67</span>
     </button>
     <div class="tiny center mt10">🔒 Secure checkout · instant access · 60-day guarantee</div>
+
+    <!-- ═══ Fotos recuperadas ═══ -->
+    <div class="sep"><span>Recovered photos</span></div>
+    <div class="card">
+        <div class="flex between aic mb6">
+            <b style="font-size:15px">📸 Photos in <span class="pn-poss">their</span> Tinder chats</b>
+            <span class="chip chip-danger"><span id="mediaCount">0</span></span>
+        </div>
+        <p class="tiny" style="margin:0 0 12px">
+            Photos <span id="who1">they</span> sent and received inside matches — including
+            <b class="hl-danger" id="privN">0</b> flagged private and
+            <b class="hl-danger" id="hidN">0</b> hidden after being opened.
+        </p>
+        <div class="mgrid" id="mediaGrid"></div>
+        <div class="nsfw-note">🔞 <span>Sensitive content is auto-blurred. Some recovered photos are flagged explicit — unlock to view at full resolution.</span></div>
+        <button class="btn btn-danger mt14" onclick="scrollPlans()">🔓 See the recovered photos</button>
+    </div>
+
+    <!-- ═══ Álbum privado (cofre) ═══ -->
+    <div class="card vault-card">
+        <div class="flex between aic mb6">
+            <b style="font-size:15px">🔒 Private album</b>
+            <span class="chip chip-warn">LOCKED</span>
+        </div>
+        <p class="tiny" style="margin:0 0 12px">
+            Photos exchanged only after matching. We recovered
+            <b class="hl" id="vaultN">0</b> files exchanged in private conversations.
+        </p>
+        <div class="mgrid" id="vaultGrid"></div>
+        <div class="tiny mt10" style="color:var(--warn)">⚠️ Private album is only decrypted in the Complete Report.</div>
+    </div>
 
     <!-- ═══ Bônus ═══ -->
     <div class="sep"><span>Included free today</span></div>
@@ -246,21 +246,21 @@
     <!-- ═══ Depoimentos ═══ -->
     <div class="sep"><span>Real users</span></div>
     <div id="testimonials">
-        <div class="card">
-            <div class="flex aic gap8 mb6">
-                <div class="av av-44" style="display:grid;place-items:center;font-size:18px">👤</div>
-                <div><b style="font-size:14px">Marcus D.</b><div class="tiny">⭐⭐⭐⭐⭐ verified purchase</div></div>
-            </div>
-            <p style="margin:0;font-size:13.5px">"She swore she deleted Tinder years ago. The report showed she matched with
-            someone new three days ago. The deleted messages said everything."</p>
-        </div>
-        <div class="card">
+        <div class="card" id="tMaleTarget">
             <div class="flex aic gap8 mb6">
                 <div class="av av-44" style="display:grid;place-items:center;font-size:18px">👤</div>
                 <div><b style="font-size:14px">Ashley R.</b><div class="tiny">⭐⭐⭐⭐⭐ verified purchase</div></div>
             </div>
             <p style="margin:0;font-size:13.5px">"He was Super Liking girls at 2am while telling me he was asleep. The swipe
             history didn't lie. I finally stopped feeling crazy."</p>
+        </div>
+        <div class="card" id="tFemaleTarget">
+            <div class="flex aic gap8 mb6">
+                <div class="av av-44" style="display:grid;place-items:center;font-size:18px">👤</div>
+                <div><b style="font-size:14px">Marcus D.</b><div class="tiny">⭐⭐⭐⭐⭐ verified purchase</div></div>
+            </div>
+            <p style="margin:0;font-size:13.5px">"She swore she deleted Tinder years ago. The report showed she matched with
+            someone new three days ago. The deleted messages said everything."</p>
         </div>
     </div>
 
@@ -403,6 +403,13 @@
     var resolved = C.api.resolved();
     var pers = C.persona();
     C.applyPronouns();
+    var gAlvo = C.state.get('target_gender', '');
+    var tm = document.getElementById('tMaleTarget');
+    var tf = document.getElementById('tFemaleTarget');
+    if (tm && tf) {
+        if (gAlvo === 'male') tf.style.display = 'none';
+        else if (gAlvo === 'female') tm.style.display = 'none';
+    }
     var plan = 'complete';
     var prices = { basic: 37, complete: 67 };
     var currency = 'USD';
@@ -424,7 +431,7 @@
     }
 
     // ── Cabeçalho / números ──
-    var name = (resolved && resolved.name) || C.prettyHandle(handle);
+    var name = C.shownName(resolved, handle);
     document.getElementById('tName').textContent = name;
     document.getElementById('tName2').textContent = pers.poss;
     document.getElementById('who1').textContent = pers.pron;
@@ -490,18 +497,6 @@
         document.getElementById('anchorBasic').textContent = '$' + Math.round(prices.basic * 1.8);
         document.getElementById('anchorComplete').textContent = '$' + Math.round(prices.complete * 5.9);
         selectPlan(plan);
-
-        if (!cfg.checkout_configured) {
-            var w = document.createElement('div');
-            w.className = 'card';
-            w.style.cssText = 'border-color:var(--warn);background:rgba(255,176,32,.1)';
-            w.innerHTML = '<b style="font-size:14px">⚙️ Checkout pending</b>' +
-                '<div class="tiny mt6">Tinder Detect products aren\'t linked yet. Set ' +
-                '<span class="mono">TINDER_CHECKOUT_URL_EN_BASIC</span> and ' +
-                '<span class="mono">TINDER_CHECKOUT_URL_EN_COMPLETE</span> before running traffic.</div>';
-            var wrap = document.querySelector('.wrap');
-            wrap.insertBefore(w, wrap.firstChild);
-        }
     });
 
     window.selectPlan = function (p) {
