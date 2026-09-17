@@ -350,6 +350,11 @@ async function shot(page, nome) {
     checa(await page.isVisible('#unlockBtn'), 'barra de unlock na lista');
     checa(!(await page.isVisible('#deckWrap')), 'lista de matches não embute o deck');
     const previewLista = (await page.textContent('#msgList .mrow .pv')).trim();
+    const listPeeks = await page.$$eval('#msgList .mrow:first-child .pv .pk', (els) =>
+        els.map((e) => e.textContent.trim().toLowerCase().replace(/[^a-z0-9]/g, '')));
+    const matchNames = await page.$$eval('#msgList .mrow .nm', (els) =>
+        els.map((e) => e.textContent.replace(/\s+/g, ' ').trim().split(/[\s.]+/)[0].toLowerCase()));
+    checa(listPeeks.length > 0, 'prévia da lista deixa 1–2 palavras visíveis no blur');
     await shot(page, '06-matches');
 
     // Trava do voltar em matches → profile (loop, como feed↔direct no Insta)
@@ -357,7 +362,7 @@ async function shot(page, nome) {
     await page.waitForTimeout(1200);
     checa(page.url().includes('profile.html'), 'voltar em matches joga no profile (não sai do funil)');
 
-    // ─────────── 7. CHAT: conversa individual com amostra grátis ───────────
+    // ─────────── 7. CHAT: conversa individual (tudo borrado, 1–2 palavras) ───────────
     await page.goto(BASE + '/matches.html?ig=jdoe');
     await page.waitForSelector('#msgList .mrow', { timeout: 15000 });
     await page.click('#msgList .mrow');
@@ -376,6 +381,12 @@ async function shot(page, nome) {
             falas: bolhas.map((b) => b.textContent.replace(/\s+/g, ' ').trim()),
             reveladas: bolhas.filter((b) => b.classList.contains('free')).map((b) => b.textContent.trim()),
             trancadas: bolhas.filter((b) => b.classList.contains('locked')).length,
+            nPk: document.querySelectorAll('#chatBody .pk').length,
+            peeksUltima: (function () {
+                const peek = bolhas.filter((b) => b.classList.contains('peek'));
+                const last = peek[peek.length - 1];
+                return last ? [...last.querySelectorAll('.pk')].map((e) => e.textContent.trim().toLowerCase().replace(/[^a-z0-9]/g, '')) : [];
+            })(),
             ultimaEhRevelada: bolhas.length ? bolhas[bolhas.length - 1].classList.contains('free') : false,
             apagadas: document.querySelectorAll('#chatBody .delmark').length,
             divisorias: [...document.querySelectorAll('#chatBody .daydiv')].map((e) => e.textContent.trim()),
@@ -388,17 +399,19 @@ async function shot(page, nome) {
     let quedas = 0;
     for (let i = 1; i < minutos.length; i++) if (minutos[i] < minutos[i - 1]) quedas++;
     checa(quedas <= 1, `horários andam pra frente (quedas: ${quedas}) — ${chat.stamps.join(' ')}`);
-    checa(chat.reveladas.length === 4, `amostra grátis: 3 falas + kicker = 4 bolhas legíveis (${chat.reveladas.length})`);
-    checa(chat.trancadas > 0, `o resto da conversa fica trancado (${chat.trancadas} bolhas)`);
-    checa(chat.ultimaEhRevelada, 'o kicker (última bolha) é revelado');
-    checa(chat.reveladas[chat.reveladas.length - 1] === previewLista,
-        `prévia da lista e kicker revelado são a MESMA frase ("${previewLista}")`);
+    checa(chat.reveladas.length === 0, 'nenhuma bolha inteira fica legível');
+    checa(chat.nPk > 0, `palavras-isca saltam do blur (${chat.nPk})`);
+    checa(chat.trancadas > 6, `o resto da conversa fica trancado (${chat.trancadas} bolhas)`);
+    checa(chat.peeksUltima.some((w) => listPeeks.includes(w)),
+        `lista e kicker compartilham a palavra visível (${chat.peeksUltima.join(',')} vs ${listPeeks.join(',')})`);
+    checa(previewLista.toLowerCase().includes(chat.peeksUltima[0] || '___'),
+        `prévia da lista contém o kicker ("${previewLista}")`);
     checa(chat.noFim, 'o chat abre na última mensagem, como app de verdade');
     checa(!/\b(he|his|him|she|her)\b/i.test(chat.falas.join(' ')),
         'a troca de pronomes NÃO vaza pro diálogo gerado (data-pn-skip funcionando)');
     checa(chat.divisorias.includes('YESTERDAY') && chat.divisorias.includes('TODAY'),
         'conversa atravessa a meia-noite com divisória de dia');
-    checa(chat.lockbar.includes('You read 4 free'), 'barra de bloqueio conta as mensagens lidas');
+    checa(/full report/i.test(chat.lockbar), 'barra de bloqueio aponta pro relatório');
     checa(!chat.temTabbar, 'chat sem tabbar (tela cheia, como o chat real)');
     await shot(page, '07-chat');
 
@@ -407,11 +420,11 @@ async function shot(page, nome) {
     await page.waitForURL('**/matches.html*', { timeout: 8000 });
     checa(page.url().includes('matches.html'), 'seta de voltar do chat volta pra lista');
 
-    // Segunda conversa: 2 falas livres, sem kicker
+    // Segunda conversa: também toda borrada, sem bolha grátis
     await page.goto(BASE + '/chat.html?ig=jdoe&m=1');
     await page.waitForSelector('#chatBody .bub', { timeout: 8000 });
     const chat2 = await page.evaluate(() => document.querySelectorAll('#chatBody .bub.free').length);
-    checa(chat2 === 2, `segunda conversa abre 2 falas grátis (${chat2})`);
+    checa(chat2 === 0, `segunda conversa também sem bolha inteira legível (${chat2})`);
 
     // Unlock do chat → CTA (lead já capturado)
     await page.click('.chatlock .btn', { force: true });
@@ -430,6 +443,21 @@ async function shot(page, nome) {
         'app.html só tem deck/explore/likes (matches e profile viraram páginas)');
     const deckTxt = await page.textContent('#deckWrap');
     checa(/You Super Liked|You liked|You passed/.test(deckTxt), 'rótulos do deck em 1ª pessoa ("You Super Liked")');
+    const deckNames = await page.$$eval('#deckWrap .swcard .nm', (els) =>
+        els.map((e) => e.textContent.replace(/\s+/g, ' ').trim().split(/[\s.]+/)[0].toLowerCase()));
+    checa(deckNames.every((n) => !matchNames.includes(n)),
+        'swipe não reusa os nomes do direct');
+    const deckSrc = await page.getAttribute('#deckWrap .swcard img', 'src');
+    checa(/tinder-spy\/shared\/img\/faces|insta-stalker\/shared\/imagens/.test(deckSrc || ''),
+        'deck usa fotos de stock, não following do Instagram');
+    await page.click('.tab[data-tab="likes"]');
+    await page.waitForTimeout(500);
+    const likeNames = await page.$$eval('#likeGrid .nm', (els) =>
+        els.map((e) => e.textContent.replace(/\s+/g, ' ').trim().split(/[\s.,]+/)[0].toLowerCase()));
+    checa(likeNames.every((n) => !matchNames.includes(n)),
+        'Likes You não reusa os nomes do direct');
+    await page.click('.tab[data-tab="discover"]');
+    await page.waitForTimeout(300);
     for (let i = 0; i < 3; i++) {
         await page.click('#actions .act.nope');
         await page.waitForTimeout(700);
@@ -552,8 +580,9 @@ async function shot(page, nome) {
     await page2.waitForSelector('#deckWrap .swcard', { timeout: 15000 });
     checa(await page2.evaluate(() => {
         const imgs = [...document.querySelectorAll('#deckWrap .swcard img')];
-        return imgs.length > 0 && imgs.every((i) => /insta-stalker\/shared\/imagens\//.test(i.src));
-    }), 'deck usa pool de homens/mulheres quando following vem vazio');
+        return imgs.length > 0 && imgs.every((i) =>
+            /tinder-spy\/shared\/img\/faces|insta-stalker\/shared\/imagens/.test(i.src));
+    }), 'deck usa stock (faces ou pool) quando following vem vazio');
     await shot(page2, '15-sem-foto-deck');
     await ctx2.close();
 

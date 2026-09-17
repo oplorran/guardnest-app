@@ -84,12 +84,12 @@
         var m = lista[idx % lista.length];
         // Amostra grátis, como as 4 mensagens livres do chat do WhatsApp: a
         // primeira conversa abre 3 falas + o kicker; as outras, 2 falas.
-        var r = A.renderChat(m, idx === 0 ? { freeSample: true, freeFirst: 3 } : { freeFirst: 2 });
+        var r = A.renderChat(m, idx === 0 ? { freeSample: true } : {});
         var c = A.ctx();
         document.getElementById('clTitle').textContent = r.deleted
-            ? r.deleted + ' deleted message' + (r.deleted > 1 ? 's' : '') + ' recovered in this chat'
-            : 'The rest of this chat is locked';
-        document.getElementById('clMsg').innerHTML = 'You read ' + r.free + ' free. Everything ' + c.pers.pron + ' and <b>' + m.name + '</b> exchanged \u2014 photos and voice notes included \u2014 is in the full report.';
+            ? r.deleted + ' deleted message' + (r.deleted === 1 ? '' : 's') + ' recovered in this chat'
+            : 'This conversation is locked';
+        document.getElementById('clMsg').innerHTML = 'Every word, photo and voice note ' + c.pers.pron + ' and <b>' + m.name + '</b> exchanged is in the full report.';
     }
     pinta();
 })();

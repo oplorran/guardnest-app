@@ -185,8 +185,8 @@
     // ───────────────────────── gênero / persona ─────────────────────────
     // O "match" é sempre do gênero OPOSTO ao alvo (é o que dispara o ciúme).
     var NAMES = {
-        female: ['Ashley', 'Megan', 'Bri', 'Jess', 'Kayla', 'Nicole', 'Sam', 'Taylor', 'Chloe', 'Madi', 'Alexis', 'Jordan', 'Riley', 'Sierra', 'Paige', 'Hannah', 'Emma', 'Sophie'],
-        male: ['Tyler', 'Jake', 'Chris', 'Ryan', 'Dylan', 'Austin', 'Brandon', 'Kyle', 'Nate', 'Cody', 'Trey', 'Marcus', 'Devin', 'Shane', 'Blake', 'Logan', 'Josh', 'Aaron']
+        female: ['Ashley', 'Megan', 'Bri', 'Jess', 'Kayla', 'Nicole', 'Sam', 'Taylor', 'Chloe', 'Madi', 'Alexis', 'Jordan', 'Riley', 'Sierra', 'Paige', 'Hannah', 'Emma', 'Sophie', 'Olivia', 'Ava', 'Mia', 'Lily', 'Brooke', 'Lauren', 'Maya', 'Zoe', 'Ivy', 'Nora', 'Kenzie', 'Hailey', 'Grace', 'Bella', 'Quinn', 'Reese', 'Sadie', 'Piper'],
+        male: ['Tyler', 'Jake', 'Chris', 'Ryan', 'Dylan', 'Austin', 'Brandon', 'Kyle', 'Nate', 'Cody', 'Trey', 'Marcus', 'Devin', 'Shane', 'Blake', 'Logan', 'Josh', 'Aaron', 'Ethan', 'Connor', 'Hunter', 'Cole', 'Miles', 'Grant', 'Reid', 'Chase', 'Colt', 'Drew', 'Caleb', 'Owen', 'Nolan', 'Parker', 'Gavin', 'Seth']
     };
 
     function suspectGender() {
@@ -380,6 +380,13 @@
         ]
     };
     var MEDIA_TAGS = ['MATCH PHOTO', 'SENT', 'RECEIVED', 'DELETED', 'PRIVATE'];
+    // Deck / Likes / Explore: rostos de stock, NUNCA os seguidos do Instagram
+    // (esses ficam só no direct). Extras gerados + o acervo do Gram.
+    var SWIPE_BASE = '/tinder-spy/shared/img/faces/';
+    var SWIPE_EXTRA = {
+        female: ['swipe-w1.jpg', 'swipe-w2.jpg', 'swipe-w3.jpg', 'swipe-w4.jpg'],
+        male: ['swipe-m1.jpg', 'swipe-m2.jpg', 'swipe-m3.jpg', 'swipe-m4.jpg']
+    };
 
     function shuffledPool(seedStr) {
         var g = suspectGender();
@@ -475,36 +482,87 @@
         return NAMES[g][i % NAMES[g].length];
     }
 
+    function firstNameKey(n) {
+        return String(n || '').split(/[\s.]+/)[0].toLowerCase();
+    }
+
+    /** Nomes/fotos já usados no DIRECT (seguidos reais). Swipe e likes não repetem. */
+    function takenFromMatches() {
+        var names = {}, avatars = {};
+        var list = matches(12);
+        for (var i = 0; i < list.length; i++) {
+            names[list[i].name.toLowerCase()] = 1;
+            names[firstNameKey(list[i].name)] = 1;
+            if (list[i].avatar) avatars[list[i].avatar] = 1;
+        }
+        return { names: names, avatars: avatars };
+    }
+
+    function sorteiaNomeLivre(sacola, rng, g, i, takenNames, usados) {
+        while (sacola.length) {
+            var nm = sacola.splice(Math.floor(rng() * sacola.length), 1)[0];
+            var k = nm.toLowerCase();
+            if (!takenNames[k] && !usados[k]) return nm;
+        }
+        return NAMES[g][i % NAMES[g].length] + ' ' + String.fromCharCode(65 + (i % 26)) + '.';
+    }
+
+    /**
+     * Perfis de volume (deck / likes / explore). Só stock: o following do IG
+     * fica reservado às conversas, senão o lead vê a mesma Nicole no swipe e
+     * no direct e entende que puxamos a API.
+     */
+    function stockProfiles(n, seed) {
+        n = n || 8;
+        var taken = takenFromMatches();
+        var g = suspectGender();
+        var extra = (SWIPE_EXTRA[g] || []).map(function (f) { return SWIPE_BASE + f; });
+        var stock = shuffledPool(seed).map(function (f) { return MEDIA_BASE + f; });
+        var files = extra.concat(stock);
+        var nomes = NAMES[g].slice();
+        var rng = mulberry(hash(seed + '|ppl|' + target()));
+        var usados = {};
+        var fi = 0;
+        var out = [];
+        for (var i = 0; i < n; i++) {
+            var name = sorteiaNomeLivre(nomes, rng, g, i, taken.names, usados);
+            usados[name.toLowerCase()] = 1;
+            var src = '';
+            while (fi < files.length) {
+                var cand = files[fi++];
+                if (!taken.avatars[cand]) { src = cand; break; }
+            }
+            if (!src) src = files[i % files.length];
+            out.push({
+                name: name,
+                real: false,
+                verified: false,
+                age: ri(rng, 21, 32),
+                avatar: src,
+                distance: ri(rng, 1, 14)
+            });
+        }
+        return out;
+    }
+
     // ───────────────────────── swipe feed (replay do que curtiu) ─────────────
     /** Perfis que o alvo "swipou" — mix de LIKE/NOPE, gênero oposto, borrado. */
     function swipeFeed(n) {
         n = n || 10;
-        var pool = shuffledPool('swipe');
-        var sus = suspectsShuffled('swipe');
-        var g = suspectGender();
         var rng = mulberry(hash('swipe|' + target()));
-        // Igual a matches(): suspeito real no máximo uma vez, nome sem repetir.
-        var nomes = NAMES[g].slice();
-        var usados = {};
+        var base = stockProfiles(n, 'swipe');
         var out = [];
-        for (var i = 0; i < n; i++) {
-            var s = i < sus.length ? sus[i] : null;
-            var name = s ? s.name : sorteiaNome(nomes, rng, g, i);
-            if (usados[name.toLowerCase()]) name = sorteiaNome(nomes, rng, g, i + 5);
-            usados[name.toLowerCase()] = 1;
-            // Ação do alvo sobre este perfil — é o que o card anuncia. Os
-            // primeiros da pilha carregam as ações mais fortes (super like /
-            // conversa em andamento), porque são os que o comprador vê primeiro.
+        for (var i = 0; i < base.length; i++) {
             var liked = i < 2 ? true : rng() < 0.62;
             var superLike = liked && (i === 0 || rng() < 0.14);
             var matched = liked && !superLike && (i === 1 || rng() < 0.3);
             out.push({
-                name: name,
-                real: !!s,
-                verified: s ? s.verified : false,
-                age: ri(rng, 20, 33),
-                avatar: s ? s.photo : MEDIA_BASE + pool[i % pool.length],
-                distance: ri(rng, 1, 12),
+                name: base[i].name,
+                real: false,
+                verified: false,
+                age: base[i].age,
+                avatar: base[i].avatar,
+                distance: base[i].distance,
                 liked: liked,
                 superLike: superLike,
                 matched: matched,
@@ -559,23 +617,18 @@
     // Grade de quem curtiu o alvo — gênero oposto, borrado. O número casa com o
     // dossiê para manter a consistência.
     function likesYou(n) {
-        var pool = shuffledPool('likesyou');
-        var sus = suspectsShuffled('likesyou');
-        var g = suspectGender();
-        var names = NAMES[g].slice();
         var rng = mulberry(hash('likesyou|' + target()));
-        var total = dossier().matches + ri(rng, 18, 60); // "curtidas" > matches
+        var total = dossier().matches + ri(rng, 18, 60);
         n = n || Math.min(9, total);
+        var base = stockProfiles(n, 'likesyou');
         var out = [];
-        for (var i = 0; i < n; i++) {
-            var s = i < sus.length ? sus[i] : null;
-            var name = s ? s.name : (names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length]);
+        for (var i = 0; i < base.length; i++) {
             out.push({
-                name: name,
-                real: !!s,
-                age: ri(rng, 20, 34),
-                avatar: s ? s.photo : MEDIA_BASE + pool[i % pool.length],
-                distance: ri(rng, 1, 14),
+                name: base[i].name,
+                real: false,
+                age: base[i].age,
+                avatar: base[i].avatar,
+                distance: base[i].distance,
                 superLike: rng() < 0.2,
                 justNow: i < 2
             });
@@ -761,6 +814,54 @@
         return chatArc(m).kicker;
     }
 
+    function escHtml(s) {
+        return String(s).replace(/[<>&"]/g, function (c) {
+            return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c];
+        });
+    }
+
+    // Palavras que o lead PODE ler: o resto da frase fica borrado.
+    var PEEK_HOOKS = wordSet('know tonight hotel delete deleted alone tomorrow secret asleep never room sunday caught over phone door promise unlocked home place friday thursday later meet coming text dont 11');
+
+    /**
+     * HTML de uma fala com 1–2 palavras nítidas. Curiosidade sem entregar
+     * a conversa inteira (o kicker em claro destruía a venda).
+     */
+    function peekHtml(text, maxKeep) {
+        text = String(text || '');
+        maxKeep = maxKeep == null ? 1 : maxKeep;
+        var parts = text.split(/(\s+)/);
+        var idxs = [];
+        for (var i = 0; i < parts.length; i++) {
+            if (parts[i] && !/^\s+$/.test(parts[i])) idxs.push(i);
+        }
+        if (!idxs.length) return '';
+        if (idxs.length < 4 || maxKeep <= 0) {
+            return '<span class="bw">' + escHtml(text) + '</span>';
+        }
+        var keep = {};
+        var kept = 0;
+        for (var j = 0; j < idxs.length && kept < maxKeep; j++) {
+            var w = parts[idxs[j]].toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (PEEK_HOOKS[w]) { keep[idxs[j]] = 1; kept++; }
+        }
+        if (!kept) {
+            for (var k = idxs.length - 1; k >= 0 && kept < maxKeep; k--) {
+                var w2 = parts[idxs[k]].replace(/[^a-zA-Z0-9]/g, '');
+                if (w2.length >= 4) { keep[idxs[k]] = 1; kept++; }
+            }
+        }
+        var html = '';
+        for (var n = 0; n < parts.length; n++) {
+            if (!parts[n]) continue;
+            if (/^\s+$/.test(parts[n])) { html += parts[n]; continue; }
+            html += keep[n]
+                ? '<em class="pk">' + escHtml(parts[n]) + '</em>'
+                : '<span class="bw">' + escHtml(parts[n]) + '</span>';
+        }
+        return html;
+    }
+
     /** Data do match: semanas atrás, não "hoje" — sustenta o "talking for N days". */
     function chatMeta(m) {
         var rng = mulberry(hash('meta|' + nomeDe(m) + '|' + target()));
@@ -790,20 +891,21 @@
         var mediaPool = shuffledPool('chatmedia');
         var out = [];
 
-        // Começa entre 22:10 e 23:40: o arco cruza a meia-noite no meio.
-        var t = 22 * 60 + 10 + Math.floor(rng() * 90);
+        // Começa perto da meia-noite: a conversa de madrugada é a prova, e a
+        // divisória TODAY precisa aparecer em todo arco, curto ou longo.
+        var t = 23 * 60 + 8 + Math.floor(rng() * 28);
         var passouMeiaNoite = false;
         var mediaIdx = 0;
-        var textosLivres = 0;
-
         var beats = arc.beats.slice();
         if (revealKicker) beats.push(['them', arc.kicker]);
+        var corteNoite = Math.max(2, Math.floor(beats.length * 0.55));
 
         for (var i = 0; i < beats.length; i++) {
             if (i > 0) {
-                // Resposta rápida na maioria; de vez em quando a pessoa some um
-                // pouco — é o intervalo irregular que faz parecer gente.
                 t += (rng() < 0.18) ? ri(rng, 14, 52) : ri(rng, 1, 7);
+            }
+            if (!passouMeiaNoite && i >= corteNoite && t < 1440) {
+                t = 1440 + ri(rng, 2, 18);
             }
             var lado = beats[i][0];
             var texto = beats[i][1];
@@ -813,10 +915,8 @@
             var cruzou = !passouMeiaNoite && t >= 1440;
             if (cruzou) passouMeiaNoite = true;
             var ultima = i === beats.length - 1;
-            // Amostra grátis: as primeiras N bolhas de texto abrem; mídia e áudio
-            // continuam trancados (são o que a oferta vende).
-            var livre = false;
-            if (!isMedia && !isAudio && freeFirst && textosLivres < freeFirst) { livre = true; textosLivres++; }
+            var nPalavras = (isMedia || isAudio) ? 0 : texto.trim().split(/\s+/).length;
+            var peekKeep = (isMedia || isAudio) ? 0 : (ultima ? 2 : (nPalavras >= 4 ? 1 : 0));
 
             out.push({
                 from: lado,
@@ -827,11 +927,9 @@
                 text: (isMedia || isAudio) ? null : texto,
                 time: hhmm(t),
                 dayBreak: cruzou,
-                // "Deleted conversations recovered" é a promessa central da
-                // oferta — precisa estar VISÍVEL dentro do app, não só no CTA.
                 deleted: !isMedia && !ultima && rng() < 0.22,
-                // Legível: o kicker (prova grátis) e a amostra inicial, se pedida.
-                blurred: !((revealKicker && ultima) || livre),
+                blurred: true,
+                peekKeep: peekKeep,
                 read: ultima,
             });
         }
@@ -1425,6 +1523,7 @@
         chatMessages: chatMessages,
         chatMeta: chatMeta,
         freeReveal: freeReveal,
+        peekHtml: peekHtml,
         fallbackAvatar: fallbackAvatar,
         prettyHandle: prettyHandle,
         leadCity: leadCity,

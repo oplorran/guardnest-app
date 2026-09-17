@@ -275,7 +275,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .matchOv .mbtn.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); }
 
 /* =========================== EXPLORE (grade de categorias) ============== */
-.expWrap { padding: 6px 14px 24px; }
+.expWrap { padding: 6px 14px 120px; }
 .expTitle { font-size: 30px; font-weight: 800; padding: 8px 2px 14px; }
 .expBig { position: relative; border-radius: 14px; overflow: hidden; height: 168px; margin-bottom: 8px; display: flex; align-items: flex-end; padding: 14px; }
 .expBig .bgc { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.78), rgba(120,30,60,.28) 50%, rgba(0,0,0,.12)); z-index: 1; }
@@ -301,7 +301,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
     background: var(--t-gold); color: #4a3208; font-weight: 700; font-size: 13px;
     line-height: 1.4;
 }
-.likegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 20px; }
+.likegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 120px; }
 .liketile { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 3/4; background: #26262d; box-shadow: var(--shadow-card); }
 .liketile img { width: 100%; height: 100%; object-fit: cover; filter: blur(15px); transform: scale(1.12); }
 .liketile .gr { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.65), transparent 55%); }
@@ -372,13 +372,11 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .bub.them { align-self: flex-end; background: var(--t-grad-h); color: #fff; border-bottom-right-radius: 5px; }
 .bub.match { align-self: flex-start; background: #2a2a30; color: #fff; border-bottom-left-radius: 5px; }
 .bub.locked { user-select: none; position: relative; overflow: hidden; padding-right: 30px; }
-.bub.locked > span:first-child { filter: blur(5px); opacity: .9; display: inline-block; }
-/* Sobre o gradiente cheio o texto borrado sumia e a bolha do alvo virava uma
-   barra chapada, com cara de placeholder vazio. Bloqueada ela usa um rosa
-   escurecido: a mancha branca do texto aparece, e o gradiente forte fica
-   reservado pra bolha revelada, que assim salta na tela. */
+.bub.locked .bw { filter: blur(5.5px); user-select: none; }
+.bub.locked .pk { filter: none; font-style: normal; font-weight: 800; }
 .bub.them.locked { background: linear-gradient(90deg, #7c1c3e, #85332f); }
-.bub.them.locked > span:first-child { filter: blur(4px); }
+.mrow .pv .bw { filter: blur(4.2px); user-select: none; }
+.mrow .pv .pk { filter: none; font-style: normal; font-weight: 700; color: #fff; }
 
 /* Nada no chat pode encolher. Em coluna flex, uma bolha de midia com altura
    fixa e imagem que nao carregou colapsava pra 0 e sobrava so o horario. */

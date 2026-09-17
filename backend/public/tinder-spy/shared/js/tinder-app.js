@@ -367,7 +367,7 @@
         if ($('profDist')) $('profDist').textContent = city;
         if ($('fbSub')) {
             $('fbSub').textContent = ctx.profile.hasPhoto
-                ? 'Same face. Hidden Tinder confirmed.'
+                ? 'Same face. Tinder profile confirmed.'
                 : 'Hidden profile \u00b7 higher suspicion detected.';
         }
     }
@@ -455,9 +455,7 @@
             el.className = 'mrow';
             // A prévia da primeira conversa é o MESMO kicker que aparece
             // revelado dentro do chat — lista e conversa contam a mesma história.
-            var preview = i === 0
-                ? '<span class="vis" style="color:var(--ink-2)">' + C.freeReveal(m) + '</span>'
-                : '<span class="blurtxt">' + (m.preview || 'hey, i saw your profile and\u2026') + '</span>';
+            var preview = C.peekHtml(i === 0 ? C.freeReveal(m) : (m.preview || 'hey, i saw your profile and\u2026'), i === 0 ? 2 : 1);
             el.innerHTML =
                 '<div class="av">' + imgTag(m.avatar, m.name, '') + (m.active ? '<span class="on"></span>' : '') + '</div>' +
                 '<div class="bd"><div class="t1"><span class="nm">' + m.name + (m.verified ? ' <span style="color:#1f9cf0">\u2714</span>' : '') + '</span>' +
@@ -479,15 +477,15 @@
         o = o || {};
         var pers = ctx.pers;
         C.applyPhoto($('chatAv'), C.photoList(m.avatar), m.name);
-        $('chatName').textContent = m.name + ', ' + m.age;
+        $('chatName').textContent = m.name;
         var body = $('chatBody');
         var meta = C.chatMeta(m);
         body.innerHTML = '<div class="matchline">' + cap(pers.pron) + ' matched with <b>' + m.name + '</b> on ' + meta.matchedOn + '</div>' +
-            '<div class="matchline"><b>' + meta.days + ' days</b> of conversation recovered &#183; ' + pers.pron + ' never deleted the account</div>' +
+            '<div class="matchline"><b>' + meta.days + '</b> days of conversation recovered &#183; ' + pers.pron + ' never deleted the account</div>' +
             '<div class="daydiv">YESTERDAY</div>';
 
         var msgs = C.chatMessages(m, !!o.freeSample, o.freeFirst || 0);
-        var apagadas = 0, livres = 0;
+        var apagadas = 0;
 
         msgs.forEach(function (msg) {
             if (msg.dayBreak) {
@@ -508,13 +506,9 @@
                 b.className = 'bub ' + side + ' audio';
                 b.innerHTML = '<span class="play">\u25B6</span><span class="wave">' + wave + '</span><span class="adur">' + msg.dur + '</span><span class="lk">\uD83D\uDD12</span>';
                 b.addEventListener('click', function () { openSheet('Voice message locked', 'Recovered voice notes from this chat are unlocked in the full report.'); });
-            } else if (!msg.blurred) {
-                livres++;
-                b.className = 'bub ' + side + ' free';
-                b.textContent = msg.text;
             } else {
-                b.className = 'bub ' + side + ' locked';
-                b.innerHTML = '<span>' + msg.text + '</span><span class="lk">\uD83D\uDD12</span>';
+                b.className = 'bub ' + side + ' locked peek';
+                b.innerHTML = C.peekHtml(msg.text, msg.peekKeep) + '<span class="lk">\uD83D\uDD12</span>';
                 b.addEventListener('click', function () { openSheet('Message locked', 'Unlock to read every message in this conversation.'); });
             }
             body.appendChild(b);
@@ -528,23 +522,16 @@
             body.appendChild(t);
         });
 
-        if (livres) {
-            var flag = document.createElement('div');
-            flag.className = 'freeflag';
-            flag.textContent = '\u2713 ' + livres + ' message' + (livres > 1 ? 's' : '') + ' revealed free \u2014 the rest is locked';
-            body.appendChild(flag);
-        }
         if (apagadas) {
             var rec = document.createElement('div');
             rec.className = 'delbar';
-            rec.innerHTML = '\uD83D\uDDD1 <b>' + apagadas + '</b> message' + (apagadas > 1 ? 's' : '')
-                + ' in this chat were deleted after being read \u2014 recovered';
+            rec.innerHTML = '\uD83D\uDDD1 <b>' + apagadas + '</b> message' + (apagadas === 1 ? '' : 's')
+                + ' in this chat ' + (apagadas === 1 ? 'was' : 'were') + ' deleted after being read \u2014 recovered';
             body.appendChild(rec);
         }
-        // App de mensagem abre na última mensagem, não na primeira.
         requestAnimationFrame(function () { body.scrollTop = body.scrollHeight; });
         C.track.fire('ViewContent', { content_name: 'chat_thread' });
-        return { free: livres, deleted: apagadas };
+        return { free: 0, deleted: apagadas };
     }
 
     w.TinderApp = {
