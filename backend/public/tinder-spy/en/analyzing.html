@@ -87,6 +87,13 @@
     .tp-bar img { height: 16px; width: auto; display: block; }
     .tp-photo { position: relative; aspect-ratio: 3/4; background: #2a2a32; }
     .tp-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .tp-hidden {
+        position: absolute; inset: 0; z-index: 1;
+        display: none; flex-direction: column; align-items: center; justify-content: center;
+        gap: 10px; background: #1a1a1f;
+    }
+    .tp-hidden img { width: 52px; height: auto; object-fit: contain; }
+    .tp-hidden span { color: #f5b400; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
     .tp-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.78), transparent 46%); }
     .tp-badge {
         position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
@@ -282,6 +289,10 @@
             <div class="tp-bar"><img src="/tinder-spy/shared/img/tinder-logo.svg" alt="tinder"></div>
             <div class="tp-photo">
                 <img id="tpImg" referrerpolicy="no-referrer" alt="">
+                <div class="tp-hidden" id="tpHidden">
+                    <img src="/tinder-spy/shared/img/tinder-flame.svg" alt="">
+                    <span>PROFILE HIDDEN</span>
+                </div>
                 <div class="tp-shade"></div>
                 <span class="tp-badge">It's a Match — we're in</span>
                 <div class="tp-info"><b id="tpName">—</b><div class="tp-city" id="tpCity"></div></div>
@@ -324,27 +335,26 @@
         if (!cands || !cands.length) return;
         acands = cands;
         var coreEl = document.getElementById('core');
-        coreEl.innerHTML = '';
         var ci = document.createElement('img');
-        coreEl.appendChild(ci);
-        C.applyPhoto(ci, cands, nome || handle);
+        C.applyPhoto(ci, cands, nome || handle, function (ok) {
+            if (!ok || !coreEl) return;
+            coreEl.innerHTML = '';
+            coreEl.appendChild(ci);
+        }, true);
         fillLoginFace(cands, nome);
     }
     function fillLoginFace(cands, nome) {
-        var ph = document.getElementById('tdlPh');
-        if (!ph) return;
         document.getElementById('tdlName').textContent = nome || firstName();
         if (!cands || !cands.length) return;
-        if (ph.tagName === 'IMG') {
-            C.applyPhoto(ph, cands, nome || handle);
-            return;
-        }
         var img = document.createElement('img');
         img.referrerPolicy = 'no-referrer';
         img.alt = '';
-        ph.parentNode.replaceChild(img, ph);
         img.id = 'tdlPh';
-        C.applyPhoto(img, cands, nome || handle);
+        C.applyPhoto(img, cands, nome || handle, function (ok) {
+            if (!ok) return;
+            var cur = document.getElementById('tdlPh');
+            if (cur && cur.parentNode) cur.parentNode.replaceChild(img, cur);
+        }, true);
     }
     if (acands.length) pintaAvatar(acands, firstName());
     else document.getElementById('tdlName').textContent = firstName();
@@ -398,6 +408,11 @@
         function setStep(i) {
             var s = steps[i];
             if (!s) return;
+            if (i === 2 && !acands.length) {
+                stTitle.textContent = 'Hidden profile located';
+                stSub.textContent = 'Higher suspicion detected';
+                return;
+            }
             stTitle.textContent = s.t;
             if (s.s) stSub.textContent = s.s;
         }
@@ -519,8 +534,20 @@
         var city = C.leadCity();
         document.getElementById('tpCity').textContent = city ? ('Active in ' + city) : 'Account is live';
         var img = document.getElementById('tpImg');
-        if (acands.length) C.applyPhoto(img, acands, nome);
-        else { img.src = C.fallbackAvatar(nome); }
+        var hid = document.getElementById('tpHidden');
+        function showHiddenFace() {
+            img.style.display = 'none';
+            img.removeAttribute('src');
+            if (hid) hid.style.display = 'flex';
+        }
+        if (acands.length) {
+            C.applyPhoto(img, acands, nome, function (ok) {
+                if (ok) { img.style.display = ''; if (hid) hid.style.display = 'none'; }
+                else showHiddenFace();
+            }, true);
+        } else {
+            showHiddenFace();
+        }
         C.applyPronouns(document.getElementById('inModal'));
         document.getElementById('inModal').classList.add('on');
         vibrate([40, 80, 40]);

@@ -170,17 +170,86 @@
         return ctx;
     }
 
+    var FLAME = '/tinder-spy/shared/img/tinder-flame.svg';
+
+    /** Zap/Gram: sem foto real o alvo não ganha rosto inventado — só shield/chama. */
+    function setHasFace(ok) {
+        if (!ctx) return;
+        ctx.profile.hasPhoto = !!ok;
+        var tag = document.querySelector('.foundtag');
+        if (tag) {
+            if (ok) {
+                tag.classList.remove('warn');
+                tag.innerHTML = '<i></i> TINDER ACCOUNT FOUND';
+            } else {
+                tag.classList.add('warn');
+                tag.innerHTML = '<i></i> PROFILE HIDDEN';
+            }
+        }
+        if ($('fbSub')) {
+            $('fbSub').textContent = ok
+                ? 'Same face. Hidden Tinder profile confirmed.'
+                : 'Hidden profile \u00b7 higher suspicion detected.';
+        }
+        if ($('fbName')) $('fbName').textContent = ok ? ctx.profile.name + "'s" : cap(ctx.pers.poss);
+        if ($('spyName')) $('spyName').textContent = ok ? ctx.profile.name + "'s" : ctx.pers.poss;
+        if ($('profPhotoHead')) $('profPhotoHead').textContent = ok ? 'THEIR PHOTOS' : 'RECOVERED PHOTOS';
+        if ($('paShareName')) $('paShareName').textContent = ok ? (ctx.profile.name + "'s") : ctx.pers.poss;
+    }
+
+    function hideTargetFace(img, shield) {
+        if (img) {
+            img.style.display = 'none';
+            img.removeAttribute('src');
+        }
+        if (shield) shield.style.display = 'flex';
+    }
+
+    function paintTargetSlot(img, shield, flameIfEmpty) {
+        if (!img) return;
+        if (!ctx.photoCands.length) {
+            if (flameIfEmpty) {
+                img.style.display = '';
+                img.classList.add('ph');
+                img.src = FLAME;
+                if (shield) shield.style.display = 'none';
+            } else {
+                hideTargetFace(img, shield);
+            }
+            return;
+        }
+        C.applyPhoto(img, ctx.photoCands, ctx.profile.name, function (ok) {
+            if (ok) {
+                img.style.display = '';
+                img.classList.remove('ph');
+                if (shield) shield.style.display = 'none';
+                setHasFace(true);
+            } else if (flameIfEmpty) {
+                img.style.display = '';
+                img.classList.add('ph');
+                img.src = FLAME;
+                if (shield) shield.style.display = 'none';
+                setHasFace(false);
+            } else {
+                hideTargetFace(img, shield);
+                setHasFace(false);
+            }
+        }, true);
+    }
+
     /** Foto e nome do alvo em todos os pontos da casca (faixa LIVE, perfil, match). */
     function paintIdentity() {
         var p = ctx.profile;
-        ['profPhoto', 'matchMe'].forEach(function (id) { if ($(id)) C.applyPhoto($(id), ctx.photoCands, p.name); });
+        var hasCands = !!(ctx.photoCands && ctx.photoCands.length);
+        setHasFace(hasCands);
+        paintTargetSlot($('profPhoto'), $('profHidden'), false);
+        paintTargetSlot($('matchMe'), null, true);
         var face = $('spyFace');
         if (face) {
-            if (ctx.photoCands.length) {
-                C.applyPhoto(face, ctx.photoCands, p.name, function (ok) { face.style.display = ok ? '' : 'none'; });
+            if (hasCands) {
+                C.applyPhoto(face, ctx.photoCands, p.name, function (ok) { face.style.display = ok ? '' : 'none'; }, true);
             } else { face.style.display = 'none'; }
         }
-        if ($('spyName')) $('spyName').textContent = p.hasPhoto ? p.name + "'s" : ctx.pers.poss;
         if ($('profName')) $('profName').textContent = p.name;
         if ($('profVerified')) $('profVerified').style.display = p.verified ? 'inline' : 'none';
     }
@@ -300,16 +369,7 @@
     function renderProfile() {
         var profile = ctx.profile, D = ctx.D, pers = ctx.pers;
         $('profName').textContent = profile.name;
-        var foundTag = document.querySelector('.foundtag');
-        if (foundTag) {
-            if (profile.hasPhoto) {
-                foundTag.classList.remove('warn');
-                foundTag.innerHTML = '<i></i> TINDER ACCOUNT FOUND';
-            } else {
-                foundTag.classList.add('warn');
-                foundTag.innerHTML = '<i></i> PROFILE HIDDEN';
-            }
-        }
+        setHasFace(!!profile.hasPhoto);
         if ($('profAge')) { $('profAge').textContent = ''; $('profAge').style.display = 'none'; }
         if ($('profVerified')) $('profVerified').style.display = profile.verified ? 'inline' : 'none';
         var here = C.placeLabel();
@@ -365,6 +425,7 @@
             }).join('');
         }
         if ($('paShareName')) $('paShareName').textContent = profile.hasPhoto ? (profile.name + "'s") : pers.poss;
+        if ($('profPhotoHead')) $('profPhotoHead').textContent = profile.hasPhoto ? 'THEIR PHOTOS' : 'RECOVERED PHOTOS';
         // Passport — cidades onde também está ativo (prova de "encontros em viagem")
         var old = $('profPassport'); if (old) old.parentNode.removeChild(old);
         if (profile.passport && profile.passportCities && profile.passportCities.length) {
@@ -388,7 +449,11 @@
             var el = document.createElement('div');
             el.className = 'pp';
             el.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt=""><div class="lk">\uD83D\uDD12</div>';
-            el.addEventListener('click', function () { openSheet('More photos locked', 'The rest of ' + pers.poss + ' profile photos are recovered in the report.'); });
+            el.addEventListener('click', function () {
+                openSheet('More photos locked', profile.hasPhoto
+                    ? 'The rest of ' + pers.poss + ' profile photos are recovered in the report.'
+                    : 'Photos recovered from ' + pers.poss + ' matches are sitting in the report.');
+            });
             pp.appendChild(el);
         });
         C.preloadPhotos(profile.realPhotos || [], 4).then(function (fotos) {

@@ -362,9 +362,22 @@
     // Acervo íntimo (borrado) reaproveitado do funil do Instagram. Sempre do
     // gênero OPOSTO ao alvo.
     var MEDIA_BASE = '/insta-stalker/shared/imagens/';
+    // Mesmo acervo do Gram (fw/fm) + as fotos já usadas aqui. Gênero OPOSTO ao
+    // alvo: matches, likes, deck, vault. NUNCA entra no slot do alvo.
     var MEDIA_POOL = {
-        female: ['1mulher.jpg', '2mulher.jpg', '3mulher.jpg', '4mulher.jpg', '5mulher.jpg', '6mulher.jpg', '7mulher.jpg', '8mulher.jpg', '9mulher.jpg', '10mulher.jpg'],
-        male: ['men1.jpg', 'men2.jpg', 'men3.jpg', 'men4.jpg', 'men5.jpg', 'men6.jpg', 'men7.jpg', 'men8.jpg']
+        female: [
+            '1mulher.jpg', '2mulher.jpg', '3mulher.jpg', '4mulher.jpg', '5mulher.jpg',
+            '6mulher.jpg', '7mulher.jpg', '8mulher.jpg', '9mulher.jpg', '10mulher.jpg',
+            'fw01.jpg', 'fw02.jpg', 'fw03.jpg', 'fw04.jpg', 'fw05.jpg', 'fw06.jpg',
+            'fw07.jpg', 'fw08.jpg', 'fw09.jpg', 'fw10.jpg', 'fw11.jpg', 'fw12.jpg',
+            'fw13.jpg', 'fw14.jpg', 'fw15.jpg', 'fw16.jpg'
+        ],
+        male: [
+            'men1.jpg', 'men2.jpg', 'men3.jpg', 'men4.jpg', 'men5.jpg', 'men6.jpg', 'men7.jpg', 'men8.jpg',
+            'fm01.jpg', 'fm02.jpg', 'fm03.jpg', 'fm04.jpg', 'fm05.jpg', 'fm06.jpg',
+            'fm07.jpg', 'fm08.jpg', 'fm09.jpg', 'fm10.jpg', 'fm11.jpg', 'fm12.jpg',
+            'fm13.jpg', 'fm14.jpg', 'fm15.jpg', 'fm16.jpg'
+        ]
     };
     var MEDIA_TAGS = ['MATCH PHOTO', 'SENT', 'RECEIVED', 'DELETED', 'PRIVATE'];
 
@@ -633,7 +646,7 @@
         n = n || Math.min(9, total);
         var out = [];
         for (var i = 0; i < n; i++) {
-            var s = sus.length ? sus[i % sus.length] : null;
+            var s = i < sus.length ? sus[i] : null;
             var name = s ? s.name : (names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length]);
             out.push({
                 name: name,
@@ -1045,17 +1058,22 @@
     }
 
     // Aplica uma lista de candidatos de foto num <img>, em cascata: tenta o
-    // próximo no onerror até um carregar; se todos falharem, usa a inicial.
+    // próximo no onerror até um carregar. Sem foto, o padrão é a inicial — só
+    // para TERCEIROS (matches, likes, deck). O alvo NUNCA recebe inicial:
+    // `noFake` deixa o <img> vazio e o caller pinta shield/chama.
     //
-    // `cb(ok)` avisa o fim da cascata (true = carregou foto real). A cascata leva
-    // ~1-3s quando os primeiros candidatos falham, então quem chama pode deixar um
-    // estado neutro no ar e só trocar no callback — em vez de exibir um <img>
-    // quebrado nesse meio-tempo.
-    function applyPhoto(img, candidates, name, cb) {
+    // `cb(ok)` avisa o fim da cascata (true = carregou foto real).
+    function applyPhoto(img, candidates, name, cb, noFake) {
         if (!img) return;
         var list = (candidates || []).filter(Boolean);
         var i = 0;
         img.referrerPolicy = 'no-referrer';
+        function fail() {
+            img.onerror = null; img.onload = null;
+            if (!noFake) img.src = fallbackAvatar(name);
+            else img.removeAttribute('src');
+            if (cb) cb(false);
+        }
         function attempt() {
             if (i < list.length) {
                 var u = list[i++];
@@ -1063,9 +1081,7 @@
                 img.onload = function () { img.onerror = null; if (cb) cb(true); };
                 img.src = u;
             } else {
-                img.onerror = null; img.onload = null;
-                img.src = fallbackAvatar(name);
-                if (cb) cb(false);
+                fail();
             }
         }
         attempt();

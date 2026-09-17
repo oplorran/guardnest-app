@@ -388,27 +388,28 @@
         var avShield = document.getElementById('avShield');
         var cands = (r && r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates : (r && r.photo ? [r.photo] : []);
         var chip = document.getElementById('foundChip');
-        var hasFace = cands.length > 0;
-        chip.className = hasFace ? 'chip chip-ok mb10' : 'chip chip-danger mb10';
-        chip.textContent = hasFace ? '✓ TINDER ACCOUNT FOUND' : '● PROFILE HIDDEN';
+        function markHidden() {
+            chip.className = 'chip chip-danger mb10';
+            chip.textContent = '● PROFILE HIDDEN · higher suspicion';
+            avImg.removeAttribute('src');
+            avWrap.style.display = 'none';
+            avShield.style.display = 'block';
+        }
+        function markFound() {
+            chip.className = 'chip chip-ok mb10';
+            chip.textContent = '✓ TINDER ACCOUNT FOUND';
+            avWrap.style.display = 'block';
+            avShield.style.display = 'none';
+        }
         if (cands.length) {
             avWrap.style.display = 'none';
             avShield.style.display = 'block';
             C.applyPhoto(avImg, cands, r.name || ig, function (ok) {
-                if (!ok) {
-                    chip.className = 'chip chip-danger mb10';
-                    chip.textContent = '● PROFILE HIDDEN';
-                    return;
-                }
-                avWrap.style.display = 'block';
-                avShield.style.display = 'none';
-                chip.className = 'chip chip-ok mb10';
-                chip.textContent = '✓ TINDER ACCOUNT FOUND';
-            });
+                if (!ok) { markHidden(); return; }
+                markFound();
+            }, true);
         } else {
-            avImg.removeAttribute('src');
-            avWrap.style.display = 'none';
-            avShield.style.display = 'block';
+            markHidden();
         }
 
         document.getElementById('preMatches').textContent = dossier.matches;

@@ -80,6 +80,34 @@ async function stub(page) {
     }));
 }
 
+async function stubNoPhoto(page) {
+    await page.route('**/api/**', (r) => r.fulfill({ json: {} }));
+    await page.route('**/api/tinder/**', (r) => r.fulfill({ json: { success: true } }));
+    await page.route('**/api/insta/userinfo-username*', (r) => r.fulfill({
+        json: {
+            user: {
+                pk: '999', username: 'jdoe', full_name: '', page_name: 'Jordan Doe',
+                profile_pic_url: '', has_anonymous_profile_picture: true,
+                is_private: true, is_verified: false,
+                biography: '', follower_count: 12, media_count: 0,
+            },
+        },
+    }));
+    await page.route('**/api/insta/userposts*', (r) => r.fulfill({ json: { data: { items: [] } } }));
+    await page.route('**/api/insta/following*', (r) => r.fulfill({ json: { data: { items: [] } } }));
+    await page.route('**/api/whatsapp-check/**', (r) => r.fulfill({
+        json: { name: '1win', picture: '', about: '', registered: true },
+    }));
+    await page.route('**/api/tinder/config*', (r) => r.fulfill({
+        json: {
+            checkout_configured: true,
+            checkout_url_en_basic: 'https://example.com/basic',
+            checkout_url_en_complete: 'https://example.com/complete',
+            upsells: [],
+        },
+    }));
+}
+
 const erros = [];
 
 async function shot(page, nome) {
@@ -413,6 +441,77 @@ async function shot(page, nome) {
     await page.waitForTimeout(1500);
     checa(page.url().includes('cta.html'), 'com o prazo estourado e e-mail dado, matches joga direto no CTA');
     await shot(page, '11-gratis-fechado');
+
+    // ─────────── 10. Sem foto (IG privado / WA sem picture) ───────────
+    const ctx2 = await browser.newContext({
+        viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    });
+    const page2 = await ctx2.newPage();
+    page2.on('pageerror', (e) => erros.push('nophoto pageerror: ' + e.message));
+    await stubNoPhoto(page2);
+    await page2.addInitScript(() => {
+        localStorage.setItem('tinder_target_gender', JSON.stringify('male'));
+        localStorage.setItem('tinder_ig', JSON.stringify('jdoe'));
+        localStorage.setItem('tinder_phone', JSON.stringify('15551234567'));
+        localStorage.setItem('tinder_app_deadline', JSON.stringify(Date.now() + 10 * 60 * 1000));
+    });
+
+    await page2.goto(BASE + '/search.html');
+    await page2.waitForSelector('#ig', { timeout: 8000 });
+    await page2.fill('#ig', 'jdoe');
+    await page2.selectOption('#countryCode', '+1');
+    await page2.fill('#phone', '5551234567');
+    await page2.click('#findBtn');
+    await page2.waitForSelector('#confirm', { state: 'visible', timeout: 15000 });
+    await page2.waitForTimeout(800);
+    checa((await page2.textContent('#foundChip')).includes('PROFILE HIDDEN'),
+        'sem foto: confirmação mostra PROFILE HIDDEN');
+    checa((await page2.textContent('#foundChip')).toLowerCase().includes('suspicion'),
+        'sem foto: chip fala higher suspicion');
+    checa(await page2.isVisible('#avShield'), 'sem foto: shield/chama no lugar do rosto');
+    checa(!(await page2.isVisible('#avatarWrap')), 'sem foto: avatar real escondido');
+    await shot(page2, '12-sem-foto-confirm');
+
+    await page2.goto(BASE + '/profile.html?ig=jdoe');
+    await page2.waitForSelector('#profPhotos .pp', { timeout: 15000 });
+    await page2.waitForTimeout(800);
+    checa((await page2.textContent('.foundtag')).includes('PROFILE HIDDEN'),
+        'perfil sem foto: selo PROFILE HIDDEN');
+    checa(await page2.evaluate(() => {
+        const img = document.getElementById('profPhoto');
+        const hid = document.getElementById('profHidden');
+        return hid && getComputedStyle(hid).display !== 'none'
+            && (!img || getComputedStyle(img).display === 'none');
+    }), 'hero do alvo sem rosto fake (chama + PROFILE HIDDEN)');
+    checa((await page2.textContent('#fbSub')).toLowerCase().includes('suspicion'),
+        'foundbar sem foto: higher suspicion');
+    checa((await page2.textContent('#profPhotoHead')).includes('RECOVERED'),
+        'grade vira RECOVERED PHOTOS (matches), não "fotos dele"');
+    checa(await page2.evaluate(() => {
+        const imgs = [...document.querySelectorAll('#profPhotos img')];
+        return imgs.length > 0 && imgs.every((i) => /insta-stalker\/shared\/imagens\/(fw|fm|\d+mulher|men)/.test(i.src)
+            && !i.src.startsWith('data:'));
+    }), 'fotos recuperadas vêm do pool homens/mulheres');
+    await shot(page2, '13-sem-foto-profile');
+
+    await page2.evaluate(() => localStorage.setItem('tinder_lead_captured', '1'));
+    await page2.goto(BASE + '/matches.html?ig=jdoe');
+    await page2.waitForSelector('#msgList .mrow', { timeout: 15000 });
+    const matchSrcs = await page2.$$eval('#msgList .mrow img', (imgs) => imgs.map((i) => i.src));
+    checa(matchSrcs.length === 12, `matches sem foto do alvo ainda têm 12 avatares (${matchSrcs.length})`);
+    checa(matchSrcs.every((s) => /insta-stalker\/shared\/imagens\//.test(s) && !s.startsWith('data:')),
+        'avatares dos matches são pool de homens/mulheres');
+    checa(new Set(matchSrcs).size >= 8, `fotos de matches não repetem o mesmo rosto (${new Set(matchSrcs).size} únicas)`);
+    await shot(page2, '14-sem-foto-matches');
+
+    await page2.goto(BASE + '/app.html?ig=jdoe');
+    await page2.waitForSelector('#deckWrap .swcard', { timeout: 15000 });
+    checa(await page2.evaluate(() => {
+        const imgs = [...document.querySelectorAll('#deckWrap .swcard img')];
+        return imgs.length > 0 && imgs.every((i) => /insta-stalker\/shared\/imagens\//.test(i.src));
+    }), 'deck usa pool de homens/mulheres quando following vem vazio');
+    await shot(page2, '15-sem-foto-deck');
+    await ctx2.close();
 
     await browser.close();
     srv.close();

@@ -443,10 +443,15 @@
     setAll('cVault', D.hiddenPhotos);
 
     var avCands = (resolved && resolved.photoCandidates && resolved.photoCandidates.length) ? resolved.photoCandidates : (resolved && resolved.photo ? [resolved.photo] : []);
+    var tAv = document.getElementById('tAv');
+    function paintCtaFlame() {
+        if (!tAv || !tAv.parentNode) return;
+        tAv.parentNode.innerHTML = '<div style="width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--grad-135)"><img src="/tinder-spy/shared/img/tinder-flame.svg" alt="" style="width:22px;height:26px"></div>';
+    }
     if (avCands.length) {
-        C.applyPhoto(document.getElementById('tAv'), avCands, name);
+        C.applyPhoto(tAv, avCands, name, function (ok) { if (!ok) paintCtaFlame(); }, true);
     } else {
-        document.getElementById('tAv').parentNode.innerHTML = '<div style="width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--grad-135)"><img src="/tinder-spy/shared/img/tinder-flame.svg" alt="" style="width:22px;height:26px"></div>';
+        paintCtaFlame();
     }
 
     // ── Fotos recuperadas (borradas, gênero oposto) ──

@@ -267,6 +267,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .matchOv .sub { font-size: 15px; opacity: .95; margin-bottom: 26px; }
 .matchOv .faces { display: flex; margin-bottom: 30px; }
 .matchOv .faces img { width: 110px; height: 110px; border-radius: 50%; border: 3px solid #fff; object-fit: cover; }
+.matchOv .faces img.ph { object-fit: contain; padding: 28px; background: #1a1a1f; }
 .matchOv .faces img:last-child { margin-left: -22px; }
 .matchOv .faces img.blur { filter: blur(11px); }
 .matchOv .mbtn { width: 100%; max-width: 300px; padding: 15px; border-radius: 999px; font-weight: 800; font-size: 15px; }
@@ -412,6 +413,13 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .prof { padding-bottom: 24px; background: var(--bg); }
 .prof .hero { position: relative; aspect-ratio: 3/4; background: #1a1a1f; border-radius: 0 0 14px 14px; overflow: hidden; }
 .prof .hero img { width: 100%; height: 100%; object-fit: cover; }
+.prof .hero-hidden {
+    position: absolute; inset: 0; z-index: 1;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; background: #1a1a1f;
+}
+.prof .hero-hidden img { width: 56px; height: auto; object-fit: contain; }
+.prof .hero-hidden span { color: #f5b400; font-size: 12px; font-weight: 800; letter-spacing: .08em; }
 .prof .hero .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.82), transparent 42%); }
 .prof .hero .who { position: absolute; left: 18px; right: 18px; bottom: 16px; color: #fff; }
 .prof .hero .who .nm { font-size: 30px; font-weight: 700; display: flex; align-items: center; gap: 8px; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
