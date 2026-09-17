@@ -453,10 +453,10 @@
                 avatar: s ? s.photo : MEDIA_BASE + pool[i % pool.length],
                 distance: ri(rng, 1, 11),
                 lastMsg: lateNightClock(rng),
-                unread: rng() < 0.5 ? ri(rng, 1, 6) : 0,
+                unread: i < 2 ? ri(rng, 2, 4) : 0,
                 liked: true,
                 superLike: superLike,
-                active: i < 4 || rng() < 0.3,
+                active: i < 2,
                 nightMsgs: ri(rng, 0, 40),
                 // Prévia da conversa na lista. Vem daqui (e não fixa na tela) pra
                 // cada linha ter um tom próprio: quem puxou assunto, quem mandou
@@ -925,8 +925,47 @@
         if (!c || /your area|tu ciudad|sua cidade/i.test(c)) return '';
         return c;
     }
+    var BR_UF = {
+        acre: 'AC', alagoas: 'AL', amapa: 'AP', amazonas: 'AM', bahia: 'BA',
+        ceara: 'CE', distritofederal: 'DF', espiritosanto: 'ES', goias: 'GO',
+        maranhao: 'MA', matogrosso: 'MT', matogrossodosul: 'MS', minasgerais: 'MG',
+        para: 'PA', paraiba: 'PB', parana: 'PR', pernambuco: 'PE', piaui: 'PI',
+        riodejaneiro: 'RJ', riograndedonorte: 'RN', riograndedosul: 'RS',
+        rondonia: 'RO', roraima: 'RR', santacatarina: 'SC', saopaulo: 'SP',
+        sergipe: 'SE', tocantins: 'TO'
+    };
+    var US_ST = {
+        alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA',
+        colorado: 'CO', connecticut: 'CT', delaware: 'DE', florida: 'FL', georgia: 'GA',
+        hawaii: 'HI', idaho: 'ID', illinois: 'IL', indiana: 'IN', iowa: 'IA',
+        kansas: 'KS', kentucky: 'KY', louisiana: 'LA', maine: 'ME', maryland: 'MD',
+        massachusetts: 'MA', michigan: 'MI', minnesota: 'MN', mississippi: 'MS',
+        missouri: 'MO', montana: 'MT', nebraska: 'NE', nevada: 'NV', newhampshire: 'NH',
+        newjersey: 'NJ', newmexico: 'NM', newyork: 'NY', northcarolina: 'NC',
+        northdakota: 'ND', ohio: 'OH', oklahoma: 'OK', oregon: 'OR', pennsylvania: 'PA',
+        rhodeisland: 'RI', southcarolina: 'SC', southdakota: 'SD', tennessee: 'TN',
+        texas: 'TX', utah: 'UT', vermont: 'VT', virginia: 'VA', washington: 'WA',
+        westvirginia: 'WV', wisconsin: 'WI', wyoming: 'WY', districtofcolumbia: 'DC'
+    };
+    function stateAbbr(state, cc) {
+        var s = String(state || '').trim();
+        if (!s) return '';
+        if (/^[A-Za-z]{2}$/.test(s)) return s.toUpperCase();
+        var k = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+        cc = String(cc || '').toUpperCase();
+        if (cc === 'BR') return BR_UF[k] || '';
+        if (cc === 'US') return US_ST[k] || '';
+        return '';
+    }
     function placeLabel() {
-        return leadCity() || 'Nearby';
+        var city = leadCity();
+        if (!city) return 'Nearby';
+        var g = S.get('geo', null) || {};
+        var cc = String(S.get('geo_cc', '') || g.country_code || '').toUpperCase();
+        var abbr = stateAbbr(S.get('geo_state', '') || g.state || '', cc);
+        if (abbr && city.toUpperCase() !== abbr) return city + ', ' + abbr;
+        if (city.length <= 8 && cc === 'BR') return city + ', Brazil';
+        return city;
     }
     function flagFromIso(iso) {
         iso = String(iso || '').toUpperCase();

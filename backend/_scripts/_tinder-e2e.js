@@ -276,6 +276,17 @@ async function shot(page, nome) {
     await page.waitForFunction(() => (document.getElementById('profRow') || {}).textContent.includes('Curitiba'), { timeout: 8000 }).catch(() => {});
     checa((await page.textContent('#profRow')).includes('Curitiba'),
         'hero usa a cidade do IP (Curitiba), não Nearby/Los Angeles');
+    checa((await page.textContent('#profRow')).includes('PR'),
+        'cidade do IP sai com UF (Curitiba, PR), não só o nome');
+    checa((await page.textContent('#profWhen')).toLowerCase().includes('active'),
+        'ativo fica sob o nome, não como pill no canto da foto');
+    checa(await page.evaluate(() => {
+        const el = document.querySelector('.pinfo');
+        const ubar = document.getElementById('ubar');
+        if (!el || !ubar) return false;
+        return el.getBoundingClientRect().bottom <= ubar.getBoundingClientRect().top + 8;
+    }), 'stats de matches aparecem acima do CTA');
+    checa(await page.locator('#profOnline').count() === 0, 'sem pill Active colidindo com ACCOUNT FOUND');
     const perfilTxt = await page.textContent('body');
     checa(!/Los Angeles|Austin, TX|Photographer|Tech Institute|Madonna|Hozier|Beyoncé|Adventurous|Café hopping/i.test(perfilTxt),
         'perfil não inventa emprego, Spotify, Passport US nem bio fake');
@@ -329,6 +340,13 @@ async function shot(page, nome) {
     checa(nRows === 12, `12 conversas na lista (${nRows})`);
     checa(await page.isVisible('#newMatches .newface'), 'faixa "New Matches" com tiles');
     checa((await page.textContent('#rbMatches')).trim() === ctaN, 'contador de matches bate com o CTA do perfil');
+    checa(await page.isVisible('.delstrip'), 'faixa de chats apagados (não painel de 3 boxes)');
+    checa(await page.locator('.chatTop, .recbar').count() === 0, 'sem Chat duplicado nem dashboard MATCHES/DELETED/LATE-NIGHT');
+    checa(!(await page.textContent('#scMatches')).includes('LATE-NIGHT'), 'sem métrica late-night na lista');
+    checa(await page.evaluate(() => document.querySelectorAll('#newMatches .newface .on').length <= 2),
+        'no máximo 2 dots online nos New Matches');
+    checa(await page.evaluate(() => document.querySelectorAll('#msgList .mrow .unread').length <= 2),
+        'unread só nas primeiras conversas, não em todas');
     checa(await page.isVisible('#unlockBtn'), 'barra de unlock na lista');
     checa(!(await page.isVisible('#deckWrap')), 'lista de matches não embute o deck');
     const previewLista = (await page.textContent('#msgList .mrow .pv')).trim();

@@ -365,15 +365,10 @@
     function paintPlace() {
         var city = C.placeLabel();
         if ($('profDist')) $('profDist').textContent = city;
-        if ($('profRow')) $('profRow').innerHTML = '\uD83D\uDCCD ' + city;
         if ($('fbSub')) {
             $('fbSub').textContent = ctx.profile.hasPhoto
-                ? (city !== 'Nearby'
-                    ? 'Same face. Active in ' + city + '.'
-                    : 'Same face. Hidden Tinder profile confirmed.')
-                : (city !== 'Nearby'
-                    ? 'Hidden profile in ' + city + ' \u00b7 higher suspicion.'
-                    : 'Hidden profile \u00b7 higher suspicion detected.');
+                ? 'Same face. Hidden Tinder confirmed.'
+                : 'Hidden profile \u00b7 higher suspicion detected.';
         }
     }
 
@@ -383,14 +378,17 @@
         setHasFace(!!profile.hasPhoto);
         if ($('profVerified')) $('profVerified').style.display = 'none';
         paintPlace();
-        if (profile.online) { $('profOnline').style.display = 'flex'; }
-        else { $('profOnline').innerHTML = '<span class="g" style="background:#f5b400"></span> Active ' + profile.lastActiveMin + 'm ago'; }
+        if ($('profWhen')) {
+            $('profWhen').textContent = profile.online
+                ? 'Active now'
+                : 'Active ' + profile.lastActiveMin + 'm ago';
+        }
         $('piMatches').textContent = D.matches;
         $('piLikes').textContent = D.likesSent;
         $('piActive').textContent = profile.online ? 'now' : profile.lastActiveMin + 'm';
         if ($('profGold')) {
             if (profile.gold) {
-                $('profGold').style.display = 'flex';
+                $('profGold').style.display = 'inline-flex';
                 $('profGold').onclick = function () {
                     openSheet('Tinder Gold', 'Who liked ' + pers.obj + ' \u2014 and the rest of the Gold profile \u2014 is in the report.');
                 };
@@ -443,10 +441,9 @@
             matchList.slice(0, 6).forEach(function (m, i) {
                 var el = document.createElement('div');
                 el.className = 'newface';
-                var wave = m.superLike ? '\u2b50' : '\uD83D\uDC4B';
                 el.innerHTML = '<div class="av">' + imgTag(m.avatar, m.name, '') +
                     (m.active ? '<span class="on"></span>' : '') +
-                    '<span class="wave">' + wave + '</span></div>' +
+                    (m.superLike ? '<span class="wave">\u2b50</span>' : '') + '</div>' +
                     '<div class="nm">' + m.name + '</div>';
                 el.addEventListener('click', function () { abrir(m, i); });
                 nm.appendChild(el);

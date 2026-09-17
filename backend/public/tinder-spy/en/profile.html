@@ -11,21 +11,26 @@
        HIDDEN"/foto real do funil de WhatsApp — é a tela que responde "ele TEM
        Tinder?" antes de qualquer pedido. */
     .foundtag {
-        position: absolute; top: 18px; left: 12px; z-index: 4;
+        position: absolute; top: 20px; left: 12px; z-index: 4;
         display: inline-flex; align-items: center; gap: 6px;
         background: rgba(8,8,11,.78); border: 1px solid rgba(34,214,123,.55); color: #22d67b;
-        font-size: 11px; font-weight: 800; letter-spacing: .05em; padding: 5px 9px; border-radius: 999px;
+        font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 5px 9px; border-radius: 999px;
         backdrop-filter: blur(6px);
     }
+    .foundtag i {
+        width: 7px; height: 7px; border-radius: 50%; background: #22d67b;
+        box-shadow: 0 0 0 3px rgba(34,214,123,.2);
+    }
     .foundtag.warn { color: #f5b400; border-color: rgba(245,180,0,.55); }
-    .foundtag.warn i { background: #f5b400; box-shadow: 0 0 0 0 rgba(245,180,0,.6); }
+    .foundtag.warn i { background: #f5b400; box-shadow: 0 0 0 3px rgba(245,180,0,.2); }
     .foundbar {
-        margin: 12px 14px 0; padding: 12px 14px; border-radius: 14px;
+        margin: 8px 14px 0; padding: 10px 12px; border-radius: 12px;
         background: linear-gradient(135deg, rgba(253,41,123,.16), rgba(255,101,91,.10));
         border: 1px solid rgba(255,88,100,.35);
     }
-    .foundbar b { display: block; font-size: 15px; color: #fff; margin-bottom: 3px; }
-    .foundbar span { font-size: 14px; color: var(--ink-2); line-height: 1.4; }
+    .foundbar b { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: #fff; margin-bottom: 2px; }
+    .foundbar b img { width: 13px; height: 15px; flex-shrink: 0; }
+    .foundbar span { font-size: 12.5px; color: var(--ink-2); line-height: 1.35; }
     .pinfo .pi.tap { cursor: pointer; }
     .pinfo .pi.tap b { color: var(--t-red); }
     .prof { padding-bottom: calc(var(--tabH) + 92px + env(safe-area-inset-bottom, 0px)); }
@@ -67,24 +72,33 @@
                     <span>PROFILE HIDDEN</span>
                 </div>
                 <div class="shade"></div>
-                <div class="online" id="profOnline"><span class="g"></span> Online now</div>
                 <div class="who">
-                    <div class="nm"><span id="profName">—</span> <span class="vf" id="profVerified" style="display:none">&#10004;</span></div>
-                    <div class="row" id="profRow">&#128205; <span id="profDist">Nearby</span></div>
+                    <div class="nm">
+                        <span id="profName">—</span>
+                        <span class="gchip" id="profGold" style="display:none">GOLD</span>
+                    </div>
+                    <div class="row" id="profRow">
+                        <svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+                        <span id="profDist">Nearby</span>
+                        <span class="dotsep">·</span>
+                        <span id="profWhen">—</span>
+                    </div>
                 </div>
             </div>
 
             <div class="foundbar">
-                <b><img src="/tinder-spy/shared/img/tinder-flame.svg" alt="" style="width:14px;height:16px;vertical-align:-2px;margin-right:4px"> <span id="fbName">Their</span> Tinder is active</b>
-                <span id="fbSub">Same face. Hidden Tinder profile confirmed.</span>
+                <b><img src="/tinder-spy/shared/img/tinder-flame.svg" alt="" width="13" height="15"> <span><span id="fbName">Their</span> Tinder is active</span></b>
+                <span id="fbSub">Same face. Hidden Tinder confirmed.</span>
             </div>
 
-            <div class="pgold" id="profGold" style="display:none">&#11088; Tinder Gold detected</div>
             <div class="pinfo">
                 <div class="pi tap" onclick="TinderApp.goMatches('profile_stat')"><b id="piMatches">0</b><span>matches</span></div>
                 <div class="pi"><b id="piLikes">0</b><span>likes sent</span></div>
                 <div class="pi"><b id="piActive">—</b><span>last active</span></div>
             </div>
+
+            <div class="pheadlbl"><span id="profPhotoHead">RECOVERED PHOTOS</span> &#8212; <span id="profPhotoN">0</span></div>
+            <div class="pphotos" id="profPhotos"></div>
 
             <div class="pcard locked" id="profLocked">
                 <div class="h">&#128274; MORE ON THIS PROFILE</div>
@@ -95,9 +109,6 @@
                 </div>
                 <div class="tiny" style="margin-top:10px;color:var(--ink-4)">Tap to unlock bio, music and travel.</div>
             </div>
-
-            <div class="pheadlbl"><span id="profPhotoHead">RECOVERED PHOTOS</span> &#8212; <span id="profPhotoN">0</span></div>
-            <div class="pphotos" id="profPhotos"></div>
             <div class="pactions">
                 <div class="pa" onclick="TinderApp.openSheet('Locked','The full report unlocks everything on this profile.')">Share <span id="paShareName">their</span> profile</div>
                 <div class="pa" onclick="TinderApp.openSheet('Locked','The full report unlocks everything on this profile.')">Unmatch</div>
