@@ -109,13 +109,13 @@
                 </div>
                 <div class="tiny" style="margin-top:10px;color:var(--ink-4)">Tap to unlock bio, music and travel.</div>
             </div>
-            <div class="pactions">
-                <div class="pa" onclick="TinderApp.openSheet('Locked','The full report unlocks everything on this profile.')">Share <span id="paShareName">their</span> profile</div>
-                <div class="pa" onclick="TinderApp.openSheet('Locked','The full report unlocks everything on this profile.')">Unmatch</div>
-                <div class="pa" onclick="TinderApp.openSheet('Locked','The full report unlocks everything on this profile.')">Block</div>
-                <div class="pa danger" onclick="TinderApp.openSheet('Locked','The full report unlocks everything on this profile.')">Report</div>
+            <div class="pactions" id="profActions">
+                <button type="button" class="pa" data-act="share">Share <span id="paShareName">their</span> profile</button>
+                <button type="button" class="pa" data-act="unmatch">Unmatch</button>
+                <button type="button" class="pa" data-act="block">Block</button>
+                <button type="button" class="pa danger" data-act="report">Report</button>
             </div>
-            <div class="tinybar">&#128274; Matches, conversations and photos are the next step</div>
+            <div class="tinybar" id="profHint">&#128274; Recovered photos stay locked until you open the matches</div>
         </div>
     </div>
 

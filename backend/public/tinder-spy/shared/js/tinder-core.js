@@ -388,10 +388,26 @@
         female: ['swipe-w1.jpg', 'swipe-w2.jpg', 'swipe-w3.jpg', 'swipe-w4.jpg'],
         male: ['swipe-m1.jpg', 'swipe-m2.jpg', 'swipe-m3.jpg', 'swipe-m4.jpg']
     };
+    // Retratos reais (randomuser) + os 8 swipe originais. O Gram só tinha
+    // ~26 mulheres / 24 homens — pouco pra 18–32 matches sem repetir cara.
+    var FACE_POOL = { female: SWIPE_EXTRA.female.slice(), male: SWIPE_EXTRA.male.slice() };
+    (function () {
+        for (var i = 0; i < 50; i++) {
+            var n = (i < 10 ? '0' : '') + i;
+            FACE_POOL.female.push('w' + n + '.jpg');
+            FACE_POOL.male.push('m' + n + '.jpg');
+        }
+    })();
+
+    function poolUrls(g) {
+        g = g || suspectGender();
+        var gram = (MEDIA_POOL[g] || MEDIA_POOL.female).map(function (f) { return MEDIA_BASE + f; });
+        var faces = (FACE_POOL[g] || []).map(function (f) { return SWIPE_BASE + f; });
+        return gram.concat(faces);
+    }
 
     function shuffledPool(seedStr) {
-        var g = suspectGender();
-        var pool = (MEDIA_POOL[g] || MEDIA_POOL.female).slice();
+        var pool = poolUrls(suspectGender());
         var rng = mulberry(hash(seedStr + '|' + target()));
         for (var i = pool.length - 1; i > 0; i--) {
             var j = Math.floor(rng() * (i + 1));
@@ -409,7 +425,7 @@
         for (var k = 0; k < n; k++) {
             var priv = k % 4 === 0;
             out.push({
-                src: MEDIA_BASE + pool[k % pool.length],
+                src: pool[k % pool.length],
                 tag: priv ? 'PRIVATE' : MEDIA_TAGS[Math.floor(rng() * (MEDIA_TAGS.length - 1))],
                 vault: priv,
                 type: rng() < 0.28 ? 'video' : 'photo'
@@ -461,7 +477,7 @@
                 real: !!s,
                 verified: s ? s.verified : false,
                 age: ri(rng, 21, 34),
-                avatar: s ? s.photo : MEDIA_BASE + pool[i % pool.length],
+                avatar: s ? s.photo : pool[i % pool.length],
                 distance: ri(rng, 1, 11),
                 lastMsg: lateNightClock(rng),
                 unread: i < 2 ? ri(rng, 2, 4) : 0,
@@ -532,9 +548,7 @@
         n = n || 8;
         var taken = takenFromMatches();
         var g = suspectGender();
-        var extra = (SWIPE_EXTRA[g] || []).map(function (f) { return SWIPE_BASE + f; });
-        var stock = shuffledPool(seed).map(function (f) { return MEDIA_BASE + f; });
-        var files = extra.concat(stock);
+        var files = shuffledPool(seed);
         var nomes = NAMES[g].slice();
         var rng = mulberry(hash(seed + '|ppl|' + target()));
         var usados = {};
@@ -600,7 +614,26 @@
 
     // ───────────────────────── perfil do PRÓPRIO alvo (conta do Tinder) ─────
     // Prova = nome + foto das APIs + cidade do IP do lead. Nada de emprego,
-    // Spotify, Passport em LA ou o feed do Instagram como se fosse Tinder.
+    // Spotify, Passport em LA. O álbum é o feed do alvo, borrado: a lead
+    // reconhece o rosto sem ler "isto é o Instagram".
+    function albumTiles(resolved, photo) {
+        var n = 9;
+        var real = ((resolved && resolved.realPhotos) || []).slice();
+        var priv = !!(resolved && resolved.ig && resolved.ig.isPrivate);
+        var out = [];
+        var seen = {};
+        function add(src) {
+            if (!src || seen[src] || out.length >= n) return;
+            seen[src] = 1;
+            out.push({ src: src, kind: 'ig' });
+        }
+        for (var i = 0; i < real.length; i++) add(real[i]);
+        if (!out.length && photo) add(photo);
+        var hidden = priv || out.filter(function (t) { return t.src; }).length === 0;
+        while (out.length < 6) out.push({ src: '', kind: 'ghost' });
+        return { tiles: out.slice(0, n), hidden: hidden };
+    }
+
     function targetProfile() {
         var handle = target();
         var d = dossier();
@@ -609,12 +642,9 @@
         var photo = (resolved && resolved.photo) || '';
         var photoCandidates = (resolved && resolved.photoCandidates && resolved.photoCandidates.length)
             ? resolved.photoCandidates.slice() : (photo ? [photo] : []);
-        // Hero = foto de perfil das APIs. O feed do IG NÃO entra no álbum do
-        // Tinder: posts de criança/escritório/carro denunciam que puxamos o
-        // Instagram. O vault são matches (gênero oposto), sempre borrados.
-        var pool = shuffledPool('profilepix');
-        var extra = [];
-        for (var i = 0; i < 6; i++) extra.push(MEDIA_BASE + pool[i % pool.length]);
+        // Álbum = posts REAIS do alvo (IG), sempre borrados. Perfil privado /
+        // sem posts: tiles hidden, sem cara de estoque no Tinder dele.
+        var album = albumTiles(resolved, photo);
         return {
             name: name,
             fullName: (resolved && resolved.name) || name,
@@ -625,8 +655,9 @@
             lastActiveMin: d.lastActiveMin,
             online: d.lastActiveMin <= 15,
             gold: d.goldMember,
-            photoCount: extra.length + (photo ? 1 : 0),
-            extraPhotos: extra
+            photoCount: album.tiles.length + (photo ? 1 : 0),
+            extraPhotos: album.tiles,
+            albumHidden: album.hidden
         };
     }
 
@@ -1039,7 +1070,7 @@
                 from: lado,
                 media: isMedia,
                 audio: isAudio,
-                mediaSrc: isMedia ? MEDIA_BASE + mediaPool[(mediaIdx++) % mediaPool.length] : null,
+                mediaSrc: isMedia ? mediaPool[(mediaIdx++) % mediaPool.length] : null,
                 dur: isAudio ? ('0:' + (secs < 10 ? '0' + secs : secs)) : null,
                 text: (isMedia || isAudio) ? null : texto,
                 time: hhmm(t),
@@ -1378,7 +1409,7 @@
                     // simplesmente não aparecia. Carrossel ajuda muito: um post
                     // com 14 itens são 14 fotos DIFERENTES do mesmo alvo, então
                     // puxamos até 3 de cada em vez de só a capa.
-                    var teto = max || 14;
+                    var teto = max || 18;
                     for (var i = 0; i < items.length && out.length < teto; i++) {
                         var it = items[i];
                         var urls = [];
@@ -1440,7 +1471,7 @@
             // Perfil primeiro (dá o pk); posts dependem dele. WhatsApp e seguidos
             // andam em paralelo. Qualquer perna pode falhar sem derrubar o resto.
             var igP = api.igProfile(handle);
-            var postsP = igP.then(function (ig) { return (ig && ig.pk && !ig.isPrivate) ? api.igPosts(ig.pk, 14) : []; }).catch(function () { return []; });
+            var postsP = igP.then(function (ig) { return (ig && ig.pk && !ig.isPrivate) ? api.igPosts(ig.pk, 18) : []; }).catch(function () { return []; });
             return Promise.all([igP, api.waProfile(num), api.igFollowing(handle), postsP]).then(function (res) {
                 var ig = res[0], wa = res[1], following = res[2] || [], posts = res[3] || [];
                 // Candidatos de foto em ordem de preferência: IG (rosto nítido) ->
@@ -1464,7 +1495,7 @@
                 // em TODAS as telas: é o "Tinder dele" montado com as fotos dele.
                 // Guarda o poço inteiro (não 6): quem consome filtra pelo que
                 // realmente carrega, e o CDN recusa boa parte das URLs.
-                var realPhotos = posts.filter(function (u) { return u && u !== (ig && ig.photo); }).slice(0, 14);
+                var realPhotos = posts.filter(function (u) { return u && u !== (ig && ig.photo); }).slice(0, 18);
                 var out = {
                     name: name,
                     photo: photo,

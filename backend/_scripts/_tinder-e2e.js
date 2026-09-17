@@ -294,7 +294,15 @@ async function shot(page, nome) {
         'feed do Instagram não entra nítido no álbum do Tinder');
     checa(await page.locator('#profLocked').count() === 1, 'detalhes (Spotify/Passport) ficam travados e borrados');
     checa((await page.textContent('#profPhotoHead')).includes('RECOVERED'),
-        'grade é RECOVERED PHOTOS (matches), não posts dele');
+        'grade pública é RECOVERED PHOTOS, borrada');
+    checa(await page.evaluate(() => {
+        const tiles = [...document.querySelectorAll('#profPhotos .pp')];
+        const imgs = [...document.querySelectorAll('#profPhotos img')];
+        return tiles.length >= 6
+            && imgs.length > 0
+            && imgs.every((i) => (getComputedStyle(i).filter || '').includes('blur'));
+    }), 'álbum do alvo tem 6+ tiles e as fotos reais ficam borradas');
+    checa(await page.locator('#profActions .pa').count() === 4, 'menu Share/Unmatch/Block/Report em um bloco');
     await shot(page, '04-profile');
 
     // CTA do perfil → lead-capture (e-mail vem ANTES da lista, como no Zap)
@@ -564,13 +572,14 @@ async function shot(page, nome) {
     }), 'hero do alvo sem rosto fake (chama + PROFILE HIDDEN)');
     checa((await page2.textContent('#fbSub')).toLowerCase().includes('suspicion'),
         'foundbar sem foto: higher suspicion');
-    checa((await page2.textContent('#profPhotoHead')).includes('RECOVERED'),
-        'grade vira RECOVERED PHOTOS (matches), não "fotos dele"');
+    checa((await page2.textContent('#profPhotoHead')).includes('HIDDEN'),
+        'perfil sem foto: álbum HIDDEN PHOTOS');
     checa(await page2.evaluate(() => {
-        const imgs = [...document.querySelectorAll('#profPhotos img')];
-        return imgs.length > 0 && imgs.every((i) => /insta-stalker\/shared\/imagens\/(fw|fm|\d+mulher|men)/.test(i.src)
-            && !i.src.startsWith('data:'));
-    }), 'fotos recuperadas vêm do pool homens/mulheres');
+        const tiles = [...document.querySelectorAll('#profPhotos .pp')];
+        const stock = [...document.querySelectorAll('#profPhotos img')].some((i) =>
+            /insta-stalker\/shared\/imagens\/(fw|fm|\d+mulher|men)/.test(i.src));
+        return tiles.length >= 6 && tiles.filter((t) => t.classList.contains('ghost')).length >= 4 && !stock;
+    }), 'sem foto/privado: tiles hidden, sem rostos de estoque no Tinder dele');
     await shot(page2, '13-sem-foto-profile');
 
     await page2.evaluate(() => localStorage.setItem('tinder_lead_captured', '1'));
@@ -578,8 +587,10 @@ async function shot(page, nome) {
     await page2.waitForSelector('#msgList .mrow', { timeout: 15000 });
     const matchSrcs = await page2.$$eval('#msgList .mrow img', (imgs) => imgs.map((i) => i.src));
     checa(matchSrcs.length >= 18, `matches sem foto do alvo ainda têm ${matchSrcs.length} avatares`);
-    checa(matchSrcs.every((s) => /insta-stalker\/shared\/imagens\//.test(s) && !s.startsWith('data:')),
-        'avatares dos matches são pool de homens/mulheres');
+    checa(matchSrcs.every((s) =>
+        (/insta-stalker\/shared\/imagens\//.test(s) || /tinder-spy\/shared\/img\/faces\//.test(s))
+        && !s.startsWith('data:')),
+        'avatares dos matches são pool de pessoas');
     checa(new Set(matchSrcs).size >= 8, `fotos de matches não repetem o mesmo rosto (${new Set(matchSrcs).size} únicas)`);
     await shot(page2, '14-sem-foto-matches');
 

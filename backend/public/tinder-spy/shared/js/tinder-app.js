@@ -71,7 +71,7 @@
             '<div class="ss"><b id="ssChats">0</b><span>deleted chats</span></div>' +
             '<div class="ss"><b id="ssMedia">0</b><span>private photos</span></div>' +
             '</div>' +
-            '<button class="btn pulse" onclick="TinderApp.goUnlock(\'sheet\')"><span id="sheetCta">Reveal everything now</span></button>' +
+            '<button class="btn pulse" onclick="TinderApp.sheetGo()"><span id="sheetCta">Reveal everything now</span></button>' +
             '<div class="close" onclick="TinderApp.closeSheet()">Not now</div>' +
             '</div>';
         (document.querySelector('.phone') || document.body).appendChild(d);
@@ -290,11 +290,17 @@
         C.track.fire('ViewContent', { content_name: 'to_matches_' + (reason || ctx.page) });
         location.href = matchesUrl();
     }
+    function sheetGo() {
+        var dest = (ctx && ctx.sheetDest) || 'unlock';
+        if (dest === 'matches') goMatches('sheet');
+        else goUnlock('sheet');
+    }
     // Cada batida na parede conta. A partir da terceira a bandeja para de
     // prometer e mostra o que já está recuperado — repetir a mesma frase em
     // toda recusa só ensinava a pessoa a ignorá-la.
-    function openSheet(title, msg) {
+    function openSheet(title, msg, dest) {
         ctx.wallHits++;
+        ctx.sheetDest = ctx.wallHits >= 3 ? 'unlock' : (dest || 'unlock');
         if (ctx.wallHits >= 3) {
             $('sheetTitle').textContent = 'You\u2019ve seen 12% of what we recovered';
             $('sheetMsg').textContent = 'Every face, name, message and photo is already sitting in '
@@ -307,6 +313,11 @@
         } else {
             if (title) $('sheetTitle').textContent = title;
             if (msg) $('sheetMsg').textContent = msg;
+            if (dest === 'matches') {
+                $('sheetCta').textContent = '\uD83D\uDCAC See ' + ctx.D.matches + ' matches';
+            } else {
+                $('sheetCta').textContent = 'Reveal everything now';
+            }
         }
         $('sheet').classList.add('show');
         C.track.fire('ViewContent', { content_name: 'wall_' + ctx.wallHits });
@@ -397,8 +408,11 @@
             }
         }
         if ($('paShareName')) $('paShareName').textContent = profile.hasPhoto ? (profile.name + "'s") : pers.poss;
-        if ($('profPhotoHead')) $('profPhotoHead').textContent = 'RECOVERED PHOTOS';
+        if ($('profPhotoHead')) $('profPhotoHead').textContent = profile.albumHidden ? 'HIDDEN PHOTOS' : 'RECOVERED PHOTOS';
         if ($('profPhotoN')) $('profPhotoN').textContent = D.hiddenPhotos;
+        if ($('profHint')) {
+            $('profHint').textContent = '\uD83D\uDD12 ' + D.hiddenPhotos + ' photos recovered \u00b7 open the matches to see who ' + pers.pron + '\u2019s talking to';
+        }
         var nDots = Math.min(6, Math.max(1, (profile.extraPhotos || []).length));
         var dots = $('profDots');
         if (dots) {
@@ -409,14 +423,43 @@
         var pp = $('profPhotos');
         if (pp) {
             pp.innerHTML = '';
-            (profile.extraPhotos || []).forEach(function (src) {
+            (profile.extraPhotos || []).forEach(function (item) {
+                var src = item && typeof item === 'object' ? item.src : item;
                 var el = document.createElement('div');
-                el.className = 'pp';
-                el.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt=""><div class="lk">\uD83D\uDD12</div>';
+                el.className = 'pp' + (src ? '' : ' ghost');
+                el.innerHTML = (src ? imgTag(src, profile.name, '') : '') + '<div class="lk">\uD83D\uDD12</div>';
                 el.addEventListener('click', function () {
-                    openSheet('Photos locked', 'Photos recovered from ' + pers.poss + ' matches are sitting in the report.');
+                    openSheet(
+                        profile.albumHidden ? 'Hidden album' : 'Photos locked',
+                        profile.albumHidden
+                            ? 'This Tinder hid the album. We recovered ' + D.hiddenPhotos + ' photos \u2014 they sit in the report.'
+                            : 'These are photos from ' + pers.poss + ' Tinder. Unlock to see them clearly \u2014 and who they were sent to.',
+                        'matches'
+                    );
                 });
                 pp.appendChild(el);
+            });
+        }
+
+        var acts = $('profActions');
+        if (acts && !acts.getAttribute('data-bound')) {
+            acts.setAttribute('data-bound', '1');
+            acts.addEventListener('click', function (e) {
+                var t = e.target;
+                if (t && t.nodeType !== 1) t = t.parentNode;
+                var btn = (t && t.closest) ? t.closest('[data-act]') : t;
+                var act = btn && btn.getAttribute ? btn.getAttribute('data-act') : '';
+                if (!act) return;
+                var n = ctx.D;
+                var p = ctx.pers;
+                var copy = {
+                    share: ['Share is locked', 'We recovered who ' + p.pron + ' sent this profile to.'],
+                    unmatch: ['Unmatch is locked', 'Unmatching hides the chat. ' + n.deletedChats + ' deleted conversations are already recovered.'],
+                    block: ['Block is locked', 'If ' + p.pron + ' blocked after matching, the thread is still in the report.'],
+                    report: ['Report is locked', 'Reporting doesn\u2019t erase the ' + n.hiddenPhotos + ' photos we recovered.']
+                };
+                var c = copy[act] || ['Locked', 'The rest of this profile is in the report.'];
+                openSheet(c[0], c[1], 'matches');
             });
         }
 
@@ -539,6 +582,7 @@
         paintIdentity: paintIdentity,
         goUnlock: goUnlock,
         goMatches: goMatches,
+        sheetGo: sheetGo,
         openSheet: openSheet,
         closeSheet: closeSheet,
         notifTap: notifTap,
