@@ -629,6 +629,18 @@ async function processEvent(eventType, language, contactInfo, options = {}) {
         return { success: false, reason: 'ActiveCampaign not configured' };
     }
 
+    // GATE do sync de LEAD → AC. `lead_captured` só inscrevia o lead na lista
+    // "Whats Spy - Leads <lang>", que NINGUÉM lê: as audiências de esteira e de
+    // blast saem todas do Postgres, e a lista só crescia (7.170 em EN, o maior
+    // consumidor da cota de contatos ativos do plano — estourou o teto de
+    // 15.000 em 17/09). É contato ativo que nunca vira envio: puro custo. Fica
+    // desligado por padrão; AC_LEAD_SYNC=1 religa se um dia uma automação nativa
+    // do AC voltar a depender disso. NÃO afeta entrega (o acesso sai pelo
+    // backend/automações de venda) nem recuperação (código próprio).
+    if (eventType === 'lead_captured' && process.env.AC_LEAD_SYNC !== '1') {
+        return { success: true, skipped: 'lead_sync_disabled' };
+    }
+
     const lang = language === 'es' ? 'es' : 'en';
     const { email, name, phone, targetPhone, whatsapp } = contactInfo;
 
