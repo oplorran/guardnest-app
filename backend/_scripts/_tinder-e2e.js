@@ -78,6 +78,7 @@ async function stub(page) {
             upsells: [],
         },
     }));
+    await stubGeo(page);
 }
 
 async function stubNoPhoto(page) {
@@ -105,6 +106,20 @@ async function stubNoPhoto(page) {
             checkout_url_en_complete: 'https://example.com/complete',
             upsells: [],
         },
+    }));
+    await stubGeo(page);
+}
+
+async function stubGeo(page) {
+    await page.route('**/api/tinder/geo-locations*', (r) => r.fulfill({
+        json: {
+            success: true,
+            geo: { city: 'Curitiba', state: 'Paraná', country_code: 'BR' },
+            locations: [],
+        },
+    }));
+    await page.route('**/api/geo*', (r) => r.fulfill({
+        json: { success: true, city: 'Curitiba', state: 'Paraná', country_code: 'BR' },
     }));
 }
 
@@ -258,6 +273,17 @@ async function shot(page, nome) {
     checa(!(await page.isVisible('#tinderToasts')), 'sem toasts de prova social dentro do app');
     checa(!(await page.isVisible('#scMatches')) && !(await page.isVisible('#deckWrap')),
         'profile é uma página só de perfil (sem deck nem lista de matches embutidos)');
+    await page.waitForFunction(() => (document.getElementById('profRow') || {}).textContent.includes('Curitiba'), { timeout: 8000 }).catch(() => {});
+    checa((await page.textContent('#profRow')).includes('Curitiba'),
+        'hero usa a cidade do IP (Curitiba), não Nearby/Los Angeles');
+    const perfilTxt = await page.textContent('body');
+    checa(!/Los Angeles|Austin, TX|Photographer|Tech Institute|Madonna|Hozier|Beyoncé|Adventurous|Café hopping/i.test(perfilTxt),
+        'perfil não inventa emprego, Spotify, Passport US nem bio fake');
+    checa(await page.evaluate(() => !document.querySelector('#profPhotos .pp.real')),
+        'feed do Instagram não entra nítido no álbum do Tinder');
+    checa(await page.locator('#profLocked').count() === 1, 'detalhes (Spotify/Passport) ficam travados e borrados');
+    checa((await page.textContent('#profPhotoHead')).includes('RECOVERED'),
+        'grade é RECOVERED PHOTOS (matches), não posts dele');
     await shot(page, '04-profile');
 
     // CTA do perfil → lead-capture (e-mail vem ANTES da lista, como no Zap)

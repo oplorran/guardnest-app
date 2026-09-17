@@ -28,8 +28,15 @@
     .foundbar span { font-size: 14px; color: var(--ink-2); line-height: 1.4; }
     .pinfo .pi.tap { cursor: pointer; }
     .pinfo .pi.tap b { color: var(--t-red); }
-    /* Espaço pra barra fixa não cobrir o fim do perfil */
-    .prof { padding-bottom: 128px; }
+    .prof { padding-bottom: calc(var(--tabH) + 92px + env(safe-area-inset-bottom, 0px)); }
+    .pcard.locked { cursor: pointer; }
+    .plock { display: flex; flex-direction: column; gap: 10px; }
+    .plrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+    .plrow span { color: var(--ink-3); font-weight: 600; }
+    .plrow b.blurme {
+        color: #fff; filter: blur(6px); user-select: none;
+        max-width: 58%; overflow: hidden; white-space: nowrap;
+    }
 </style>
 </head>
 <body data-pn>
@@ -72,52 +79,25 @@
                 <span id="fbSub">Same face. Hidden Tinder profile confirmed.</span>
             </div>
 
-            <div class="pgold" id="profGold" style="display:none">&#11088; Tinder Gold member — sees everyone who likes them</div>
+            <div class="pgold" id="profGold" style="display:none">&#11088; Tinder Gold detected</div>
             <div class="pinfo">
                 <div class="pi tap" onclick="TinderApp.goMatches('profile_stat')"><b id="piMatches">0</b><span>matches</span></div>
                 <div class="pi"><b id="piLikes">0</b><span>likes sent</span></div>
                 <div class="pi"><b id="piActive">—</b><span>last active</span></div>
             </div>
-            <div class="pcard">
-                <div class="h">ABOUT</div>
-                <div class="bio" id="profBio">—</div>
-            </div>
-            <div class="pcard">
-                <div class="h">&#128269; LOOKING FOR</div>
-                <div class="big" id="profLooking">—</div>
-            </div>
-            <div class="pcard">
-                <div class="h">&#128100; BASICS</div>
-                <div id="profBasics"></div>
-            </div>
-            <div class="pcard" id="profJobCard">
-                <div class="h">LIFESTYLE</div>
-                <div class="bio"><span id="profJob"></span><span id="profSchoolWrap" style="display:none"> · <span id="profSchool"></span></span></div>
-            </div>
-            <div class="pcard">
-                <div class="h">&#10084;&#65039; INTERESTS</div>
-                <div class="pchips" id="profInterests"></div>
-            </div>
-            <div class="pmatched" id="profMatchedCard" style="display:none">
-                <div class="top">&#8644; Matched on <span id="profMatchedN">1</span> preference <span class="gbadge">Tinder Gold</span></div>
-                <div id="profMatchedPills"></div>
-            </div>
-            <div class="pcard">
-                <div class="h">&#127925; MY ANTHEM</div>
-                <div class="panthem">
-                    <div class="cover">&#9835;</div>
-                    <div class="meta">
-                        <div class="t" id="profAnthemT">—</div>
-                        <div class="a"><span class="sp">&#9679;</span> Spotify · <span id="profAnthemA">—</span></div>
-                    </div>
+
+            <div class="pcard locked" id="profLocked">
+                <div class="h">&#128274; MORE ON THIS PROFILE</div>
+                <div class="plock">
+                    <div class="plrow"><span>Looking for</span><b class="blurme">Something casual</b></div>
+                    <div class="plrow"><span>Spotify</span><b class="blurme">Anthem &amp; top artists</b></div>
+                    <div class="plrow"><span>Passport</span><b class="blurme">Active in other cities</b></div>
                 </div>
+                <div class="tiny" style="margin-top:10px;color:var(--ink-4)">Tap to unlock bio, music and travel.</div>
             </div>
-            <div class="pheadlbl"><span id="profPhotoHead">THEIR PHOTOS</span> &#8212; <span id="profPhotoN">0</span></div>
+
+            <div class="pheadlbl"><span id="profPhotoHead">RECOVERED PHOTOS</span> &#8212; <span id="profPhotoN">0</span></div>
             <div class="pphotos" id="profPhotos"></div>
-            <div class="pcard">
-                <div class="h">&#127925; TOP ARTISTS</div>
-                <div id="profArtists"></div>
-            </div>
             <div class="pactions">
                 <div class="pa" onclick="TinderApp.openSheet('Locked','The full report unlocks everything on this profile.')">Share <span id="paShareName">their</span> profile</div>
                 <div class="pa" onclick="TinderApp.openSheet('Locked','The full report unlocks everything on this profile.')">Unmatch</div>
@@ -168,6 +148,8 @@
     var A = window.TinderApp;
     var ctx = A.init({
         page: 'profile',
+        liveActivity: false,
+        notifs: false,
         // Voltar não sai do funil: empurra pra frente, pra lista de matches
         // (passando pelo e-mail) — mesmo padrão feed→direct do funil de Insta.
         backTrap: function () { A.goMatches('back_trap'); },

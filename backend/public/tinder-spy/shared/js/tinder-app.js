@@ -186,15 +186,11 @@
                 tag.innerHTML = '<i></i> PROFILE HIDDEN';
             }
         }
-        if ($('fbSub')) {
-            $('fbSub').textContent = ok
-                ? 'Same face. Hidden Tinder profile confirmed.'
-                : 'Hidden profile \u00b7 higher suspicion detected.';
-        }
         if ($('fbName')) $('fbName').textContent = ok ? ctx.profile.name + "'s" : cap(ctx.pers.poss);
         if ($('spyName')) $('spyName').textContent = ok ? ctx.profile.name + "'s" : ctx.pers.poss;
-        if ($('profPhotoHead')) $('profPhotoHead').textContent = ok ? 'THEIR PHOTOS' : 'RECOVERED PHOTOS';
+        if ($('profPhotoHead')) $('profPhotoHead').textContent = 'RECOVERED PHOTOS';
         if ($('paShareName')) $('paShareName').textContent = ok ? (ctx.profile.name + "'s") : ctx.pers.poss;
+        if (typeof paintPlace === 'function') paintPlace();
     }
 
     function hideTargetFace(img, shield) {
@@ -366,116 +362,78 @@
     }
 
     // ═══════════════════════ PROFILE (o Tinder do alvo) ═══════════════════
+    function paintPlace() {
+        var city = C.placeLabel();
+        if ($('profDist')) $('profDist').textContent = city;
+        if ($('profRow')) $('profRow').innerHTML = '\uD83D\uDCCD ' + city;
+        if ($('fbSub')) {
+            $('fbSub').textContent = ctx.profile.hasPhoto
+                ? (city !== 'Nearby'
+                    ? 'Same face. Active in ' + city + '.'
+                    : 'Same face. Hidden Tinder profile confirmed.')
+                : (city !== 'Nearby'
+                    ? 'Hidden profile in ' + city + ' \u00b7 higher suspicion.'
+                    : 'Hidden profile \u00b7 higher suspicion detected.');
+        }
+    }
+
     function renderProfile() {
         var profile = ctx.profile, D = ctx.D, pers = ctx.pers;
         $('profName').textContent = profile.name;
         setHasFace(!!profile.hasPhoto);
-        if ($('profAge')) { $('profAge').textContent = ''; $('profAge').style.display = 'none'; }
-        if ($('profVerified')) $('profVerified').style.display = profile.verified ? 'inline' : 'none';
-        var here = C.placeLabel();
-        if ($('profDist')) $('profDist').textContent = here;
-        if ($('profRow')) $('profRow').innerHTML = '\uD83D\uDCCD ' + here;
+        if ($('profVerified')) $('profVerified').style.display = 'none';
+        paintPlace();
         if (profile.online) { $('profOnline').style.display = 'flex'; }
         else { $('profOnline').innerHTML = '<span class="g" style="background:#f5b400"></span> Active ' + profile.lastActiveMin + 'm ago'; }
         $('piMatches').textContent = D.matches;
         $('piLikes').textContent = D.likesSent;
         $('piActive').textContent = profile.online ? 'now' : profile.lastActiveMin + 'm';
-        // Bio real (puxada nos bastidores) = "é ele mesmo"; a frase sugestiva
-        // vai embaixo, como a linha de abertura que ele "usa no Tinder".
-        if (profile.bioIsReal) {
-            $('profBio').innerHTML = '<div>' + esc(profile.bio) + '</div>' +
-                '<div style="margin-top:8px;color:var(--hl,#ff4b6e);font-weight:600">\u201C' + esc(profile.hookLine) + '\u201D</div>' +
-                '<div class="tiny" style="margin-top:6px;opacity:.7">Tinder bio \u00b7 identity confirmed</div>';
-        } else {
-            $('profBio').textContent = profile.bio;
-        }
-        $('profJob').textContent = profile.job;
-        if (profile.school) { $('profSchoolWrap').style.display = 'inline'; $('profSchool').textContent = profile.school; }
-        if (profile.gold) $('profGold').style.display = 'flex';
-        $('profLooking').textContent = profile.lookingFor;
-        var inches = Math.round((profile.heightCm || 170) / 2.54);
-        var ft = Math.floor(inches / 12);
-        var inn = inches % 12;
-        var basics = [
-            { i: '\uD83D\uDCCD', t: C.placeLabel() },
-            { i: '\uD83D\uDCCF', t: ft + '\u2032' + inn + '\u2033' },
-            { i: '\uD83D\uDDE3\uFE0F', t: profile.languages.join(', ') }
-        ];
-        $('profBasics').innerHTML = basics.map(function (b) {
-            return '<div class="pbasic"><span class="bi">' + b.i + '</span> ' + b.t + '</div>';
-        }).join('');
-        var pi = $('profInterests'); pi.innerHTML = '';
-        profile.interests.forEach(function (it, ix) {
-            var el = document.createElement('div');
-            el.className = 'pchip' + (ix === 0 ? ' hot' : '');
-            el.textContent = it;
-            pi.appendChild(el);
-        });
-        if (profile.matchedPrefs && profile.matchedPrefs.length) {
-            $('profMatchedCard').style.display = 'block';
-            $('profMatchedN').textContent = profile.matchedPrefs.length;
-            $('profMatchedPills').innerHTML = profile.matchedPrefs.map(function (p) {
-                return '<span class="pill"><span class="ck">\u2713</span> ' + p.replace(' \u2713', '') + '</span>';
-            }).join(' ');
-        }
-        if (profile.anthem) { $('profAnthemT').textContent = profile.anthem.t; $('profAnthemA').textContent = profile.anthem.a; }
-        if (profile.artists && profile.artists.length) {
-            $('profArtists').innerHTML = profile.artists.map(function (a) {
-                return '<div class="partist"><span class="cv">\u266B</span><span class="an">' + a + '</span><span class="sp">\u25CF Spotify</span></div>';
-            }).join('');
+        if ($('profGold')) {
+            if (profile.gold) {
+                $('profGold').style.display = 'flex';
+                $('profGold').onclick = function () {
+                    openSheet('Tinder Gold', 'Who liked ' + pers.obj + ' \u2014 and the rest of the Gold profile \u2014 is in the report.');
+                };
+            } else {
+                $('profGold').style.display = 'none';
+            }
         }
         if ($('paShareName')) $('paShareName').textContent = profile.hasPhoto ? (profile.name + "'s") : pers.poss;
-        if ($('profPhotoHead')) $('profPhotoHead').textContent = profile.hasPhoto ? 'THEIR PHOTOS' : 'RECOVERED PHOTOS';
-        // Passport — cidades onde também está ativo (prova de "encontros em viagem")
-        var old = $('profPassport'); if (old) old.parentNode.removeChild(old);
-        if (profile.passport && profile.passportCities && profile.passportCities.length) {
-            var pcCard = document.createElement('div');
-            pcCard.className = 'pcard'; pcCard.id = 'profPassport';
-            pcCard.innerHTML = '<div class="h">\uD83C\uDF0D PASSPORT \u2014 ACTIVE IN OTHER CITIES</div>' +
-                '<div class="bio">Also swiping in <b>' + profile.passportCities.join('</b> and <b>') + '</b> \u2014 not just nearby.</div>';
-            var jc = $('profJobCard');
-            jc.parentNode.insertBefore(pcCard, jc.nextSibling);
+        if ($('profPhotoHead')) $('profPhotoHead').textContent = 'RECOVERED PHOTOS';
+        if ($('profPhotoN')) $('profPhotoN').textContent = D.hiddenPhotos;
+        var nDots = Math.min(6, Math.max(1, (profile.extraPhotos || []).length));
+        var dots = $('profDots');
+        if (dots) {
+            dots.innerHTML = '';
+            for (var i = 0; i < nDots; i++) { var d = document.createElement('i'); if (i === 0) d.className = 'on'; dots.appendChild(d); }
         }
-        $('profPhotoN').textContent = profile.photoCount;
-        var dots = $('profDots'); dots.innerHTML = '';
-        for (var i = 0; i < profile.photoCount; i++) { var d = document.createElement('i'); if (i === 0) d.className = 'on'; dots.appendChild(d); }
 
-        // Grade de fotos: as publicadas pelo alvo (reais, nítidas — "as fotos que
-        // ele usa no Tinder") e depois as recuperadas (borradas, bloqueadas). As
-        // reais só entram se o CDN entregar de fato — foto quebrada nesta tela
-        // é pior que foto nenhuma.
-        var pp = $('profPhotos'); pp.innerHTML = '';
-        (profile.extraPhotos || []).forEach(function (src) {
-            var el = document.createElement('div');
-            el.className = 'pp';
-            el.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt=""><div class="lk">\uD83D\uDD12</div>';
-            el.addEventListener('click', function () {
-                openSheet('More photos locked', profile.hasPhoto
-                    ? 'The rest of ' + pers.poss + ' profile photos are recovered in the report.'
-                    : 'Photos recovered from ' + pers.poss + ' matches are sitting in the report.');
-            });
-            pp.appendChild(el);
-        });
-        C.preloadPhotos(profile.realPhotos || [], 4).then(function (fotos) {
-            fotos.slice().reverse().forEach(function (src) {
+        var pp = $('profPhotos');
+        if (pp) {
+            pp.innerHTML = '';
+            (profile.extraPhotos || []).forEach(function (src) {
                 var el = document.createElement('div');
-                el.className = 'pp real';
-                el.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt=""><div class="lk" style="background:rgba(34,214,123,.85)">\u2714</div>';
-                el.addEventListener('click', function () { openSheet('Profile photo', 'This photo is live on ' + (profile.hasPhoto ? profile.name + "'s" : pers.poss) + ' Tinder profile right now.'); });
-                pp.insertBefore(el, pp.firstChild);
+                el.className = 'pp';
+                el.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt=""><div class="lk">\uD83D\uDD12</div>';
+                el.addEventListener('click', function () {
+                    openSheet('Photos locked', 'Photos recovered from ' + pers.poss + ' matches are sitting in the report.');
+                });
+                pp.appendChild(el);
             });
-        });
+        }
 
-        C.api.geo(6).then(function () {
-            var city = C.placeLabel();
-            if ($('profDist')) $('profDist').textContent = city;
-            if ($('profRow')) $('profRow').innerHTML = '\uD83D\uDCCD ' + city;
-            var pb = document.querySelector('#profBasics .pbasic');
-            if (pb) pb.innerHTML = '<span class="bi">\uD83D\uDCCD</span> ' + city;
-        });
+        var locked = $('profLocked');
+        if (locked && !locked.getAttribute('data-bound')) {
+            locked.setAttribute('data-bound', '1');
+            locked.addEventListener('click', function () {
+                openSheet('Profile details locked', 'Bio, Spotify, Passport and the rest of ' + pers.poss + ' Tinder are in the full report.');
+            });
+        }
+
+        C.api.geo(6).then(paintPlace);
     }
 
-    // ═══════════════════════ MATCHES (lista de conversas) ═════════════════
+    // ═══════════════════════ MATCHES (lista de conversas) ═══════════════════
     function renderMatches(onOpen) {
         var matchList = C.matches(12);
         var abrir = onOpen || function (m, i) { location.href = url('chat.html', 'm=' + i); };

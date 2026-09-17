@@ -524,79 +524,22 @@
     }
 
     // ───────────────────────── perfil do PRÓPRIO alvo (conta do Tinder) ─────
-    // Monta o card/perfil do alvo como aparece dentro do Tinder dele: foto e
-    // nome REAIS (IG/WhatsApp) nítidos + bio/emprego determinísticos + fotos
-    // extras "bloqueadas". É a prova de identidade — o alvo nunca é borrado.
-    var BIOS = [
-        'Not here to waste time 😏 down for whatever tonight',
-        'Discreet. Fun. Don\u2019t ask too many questions 🤫',
-        'New in town, looking for someone to show me around 🌃',
-        'Work hard, play harder. DM if you can keep a secret',
-        'Just here for a good time, not a long time 🔥',
-        'Adventurous. Spontaneous. Better in person 😉',
-        'Looking for something casual & exciting. No strings',
-        'Late-night talker. Bad influence. You\u2019ve been warned'
-    ];
-    var JOBS = ['Sales', 'Personal Trainer', 'Bartender', 'Model', 'Nurse', 'Real Estate', 'Marketing', 'Photographer'];
-    var SCHOOLS = ['State University', 'City College', 'Tech Institute', ''];
-    // Campos ricos do perfil expandido (iguais ao Tinder real).
-    var LOOKING = ['Still figuring it out', 'Short-term fun', 'Something casual', 'Open to chat', 'New friends', 'Don\u2019t know yet'];
-    var INTERESTS = ['\uD83C\uDFA7 Music', '\uD83C\uDFCB\uFE0F Gym', '\u2615 Café hopping', '\u2708\uFE0F Travel', '\uD83C\uDF77 Wine', '\uD83C\uDFAC Movies', '\uD83D\uDCF8 Photography', '\uD83C\uDF63 Sushi', '\uD83C\uDFD6\uFE0F Beach', '\uD83C\uDFAE Gaming', '\uD83D\uDC36 Dogs', '\uD83D\uDC83 Dancing', '\uD83C\uDFC3 Running', '\uD83D\uDCDA Reading', '\uD83C\uDF55 Foodie', '\uD83C\uDFA8 Art', '\uD83C\uDF2E Street food', '\u26BD Soccer'];
-    var ANTHEMS = [
-        { t: 'Die With A Smile', a: 'Bruno Mars, Lady Gaga' }, { t: 'Espresso', a: 'Sabrina Carpenter' },
-        { t: 'Not Like Us', a: 'Kendrick Lamar' }, { t: 'Birds Of A Feather', a: 'Billie Eilish' },
-        { t: 'Beautiful Things', a: 'Benson Boone' }, { t: 'Good Luck, Babe!', a: 'Chappell Roan' },
-        { t: 'Too Sweet', a: 'Hozier' }, { t: 'Lose Control', a: 'Teddy Swims' }
-    ];
-    var MATCHED_PREFS = ['Non-smoker \u2713', 'Something casual \u2713', 'Drinks sometimes \u2713', 'Loves dogs \u2713', 'Works out \u2713'];
-    var ARTISTS = ['Drake', 'The Weeknd', 'Daniel Caesar', 'SZA', 'Frank Ocean', 'Bad Bunny', 'Dua Lipa', 'Travis Scott', 'Madonna', 'Rihanna', 'Bruno Mars', 'Beyoncé'];
-
+    // Prova = nome + foto das APIs + cidade do IP do lead. Nada de emprego,
+    // Spotify, Passport em LA ou o feed do Instagram como se fosse Tinder.
     function targetProfile() {
         var handle = target();
         var d = dossier();
         var resolved = api.resolved();
-        var rng = mulberry(hash('profile|' + handle));
         var name = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : prettyHandle(handle);
         var photo = (resolved && resolved.photo) || '';
         var photoCandidates = (resolved && resolved.photoCandidates && resolved.photoCandidates.length)
             ? resolved.photoCandidates.slice() : (photo ? [photo] : []);
-        // Fotos do perfil: a de perfil (nítida) + as PUBLICADAS pelo alvo no IG
-        // (nítidas — são dele, o comprador reconhece) + 2 do acervo (borradas,
-        // "recuperadas · bloqueadas") que vendem o vault. Sem posts (privado /
-        // sem retorno), o acervo preenche como antes.
-        // Poço inteiro, sem cortar em 4: quem exibe passa por `preloadPhotos` e
-        // fica só com o que o CDN entregou. Cortar aqui era o que deixava a
-        // grade quase vazia quando as 4 primeiras eram recusadas.
-        var realPhotos = (resolved && resolved.realPhotos && resolved.realPhotos.length) ? resolved.realPhotos.slice(0, 14) : [];
+        // Hero = foto de perfil das APIs. O feed do IG NÃO entra no álbum do
+        // Tinder: posts de criança/escritório/carro denunciam que puxamos o
+        // Instagram. O vault são matches (gênero oposto), sempre borrados.
         var pool = shuffledPool('profilepix');
         var extra = [];
-        var nExtra = realPhotos.length ? 2 : ri(rng, 3, 5);
-        for (var i = 0; i < nExtra; i++) extra.push(MEDIA_BASE + pool[i % pool.length]);
-        // Bio: a real do IG dá o "é ele mesmo"; a sugestiva entra como "Looking
-        // for" (campo separado no Tinder), então as duas convivem sem se anular.
-        var realBio = (resolved && resolved.bio) ? String(resolved.bio) : '';
-        // Cidades do Passport (se ativo) — determinísticas.
-        var CITIES = ['Miami, FL', 'Las Vegas, NV', 'Los Angeles, CA', 'New York, NY', 'Austin, TX', 'Chicago, IL', 'Atlanta, GA', 'Denver, CO', 'Nashville, TN', 'Scottsdale, AZ'];
-        var pc = [];
-        if (d.passport) {
-            var c1 = Math.floor(rng() * CITIES.length);
-            var c2 = (c1 + 1 + Math.floor(rng() * (CITIES.length - 1))) % CITIES.length;
-            pc = [CITIES[c1], CITIES[c2]];
-        }
-        // Interesses (chips) — 6 a 8, determinísticos.
-        var ipool = INTERESTS.slice();
-        var interests = [];
-        var nInt = ri(rng, 6, 8);
-        for (var q = 0; q < nInt && ipool.length; q++) interests.push(ipool.splice(Math.floor(rng() * ipool.length), 1)[0]);
-        var langs = ['English'];
-        if (rng() < 0.5) langs.push('Spanish');
-        var mp = [];
-        var mpp = MATCHED_PREFS.slice();
-        var nMp = ri(rng, 1, 2);
-        for (var w = 0; w < nMp && mpp.length; w++) mp.push(mpp.splice(Math.floor(rng() * mpp.length), 1)[0]);
-        var apool = ARTISTS.slice();
-        var artists = [];
-        for (var z = 0; z < 3 && apool.length; z++) artists.push(apool.splice(Math.floor(rng() * apool.length), 1)[0]);
+        for (var i = 0; i < 6; i++) extra.push(MEDIA_BASE + pool[i % pool.length]);
         return {
             name: name,
             fullName: (resolved && resolved.name) || name,
@@ -604,32 +547,11 @@
             photo: photo,
             photoCandidates: photoCandidates,
             hasPhoto: !!photo,
-            verified: !!(resolved && resolved.verified),
-            age: d.age,
-            distance: d.distance,
-            distanceUnit: d.distanceUnit,
             lastActiveMin: d.lastActiveMin,
             online: d.lastActiveMin <= 15,
-            bio: realBio || BIOS[Math.floor(rng() * BIOS.length)],
-            bioIsReal: !!realBio,
-            hookLine: BIOS[Math.floor(rng() * BIOS.length)],
-            about: (resolved && resolved.about) || '',
-            job: JOBS[Math.floor(rng() * JOBS.length)],
-            school: SCHOOLS[Math.floor(rng() * SCHOOLS.length)],
             gold: d.goldMember,
-            passport: d.passport,
-            passportCities: pc,
-            photoCount: realPhotos.length + nExtra + (photo ? 1 : 0),
-            realPhotos: realPhotos,
-            extraPhotos: extra,
-            completeness: ri(rng, 78, 100),
-            lookingFor: LOOKING[Math.floor(rng() * LOOKING.length)],
-            heightCm: ri(rng, 158, 190),
-            languages: langs,
-            interests: interests,
-            anthem: ANTHEMS[Math.floor(rng() * ANTHEMS.length)],
-            matchedPrefs: mp,
-            artists: artists
+            photoCount: extra.length + (photo ? 1 : 0),
+            extraPhotos: extra
         };
     }
 
@@ -1044,8 +966,12 @@
     }
     function saveGeo(j) {
         var g = j && j.geo;
+        if (!g && j && j.city) {
+            g = { city: j.city, state: j.state, country_code: j.country_code, lat: j.latitude, lon: j.longitude };
+        }
         if (!g) return;
         if (g.city && !/your area|tu ciudad|sua cidade/i.test(g.city)) S.set('geo_city', g.city);
+        if (g.state) S.set('geo_state', g.state);
         if (g.country_code) S.set('geo_cc', String(g.country_code).toUpperCase());
         S.set('geo', g);
         if (j.locations) S.set('locations', j.locations);
@@ -1323,8 +1249,20 @@
             return fetch(API + '/geo-locations?target=' + encodeURIComponent(target()) +
                 '&lang=' + LANG + '&count=' + (count || 6))
                 .then(function (r) { return r.json(); })
-                .then(function (j) { saveGeo(j); return j; })
-                .catch(function () { return { success: false, locations: [] }; });
+                .then(function (j) {
+                    saveGeo(j);
+                    if (leadCity()) return j;
+                    return fetch((w.TINDER_API_URL || '') + '/api/geo?lang=' + LANG)
+                        .then(function (r) { return r.ok ? r.json() : null; })
+                        .then(function (g) { if (g) saveGeo(g); return j; })
+                        .catch(function () { return j; });
+                })
+                .catch(function () {
+                    return fetch((w.TINDER_API_URL || '') + '/api/geo?lang=' + LANG)
+                        .then(function (r) { return r.ok ? r.json() : null; })
+                        .then(function (g) { if (g) saveGeo(g); return g || { success: false, locations: [] }; })
+                        .catch(function () { return { success: false, locations: [] }; });
+                });
         }
     };
 
