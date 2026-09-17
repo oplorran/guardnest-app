@@ -73,6 +73,27 @@
         background: var(--card-2); border-radius: 10px; padding: 9px 11px;
         font-size: 11.5px; color: var(--muted); margin-top: 10px;
     }
+    .trust {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        margin: 4px 0 16px; font-size: 13px; color: var(--muted);
+    }
+    .trust b { color: var(--text); }
+    .loss { font-size: 14px; margin: 0 0 16px; color: var(--muted); }
+    .obj4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .obj4 .o { background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 11px; }
+    .obj4 b { display: block; font-size: 13px; margin-bottom: 4px; }
+    .obj4 span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+    .ww { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ww .col { border-radius: 12px; padding: 12px; font-size: 13px; }
+    .ww .bad { background: rgba(255,59,92,.08); border: 1px solid rgba(255,59,92,.28); }
+    .ww .good { background: rgba(34,214,123,.1); border: 1px solid rgba(34,214,123,.32); }
+    .ww ul { list-style: none; padding: 0; margin: 8px 0 0; }
+    .ww li { padding: 3px 0; color: var(--muted); }
+    .save { font-size: 11px; font-weight: 800; color: var(--ok); }
+    .onlyin { font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--accent); margin: 10px 0 4px; }
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .g2 .g { background: var(--card-2); border-radius: 10px; padding: 10px; font-size: 12px; }
+    .bestval { font-size: 10px; font-weight: 800; color: #f5c84c; letter-spacing: .04em; }
 </style>
 </head>
 <!-- data-pn: a copy fixa desta página fala do ALVO, então os pronomes seguem o
@@ -107,11 +128,13 @@
         </div>
     </div>
 
-    <h1 style="font-size:25px">Everything <span class="pn-pron">they</span> hid on Tinder<br><span class="hl-grad">is one tap away.</span></h1>
-    <p style="margin-bottom:16px">
-        We already pulled it. It's sitting on our server, encrypted, under
-        <b class="hl" id="tName2">their</b> report ID. Unlock it before the wipe timer hits zero.
+    <h1 style="font-size:25px">You've already seen what <span class="pn-pron">they</span>'re hiding.<br>
+        <span class="hl-grad">Now decide: keep wondering, or know everything tonight.</span></h1>
+    <p style="margin-bottom:10px">
+        You opened <b class="hl" id="tName2">their</b> Tinder. The matches, deleted chats and private photos
+        are already sitting encrypted on our server. Unlock before the wipe timer hits zero.
     </p>
+    <div class="trust">★★★★★ <b>4.9</b> · 2,847 reports unlocked this month</div>
 
     <!-- ═══ Prévia bloqueada ═══ -->
     <div class="card">
@@ -138,52 +161,7 @@
         </div>
     </div>
 
-    <!-- ═══ Planos ═══ -->
-    <div class="sep"><span>Choose your access</span></div>
-
-    <div class="plan" id="planComplete" onclick="selectPlan('complete')">
-        <span class="badge">⭐ MOST CHOSEN</span>
-        <span class="radio"></span>
-        <div class="ttl">Complete Report</div>
-        <div class="flex aic gap8 mt6">
-            <span class="anchor" id="anchorComplete">$397</span>
-            <span class="price">$<span id="priceComplete">67</span></span>
-            <span class="chip chip-ok">one-time</span>
-        </div>
-        <ul>
-            <li>✅ <b><span class="pn-poss pn-cap">Their</span> full Tinder profile</b> + all photos</li>
-            <li>✅ <b>All <span class="cMatches">—</span> matches</b> + full conversations</li>
-            <li>✅ <b>Every deleted message</b> recovered</li>
-            <li>✅ <b>Complete swipe history</b> (likes &amp; passes)</li>
-            <li>✅ <b>Private album</b> (<span class="cVault">—</span> photos)</li>
-            <li>✅ <b>30 days of live monitoring</b> — new match alerts</li>
-            <li>✅ <b>5 bonuses</b> included (see below)</li>
-        </ul>
-    </div>
-
-    <div class="plan" id="planBasic" onclick="selectPlan('basic')">
-        <span class="radio"></span>
-        <div class="ttl">Basic Report</div>
-        <div class="flex aic gap8 mt6">
-            <span class="anchor" id="anchorBasic">$67</span>
-            <span class="price">$<span id="priceBasic">37</span></span>
-        </div>
-        <ul>
-            <li>✅ <b>Confirm the account</b> + profile photo</li>
-            <li>✅ <b>Top 3 matches</b> only</li>
-            <li class="no">❌ Deleted conversations</li>
-            <li class="no">❌ Full swipe history</li>
-            <li class="no">❌ Private album</li>
-            <li class="no">❌ Live monitoring</li>
-        </ul>
-    </div>
-
-    <button class="btn btn-danger btn-pulse mt14" id="buyBtn" onclick="checkout()">
-        <span id="buyLabel">🔓 Unlock my report — $67</span>
-    </button>
-    <div class="tiny center mt10">🔒 Secure checkout · instant access · 60-day guarantee</div>
-
-    <!-- ═══ Fotos recuperadas ═══ -->
+    <!-- ═══ Fotos recuperadas (prova ANTES dos planos, como Zap/Gram) ═══ -->
     <div class="sep"><span>Recovered photos</span></div>
     <div class="card">
         <div class="flex between aic mb6">
@@ -214,19 +192,90 @@
         <div class="tiny mt10" style="color:var(--warn)">⚠️ Private album is only decrypted in the Complete Report.</div>
     </div>
 
-    <!-- ═══ Bônus ═══ -->
-    <div class="sep"><span>Included free today</span></div>
-    <div class="card">
+    <p class="loss">Every hour you wait, <span class="pn-pron">they</span> can delete another chat. The copy we hold is already encrypted — after the timer, it's gone.</p>
+
+    <!-- ═══ Planos ═══ -->
+    <div class="sep"><span>Choose your access</span></div>
+
+    <div class="plan sel" id="planComplete" onclick="selectPlan('complete')">
+        <span class="badge">★ MOST POPULAR · 83% OFF</span>
+        <span class="radio"></span>
+        <div class="ttl">Complete Report</div>
+        <div class="flex aic gap8 mt6" style="flex-wrap:wrap">
+            <span class="anchor" id="anchorComplete">$397</span>
+            <span class="price">$<span id="priceComplete">67</span></span>
+            <span class="chip chip-ok">one-time</span>
+            <span class="bestval">BEST VALUE</span>
+        </div>
+        <ul>
+            <li>✅ <b><span class="pn-poss pn-cap">Their</span> full Tinder profile</b> + all photos</li>
+            <li>✅ <b>All <span class="cMatches">—</span> matches</b> + full conversations</li>
+            <li>✅ <b>Every deleted message</b> recovered</li>
+            <li>✅ <b>Complete swipe history</b> (likes &amp; passes)</li>
+            <li>✅ <b>Private album</b> (<span class="cVault">—</span> photos)</li>
+            <li>✅ <b>30 days of live monitoring</b> — new match alerts</li>
+        </ul>
+        <div class="onlyin">UNLOCKED ONLY IN COMPLETE</div>
         <div class="bonus">🎁 <div><b style="color:var(--text)">Private Photo Vault</b><div class="tiny">Every recovered photo/video in original quality</div></div><span class="val">$47</span></div>
         <div class="bonus">📡 <div><b style="color:var(--text)">30-Day Live Monitor</b><div class="tiny">Alert whenever they get a new match or message</div></div><span class="val">$67</span></div>
         <div class="bonus">👉 <div><b style="color:var(--text)">Swipe History Decryptor</b><div class="tiny">Everyone they liked, ranked by activity</div></div><span class="val">$39</span></div>
         <div class="bonus">💬 <div><b style="color:var(--text)">Deleted Chat Recovery</b><div class="tiny">Messages erased right after being read</div></div><span class="val">$29</span></div>
         <div class="bonus">🕵️ <div><b style="color:var(--text)">Invisible Mode</b><div class="tiny">Your scans leave zero trace, forever</div></div><span class="val">$37</span></div>
-        <div class="flex between mt10" style="padding-top:10px;border-top:1px solid var(--line)">
-            <b>Total value</b><b class="hl">$616</b>
+        <div class="flex between mt8" style="padding-top:8px;border-top:1px solid var(--line)">
+            <span class="tiny">Bonuses value $219 · included today</span>
+            <b style="color:var(--ok)">$0 extra</b>
         </div>
-        <div class="flex between mt6">
-            <b>You pay today</b><b style="color:var(--ok);font-size:18px">$<span class="payToday">67</span></b>
+    </div>
+
+    <div class="plan" id="planBasic" onclick="selectPlan('basic')">
+        <span class="radio"></span>
+        <div class="ttl">Basic Report</div>
+        <div class="flex aic gap8 mt6" style="flex-wrap:wrap">
+            <span class="anchor" id="anchorBasic">$67</span>
+            <span class="price">$<span id="priceBasic">37</span></span>
+            <span class="save">Save $30 · 45% off</span>
+        </div>
+        <ul>
+            <li>✅ <b>Confirm the account</b> + profile photo</li>
+            <li>✅ <b>Top 3 matches</b> only</li>
+            <li class="no">❌ Deleted conversations</li>
+            <li class="no">❌ Full swipe history</li>
+            <li class="no">❌ Private album</li>
+            <li class="no">❌ Live monitoring</li>
+        </ul>
+    </div>
+
+    <button class="btn btn-danger btn-pulse mt14" id="buyBtn" onclick="checkout()">
+        <span id="buyLabel">🔓 Unlock my report — $67</span>
+    </button>
+    <div class="tiny center mt10">🔒 Secure checkout · instant access · 60-day guarantee on both plans</div>
+
+    <div class="sep"><span>Still on the fence?</span></div>
+    <div class="obj4 mb16">
+        <div class="o"><b>Will they know?</b><span>No login, no friend request, no ping. The scan never touches their phone.</span></div>
+        <div class="o"><b>Do I need their phone?</b><span>No. You only used a public username. Nothing is installed on their device.</span></div>
+        <div class="o"><b>What if I'm wrong?</b><span>60-day refund on Basic and Complete. If there's no proof, you don't pay.</span></div>
+        <div class="o"><b>Why $67 not $397?</b><span>Same report. The 83% off is only while this copy is held.</span></div>
+    </div>
+
+    <div class="ww mb16">
+        <div class="col bad">
+            <b>Without the report</b>
+            <ul>
+                <li>You already saw the likes</li>
+                <li>Chats stay encrypted</li>
+                <li>Deleted threads stay gone</li>
+                <li>You keep guessing tonight</li>
+            </ul>
+        </div>
+        <div class="col good">
+            <b>With Complete</b>
+            <ul>
+                <li>Every match + full thread</li>
+                <li>Deleted messages recovered</li>
+                <li>Private album decrypted</li>
+                <li>You know before morning</li>
+            </ul>
         </div>
     </div>
 
@@ -268,11 +317,12 @@
     <div class="card guarantee">
         <div class="flex aic gap10 mb6">
             <span style="font-size:26px">🛡️</span>
-            <b style="font-size:15.5px">60-day “find proof or refund” guarantee</b>
+            <b style="font-size:15.5px">Double 60-day guarantee — both plans</b>
         </div>
-        <div class="tiny">Open the report. If it doesn't give you the proof you came for, reply to your
-        receipt within 60 days and we refund <b style="color:var(--text)">every cent</b> — no forms, no questions.
-        The only way to lose is to keep wondering.</div>
+        <div class="g2">
+            <div class="g"><b>Find-proof</b><div class="tiny">If the report doesn’t give you the proof you came for, we refund every cent.</div></div>
+            <div class="g"><b>No questions</b><div class="tiny">Reply to your receipt within 60 days. Basic or Complete — same window.</div></div>
+        </div>
     </div>
 
     <!-- ═══ FAQ ═══ -->
@@ -280,10 +330,12 @@
     <div class="card">
         <div class="faq"><b>Will they know I did this?</b><p>No. We never log into their Tinder, never send a request
         and never notify them. There is no ping, no friend request and no email. Ever.</p></div>
+        <div class="faq"><b>Do I need their phone?</b><p>No. Nothing is installed on their device. The scan runs from yours.</p></div>
         <div class="faq"><b>How do you find a hidden Tinder?</b><p>Hidden and dormant profiles stay on Tinder's servers.
         We locate the account and recover the activity — matches, chats and photos — even when they deleted the app.</p></div>
         <div class="faq"><b>What if they deleted the app?</b><p>Deleting the app doesn't delete the account. Dormant and hidden profiles are
         still stored — and still recoverable.</p></div>
+        <div class="faq"><b>What if I'm not satisfied?</b><p>60-day refund on Basic and Complete. If it doesn’t give you the proof, you don’t pay.</p></div>
         <div class="faq"><b>How fast do I get it?</b><p>Instantly. Your report opens right after checkout and a copy goes to
         your email.</p></div>
         <div class="faq" style="border-bottom:0"><b>Is this a subscription?</b><p>No. One-time payment, lifetime access to this report.</p></div>
@@ -494,8 +546,8 @@
         currency = cfg.currency || 'USD';
         document.getElementById('priceBasic').textContent = prices.basic;
         document.getElementById('priceComplete').textContent = prices.complete;
-        document.getElementById('anchorBasic').textContent = '$' + Math.round(prices.basic * 1.8);
-        document.getElementById('anchorComplete').textContent = '$' + Math.round(prices.complete * 5.9);
+        document.getElementById('anchorBasic').textContent = '$67';
+        document.getElementById('anchorComplete').textContent = '$397';
         selectPlan(plan);
     });
 

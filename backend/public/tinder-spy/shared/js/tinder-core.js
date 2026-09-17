@@ -70,6 +70,24 @@
         return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
 
+    /** Relógio da lista: sempre atrasado ≥14 min. Se caiu no dia anterior, "Yesterday". */
+    function lastStamp(agoMin) {
+        agoMin = Math.max(14, agoMin || 14);
+        var then = new Date(Date.now() - agoMin * 60000);
+        var now = new Date();
+        if (then.toDateString() !== now.toDateString()) return 'Yesterday';
+        return String(then.getHours()).padStart(2, '0') + ':' + String(then.getMinutes()).padStart(2, '0');
+    }
+
+    function agoForRow(rng, i) {
+        if (i === 0) return 14 + Math.floor(rng() * 26);
+        if (i === 1) return 42 + Math.floor(rng() * 48);
+        if (i < 6) return 95 + Math.floor(rng() * 140);
+        if (i < 12) return 210 + Math.floor(rng() * 180);
+        if (i < 18) return 400 + Math.floor(rng() * 220);
+        return 720 + Math.floor(rng() * 700);
+    }
+
     function lateNightClock(rng) {
         var h = Math.floor(rng() * 4);
         var m = Math.floor(rng() * 60);
@@ -125,7 +143,7 @@
         var rng = mulberry(hash(handle || 'anon'));
         rng(); rng();
 
-        var matches = ri(rng, 18, 32);
+        var matches = ri(rng, 22, 36);
         var likesSent = ri(rng, 140, 920);      // swipes p/ a direita
         var passes = ri(rng, 220, 1500);         // swipes p/ a esquerda (nope)
         var superLikes = ri(rng, 1, 14);
@@ -135,7 +153,7 @@
         var hiddenPhotos = ri(rng, 5, 24);       // fotos escondidas/trocadas
         var newMatches7d = ri(rng, 2, 9);
         var nightSwipes = ri(rng, 40, 210);      // atividade de madrugada
-        var lastActiveMin = ri(rng, 3, 58);
+        var lastActiveMin = ri(rng, 14, 58);
         var distance = ri(rng, 1, 12);           // milhas
         var age = ri(rng, 24, 39);
         var daysTalking = ri(rng, 4, 90);        // dias falando com o top match
@@ -176,7 +194,7 @@
     function dossier() {
         var u = target();
         var d = S.get('dossier', null);
-        if (d && d.handle === u && d.matches >= 18) return d;
+        if (d && d.handle === u && d.matches >= 22) return d;
         d = buildDossier(u);
         S.set('dossier', d);
         return d;
@@ -401,9 +419,15 @@
 
     function poolUrls(g) {
         g = g || suspectGender();
+        var extra = (SWIPE_EXTRA[g] || []).map(function (f) { return SWIPE_BASE + f; });
         var gram = (MEDIA_POOL[g] || MEDIA_POOL.female).map(function (f) { return MEDIA_BASE + f; });
-        var faces = (FACE_POOL[g] || []).map(function (f) { return SWIPE_BASE + f; });
-        return gram.concat(faces);
+        var faces = [];
+        var prefix = g === 'male' ? 'm' : 'w';
+        for (var i = 0; i < 50; i++) {
+            var n = (i < 10 ? '0' : '') + i;
+            faces.push(SWIPE_BASE + prefix + n + '.jpg');
+        }
+        return extra.concat(gram).concat(faces);
     }
 
     function shuffledPool(seedStr) {
@@ -442,17 +466,22 @@
      */
     function matchCount() { return dossier().matches; }
 
+    /** Metade dos seguidos vai pro Direct; o resto alimenta Likes (pessoas conhecidas). */
+    function followingSplit() {
+        var all = suspectsShuffled('split');
+        var likeN = Math.min(8, Math.floor(all.length / 2));
+        return { likes: all.slice(0, likeN), matches: all.slice(likeN) };
+    }
+
     function matches(n) {
         n = n || matchCount();
         var pool = shuffledPool('matchav');
-        var sus = suspectsShuffled('matches');
+        var sus = followingSplit().matches;
         var g = suspectGender();
         var rng = mulberry(hash('matches|' + target()));
-        // Único por PRIMEIRO nome: "Nicole J." e "Nicole" na mesma lista
-        // denunciam que a tela é gerada. Seguidos reais entram uma vez; o
-        // estoque preenche o resto sem repor o first name.
         var nomes = NAMES[g].slice();
         var firstUsed = {};
+        var usedAv = {};
         var out = [];
         var arcos = CHAT_ARCS.map(function (_, k) { return k; });
         for (var a = arcos.length - 1; a > 0; a--) {
@@ -460,6 +489,14 @@
             var tmp = arcos[a]; arcos[a] = arcos[ja]; arcos[ja] = tmp;
         }
         var si = 0;
+        var pi = 0;
+        function nextStockAv() {
+            while (pi < pool.length) {
+                var u = pool[pi++];
+                if (!usedAv[u]) { usedAv[u] = 1; return u; }
+            }
+            return pool[pi % Math.max(1, pool.length)] || '';
+        }
         for (var i = 0; i < n; i++) {
             var s = null;
             while (si < sus.length) {
@@ -470,25 +507,30 @@
             var name = s ? s.name : sorteiaNomeLivre(nomes, rng, g, i, firstUsed, firstUsed);
             firstUsed[firstNameKey(name)] = 1;
             firstUsed[String(name).toLowerCase()] = 1;
+            var avatar = '';
+            if (s && s.photo && !usedAv[s.photo]) {
+                avatar = s.photo;
+                usedAv[avatar] = 1;
+            } else {
+                avatar = nextStockAv();
+            }
             var superLike = rng() < 0.18;
+            var ago = agoForRow(rng, i);
             out.push({
                 name: name,
                 arcIdx: arcos[i % arcos.length],
                 real: !!s,
                 verified: s ? s.verified : false,
                 age: ri(rng, 21, 34),
-                avatar: s ? s.photo : pool[i % pool.length],
+                avatar: avatar,
                 distance: ri(rng, 1, 11),
-                lastMsg: lateNightClock(rng),
+                lastAgo: ago,
+                lastMsg: lastStamp(ago),
                 unread: i < 2 ? ri(rng, 2, 4) : 0,
                 liked: true,
                 superLike: superLike,
                 active: i < 2,
                 nightMsgs: ri(rng, 0, 40),
-                // Prévia da conversa na lista. Vem daqui (e não fixa na tela) pra
-                // cada linha ter um tom próprio: quem puxou assunto, quem mandou
-                // mídia, quem só respondeu. Uma lista com 6 prévias idênticas era
-                // o detalhe que mais entregava a encenação.
                 preview: superLike ? PREVIEWS_SUPER[Math.floor(rng() * PREVIEWS_SUPER.length)]
                     : PREVIEWS[Math.floor(rng() * PREVIEWS.length)]
             });
@@ -540,13 +582,16 @@
     }
 
     /**
-     * Perfis de volume (deck / likes / explore). Só stock: o following do IG
-     * fica reservado às conversas, senão o lead vê a mesma Nicole no swipe e
-     * no direct e entende que puxamos a API.
+     * Perfis de volume (deck / explore). Fotos únicas vs Direct e Likes.
+     * Following do IG não entra aqui — likes e matches já dividem os seguidos.
      */
-    function stockProfiles(n, seed) {
+    function stockProfiles(n, seed, extra) {
         n = n || 8;
         var taken = takenFromMatches();
+        if (extra) {
+            Object.keys(extra.names || {}).forEach(function (k) { taken.names[k] = 1; });
+            Object.keys(extra.avatars || {}).forEach(function (k) { taken.avatars[k] = 1; });
+        }
         var g = suspectGender();
         var files = shuffledPool(seed);
         var nomes = NAMES[g].slice();
@@ -561,7 +606,7 @@
             var src = '';
             while (fi < files.length) {
                 var cand = files[fi++];
-                if (!taken.avatars[cand]) { src = cand; break; }
+                if (!taken.avatars[cand]) { src = cand; taken.avatars[cand] = 1; break; }
             }
             if (!src) src = files[i % files.length];
             out.push({
@@ -581,7 +626,7 @@
     function swipeFeed(n) {
         n = n || 10;
         var rng = mulberry(hash('swipe|' + target()));
-        var base = stockProfiles(n, 'swipe');
+        var base = stockProfiles(n, 'swipe', takenFromLikes());
         var out = [];
         for (var i = 0; i < base.length; i++) {
             var liked = i < 2 ? true : rng() < 0.62;
@@ -653,7 +698,7 @@
             photoCandidates: photoCandidates,
             hasPhoto: !!photo,
             lastActiveMin: d.lastActiveMin,
-            online: d.lastActiveMin <= 15,
+            online: false,
             gold: d.goldMember,
             photoCount: album.tiles.length + (photo ? 1 : 0),
             extraPhotos: album.tiles,
@@ -664,19 +709,58 @@
     // ───────────────────────── "Likes You" (tela Gold) ─────────────────────
     // Grade de quem curtiu o alvo — gênero oposto, borrado. O número casa com o
     // dossiê para manter a consistência.
+    function takenFromLikes() {
+        var names = {}, avatars = {};
+        var pack = likesYou(12);
+        var list = (pack && pack.list) || [];
+        for (var i = 0; i < list.length; i++) {
+            names[String(list[i].name).toLowerCase()] = 1;
+            names[firstNameKey(list[i].name)] = 1;
+            if (list[i].avatar) avatars[list[i].avatar] = 1;
+        }
+        return { names: names, avatars: avatars };
+    }
+
     function likesYou(n) {
         var rng = mulberry(hash('likesyou|' + target()));
         var total = dossier().matches + ri(rng, 18, 60);
-        n = n || Math.min(9, total);
-        var base = stockProfiles(n, 'likesyou');
+        n = n || 12;
+        var reserved = followingSplit().likes;
+        var taken = takenFromMatches();
+        var files = shuffledPool('likesyou');
+        var nomes = NAMES[suspectGender()].slice();
+        var usados = {};
+        var usedAv = {};
+        Object.keys(taken.avatars).forEach(function (k) { usedAv[k] = 1; });
         var out = [];
-        for (var i = 0; i < base.length; i++) {
+        var ri2 = 0;
+        var fi = 0;
+        for (var i = 0; i < n; i++) {
+            var s = null;
+            while (ri2 < reserved.length) {
+                var cand = reserved[ri2++];
+                var fk = firstNameKey(cand.name);
+                if (fk && !taken.names[fk] && !usados[fk]) { s = cand; break; }
+            }
+            var name = s ? s.name : sorteiaNomeLivre(nomes, rng, suspectGender(), i, taken.names, usados);
+            usados[firstNameKey(name)] = 1;
+            usados[String(name).toLowerCase()] = 1;
+            var src = '';
+            if (s && s.photo && !usedAv[s.photo]) {
+                src = s.photo;
+            } else {
+                while (fi < files.length) {
+                    var u = files[fi++];
+                    if (!usedAv[u]) { src = u; break; }
+                }
+            }
+            if (src) usedAv[src] = 1;
             out.push({
-                name: base[i].name,
-                real: false,
-                age: base[i].age,
-                avatar: base[i].avatar,
-                distance: base[i].distance,
+                name: name,
+                real: !!s,
+                age: s ? ri(rng, 21, 32) : ri(rng, 21, 32),
+                avatar: src,
+                distance: ri(rng, 1, 14),
                 superLike: rng() < 0.2,
                 justNow: i < 2
             });
@@ -928,6 +1012,96 @@
             ],
             kicker: 'know i wouldnt lie about tonight. hotel in 20',
         },
+        {
+            beats: [
+                ['them', 'you still up'],
+                ['match', 'yeah. thinking about you'],
+                ['them', 'same. want to come by'],
+                ['match', 'now?'],
+                ['them', 'yeah. house is empty'],
+                ['match', 'give me 15'],
+                ['them', '@media'],
+                ['match', 'youre not playing fair'],
+            ],
+            kicker: 'leave your phone in the car. they track it',
+        },
+        {
+            beats: [
+                ['match', 'that bar was a mistake'],
+                ['them', 'nobody saw us'],
+                ['match', 'your coworker was there'],
+                ['them', 'she doesnt know you'],
+                ['match', 'delete the story'],
+                ['them', 'already did'],
+                ['them', 'same hotel as last week'],
+            ],
+            kicker: 'tonight. they think im working late',
+        },
+        {
+            beats: [
+                ['them', 'miss your voice'],
+                ['match', '@audio'],
+                ['them', 'play that again later'],
+                ['match', 'youre trouble'],
+                ['them', 'you like it'],
+                ['match', 'come over after they sleep'],
+            ],
+            kicker: 'dont text the other number. this one is safe',
+        },
+        {
+            beats: [
+                ['match', 'are we still on for friday'],
+                ['them', 'yes. i already booked'],
+                ['match', 'under what name'],
+                ['them', 'not mine. obviously'],
+                ['match', 'youre scary good at this'],
+                ['them', 'practice'],
+            ],
+            kicker: 'friday 23:30. room is paid. just show up',
+        },
+        {
+            beats: [
+                ['them', 'i keep thinking about last time'],
+                ['match', 'the balcony or after'],
+                ['them', 'both'],
+                ['match', 'you cant say that and then go quiet'],
+                ['them', 'im not quiet. im careful'],
+                ['match', 'then be careful at my place'],
+            ],
+            kicker: 'park around the block. i will let you in',
+        },
+        {
+            beats: [
+                ['match', 'your last like was 40 min ago'],
+                ['them', 'so you check'],
+                ['match', 'i always check'],
+                ['them', 'it was nothing'],
+                ['match', 'it never is'],
+                ['them', 'youre the only one i talk to like this'],
+            ],
+            kicker: 'meet me before they get home. 40 min window',
+        },
+        {
+            beats: [
+                ['them', 'send that pic again'],
+                ['match', '@media'],
+                ['them', 'dont post this anywhere'],
+                ['match', 'its only for you'],
+                ['them', 'good. they go through my camera roll'],
+            ],
+            kicker: 'keep it in the locked album. not in chat',
+        },
+        {
+            beats: [
+                ['match', 'why did you unmatch her'],
+                ['them', 'she was getting attached'],
+                ['match', 'and im not'],
+                ['them', 'you know what this is'],
+                ['match', 'say it'],
+                ['them', 'just us. nobody else finds out'],
+            ],
+            kicker: 'come over. i unmatched everyone else tonight',
+        },
     ];
 
     /** Nome do match, aceitando o objeto da lista ou só a string. */
@@ -1033,36 +1207,44 @@
      *   legíveis. É a amostra grátis da página de conversa (o funil de WhatsApp
      *   mostra 4 mensagens e tranca o resto); sem isto só o kicker abre.
      */
+    function clockToMin(s) {
+        var p = String(s || '12:00').split(':');
+        return (+p[0] || 0) * 60 + (+p[1] || 0);
+    }
+
     function chatMessages(m, revealKicker, freeFirst) {
         var arc = chatArc(m);
         var rng = mulberry(hash('chat|' + nomeDe(m) + '|' + target()));
         var mediaPool = shuffledPool('chatmedia');
         var out = [];
-
-        // Começa perto da meia-noite: a conversa de madrugada é a prova, e a
-        // divisória TODAY precisa aparecer em todo arco, curto ou longo.
-        var t = 23 * 60 + 8 + Math.floor(rng() * 28);
+        var last = (m && m.lastMsg) || lastStamp((m && m.lastAgo) || 40);
+        var startAbs;
+        var endAbs;
+        if (last === 'Yesterday') {
+            startAbs = 21 * 60 + Math.floor(rng() * 35);
+            endAbs = startAbs + 50 + Math.floor(rng() * 70);
+        } else {
+            startAbs = 22 * 60 + Math.floor(rng() * 70);
+            endAbs = 1440 + clockToMin(last);
+            if (endAbs - startAbs < 90) startAbs = Math.max(20 * 60, endAbs - 160);
+        }
         var passouMeiaNoite = false;
         var mediaIdx = 0;
         var beats = arc.beats.slice();
         if (revealKicker) beats.push(['them', arc.kicker]);
-        var corteNoite = Math.max(2, Math.floor(beats.length * 0.55));
+        var nBeats = beats.length;
 
-        for (var i = 0; i < beats.length; i++) {
-            if (i > 0) {
-                t += (rng() < 0.18) ? ri(rng, 14, 52) : ri(rng, 1, 7);
-            }
-            if (!passouMeiaNoite && i >= corteNoite && t < 1440) {
-                t = 1440 + ri(rng, 2, 18);
-            }
+        for (var i = 0; i < nBeats; i++) {
+            var t = nBeats === 1 ? endAbs : Math.round(startAbs + (endAbs - startAbs) * (i / (nBeats - 1)));
+            if (i === nBeats - 1) t = endAbs;
             var lado = beats[i][0];
             var texto = beats[i][1];
             var isMedia = texto === '@media';
             var isAudio = texto === '@audio';
             var secs = ri(rng, 7, 52);
-            var cruzou = !passouMeiaNoite && t >= 1440;
-            if (cruzou) passouMeiaNoite = true;
-            var ultima = i === beats.length - 1;
+            var cruzou = !passouMeiaNoite && last !== 'Yesterday' && t >= 1440;
+            if (t >= 1440) passouMeiaNoite = true;
+            var ultima = i === nBeats - 1;
             var nPalavras = (isMedia || isAudio) ? 0 : texto.trim().split(/\s+/).length;
             var peekKeep = (isMedia || isAudio) ? 0 : (ultima ? 2 : (nPalavras >= 4 ? 1 : 0));
 
@@ -1124,10 +1306,10 @@
         if (!url || url.indexOf('http') !== 0) return url ? [url] : [];
         var clean = url.replace(/^https?:\/\//, '');
         var out = [
-            ourProxy(url),
             proxyImg(url),
             url,
-            'https://wsrv.nl/?url=' + encodeURIComponent(clean)
+            'https://wsrv.nl/?url=' + encodeURIComponent(clean),
+            ourProxy(url)
         ];
         return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
     }
@@ -1663,6 +1845,7 @@
         carry: carry,
         visitorId: visitorId,
         nowHHMM: nowHHMM,
+        lastStamp: lastStamp,
         state: S,
         target: target,
         phone: phone,

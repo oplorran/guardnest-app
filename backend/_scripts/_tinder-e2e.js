@@ -43,6 +43,27 @@ const PX = 'data:image/svg+xml;base64,' + Buffer.from(
     '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#c2415a"/><text x="200" y="220" font-size="120" text-anchor="middle" fill="#fff">JD</text></svg>'
 ).toString('base64');
 
+function svgFace(hex, letters) {
+    return 'data:image/svg+xml;base64,' + Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#${hex}"/><text x="200" y="230" font-size="72" text-anchor="middle" fill="#fff">${letters}</text></svg>`
+    ).toString('base64');
+}
+const FOLLOWING_F = [
+    ['Amanda Costa', 'c2415a'], ['Maria Silva', 'b4532a'], ['Julia Rocha', '7c3aed'],
+    ['Camila Dias', '0f766e'], ['Bruna Alves', 'be185d'], ['Fernanda Lima', '1d4ed8'],
+    ['Larissa Melo', 'a16207'], ['Beatriz Nunes', '9f1239'], ['Carolina Pinto', '365314'],
+    ['Patricia Gomes', '6d28d9'], ['Vanessa Souza', '9a3412'], ['Tatiana Reis', '155e75'],
+    ['Sabrina Lopes', '9d174d'], ['Priscila Freitas', '1e3a8a'], ['Renata Castro', '854d0e'],
+    ['Daniela Duarte', '7e22ce'], ['Isabela Martins', '0f766e'], ['Helena Barbosa', 'b91c1c'],
+];
+const FOLLOWING_JSON = {
+    data: {
+        items: FOLLOWING_F.map(([full_name, hex], i) => ({
+            full_name, username: 'u' + i, profile_pic_url: svgFace(hex, full_name.slice(0, 1)), is_verified: false,
+        })),
+    },
+};
+
 // No Playwright a rota registrada por ÚLTIMO tem precedência, então os
 // catch-alls entram primeiro e as rotas específicas depois.
 async function stub(page) {
@@ -60,13 +81,14 @@ async function stub(page) {
     await page.route('**/api/insta/userposts*', (r) => r.fulfill({
         json: {
             data: {
-                items: Array.from({ length: 6 }, () => ({
-                    media_type: 1, image_versions2: { candidates: [{ url: PX }] },
+                items: Array.from({ length: 8 }, (_, i) => ({
+                    media_type: 1, image_versions2: { candidates: [{ url: svgFace('4' + (i + 2) + '415a', 'P' + i) }] },
                 })),
             },
         },
     }));
-    await page.route('**/api/insta/following*', (r) => r.fulfill({ json: { data: { items: [] } } }));
+    await page.route('**/api/insta/userfollowing*', (r) => r.fulfill({ json: FOLLOWING_JSON }));
+    await page.route('**/api/insta/following*', (r) => r.fulfill({ json: FOLLOWING_JSON }));
     await page.route('**/api/whatsapp-check/**', (r) => r.fulfill({
         json: { name: '1win', picture: PX, about: 'busy', registered: true },
     }));
@@ -295,6 +317,8 @@ async function shot(page, nome) {
     checa(await page.locator('#profLocked').count() === 1, 'detalhes (Spotify/Passport) ficam travados e borrados');
     checa((await page.textContent('#profPhotoHead')).includes('RECOVERED'),
         'grade pública é RECOVERED PHOTOS, borrada');
+    checa(Number(ctaN) >= 22, `dossiê com 22+ matches (${ctaN})`);
+    checa(await page.isVisible('#profLikesStrip'), 'perfil empurra o lead pra aba Likes');
     checa(await page.evaluate(() => {
         const tiles = [...document.querySelectorAll('#profPhotos .pp')];
         const imgs = [...document.querySelectorAll('#profPhotos img')];
@@ -331,7 +355,7 @@ async function shot(page, nome) {
     await page.goto(BASE + '/lead-capture.html?ig=jdoe&next=matches');
     await page.waitForSelector('#email', { timeout: 8000 });
     const lcTxt = (await page.textContent('body')).replace(/\s+/g, ' ');
-    checa(lcTxt.includes('His matches') || lcTxt.includes('matches & chats are ready'),
+    checa(lcTxt.includes('His matches') || lcTxt.includes('matches & chats are ready') || lcTxt.includes('Tinder inbox'),
         'lead-capture fala de matches/conversas, não de "relatório pronto"');
     checa((await page.textContent('#goLabel')).includes('matches'), 'botão promete ver os matches');
     await page.fill('#email', 'qa@example.com');
@@ -345,7 +369,7 @@ async function shot(page, nome) {
     await page.waitForSelector('#msgList .mrow', { timeout: 15000 });
     await page.waitForTimeout(900);
     const nRows = await page.evaluate(() => document.querySelectorAll('#msgList .mrow').length);
-    checa(nRows >= 18, `pelo menos 18 conversas na lista (${nRows})`);
+    checa(nRows >= 22, `pelo menos 22 conversas na lista (${nRows})`);
     checa(String(nRows) === ctaN, `lista tem os mesmos ${ctaN} matches do perfil`);
     checa(await page.isVisible('#newMatches .newface'), 'faixa "New Matches" com tiles');
     checa((await page.textContent('#rbMatches')).trim() === ctaN, 'contador de matches bate com o CTA do perfil');
@@ -366,6 +390,13 @@ async function shot(page, nome) {
     checa(new Set(matchNames).size === matchNames.length,
         'nenhum primeiro nome repetido nas conversas');
     checa(listPeeks.length > 0, 'prévia da lista deixa 1–2 palavras visíveis no blur');
+    const tms = await page.$$eval('#msgList .mrow .tm', (els) => els.map((e) => e.textContent.trim()));
+    const nowClock = await page.evaluate(() => {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    });
+    checa(!tms.includes(nowClock), `nenhuma conversa no mesmo minuto do relógio do lead (${nowClock})`);
+    checa(tms.filter((t) => /^\d{2}:\d{2}$/.test(t)).length >= 6, 'há horários de hoje na lista, não só madrugada inventada');
     await shot(page, '06-matches');
 
     // Trava do voltar em matches → profile (loop, como feed↔direct no Insta)
@@ -445,6 +476,10 @@ async function shot(page, nome) {
     checa(page.url().includes('cta.html'), 'CTA aceita o lead e não devolve pro lead-capture');
     checa(!(await page.content()).includes('MOST CHOSEN — 94%'), 'CTA sem percentual inventado');
     checa(!(await page.content()).includes('Checkout pending'), 'CTA sem banner de env na cara do lead');
+    checa(/already seen what/i.test(await page.textContent('h1')), 'H1 de decisão no padrão Zap');
+    checa((await page.content()).includes('83% OFF'), 'CTA com 83% OFF no Complete');
+    checa((await page.content()).includes('BEST VALUE'), 'CTA com Best value no Complete');
+    checa((await page.content()).includes('UNLOCKED ONLY IN COMPLETE'), 'bônus só dentro do Complete');
     await shot(page, '08-cta');
 
     // ─────────── 8. DECK (app.html) virou aba secundária ───────────
@@ -470,6 +505,10 @@ async function shot(page, nome) {
         els.map((e) => e.textContent.replace(/\s+/g, ' ').trim().split(/[\s.,]+/)[0].toLowerCase()));
     checa(likeNames.every((n) => !matchNames.includes(n)),
         'Likes You não reusa os nomes do direct');
+    checa(likeNames.length >= 10, `Likes You mostra 12 faces (${likeNames.length})`);
+    const likeSrcs = await page.$$eval('#likeGrid img', (els) => els.map((e) => e.getAttribute('src')));
+    checa(new Set(likeSrcs).size === likeSrcs.length, 'Likes You não repete foto');
+    checa(await page.locator('#likeGrid .liketile.real').count() >= 3, 'Likes You inclui pessoas do Instagram do alvo');
     await page.click('.tab[data-tab="discover"]');
     await page.waitForTimeout(300);
     for (let i = 0; i < 3; i++) {

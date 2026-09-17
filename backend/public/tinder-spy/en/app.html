@@ -67,7 +67,7 @@
     <div class="screen hidden" id="scLikes">
         <div class="likesHead">
             <div class="lc"><b id="likesN">0 people</b> like you</div>
-            <p>People who already swiped right. Faces stay hidden until you unlock.</p>
+            <p>People who already swiped right — including faces you may recognize. Tap to open the chats.</p>
         </div>
         <div class="gold-banner">See who likes you &#8212; no more guessing.</div>
         <div class="likegrid" id="likeGrid"></div>
@@ -75,7 +75,7 @@
 
     <!-- Barra de unlock (some no discover, que tem os botões de ação) -->
     <div class="ubar hidden" id="ubar">
-        <button class="btn pulse" id="unlockBtn" onclick="TinderApp.goUnlock('ubar')">&#128274; Unlock everything</button>
+        <button class="btn pulse" id="unlockBtn">&#128274; Unlock everything</button>
     </div>
 
     <!-- Tab bar: Swipe/Explore/Likes trocam de tela aqui; Chat e Profile são
@@ -182,6 +182,14 @@
             t.classList.toggle('on', t.getAttribute('data-tab') === tab);
         });
         updateAppbar(tab);
+        var ub = $('unlockBtn');
+        if (tab === 'likes') {
+            ub.innerHTML = '\uD83D\uDCAC See who they matched with';
+        } else if (tab === 'explore') {
+            ub.innerHTML = '\uD83D\uDCAC Open their messages';
+        } else {
+            ub.innerHTML = '\uD83D\uDD12 Unlock everything';
+        }
         $('ubar').classList.toggle('hidden', tab === 'discover');
         $(SCREENS[tab]).scrollTop = 0;
         C.track.step('app_' + tab);
@@ -189,6 +197,10 @@
 
     document.querySelectorAll('.tab[data-local="1"]').forEach(function (t) {
         t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
+    });
+    $('unlockBtn').addEventListener('click', function () {
+        if (current === 'likes' || current === 'explore') A.goMatches('app_' + current);
+        else A.goUnlock('ubar');
     });
     $('abLeft').addEventListener('click', function () {
         if (current === 'discover') return openSheet('Filters locked', 'Distance, age and preference filters are part of the full report.');
@@ -394,18 +406,24 @@
 
     // ============================ LIKES YOU ============================
     function renderLikes() {
-        var likes = C.likesYou(8);
+        var likes = C.likesYou(12);
         $('likesN').textContent = likes.total + ' people';
         var lg = $('likeGrid'); lg.innerHTML = '';
         likes.list.forEach(function (p) {
             var el = document.createElement('div');
-            el.className = 'liketile';
+            el.className = 'liketile' + (p.real ? ' real' : '');
             el.innerHTML = imgTag(p.avatar, p.name, '') +
                 '<div class="gr"></div>' +
                 (p.superLike ? '<span class="sl">\u2605</span>' : '') +
                 '<span class="lk">\uD83D\uDD12</span>' +
                 '<span class="nm">' + p.name + '</span>';
-            el.addEventListener('click', function () { openSheet(likes.total + ' people like you', 'Unlock to reveal every face that swiped right on you — and who you matched back.'); });
+            el.addEventListener('click', function () {
+                openSheet(
+                    likes.total + ' people like ' + ctx.pers.obj,
+                    'Some of these faces are people you may know. The chats they opened after matching are in the inbox.',
+                    'matches'
+                );
+            });
             lg.appendChild(el);
         });
     }

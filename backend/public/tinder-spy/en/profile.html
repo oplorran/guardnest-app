@@ -93,12 +93,21 @@
 
             <div class="pinfo">
                 <div class="pi tap" onclick="TinderApp.goMatches('profile_stat')"><b id="piMatches">0</b><span>matches</span></div>
-                <div class="pi"><b id="piLikes">0</b><span>likes sent</span></div>
+                <div class="pi tap" id="piLikesTap"><b id="piLikes">0</b><span>liked <span class="pn-obj">them</span></span></div>
                 <div class="pi"><b id="piActive">—</b><span>last active</span></div>
             </div>
 
             <div class="pheadlbl"><span id="profPhotoHead">RECOVERED PHOTOS</span> &#8212; <span id="profPhotoN">0</span></div>
             <div class="pphotos" id="profPhotos"></div>
+
+            <div class="plikes" id="profLikesStrip">
+                <div class="plikesfaces" id="profLikesFaces"></div>
+                <div class="plikescopy">
+                    <b><span id="profLikesN">0</span> people liked <span class="pn-obj">them</span></b>
+                    <span>See who swiped right — then open the chats</span>
+                </div>
+                <span class="plikesgo">→</span>
+            </div>
 
             <div class="pcard locked" id="profLocked">
                 <div class="h">&#128274; MORE ON THIS PROFILE</div>

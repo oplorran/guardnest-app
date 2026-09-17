@@ -298,7 +298,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 }
 .likegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 120px; }
 .liketile { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 3/4; background: #26262d; box-shadow: var(--shadow-card); }
-.liketile img { width: 100%; height: 100%; object-fit: cover; filter: blur(18px); transform: scale(1.16); }
+.liketile img { width: 100%; height: 100%; object-fit: cover; filter: blur(10px); transform: scale(1.1); }
+.liketile.real img { filter: blur(8px); }
 .liketile .gr { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.65), transparent 55%); }
 .liketile .nm { position: absolute; left: 10px; bottom: 8px; color: #fff; font-size: 15px; font-weight: 700; }
 .liketile .lk { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.5); display: grid; place-items: center; font-size: 13px; }
@@ -504,8 +505,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 
 .pphotos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 0 16px 10px; }
 .pphotos .pp { position: relative; aspect-ratio: 3/4; border-radius: 10px; overflow: hidden; background: #26262d; }
-.pphotos .pp img { width: 100%; height: 100%; object-fit: cover; filter: blur(24px) brightness(.58); transform: scale(1.2); }
-.pphotos .pp .lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: #fff; background: rgba(0,0,0,.28); }
+.pphotos .pp img { width: 100%; height: 100%; object-fit: cover; filter: blur(11px) brightness(.92); transform: scale(1.08); }
+.pphotos .pp .lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: #fff; background: rgba(0,0,0,.16); }
 .pphotos .pp.ghost {
     background: radial-gradient(ellipse at 50% 38%, #3d3d48 0%, #16161c 72%);
 }
@@ -514,6 +515,23 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .pphotos .pp.real img { filter: none; }
 .pphotos .pp.real .lk { inset: auto 6px 6px auto; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; }
 .pheadlbl { padding: 10px 16px 8px; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--ink-3); }
+.plikes {
+    display: flex; align-items: center; gap: 10px;
+    margin: 4px 16px 14px; padding: 10px 12px; border-radius: 14px;
+    background: linear-gradient(135deg, rgba(255,68,88,.16), rgba(255,255,255,.04));
+    border: 1px solid rgba(255,68,88,.28); cursor: pointer;
+}
+.plikesfaces { display: flex; }
+.plikesav {
+    width: 34px; height: 34px; border-radius: 50%; overflow: hidden;
+    border: 2px solid #1a1a22; margin-left: -8px; background: #2a2a32;
+}
+.plikesav:first-child { margin-left: 0; }
+.plikesav img { width: 100%; height: 100%; object-fit: cover; filter: blur(6px); transform: scale(1.2); }
+.plikescopy { flex: 1; min-width: 0; }
+.plikescopy b { display: block; font-size: 13.5px; color: #fff; }
+.plikescopy span { display: block; font-size: 11.5px; color: var(--ink-3); }
+.plikesgo { color: #ff4458; font-size: 18px; font-weight: 800; }
 
 /* =========================== UNLOCK CTA (sheet) ========================= */
 .ubar {

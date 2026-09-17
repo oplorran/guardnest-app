@@ -290,6 +290,10 @@
         C.track.fire('ViewContent', { content_name: 'to_matches_' + (reason || ctx.page) });
         location.href = matchesUrl();
     }
+    function goLikes(reason) {
+        C.track.fire('ViewContent', { content_name: 'to_likes_' + (reason || ctx.page) });
+        location.href = url('app.html', 'tab=likes');
+    }
     function sheetGo() {
         var dest = (ctx && ctx.sheetDest) || 'unlock';
         if (dest === 'matches') goMatches('sheet');
@@ -395,17 +399,39 @@
                 : 'Active ' + profile.lastActiveMin + 'm ago';
         }
         $('piMatches').textContent = D.matches;
-        $('piLikes').textContent = D.likesSent;
+        var liked = C.likesYou(12);
+        $('piLikes').textContent = liked.total;
         $('piActive').textContent = profile.online ? 'now' : profile.lastActiveMin + 'm';
         if ($('profGold')) {
             if (profile.gold) {
                 $('profGold').style.display = 'inline-flex';
-                $('profGold').onclick = function () {
-                    openSheet('Tinder Gold', 'Who liked ' + pers.obj + ' \u2014 and the rest of the Gold profile \u2014 is in the report.');
+            $('profGold').onclick = function (e) {
+                    if (e) e.stopPropagation();
+                    goLikes('gold_chip');
                 };
             } else {
                 $('profGold').style.display = 'none';
             }
+        }
+        if ($('piLikesTap') && !$('piLikesTap').getAttribute('data-bound')) {
+            $('piLikesTap').setAttribute('data-bound', '1');
+            $('piLikesTap').addEventListener('click', function () { goLikes('profile_stat'); });
+        }
+        if ($('profLikesN')) $('profLikesN').textContent = liked.total;
+        var facesEl = $('profLikesFaces');
+        if (facesEl) {
+            facesEl.innerHTML = '';
+            liked.list.slice(0, 4).forEach(function (p) {
+                var av = document.createElement('div');
+                av.className = 'plikesav';
+                av.innerHTML = imgTag(p.avatar, p.name, '');
+                facesEl.appendChild(av);
+            });
+        }
+        var strip = $('profLikesStrip');
+        if (strip && !strip.getAttribute('data-bound')) {
+            strip.setAttribute('data-bound', '1');
+            strip.addEventListener('click', function () { goLikes('profile_strip'); });
         }
         if ($('paShareName')) $('paShareName').textContent = profile.hasPhoto ? (profile.name + "'s") : pers.poss;
         if ($('profPhotoHead')) $('profPhotoHead').textContent = profile.albumHidden ? 'HIDDEN PHOTOS' : 'RECOVERED PHOTOS';
@@ -582,6 +608,7 @@
         paintIdentity: paintIdentity,
         goUnlock: goUnlock,
         goMatches: goMatches,
+        goLikes: goLikes,
         sheetGo: sheetGo,
         openSheet: openSheet,
         closeSheet: closeSheet,
