@@ -386,6 +386,13 @@ async function sendNudge(email, amount, type, locale, name = '') {
     const res = await acV1Get('campaign_send', { email, campaignid: assets.campaignId, messageid: 0, type: 'mime', action: 'send' });
     if (res?.result_code !== 1) throw new Error(res?.result_message || 'campaign_send failed');
 
+    // Remove da lista ativa após enviar (unsubscribe + delete + noteSelfRelease),
+    // igual a todo blast (releaseAfterSend). Sem isto o contato ficava preso na
+    // "ZapSpy - Credit Nudges" pra sempre: era a 2ª maior fonte de cota de
+    // contatos ativos estourada (3.486), atrás só do lead_captured. O envio já
+    // saiu; a inscrição na lista não serve pra mais nada depois disso.
+    try { await acService.releaseAfterSend(contactId, assets.listId, email); } catch (_) {}
+
     // Registra no log central. Sem isto o nudge era invisível: os marcadores
     // (recovery_emailed_at, low_balance_emailed_at) provam que um e-mail saiu,
     // mas ficam em tabelas próprias, fora do teto global e do controle de
