@@ -641,6 +641,22 @@ async function processEvent(eventType, language, contactInfo, options = {}) {
         return { success: true, skipped: 'lead_sync_disabled' };
     }
 
+    // GATE do sync CRM de recuperação/reembolso → AC. Mesma história do
+    // lead_captured: `checkout_abandoned`, `sale_cancelled` e `sale_refunded` só
+    // inscreviam o contato nas listas "Checkout Abandon / Sale Cancelled /
+    // Solicitou-Reembolso <lang>", que NINGUÉM lê pra enviar — a recuperação é
+    // 100% código próprio (Postgres + Resend/esteiras + blasts com lista própria
+    // de asset). Essas listas só acumulavam contato ATIVO consumindo a cota do
+    // plano (Sale Cancelled EN 1.664, Checkout Abandon EN 1.078 etc.). Desligado
+    // por padrão; AC_CRM_SYNC=1 religa se um dia uma automação nativa do AC
+    // voltar a depender. NÃO afeta recuperação (código próprio) nem entrega
+    // (backend/automações de venda, ver BACKEND_DELIVERY). A limpeza dos
+    // recuperados no sale_approved (passo 5) vira no-op inofensivo.
+    if (['checkout_abandoned', 'sale_cancelled', 'sale_refunded'].includes(eventType)
+        && process.env.AC_CRM_SYNC !== '1') {
+        return { success: true, skipped: 'crm_sync_disabled' };
+    }
+
     const lang = language === 'es' ? 'es' : 'en';
     const { email, name, phone, targetPhone, whatsapp } = contactInfo;
 
