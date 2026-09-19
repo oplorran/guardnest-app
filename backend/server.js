@@ -1625,6 +1625,16 @@ app.listen(PORT, async () => {
     } catch (e) {
         console.error('⚠️ Delivery watchdog init error:', e.message);
     }
+
+    // Guarda de cota do ActiveCampaign: mede os ATIVOS reais (não a barra da UI,
+    // que é cache defasado) e alerta ANTES de bater o teto que trava todo envio
+    // pelo AC — foi o apagão de 17-19/set. Também devolve pra fila os e-mails
+    // presos em 'error' que ainda valem (auto-cura da esteira).
+    try {
+        require('./src/services/ac-usage-guard').startAutoDrive();
+    } catch (e) {
+        console.error('⚠️ AC usage guard init error:', e.message);
+    }
 });
 
 // Graceful shutdown
