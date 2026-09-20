@@ -85,8 +85,33 @@ async function coletar() {
           AND (created_at AT TIME ZONE $1)::date = (now() AT TIME ZONE $1)::date - 1
         GROUP BY 1 ORDER BY 3 DESC`, [TZ])).rows;
 
+    // Abertura por campanha da COORTE de ontem: dos que receberam ontem, quantos
+    // abriram (evento de open, casado por categoria). email_tracking infla o
+    // absoluto (prefetch do Apple MPP), então o valor vale RELATIVO — comparar
+    // assunto A vs B e esteira vs esteira, não como taxa humana absoluta.
+    // HAVING >= 50 corta categoria pequena que só faria ruído.
+    const porAbertura = (await pool.query(`
+        WITH sent AS (
+            SELECT category, lower(email) email FROM email_dispatch_log
+            WHERE status='sent'
+              AND (sent_at AT TIME ZONE $1)::date = (now() AT TIME ZONE $1)::date - 1
+              AND category LIKE 'blast_%' AND category NOT LIKE 'blast_app_console%'
+            GROUP BY 1,2
+        ), opened AS (
+            SELECT DISTINCT t.category, lower(t.email) email
+            FROM email_tracking t JOIN email_tracking_events e ON e.track_id = t.track_id
+            WHERE e.event_type='open' AND e.created_at > now() - interval '2 days'
+        )
+        SELECT s.category,
+               count(*)::int enviados,
+               count(*) FILTER (WHERE o.email IS NOT NULL)::int abriram,
+               round(100.0*count(*) FILTER (WHERE o.email IS NOT NULL)/nullif(count(*),0),1) abertura_pct
+        FROM sent s LEFT JOIN opened o ON o.email=s.email AND o.category=s.category
+        GROUP BY 1 HAVING count(*) >= 50
+        ORDER BY enviados DESC LIMIT 15`, [TZ])).rows;
+
     const diaRow = (await pool.query(`SELECT ((now() AT TIME ZONE $1)::date - 1)::text d`, [TZ])).rows[0];
-    return { dia: diaRow.d, total, real, porCampanha, porProduto };
+    return { dia: diaRow.d, total, real, porCampanha, porProduto, porAbertura };
 }
 
 function montarHtml(r) {
@@ -103,6 +128,11 @@ function montarHtml(r) {
 <td style="padding:6px 10px;border-top:1px solid #eee;text-align:right;">${p.vendas}</td>
 <td style="padding:6px 10px;border-top:1px solid #eee;text-align:right;">${brl(p.receita)}</td></tr>`).join('')
         : `<tr><td colspan="3" style="padding:10px;color:#888;">Nenhum produto EXC vendido.</td></tr>`;
+    const linhasAbr = (r.porAbertura && r.porAbertura.length)
+        ? r.porAbertura.map((a) => `<tr><td style="padding:6px 10px;border-top:1px solid #eee;">${a.category}</td>
+<td style="padding:6px 10px;border-top:1px solid #eee;text-align:right;">${a.enviados}</td>
+<td style="padding:6px 10px;border-top:1px solid #eee;text-align:right;font-weight:bold;">${a.abertura_pct}%</td></tr>`).join('')
+        : `<tr><td colspan="3" style="padding:10px;color:#888;">Sem coorte de ontem com volume suficiente.</td></tr>`;
     return `<!doctype html><html><body style="margin:0;background:#f4f5f7;">
 <div style="max-width:640px;margin:0 auto;padding:28px 20px;font-family:Arial,sans-serif;color:#1a1a2e;">
 <div style="background:#fff;border-radius:12px;padding:28px;border:1px solid #e5e7eb;">
@@ -130,8 +160,14 @@ ${linhasCamp}</table>
 <th style="text-align:right;padding:6px 10px;color:#6b7280;font-weight:600;">Vendas</th>
 <th style="text-align:right;padding:6px 10px;color:#6b7280;font-weight:600;">Receita</th></tr>
 ${linhasProd}</table>
+<p style="margin:22px 0 8px;font-size:13px;font-weight:bold;color:#374151;">Abertura por campanha (coorte de ontem)</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;">
+<tr><th style="text-align:left;padding:6px 10px;color:#6b7280;font-weight:600;">Campanha</th>
+<th style="text-align:right;padding:6px 10px;color:#6b7280;font-weight:600;">Enviados</th>
+<th style="text-align:right;padding:6px 10px;color:#6b7280;font-weight:600;">Abertura</th></tr>
+${linhasAbr}</table>
 <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:14px;">
-A caixa azul é o número honesto: não depende da UTM chegar no checkout. O painel "Vendas por Fonte" subconta e-mail porque usa last-touch.</p>
+A caixa azul é o número honesto de venda: não depende da UTM chegar no checkout. O painel "Vendas por Fonte" subconta e-mail porque usa last-touch. A abertura acima vale RELATIVO (assunto A vs B, esteira vs esteira) — o absoluto é inflado pelo prefetch do Apple Mail.</p>
 </div></div></body></html>`;
 }
 
@@ -141,10 +177,14 @@ function montarTexto(r) {
     const pct = totRec > 0 ? Math.round((realRec / totRec) * 100) : 0;
     const camp = r.porCampanha.map((c) => `  - ${c.campanha}: ${c.vendas} vendas, ${brl(c.receita)}`).join('\n') || '  (nenhuma)';
     const prod = r.porProduto.map((p) => `  - ${p.product}: ${p.vendas} vendas, ${brl(p.receita)}`).join('\n') || '  (nenhum)';
+    const abr = (r.porAbertura && r.porAbertura.length)
+        ? r.porAbertura.map((a) => `  - ${a.category}: ${a.abertura_pct}% (${a.abriram}/${a.enviados})`).join('\n')
+        : '  (sem coorte com volume)';
     return `Venda por e-mail — dia ${r.dia} (${TZ})\n\n`
         + `E-MAIL (atribuição real: comprou + clicou em ${JANELA_CLIQUE_DIAS}d): ${r.real.compradores} vendas, ${brl(realRec)} (${pct}% do dia)\n`
         + `TOTAL do dia (todas as fontes): ${r.total.vendas} vendas, ${brl(totRec)}\n\n`
-        + `Por campanha de e-mail:\n${camp}\n\nProdutos EXC:\n${prod}\n`;
+        + `Por campanha de e-mail:\n${camp}\n\nProdutos EXC:\n${prod}\n\n`
+        + `Abertura por campanha (relativo, coorte de ontem):\n${abr}\n`;
 }
 
 // Claim 1×/dia por data-BRT, à prova de restart (a própria linha é a trava).
