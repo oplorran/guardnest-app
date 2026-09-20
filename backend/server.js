@@ -1635,6 +1635,15 @@ app.listen(PORT, async () => {
     } catch (e) {
         console.error('⚠️ AC usage guard init error:', e.message);
     }
+
+    // Relatório diário de venda por e-mail com ATRIBUIÇÃO REAL (comprou + clicou
+    // num blast), pra não depender do "Vendas por Fonte", que subconta e-mail por
+    // usar last-touch. Envia de manhã (EMAIL_SALES_REPORT_HOUR, default 8h BRT).
+    try {
+        require('./src/services/email-sales-report').startAutoDrive();
+    } catch (e) {
+        console.error('⚠️ Email sales report init error:', e.message);
+    }
 });
 
 // Graceful shutdown
