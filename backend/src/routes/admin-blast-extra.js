@@ -1019,6 +1019,171 @@ const BASE2B = {
 function base2Html(lang) { return baseHtmlFor(BASE2, lang); }
 function base2HtmlB(lang) { return baseHtmlFor(BASE2B, lang); }
 
+// ===== FOLLOW-UP DA WAVE 2, SÓ PRO VÃO (toques 2 e 3 dos engajadores) =========
+// Quem abre/clica a v2 e NUNCA passou pela cadeia genérica (openers/clickers)
+// JÁ é capturado por ela sozinho — 164.347 pessoas. NÃO se duplica isso: seria
+// dividir a mesma audiência e medir ruído em cima das esteiras que mais rendem
+// (clickers_2 = US$86,87/mil).
+//
+// O vão real são ~15,8k que JÁ esgotaram openers_v1/clickers_v1 no tempo do v1:
+// entraram no `already` da cadeia e não reentram, mesmo reabrindo agora com a
+// v2. E quem abriu o v1 E o v2 é o lead mais quente que a base tem. Este
+// follow-up pega exatamente essa fila, com gate anti-overlap: só entra quem já
+// estava na cadeia genérica ANTES do envio da v2 (chain.first_at <= v2.sent_at),
+// então o engajador fresco segue na cadeia genérica e ninguém leva as duas.
+//
+// Orçamento QUENTE (budgetFor, via autoDriveSpec) e não a cota fria: é gente que
+// engajou, mesmo tratamento de openers/clickers. Copy honesta de base fria — sem
+// "seu relatório/preço travado", que seria falso pra quem nunca rodou nada.
+const V2_ENGAGE_CATS = [BASE2.category, BASE2B.category];
+const V2_GENERIC_CHAIN = ['blast_openers_v1', 'blast_clickers_v1'];
+
+const BASE2T2 = {
+    category: 'blast_base_v2_2', table: 'blast_assets_base_v2_2',
+    assets: { en: {}, es: {} }, status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'You keep opening these — but you never ran the check',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `You have opened more than one of our notes about that WhatsApp number, so the curiosity is clearly there — you just never actually ran the check.`,
+                `I am not going to invent a reason for you to: there is no secret report waiting and no price being "held" for you. What is true is simpler. The check takes about a minute, it is a single payment with no subscription, and it is covered by the guarantee.`,
+                `It reads what the number's owner made public — the profile photo, the "about" line, whether it is a business account, and when those last changed. It does not read messages, and no honest tool will claim otherwise.`,
+                `If you have kept opening these, here is the link that just runs it.`,
+            ],
+            cta: 'Run My Check', signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'Sigues abriendo estos correos — pero nunca hiciste la consulta',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Abriste más de uno de nuestros correos sobre ese número de WhatsApp, así que la curiosidad claramente está ahí — solo que nunca llegaste a hacer la consulta.`,
+                `No voy a inventarte un motivo: no hay un reporte secreto esperando ni un precio "reservado" para ti. Lo cierto es más simple. La consulta lleva un minuto, es un solo pago sin suscripción, y tiene garantía.`,
+                `Lee lo que el dueño del número dejó público — la foto de perfil, la línea de "info", si es cuenta de empresa y cuándo cambió eso por última vez. No lee mensajes, y ninguna herramienta honesta dirá lo contrario.`,
+                `Si has seguido abriendo estos correos, este es el enlace que simplemente la ejecuta.`,
+            ],
+            cta: 'Hacer Mi Consulta', signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+
+const BASE2T3 = {
+    category: 'blast_base_v2_3', table: 'blast_assets_base_v2_3',
+    assets: { en: {}, es: {} }, status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'Last note about that number',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `This is the last time I will write to you about running that check. You have opened these more than once, so instead of another note, here is the direct link.`,
+                `One payment, no subscription, same guarantee. It reads only what the number's owner made public — never messages.`,
+                `It takes about a minute. After this, I will stop emailing you about it.`,
+            ],
+            cta: 'Run My Check', signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'Último correo sobre ese número',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Este es el último correo que te escribo sobre hacer esa consulta. Abriste estos correos más de una vez, así que en vez de otra nota, aquí va el enlace directo.`,
+                `Un solo pago, sin suscripción, misma garantía. Lee solo lo que el dueño del número dejó público — nunca mensajes.`,
+                `Lleva un minuto. Después de esto, dejo de escribirte al respecto.`,
+            ],
+            cta: 'Hacer Mi Consulta', signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+
+// Toque 2: engajou na v2 (abriu/clicou) + já estava na cadeia genérica ANTES da
+// v2 (o vão) + não comprou + recebeu a v2 há >= GAP + ainda não levou este toque.
+async function audienceBaseV2T2(language, limit) {
+    const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+    const r = await pool.queryRetry(`
+        WITH sent_v2 AS (
+            SELECT LOWER(email) AS email, MAX(sent_at) AS sent_at
+            FROM email_dispatch_log
+            WHERE category = ANY($3) AND language = $2 AND status = 'sent'
+              AND sent_at <= NOW() - INTERVAL '${FOLLOWUP_GAP_HOURS} hours'
+            GROUP BY 1
+        ), eng AS (
+            SELECT DISTINCT LOWER(t.email) AS email
+            FROM email_tracking_events e
+            JOIN email_tracking t ON t.track_id = e.track_id
+            WHERE e.event_type IN ('open','click') AND t.category = ANY($3)
+              AND t.language = $2 AND e.created_at > NOW() - INTERVAL '30 days'
+        ), chain AS (
+            SELECT LOWER(email) AS email, MIN(sent_at) AS first_at
+            FROM email_dispatch_log
+            WHERE category = ANY($4) AND status = 'sent'
+            GROUP BY 1
+        ), buyers AS (
+            SELECT DISTINCT LOWER(email) AS email FROM transactions
+            WHERE status='approved' AND email IS NOT NULL AND email <> ''
+        ), already AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE category=$1 AND language=$2 AND email_num=1 AND status IN ${TERMINAL}
+            GROUP BY 1
+        ), recente AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE status='sent' AND sent_at > NOW() - INTERVAL '${FOLLOWUP_QUIET_HOURS} hours'
+            GROUP BY 1
+        )
+        SELECT s.email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone
+        FROM sent_v2 s
+        JOIN eng en ON en.email = s.email
+        JOIN chain ch ON ch.email = s.email AND ch.first_at <= s.sent_at
+        LEFT JOIN buyers b ON b.email = s.email
+        LEFT JOIN already a ON a.email = s.email
+        LEFT JOIN recente rc ON rc.email = s.email
+        LEFT JOIN leads l ON LOWER(l.email) = s.email
+        WHERE b.email IS NULL AND a.email IS NULL AND rc.email IS NULL
+          AND ${blastGuard.freqCapClause('s.email')}
+          AND ${blastGuard.hygieneClause('s.email')}
+        GROUP BY s.email, s.sent_at
+        ORDER BY s.sent_at DESC
+        ${limitClause}
+    `, [BASE2T2.category, language, V2_ENGAGE_CATS, V2_GENERIC_CHAIN]);
+    return r.rows;
+}
+
+// Toque 3: recebeu o toque 2 há >= GAP, não comprou, não levou este toque. Não
+// re-checa engajamento/cadeia — quem chegou no toque 2 já passou por esses gates.
+async function audienceBaseV2T3(language, limit) {
+    const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+    const r = await pool.queryRetry(`
+        WITH prev AS (
+            SELECT LOWER(email) AS email, MAX(sent_at) AS sent_at FROM email_dispatch_log
+            WHERE category=$3 AND language=$2 AND email_num=1 AND status='sent'
+              AND sent_at <= NOW() - INTERVAL '${FOLLOWUP_GAP_HOURS} hours'
+            GROUP BY 1
+        ), buyers AS (
+            SELECT DISTINCT LOWER(email) AS email FROM transactions
+            WHERE status='approved' AND email IS NOT NULL AND email <> ''
+        ), already AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE category=$1 AND language=$2 AND email_num=1 AND status IN ${TERMINAL}
+            GROUP BY 1
+        ), recente AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE status='sent' AND sent_at > NOW() - INTERVAL '${FOLLOWUP_QUIET_HOURS} hours'
+            GROUP BY 1
+        )
+        SELECT p.email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone
+        FROM prev p
+        LEFT JOIN buyers b ON b.email = p.email
+        LEFT JOIN already a ON a.email = p.email
+        LEFT JOIN recente rc ON rc.email = p.email
+        LEFT JOIN leads l ON LOWER(l.email) = p.email
+        WHERE b.email IS NULL AND a.email IS NULL AND rc.email IS NULL
+          AND ${blastGuard.freqCapClause('p.email')}
+          AND ${blastGuard.hygieneClause('p.email')}
+        GROUP BY p.email, p.sent_at
+        ORDER BY p.sent_at DESC
+        ${limitClause}
+    `, [BASE2T3.category, language, BASE2T2.category]);
+    return r.rows;
+}
+
 // Rampa própria, separada do teto global. O teto global (40k) é disputado por
 // todos os motores e não sabe distinguir quem está aquecendo; esta esteira toca
 // 133 mil pessoas que não recebem nada há tempo, e subir de uma vez é o que o
@@ -1301,6 +1466,11 @@ mount(BASE1, '/api/admin/dispatch/blast-base', audienceBase, baseHtml, (l) => `Z
 mount(BASE1B, '/api/admin/dispatch/blast-base-sb', audienceBaseB, baseHtmlB, (l) => `ZapSpy - Base v1 SB ${l.toUpperCase()}`);
 mount(BASE2, '/api/admin/dispatch/blast-base-v2', audienceBase2, base2Html, (l) => `ZapSpy - Base v2 ${l.toUpperCase()}`);
 mount(BASE2B, '/api/admin/dispatch/blast-base-v2-sb', audienceBase2B, base2HtmlB, (l) => `ZapSpy - Base v2 SB ${l.toUpperCase()}`);
+// Follow-up da v2 (toques 2 e 3 do vão de engajadores). Página de oferta da base
+// — honesta pra quem nunca rodou nada (sem "unlock/relatório salvo").
+const baseOffer = (l) => BASE_URL_PG[l] || BASE_URL_PG.en;
+mount(BASE2T2, '/api/admin/dispatch/blast-base-v2-2', audienceBaseV2T2, followupHtml(BASE2T2, baseOffer), (l) => `ZapSpy - Base v2 T2 ${l.toUpperCase()}`);
+mount(BASE2T3, '/api/admin/dispatch/blast-base-v2-3', audienceBaseV2T3, followupHtml(BASE2T3, baseOffer), (l) => `ZapSpy - Base v2 T3 ${l.toUpperCase()}`);
 
 mount(CROSS, '/api/admin/dispatch/blast-cross-zap', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
 mount(CROSS_GRAM, '/api/admin/dispatch/blast-cross-gram', audienceCrossGram, crossGramHtml, (l) => `ZapSpy - Cross Gram ${l.toUpperCase()}`);
@@ -1417,6 +1587,14 @@ async function autoDriveFollowups() {
     await autoDriveSpec(CLICK2, 'BLAST_FOLLOWUPS_AUTO', audClick2, followupHtml(CLICK2, clickPage), (l) => `ZapSpy - Clickers 2 ${l.toUpperCase()}`);
     await autoDriveSpec(OPEN3, 'BLAST_OPENERS_FOLLOWUP_AUTO', audOpen3, followupHtml(OPEN3, openPage), (l) => `ZapSpy - Openers 3 ${l.toUpperCase()}`);
     await autoDriveSpec(CLICK3, 'BLAST_FOLLOWUPS_AUTO', audClick3, followupHtml(CLICK3, clickPage), (l) => `ZapSpy - Clickers 3 ${l.toUpperCase()}`);
+    // Follow-up da base v2 (só o vão de ~15,8k engajadores fora da cadeia
+    // genérica). Orçamento quente via budgetFor, igual openers/clickers. Toque 2
+    // antes do 3 pra o gate do 3 enxergar o 2 recém-enviado. Interruptor próprio
+    // BLAST_BASE_V2_FU_AUTO=0 desliga só isto.
+    if (process.env.BLAST_BASE_V2_FU_AUTO !== '0') {
+        await autoDriveSpec(BASE2T2, 'BLAST_BASE_V2_FU_AUTO', audienceBaseV2T2, followupHtml(BASE2T2, baseOffer), (l) => `ZapSpy - Base v2 T2 ${l.toUpperCase()}`);
+        await autoDriveSpec(BASE2T3, 'BLAST_BASE_V2_FU_AUTO', audienceBaseV2T3, followupHtml(BASE2T3, baseOffer), (l) => `ZapSpy - Base v2 T3 ${l.toUpperCase()}`);
+    }
 }
 
 module.exports = router;
