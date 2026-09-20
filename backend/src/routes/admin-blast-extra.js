@@ -1555,10 +1555,19 @@ async function autoDriveBase() {
     // inteiro. Interruptor próprio BLAST_BASE_V2_AUTO=0 desliga só o v2 sem mexer
     // no v1; sem ele, segue o BLAST_BASE_AUTO master.
     if (process.env.BLAST_BASE_V2_AUTO !== '0') {
-        await autoDriveSpec(BASE2, 'BLAST_BASE_AUTO', audienceBase2, base2Html, (l) => `ZapSpy - Base v2 ${l.toUpperCase()}`);
-        if (BASE_SB_PCT > 0) {
-            await autoDriveSpec(BASE2B, 'BLAST_BASE_AUTO', audienceBase2B, base2HtmlB, (l) => `ZapSpy - Base v2 SB ${l.toUpperCase()}`);
-        }
+        // ALTERNA A ORDEM A/B POR HORA. O teto frio é por HORA e é consumido em
+        // sequência: quem roda primeiro (com en+es) come as ~2.000/h inteiras e
+        // o segundo braço fica em 0. Medido: em 20/09 o A mandou 7.404 e o B
+        // (blast_base_v2_sb) mandou ZERO o dia todo — ou seja, metade da base
+        // (hash<50, 83.882 pessoas) parada e o A/B de assunto cego. Pior: no v1
+        // o assunto B converteu 13 vendas contra 4 do A, então rodar só o A é
+        // rodar só o pior assunto. Alternando por hora UTC, cada braço tem a
+        // primeira mordida em horas intercaladas e os dois drenam ~50/50.
+        const bPrimeiro = BASE_SB_PCT > 0 && Math.floor(Date.now() / 3600000) % 2 === 1;
+        const rodaA = () => autoDriveSpec(BASE2, 'BLAST_BASE_AUTO', audienceBase2, base2Html, (l) => `ZapSpy - Base v2 ${l.toUpperCase()}`);
+        const rodaB = () => autoDriveSpec(BASE2B, 'BLAST_BASE_AUTO', audienceBase2B, base2HtmlB, (l) => `ZapSpy - Base v2 SB ${l.toUpperCase()}`);
+        if (bPrimeiro) { await rodaB(); await rodaA(); }
+        else { await rodaA(); if (BASE_SB_PCT > 0) await rodaB(); }
     }
 }
 
