@@ -957,6 +957,68 @@ function baseHtmlFor(spec, lang) {
 function baseHtml(lang) { return baseHtmlFor(BASE1, lang); }
 function baseHtmlB(lang) { return baseHtmlFor(BASE1B, lang); }
 
+// ============ BASE FRIA, WAVE 2 (blast_base_v2) — reabastecer o combustível ===
+// O v1 já queimou 164.462 dos 190.536 endereços da base (86%): o `already` dele
+// é a própria dupla v1/v1_sb, então quem recebeu não reentra e o volume caiu de
+// ~42k/dia (13-15/set) pra ~9k. A base não morreu — a MENSAGEM esgotou. Uma
+// categoria nova zera o filtro "já recebeu" e re-alcança a mesma fila com outro
+// ângulo, que é a única coisa não tentada com ela.
+//
+// MESMAS TRAVAS: divide a cota fria com o v1 (baseCats() inclui as quatro, então
+// baseConcede/teto-dia/teto-hora contam v1+v2 juntos — o aquecimento não é
+// furado por existir uma wave a mais) e sai do sinal global do ramp (blast-guard
+// exclui 'blast_base_%'). O `already` do v2 é SÓ a dupla v2, senão ele herdaria
+// o corte do v1 e nasceria sem audiência.
+//
+// MESMA HONESTIDADE (ver bloco do v1): 90,7% da base é recovered_ac importada,
+// nunca digitou número — então NADA de achado inventado ("147 msgs apagadas"),
+// que é o padrão que joga o domínio na DBL de phishing. O gancho do v2 é o
+// motivo REAL pelo qual a pessoa se cadastrou, e o corpo diz o que a checagem lê
+// de verdade (dado público do dono do número), incluindo o que ela NÃO faz.
+const BASE2 = {
+    category: 'blast_base_v2', table: 'blast_assets_base_v2',
+    assets: { en: {}, es: {} }, status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'The reason most people run this check',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `You set up a WhatsApp lookup a while back and never ran it. It is still tied to your email, so here is a straight answer on what it is actually for.`,
+                `People run it for one of three reasons: to confirm a number is real and active, to see who is actually behind it, or to catch a profile posing as something it is not — a "personal" number that is really a business, a photo that does not match the story.`,
+                `It reads what the owner of that number made public: the profile photo, the "about" line, whether it is a business account, and when those last changed. It does not read messages — nobody can, and any tool claiming to pull deleted chats from a stranger's number is lying to you.`,
+                `That is usually enough to settle the question that made you sign up. One payment, no subscription, and the same guarantee. The check takes about a minute.`,
+            ],
+            cta: 'Run My Check', signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'La razón por la que la mayoría hace esta consulta',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Configuraste una consulta de número de WhatsApp hace un tiempo y nunca la hiciste. Sigue vinculada a tu correo, así que te doy una respuesta clara de para qué sirve.`,
+                `La gente la hace por una de tres razones: confirmar que un número es real y está activo, ver quién está realmente detrás, o descubrir un perfil que aparenta ser algo que no es — un número "personal" que en realidad es de empresa, una foto que no coincide con la historia.`,
+                `Lee lo que el dueño de ese número dejó público: la foto de perfil, la línea de "info", si es cuenta de empresa y cuándo cambió eso por última vez. No lee mensajes — nadie puede, y cualquier herramienta que diga sacar chats borrados del número de otra persona te está mintiendo.`,
+                `Eso suele bastar para responder la duda que te hizo registrarte. Un solo pago, sin suscripción, y la misma garantía. La consulta lleva un minuto.`,
+            ],
+            cta: 'Hacer Mi Consulta', signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+
+// Assunto B do v2: mesmo corpo (spread pra nunca divergir — se os corpos
+// mudarem, o teste mede corpo e não assunto), só a linha de assunto muda,
+// copiando uma frase que JÁ está no corpo, sem promessa nova.
+const BASE2B = {
+    category: 'blast_base_v2_sb', table: 'blast_assets_base_v2_sb',
+    assets: { en: {}, es: {} }, status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: { ...BASE2.copy.en, subject: 'What a WhatsApp number actually shows' },
+        es: { ...BASE2.copy.es, subject: 'Qué muestra realmente un número de WhatsApp' },
+    },
+};
+
+function base2Html(lang) { return baseHtmlFor(BASE2, lang); }
+function base2HtmlB(lang) { return baseHtmlFor(BASE2B, lang); }
+
 // Rampa própria, separada do teto global. O teto global (40k) é disputado por
 // todos os motores e não sabe distinguir quem está aquecendo; esta esteira toca
 // 133 mil pessoas que não recebem nada há tempo, e subir de uma vez é o que o
@@ -1007,7 +1069,11 @@ const COORTE_SQL = `(('x' || substr(md5('bsubj:' || LOWER(l.email)), 1, 7))::bit
 // diario. Com data-TZ o teto zera a meia-noite e o degrau volta a ser por dia.
 // Dentro de funcao de proposito: BASE1B e' declarado depois neste modulo, e o
 // valor de `const` nao hoista. Chamada em runtime ja ve os dois.
-function baseCats() { return [BASE1.category, BASE1B.category]; }
+// TODAS as waves da base fria dividem a MESMA cota diária/horária: o teto de
+// aquecimento é da reputação do domínio, não de uma categoria. Somar v2 aqui é o
+// que impede a wave nova de dobrar o volume frio do dia. (O `already` de cada
+// wave é separado — ver audienceBase — pra o v2 re-alcançar quem recebeu o v1.)
+function baseCats() { return [BASE1.category, BASE1B.category, BASE2.category, BASE2B.category]; }
 
 // Reserva de curta duracao. O teto e' lido do banco a cada tick, mas os 4
 // corredores do degrau 1 (2 idiomas x 2 assuntos) leem antes de qualquer um
@@ -1158,7 +1224,11 @@ async function baseRestanteHoje() {
 // a 5,94% contra 2,415% de quem não deu, e os endereços que devolvemos pra base
 // em 1º/set medem 0,021% contra 0,108% do resto. Então alvo real primeiro,
 // devolvido por último, e o lote do dia acaba antes de chegar no pior pedaço.
-async function audienceBase(language, limit, variante = 'a') {
+async function audienceBase(language, limit, variante = 'a', alreadyCats = null) {
+    // `already` é POR-WAVE: quem recebeu o v1 tem que reentrar no v2 (o ponto do
+    // re-blast), então cada wave só exclui quem recebeu ELA. A cota (baseConcede)
+    // segue somando todas as waves — teto de aquecimento é compartilhado.
+    const cats = alreadyCats || [BASE1.category, BASE1B.category];
     // O freio da rampa mora aqui, e não só no piloto, pra valer também no
     // disparo manual: nas outras esteiras o manual fura o gate de propósito,
     // mas aqui atrás do gate tem 133 mil pessoas frias e um clique errado no
@@ -1214,17 +1284,23 @@ async function audienceBase(language, limit, variante = 'a') {
         GROUP BY LOWER(l.email)
         ORDER BY devolvido ASC, com_alvo DESC
         ${limitClause}
-    `, [baseCats(), ...langs]);
+    `, [cats, ...langs]);
     // Fila menor que a concessão (idioma esgotando): devolve a diferença, senão
     // o espanhol — que tem pool pequeno — queimaria teto do inglês à toa.
     if (r.rows.length < concedido) await baseDevolve(concedido - r.rows.length);
     return r.rows;
 }
 
-async function audienceBaseB(language, limit) { return audienceBase(language, limit, 'b'); }
+async function audienceBaseB(language, limit) { return audienceBase(language, limit, 'b', [BASE1.category, BASE1B.category]); }
+// v2: mesmo motor, `already` só da dupla v2 (re-alcança quem recebeu o v1).
+const BASE2_CATS = [BASE2.category, BASE2B.category];
+async function audienceBase2(language, limit) { return audienceBase(language, limit, 'a', BASE2_CATS); }
+async function audienceBase2B(language, limit) { return audienceBase(language, limit, 'b', BASE2_CATS); }
 
 mount(BASE1, '/api/admin/dispatch/blast-base', audienceBase, baseHtml, (l) => `ZapSpy - Base v1 ${l.toUpperCase()}`);
 mount(BASE1B, '/api/admin/dispatch/blast-base-sb', audienceBaseB, baseHtmlB, (l) => `ZapSpy - Base v1 SB ${l.toUpperCase()}`);
+mount(BASE2, '/api/admin/dispatch/blast-base-v2', audienceBase2, base2Html, (l) => `ZapSpy - Base v2 ${l.toUpperCase()}`);
+mount(BASE2B, '/api/admin/dispatch/blast-base-v2-sb', audienceBase2B, base2HtmlB, (l) => `ZapSpy - Base v2 SB ${l.toUpperCase()}`);
 
 mount(CROSS, '/api/admin/dispatch/blast-cross-zap', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
 mount(CROSS_GRAM, '/api/admin/dispatch/blast-cross-gram', audienceCrossGram, crossGramHtml, (l) => `ZapSpy - Cross Gram ${l.toUpperCase()}`);
@@ -1303,6 +1379,16 @@ async function autoDriveBase() {
     await autoDriveSpec(BASE1, 'BLAST_BASE_AUTO', audienceBase, baseHtml, (l) => `ZapSpy - Base v1 ${l.toUpperCase()}`);
     if (BASE_SB_PCT > 0) {
         await autoDriveSpec(BASE1B, 'BLAST_BASE_AUTO', audienceBaseB, baseHtmlB, (l) => `ZapSpy - Base v1 SB ${l.toUpperCase()}`);
+    }
+    // Wave 2 (ângulo novo) DEPOIS do v1: o v1 está esgotado e devolve a cota que
+    // não usou (audiência 0 → baseDevolve), então o v2 herda o teto frio do dia
+    // inteiro. Interruptor próprio BLAST_BASE_V2_AUTO=0 desliga só o v2 sem mexer
+    // no v1; sem ele, segue o BLAST_BASE_AUTO master.
+    if (process.env.BLAST_BASE_V2_AUTO !== '0') {
+        await autoDriveSpec(BASE2, 'BLAST_BASE_AUTO', audienceBase2, base2Html, (l) => `ZapSpy - Base v2 ${l.toUpperCase()}`);
+        if (BASE_SB_PCT > 0) {
+            await autoDriveSpec(BASE2B, 'BLAST_BASE_AUTO', audienceBase2B, base2HtmlB, (l) => `ZapSpy - Base v2 SB ${l.toUpperCase()}`);
+        }
     }
 }
 

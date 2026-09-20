@@ -93,7 +93,7 @@ async function sentLast24h() {
 // compara a etiqueta INTEIRA, nao por prefixo — fora da lista, o braco B nao
 // pagaria a reserva do quente e receberia orcamento maior que o A, e o teste
 // mediria teto em vez de assunto.
-const MASS_LABELS = (process.env.BLAST_MASS_LABELS || 'v3,v4,insta-launch,blast_base_v1,blast_base_v1_sb')
+const MASS_LABELS = (process.env.BLAST_MASS_LABELS || 'v3,v4,insta-launch,blast_base_v1,blast_base_v1_sb,blast_base_v2,blast_base_v2_sb')
     .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const MASS_RECLAIM_HOUR = (() => {
     const n = parseInt(process.env.BLAST_MASS_RECLAIM_HOUR ?? '21', 10);
@@ -304,7 +304,9 @@ async function maybeAutoRamp() {
                   -- 451-854 por mil. O frio já tem teto próprio (baseDaily) e
                   -- portão próprio de abertura; quem manda no teto global tem
                   -- que ser a reputação do que é quente.
-                  AND category NOT LIKE 'blast_base_v1%'
+                  -- todas as waves da base fria saem do sinal (v1, v2, …): mesma
+                  -- população importada de abertura estruturalmente baixa.
+                  AND category NOT LIKE 'blast_base_%'
             ), opened AS (
                 SELECT DISTINCT lower(t.email) AS email
                 FROM email_tracking_events e
