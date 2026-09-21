@@ -96,9 +96,8 @@ router.get('/config', (req, res) => {
     const basic = ppUrl('TINDER_CHECKOUT_URL_EN_BASIC', 'TINDER_PPU_EN_BASIC');
     const complete = ppUrl('TINDER_CHECKOUT_URL_EN_COMPLETE', 'TINDER_PPU_EN_COMPLETE');
     res.json({
-        // Pixel: usa o dedicado quando existir; senão reaproveita o do funil
-        // Instagram para o tracking já funcionar no dia 1.
-        pixel_id_en: process.env.TINDER_PIXEL_ID_EN || process.env.INSTA_PIXEL_ID_EN || (INSTA_PIXELS.en || {}).id || 'YOUR_PIXEL_ID_EN',
+        // Pixel: o mesmo do Gram inglês (GRAM SPY - 2026). Sem pixel próprio do Tinder.
+        pixel_id_en: (INSTA_PIXELS.en && INSTA_PIXELS.en.id) || 'YOUR_PIXEL_ID_EN',
 
         checkout_url_en_basic: basic,
         checkout_url_en_complete: complete,
@@ -441,10 +440,8 @@ router.post('/capi', async (req, res) => {
 
     const lang = /^[a-z]{2}$/.test(language || '') ? language : 'en';
     const LANG = lang.toUpperCase();
-    const pixelId = process.env['TINDER_PIXEL_ID_' + LANG] || process.env.TINDER_PIXEL_ID_EN
-        || process.env.INSTA_PIXEL_ID_EN || (INSTA_PIXELS.en || {}).id;
-    const accessToken = process.env['TINDER_PIXEL_TOKEN_' + LANG] || process.env.TINDER_PIXEL_TOKEN_EN
-        || process.env.INSTA_PIXEL_TOKEN_EN || (INSTA_PIXELS.en || {}).token;
+    const pixelId = (INSTA_PIXELS.en || {}).id;
+    const accessToken = (INSTA_PIXELS.en || {}).token;
 
     if (!pixelId || !accessToken || String(pixelId).includes('YOUR_')) {
         return res.json({ success: false, message: 'Pixel not configured' });

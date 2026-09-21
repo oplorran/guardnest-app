@@ -51,10 +51,10 @@ function isTinderProduct(productName, productCode) {
 }
 
 function tinderPixelCreds() {
-    const pixelId = process.env.TINDER_PIXEL_ID_EN || process.env.INSTA_PIXEL_ID_EN || (INSTA_PIXELS.en && INSTA_PIXELS.en.id);
-    const accessToken = process.env.TINDER_PIXEL_TOKEN_EN || process.env.INSTA_PIXEL_TOKEN_EN || (INSTA_PIXELS.en && INSTA_PIXELS.en.token);
-    if (!pixelId || !accessToken || String(pixelId).includes('YOUR_')) return null;
-    return { pixelId, accessToken };
+    // Tinder Detect compartilha o pixel GRAM SPY - 2026 (Gram EN). Sem pixel próprio.
+    const p = INSTA_PIXELS.en || {};
+    if (!p.id || !p.token || String(p.id).includes('YOUR_')) return null;
+    return { pixelId: p.id, accessToken: p.token };
 }
 
 function applyTinderCapiPixel(capiOptions, productName, productCode) {
@@ -63,7 +63,7 @@ function applyTinderCapiPixel(capiOptions, productName, productCode) {
     if (!creds) return;
     capiOptions.pixelIds = [creds.pixelId];
     capiOptions.accessToken = creds.accessToken;
-    console.log(`🔥 Tinder product -> routing CAPI to pixel ${creds.pixelId}`);
+    console.log(`🔥 Tinder product -> GRAM SPY EN pixel ${creds.pixelId}`);
 }
 
 /** 'tinder' | 'gram' | 'spy' — decide entrega, lista de comprador e pixel. */

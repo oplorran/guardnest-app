@@ -25,6 +25,15 @@ function isInstaProduct(productName, productCode) {
     return name.includes('gram detect') || name.includes('gram esp') || INSTA_PRODUCT_CODES.includes(code);
 }
 
+const TINDER_PRODUCT_CODES = String(process.env.TINDER_PRODUCT_CODES || '')
+    .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+function isTinderProduct(productName, productCode) {
+    if (isCreditProduct(productName, productCode)) return false;
+    const name = (productName || '').toLowerCase();
+    const code = String(productCode || '').toUpperCase();
+    return name.includes('tinder') || TINDER_PRODUCT_CODES.includes(code);
+}
+
 // ==================== Core CAPI Functions ====================
 
 function getPixelsForLanguage(language, customPixelIds = null, customAccessToken = null) {
@@ -842,6 +851,7 @@ async function sendMissingCAPIPurchases() {
                 // GRAM SPY - 2026 (EN). Sem o por-idioma, compras PT/ES iriam parar no
                 // pixel EN em vez do pixel dedicado do idioma.
                 const instaProduct = isInstaProduct(productName, productCode);
+                const tinderProduct = isTinderProduct(productName, productCode);
                 const instaLang = String(funnelLanguage || 'en').toUpperCase();
                 if (instaProduct) {
                     const instaPixelId = process.env['INSTA_PIXEL_ID_' + instaLang] || (INSTA_PIXELS.en && INSTA_PIXELS.en.id);
@@ -851,6 +861,11 @@ async function sendMissingCAPIPurchases() {
                         capiOptions.accessToken = instaPixelToken;
                         console.log(`📸 CAPI CATCH-UP: Insta product (${instaLang}) -> routing Purchase to pixel ${instaPixelId}`);
                     }
+                } else if (tinderProduct && INSTA_PIXELS.en && INSTA_PIXELS.en.id && INSTA_PIXELS.en.token) {
+                    capiOptions.pixelIds = [INSTA_PIXELS.en.id];
+                    capiOptions.accessToken = INSTA_PIXELS.en.token;
+                    eventSourceUrl = 'https://go.zappdetect.com/tinder-en/';
+                    console.log(`🔥 CAPI CATCH-UP: Tinder product -> GRAM SPY EN pixel ${INSTA_PIXELS.en.id}`);
                 }
                 
                 // SEND Purchase event
@@ -862,7 +877,9 @@ async function sendMissingCAPIPurchases() {
                 const capiSuccess = firstResult.success === true;
                 const fbEventsReceived = firstResult.result?.events_received || 0;
                 const pixelId = firstResult.pixel || '';
-                const pixelName = instaProduct
+                const pixelName = tinderProduct
+                    ? (INSTA_PIXELS.en?.name || 'GRAM SPY - 2026')
+                    : instaProduct
                     ? (process.env['INSTA_PIXEL_ID_' + instaLang] ? `GRAM SPY ${instaLang}` : (INSTA_PIXELS.en?.name || 'GRAM SPY - 2026'))
                     : (funnelLanguage === 'es' ? 'PIXEL SPY ESPANHOL' : '[PABLO NOVO] - [SPY INGLES]');
                 
