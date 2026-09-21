@@ -476,10 +476,14 @@ async function shot(page, nome) {
     checa(page.url().includes('cta.html'), 'CTA aceita o lead e não devolve pro lead-capture');
     checa(!(await page.content()).includes('MOST CHOSEN — 94%'), 'CTA sem percentual inventado');
     checa(!(await page.content()).includes('Checkout pending'), 'CTA sem banner de env na cara do lead');
-    checa(/already seen what/i.test(await page.textContent('h1')), 'H1 de decisão no padrão Zap');
+    checa((await page.content()).includes('Unlock the full report'), 'CTA no padrão Gram: título Unlock the full report');
     checa((await page.content()).includes('83% OFF'), 'CTA com 83% OFF no Complete');
-    checa((await page.content()).includes('BEST VALUE'), 'CTA com Best value no Complete');
-    checa((await page.content()).includes('UNLOCKED ONLY IN COMPLETE'), 'bônus só dentro do Complete');
+    checa(/Best value/i.test(await page.content()), 'CTA com Best value no Complete');
+    checa((await page.locator('.buy-go[data-plan="basic"]').count()) === 1, 'Basic tem botão de compra próprio');
+    checa((await page.locator('.buy-go[data-plan="complete"]').count()) === 1, 'Complete tem botão de compra próprio');
+    checa((await page.content()).includes('Unlocked only in Complete'), 'faixa só no Complete');
+    checa(await page.isVisible('#contactsCard'), 'CTA mostra matches mais ativos');
+    checa(await page.isVisible('#rcBubble'), 'CTA reconstrói mensagem apagada');
     await shot(page, '08-cta');
 
     // ─────────── 8. DECK (app.html) virou aba secundária ───────────
