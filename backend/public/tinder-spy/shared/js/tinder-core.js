@@ -148,7 +148,10 @@
         var passes = ri(rng, 220, 1500);         // swipes p/ a esquerda (nope)
         var superLikes = ri(rng, 1, 14);
         var activeChats = ri(rng, 3, 12);        // conversas em andamento
-        var deletedChats = ri(rng, 6, 29);       // conversas apagadas
+        // Sempre menos que o total de matches: o topo diz "X of these" e o
+        // botão fala do total. Os dois números não podem se contradizer.
+        var deletedHi = Math.max(8, Math.min(matches - 4, Math.floor(matches * 0.62)));
+        var deletedChats = ri(rng, 8, deletedHi);
         var intimateMedia = ri(rng, 8, 41);      // fotos sensíveis recuperadas
         var hiddenPhotos = ri(rng, 5, 24);       // fotos escondidas/trocadas
         var newMatches7d = ri(rng, 2, 9);
@@ -194,8 +197,12 @@
     function dossier() {
         var u = target();
         var d = S.get('dossier', null);
-        if (d && d.handle === u && d.matches >= 22) return d;
-        d = buildDossier(u);
+        if (!(d && d.handle === u && d.matches >= 22)) {
+            d = buildDossier(u);
+        }
+        if (d && d.matches && !(d.deletedChats > 0 && d.deletedChats < d.matches)) {
+            d.deletedChats = Math.max(8, Math.min(d.matches - 4, Math.round(d.matches * 0.45)));
+        }
         S.set('dossier', d);
         return d;
     }
@@ -265,6 +272,54 @@
         if (!parts.length) parts = [h];
         return parts.map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join(' ');
     }
+    // Marca, jogo, hotel, sigla. "Garena" e "Pestana" passavam porque terminam em "a".
+    var MARCA = wordSet('official oficial store shop loja hotel hotels hostel resort resorts games game gaming app apps news tv media studio studios brand inc ltd llc company corp sports club team channel podcast radio magazine records entertainment productions foundation academy university school church ministry bank pay market cafe restaurant fitness gym clinic hospital airline airways motors auto realty group holdings capital lab labs tech digital software network networks global world international hq nft crypto token collection freefire garena fc nike adidas');
+    function temDigito(s) { return /\d/.test(String(s || '')); }
+    function tokenMarca(s) {
+        var n = String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        var toks = n.split(/[^a-z]+/);
+        for (var i = 0; i < toks.length; i++) if (toks[i] && MARCA[toks[i]]) return true;
+        if (/hotel|official|oficial|gaming|garena|freefire|resort/.test(n)) return true;
+        return false;
+    }
+    function nomeNaLista(n, g) {
+        var list = NAMES[g] || [];
+        for (var i = 0; i < list.length; i++) if (list[i].toLowerCase() === n) return true;
+        return false;
+    }
+    function nomeNoDicionario(first, g) {
+        var n = normName(first);
+        if (!n) return false;
+        if (g === 'female') return !!(FEMALE_SET[n] || nomeNaLista(n, 'female'));
+        if (g === 'male') return !!(MALE_SET[n] || MALE_EXC[n] || nomeNaLista(n, 'male'));
+        return false;
+    }
+    function siglaCurta(token) {
+        var letters = String(token || '').replace(/[^A-Za-zÀ-ÿ]/g, '');
+        return letters.length >= 2 && letters.length <= 5 && letters === letters.toUpperCase() && /[A-Z]/.test(letters);
+    }
+    /** Seguido do Instagram que pode virar match: pessoa, gênero certo, não marca. */
+    function seguidorPessoa(it, g) {
+        if (!it || it.has_anonymous_profile_picture) return false;
+        var fn = String(it.full_name || '').trim();
+        var user = String(it.username || '');
+        if (!fn || temDigito(fn) || temDigito(user)) return false;
+        if (tokenMarca(fn) || tokenMarca(user)) return false;
+        var toks = nameTokens(fn);
+        if (!toks.length || toks.length > 4) return false;
+        if (siglaCurta(toks[0])) return false;
+        if (classifyGender(fn) !== g) return false;
+        if (!nomeNoDicionario(toks[0], g)) return false;
+        return true;
+    }
+    function suspeitoUtil(s) {
+        if (!s || !s.name || !s.photo) return false;
+        if (temDigito(s.name) || temDigito(s.username)) return false;
+        if (tokenMarca(s.name) || tokenMarca(s.username)) return false;
+        var first = s.firstName || String(s.name).split(' ')[0];
+        if (siglaCurta(first)) return false;
+        return nomeNoDicionario(first, suspectGender());
+    }
     // Constrói a lista de "suspeitos" reais (seguidos do gênero oposto).
     function buildSuspects(items, g) {
         var out = [];
@@ -272,16 +327,19 @@
             var it = items[i]; if (!it) continue;
             var pic = it.profile_pic_url || it.profile_pic_url_hd || '';
             if (!pic) continue;
-            var fn = it.full_name || '';
-            if (!fn || classifyGender(fn) !== g) continue;
-            var disp = displayName(fn);
+            if (!seguidorPessoa(it, g)) continue;
+            var disp = displayName(it.full_name || '');
             if (!disp) continue;
             out.push({ name: disp, firstName: disp.split(' ')[0], photo: pic, username: it.username || '', verified: !!it.is_verified });
             if (out.length >= 24) break;
         }
         return out;
     }
-    function suspectList() { var r = api.resolved(); return (r && r.suspects && r.suspects.length) ? r.suspects : []; }
+    function suspectList() {
+        var r = api.resolved();
+        var list = (r && r.suspects && r.suspects.length) ? r.suspects : [];
+        return list.filter(suspeitoUtil);
+    }
     function suspectsShuffled(seed) {
         var s = suspectList().slice();
         var rng = mulberry(hash(seed + '|' + target()));
@@ -490,6 +548,18 @@
         }
         var si = 0;
         var pi = 0;
+        var prevBag = PREVIEWS.slice();
+        var superBag = PREVIEWS_SUPER.slice();
+        for (var ps = prevBag.length - 1; ps > 0; ps--) {
+            var pj = Math.floor(rng() * (ps + 1));
+            var pt = prevBag[ps]; prevBag[ps] = prevBag[pj]; prevBag[pj] = pt;
+        }
+        for (var ss = superBag.length - 1; ss > 0; ss--) {
+            var sj = Math.floor(rng() * (ss + 1));
+            var st = superBag[ss]; superBag[ss] = superBag[sj]; superBag[sj] = st;
+        }
+        var prevI = 0;
+        var superI = 0;
         function nextStockAv() {
             while (pi < pool.length) {
                 var u = pool[pi++];
@@ -516,6 +586,9 @@
             }
             var superLike = rng() < 0.18;
             var ago = agoForRow(rng, i);
+            var preview = superLike
+                ? superBag[superI++ % superBag.length]
+                : prevBag[prevI++ % prevBag.length];
             out.push({
                 name: name,
                 arcIdx: arcos[i % arcos.length],
@@ -531,8 +604,7 @@
                 superLike: superLike,
                 active: i < 2,
                 nightMsgs: ri(rng, 0, 40),
-                preview: superLike ? PREVIEWS_SUPER[Math.floor(rng() * PREVIEWS_SUPER.length)]
-                    : PREVIEWS[Math.floor(rng() * PREVIEWS.length)]
+                preview: preview
             });
         }
         return out;
@@ -700,7 +772,7 @@
             hasPhoto: !!photo,
             lastActiveMin: d.lastActiveMin,
             online: false,
-            gold: d.goldMember,
+            gold: false,
             photoCount: album.tiles.length + (photo ? 1 : 0),
             extraPhotos: album.tiles,
             albumHidden: album.hidden
@@ -1128,11 +1200,33 @@
         'dont leave me on read again\u2026', 'still thinking about what you\u2026',
         'my friend saw us at the\u2026', 'was that really your\u2026',
         'ok fine, same place as\u2026', 'youre impossible you know\u2026',
-        'i deleted the other ones like you\u2026'
+        'i deleted the other ones like you\u2026',
+        'come over after midnight\u2026', 'dont text the other number\u2026',
+        'i unmatched everyone else\u2026', 'room is under another name\u2026',
+        'they think im at the gym\u2026', 'delete this when you read it\u2026',
+        'park around the block\u2026', 'i already paid for the room\u2026',
+        'your location said downtown\u2026', 'leave your phone in the car\u2026',
+        'sunday im yours, whole day\u2026', 'dont post that photo\u2026',
+        'she almost saw the notification\u2026', 'same hotel, different floor\u2026',
+        'i miss you. come now\u2026', 'why did you go quiet\u2026',
+        'this is the second phone\u2026', 'nobody saw us, relax\u2026',
+        'unlock the album, not the chat\u2026', 'i told them i was working\u2026',
+        'you held their hand\u2026', 'meet me before they get home\u2026',
+        'dont knock, just text\u2026', 'i booked two nights\u2026',
+        'wear the grey one\u2026', 'youre the only one i talk to\u2026',
+        'check the back door at 23:40\u2026', 'i hid the chat from the lock screen\u2026',
+        'last time was not enough\u2026', 'say youre staying at a friends\u2026'
     ];
     var PREVIEWS_SUPER = [
         '\u2b50 they super liked you \u2026', '\u2b50 super like \u00b7 wants to meet\u2026',
-        '\u2b50 super like \u00b7 replied instantly\u2026'
+        '\u2b50 super like \u00b7 replied instantly\u2026',
+        '\u2b50 super like \u00b7 sent a photo\u2026',
+        '\u2b50 super like \u00b7 asked to meet tonight\u2026',
+        '\u2b50 super like \u00b7 opened your profile twice\u2026',
+        '\u2b50 super like \u00b7 said your name\u2026',
+        '\u2b50 super like \u00b7 voice note waiting\u2026',
+        '\u2b50 super like \u00b7 wants the address\u2026',
+        '\u2b50 super like \u00b7 online right now\u2026'
     ];
     /**
      * Fala revelada de graça = o `kicker` do arco daquele match. Assim a prévia

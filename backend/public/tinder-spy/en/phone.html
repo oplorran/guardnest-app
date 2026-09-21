@@ -115,10 +115,10 @@
             <div class="tiny" id="cMeta">—</div>
         </div>
 
-        <p class="center" style="font-size:17px;font-weight:800;margin:10px 0 6px;color:var(--text)">Is this <span class="pn-obj">them</span>?</p>
-        <p class="tiny center" style="margin:0 auto 16px;max-width:280px">This is your one free look. Confirm it&rsquo;s <span class="pn-obj">them</span>.</p>
+        <p class="center" id="cAsk" style="font-size:17px;font-weight:800;margin:10px 0 6px;color:var(--text)">Is this <span class="pn-obj">them</span>?</p>
+        <p class="tiny center" id="cAskSub" style="margin:0 auto 16px;max-width:280px">This is your one free look. Confirm it&rsquo;s <span class="pn-obj">them</span>.</p>
 
-        <button class="btn btn-primary btn-pulse" onclick="runScan()">
+        <button class="btn btn-primary btn-pulse" id="cYes" onclick="runScan()">
             ✓ Yes — open <span class="pn-poss">their</span> Tinder
         </button>
         <button class="btn btn-ghost mt10" onclick="backToSearch()">No, search again</button>
@@ -140,7 +140,7 @@
 </div>
 
 <script src="/tinder-spy/shared/js/tinder-ddi.js"></script>
-<script src="/tinder-spy/shared/js/tinder-core.js?v=intake3"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=direct2"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
 <script>
 (function () {
@@ -360,18 +360,35 @@
         var avShield = document.getElementById('avShield');
         var cands = (r && r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates : (r && r.photo ? [r.photo] : []);
         var chip = document.getElementById('foundChip');
+        function paintAsk(hidden) {
+            var p = C.persona();
+            var ask = document.getElementById('cAsk');
+            var sub = document.getElementById('cAskSub');
+            var yes = document.getElementById('cYes');
+            if (hidden) {
+                ask.textContent = 'No photo to confirm';
+                sub.textContent = 'The profile is hidden. That raises the suspicion. Open it anyway.';
+                yes.textContent = 'Open the hidden profile';
+            } else {
+                ask.textContent = 'Is this ' + p.obj + '?';
+                sub.textContent = 'This is your one free look. Confirm it\u2019s ' + p.obj + '.';
+                yes.textContent = '\u2713 Yes \u2014 open ' + p.poss + ' Tinder';
+            }
+        }
         function markHidden() {
             chip.className = 'chip chip-danger mb10';
             chip.textContent = '● PROFILE HIDDEN · higher suspicion';
             avImg.removeAttribute('src');
             avWrap.style.display = 'none';
             avShield.style.display = 'block';
+            paintAsk(true);
         }
         function markFound() {
             chip.className = 'chip chip-ok mb10';
             chip.textContent = '✓ TINDER ACCOUNT FOUND';
             avWrap.style.display = 'block';
             avShield.style.display = 'none';
+            paintAsk(false);
         }
         if (cands.length) {
             avWrap.style.display = 'none';

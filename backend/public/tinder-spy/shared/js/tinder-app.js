@@ -405,17 +405,7 @@
         var liked = C.likesYou(12);
         $('piLikes').textContent = liked.total;
         $('piActive').textContent = profile.online ? 'now' : profile.lastActiveMin + 'm';
-        if ($('profGold')) {
-            if (profile.gold) {
-                $('profGold').style.display = 'inline-flex';
-            $('profGold').onclick = function (e) {
-                    if (e) e.stopPropagation();
-                    goLikes('gold_chip');
-                };
-            } else {
-                $('profGold').style.display = 'none';
-            }
-        }
+        if ($('profGold')) $('profGold').style.display = 'none';
         if ($('piLikesTap') && !$('piLikesTap').getAttribute('data-bound')) {
             $('piLikesTap').setAttribute('data-bound', '1');
             $('piLikesTap').addEventListener('click', function () { goLikes('profile_stat'); });
@@ -527,7 +517,7 @@
             el.className = 'mrow';
             // A prévia da primeira conversa é o MESMO kicker que aparece
             // revelado dentro do chat — lista e conversa contam a mesma história.
-            var preview = C.peekHtml(i === 0 ? C.freeReveal(m) : (m.preview || 'hey, i saw your profile and\u2026'), i === 0 ? 2 : 1);
+            var preview = C.peekHtml(m.preview || 'hey, i saw your profile and\u2026', 2);
             el.innerHTML =
                 '<div class="av">' + imgTag(m.avatar, m.name, '') + (m.active ? '<span class="on"></span>' : '') + '</div>' +
                 '<div class="bd"><div class="t1"><span class="nm">' + m.name + (m.verified ? ' <span style="color:#1f9cf0">\u2714</span>' : '') + '</span>' +

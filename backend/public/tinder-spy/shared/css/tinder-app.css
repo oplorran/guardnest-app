@@ -325,7 +325,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 /* Novos matches: TILES arredondados (igual ao app atual), não círculos. */
 .newface { flex-shrink: 0; width: 74px; text-align: center; }
 .newface .av { position: relative; width: 74px; height: 92px; border-radius: 12px; overflow: hidden; }
-.newface .av img { width: 100%; height: 100%; object-fit: cover; filter: blur(16px); transform: scale(1.14); }
+.newface .av img { width: 100%; height: 100%; object-fit: cover; filter: none; transform: none; }
 .newface .av .on { position: absolute; right: 6px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--t-green); border: 2px solid #101013; }
 .newface .wave { position: absolute; left: 6px; bottom: 6px; font-size: 15px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
 .newface .nm { font-size: 13px; color: #fff; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -335,7 +335,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .mrow { display: flex; align-items: center; gap: 13px; padding: 11px 16px; }
 .mrow:active { background: var(--bg-2); }
 .mrow .av { position: relative; width: 58px; height: 58px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
-.mrow .av img { width: 100%; height: 100%; object-fit: cover; filter: blur(16px); transform: scale(1.18); }
+.mrow .av img { width: 100%; height: 100%; object-fit: cover; filter: none; transform: none; }
 .mrow .av .on { position: absolute; right: 2px; bottom: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--t-green); border: 2px solid var(--bg); }
 .mrow .bd { flex: 1; min-width: 0; border-bottom: 1px solid var(--line); padding-bottom: 11px; }
 .mrow .t1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -352,7 +352,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .chatHead .back { position: absolute; left: 12px; top: 8px; width: 34px; height: 34px; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; font-size: 20px; color: #fff; }
 .chatHead .opt { position: absolute; right: 12px; top: 8px; width: 34px; height: 34px; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; font-size: 16px; color: #fff; }
 .chatHead .av { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; margin-bottom: 5px; }
-.chatHead .av img { width: 100%; height: 100%; object-fit: cover; filter: blur(14px); transform: scale(1.2); }
+.chatHead .av img { width: 100%; height: 100%; object-fit: cover; filter: none; transform: none; }
 .chatHead .nm { font-size: 14px; font-weight: 700; color: #fff; }
 .chatHead .nm .blurtxt { filter: blur(5px); }
 /* Chat: cabeçalho + input fixos, corpo rolável. */
@@ -528,7 +528,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
     border: 2px solid #1a1a22; margin-left: -8px; background: #2a2a32;
 }
 .plikesav:first-child { margin-left: 0; }
-.plikesav img { width: 100%; height: 100%; object-fit: cover; filter: blur(6px); transform: scale(1.2); }
+.plikesav img { width: 100%; height: 100%; object-fit: cover; filter: none; transform: none; }
 .plikescopy { flex: 1; min-width: 0; }
 .plikescopy b { display: block; font-size: 13.5px; color: #fff; }
 .plikescopy span { display: block; font-size: 11.5px; color: var(--ink-3); }
@@ -594,7 +594,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 }
 .appnotif.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
 .appnotif .nav { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: #2a2a32; }
-.appnotif .nav img { width: 100%; height: 100%; object-fit: cover; filter: blur(4px); }
+.appnotif .nav img { width: 100%; height: 100%; object-fit: cover; filter: none; }
 .appnotif .nbd { flex: 1; min-width: 0; }
 .appnotif .nt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .appnotif .nt b { font-size: 13.5px; color: #fff; font-weight: 700; }
