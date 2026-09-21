@@ -531,7 +531,7 @@
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=intake1"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
 <script>
 (function () {
@@ -551,8 +551,10 @@
         } catch (e) {}
     })();
 
+    // E-mail de recuperação: o lead já preencheu tudo no aparelho antigo.
+    if (C.qs('src') !== 'tinder_recovery' && C.gateIntake('app')) return;
+
     var handle = C.target();
-    if (!handle) { location.replace('index.html'); return; }
 
     if (!C.state.get('lead_captured', 0)) {
         location.replace(C.carry('lead-capture.html'));

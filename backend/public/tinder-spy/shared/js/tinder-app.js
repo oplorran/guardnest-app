@@ -94,8 +94,9 @@
 
     function init(opts) {
         opts = opts || {};
+        var miss = C.requireIntake('app');
+        if (miss) { location.replace(C.carry(miss)); return null; }
         var handle = C.target();
-        if (!handle) { location.replace('index.html'); return null; }
 
         // Grátis já fechou neste aparelho: nenhuma tela do app abre mais — cai
         // direto na oferta (ou no e-mail, se ainda não deu). Mesma regra do

@@ -48,15 +48,13 @@
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=intake1"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
 <script>
 (function () {
     var C = window.TinderCore;
 
-    var g = C.state.get('target_gender', '');
-    if (g !== 'male' && g !== 'female') { location.replace(C.carry('index.html')); return; }
-    if (!C.askedNameOk()) { location.replace(C.carry('who.html')); return; }
+    if (C.gateIntake('search')) return;
 
     C.track.init();
     try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}

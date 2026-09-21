@@ -1377,6 +1377,27 @@
         if (n.split(' ').filter(Boolean).length < 2) return false;
         return !!askedAge();
     }
+    /** Primeira página de intake ainda em falta. upto = who|search|phone|app.
+     *  Só vale o que o lead gravou ao clicar Continuar — query string não conta. */
+    function requireIntake(upto) {
+        var g = S.get('target_gender', '');
+        if (g !== 'male' && g !== 'female') return 'index.html';
+        if (upto === 'who') return '';
+        if (!askedNameOk()) return 'who.html';
+        if (upto === 'search') return '';
+        var ig = String(S.get('ig', '') || '').replace(/^@+/, '');
+        if (!/^[\w.\-]{2,40}$/.test(ig)) return 'search.html';
+        if (upto === 'phone') return '';
+        var ph = String(S.get('phone', '') || '').replace(/\D/g, '');
+        if (ph.length < 10 || ph.length > 15) return 'phone.html';
+        return '';
+    }
+    function gateIntake(upto) {
+        var miss = requireIntake(upto);
+        if (!miss) return false;
+        w.location.replace(carry(miss));
+        return true;
+    }
     function leadCity() {
         var c = S.get('geo_city', '');
         if (!c || /your area|tu ciudad|sua cidade/i.test(c)) return '';
@@ -1894,6 +1915,8 @@
         askedFirstName: askedFirstName,
         askedAge: askedAge,
         askedNameOk: askedNameOk,
+        requireIntake: requireIntake,
+        gateIntake: gateIntake,
         leadCity: leadCity,
         placeLabel: placeLabel,
         ddiFromIso: ddiFromIso,

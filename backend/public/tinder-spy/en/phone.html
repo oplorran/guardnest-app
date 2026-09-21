@@ -140,21 +140,15 @@
 </div>
 
 <script src="/tinder-spy/shared/js/tinder-ddi.js"></script>
-<script src="/tinder-spy/shared/js/tinder-core.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=intake1"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
 <script>
 (function () {
     var C = window.TinderCore;
 
-    var g = C.state.get('target_gender', '');
-    if (g !== 'male' && g !== 'female') { location.replace(C.carry('index.html')); return; }
+    if (C.gateIntake('phone')) return;
 
-    var igSaved = (C.qs('ig') || C.qs('username') || C.state.get('ig', '') || '').replace(/^@+/, '');
-    if (!/^[\w.\-]{2,40}$/.test(igSaved)) {
-        location.replace(C.carry('search.html'));
-        return;
-    }
-    C.state.set('ig', igSaved.toLowerCase());
+    var igSaved = String(C.state.get('ig', '') || '').replace(/^@+/, '');
 
     C.track.init();
     try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
@@ -405,9 +399,7 @@
         var split = splitKnown(digits);
         if (split.ddi) { setDdi(split.ddi); C.state.set('ddi', sel.value); }
         document.getElementById('phone').value = split.local;
-        C.state.set('phone', digits);
     }
-    if (C.qs('phone')) findAccount();
 })();
 </script>
 </body>

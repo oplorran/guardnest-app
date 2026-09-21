@@ -171,8 +171,11 @@ async function shot(page, nome) {
     // Página própria (URL/evento de funil próprios, como Zap/Insta). O gênero
     // decide de que lado a API do Instagram puxa as fotos (homem → seguidas
     // mulheres; mulher → seguidos homens) e leva pra página de busca.
-    await page.goto(BASE + '/index.html');
+    await page.goto(BASE + '/index.html?ig=jdoe&phone=15551234567');
     await page.waitForSelector('#gpick .opt[data-v="male"]', { timeout: 8000 });
+    checa(/index\.html/.test(page.url()), 'deep link ig+phone não pula o gênero');
+    checa(await page.evaluate(() => !localStorage.getItem('tinder_ig')),
+        'index não grava o @ no estado — o passo do Instagram é obrigatório');
     checa(await page.isVisible('#gpick .opt[data-v="male"]'), 'index.html mostra só a escolha de gênero');
     checa(!(await page.$('#ig')), 'index.html NÃO tem campo de @ (isso é outra página)');
     checa(!(await page.$('#phone')), 'index.html NÃO tem campo de WhatsApp (isso é outra página)');
@@ -305,6 +308,28 @@ async function shot(page, nome) {
     await page.fill('#ig', 'jdoe');
     await page.click('#nextBtn');
     await page.waitForURL('**/phone.html*', { timeout: 8000 });
+    await page.waitForSelector('#phone', { timeout: 8000 });
+
+    // Gate: phone.html sem nome/idade volta pra who
+    await page.evaluate(() => localStorage.removeItem('tinder_target_name'));
+    await page.goto(BASE + '/phone.html');
+    await page.waitForURL('**/who.html*', { timeout: 8000 });
+    checa(page.url().includes('who.html'), 'phone.html sem nome redireciona pra who (gate)');
+    await page.evaluate(() => {
+        localStorage.setItem('tinder_target_name', JSON.stringify('Jordan Doe'));
+        localStorage.setItem('tinder_target_age', JSON.stringify(28));
+    });
+    await page.goto(BASE + '/phone.html');
+    await page.waitForSelector('#phone', { timeout: 8000 });
+
+    // Gate: analyzing sem WhatsApp volta pra phone (query string não conta)
+    await page.evaluate(() => localStorage.removeItem('tinder_phone'));
+    await page.goto(BASE + '/analyzing.html?ig=jdoe&phone=15551234567');
+    await page.waitForURL('**/phone.html*', { timeout: 8000 });
+    checa(page.url().includes('phone.html'), 'analyzing sem WhatsApp redireciona pra phone (gate)');
+    await page.goto(BASE + '/profile.html?ig=jdoe&phone=15551234567');
+    await page.waitForURL('**/phone.html*', { timeout: 8000 });
+    checa(page.url().includes('phone.html'), 'profile sem WhatsApp no estado volta pra phone');
     await page.waitForSelector('#phone', { timeout: 8000 });
 
     await page.click('button:has-text("Instagram")');

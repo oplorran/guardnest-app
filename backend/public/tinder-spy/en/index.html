@@ -59,7 +59,7 @@
     <div class="tiny center" style="margin-top:16px">🔒 They are never notified</div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=intake1"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
 <script>
 (function () {
@@ -68,19 +68,6 @@
     C.track.init();
     try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
     try { C.track.step('gender'); C.track.fire('ViewContent', { content_name: 'gender' }); } catch (e) {}
-
-    var preIg = C.qs('ig') || C.qs('username');
-    var prePhone = C.qs('phone');
-    var g0 = C.state.get('target_gender', '');
-    if ((preIg || prePhone) && (g0 === 'male' || g0 === 'female')) {
-        if (preIg) C.state.set('ig', String(preIg).replace(/^@+/, '').toLowerCase());
-        if (!C.askedNameOk()) {
-            location.replace(C.carry('who.html'));
-            return;
-        }
-        location.replace(C.carry(preIg && prePhone ? 'phone.html' : 'search.html'));
-        return;
-    }
 
     document.querySelectorAll('#gpick .opt').forEach(function (opt) {
         opt.addEventListener('click', function () {

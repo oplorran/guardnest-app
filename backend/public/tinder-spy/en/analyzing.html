@@ -305,12 +305,12 @@
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=intake1"></script>
 <script>
 (function () {
     var C = window.TinderCore;
+    if (C.gateIntake('app')) return;
     var handle = C.target();
-    if (!handle) { location.replace('index.html'); return; }
 
     var D = C.dossier();
     var resolved = C.api.resolved();
