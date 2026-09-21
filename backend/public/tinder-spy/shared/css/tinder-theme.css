@@ -441,12 +441,12 @@ p { margin: 0 0 12px; line-height: 1.55; color: var(--muted); font-size: 15px; }
 }
 
 .pair {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 100px;
-    gap: 10px;
-    align-items: start;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }
-.pair .grow .field-label { white-space: nowrap; }
+.pair .grow { width: 100%; }
+.pair .agecol { width: 132px; }
 .pair .agecol .field input {
     text-align: center;
     font-variant-numeric: tabular-nums;
