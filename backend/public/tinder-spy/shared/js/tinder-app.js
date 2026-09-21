@@ -247,6 +247,7 @@
             } else { face.style.display = 'none'; }
         }
         if ($('profName')) $('profName').textContent = p.name;
+        if ($('profAge')) $('profAge').textContent = p.age ? (', ' + p.age) : '';
         if ($('profVerified')) $('profVerified').style.display = p.verified ? 'inline' : 'none';
     }
 
@@ -390,6 +391,7 @@
     function renderProfile() {
         var profile = ctx.profile, D = ctx.D, pers = ctx.pers;
         $('profName').textContent = profile.name;
+        if ($('profAge')) $('profAge').textContent = profile.age ? (', ' + profile.age) : '';
         setHasFace(!!profile.hasPhoto);
         if ($('profVerified')) $('profVerified').style.display = 'none';
         paintPlace();

@@ -692,7 +692,8 @@
         var album = albumTiles(resolved, photo);
         return {
             name: name,
-            fullName: (resolved && resolved.name) || name,
+            age: askedAge(),
+            fullName: askedFullName() || name,
             handle: handle,
             photo: photo,
             photoCandidates: photoCandidates,
@@ -1348,13 +1349,33 @@
         if (waN && !nomeDuvidoso(waN)) return String(waN).trim();
         return '';
     }
-    // Sem nome real: "Hidden" — nunca @handle. Lead desconfia no instante
-    // em que o Tinder "achado" se chama @jdoe.
+    // Nome e idade do Tinder vêm do que o lead digitou em who.html — não da
+    // API de IG/WA. A API só entrega foto (e seguidos). Sem who.html (ads),
+    // cai no nome da API; nunca no @handle.
     function shownName(resolved, handle) {
+        var asked = askedFirstName();
+        if (asked) return asked;
         var r = resolved || api.resolved();
         var n = r && r.name;
         if (n && !nomeDuvidoso(n)) return String(n).trim().split(/\s+/)[0];
         return 'Hidden';
+    }
+    function askedFullName() {
+        return String(S.get('target_name', '') || '').trim().replace(/\s+/g, ' ');
+    }
+    function askedFirstName() {
+        var n = askedFullName();
+        return n ? n.split(/\s+/)[0] : '';
+    }
+    function askedAge() {
+        var a = parseInt(S.get('target_age', 0), 10);
+        return (a >= 18 && a <= 80) ? a : 0;
+    }
+    function askedNameOk() {
+        var n = askedFullName();
+        if (n.length < 3 || n.length > 60) return false;
+        if (n.split(' ').filter(Boolean).length < 2) return false;
+        return !!askedAge();
     }
     function leadCity() {
         var c = S.get('geo_city', '');
@@ -1645,8 +1666,9 @@
                 .catch(function () { return []; });
         },
         /**
-         * Resolve o alvo cruzando IG + WhatsApp. A foto/nome real vira a âncora.
-         * Também puxa os SEGUIDOS reais (gênero oposto) para os matches/feed.
+         * Resolve o alvo cruzando IG + WhatsApp. A foto real vira a âncora;
+         * nome e idade são os que o lead digitou. Também puxa os SEGUIDOS
+         * reais (gênero oposto) para os matches/feed.
          * @returns {Promise<{name,photo,verified,ig,wa,suspects,crossMatch,found}>}
          */
         resolve: function (handle, num) {
@@ -1666,7 +1688,8 @@
                 if (wa && wa.photo) { photoCandidates = photoCandidates.concat(photoList(wa.photo)); }
                 photoCandidates = photoCandidates.filter(function (x, i) { return x && photoCandidates.indexOf(x) === i; });
                 var photo = photoCandidates[0] || '';
-                var name = pickTargetName(ig, wa, handle);
+                var typed = askedFullName();
+                var name = typed || pickTargetName(ig, wa, handle);
                 var verified = !!(ig && ig.verified);
                 var igOk = !!(ig && (ig.name || ig.photo));
                 var waOk = !!(wa && (wa.name || wa.photo));
@@ -1867,6 +1890,10 @@
         fallbackAvatar: fallbackAvatar,
         prettyHandle: prettyHandle,
         shownName: shownName,
+        askedFullName: askedFullName,
+        askedFirstName: askedFirstName,
+        askedAge: askedAge,
+        askedNameOk: askedNameOk,
         leadCity: leadCity,
         placeLabel: placeLabel,
         ddiFromIso: ddiFromIso,

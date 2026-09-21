@@ -45,13 +45,25 @@ function url(p) {
         console.log('headline        :', h1);
         console.log('página 1 (gênero):', await page.isVisible('#gpick .opt[data-v="male"]') ? 'ok' : 'NÃO é a primeira página');
 
-        // Página 1 (index): gênero → navega pra search.html
+        // Página 1 (index): gênero → who.html (nome + idade) → search.html
         await page.click('#gpick .opt[data-v="male"]');
+        await page.waitForURL('**/who.html*', { timeout: 8000 });
+        await page.waitForSelector('#fullName', { timeout: 8000 });
+        console.log('página 2 (nome)  :', (await page.isVisible('#fullName')) && (await page.isVisible('#age'))
+            ? 'nome + idade (ok)' : 'FALTA campo na who.html');
+        await page.fill('#fullName', 'Jordan Doe');
+        await page.fill('#age', '28');
+        await page.click('#nextBtn');
         await page.waitForURL('**/search.html*', { timeout: 8000 });
         await page.waitForSelector('#ig', { timeout: 8000 });
-        console.log('página 2 (dados) :', (await page.isVisible('#ig')) && (await page.isVisible('#phone'))
-            ? '@ + WhatsApp (ok)' : 'FALTA campo na search.html');
+        console.log('página 3 (IG)    :', (await page.isVisible('#ig')) && !(await page.$('#phone'))
+            ? 'só Instagram (ok)' : 'search.html ainda mistura os campos');
         await page.fill('#ig', 'oplorran');
+        await page.click('#nextBtn');
+        await page.waitForURL('**/phone.html*', { timeout: 8000 });
+        await page.waitForSelector('#phone', { timeout: 8000 });
+        console.log('página 3 (WA)    :', (await page.isVisible('#phone')) && !(await page.$('#ig'))
+            ? 'só WhatsApp (ok)' : 'FALTA campo na phone.html');
         const rawPhone = String(process.argv[3] || '5511999999999').replace(/\D/g, '');
         if (rawPhone.startsWith('55') && rawPhone.length >= 12) {
             await page.selectOption('#countryCode', '+55');

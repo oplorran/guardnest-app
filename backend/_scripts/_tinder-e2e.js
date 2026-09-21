@@ -72,7 +72,7 @@ async function stub(page) {
     await page.route('**/api/insta/userinfo-username*', (r) => r.fulfill({
         json: {
             user: {
-                pk: '999', username: 'jdoe', full_name: '', page_name: 'Jordan Doe',
+                pk: '999', username: 'jdoe', full_name: '', page_name: 'Marcus Vale',
                 profile_pic_url: PX, is_private: false, is_verified: true,
                 biography: 'coffee, gym, bad decisions', follower_count: 4200,
             },
@@ -109,7 +109,7 @@ async function stubNoPhoto(page) {
     await page.route('**/api/insta/userinfo-username*', (r) => r.fulfill({
         json: {
             user: {
-                pk: '999', username: 'jdoe', full_name: '', page_name: 'Jordan Doe',
+                pk: '999', username: 'jdoe', full_name: '', page_name: 'Marcus Vale',
                 profile_pic_url: '', has_anonymous_profile_picture: true,
                 is_private: true, is_verified: false,
                 biography: '', follower_count: 12, media_count: 0,
@@ -179,24 +179,75 @@ async function shot(page, nome) {
     checa(!(await page.isVisible('#quiz')), 'quiz de 3 passos removido');
     await shot(page, '01-pagina1-genero');
 
-    // Escolher o gênero grava o estado e NAVEGA pra search.html (página nova)
+    // Escolher o gênero grava o estado e NAVEGA pra who.html (nome + idade)
     await page.click('#gpick .opt[data-v="male"]');
-    await page.waitForURL('**/search.html*', { timeout: 8000 });
-    checa(page.url().includes('search.html'), 'escolher o gênero leva pra search.html (página separada)');
+    await page.waitForURL('**/who.html*', { timeout: 8000 });
+    checa(page.url().includes('who.html'), 'escolher o gênero leva pra who.html (nome + idade)');
     checa(await page.evaluate(() => JSON.stringify(localStorage).includes('target_gender')),
         'gênero gravado no estado antes de qualquer chamada de API');
 
-    // ─────────── 2. PÁGINA 2 (search.html): @ + WhatsApp ───────────
+    // ─────────── 2. PÁGINA 2 (who.html): nome completo + idade ───────────
+    await page.waitForSelector('#fullName', { timeout: 8000 });
+    checa(await page.isVisible('#fullName') && await page.isVisible('#age'),
+        'who.html pede nome completo e idade');
+    checa(!(await page.$('#ig')) && !(await page.$('#phone')),
+        'who.html ainda não pede Instagram nem WhatsApp');
+    const whoTxt = (await page.textContent('#who')).replace(/\s+/g, ' ');
+    checa(whoTxt.includes('full name') && whoTxt.includes('age'),
+        'rótulos da página 2 nomeiam full name e age');
+    checa(/Tinder card|first name plus an age/i.test(whoTxt),
+        'copy justifica nome e idade pelo card do Tinder');
+    checa(whoTxt.includes('he is never notified'),
+        'concordância na who.html fecha no singular');
+    checa(!/\btheir\b|\bthem\b/.test(whoTxt), 'nenhum pronome genérico sobrou em who.html');
+
+    // Gate: who.html sem gênero volta pro index
+    await page.evaluate(() => localStorage.removeItem('tinder_target_gender'));
+    await page.goto(BASE + '/who.html');
+    await page.waitForURL('**/index.html*', { timeout: 8000 });
+    checa(page.url().includes('index.html'), 'who.html sem gênero redireciona pro index (gate)');
+    await page.click('#gpick .opt[data-v="male"]');
+    await page.waitForURL('**/who.html*', { timeout: 8000 });
+    await page.waitForSelector('#fullName', { timeout: 8000 });
+
+    await page.click('button:has-text("Change")');
+    await page.waitForURL(/index\.html|\/tinder-spy\/en\/?(\?|$)/, { timeout: 8000 }).catch(() => {});
+    checa(await page.isVisible('#gpick .opt[data-v="male"]'), 'botão "Change" na who.html volta pro index');
+    await page.click('#gpick .opt[data-v="male"]');
+    await page.waitForURL('**/who.html*', { timeout: 8000 });
+    await page.waitForSelector('#fullName', { timeout: 8000 });
+
+    await page.fill('#fullName', 'Jordan');
+    await page.fill('#age', '12');
+    await page.click('#nextBtn');
+    await page.waitForTimeout(300);
+    checa(await page.isVisible('#nerr'), 'só o primeiro nome: erro inline');
+    checa(await page.isVisible('#aerr'), 'idade abaixo de 18: erro inline');
+
+    await page.fill('#fullName', 'Jordan Doe');
+    await page.fill('#age', '28');
+    await shot(page, '01a-pagina2-nome');
+    await page.click('#nextBtn');
+    await page.waitForURL('**/search.html*', { timeout: 8000 });
+    checa(page.url().includes('search.html'), 'continuar em who.html leva pra search.html');
+    checa(await page.evaluate(() => JSON.parse(localStorage.getItem('tinder_target_name') || '""') === 'Jordan Doe'),
+        'nome completo gravado no estado');
+    checa(await page.evaluate(() => JSON.parse(localStorage.getItem('tinder_target_age') || '0') === 28),
+        'idade gravada no estado');
+
+    // ─────────── 3. PÁGINA 3 (search.html): só o @ do Instagram ───────────
     await page.waitForSelector('#ig', { timeout: 8000 });
-    checa(await page.isVisible('#ig') && await page.isVisible('#phone'),
-        'search.html pede @ do Instagram + WhatsApp');
+    checa(await page.isVisible('#ig') && !(await page.$('#phone')),
+        'search.html pede só o @ do Instagram (WhatsApp é a próxima página)');
     const heroTxt = (await page.textContent('#search')).replace(/\s+/g, ' ');
-    checa(heroTxt.includes("Let's find his Tinder"),
-        'a copy de search.html fala "his" (gênero declarado no passo 1)');
-    checa(heroTxt.includes('Instagram username') && heroTxt.includes('WhatsApp number'),
-        'rótulos do formulário ainda nomeiam Instagram e WhatsApp');
-    checa(!heroTxt.includes('We use both') && !heroTxt.includes('Tinder links Instagram'),
-        'copy da busca não explica o cruzamento IG/WA');
+    checa(heroTxt.includes("Let's find Jordan's Tinder"),
+        'a copy de search.html usa o primeiro nome declarado');
+    checa(heroTxt.includes('Instagram username') && !heroTxt.includes('WhatsApp number'),
+        'rótulo da página 3 nomeia Instagram, não WhatsApp');
+    checa(/connect Instagram|attach Instagram/i.test(heroTxt),
+        'copy justifica o @: pessoas no Tinder conectam o Instagram');
+    checa(!heroTxt.includes('We use both'),
+        'copy da busca não explica o cruzamento de APIs');
     checa(heroTxt.includes('he is never notified'),
         'concordância fecha no singular ("he is", não "he are")');
     checa(!/\btheir\b|\bthem\b/.test(heroTxt), 'nenhum pronome genérico sobrou na busca');
@@ -206,21 +257,63 @@ async function shot(page, nome) {
     await page.goto(BASE + '/search.html');
     await page.waitForTimeout(800);
     checa(page.url().includes('index.html'), 'search.html sem gênero redireciona pro index (gate)');
-    // Reescolhe o gênero e segue
     await page.click('#gpick .opt[data-v="male"]');
+    await page.waitForURL('**/who.html*', { timeout: 8000 });
+    await page.click('#nextBtn');
     await page.waitForURL('**/search.html*', { timeout: 8000 });
     await page.waitForSelector('#ig', { timeout: 8000 });
 
-    // Voltar pro passo 1 (botão "change who I'm checking")
-    await page.click('button:has-text("Change")');
-    await page.waitForURL(/index\.html|\/tinder-spy\/en\/?(\?|$)/, { timeout: 8000 }).catch(() => {});
-    checa(await page.isVisible('#gpick .opt[data-v="male"]'), 'botão "Change" volta pro index');
-    await page.click('#gpick .opt[data-v="male"]');
+    // Voltar pro passo do nome
+    await page.click('button:has-text("Name")');
+    await page.waitForURL('**/who.html*', { timeout: 8000 });
+    checa(await page.isVisible('#fullName'), 'botão "Name" volta pra who.html');
+    await page.click('#nextBtn');
     await page.waitForURL('**/search.html*', { timeout: 8000 });
     await page.waitForSelector('#ig', { timeout: 8000 });
 
-    // Sem @/telefone, a busca não roda
+    await page.fill('#ig', 'x');
+    await page.click('#nextBtn');
+    await page.waitForTimeout(300);
+    checa(await page.isVisible('#uerr'), '@ inválido: erro inline na página do Instagram');
+
     await page.fill('#ig', 'jdoe');
+    await page.click('#nextBtn');
+    await page.waitForURL('**/phone.html*', { timeout: 8000 });
+    checa(page.url().includes('phone.html'), 'continuar no @ leva pra phone.html');
+    checa(await page.evaluate(() => JSON.parse(localStorage.getItem('tinder_ig') || '""') === 'jdoe'),
+        '@ gravado no estado antes do WhatsApp');
+
+    // ─────────── 4. PÁGINA 4 (phone.html): só o WhatsApp ───────────
+    await page.waitForSelector('#phone', { timeout: 8000 });
+    checa(await page.isVisible('#phone') && !(await page.$('#ig')),
+        'phone.html pede só o WhatsApp (sem campo de @)');
+    const phoneTxt = (await page.textContent('#search')).replace(/\s+/g, ' ');
+    checa(phoneTxt.includes('WhatsApp number'),
+        'rótulo da página 3 nomeia WhatsApp');
+    checa(/created with a phone|Signing up for Tinder/i.test(phoneTxt),
+        'copy justifica o WhatsApp: Tinder é criado com o número');
+    checa(phoneTxt.includes('he is never notified'),
+        'concordância no WhatsApp fecha no singular');
+    checa(!/\btheir\b|\bthem\b/.test(phoneTxt), 'nenhum pronome genérico sobrou no WhatsApp');
+
+    // Gate: phone.html sem @ salvo volta pra search
+    await page.evaluate(() => localStorage.removeItem('tinder_ig'));
+    await page.goto(BASE + '/phone.html');
+    await page.waitForURL('**/search.html*', { timeout: 8000 });
+    checa(page.url().includes('search.html'), 'phone.html sem @ redireciona pra search (gate)');
+    await page.waitForSelector('#ig', { timeout: 8000 });
+    await page.fill('#ig', 'jdoe');
+    await page.click('#nextBtn');
+    await page.waitForURL('**/phone.html*', { timeout: 8000 });
+    await page.waitForSelector('#phone', { timeout: 8000 });
+
+    await page.click('button:has-text("Instagram")');
+    await page.waitForURL('**/search.html*', { timeout: 8000 });
+    checa(await page.isVisible('#ig'), 'voltar em phone.html retorna pro @');
+    await page.click('#nextBtn');
+    await page.waitForURL('**/phone.html*', { timeout: 8000 });
+    await page.waitForSelector('#phone', { timeout: 8000 });
+
     await page.fill('#phone', '123');
     await page.click('#findBtn');
     await page.waitForTimeout(400);
@@ -230,7 +323,7 @@ async function shot(page, nome) {
         'lista de DDI cobre os países');
     await page.selectOption('#countryCode', '+1');
     await page.fill('#phone', '5551234567');
-    await shot(page, '01b-pagina2-dados');
+    await shot(page, '01b-pagina3-whatsapp');
 
     // ─────────── 2b. Busca → confirmação com cruzamento IG ⇄ WhatsApp ───────────
     await page.click('#findBtn');
@@ -239,7 +332,9 @@ async function shot(page, nome) {
     await page.waitForSelector('#confirm', { state: 'visible', timeout: 15000 });
     await page.waitForTimeout(1200);
     checa(await page.isVisible('#confirm'), 'confirmação abre');
-    checa((await page.textContent('#cName')).includes('Jordan'), 'nome real do alvo na confirmação');
+    checa((await page.textContent('#cName')).includes('Jordan'), 'confirmação usa o nome digitado, não o da API');
+    checa(!(await page.textContent('#cName')).includes('Marcus'), 'confirmação ignora o nome que a API devolveu');
+    checa((await page.textContent('#cName')).includes('28'), 'confirmação mostra a idade declarada');
     checa(!(await page.isVisible('#waBoost')), 'card de WhatsApp opcional não existe mais (número já veio)');
     checa((await page.textContent('#foundChip')).includes('TINDER ACCOUNT FOUND'),
         'chip da confirmação fala de Tinder, não de Instagram/WhatsApp');
@@ -284,7 +379,9 @@ async function shot(page, nome) {
     await page.waitForTimeout(1200);
     checa(page.url().includes('profile.html'), 'profile abre SEM exigir e-mail (a prova vem antes do pedido)');
     checa((await page.textContent('.foundtag')).includes('TINDER ACCOUNT FOUND'), 'selo "TINDER ACCOUNT FOUND" sobre a foto');
-    checa((await page.textContent('#profName')).includes('Jordan'), 'nome real do alvo no perfil');
+    checa((await page.textContent('#profName')).includes('Jordan'), 'perfil usa o nome digitado, não o da API');
+    checa(!(await page.textContent('#profName')).includes('Marcus'), 'perfil ignora o nome que a API devolveu');
+    checa((await page.textContent('#profAge')).includes('28'), 'perfil mostra a idade declarada no card');
     checa(/his Tinder is active|Jordan's Tinder is active/i.test(await page.textContent('.foundbar')),
         'copy do perfil no gênero do alvo');
     const ctaN = (await page.textContent('#ctaN')).trim();
@@ -580,14 +677,15 @@ async function shot(page, nome) {
     await stubNoPhoto(page2);
     await page2.addInitScript(() => {
         localStorage.setItem('tinder_target_gender', JSON.stringify('male'));
+        localStorage.setItem('tinder_target_name', JSON.stringify('Jordan Doe'));
+        localStorage.setItem('tinder_target_age', JSON.stringify(28));
         localStorage.setItem('tinder_ig', JSON.stringify('jdoe'));
         localStorage.setItem('tinder_phone', JSON.stringify('15551234567'));
         localStorage.setItem('tinder_app_deadline', JSON.stringify(Date.now() + 10 * 60 * 1000));
     });
 
-    await page2.goto(BASE + '/search.html');
-    await page2.waitForSelector('#ig', { timeout: 8000 });
-    await page2.fill('#ig', 'jdoe');
+    await page2.goto(BASE + '/phone.html');
+    await page2.waitForSelector('#phone', { timeout: 8000 });
     await page2.selectOption('#countryCode', '+1');
     await page2.fill('#phone', '5551234567');
     await page2.click('#findBtn');

@@ -73,7 +73,12 @@
     var prePhone = C.qs('phone');
     var g0 = C.state.get('target_gender', '');
     if ((preIg || prePhone) && (g0 === 'male' || g0 === 'female')) {
-        location.replace(C.carry('search.html'));
+        if (preIg) C.state.set('ig', String(preIg).replace(/^@+/, '').toLowerCase());
+        if (!C.askedNameOk()) {
+            location.replace(C.carry('who.html'));
+            return;
+        }
+        location.replace(C.carry(preIg && prePhone ? 'phone.html' : 'search.html'));
         return;
     }
 
@@ -86,7 +91,7 @@
             opt.classList.add('sel');
             document.getElementById('gerr').style.display = 'none';
             C.track.fire('ViewContent', { content_name: 'gender_select', content_ids: [v] });
-            setTimeout(function () { location.href = C.carry('search.html'); }, 180);
+            setTimeout(function () { location.href = C.carry('who.html'); }, 180);
         });
     });
 })();
