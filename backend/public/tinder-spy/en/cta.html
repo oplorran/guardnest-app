@@ -160,12 +160,18 @@
         border-radius: 999px; padding: 6px 12px;
     }
 
-    .vt-grid { display: flex; flex-direction: column; gap: 14px; }
+    .vt-grid { display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 0; }
     .vt-item {
+        position: relative; z-index: 0;
+        isolation: isolate;
+        transform: translateZ(0);
         background: var(--card-2); border: 1px solid var(--line);
         border-radius: 14px; padding: 10px; overflow: hidden;
     }
-    .vt-item vturb-smartplayer { display: block; margin: 0 auto; width: 100%; max-width: 100%; min-height: 180px; border-radius: 10px; overflow: hidden; }
+    .vt-item vturb-smartplayer { display: block; margin: 0 auto; width: 100%; max-width: 100%; min-height: 180px; border-radius: 10px; overflow: hidden; position: relative !important; z-index: 0 !important; }
+    .vt-item iframe, .vt-item video, .vt-item canvas {
+        position: relative !important; z-index: 0 !important; max-width: 100% !important;
+    }
 
     .only-complete {
         margin: 14px 0 0; border: 1px solid rgba(255,88,100,.35); border-radius: 14px; padding: 12px 14px; text-align: center;
@@ -227,10 +233,24 @@
 
     .float-cta {
         position: fixed; left: 50%; transform: translateX(-50%);
-        bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 2147483000;
         width: calc(100% - 32px); max-width: 448px;
         box-shadow: 0 12px 32px rgba(253,41,123,.35);
     }
+    .modal { z-index: 2147483646 !important; }
+    body.modal-open .float-cta {
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+    body.modal-open .vt-grid,
+    body.modal-open vturb-smartplayer,
+    body.modal-open .vt-item iframe,
+    body.modal-open iframe[src*="converteai"],
+    body.modal-open iframe[src*="vturb"] {
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+    body.modal-open .toast-stack { display: none !important; }
 </style>
 </head>
 <body class="pad-cta" data-pn>
@@ -841,7 +861,18 @@
         setTimeout(function () { location.href = u.toString(); }, 900);
     };
 
-    window.closeExit = function () { el('tinderExitModal').classList.remove('on'); };
+    function syncModalLock() {
+        document.body.classList.toggle('modal-open', !!document.querySelector('.modal.on'));
+    }
+    if (window.MutationObserver) {
+        Array.prototype.forEach.call(document.querySelectorAll('.modal'), function (m) {
+            new MutationObserver(syncModalLock).observe(m, { attributes: true, attributeFilter: ['class'] });
+        });
+    }
+    window.closeExit = function () {
+        el('tinderExitModal').classList.remove('on');
+        syncModalLock();
+    };
 
     TinderWidgets.init({
         toasts: true,
