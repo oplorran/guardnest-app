@@ -37,10 +37,8 @@ function isInstaProduct(productName, productCode) {
     return name.includes('gram detect') || name.includes('gram esp') || INSTA_PRODUCT_CODES.includes(code);
 }
 
-// Produtos do funil do Tinder ("Tinder Detect"). Os códigos PPP/PPL saem da
-// PerfectPay quando o Pablo cria os produtos — entram por env pra não depender
-// de deploy: TINDER_PRODUCT_CODES="PPPXXXX1,PPPXXXX2,...". O nome já resolve
-// enquanto os códigos não estão colados.
+// Produtos do funil do Tinder. Na PerfectPay o nome comercial começa com
+// "Tinder Detect". Códigos: TINDER_PRODUCT_CODES="PPPXXXX,..."
 const TINDER_PRODUCT_CODES = String(process.env.TINDER_PRODUCT_CODES || '')
     .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
 function isTinderProduct(productName, productCode) {

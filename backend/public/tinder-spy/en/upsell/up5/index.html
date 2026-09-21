@@ -1,58 +1,332 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="robots" content="noindex, nofollow">
-<title>Special offer — Tinder Detect</title>
-<link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
-<link rel="stylesheet" href="../tinder-upsell.css">
+    <!-- UTMify tracking -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Tinder Detect - Live Pulse</title>
+    
+    
+    <!-- Meta Pixel Code (GRAM SPY EN) — browser pixel + dedup via fc.js -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+
+    // Advanced Matching - get user data from localStorage
+    var userData = {};
+    try {
+        var em = (localStorage.getItem('tinder_email') || localStorage.getItem('userEmail'));
+        var ph = localStorage.getItem('userWhatsApp');
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var ge = localStorage.getItem('targetGender');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+
+    fbq('init', '1511221260183373', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    // Upsell do Instagram: faz o fc.js reportar CAPI no idioma certo e no pixel
+    // GRAM SPY do idioma (server-side), em vez do WhatsApp EN fixo.
+    window.FC_OVERRIDES = { funnelLanguage: 'en', funnel: 'instagram' };
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=1511221260183373&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+
+    <!-- Facebook CAPI Client -->
+    <script src="/en/js/fc.js?v=20260914" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Upsell 5 - Tinder Detect - Live Pulse');
+                FacebookCAPI.trackViewContent('Upsell Page', 'Funnel - Upsell', 109);
+            }
+        });
+    </script>
+    
+    <meta name="description" content="Tinder Detect - Live Pulse: new Tinder matches and messages as they happen.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
+    <link rel="stylesheet" href="upsell1-styles.css?v=9.0">
+    <style>
+    .live-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#1a0a1e 40%,#0f1a2e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
+    .live-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
+    .live-container{position:relative;z-index:2;width:90%;max-width:420px;text-align:center}
+    .live-icon{font-size:44px;margin-bottom:10px;animation:micPulse 1.5s ease-in-out infinite}
+    @keyframes micPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(239,68,68,.4))}50%{transform:scale(1.1);filter:drop-shadow(0 0 20px rgba(239,68,68,.8))}}
+    .live-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:5px}
+    .live-subtitle{font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.4);margin-bottom:22px}
+    .live-steps{background:rgba(255,255,255,.04);border:1px solid rgba(239,68,68,.15);border-radius:14px;padding:18px;margin-bottom:16px;text-align:left}
+    .live-step{display:flex;align-items:center;gap:10px;padding:8px 0;font-family:'DM Sans',sans-serif;font-size:13px;color:rgba(255,255,255,.3);transition:all .5s ease}
+    .live-step.active{color:rgba(255,255,255,.7)}
+    .live-step.done{color:#4ade80}
+    .live-step.success{color:#4ade80;font-weight:600}
+    .lstep-indicator{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;transition:all .4s ease}
+    .live-step.active .lstep-indicator{border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.15)}
+    .live-step.done .lstep-indicator{border-color:#4ade80;background:rgba(74,222,128,.15)}
+    .live-step.success .lstep-indicator{border-color:#4ade80;background:rgba(74,222,128,.15)}
+    .live-progress{width:100%;height:4px;background:rgba(255,255,255,.06);border-radius:20px;overflow:hidden;margin-top:12px}
+    .live-progress-bar{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#ef4444,#f87171);transition:width .3s ease}
+    .live-result{display:none;margin-top:16px;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(74,222,128,.06),rgba(74,222,128,.12));border:1px solid rgba(74,222,128,.3)}
+    .live-result.visible{display:block;animation:resultAppear .7s cubic-bezier(.22,1,.36,1)}
+    @keyframes resultAppear{0%{opacity:0;transform:translateY(20px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    .live-result-icon{font-size:26px;display:block;margin-bottom:6px;animation:micBounce .6s ease-in-out infinite alternate}
+    @keyframes micBounce{0%{transform:translateY(0)}100%{transform:translateY(-5px)}}
+    .live-result-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;color:#4ade80;margin-bottom:4px;letter-spacing:.5px}
+    .live-result-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.5}
+    .live-result-text strong{color:#fff}
+    .page.hidden-content{opacity:1;pointer-events:auto}
+    .page.reveal-content{animation:contentReveal .8s ease forwards}
+    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    </style>
+    <script src="/en/js/sentry-init.js" defer></script>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
+    <script src="/shared/js/upsell-affiliate.js?v=1" defer></script>
 </head>
-<body class="up-body">
-<div class="up-page" id="upPage">
+<body>
+    <div class="live-overlay" id="liveOverlay">
+        <div class="live-container">
+            <div class="live-icon">🔴</div>
+            <h2 class="live-title">Opening the live pulse...</h2>
+            <p class="live-subtitle">Connecting to new matches and messages on their Tinder.</p>
 
-    <div class="up-approved">
-        <b>✅ Add-on confirmed</b>
-        <div class="tiny">Expanding the search for <span data-target>your target</span></div>
+            <div class="live-steps">
+                <div class="live-step" id="lstep1">
+                    <span class="lstep-indicator" id="lind1"></span>
+                    <span>Scanning account activity signals</span>
+                </div>
+                <div class="live-step" id="lstep2">
+                    <span class="lstep-indicator" id="lind2"></span>
+                    <span>Establishing encrypted real-time channel</span>
+                </div>
+                <div class="live-step" id="lstep3">
+                    <span class="lstep-indicator" id="lind3"></span>
+                    <span>Hooking online / last-seen status</span>
+                </div>
+                <div class="live-step" id="lstep4">
+                    <span class="lstep-indicator" id="lind4"></span>
+                    <span>Hooking matches and new messages</span>
+                </div>
+                <div class="live-step" id="lstep5">
+                    <span class="lstep-indicator" id="lind5"></span>
+                    <span>✅ Live pulse ready — awaiting your activation</span>
+                </div>
+                <div class="live-progress">
+                    <div class="live-progress-bar" id="liveProgressBar"></div>
+                </div>
+            </div>
+
+            <div class="live-result" id="liveResult">
+                <span class="live-result-icon">🔴</span>
+                <div class="live-result-title">LIVE PULSE AVAILABLE</div>
+                <div class="live-result-text"><strong>Your report is currently limited to stored data.</strong> Add Tinder Detect - Live Pulse to see what they do on Tinder from here on.</div>
+            </div>
+        </div>
     </div>
 
-    <div class="wrap">
-        <div class="up-head">
-            <span class="up-kicker">Add-on · 1-click</span>
-            <h1>Are they swiping <span class="hl-danger">in other cities?</span></h1>
-            <p>Tinder Passport lets them match anywhere — on work trips, on vacation, in another town. Uncover every city they've been active in.</p>
-        </div>
+    <div class="page" id="mainPage">
+        <main class="content">
+            <section class="hero">
+                <h1 class="main-title">🔴 See What They're Doing On Tinder Right Now</h1>
+                
+                
+            </section>
+        <section data-zs="sub" style="padding:0 18px;text-align:center">
+            <p class="benefits-summary" style="margin:0 0 16px;padding:0">The report is a snapshot. Tinder Detect - Live Pulse shows the next match and the next message as they happen.</p>
+        </section>
 
-        <div class="up-finding">
-            <div class="up-finding-row"><span class="ic">✈️</span><span class="lb">Passport activity</span><span class="vl">DETECTED</span></div>
-            <div class="up-finding-row"><span class="ic">📍</span><span class="lb">Swipe sessions mapped</span><span class="vl" data-dossier="nightSwipes|120"></span></div>
-            <div class="up-finding-row"><span class="ic">🔥</span><span class="lb">Out-of-town matches</span><span class="vl" data-dossier="newMatches7d|5"></span></div>
-        </div>
+        <!-- zs-cta-topo: CTA na primeira tela -->
+<section class="final-cta">
+                <div class="cta-section">
+                    
+                    <p class="cta-text">Your report is what they did before you paid. Tinder Detect - Live Pulse catches the next match, message and late-night swipe as it happens.</p>
+                    <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
+                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Limited Offer</span><br>
+                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">$109</span><br>
+                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">ONE-TIME PAYMENT &nbsp;·&nbsp; LIFETIME ACCESS</span>
+                    </div>
+                    
+                    <div class="cta-buttons">
+<a href='#' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Add Tinder Detect - Live Pulse now" role="button">Yes, Add Tinder Detect - Live Pulse to My Report</a>
+                <a href="#" class="decline-link">No thanks, a snapshot is enough</a>
+                    </div>
+                </div>
+            </section>
 
-        <div class="up-includes">
-            <div class="up-includes-t">Passport &amp; Travel Report includes</div>
-            <div class="up-inc"><span class="ic">🗺️</span><div><b>Every city they swiped in</b><span>Mapped against their travel dates.</span></div></div>
-            <div class="up-inc"><span class="ic">✈️</span><div><b>Passport switches</b><span>When they changed location to match elsewhere.</span></div></div>
-            <div class="up-inc"><span class="ic">🕐</span><div><b>Trip overlap</b><span>Matches that happened while they were "away for work".</span></div></div>
-        </div>
 
-        <div class="up-price">
-            <span class="up-price-anchor" id="upPriceAnchor">$97</span>
-            <span class="up-price-now" id="upPriceNow">$47</span>
-            <span class="up-price-note">One-time · lifetime access</span>
-        </div>
+            
 
-        <div class="up-pending" id="upPending" style="display:none"></div>
-        <button class="up-buy" id="upBuy">🔓 Map every city they swiped in</button>
-        <a class="up-decline" id="upDecline" href="../up6/index.html">No thanks, just my city is fine</a>
-        <div class="up-secure tiny">🔒 Secure · charged to the same card · they're never notified</div>
+            
+
+            
+
+            
+        
+
+
+        </main>
+
+        <footer class="footer">
+            <div class="smallprint">© <span id="year"></span> Tinder Detect. All rights reserved.</div>
+        </footer>
     </div>
-</div>
 
-<script src="../tinder-upsell.js"></script>
-<script>
-    window.TINDER_OFFER = { n: 5, price: 47, anchor: 97, next: '../up6/index.html' };
-    TinderUpsell.init();
+    <script src="../polyfills.js?v=8.0"></script>
+    <script src="upsell1-script.js?v=9.0"></script>
+    <script src="../upsell-tracking.js?v=3.0"></script>
+    <script>window.TINDER_UP_N=5;</script>
+    <script src="../tinder-upsell-boot.js?v=1"></script>
+
+    <script>
+(function(){
+    function __pa() {
+        var el = document.getElementById('qbx'); if (el) el.style.display = '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { links[i].href = '../up6/'; }
+    }
+    function __pb() {
+        localStorage.setItem('_qb_td', '1');
+        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
+        document.body.setAttribute('data-up-customer', '1');
+        var buy = document.querySelector('.btn-mega');
+        var buyHref = window.__tdUpsellUrl || (buy ? buy.href : '');
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { if (buyHref && buyHref !== '#') links[i].href = buyHref; }
+
+    }
+    if (localStorage.getItem('_qb_td') === '1') {
+        __pb();
+    } else {
+        __pa();
+        var zsp = new URLSearchParams(window.location.search);
+        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+        var zsEmail = zsp.get('email') || zsp.get('e') || (localStorage.getItem('tinder_email') || localStorage.getItem('userEmail')) || '';
+        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (zsPpay || zsEmail || zsMtz) {
+            var ZS_API = window.ZAPSPY_API_URL || window.location.origin;
+            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
+            // The one-click upsell renders the instant the card is approved —
+            // often BEFORE PerfectPay's webhook has written the sale to our DB.
+            // A single check loses that race and shows the price to a real ad
+            // buyer. So we re-check with backoff (~30s) until the sale lands;
+            // managers / reviewers have no real sale and keep seeing the price.
+            var zsTry = 0;
+            var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
+            (function zsCheck(){
+                fetch(zsUrl, { cache: 'no-store' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        if (d && d.mode === 'customer') { __pb(); return; }
+                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                    })
+                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+            })();
+        }
+    }
+})();
 </script>
+    <script>
+    (function(){
+        var o=document.getElementById('liveOverlay'),m=document.getElementById('mainPage'),
+            pb=document.getElementById('liveProgressBar'),result=document.getElementById('liveResult');
+        if(!o||!m)return;
+
+        var steps=[
+            {el:document.getElementById('lstep1'),ind:document.getElementById('lind1'),time:700},
+            {el:document.getElementById('lstep2'),ind:document.getElementById('lind2'),time:1500},
+            {el:document.getElementById('lstep3'),ind:document.getElementById('lind3'),time:2300},
+            {el:document.getElementById('lstep4'),ind:document.getElementById('lind4'),time:3200},
+            {el:document.getElementById('lstep5'),ind:document.getElementById('lind5'),time:3800}
+        ];
+
+        var TOTAL=5000,start=Date.now(),resultShown=false,currentStep=-1;
+
+        function tick(){
+            var e=(Date.now()-start)*2.5;
+            var progress=Math.min(e/TOTAL,1);
+            pb.style.width=(progress*100)+'%';
+
+            for(var i=0;i<steps.length;i++){
+                if(e>=steps[i].time&&i>currentStep){
+                    currentStep=i;
+                    for(var j=0;j<i;j++){
+                        steps[j].el.className='live-step done';
+                        steps[j].ind.textContent='✓';
+                    }
+                    if(i===4){
+                        steps[i].el.className='live-step success';
+                        steps[i].ind.textContent='✓';
+                    } else {
+                        steps[i].el.className='live-step active';
+                        steps[i].ind.textContent='●';
+                    }
+                }
+            }
+
+            if(e>=4200&&!resultShown){
+                resultShown=true;
+                result.classList.add('visible');
+                if(navigator.vibrate)navigator.vibrate([150,80,150]);
+            }
+
+            if(e>=TOTAL){
+                setTimeout(function(){
+                    o.classList.add('fade-out');
+                    m.classList.remove('hidden-content');
+                    m.classList.add('reveal-content');
+                    setTimeout(function(){o.style.display='none'},800);
+                },500);
+                return;
+            }
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    })();
+    </script>
 </body>
 </html>

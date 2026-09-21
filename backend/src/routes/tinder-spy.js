@@ -116,6 +116,9 @@ router.get('/config', (req, res) => {
     });
 });
 
+// Mesma escada do Zap inglês (perfectpay/ingles/upsell).
+const UPSELL_PRICE_USD = [49, 65, 79, 97, 109, 127, 147];
+
 /** Upsells a partir de TINDER_UPSELL_URL_N ou TINDER_PPU_UP_N (+ TINDER_UPSELL_PRICE_N). */
 function upsellConfig() {
     const out = [];
@@ -125,7 +128,7 @@ function upsellConfig() {
         out.push({
             n: i,
             url,
-            price: parseFloat(process.env[`TINDER_UPSELL_PRICE_${i}`] || '47'),
+            price: parseFloat(process.env[`TINDER_UPSELL_PRICE_${i}`] || UPSELL_PRICE_USD[i - 1]),
             configured: !!url,
         });
     }
