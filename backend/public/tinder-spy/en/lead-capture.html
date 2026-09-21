@@ -5,35 +5,70 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
 <title>Matches are ready — Tinder Detect</title>
-<link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
+<link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css?v=lc1">
 <link rel="icon" href="/tinder-spy/shared/img/tinder-flame.svg">
 <style>
-    .ready-ico {
-        width: 72px; height: 72px; margin: 0 auto 14px;
-        background: rgba(34,214,123,.12); border: 1px solid rgba(34,214,123,.3);
-        border-radius: 22px; display: grid; place-items: center; font-size: 36px;
+    .lc-head { text-align: center; margin: 6px 0 18px; }
+    .lc-head h1 { font-size: 24px; margin: 12px 0 8px; }
+    .lc-head p { max-width: 340px; margin: 0 auto; font-size: 15px; line-height: 1.5; }
+
+    .lc-peek {
+        background: var(--card-2);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px 14px 14px;
+        margin-bottom: 18px;
+        text-align: center;
     }
     .inbox-prev {
-        display: flex; justify-content: center; gap: 0; margin: 4px 0 16px;
+        display: flex; justify-content: center; align-items: center;
+        gap: 0; margin: 0 0 12px;
     }
     .inbox-prev .av {
-        width: 52px; height: 52px; border-radius: 50%; overflow: hidden;
-        border: 2px solid #1a1a22; margin-left: -10px; background: #222;
-        position: relative;
+        width: 58px; height: 58px; border-radius: 50%; overflow: hidden;
+        border: 2.5px solid #1a1a22; margin-left: -12px; background: #222;
+        box-shadow: 0 4px 12px rgba(0,0,0,.35);
     }
     .inbox-prev .av:first-child { margin-left: 0; }
-    .inbox-prev img { width: 100%; height: 100%; object-fit: cover; filter: blur(7px); transform: scale(1.25); }
+    .inbox-prev img {
+        width: 100%; height: 100%; object-fit: cover;
+        filter: blur(7px); transform: scale(1.25);
+    }
     .inbox-prev .more {
-        display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff;
+        display: grid; place-items: center;
+        font-size: 12px; font-weight: 800; color: #fff;
         background: #2a2a34; filter: none;
     }
-    .sumrow { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
-    .sum { display: flex; align-items: center; gap: 9px; padding: 8px 0; font-size: 13.5px; }
-    .sum b { color: var(--danger); }
-    .lock-note {
-        display: flex; gap: 9px; align-items: flex-start;
-        background: var(--card-2); border-radius: 10px; padding: 11px; font-size: 14px;
+    .sumrow {
+        display: flex; justify-content: center; gap: 8px;
+        flex-wrap: wrap;
     }
+
+    .lc-card { padding: 20px 18px 18px; }
+    .lc-field { margin-bottom: 16px; }
+    .lc-field .field-label { margin-bottom: 8px; color: var(--text); font-size: 13px; }
+    .lc-field .opt { color: var(--muted); font-weight: 400; }
+    .lc-err { display: none; margin: 8px 0 0 2px; }
+    .field.bad { border-color: var(--danger); }
+
+    .lc-cta {
+        margin-top: 6px;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+    }
+    .lc-priv {
+        display: flex; align-items: flex-start; justify-content: center; gap: 8px;
+        margin-top: 14px; font-size: 12.5px; line-height: 1.45; color: var(--muted);
+        text-align: left;
+    }
+    .lc-priv b { color: var(--text); font-weight: 700; }
+
+    .lc-trust {
+        display: flex; justify-content: center; gap: 16px;
+        flex-wrap: wrap; margin: 2px 0 8px;
+        font-size: 12px; color: var(--muted);
+    }
+    .lc-trust span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 </style>
 </head>
 <body data-pn>
@@ -42,21 +77,21 @@
 
 <div class="tinder-topbar">
     <div class="tinder-logo"><img class="flame" src="/tinder-spy/shared/img/tinder-flame.svg" alt=""> Tinder<span class="hl">Detect</span></div>
-    <span class="chip chip-ok">● READY</span>
+    <span class="tiny" style="font-weight:700">🔒 private</span>
 </div>
 
-<div class="wrap" style="padding-top:24px;padding-bottom:40px">
+<div class="wrap" style="padding-top:20px;padding-bottom:40px">
 
-    <div class="bar mb6"><i style="width:90%"></i></div>
-    <div class="tiny mb16">Matches &amp; chats decrypted · one step left</div>
-
-    <div class="center">
-        <span class="chip chip-ok" style="margin-bottom:12px">● Messages decrypted</span>
-        <h1 style="font-size:24px;margin-top:10px">Open <span class="pn-poss">their</span> Tinder inbox</h1>
-        <p style="max-width:340px;margin:0 auto 12px;font-size:15px">
+    <div class="lc-head">
+        <span class="chip chip-ok">● Messages decrypted</span>
+        <h1>Open <span class="pn-poss">their</span> Tinder inbox</h1>
+        <p>
             <span class="hl" id="tgt">—</span>'s matches &amp; chats are ready.
             Enter your email to open the conversations — we also send you a copy.
         </p>
+    </div>
+
+    <div class="lc-peek">
         <div class="inbox-prev" id="facePrev"></div>
         <div class="sumrow">
             <span class="chip"><b id="sMatches">0</b>&nbsp;matches</span>
@@ -69,36 +104,40 @@
         <span id="sNight" style="display:none"></span>
     </div>
 
-    <div class="card">
-        <label class="tiny" style="font-weight:700;display:block;margin-bottom:7px">Your email</label>
-        <div class="field mb10">
-            <span class="at">✉️</span>
-            <input id="email" type="email" inputmode="email" autocapitalize="none"
-                   autocorrect="off" spellcheck="false" placeholder="you@email.com" enterkeyhint="go">
+    <div class="card lc-card">
+        <div class="lc-field">
+            <label class="field-label" for="email">Your email</label>
+            <div class="field" id="emailField">
+                <span class="at">✉️</span>
+                <input id="email" type="email" inputmode="email" autocapitalize="none"
+                       autocomplete="email" autocorrect="off" spellcheck="false"
+                       placeholder="you@email.com" enterkeyhint="next">
+            </div>
+            <div id="err" class="tiny hl-danger lc-err">Enter a valid email address.</div>
         </div>
-        <label class="tiny" style="font-weight:700;display:block;margin-bottom:7px">First name <span style="color:var(--muted);font-weight:400">(optional)</span></label>
-        <div class="field mb14">
-            <span class="at">👤</span>
-            <input id="name" type="text" placeholder="Your first name" maxlength="40">
+        <div class="lc-field">
+            <label class="field-label" for="name">First name <span class="opt">(optional)</span></label>
+            <div class="field">
+                <span class="at">👤</span>
+                <input id="name" type="text" autocomplete="given-name"
+                       placeholder="Your first name" maxlength="40">
+            </div>
         </div>
-        <div id="err" class="tiny hl-danger mb10" style="display:none">Enter a valid email address.</div>
 
-        <button class="btn btn-primary btn-pulse" id="go" onclick="submitLead()">
-            <span id="goLabel">View <span class="pn-poss">their</span> matches →</span>
-        </button>
-
-        <div class="lock-note mt14">
-            <span style="font-size:15px">🔒</span>
-            <div>We <b style="color:var(--text)">never</b> notify them. Your email is only used
-            to deliver this report and is never shared.</div>
+        <div class="lc-cta">
+            <button class="btn btn-primary btn-pulse" id="go" onclick="submitLead()">
+                <span id="goLabel">View <span class="pn-poss">their</span> matches →</span>
+            </button>
+            <div class="lc-priv">
+                <span>🔒</span>
+                <div>We <b>never</b> notify <span class="pn-obj">them</span>. Your email only delivers this inbox and is never shared.</div>
+            </div>
         </div>
     </div>
 
-    <div class="card card-flat center">
-        <div class="flex aic gap8" style="justify-content:center">
-            <span style="font-size:15px">👥</span>
-            <div class="tiny"><span class="pn-pron pn-cap">They</span> never find out. This scan stays on your device.</div>
-        </div>
+    <div class="lc-trust">
+        <span>⚡ Opens on the next screen</span>
+        <span>📱 Stays on this device</span>
     </div>
 </div>
 
@@ -112,7 +151,6 @@
 
     var D = C.dossier();
     C.track.init();
-    // Pronomes seguem o genero declarado no passo 1 da entrada.
     C.applyPronouns();
     C.track.step('lead_capture');
     C.track.fire('ViewContent', { content_name: 'lead_capture' });
@@ -144,6 +182,9 @@
     if (savedEmail) document.getElementById('email').value = savedEmail;
 
     document.getElementById('email').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('name').focus(); }
+    });
+    document.getElementById('name').addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); submitLead(); }
     });
 
@@ -151,14 +192,17 @@
         var email = document.getElementById('email').value.trim();
         var name = document.getElementById('name').value.trim();
         var err = document.getElementById('err');
+        var emailField = document.getElementById('emailField');
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
             err.style.display = 'block';
-            document.querySelectorAll('.field')[0].classList.add('shake');
-            setTimeout(function () { document.querySelectorAll('.field')[0].classList.remove('shake'); }, 500);
+            emailField.classList.add('shake', 'bad');
+            setTimeout(function () { emailField.classList.remove('shake'); }, 500);
+            try { document.getElementById('email').focus(); } catch (e) {}
             return;
         }
         err.style.display = 'none';
+        emailField.classList.remove('bad');
 
         C.state.set('email', email);
         if (name) C.state.set('name', name);
@@ -171,9 +215,6 @@
         C.track.fire('Lead', { content_name: 'tinder_report' }, { email: email, name: name });
         C.track.lead({ email: email, name: name || null });
 
-        // Próximo passo: por padrão a LISTA DE MATCHES (o e-mail vem antes das
-        // conversas, como no funil de WhatsApp). `?next=cta` é usado por quem
-        // clicou em "desbloquear" antes de dar o e-mail: aí segue pra oferta.
         var next = (C.qs('next') === 'cta' || C.qs('next') === 'chat') ? C.qs('next') : 'matches';
         var dest = next === 'cta' ? 'cta.html' : (next === 'chat' ? 'chat.html' : 'matches.html');
         setTimeout(function () {
@@ -181,9 +222,6 @@
         }, 1500);
     };
 
-    // Estado de prazo estourado, INLINE. Mandar pro CTA daqui daria loop: o CTA
-    // exige lead_captured e devolve pra cá. E perder o e-mail é pior que perder
-    // a urgência — então o formulário continua vivo, agora como restauração.
     function prazoEstourado() {
         var bar = document.querySelector('.urgency');
         if (bar) {
@@ -206,7 +244,6 @@
 
     TinderWidgets.init({
         toasts: true, viewers: false,
-        // O prazo é compartilhado com o CTA ("report held for 10:00").
         urgency: { minutes: 10, onExpire: prazoEstourado }
     });
     if (TinderWidgets.freeExpired()) prazoEstourado();
