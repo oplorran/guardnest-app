@@ -154,6 +154,16 @@ const INSTA_FUNNEL_STEPS = [
 const PESSOAS_INSTA = (col) =>
     `COUNT(DISTINCT COALESCE(visitor_id, 'linha_' || id)) FILTER (WHERE ${col} IS NOT NULL)::int`;
 
+const TINDER_FUNNEL_STEPS = [
+    { id: 'analyzing',    name: '1. Analisando o alvo',   col: 'reached_analyzing_at',    order: 1, block: 'engagement', anchor: true },
+    { id: 'profile',      name: '2. Viu o Tinder',        col: 'reached_activity_at',     order: 2, block: 'engagement' },
+    { id: 'lead_capture', name: '3. Chegou na captura',   col: 'reached_lead_capture_at', order: 3, block: 'engagement' },
+    { id: 'matches',      name: '4. Viu os matches',      col: 'reached_matches_at',      order: 4, block: 'engagement' },
+    { id: 'cta',          name: '5. Passou do e-mail',    col: 'reached_cta_at',          order: 5, block: 'engagement' },
+    { id: 'checkout',     name: '6. Clicou checkout',     col: 'reached_checkout_at',     order: 6, block: 'engagement' },
+    { id: 'purchase',     name: '7. Compra aprovada',     col: null,                      order: 7, block: 'engagement' }
+];
+
 // Combined funnel steps for general queries
 const FUNNEL_STEPS = WHATSAPP_FUNNEL_STEPS;
 
@@ -674,6 +684,102 @@ async function overviewInstagram(f, days, meta) {
     };
 }
 
+async function overviewTinder(f, days, meta) {
+    const passos = TINDER_FUNNEL_STEPS.filter((s) => s.col);
+    const janela = `created_at >= now() - interval '${days} days'`;
+
+    const totais = await pool.query(`
+        SELECT ${passos.map((s) => `${PESSOAS_INSTA(s.col)} AS ${s.id}`).join(',\n               ')}
+        FROM tinder_spy_leads
+        WHERE language = $1 AND ${janela}
+    `, [f.lang]);
+    const porPasso = totais.rows[0] || {};
+
+    const rev = await pool.query(`
+        SELECT ${COMPRADORES} AS purchases,
+               round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
+        FROM transactions
+        WHERE (${f.txWhere}) AND ${APPROVED_TX} AND ${janela}
+    `);
+    const purchases = rev.rows[0]?.purchases || 0;
+    const revenue = rev.rows[0]?.revenue || 0;
+
+    const diario = await pool.query(`
+        SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS day,
+               ${passos.map((s) => `${PESSOAS_INSTA(s.col)} AS ${s.id}`).join(',\n               ')}
+        FROM tinder_spy_leads
+        WHERE language = $1 AND ${janela}
+        GROUP BY 1 ORDER BY 1
+    `, [f.lang]);
+    const txDiario = await pool.query(`
+        SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS day,
+               ${COMPRADORES} AS purchases,
+               round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
+        FROM transactions
+        WHERE (${f.txWhere}) AND ${APPROVED_TX} AND ${janela}
+        GROUP BY 1 ORDER BY 1
+    `);
+    const mapaDia = new Map();
+    for (const r of diario.rows) mapaDia.set(r.day, { ...r, purchases: 0, revenue: 0 });
+    for (const r of txDiario.rows) {
+        const d = mapaDia.get(r.day) || { day: r.day };
+        d.purchases = r.purchases; d.revenue = r.revenue;
+        mapaDia.set(r.day, d);
+    }
+    const daily = [...mapaDia.values()].sort((a, b) => a.day.localeCompare(b.day));
+
+    const anchor = porPasso[passos[0].id] || 0;
+    const valuePerVisitor = anchor > 0 ? revenue / anchor : 0;
+
+    const steps = [];
+    let anterior = null;
+    for (const s of TINDER_FUNNEL_STEPS) {
+        const users = s.col ? (porPasso[s.id] || 0) : purchases;
+        const pctAnchor = anchor > 0 ? +(users / anchor * 100).toFixed(1) : 0;
+        let convFromPrev = null, dropFromPrev = null, lostUsers = 0, estLost = 0;
+        if (anterior !== null && anterior > 0) {
+            convFromPrev = +(users / anterior * 100).toFixed(1);
+            dropFromPrev = Math.max(0, +(100 - convFromPrev).toFixed(1));
+            lostUsers = Math.max(0, anterior - users);
+            estLost = +(lostUsers * valuePerVisitor).toFixed(2);
+        }
+        steps.push({
+            id: s.id, name: s.name, block: s.block, anchor: !!s.anchor,
+            users, reached: users, pct_anchor: pctAnchor,
+            conv_from_prev: convFromPrev, drop_from_prev: dropFromPrev,
+            lost_users: lostUsers, est_lost_revenue: estLost,
+        });
+        anterior = users;
+    }
+
+    const engajados = steps.filter((s) => s.drop_from_prev !== null && !s.anchor);
+    const worst = engajados.slice().sort((a, b) => b.est_lost_revenue - a.est_lost_revenue)[0] || null;
+
+    return {
+        success: true,
+        funnel: f.key,
+        label: meta.label || f.key,
+        currency: meta.currency || 'USD',
+        days,
+        tz: TZ,
+        anchor_step: passos[0].id,
+        visitors_anchor: anchor,
+        purchases,
+        revenue,
+        aov: purchases > 0 ? +(revenue / purchases).toFixed(2) : 0,
+        value_per_visitor: +valuePerVisitor.toFixed(2),
+        overall_cvr: anchor > 0 ? +(purchases / anchor * 100).toFixed(2) : 0,
+        steps,
+        worst_bottleneck: worst,
+        daily,
+        daily_cols: passos.map((s) => ({ key: s.id, label: s.name.replace(/^\d+\.\s*/, '') })),
+        spy_micro: null,
+        spy_daily: [],
+        source: 'tinder_spy_leads',
+        generatedAt: new Date().toISOString(),
+    };
+}
+
 // Extraído de dentro da rota /overview pra poder ser recalculado em segundo
 // plano. Sem isso o cache "velho mas serve" não existe: só dá pra entregar um
 // snapshot vencido na hora se houver como remontá-lo atrás do usuário.
@@ -905,6 +1011,16 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                 return res.json({ ...hitI.data, cached: true, ageMs: Date.now() - hitI.at });
             }
             const data = await overviewInstagram(f, days, meta);
+            _ovCache.set(cacheKey, { at: Date.now(), data });
+            return res.json({ ...data, cached: false, ageMs: 0 });
+        }
+
+        if (f.channel === 'tinder') {
+            const hitT = _ovCache.get(cacheKey);
+            if (!force && hitT && (Date.now() - hitT.at) < OV_TTL_MS) {
+                return res.json({ ...hitT.data, cached: true, ageMs: Date.now() - hitT.at });
+            }
+            const data = await overviewTinder(f, days, meta);
             _ovCache.set(cacheKey, { at: Date.now(), data });
             return res.json({ ...data, cached: false, ageMs: 0 });
         }

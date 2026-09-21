@@ -502,6 +502,12 @@ async function _initDatabaseCore() {
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_tinder_leads_handle ON tinder_spy_leads(ig_handle);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_tinder_leads_email ON tinder_spy_leads(email) WHERE email IS NOT NULL;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_tinder_leads_visitor_user ON tinder_spy_leads(visitor_id, ig_handle, created_at DESC) WHERE visitor_id IS NOT NULL;`);
+        await pool.query(`ALTER TABLE tinder_spy_leads ADD COLUMN IF NOT EXISTS target_name VARCHAR(255)`);
+        await pool.query(`ALTER TABLE tinder_spy_leads ADD COLUMN IF NOT EXISTS target_age INT`);
+        await pool.query(`ALTER TABLE tinder_spy_leads ADD COLUMN IF NOT EXISTS gclid VARCHAR(255)`);
+        await pool.query(`ALTER TABLE tinder_spy_leads ADD COLUMN IF NOT EXISTS referrer TEXT`);
+        await pool.query(`ALTER TABLE tinder_spy_leads ADD COLUMN IF NOT EXISTS email_checkout VARCHAR(255)`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_tinder_leads_email_checkout ON tinder_spy_leads(LOWER(email_checkout)) WHERE email_checkout IS NOT NULL;`);
 
         // Log de entrega por WhatsApp (idempotência: 1 mensagem por transação).
         await pool.query(`

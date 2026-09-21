@@ -1029,6 +1029,25 @@ async function enrichUserDataFromLead(userData) {
             if (r.rows.length > 0) leadRow = r.rows[0];
         }
 
+        if (!leadRow && visitorId) {
+            const r = await pool.query(
+                `SELECT email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state,
+                        target_gender, COALESCE(phone_number, phone) AS whatsapp, referrer
+                   FROM tinder_spy_leads WHERE visitor_id = $1 ORDER BY created_at DESC LIMIT 1`,
+                [String(visitorId)]
+            );
+            if (r.rows.length > 0) leadRow = r.rows[0];
+        }
+        if (!leadRow && ud.email) {
+            const r = await pool.query(
+                `SELECT email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state,
+                        target_gender, COALESCE(phone_number, phone) AS whatsapp, referrer
+                   FROM tinder_spy_leads WHERE LOWER(email) = LOWER($1) ORDER BY created_at DESC LIMIT 1`,
+                [ud.email]
+            );
+            if (r.rows.length > 0) leadRow = r.rows[0];
+        }
+
         // If still nothing, try funnel_events (fbc/fbp/ip/ua via visitor_id)
         if (!leadRow && visitorId) {
             const r = await pool.query(

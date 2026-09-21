@@ -50,6 +50,22 @@ function isTinderProduct(productName, productCode) {
     return name.includes('tinder') || TINDER_PRODUCT_CODES.includes(code);
 }
 
+function tinderPixelCreds() {
+    const pixelId = process.env.TINDER_PIXEL_ID_EN || process.env.INSTA_PIXEL_ID_EN || (INSTA_PIXELS.en && INSTA_PIXELS.en.id);
+    const accessToken = process.env.TINDER_PIXEL_TOKEN_EN || process.env.INSTA_PIXEL_TOKEN_EN || (INSTA_PIXELS.en && INSTA_PIXELS.en.token);
+    if (!pixelId || !accessToken || String(pixelId).includes('YOUR_')) return null;
+    return { pixelId, accessToken };
+}
+
+function applyTinderCapiPixel(capiOptions, productName, productCode) {
+    if (!isTinderProduct(productName, productCode)) return;
+    const creds = tinderPixelCreds();
+    if (!creds) return;
+    capiOptions.pixelIds = [creds.pixelId];
+    capiOptions.accessToken = creds.accessToken;
+    console.log(`🔥 Tinder product -> routing CAPI to pixel ${creds.pixelId}`);
+}
+
 /** 'tinder' | 'gram' | 'spy' — decide entrega, lista de comprador e pixel. */
 function detectFunnelType(productName, productCode) {
     if (isTinderProduct(productName, productCode)) return 'tinder';
@@ -1078,6 +1094,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                     console.log(`📸 Insta product (${instaLang}) -> routing CAPI to pixel ${instaPixelId}`);
                 }
             }
+            applyTinderCapiPixel(capiOptions, productName, productCode);
             
             // Status 7 and 1: InitiateCheckout is already sent by the frontend (Browser Pixel + CAPI)
             // with proper event_id deduplication. Sending it again here from the postback would create
@@ -2078,9 +2095,47 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                          ORDER BY created_at DESC LIMIT 1
                      )
                 `, [buyerEmail || '', postbackVid || '']);
-                console.log(upd.rowCount > 0
-                    ? `🔥 Tinder lead marked CONVERTED (${buyerEmail || postbackVid})`
-                    : `🔥 Tinder sale without matching lead (${buyerEmail || postbackVid || 'n/a'})`);
+                if (upd.rowCount > 0) {
+                    console.log(`🔥 Tinder lead marked CONVERTED (${buyerEmail || postbackVid})`);
+                } else {
+                    const affLabel = (typeof isAffiliateCode !== 'undefined' && isAffiliateCode) ? 'affiliate' : 'direct';
+                    const handleGuess = (metadataSrc && !/^[A-Za-z0-9]{6,10}$/.test(metadataSrc))
+                        ? String(metadataSrc).replace(/^@+/, '').slice(0, 40).toLowerCase()
+                        : `(${affLabel}/checkout)`;
+                    try {
+                        const ins = await pool.query(`
+                            INSERT INTO tinder_spy_leads (
+                                ig_handle, username_searched, name, email, phone,
+                                country, city, state,
+                                utm_source, utm_medium, utm_campaign, utm_content, utm_term,
+                                language, converted, converted_at, contact_captured_at,
+                                furthest_step, furthest_step_rank, reached_checkout_at, created_at,
+                                email_checkout, visitor_id
+                            ) VALUES ($1, $1, $2, LOWER($3), $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                                      'en', true, NOW(), NOW(), 'checkout', 7, NOW(), NOW(),
+                                      $13, $14)
+                            RETURNING id
+                        `, [
+                            handleGuess || 'unknown',
+                            buyerName || null,
+                            buyerEmail || null,
+                            buyerPhone || null,
+                            buyerCountry || null,
+                            buyerCity || null,
+                            buyerState || null,
+                            utmSource || null,
+                            utmMedium || null,
+                            utmCampaign || null,
+                            utmContent || null,
+                            utmTerm || null,
+                            buyerEmail ? emailLookalike(buyerEmail) : null,
+                            postbackVid || null,
+                        ]);
+                        console.log(`🔥 Tinder lead AUTO-CREATED from ${affLabel} purchase: ${buyerEmail || 'no email'} (id: ${ins.rows[0]?.id})`);
+                    } catch (insErr) {
+                        console.error('Tinder auto-create lead error:', insErr.message);
+                    }
+                }
             } catch (e) {
                 console.error('Tinder converted mark error (non-blocking):', e.message);
             }
@@ -2184,6 +2239,22 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                     matchMethod = 'email';
                 }
             }
+
+            if (!leadData && isTinderProduct(productName, productCode)) {
+                const tinderLead = await pool.query(
+                    `SELECT ip_address, user_agent, fbc, fbp, gclid, country, country_code, city, state, name, target_gender,
+                            COALESCE(phone_number, phone) AS whatsapp, visitor_id, language AS funnel_language, referrer
+                       FROM tinder_spy_leads
+                      WHERE (email IS NOT NULL AND LOWER(email) = LOWER($1))
+                         OR ($2 <> '' AND visitor_id = $2)
+                      ORDER BY created_at DESC LIMIT 1`,
+                    [buyerEmail || '', postbackVid || '']
+                );
+                if (tinderLead.rows.length > 0) {
+                    leadData = tinderLead.rows[0];
+                    matchMethod = 'tinder_lead';
+                }
+            }
             
             // Enrichment from funnel_events if needed
             if (leadData && (!leadData.fbc || !leadData.fbp) && leadData.visitor_id) {
@@ -2237,7 +2308,9 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 num_items: 1
             };
             
-            const eventSourceUrl = funnelLanguage === 'es' 
+            const eventSourceUrl = isTinderProduct(productName, productCode)
+                ? 'https://go.zappdetect.com/tinder-en/'
+                : funnelLanguage === 'es' 
                 ? 'https://go.zappdetect.com/espanhol/' 
                 : funnelLanguage === 'pt'
                 ? 'https://go.zappdetect.com/portugues/'
@@ -2264,6 +2337,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                     console.log(`📸 Insta product (${instaLang}) -> routing CAPI to pixel ${instaPixelId}`);
                 }
             }
+            applyTinderCapiPixel(capiOptions, productName, productCode);
             
             // Status 12 and 1: InitiateCheckout already sent by frontend (Browser Pixel + CAPI)
             // Sending again here would create DUPLICATE events in Ads Manager

@@ -110,7 +110,22 @@
         var am = {};
         if (id.email) am.em = id.email.toLowerCase().trim();
         w.fbq('init', pixelId, am);
-        w.fbq('track', 'PageView');
+        var pvId = 'pv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+        w.fbq('track', 'PageView', {}, { eventID: pvId });
+        fetch(API + '/capi', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                event_name: 'PageView',
+                event_id: pvId,
+                event_time: Math.floor(Date.now() / 1000),
+                event_source_url: w.location.href,
+                language: 'en',
+                custom_data: { content_name: 'tinder_upsell' },
+                user_data: { email: id.email || null, external_id: id.vid || null }
+            }),
+            keepalive: true
+        }).catch(function () {});
     }
 
     function runScan(scan, done) {
@@ -201,7 +216,22 @@
             buy.disabled = true;
             buy.textContent = 'Adding to your account…';
             trackEvent('tinder_upsell_' + offer.n + '_accepted', { value: price });
-            if (w.fbq) w.fbq('track', 'InitiateCheckout', { value: price, currency: cfg.currency || 'USD' });
+            var icId = 'ic_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+            if (w.fbq) w.fbq('track', 'InitiateCheckout', { value: price, currency: cfg.currency || 'USD' }, { eventID: icId });
+            fetch(API + '/capi', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    event_name: 'InitiateCheckout',
+                    event_id: icId,
+                    event_time: Math.floor(Date.now() / 1000),
+                    event_source_url: w.location.href,
+                    language: 'en',
+                    custom_data: { content_name: 'tinder_upsell_' + offer.n, value: price, currency: cfg.currency || 'USD' },
+                    user_data: { email: id.email || null, external_id: id.vid || null }
+                }),
+                keepalive: true
+            }).catch(function () {});
             w.location.href = buyHref;
         });
     }

@@ -604,6 +604,11 @@ async function shot(page, nome) {
     checa((await page.locator('.buy-go[data-plan="basic"]').count()) === 1, 'Basic tem botão de compra próprio');
     checa((await page.locator('.buy-go[data-plan="complete"]').count()) === 1, 'Complete tem botão de compra próprio');
     checa((await page.content()).includes('Unlocked only in Complete'), 'faixa só no Complete');
+    checa((await page.content()).includes('vid-6a5af187a0145d87d1903f68'), 'CTA traz os vídeos de depoimento do Gram EN');
+    checa((await page.content()).includes('$395+ in bonuses'), 'Complete empilha $395+ de bônus no molde do Gram');
+    checa((await page.content()).includes('WhatsApp Spy add-on'), 'bônus do Complete inclui WhatsApp Spy');
+    checa((await page.content()).includes('Instagram Spy'), 'bônus do Complete inclui Instagram Spy');
+    checa((await page.content()).includes('Most chosen plan'), 'Complete marca o plano mais escolhido');
     checa(await page.isVisible('#contactsCard'), 'CTA mostra matches mais ativos');
     checa(await page.isVisible('#rcBubble'), 'CTA reconstrói mensagem apagada');
     await shot(page, '08-cta');

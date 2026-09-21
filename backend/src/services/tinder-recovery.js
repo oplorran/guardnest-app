@@ -18,7 +18,7 @@
  * alvo no aparelho novo. utm_source começa com "email" pra atribuição cair em
  * "owned" no postback.
  *
- * Tudo ocioso até TINDER_RECOVERY_AUTO=1.
+ * Tudo ligado por padrão. Desliga com TINDER_RECOVERY_AUTO=0.
  */
 
 const pool = require('../database');
@@ -151,11 +151,11 @@ function nextDue(nums, last) {
 }
 
 /**
- * Cron. No-op a menos de TINDER_RECOVERY_AUTO=1.
+ * Cron. Liga sozinho; desliga com TINDER_RECOVERY_AUTO=0.
  * Retorna { sent, considered, skipped } — sem lançar.
  */
 async function autoDriveTinderRecovery() {
-    if (process.env.TINDER_RECOVERY_AUTO !== '1') return { sent: 0, considered: 0, reason: 'idle' };
+    if (process.env.TINDER_RECOVERY_AUTO === '0') return { sent: 0, considered: 0, reason: 'idle' };
     if (!(await resendBlast.isConfigured())) return { sent: 0, considered: 0, reason: 'resend_not_configured' };
 
     await globalBlocks.ensureFresh().catch(() => {}); // popula o cache do isEmailBlockedSync

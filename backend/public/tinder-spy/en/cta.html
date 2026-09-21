@@ -7,6 +7,24 @@
 <title>Your Report is Ready — Tinder Detect</title>
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
 <link rel="icon" href="/tinder-spy/shared/img/tinder-flame.svg">
+<script>
+  (function () {
+    try {
+      var VT = /vturb|smartplayer/i;
+      ['log', 'info', 'debug'].forEach(function (m) {
+        var orig = (console[m] || function () {}).bind(console);
+        console[m] = function () {
+          try {
+            for (var i = 0; i < arguments.length; i++) {
+              if (typeof arguments[i] === 'string' && VT.test(arguments[i])) return;
+            }
+          } catch (e) {}
+          return orig.apply(console, arguments);
+        };
+      });
+    } catch (e) {}
+  })();
+</script>
 <style>
     .urgency { justify-content: space-between; gap: 10px; }
     .urgency .u-btn {
@@ -132,6 +150,22 @@
     .vstack .vs-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; }
     .buy-bump { text-align: center; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-top: 9px; }
     .buy-bump b { color: var(--danger); }
+    .plan .choose-badge {
+        display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 11px;
+        font-weight: 800; color: #fd297b; background: rgba(253,41,123,.12); border-radius: 999px; padding: 3px 10px;
+    }
+    .guar-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 0; }
+    .guar-bar span {
+        font-size: 11.5px; font-weight: 800; color: #22d67b; background: rgba(34,214,123,.12);
+        border-radius: 999px; padding: 6px 12px;
+    }
+
+    .vt-grid { display: flex; flex-direction: column; gap: 14px; }
+    .vt-item {
+        background: var(--card-2); border: 1px solid var(--line);
+        border-radius: 14px; padding: 10px; overflow: hidden;
+    }
+    .vt-item vturb-smartplayer { display: block; margin: 0 auto; width: 100%; max-width: 100%; min-height: 180px; border-radius: 10px; overflow: hidden; }
 
     .only-complete {
         margin: 14px 0 0; border: 1px solid rgba(255,88,100,.35); border-radius: 14px; padding: 12px 14px; text-align: center;
@@ -318,6 +352,7 @@
                     <li class="off">Full swipe history</li>
                     <li class="off">Private album</li>
                     <li class="off">30-day live monitoring</li>
+                    <li style="background:linear-gradient(90deg,rgba(245,158,11,.16),rgba(245,158,11,.04));border-radius:8px;padding:6px 9px;font-weight:800;color:#f5b301;">30 days of access</li>
                     <li style="color:var(--ok);font-weight:700;">🛡️ 60-day guarantee</li>
                 </ul>
                 <button class="btn btn-basic buy-go" data-plan="basic" onclick="checkout('basic')">Get Basic — $<span class="pb">37</span></button>
@@ -326,6 +361,7 @@
             <div class="plan featured" id="planComplete">
                 <div class="plan-tag">★ Best value · 83% OFF</div>
                 <div class="plan-name hl-grad">Complete</div>
+                <div class="choose-badge">🔥 Most chosen plan</div>
                 <div class="plan-price"><small>$</small><span id="priceComplete">67</span></div>
                 <div class="plan-old" id="anchorComplete">$397</div>
                 <ul class="plan-feats">
@@ -336,30 +372,38 @@
                     <li>Private album (<span class="cVault">—</span> photos)</li>
                     <li>30 days of live monitoring — new match alerts</li>
                     <li style="background:linear-gradient(90deg,rgba(34,214,123,.2),rgba(34,214,123,.06));border-radius:8px;padding:6px 9px;font-weight:800;color:#22d67b;">Lifetime access to this report</li>
-                    <li class="bonus"><span><b>BONUS:</b> Private Photo Vault</span><span class="worth">$47</span></li>
-                    <li class="bonus"><span><b>BONUS:</b> 30-Day Live Monitor</span><span class="worth">$67</span></li>
-                    <li class="bonus"><span><b>BONUS:</b> Swipe History Decryptor</span><span class="worth">$39</span></li>
-                    <li class="bonus"><span><b>BONUS:</b> Deleted Chat Recovery</span><span class="worth">$29</span></li>
-                    <li class="bonus"><span><b>BONUS:</b> Invisible Mode — zero trace</span><span class="worth">$37</span></li>
-                    <li class="bonus" style="background:linear-gradient(90deg,rgba(34,214,123,.14),rgba(34,214,123,.03));border-radius:8px;padding:8px 10px;margin-top:4px;"><span style="color:var(--ok);font-weight:800;">💰 $219 in bonuses — included FREE</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> WhatsApp Spy add-on — read their chats too</span><span class="worth">$97</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Instagram Spy — following, stories &amp; DMs</span><span class="worth">$87</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Snapchat Spy — snaps &amp; secret chats</span><span class="worth">$67</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Hidden matches they unmatched (last 90 days)</span><span class="worth">$47</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Catfish &amp; fake-profile detector</span><span class="worth">$39</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Who they Super Like &amp; Boost most</span><span class="worth">$29</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Partner loyalty PDF evidence report</span><span class="worth">$29</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> VIP lifetime updates &amp; priority support</span></li>
+                    <li class="bonus" style="background:linear-gradient(90deg,rgba(34,214,123,.14),rgba(34,214,123,.03));border-radius:8px;padding:8px 10px;margin-top:4px;"><span style="color:var(--ok);font-weight:800;">💰 $395+ in bonuses — included FREE</span></li>
                 </ul>
                 <div class="vstack">
-                    <div class="vs-row"><span>Everything above — total real value</span><b class="old2">$616</b></div>
+                    <div class="vs-row"><span>Everything above — total real value</span><b class="old2">$792</b></div>
                     <div class="vs-row now2"><span>Your price today</span><b>$<span class="pc">67</span></b></div>
                     <div class="vs-note">One-time payment · Lifetime access · 60-day money-back</div>
                 </div>
                 <button class="btn btn-danger btn-pulse buy-go" data-plan="complete" onclick="checkout('complete')">Unlock Complete — $<span class="pc">67</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> unlocked today · <b id="bumpHour">41</b> in the last hour</div>
+                <div class="guar-bar">
+                    <span>🛡️ 60-day money-back</span>
+                    <span>♾️ Lifetime access</span>
+                    <span>🙈 Never notified</span>
+                </div>
             </div>
         </div>
 
         <div class="only-complete">
             <div class="oc-t">🔓 Unlocked only in Complete</div>
             <div class="oc-items">
-                <span>💬 All chats</span>
-                <span>🗑️ Deleted messages</span>
-                <span>📸 Private album</span>
-                <span>👉 Swipe history</span>
+                <span>💬 WhatsApp Spy</span>
+                <span>📸 Instagram Spy</span>
+                <span>👻 Snapchat Spy</span>
+                <span>🗑️ Deleted chats</span>
                 <span>♾️ Lifetime access</span>
             </div>
         </div>
@@ -450,15 +494,25 @@
     </div>
 
     <div class="card" id="testimonials">
-        <div class="card-title">Real people, real results</div>
-        <div class="testi" id="tMaleTarget">
+        <div class="card-title">🎥 Real people, real results</div>
+        <p class="muted" style="font-size:13px;margin:0 0 14px;">Watch what users found when they discovered the truth.</p>
+        <div class="vt-grid">
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af187a0145d87d1903f68" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af18ff20491d575ccadee" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af198f20491d575ccae11" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af19f43ae734a43de3d3e" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af1a79d610fe101dd377d" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+        </div>
+        <button class="btn btn-danger" style="margin-top:14px;" onclick="scrollToPlans()">🔓 Unlock my report — $<span class="pc">67</span></button>
+        <p style="text-align:center;margin-top:10px;font-size:13px;color:var(--danger);font-weight:700;">↑ Unlock Complete above</p>
+        <div class="testi" id="tMaleTarget" style="margin-top:14px">
             <div class="t-av">A</div>
             <div>
                 <div class="t-name">Ashley R. <span class="stars">★★★★★</span></div>
                 <div class="t-text">“He was Super Liking girls at 2am while telling me he was asleep. The swipe history didn’t lie. I finally stopped feeling crazy.”</div>
             </div>
         </div>
-        <div class="testi" id="tFemaleTarget">
+        <div class="testi" id="tFemaleTarget" style="margin-top:14px">
             <div class="t-av">M</div>
             <div>
                 <div class="t-name">Marcus D. <span class="stars">★★★★★</span></div>
@@ -466,6 +520,17 @@
             </div>
         </div>
     </div>
+    <script>
+        (function () {
+            var ids = ['6a5af187a0145d87d1903f68', '6a5af18ff20491d575ccadee', '6a5af198f20491d575ccae11', '6a5af19f43ae734a43de3d3e', '6a5af1a79d610fe101dd377d'];
+            ids.forEach(function (id) {
+                var s = document.createElement('script');
+                s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/' + id + '/v4/player.js';
+                s.async = true;
+                document.head.appendChild(s);
+            });
+        })();
+    </script>
 
     <div class="card">
         <div class="card-title">Frequently asked questions</div>
@@ -531,7 +596,7 @@
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=intake1"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=intake3"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
 <script>
 (function () {

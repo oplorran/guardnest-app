@@ -1489,15 +1489,15 @@ app.listen(PORT, async () => {
     }
 
     // Cron: Recuperação do funil do TINDER (Tinder Detect) — 3 e-mails via
-    // Resend pra quem deu o e-mail e não comprou. No-op a menos de
-    // TINDER_RECOVERY_AUTO=1. Roda a cada 15 min + 180s pós-boot.
+    // Resend pra quem deu o e-mail e não comprou. Ligado por padrão; desliga
+    // com TINDER_RECOVERY_AUTO=0. Roda a cada 15 min + 180s pós-boot.
     try {
         const tinderRecovery = require('./src/services/tinder-recovery');
         const driveTinderRecovery = () => tinderRecovery.autoDriveTinderRecovery()
             .catch((e) => console.error('⚠️ Cron tinder-recovery error:', e.message));
         setInterval(driveTinderRecovery, 15 * 60 * 1000);
         setTimeout(driveTinderRecovery, 180 * 1000);
-        console.log(`🔥 Tinder-recovery auto-driver ${process.env.TINDER_RECOVERY_AUTO === '1' ? 'ENABLED (every 15min)' : 'idle (set TINDER_RECOVERY_AUTO=1)'}`);
+        console.log(`🔥 Tinder-recovery auto-driver ${process.env.TINDER_RECOVERY_AUTO === '0' ? 'idle (TINDER_RECOVERY_AUTO=0)' : 'ENABLED (every 15min)'}`);
     } catch (e) { console.error('tinder-recovery cron não montou:', e.message); }
 
     // Cron: Retomada do disparo de LANÇAMENTO (Gram Detect → base ZapSpy EN).

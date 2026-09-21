@@ -58,7 +58,7 @@
         var p = new URLSearchParams(w.location.search);
         var saved = {};
         try { saved = JSON.parse(localStorage.getItem('tinder_utms') || '{}'); } catch (e) {}
-        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) {
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid'].forEach(function (k) {
             if (p.get(k)) saved[k] = p.get(k);
         });
         try { localStorage.setItem('tinder_utms', JSON.stringify(saved)); } catch (e) {}
@@ -1842,7 +1842,15 @@
         },
 
         step: function (name, extra) {
-            var body = Object.assign({ visitor_id: visitorId(), step: name }, extra || {});
+            var body = Object.assign({
+                visitor_id: visitorId(),
+                step: name,
+                page_url: w.location.href,
+                target_gender: S.get('target_gender', null),
+                phone_number: phone() || null,
+                fbc: cookie('_fbc'),
+                fbp: cookie('_fbp')
+            }, extra || {});
             var payload = JSON.stringify(body);
             try {
                 if (navigator.sendBeacon) {
@@ -1857,6 +1865,10 @@
 
         lead: function (extra) {
             var utms = getUTMs();
+            var asked = '';
+            try { asked = askedFullName(); } catch (e) {}
+            var age = 0;
+            try { age = askedAge(); } catch (e) {}
             var body = Object.assign({
                 ig_handle: target() || 'unknown',
                 username_searched: target() || 'unknown',
@@ -1866,6 +1878,10 @@
                 fbc: cookie('_fbc'),
                 fbp: cookie('_fbp'),
                 target_gender: S.get('target_gender', null),
+                target_name: asked || null,
+                target_age: age || null,
+                gclid: qs('gclid') || qs('gbraid') || qs('wbraid') || utms.gclid || utms.gbraid || utms.wbraid || null,
+                referrer: (w.document && w.document.referrer) || null,
                 utm_source: utms.utm_source || null,
                 utm_medium: utms.utm_medium || null,
                 utm_campaign: utms.utm_campaign || null,

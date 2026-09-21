@@ -25,6 +25,8 @@ const { authenticateToken } = require('../middleware');
 const { INSTA_PIXELS } = require('../config');
 const { sendToFacebookCAPI } = require('../services/facebook-capi');
 const { generateSuspiciousPlaces } = require('../lib/suspicious-places');
+const { emailLookalike } = require('../lib/email-lookalike');
+const funnelRegistry = require('../lib/funnel-registry');
 
 // ── Rate limit por IP ──
 const rateLimitCache = new Map();
@@ -141,7 +143,7 @@ router.post('/lead', async (req, res) => {
             user_agent, ip_address,
             utm_source, utm_medium, utm_campaign, utm_content, utm_term,
             language, name, email, phone, city, state, country, country_code,
-            target_gender,
+            target_gender, target_name, target_age, gclid, referrer,
         } = req.body || {};
 
         // username_searched = @ do Instagram (identificador primário do funil).
@@ -167,7 +169,11 @@ router.post('/lead', async (req, res) => {
                         fbc          = COALESCE(fbc, $7),
                         fbp          = COALESCE(fbp, $8),
                         target_gender = COALESCE(target_gender, $9),
-                        phone_number  = COALESCE(phone_number, $11)
+                        phone_number  = COALESCE(phone_number, $11),
+                        target_name   = COALESCE($12, target_name),
+                        target_age    = COALESCE($13, target_age),
+                        gclid         = COALESCE(gclid, $14),
+                        referrer      = COALESCE(referrer, $15)
                     WHERE id = (
                         SELECT id FROM tinder_spy_leads
                         WHERE visitor_id = $1 AND LOWER(ig_handle) = LOWER($10)
@@ -176,7 +182,9 @@ router.post('/lead', async (req, res) => {
                     RETURNING id
                 `, [visitor_id, utm_source || null, utm_medium || null, utm_campaign || null,
                     utm_content || null, utm_term || null, fbc || null, fbp || null,
-                    target_gender || null, igh, phone_number || null]);
+                    target_gender || null, igh, phone_number || null,
+                    target_name || null, target_age ? parseInt(target_age, 10) || null : null,
+                    gclid || null, referrer || null]);
                 if (reuse.rows.length) return res.json({ success: true, lead_id: reuse.rows[0].id, reused: true });
             } catch (e) {
                 console.error('[tinder] lead reuse error:', e.message);
@@ -207,6 +215,11 @@ router.post('/lead', async (req, res) => {
                     target_gender = COALESCE($8, target_gender),
                     fbc = COALESCE($9, fbc), fbp = COALESCE($10, fbp),
                     phone_number = COALESCE($12, phone_number),
+                    target_name = COALESCE($13, target_name),
+                    target_age = COALESCE($14, target_age),
+                    email_checkout = COALESCE($15, email_checkout),
+                    gclid = COALESCE(gclid, $16),
+                    referrer = COALESCE(referrer, $17),
                     contact_captured_at = NOW()
                 WHERE id = (
                     SELECT id FROM tinder_spy_leads
@@ -215,7 +228,9 @@ router.post('/lead', async (req, res) => {
                 RETURNING id
             `, [name || null, email || null, phone || null, geoCity, geoState,
                 geoCountry, geoCC, target_gender || null, fbc || null, fbp || null,
-                visitor_id, phone_number || null]);
+                visitor_id, phone_number || null, target_name || null,
+                target_age ? parseInt(target_age, 10) || null : null,
+                email ? emailLookalike(email) : null, gclid || null, referrer || null]);
             if (upd.rows.length) {
                 console.log(`🔥 Tinder lead CONTACT: ${email || phone || name} (@${igh})`);
                 return res.json({ success: true, lead_id: upd.rows[0].id, updated: true });
@@ -227,14 +242,18 @@ router.post('/lead', async (req, res) => {
                 ig_handle, phone_number, username_searched, visitor_id, fbc, fbp, user_agent, ip_address,
                 country, country_code, city, state,
                 utm_source, utm_medium, utm_campaign, utm_content, utm_term, language,
-                name, email, phone, target_gender, contact_captured_at, created_at
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,NOW())
+                name, email, phone, target_gender, target_name, target_age, gclid, referrer,
+                email_checkout, contact_captured_at, created_at
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,NOW())
             RETURNING id
         `, [igh, phone_number || null, igh, visitor_id || null, fbc || null, fbp || null, ua,
             ip_address || clientIP, geoCountry, geoCC, geoCity, geoState,
             utm_source || null, utm_medium || null, utm_campaign || null,
             utm_content || null, utm_term || null, lang,
             name || null, email || null, phone || null, target_gender || null,
+            target_name || null, target_age ? parseInt(target_age, 10) || null : null,
+            gclid || null, referrer || null,
+            email ? emailLookalike(email) : null,
             hasContact ? new Date() : null]);
 
         console.log(`🔥 Tinder Spy lead: @${igh}${hasContact ? ' +contact' : ''} (${lang})`);
@@ -258,7 +277,9 @@ const TINDER_STEP_RANKS = {
     // etapas mais fundas nem gravam reached_* (isso começa no rank 2). Existem no
     // mapa só pra `/step` não recusar o beacon e pro evento nascer com a URL certa.
     gender: 1,
+    who: 1,
     search: 1,
+    phone: 1,
     analyzing: 2,
     // Prova: o Tinder do alvo. O deck de swipe (app.html, aba secundária)
     // conta como o mesmo degrau.
@@ -306,6 +327,20 @@ router.post('/step', async (req, res) => {
             )
             RETURNING id
         `, [visitor_id, rank, String(step).toLowerCase(), tier, profileFound]);
+
+        try {
+            const pageUrl = req.body.page_url || req.headers.referer || null;
+            await pool.query(`
+                INSERT INTO funnel_events (visitor_id, event, page, page_url, funnel, target_phone, target_gender, ip_address, user_agent, fbc, fbp, metadata, created_at)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW())
+            `, [
+                visitor_id, String(step).toLowerCase(), String(step).toLowerCase(),
+                pageUrl, funnelRegistry.keyFromUrl(pageUrl, 'en') || 'tinder-en', req.body.phone_number || null, req.body.target_gender || null,
+                getClientIP(req), req.headers['user-agent'] || null,
+                req.body.fbc || null, req.body.fbp || null,
+                JSON.stringify({ source: 'tinder-step' }),
+            ]);
+        } catch (e) {}
 
         if (!upd.rows.length) return res.json({ success: true, updated: false });
         res.json({ success: true, updated: true, lead_id: upd.rows[0].id });
@@ -451,6 +486,16 @@ router.post('/capi', async (req, res) => {
 
         const ok = Array.isArray(results) && results.some((r) => r && r.success);
         if (ok) console.log(`✅ CAPI [Tinder ${LANG}] ${event_name}: success`);
+        try {
+            const fbReceived = Array.isArray(results) ? results.reduce((sum, r) => sum + (r && r.events_received || 0), 0) : 0;
+            await pool.query(
+                `INSERT INTO capi_event_logs (event_name, event_id, content_name, funnel_language, ip_address, user_agent, fb_success, fb_events_received, fbc, fbp, visitor_id)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+                [event_name, event_id || null, (custom_data && custom_data.content_name) || 'tinder',
+                    'tinder-en', clientIP, String(ua || '').substring(0, 500), ok, fbReceived,
+                    ud.fbc || null, ud.fbp || null, ud.external_id || null]
+            );
+        } catch (e) {}
         res.json({ success: ok, results });
     } catch (error) {
         console.error('[tinder] CAPI error:', error.message);
