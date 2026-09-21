@@ -7,59 +7,6 @@
 <title>Tinder Detect — Find their Tinder</title>
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
 <link rel="icon" href="/tinder-spy/shared/img/tinder-flame.svg">
-<style>
-    .back {
-        display: inline-flex; align-items: center; gap: 4px;
-        background: none; border: 0; color: var(--muted);
-        font: inherit; font-size: 14px; font-weight: 600;
-        padding: 4px 0; cursor: pointer;
-    }
-    .search-head { margin: 22px 0 20px; text-align: center; }
-    .search-head h1 { font-size: clamp(22px, 6vw, 26px); margin-bottom: 10px; }
-    .search-head p { font-size: 15px; line-height: 1.5; margin: 0 auto; max-width: 340px; }
-
-    .stepper {
-        display: flex; align-items: center; justify-content: center;
-        gap: 0; margin: 8px 0 4px;
-    }
-    .stepper .st {
-        display: flex; flex-direction: column; align-items: center; gap: 5px;
-        min-width: 52px;
-    }
-    .stepper .st b {
-        width: 24px; height: 24px; border-radius: 50%;
-        display: grid; place-items: center;
-        font-size: 11px; font-weight: 800;
-        background: var(--card-2); color: var(--muted);
-        border: 1.5px solid var(--line);
-    }
-    .stepper .st span { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
-    .stepper .st.done b { background: rgba(34, 214, 123, .18); color: #22d67b; border-color: rgba(34, 214, 123, .45); }
-    .stepper .st.done span { color: #22d67b; }
-    .stepper .st.on b { background: var(--grad-135); color: #fff; border-color: transparent; }
-    .stepper .st.on span { color: var(--text); }
-    .stepper i {
-        width: 16px; height: 2px; background: var(--line); margin: 0 1px 14px;
-        border-radius: 2px;
-    }
-    .stepper i.done { background: rgba(34, 214, 123, .55); }
-
-    .form-card { padding: 22px 18px 20px; }
-    .form-card .field-label { margin-bottom: 8px; }
-
-    .why {
-        margin: 16px 0 0;
-        padding: 13px 14px;
-        background: rgba(255, 88, 100, .08);
-        border: 1px solid rgba(255, 88, 100, .22);
-        border-radius: 14px;
-        font-size: 13.5px; line-height: 1.5; color: var(--muted);
-        text-align: left;
-    }
-    .why b { color: var(--text); font-weight: 700; }
-
-    .trust { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 18px 0 16px; text-align: center; }
-</style>
 </head>
 <body data-pn>
 
@@ -68,27 +15,21 @@
     <span class="tinder-live"><i class="dot-live"></i> <span id="tinderViewers">412</span> online</span>
 </div>
 
-<div class="wrap" style="padding-top:18px;padding-bottom:40px">
-
+<div class="wrap intake">
     <div id="search">
-        <button class="back" type="button" onclick="location.href=TinderCore.carry('who.html')">← Name</button>
-
-        <div class="stepper" aria-hidden="true">
-            <div class="st done"><b>✓</b><span>Who</span></div>
-            <i class="done"></i>
-            <div class="st done"><b>✓</b><span>Name</span></div>
-            <i class="done"></i>
-            <div class="st on"><b>3</b><span>IG</span></div>
-            <i></i>
-            <div class="st"><b>4</b><span>Phone</span></div>
+        <div class="intake-nav">
+            <button class="back" type="button" onclick="location.href=TinderCore.carry('who.html')">← Name</button>
+            <span class="meta">Step 3 of 4</span>
         </div>
+        <div class="intake-bar" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="on"></i><i></i></div>
 
-        <div class="search-head">
+        <div class="intake-head">
+            <div class="id-chip" id="idChip" style="display:none"></div>
             <h1>Let's find <span class="pn-poss">their</span> Tinder</h1>
             <p>People on Tinder connect Instagram. The @ is how we locate the hidden account.</p>
         </div>
 
-        <div class="card form-card">
+        <div class="card intake-form">
             <div class="field-label"><span class="pn-poss pn-cap">Their</span> Instagram username</div>
             <div class="field">
                 <span class="at">@</span>
@@ -96,14 +37,9 @@
                        autocorrect="off" spellcheck="false" placeholder="username"
                        maxlength="40" enterkeyhint="next">
             </div>
-            <div class="tiny" style="margin-top:8px;color:var(--muted)">The @ linked to <span class="pn-poss">their</span> Tinder.</div>
-            <div id="uerr" class="tiny hl-danger" style="display:none;margin-top:8px">Enter a valid Instagram username.</div>
+            <div id="uerr" class="tiny hl-danger" style="display:none;margin-top:7px">Enter a valid Instagram username.</div>
 
-            <div class="why">
-                <b>Why Instagram?</b> Tinder lets anyone attach Instagram to a profile. We follow that link to open the account — even when Discover is off.
-            </div>
-
-            <div class="trust">🔒 <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
+            <div class="intake-trust">🔒 <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
 
             <button class="btn btn-primary btn-pulse" id="nextBtn" onclick="goPhone()">
                 Continue →
@@ -126,9 +62,13 @@
     try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
     C.applyPronouns();
     var first = C.askedFirstName();
+    var age = C.askedAge();
     if (first) {
-        var h1 = document.querySelector('.search-head h1');
+        var h1 = document.querySelector('.intake-head h1');
         if (h1) h1.textContent = "Let's find " + first + "'s Tinder";
+        var chip = document.getElementById('idChip');
+        chip.style.display = 'inline-flex';
+        chip.textContent = age ? (first + ', ' + age) : first;
     }
     C.track.step('search');
     C.track.fire('ViewContent', { content_name: 'search' });
@@ -159,6 +99,8 @@
         C.track.fire('ViewContent', { content_name: 'instagram_entered', content_ids: [ig] });
         location.href = C.carry('phone.html?ig=' + encodeURIComponent(ig.toLowerCase()));
     };
+
+    try { igEl.focus(); } catch (e) {}
 })();
 </script>
 </body>
