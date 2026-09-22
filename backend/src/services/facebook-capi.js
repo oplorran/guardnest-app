@@ -6,7 +6,7 @@
 
 const crypto = require('crypto');
 const pool = require('../database');
-const { FB_PIXELS_BY_LANGUAGE, FB_API_VERSION, INSTA_PIXELS } = require('../config');
+const { FB_PIXELS_BY_LANGUAGE, FB_API_VERSION, INSTA_PIXELS, TINDER_PIXELS } = require('../config');
 const { isCreditProduct } = require('../lib/credit-product');
 const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
 const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
@@ -861,11 +861,11 @@ async function sendMissingCAPIPurchases() {
                         capiOptions.accessToken = instaPixelToken;
                         console.log(`📸 CAPI CATCH-UP: Insta product (${instaLang}) -> routing Purchase to pixel ${instaPixelId}`);
                     }
-                } else if (tinderProduct && INSTA_PIXELS.en && INSTA_PIXELS.en.id && INSTA_PIXELS.en.token) {
-                    capiOptions.pixelIds = [INSTA_PIXELS.en.id];
-                    capiOptions.accessToken = INSTA_PIXELS.en.token;
-                    eventSourceUrl = 'https://go.zappdetect.com/tinder-en/';
-                    console.log(`🔥 CAPI CATCH-UP: Tinder product -> GRAM SPY EN pixel ${INSTA_PIXELS.en.id}`);
+                } else if (tinderProduct && TINDER_PIXELS.en && TINDER_PIXELS.en.id && TINDER_PIXELS.en.token) {
+                    capiOptions.pixelIds = [TINDER_PIXELS.en.id];
+                    capiOptions.accessToken = TINDER_PIXELS.en.token;
+                    eventSourceUrl = 'https://tryfidelo.com/tinder-en/';
+                    console.log(`🔥 CAPI CATCH-UP: Tinder product -> ${TINDER_PIXELS.en.name} ${TINDER_PIXELS.en.id}`);
                 }
                 
                 // SEND Purchase event
@@ -878,7 +878,7 @@ async function sendMissingCAPIPurchases() {
                 const fbEventsReceived = firstResult.result?.events_received || 0;
                 const pixelId = firstResult.pixel || '';
                 const pixelName = tinderProduct
-                    ? (INSTA_PIXELS.en?.name || 'GRAM SPY - 2026')
+                    ? (TINDER_PIXELS.en?.name || 'TINDER SPY - INGLES')
                     : instaProduct
                     ? (process.env['INSTA_PIXEL_ID_' + instaLang] ? `GRAM SPY ${instaLang}` : (INSTA_PIXELS.en?.name || 'GRAM SPY - 2026'))
                     : (funnelLanguage === 'es' ? 'PIXEL SPY ESPANHOL' : '[PABLO NOVO] - [SPY INGLES]');

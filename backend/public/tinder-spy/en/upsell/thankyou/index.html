@@ -44,16 +44,15 @@
         if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
     } catch(e) {}
 
-    fbq('init', '1511221260183373', userData);
+    fbq('init', '1073494625412903', userData);
     var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     fbq('track', 'PageView', {}, { eventID: pvId });
     window._fbPageViewFired = true;
-    // Upsell do Instagram: faz o fc.js reportar CAPI no idioma certo e no pixel
-    // GRAM SPY do idioma (server-side), em vez do WhatsApp EN fixo.
-    window.FC_OVERRIDES = { funnelLanguage: 'en', funnel: 'instagram' };
+    // Upsell do Tinder: CAPI no pixel TINDER SPY - INGLES, não no Gram nem no Zap.
+    window.FC_OVERRIDES = { funnelLanguage: 'en', funnel: 'tinder' };
     </script>
     <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=1511221260183373&ev=PageView&noscript=1"
+    src="https://www.facebook.com/tr?id=1073494625412903&ev=PageView&noscript=1"
     /></noscript>
     <!-- End Meta Pixel Code -->
 

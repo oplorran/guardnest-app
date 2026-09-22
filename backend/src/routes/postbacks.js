@@ -5,7 +5,7 @@ const { authenticateToken, requireAdmin, invalidateCache } = require('../middlew
 const { sendToFacebookCAPI, hashData, normalizePhone, normalizeGender, sendMissingCAPIPurchases } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
 const { parseMonetizzeDate } = require('../helpers');
-const { INSTA_PIXELS } = require('../config');
+const { INSTA_PIXELS, TINDER_PIXELS } = require('../config');
 const activeCampaign = require('../services/activecampaign');
 const dispatchService = require('../services/email-dispatch');
 const deliveryService = require('../services/delivery');
@@ -49,10 +49,9 @@ function isTinderProduct(productName, productCode) {
 }
 
 function tinderPixelCreds() {
-    // Tinder Detect compartilha o pixel GRAM SPY - 2026 (Gram EN). Sem pixel próprio.
-    const p = INSTA_PIXELS.en || {};
+    const p = TINDER_PIXELS.en || {};
     if (!p.id || !p.token || String(p.id).includes('YOUR_')) return null;
-    return { pixelId: p.id, accessToken: p.token };
+    return { pixelId: p.id, accessToken: p.token, name: p.name || 'TINDER SPY - INGLES' };
 }
 
 function applyTinderCapiPixel(capiOptions, productName, productCode) {
@@ -61,7 +60,7 @@ function applyTinderCapiPixel(capiOptions, productName, productCode) {
     if (!creds) return;
     capiOptions.pixelIds = [creds.pixelId];
     capiOptions.accessToken = creds.accessToken;
-    console.log(`🔥 Tinder product -> GRAM SPY EN pixel ${creds.pixelId}`);
+    console.log(`🔥 Tinder product -> ${creds.name} ${creds.pixelId}`);
 }
 
 /** 'tinder' | 'gram' | 'spy' — decide entrega, lista de comprador e pixel. */

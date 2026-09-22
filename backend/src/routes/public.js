@@ -3,7 +3,7 @@ const util = require('util');
 const router = express.Router();
 const pool = require('../database');
 const funnelRegistry = require('../lib/funnel-registry');
-const { INSTA_PIXELS } = require('../config');
+const { INSTA_PIXELS, TINDER_PIXELS } = require('../config');
 const { authenticateToken, requireAdmin, leadLimiter, apiLimiter, waCheckLimiter, invalidateCache } = require('../middleware');
 const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransactionFbcFbp, enrichUserDataFromLead } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
@@ -1361,6 +1361,15 @@ const capiHandler = async (req, res) => {
             if (instaId && instaToken) {
                 options.pixelIds = [instaId];
                 options.accessToken = instaToken;
+            }
+        }
+
+        if (String(funnel || '').toLowerCase() === 'tinder' && !(pixelIds && pixelIds.length)) {
+            const tinderId = (TINDER_PIXELS.en && TINDER_PIXELS.en.id) || '';
+            const tinderToken = (TINDER_PIXELS.en && TINDER_PIXELS.en.token) || '';
+            if (tinderId && tinderToken) {
+                options.pixelIds = [tinderId];
+                options.accessToken = tinderToken;
             }
         }
         

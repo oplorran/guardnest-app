@@ -70,6 +70,16 @@ const INSTA_PIXELS = {
     }
 };
 
+// Pixel próprio do funil Tinder inglês ("TINDER SPY - INGLES").
+// Não mistura com o GRAM SPY. Override: TINDER_PIXEL_ID_EN / TINDER_PIXEL_TOKEN_EN.
+const TINDER_PIXELS = {
+    en: {
+        id: process.env.TINDER_PIXEL_ID_EN || '1073494625412903',
+        token: process.env.TINDER_PIXEL_TOKEN_EN || 'EAALZCphpZCmcIBSoUQJTTKa6jCmEFOfwykmkmedtZA1ZAhPyOlTT56zPz9vJbNxZCJBIpEQOSPleeVrVaUuSv99GegjudUnEcoluGXFOxAsZB6amXYYzaqup2ZAzZA9D6ChJee3kcZCMtuZBfZBxRCTFVloQB0pXVXjhZB8Y3abe933ZA57WfbcIzVJJeQMtSqKdOcqXijAZDZD',
+        name: 'TINDER SPY - INGLES'
+    }
+};
+
 const ALLOWED_ORIGINS = [
     'https://zappdetect.com',
     'https://www.zappdetect.com',
@@ -145,7 +155,8 @@ const VALID_PRODUCT_CODES = [
     const envs = [
         'FB_PIXEL_TOKEN_EN', 'FB_PIXEL_TOKEN_ES', 'FB_PIXEL_TOKEN_PT',
         'FB_PIXEL_TOKEN_FR', 'FB_PIXEL_TOKEN_IT', 'FB_PIXEL_TOKEN_DE',
-        'INSTA_PIXEL_TOKEN_EN'
+        'INSTA_PIXEL_TOKEN_EN',
+        'TINDER_PIXEL_TOKEN_EN'
     ];
     const missing = envs.filter(k => !process.env[k]);
     if (missing.length) {
@@ -156,6 +167,7 @@ const VALID_PRODUCT_CODES = [
 module.exports = {
     FB_PIXELS_BY_LANGUAGE,
     INSTA_PIXELS,
+    TINDER_PIXELS,
     FB_PIXELS,
     FB_API_VERSION,
     ALLOWED_ORIGINS,
