@@ -118,7 +118,7 @@
 
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=direct2"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=follow1"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
 <script src="/tinder-spy/shared/js/tinder-app.js?v=direct2"></script>
 <script>
@@ -281,7 +281,7 @@
         }
         var act = acaoDoAlvo(p);
         el.innerHTML =
-            imgTag(p.avatar, p.name, 'photo blur') +
+            imgTag(p.avatar, p.name, p.real ? 'photo' : 'photo blur') +
             '<div class="shade"></div>' +
             '<span class="actflag ' + act.cls + '">' + act.txt + '</span>' +
             '<span class="locktag">\uD83D\uDD12</span>' +

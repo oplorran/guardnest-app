@@ -331,7 +331,7 @@
             var disp = displayName(it.full_name || '');
             if (!disp) continue;
             out.push({ name: disp, firstName: disp.split(' ')[0], photo: pic, username: it.username || '', verified: !!it.is_verified });
-            if (out.length >= 24) break;
+            if (out.length >= 40) break;
         }
         return out;
     }
@@ -457,8 +457,9 @@
         ]
     };
     var MEDIA_TAGS = ['MATCH PHOTO', 'SENT', 'RECEIVED', 'DELETED', 'PRIVATE'];
-    // Deck / Likes / Explore: rostos de stock, NUNCA os seguidos do Instagram
-    // (esses ficam só no direct). Extras gerados + o acervo do Gram.
+    // Deck / Likes / Explore: retrato limpo só para completar quando o
+    // Instagram não devolve seguidos suficientes. Os seguidos reais do gênero
+    // oposto entram primeiro no swipe e no direct.
     var SWIPE_BASE = '/tinder-spy/shared/img/faces/';
     var SWIPE_EXTRA = {
         female: ['swipe-w1.jpg', 'swipe-w2.jpg', 'swipe-w3.jpg', 'swipe-w4.jpg'],
@@ -477,15 +478,16 @@
 
     function poolUrls(g) {
         g = g || suspectGender();
+        // Só retrato. O acervo íntimo do Gram (fw/fm, mulher, men) não entra
+        // em perfil, swipe nem direct — era o que aparecia como nudez.
         var extra = (SWIPE_EXTRA[g] || []).map(function (f) { return SWIPE_BASE + f; });
-        var gram = (MEDIA_POOL[g] || MEDIA_POOL.female).map(function (f) { return MEDIA_BASE + f; });
         var faces = [];
         var prefix = g === 'male' ? 'm' : 'w';
         for (var i = 0; i < 50; i++) {
             var n = (i < 10 ? '0' : '') + i;
             faces.push(SWIPE_BASE + prefix + n + '.jpg');
         }
-        return extra.concat(gram).concat(faces);
+        return extra.concat(faces);
     }
 
     function shuffledPool(seedStr) {
@@ -534,7 +536,8 @@
     function matches(n) {
         n = n || matchCount();
         var pool = shuffledPool('matchav');
-        var sus = followingSplit().matches;
+        // Todos os seguidos do gênero oposto. O swipe usa a mesma lista.
+        var sus = suspectsShuffled('matches');
         var g = suspectGender();
         var rng = mulberry(hash('matches|' + target()));
         var nomes = NAMES[g].slice();
@@ -693,30 +696,55 @@
         return out;
     }
 
-    // ───────────────────────── swipe feed (replay do que curtiu) ─────────────
-    /** Perfis que o alvo "swipou" — mix de LIKE/NOPE, gênero oposto, borrado. */
+    /**
+     * Cards do Tinder (o que o alvo curtiu). Instagram aberto: primeiro as
+     * pessoas do gênero oposto que ele/ela segue — as mesmas do direct.
+     * O que faltar é retrato limpo, nunca o acervo íntimo.
+     */
     function swipeFeed(n) {
         n = n || 10;
         var rng = mulberry(hash('swipe|' + target()));
-        var base = stockProfiles(n, 'swipe', takenFromLikes());
+        var follows = suspectsShuffled('swipe');
         var out = [];
-        for (var i = 0; i < base.length; i++) {
+        var usedNames = {};
+        var usedAv = {};
+        function decorate(base, real) {
+            var i = out.length;
             var liked = i < 2 ? true : rng() < 0.62;
             var superLike = liked && (i === 0 || rng() < 0.14);
             var matched = liked && !superLike && (i === 1 || rng() < 0.3);
-            out.push({
-                name: base[i].name,
-                real: false,
-                verified: false,
-                age: base[i].age,
-                avatar: base[i].avatar,
-                distance: base[i].distance,
+            return {
+                name: base.name,
+                real: !!real,
+                verified: !!base.verified,
+                age: base.age || ri(rng, 21, 34),
+                avatar: base.avatar || base.photo || '',
+                distance: base.distance || ri(rng, 1, 14),
                 liked: liked,
                 superLike: superLike,
                 matched: matched,
                 msgs: matched ? ri(rng, 4, 38) : 0,
                 ago: horasAtras(rng)
-            });
+            };
+        }
+        for (var i = 0; i < follows.length && out.length < n; i++) {
+            var s = follows[i];
+            if (!s || !s.photo) continue;
+            var fk = firstNameKey(s.name);
+            if (!fk || usedNames[fk] || usedAv[s.photo]) continue;
+            usedNames[fk] = 1;
+            usedNames[String(s.name).toLowerCase()] = 1;
+            usedAv[s.photo] = 1;
+            out.push(decorate({
+                name: s.name,
+                avatar: s.photo,
+                verified: s.verified,
+                age: ri(rng, 21, 34)
+            }, true));
+        }
+        if (out.length < n) {
+            var fill = stockProfiles(n - out.length, 'swipefill', { names: usedNames, avatars: usedAv });
+            for (var j = 0; j < fill.length && out.length < n; j++) out.push(decorate(fill[j], false));
         }
         return out;
     }
