@@ -140,7 +140,7 @@
 </div>
 
 <script src="/tinder-spy/shared/js/tinder-ddi.js"></script>
-<script src="/tinder-spy/shared/js/tinder-core.js?v=follow2"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=skipig1"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
 <script>
 (function () {
@@ -164,7 +164,7 @@
 
     var chipBits = [];
     if (first) chipBits.push(age ? (first + ', ' + age) : first);
-    chipBits.push('@' + igSaved.toLowerCase());
+    if (igSaved) chipBits.push('@' + igSaved.toLowerCase());
     document.getElementById('idChip').textContent = chipBits.join(' · ');
 
     var PH_EX = {

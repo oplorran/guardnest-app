@@ -194,8 +194,14 @@
         };
     }
 
+    function seedId() {
+        return target() || phone() || 'anon';
+    }
+    function igSkipped() {
+        return S.get('ig_skipped', false) === true && !target();
+    }
     function dossier() {
-        var u = target();
+        var u = seedId();
         var d = S.get('dossier', null);
         if (!(d && d.handle === u && d.matches >= 22)) {
             d = buildDossier(u);
@@ -346,7 +352,7 @@
     }
     function suspectsShuffled(seed) {
         var s = suspectList().slice();
-        var rng = mulberry(hash(seed + '|' + target()));
+        var rng = mulberry(hash(seed + '|' + seedId()));
         for (var i = s.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = s[i]; s[i] = s[j]; s[j] = t; }
         return s;
     }
@@ -496,7 +502,7 @@
 
     function shuffledPool(seedStr) {
         var pool = poolUrls(suspectGender());
-        var rng = mulberry(hash(seedStr + '|' + target()));
+        var rng = mulberry(hash(seedStr + '|' + seedId()));
         for (var i = pool.length - 1; i > 0; i--) {
             var j = Math.floor(rng() * (i + 1));
             var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
@@ -674,7 +680,7 @@
         var g = suspectGender();
         var files = shuffledPool(seed);
         var nomes = NAMES[g].slice();
-        var rng = mulberry(hash(seed + '|ppl|' + target()));
+        var rng = mulberry(hash(seed + '|ppl|' + seedId()));
         var usados = {};
         var fi = 0;
         var out = [];
@@ -1512,7 +1518,7 @@
         if (!askedNameOk()) return 'who.html';
         if (upto === 'search') return '';
         var ig = String(S.get('ig', '') || '').replace(/^@+/, '');
-        if (!/^[\w.\-]{2,40}$/.test(ig)) return 'search.html';
+        if (!/^[\w.\-]{2,40}$/.test(ig) && !igSkipped()) return 'search.html';
         if (upto === 'phone') return '';
         var ph = String(S.get('phone', '') || '').replace(/\D/g, '');
         if (ph.length < 10 || ph.length > 15) return 'phone.html';
@@ -1864,6 +1870,15 @@
                 // Guarda o poço inteiro (não 6): quem consome filtra pelo que
                 // realmente carrega, e o CDN recusa boa parte das URLs.
                 var realPhotos = posts.filter(function (u) { return u && u !== (ig && ig.photo); }).slice(0, 18);
+                // Sem @ não há rosto de Instagram para confirmar. O WhatsApp não
+                // vira a foto do Tinder: a tela é a conta trancada, e o funil segue.
+                if (!String(handle || '').replace(/^@+/, '').trim()) {
+                    photoCandidates = [];
+                    photo = '';
+                    realPhotos = [];
+                    suspects = [];
+                    igOk = false;
+                }
                 var out = {
                     name: name,
                     photo: photo,
@@ -1903,7 +1918,9 @@
             var r = S.get('resolved', null);
             if (!r) return null;
             var t = target();
-            if (t && r.handle && r.handle !== t) return null;
+            if (!t) {
+                if (r.handle) return null;
+            } else if (r.handle && r.handle !== t) return null;
             if (r.gender && r.gender !== suspectGender()) return null;
             if (r.followV !== 2) return null;
             return r;
@@ -2077,6 +2094,7 @@
         askedNameOk: askedNameOk,
         requireIntake: requireIntake,
         gateIntake: gateIntake,
+        igSkipped: igSkipped,
         leadCity: leadCity,
         placeLabel: placeLabel,
         ddiFromIso: ddiFromIso,
