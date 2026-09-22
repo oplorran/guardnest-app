@@ -15421,7 +15421,6 @@ s0.parentNode.insertBefore(s1,s0);
             const startedStr = startedAt ? startedAt.toLocaleString('pt-BR') : '-';
             const currentDays = window.__cloakingHistoryDays || 30;
             const histTotals = history && history.totals ? history.totals : null;
-            loadCloakBypassToken();
 
             container.innerHTML = `
                 <div id="cloakBypassBox" class="config-box" style="margin-bottom:18px;">Carregando token…</div>
@@ -15639,6 +15638,7 @@ s0.parentNode.insertBefore(s1,s0);
                 </div>
             `;
 
+            loadCloakBypassToken();
             if (history) {
                 requestAnimationFrame(() => renderCloakingHistoryChart(history));
             }
