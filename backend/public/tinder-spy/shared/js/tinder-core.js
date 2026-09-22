@@ -303,22 +303,26 @@
         if (!it || it.has_anonymous_profile_picture) return false;
         var fn = String(it.full_name || '').trim();
         var user = String(it.username || '');
-        if (!fn || temDigito(fn) || temDigito(user)) return false;
+        if (!fn || temDigito(fn)) return false;
         if (tokenMarca(fn) || tokenMarca(user)) return false;
         var toks = nameTokens(fn);
         if (!toks.length || toks.length > 4) return false;
         if (siglaCurta(toks[0])) return false;
         if (classifyGender(fn) !== g) return false;
-        if (!nomeNoDicionario(toks[0], g)) return false;
-        return true;
+        if (nomeNoDicionario(toks[0], g)) return true;
+        // "Nome Sobrenome" fora da lista fixa ainda é pessoa. Uma palavra só
+        // (Garena, Pestana) continua de fora.
+        return toks.length >= 2 && normName(toks[0]).length >= 4;
     }
     function suspeitoUtil(s) {
         if (!s || !s.name || !s.photo) return false;
-        if (temDigito(s.name) || temDigito(s.username)) return false;
+        if (temDigito(s.name)) return false;
         if (tokenMarca(s.name) || tokenMarca(s.username)) return false;
-        var first = s.firstName || String(s.name).split(' ')[0];
+        var first = s.firstName || String(s.name).split(/[\s.]+/)[0];
         if (siglaCurta(first)) return false;
-        return nomeNoDicionario(first, suspectGender());
+        var g = suspectGender();
+        if (nomeNoDicionario(first, g)) return true;
+        return classifyGender(first) === g && normName(first).length >= 4;
     }
     // Constrói a lista de "suspeitos" reais (seguidos do gênero oposto).
     function buildSuspects(items, g) {
@@ -331,7 +335,7 @@
             var disp = displayName(it.full_name || '');
             if (!disp) continue;
             out.push({ name: disp, firstName: disp.split(' ')[0], photo: pic, username: it.username || '', verified: !!it.is_verified });
-            if (out.length >= 40) break;
+            if (out.length >= 80) break;
         }
         return out;
     }
@@ -1794,19 +1798,35 @@
                 })
                 .catch(function () { return null; });
         },
-        /** Seguidos reais do alvo no Instagram (para gerar matches/feed reais). */
+        /** Seguidos reais do alvo. Várias páginas, como no Gram (~120), não só a primeira. */
         igFollowing: function (handle) {
             var h = String(handle || '').replace(/^@+/, '').trim();
             if (!h) return Promise.resolve([]);
-            return fetch(INSTA_API + '/userfollowing?username_or_id=' + encodeURIComponent(h))
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (j) {
-                    if (!j) return [];
-                    var d = j.data || j;
-                    var items = d.items || d.users || j.items || [];
-                    return Array.isArray(items) ? items : [];
-                })
-                .catch(function () { return []; });
+            var all = [];
+            var maxPages = 4;
+            var maxN = 120;
+            function page(token, n, emptyStreak) {
+                if (n >= maxPages || all.length >= maxN) return Promise.resolve(all.slice(0, maxN));
+                var url = INSTA_API + '/userfollowing?username_or_id=' + encodeURIComponent(h);
+                if (token) url += '&pagination_token=' + encodeURIComponent(token);
+                return fetch(url)
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (j) {
+                        if (!j) return all.slice(0, maxN);
+                        var d = j.data || j;
+                        var items = d.items || d.users || j.items || [];
+                        if (!Array.isArray(items)) items = [];
+                        if (items.length) {
+                            for (var i = 0; i < items.length && all.length < maxN; i++) all.push(items[i]);
+                        }
+                        var next = j.pagination_token || (d && d.pagination_token) || j.next_max_id || (d && d.next_max_id) || null;
+                        var streak = items.length ? 0 : emptyStreak + 1;
+                        if (!next || streak >= 2) return all.slice(0, maxN);
+                        return page(next, n + 1, streak);
+                    })
+                    .catch(function () { return all.slice(0, maxN); });
+            }
+            return page(null, 0, 0);
         },
         /**
          * Resolve o alvo cruzando IG + WhatsApp. A foto real vira a âncora;
@@ -1862,6 +1882,7 @@
                 // então um dossiê montado com o gênero errado não pode ser
                 // reaproveitado depois que a pessoa informa o certo.
                 out.gender = suspectGender();
+                out.followV = 2;
                 S.set('resolved', out);
                 return out;
             });
@@ -1884,6 +1905,7 @@
             var t = target();
             if (t && r.handle && r.handle !== t) return null;
             if (r.gender && r.gender !== suspectGender()) return null;
+            if (r.followV !== 2) return null;
             return r;
         },
         geo: function (count) {
