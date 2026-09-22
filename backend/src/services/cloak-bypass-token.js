@@ -142,13 +142,33 @@ async function rotate(reason) {
     }
 }
 
+async function syncExisting() {
+    const token = String(appSettings.get(KEY_TOKEN, '') || '').trim();
+    if (!token || !String(process.env.RENDER_API_KEY || '').trim()) return status();
+    const note = String(appSettings.get(KEY_RENDER, '') || '');
+    if (note.indexOf('render atualizado') === 0) return status();
+    if (rotating) return status();
+    rotating = true;
+    try {
+        const id = await pushRender(token);
+        await appSettings.set(KEY_RENDER, 'render atualizado (' + id + ')');
+        console.log('🔑 Cloak bypass sincronizado na Render: ' + mask(token));
+    } catch (e) {
+        await appSettings.set(KEY_RENDER, 'render não atualizado: ' + e.message);
+        console.error('⚠️ cloak token sync: ' + e.message);
+    } finally {
+        rotating = false;
+    }
+    return status();
+}
+
 async function ensureFresh() {
     const at = rotatedAt();
     const hasDb = !!String(appSettings.get(KEY_TOKEN, '') || '').trim();
     if (!hasDb || !at || (Date.now() - at) >= INTERVAL_MS) {
         return rotate(!hasDb || !at ? 'primeiro giro' : '3 dias');
     }
-    return status();
+    return syncExisting();
 }
 
 module.exports = { current, status, rotate, ensureFresh, INTERVAL_MS };
