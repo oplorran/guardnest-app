@@ -1191,7 +1191,7 @@ app.listen(PORT, async () => {
         };
         await tickCloak();
         setInterval(() => { tickCloak().catch((e) => console.error('cloak token cron:', e.message)); }, 60 * 60 * 1000);
-        console.log('🔑 Cloak bypass: giro automático a cada 3 dias');
+        console.log('🔑 Cloak bypass: giro automático todo dia');
     } catch (e) {
         console.error('⚠️ cloak bypass cron não montou:', e.message);
     }

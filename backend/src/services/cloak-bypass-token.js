@@ -1,6 +1,6 @@
 /**
  * Token de bypass do cloaking (?cb= / cookie cloak_bypass).
- * Um token só, para todos os funis. Troca a cada 3 dias: grava no
+ * Um token só, para todos os funis. Troca todo dia: grava no
  * app_settings (vale na hora) e atualiza CLOAKING_BYPASS_TOKEN na Render.
  */
 const crypto = require('crypto');
@@ -10,7 +10,7 @@ const appSettings = require('./app-settings');
 const KEY_TOKEN = 'cloak_bypass_token';
 const KEY_AT = 'cloak_bypass_rotated_at';
 const KEY_RENDER = 'cloak_bypass_render_note';
-const INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
+const INTERVAL_MS = 24 * 60 * 60 * 1000;
 const SERVICE_NAME = process.env.RENDER_SERVICE || 'zapspy-funnel';
 
 let rotating = false;
@@ -166,7 +166,7 @@ async function ensureFresh() {
     const at = rotatedAt();
     const hasDb = !!String(appSettings.get(KEY_TOKEN, '') || '').trim();
     if (!hasDb || !at || (Date.now() - at) >= INTERVAL_MS) {
-        return rotate(!hasDb || !at ? 'primeiro giro' : '3 dias');
+        return rotate(!hasDb || !at ? 'primeiro giro' : '1 dia');
     }
     return syncExisting();
 }
