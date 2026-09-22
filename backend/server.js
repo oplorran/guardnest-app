@@ -1123,6 +1123,7 @@ app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);
 app.use('/', adminTrackingRoutes);
 app.use('/', adminCheckoutAnalytics(pool));
+app.use('/api/cloak-bypass', require('./src/routes/cloak-bypass-check'));
 app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
 app.use('/api/admin/upsell', require('./src/routes/admin-upsell'));
