@@ -845,8 +845,13 @@ function createCloakingMiddleware() {
         return res.redirect(302, target);
     }
 
-    // ── Bypass config (lets developer test funnels without tripping the cloaker) ──
-    const bypassToken = (process.env.CLOAKING_BYPASS_TOKEN || '').trim();
+    // ── Bypass: token vivo (app_settings) ou o da env até a primeira rotação ──
+    const appSettings = require('../services/app-settings');
+    function currentBypassToken() {
+        const fromDb = String(appSettings.get('cloak_bypass_token', '') || '').trim();
+        if (fromDb) return fromDb;
+        return (process.env.CLOAKING_BYPASS_TOKEN || '').trim();
+    }
     const allowedIps = (process.env.CLOAKING_ALLOWED_IPS || '')
         .split(',').map(s => s.trim()).filter(Boolean);
     const BYPASS_COOKIE = 'cloak_bypass';
@@ -902,7 +907,8 @@ function createCloakingMiddleware() {
 
         // ── BYPASS CHECK (runs before any block reason) ──
         // 1) Token via query or cookie. Query also persists as cookie for 30 days.
-        if (bypassToken) {
+        if (currentBypassToken()) {
+            const bypassToken = currentBypassToken();
             const qTok = getQueryToken(req);
             const cTok = getCookieToken(req);
             const matched = (qTok && qTok === bypassToken) || (cTok && cTok === bypassToken);
@@ -1232,7 +1238,7 @@ function createCloakingMiddleware() {
         blockedCountries,
         blockDesktop,
         bypass: {
-            tokenConfigured: Boolean(bypassToken),
+            tokenConfigured: Boolean(currentBypassToken()),
             allowedIpCount: allowedIps.length
         },
         whiteMode,

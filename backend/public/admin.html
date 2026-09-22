@@ -15296,6 +15296,70 @@ s0.parentNode.insertBefore(s1,s0);
             } catch (e) { showToast('Erro', e.message, 'error'); }
         }
 
+        async function loadCloakBypassToken() {
+            const box = document.getElementById('cloakBypassBox');
+            if (!box) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/bypass`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                if (!r.ok || d.error) {
+                    box.innerHTML = `<h3 style="margin:0 0 6px">Token do cloaking</h3><p style="color:#f59e0b">${_cloakEscape(d.error || ('HTTP ' + r.status))}</p>`;
+                    return;
+                }
+                const when = d.rotatedAt ? new Date(d.rotatedAt).toLocaleString('pt-BR') : 'ainda não girou';
+                const next = d.nextAt ? new Date(d.nextAt).toLocaleString('pt-BR') : '—';
+                const note = d.renderNote ? _cloakEscape(d.renderNote) : '';
+                box.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                        <div style="flex:1; min-width:240px;">
+                            <h3 style="margin:0 0 4px">🔑 Token do cloaking <span style="font-size:12px; color:var(--text-muted); font-weight:600;">gira sozinho a cada 3 dias</span></h3>
+                            <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Última troca: <strong>${when}</strong> · Próxima: <strong>${next}</strong>${note ? ' · ' + note : ''}</div>
+                            <input id="cloakBypassValue" readonly value="${_cloakEscape(d.token || '')}" style="width:100%; font-family:ui-monospace,monospace; font-size:13px; padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:rgba(0,0,0,.25); color:var(--text-primary);">
+                            <div style="font-size:12px; color:var(--text-muted); margin-top:6px;">Cole nos anúncios como <code>?cb=</code>. O token anterior deixa de abrir o funil.</div>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button class="btn-secondary" onclick="copyCloakBypass()" style="background:rgba(59,130,246,0.15);border-color:rgba(59,130,246,0.4);color:#60a5fa;">Copiar token</button>
+                            <button class="btn-secondary" onclick="rotateCloakBypass()" style="background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4);color:#f59e0b;">Gerar agora</button>
+                        </div>
+                    </div>`;
+            } catch (e) {
+                box.innerHTML = `<h3 style="margin:0 0 6px">Token do cloaking</h3><p>${_cloakEscape(e.message)}</p>`;
+            }
+        }
+
+        function copyCloakBypass() {
+            const el = document.getElementById('cloakBypassValue');
+            const v = el ? el.value : '';
+            if (!v) return;
+            const done = () => showToast('Token', 'Copiado', 'success');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(v).then(done).catch(() => { el.select(); document.execCommand('copy'); done(); });
+            } else {
+                el.select();
+                document.execCommand('copy');
+                done();
+            }
+        }
+
+        async function rotateCloakBypass() {
+            if (!confirm('Gerar um token novo agora? O atual para de abrir o funil. Atualize o ?cb= dos anúncios.')) return;
+            const box = document.getElementById('cloakBypassBox');
+            if (box) box.innerHTML = 'Gerando token e gravando na Render…';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/bypass/rotate`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: '{}'
+                });
+                const d = await r.json();
+                if (!r.ok || d.error) { showToast('Token', d.error || ('HTTP ' + r.status), 'error'); }
+                else showToast('Token', 'Novo token no ar', 'success');
+            } catch (e) {
+                showToast('Token', e.message, 'error');
+            }
+            loadCloakBypassToken();
+        }
+
         async function loadCloakingStats() {
             const container = document.getElementById('cloakingContainer');
             if (!container) return;
@@ -15357,8 +15421,10 @@ s0.parentNode.insertBefore(s1,s0);
             const startedStr = startedAt ? startedAt.toLocaleString('pt-BR') : '-';
             const currentDays = window.__cloakingHistoryDays || 30;
             const histTotals = history && history.totals ? history.totals : null;
+            loadCloakBypassToken();
 
             container.innerHTML = `
+                <div id="cloakBypassBox" class="config-box" style="margin-bottom:18px;">Carregando token…</div>
                 <div class="config-box" style="margin-bottom:18px; border-left:4px solid ${data.enabled ? '#10b981' : '#f59e0b'};">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                         <div>

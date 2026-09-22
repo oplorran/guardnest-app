@@ -1183,6 +1183,19 @@ app.listen(PORT, async () => {
         console.error('⚠️ Failed to apply persisted settings:', e.message);
     }
 
+    try {
+        const cloakBypass = require('./src/services/cloak-bypass-token');
+        const tickCloak = async () => {
+            const r = await cloakBypass.ensureFresh();
+            if (r && r.renderNote) console.log('🔑 Cloak bypass: ' + r.renderNote);
+        };
+        await tickCloak();
+        setInterval(() => { tickCloak().catch((e) => console.error('cloak token cron:', e.message)); }, 60 * 60 * 1000);
+        console.log('🔑 Cloak bypass: giro automático a cada 3 dias');
+    } catch (e) {
+        console.error('⚠️ cloak bypass cron não montou:', e.message);
+    }
+
     startAutoSync();
 
     // Drip de reembolso do CRM (substitui o funil do ActiveCampaign): checa a

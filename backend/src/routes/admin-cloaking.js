@@ -305,4 +305,22 @@ router.post('/front-domains', authenticateToken, requireAdmin, async (req, res) 
     }
 });
 
+const cloakBypass = require('../services/cloak-bypass-token');
+
+// GET /api/admin/cloaking/bypass — token atual, para copiar
+router.get('/bypass', authenticateToken, requireAdmin, (req, res) => {
+    res.json(cloakBypass.status());
+});
+
+// POST /api/admin/cloaking/bypass/rotate — gera outro agora e grava na Render
+router.post('/bypass/rotate', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const out = await cloakBypass.rotate('painel');
+        res.json({ success: true, ...out });
+    } catch (err) {
+        console.error('cloak bypass rotate:', err.message);
+        res.status(500).json({ error: err.message });
+    }
+});
+
 module.exports = { router, setCloakingMiddleware };
