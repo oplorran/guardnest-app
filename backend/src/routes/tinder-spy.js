@@ -78,23 +78,36 @@ router.get('/geo-locations', async (req, res) => {
 // ══════════════════════════════════════════════════════════════
 // GET /api/tinder/config — pixel + checkout + preços (público, sem token)
 // ══════════════════════════════════════════════════════════════
-// Checkout da PerfectPay: mesmo host dos outros funis. Aceita o CÓDIGO do
-// plano (TINDER_PPU_EN_BASIC=PPU38CQXXXX) ou a URL completa (TINDER_CHECKOUT_
-// URL_EN_BASIC). Código é o caminho normal — é o que sai do painel da PerfectPay.
+// Checkout da PerfectPay. Código ou URL completa via env; sem env, usa os
+// produtos Tinder Detect já criados. upsell=true é obrigatório em todos
+// (1-click), inclusive no front — mesmo padrão do Gram inglês.
 const PP_CHECKOUT_HOST = (process.env.PERFECTPAY_CHECKOUT_HOST || 'https://go.centerpag.com').replace(/\/+$/, '');
-function ppUrl(urlEnv, codeEnv, extraQuery) {
+const TINDER_CHECKOUT_CODES = {
+    basic: 'PPU38CQGCF8',
+    complete: 'PPU38CQGCFB',
+    up: [null, 'PPU38CQGCFJ', 'PPU38CQGCFL', 'PPU38CQGCFN', 'PPU38CQGCFP', 'PPU38CQGCFT', 'PPU38CQGCG0', 'PPU38CQGCG2'],
+};
+function withUpsell(url) {
+    if (!url) return '';
+    try {
+        const u = new URL(url);
+        u.searchParams.set('upsell', 'true');
+        return u.toString();
+    } catch (e) {
+        return url + (String(url).includes('?') ? '&' : '?') + 'upsell=true';
+    }
+}
+function ppUrl(urlEnv, codeEnv, fallbackCode) {
     const url = String(process.env[urlEnv] || '').trim();
-    if (url) return url;
-    const code = String(process.env[codeEnv] || '').trim().toUpperCase();
+    if (url) return withUpsell(url);
+    const code = String(process.env[codeEnv] || fallbackCode || '').trim().toUpperCase();
     if (!/^PP[A-Z0-9]{6,14}$/.test(code)) return '';
-    return `${PP_CHECKOUT_HOST}/${code}${extraQuery ? '?' + extraQuery : ''}`;
+    return withUpsell(`${PP_CHECKOUT_HOST}/${code}`);
 }
 
 router.get('/config', (req, res) => {
-    // Sem fallback de checkout de propósito: vazio => o CTA mostra estado
-    // "checkout não configurado". Basta criar os produtos e colar os códigos.
-    const basic = ppUrl('TINDER_CHECKOUT_URL_EN_BASIC', 'TINDER_PPU_EN_BASIC');
-    const complete = ppUrl('TINDER_CHECKOUT_URL_EN_COMPLETE', 'TINDER_PPU_EN_COMPLETE');
+    const basic = ppUrl('TINDER_CHECKOUT_URL_EN_BASIC', 'TINDER_PPU_EN_BASIC', TINDER_CHECKOUT_CODES.basic);
+    const complete = ppUrl('TINDER_CHECKOUT_URL_EN_COMPLETE', 'TINDER_PPU_EN_COMPLETE', TINDER_CHECKOUT_CODES.complete);
     res.json({
         // Pixel próprio: TINDER SPY - INGLES.
         pixel_id_en: (TINDER_PIXELS.en && TINDER_PIXELS.en.id) || 'YOUR_PIXEL_ID_EN',
@@ -124,7 +137,7 @@ function upsellConfig() {
     const out = [];
     for (let i = 1; i <= 7; i++) {
         // `upsell=true` é o que os outros funis mandam pro 1-click da PerfectPay.
-        const url = ppUrl(`TINDER_UPSELL_URL_${i}`, `TINDER_PPU_UP_${i}`, 'upsell=true');
+        const url = ppUrl(`TINDER_UPSELL_URL_${i}`, `TINDER_PPU_UP_${i}`, TINDER_CHECKOUT_CODES.up[i]);
         out.push({
             n: i,
             url,

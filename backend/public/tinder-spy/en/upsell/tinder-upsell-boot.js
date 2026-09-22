@@ -8,7 +8,6 @@
     if (!n) return;
 
     function paint(url, price) {
-        window.__tdUpsellUrl = url || '';
         var buys = document.querySelectorAll('.btn-mega');
         if (!url) {
             for (var i = 0; i < buys.length; i++) {
@@ -17,6 +16,10 @@
             }
             return;
         }
+        if (url.indexOf('upsell=true') === -1) {
+            url += (url.indexOf('?') === -1 ? '?' : '&') + 'upsell=true';
+        }
+        window.__tdUpsellUrl = url;
         for (var b = 0; b < buys.length; b++) buys[b].href = url;
         var box = document.getElementById('qbx');
         if (box && price) {
