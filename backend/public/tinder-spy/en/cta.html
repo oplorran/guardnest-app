@@ -616,8 +616,8 @@
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=skipig1"></script>
-<script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=zaptrack1"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js?v=zaptrack1"></script>
 <script>
 (function () {
     var C = window.TinderCore;
@@ -668,7 +668,7 @@
 
     C.track.init();
     C.track.step('cta');
-    C.track.fire('ViewContent', { content_name: 'cta', value: prices.complete, currency: 'USD' });
+    C.track.fire('ViewContent', { content_name: 'CTA Page', content_category: 'Funnel - Final Step', value: prices.complete, currency: 'USD' });
 
     window.scrollToPlans = function () {
         var p = el('plans');
@@ -892,14 +892,12 @@
         }
         var m = el('tinderWipedModal');
         if (m) m.classList.add('on');
-        C.track.fire('ViewContent', { content_name: 'report_wiped' });
     }
     if (TinderWidgets.freeExpired()) reportWiped();
 
     window.restoreReport = function () {
         var m = el('tinderWipedModal');
         if (m) m.classList.remove('on');
-        C.track.fire('ViewContent', { content_name: 'report_restored' });
         checkout('complete');
     };
 })();

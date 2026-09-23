@@ -177,12 +177,16 @@
                 : ('ic_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
 
             if (typeof sendCAPIEvent === 'function') {
-                sendCAPIEvent('InitiateCheckout', {
+                var cart = {
                     value: price,
                     currency: currency,
+                    content_type: 'product',
                     content_ids: ['insta_' + plan],
-                    content_name: 'Instagram ' + (plan === 'basic' ? 'Basic' : 'Complete')
-                }, icEventId);
+                    content_name: 'Instagram ' + (plan === 'basic' ? 'Basic' : 'Complete'),
+                    num_items: 1
+                };
+                sendCAPIEvent('AddToCart', cart, (typeof window.newEventId === 'function') ? window.newEventId('atc') : ('atc_' + Date.now()));
+                sendCAPIEvent('InitiateCheckout', cart, icEventId);
             }
 
             var target = buildUrl(urlForPlan(config, plan), username, plan);

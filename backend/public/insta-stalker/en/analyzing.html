@@ -680,11 +680,17 @@
         }, 650);
     })();
 
-    // Fire Lead (user engaged deep into the funnel). event_id comum -> dedup.
     try {
         var _lid = (window.newEventId ? window.newEventId('lead') : null);
-        if (typeof trackLead === 'function') trackLead(username, _lid);
-        if (typeof sendCAPIEvent === 'function') sendCAPIEvent('Lead', { content_ids: [username], content_type: 'profile' }, _lid);
+        if (typeof sendCAPIEvent === 'function') {
+            sendCAPIEvent('Lead', {
+                content_name: 'Profile Submitted',
+                content_category: 'Instagram Monitoring',
+                value: 47,
+                currency: 'USD',
+                content_ids: [username]
+            }, _lid);
+        }
     } catch (e) {}
 
     // Progress + steps animation

@@ -141,8 +141,8 @@
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=skipig1"></script>
-<script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=zaptrack1"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js?v=zaptrack1"></script>
 <script>
 (function () {
     var C = window.TinderCore;
@@ -153,7 +153,7 @@
     C.track.init();
     C.applyPronouns();
     C.track.step('lead_capture');
-    C.track.fire('ViewContent', { content_name: 'lead_capture' });
+    C.track.fire('ViewContent', { content_name: 'Lead Capture', content_category: 'Funnel Step', value: 47, currency: 'USD' });
 
     var resolved = C.api.resolved();
     var nomeAlvo = C.shownName(resolved, handle);
@@ -212,7 +212,12 @@
         btn.disabled = true;
         document.getElementById('goLabel').innerHTML = '<span class="spin"></span> Decrypting conversations…';
 
-        C.track.fire('Lead', { content_name: 'tinder_report' }, { email: email, name: name });
+        C.track.fire('Lead', {
+            content_name: 'Tinder Detect Lead Capture',
+            content_category: 'phone_confirmation',
+            value: 47,
+            currency: 'USD'
+        }, { email: email, name: name });
         C.track.lead({ email: email, name: name || null });
 
         var next = (C.qs('next') === 'cta' || C.qs('next') === 'chat') ? C.qs('next') : 'matches';

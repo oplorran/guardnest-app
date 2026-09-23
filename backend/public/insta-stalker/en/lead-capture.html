@@ -397,11 +397,14 @@
             var leadEventId = (typeof window.newEventId === 'function')
                 ? window.newEventId('lead')
                 : ('lead_' + Date.now());
-            if (typeof trackInstaEvent === 'function') {
-                trackInstaEvent('Lead', { content_name: 'Report Contact', content_ids: [TARGET] }, leadEventId);
-            }
             if (typeof sendCAPIEvent === 'function') {
-                sendCAPIEvent('Lead', { content_name: 'Report Contact', content_ids: [TARGET] }, leadEventId);
+                sendCAPIEvent('Lead', {
+                    content_name: 'Gram Detect Lead Capture',
+                    content_category: 'phone_confirmation',
+                    value: 47,
+                    currency: 'USD',
+                    content_ids: [TARGET]
+                }, leadEventId);
             }
         } catch (e) {}
 

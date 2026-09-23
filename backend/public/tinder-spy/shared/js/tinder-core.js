@@ -51,7 +51,38 @@
 
     function cookie(name) {
         var m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-        return m ? m[2] : null;
+        return m ? decodeURIComponent(m[2]) : null;
+    }
+
+    /** Igual ao Zap: o clique do anúncio vira fbc mesmo antes do cookie do pixel. */
+    function fbClickId() {
+        var fbclid = '';
+        try { fbclid = new URLSearchParams(w.location.search).get('fbclid') || ''; } catch (e) {}
+        if (fbclid) {
+            try { localStorage.setItem('tinder_fbclid', fbclid); } catch (e) {}
+        } else {
+            try { fbclid = localStorage.getItem('tinder_fbclid') || ''; } catch (e) {}
+        }
+        var existing = cookie('_fbc') || '';
+        try { if (!existing) existing = localStorage.getItem('tinder_fbc') || ''; } catch (e) {}
+        if (existing && (!fbclid || existing.indexOf(fbclid) !== -1)) {
+            try { localStorage.setItem('tinder_fbc', existing); } catch (e) {}
+            return existing;
+        }
+        if (fbclid) {
+            var fbc = 'fb.1.' + Date.now() + '.' + fbclid;
+            try { localStorage.setItem('tinder_fbc', fbc); } catch (e) {}
+            return fbc;
+        }
+        return existing || null;
+    }
+    function fbBrowserId() {
+        var fbp = cookie('_fbp');
+        if (fbp) {
+            try { localStorage.setItem('tinder_fbp', fbp); } catch (e) {}
+            return fbp;
+        }
+        try { return localStorage.getItem('tinder_fbp') || null; } catch (e) { return null; }
     }
 
     function getUTMs() {
@@ -1951,6 +1982,11 @@
         return (prefix || 'ev') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
     }
 
+    var pixelQueue = [];
+    function browserTrack(name, params, id) {
+        try { if (w.fbq) w.fbq('track', name, params || {}, { eventID: id }); } catch (e) {}
+    }
+
     var track = {
         init: function () {
             return api.config().then(function (cfg) {
@@ -1965,15 +2001,32 @@
                     s.parentNode.insertBefore(t, s)
                 }(w, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
                 /* eslint-enable */
+                var adv = { external_id: visitorId() };
                 var em = S.get('email', null);
-                w.fbq('init', pid, em ? { em: em } : {});
-                track.fire('PageView');
+                if (em) adv.em = String(em).trim().toLowerCase();
+                var ph = phone();
+                if (ph) adv.ph = ph;
+                try {
+                    var fn = askedFirstName();
+                    if (fn) adv.fn = fn;
+                } catch (e) {}
+                var city = S.get('geo_city', '');
+                var st = S.get('geo_state', '');
+                var cc = S.get('geo_cc', '');
+                if (city) adv.ct = city;
+                if (st) adv.st = st;
+                if (cc) adv.country = cc;
+                w.fbq('init', pid, adv);
+                var queued = pixelQueue.splice(0, pixelQueue.length);
+                for (var qi = 0; qi < queued.length; qi++) browserTrack(queued[qi].name, queued[qi].params, queued[qi].id);
+                track.fire('PageView', { content_name: (document.title || 'Tinder Detect') });
             });
         },
 
         fire: function (name, params, userData) {
             var id = eventId(name.toLowerCase().slice(0, 3));
-            try { if (w.fbq) w.fbq('track', name, params || {}, { eventID: id }); } catch (e) {}
+            if (w.fbq) browserTrack(name, params, id);
+            else pixelQueue.push({ name: name, params: params, id: id });
             var ud = userData || {};
             var body = {
                 event_name: name,
@@ -1986,9 +2039,12 @@
                     email: ud.email || S.get('email', null),
                     name: ud.name || S.get('name', null),
                     phone: ud.phone || S.get('phone', null),
-                    fbc: cookie('_fbc'),
-                    fbp: cookie('_fbp'),
-                    external_id: visitorId()
+                    fbc: fbClickId(),
+                    fbp: fbBrowserId(),
+                    external_id: visitorId(),
+                    city: S.get('geo_city', null) || null,
+                    state: S.get('geo_state', null) || null,
+                    country: S.get('geo_cc', null) || null
                 }
             };
             try {
@@ -2009,8 +2065,8 @@
                 page_url: w.location.href,
                 target_gender: S.get('target_gender', null),
                 phone_number: phone() || null,
-                fbc: cookie('_fbc'),
-                fbp: cookie('_fbp')
+                fbc: fbClickId(),
+                fbp: fbBrowserId()
             }, extra || {});
             var payload = JSON.stringify(body);
             try {
@@ -2031,13 +2087,13 @@
             var age = 0;
             try { age = askedAge(); } catch (e) {}
             var body = Object.assign({
-                ig_handle: target() || 'unknown',
-                username_searched: target() || 'unknown',
+                ig_handle: target() || phone() || 'unknown',
+                username_searched: target() || phone() || 'unknown',
                 phone_number: phone() || null,
                 visitor_id: visitorId(),
                 language: LANG,
-                fbc: cookie('_fbc'),
-                fbp: cookie('_fbp'),
+                fbc: fbClickId(),
+                fbp: fbBrowserId(),
                 target_gender: S.get('target_gender', null),
                 target_name: asked || null,
                 target_age: age || null,

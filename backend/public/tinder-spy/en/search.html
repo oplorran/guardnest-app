@@ -57,8 +57,8 @@
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=skipig1"></script>
-<script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=zaptrack1"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js?v=zaptrack1"></script>
 <script>
 (function () {
     var C = window.TinderCore;
@@ -78,7 +78,7 @@
         chip.textContent = age ? (first + ', ' + age) : first;
     }
     C.track.step('search');
-    C.track.fire('ViewContent', { content_name: 'search' });
+    C.track.fire('ViewContent', { content_name: 'Instagram', content_category: 'Funnel Step', value: 47, currency: 'USD' });
 
     var igEl = document.getElementById('ig');
     var preIg = C.qs('ig') || C.qs('username') || C.state.get('ig', '');
@@ -104,7 +104,6 @@
         }
         C.state.set('ig', ig.toLowerCase());
         C.state.set('ig_skipped', false);
-        C.track.fire('ViewContent', { content_name: 'instagram_entered', content_ids: [ig] });
         location.href = C.carry('phone.html?ig=' + encodeURIComponent(ig.toLowerCase()));
     };
 
@@ -112,7 +111,6 @@
         C.state.set('ig', '');
         C.state.set('ig_skipped', true);
         C.state.del('resolved');
-        C.track.fire('ViewContent', { content_name: 'instagram_skipped' });
         location.href = C.carry('phone.html');
     };
 

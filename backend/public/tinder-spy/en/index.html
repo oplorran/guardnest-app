@@ -59,15 +59,15 @@
     <div class="tiny center" style="margin-top:16px">🔒 They are never notified</div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=skipig1"></script>
-<script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=zaptrack1"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js?v=zaptrack1"></script>
 <script>
 (function () {
     var C = window.TinderCore;
 
     C.track.init();
     try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
-    try { C.track.step('gender'); C.track.fire('ViewContent', { content_name: 'gender' }); } catch (e) {}
+    try { C.track.step('gender'); C.track.fire('ViewContent', { content_name: 'Gender', content_category: 'Funnel - Entry', value: 47, currency: 'USD' }); } catch (e) {}
 
     document.querySelectorAll('#gpick .opt').forEach(function (opt) {
         opt.addEventListener('click', function () {
@@ -77,7 +77,6 @@
             document.querySelectorAll('#gpick .opt').forEach(function (o) { o.classList.remove('sel'); });
             opt.classList.add('sel');
             document.getElementById('gerr').style.display = 'none';
-            C.track.fire('ViewContent', { content_name: 'gender_select', content_ids: [v] });
             setTimeout(function () { location.href = C.carry('who.html'); }, 180);
         });
     });

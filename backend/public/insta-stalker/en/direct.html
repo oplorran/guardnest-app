@@ -330,11 +330,6 @@
     el('dmUser').textContent = (profile.full_name || TARGET);
 
     function goCta() {
-        // IC "limpo": indo ver a oferta -> ViewContent. O InitiateCheckout real
-        // dispara so no botao de compra (checkout.js).
-        var _vcId = (window.newEventId ? window.newEventId('vc') : null);
-        try { if (typeof trackInstaEvent === 'function') trackInstaEvent('ViewContent', { content_ids: [TARGET], content_type: 'offer_intent' }, _vcId); } catch (e) {}
-        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [TARGET], content_type: 'offer_intent' }, _vcId); } catch (e) {}
         location.href = carry('cta.html');
     }
 
@@ -357,21 +352,12 @@
         })();
         el('lockPop').classList.add('open');
         if (window.buzz) window.buzz(20);
-        try { if (typeof trackLead === 'function') trackLead(TARGET); } catch (e) {}
-        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [TARGET], content_type: 'locked_conversation' }); } catch (e) {}
     }
     function closeLock() { el('lockPop').classList.remove('open'); }
 
     el('lcUnlock').addEventListener('click', goCta);
     el('lcClose').addEventListener('click', closeLock);
     el('lockPop').addEventListener('click', function (e) { if (e.target === this) closeLock(); });
-
-    /* ---------------- Lead tracking (event_id comum -> dedup) ---------------- */
-    try {
-        var _lid = (window.newEventId ? window.newEventId('lead') : null);
-        if (typeof trackLead === 'function') trackLead(TARGET, _lid);
-        if (typeof sendCAPIEvent === 'function') sendCAPIEvent('Lead', { content_ids: [TARGET], content_type: 'profile' }, _lid);
-    } catch (e) {}
 
     /* ---------------- Silent backstop timer (sem barra visivel) ---------------- */
     var DEADLINE_KEY = 'insta_feed_deadline';

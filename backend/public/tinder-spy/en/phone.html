@@ -140,8 +140,8 @@
 </div>
 
 <script src="/tinder-spy/shared/js/tinder-ddi.js"></script>
-<script src="/tinder-spy/shared/js/tinder-core.js?v=skipig1"></script>
-<script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=zaptrack1"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js?v=zaptrack1"></script>
 <script>
 (function () {
     var C = window.TinderCore;
@@ -160,7 +160,7 @@
         if (h1) h1.textContent = 'Now ' + first + "'s WhatsApp";
     }
     C.track.step('phone');
-    C.track.fire('ViewContent', { content_name: 'phone' });
+    C.track.fire('ViewContent', { content_name: 'Phone Capture', content_category: 'Funnel - Lead Step', value: 47, currency: 'USD' });
 
     var chipBits = [];
     if (first) chipBits.push(age ? (first + ', ' + age) : first);
@@ -318,8 +318,15 @@
 
         C.state.set('phone', ph);
         C.state.set('ddi', sel.value);
-        C.track.fire('Search', { search_string: ig });
-        C.track.lead({ ig_handle: ig, phone_number: ph });
+        var leadExtra = { phone_number: ph };
+        if (ig) leadExtra.ig_handle = ig;
+        C.track.lead(leadExtra);
+        C.track.fire('Lead', {
+            content_name: 'Phone Number Submitted',
+            content_category: 'Tinder Monitoring',
+            value: 47,
+            currency: 'USD'
+        });
 
         function finishOk(r) {
             renderConfirm(r || { found: false }, ig);
@@ -329,8 +336,6 @@
             btn.disabled = false;
             document.getElementById('findLabel').innerHTML = '🔍 Find ' + C.persona().poss + ' Tinder';
             window.scrollTo(0, 0);
-            C.track.fire('ViewContent', { content_name: 'identity_located', content_ids: [ig] });
-            if (r && r.crossMatch) C.track.fire('ViewContent', { content_name: 'crossmatch_confirmed' });
         }
         function finishFail() {
             hideLoad();
@@ -406,7 +411,6 @@
     }
 
     window.runScan = function () {
-        C.track.fire('InitiateScan', { content_name: 'scan_start' });
         location.href = C.carry('analyzing.html?ig=' + encodeURIComponent(C.state.get('ig', '')));
     };
 

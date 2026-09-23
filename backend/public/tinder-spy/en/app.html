@@ -118,9 +118,9 @@
 
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=skipig1"></script>
-<script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
-<script src="/tinder-spy/shared/js/tinder-app.js?v=ic1"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=zaptrack1"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js?v=zaptrack1"></script>
+<script src="/tinder-spy/shared/js/tinder-app.js?v=zaptrack1"></script>
 <script>
 (function () {
     var A = window.TinderApp;
@@ -382,7 +382,6 @@
                 showMatch(avatar);
             }
         }, 300);
-        if (dir === 'up') C.track.fire('AddToWishlist', { content_name: 'superlike' });
     }
 
     document.querySelectorAll('#actions .act[data-dir]').forEach(function (b) {
@@ -400,7 +399,6 @@
         $('matchOther').classList.add('blur');
         $('matchSub').textContent = 'You and this profile liked each other';
         $('matchOv').classList.add('show');
-        C.track.fire('ViewContent', { content_name: 'match_overlay' });
     };
     window.closeMatch = function () { $('matchOv').classList.remove('show'); };
 

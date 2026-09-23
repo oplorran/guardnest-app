@@ -69,8 +69,8 @@
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=skipig1"></script>
-<script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=zaptrack1"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js?v=zaptrack1"></script>
 <script>
 (function () {
     var C = window.TinderCore;
@@ -81,7 +81,7 @@
     try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
     C.applyPronouns();
     C.track.step('who');
-    C.track.fire('ViewContent', { content_name: 'who' });
+    C.track.fire('ViewContent', { content_name: 'Name and Age', content_category: 'Funnel Step', value: 47, currency: 'USD' });
 
     var nameEl = document.getElementById('fullName');
     var ageEl = document.getElementById('age');
@@ -147,7 +147,6 @@
 
         C.state.set('target_name', name);
         C.state.set('target_age', age);
-        C.track.fire('ViewContent', { content_name: 'who_entered', content_ids: [name] });
         location.href = C.carry('search.html');
     };
 

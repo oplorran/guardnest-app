@@ -257,7 +257,6 @@
             if (fired) return;
             fired = true;
             modal.classList.add('on');
-            if (w.TinderCore) w.TinderCore.track.fire('ViewContent', { content_name: 'exit_intent' });
         }
 
         document.addEventListener('mouseout', function (e) {

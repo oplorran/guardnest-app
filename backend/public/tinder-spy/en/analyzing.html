@@ -305,7 +305,7 @@
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=skipig1"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=zaptrack1"></script>
 <script>
 (function () {
     var C = window.TinderCore;
@@ -319,7 +319,7 @@
     C.track.init();
     C.applyPronouns();
     C.track.step('analyzing', { profile_found: true });
-    C.track.fire('ViewContent', { content_name: 'analyzing' });
+    C.track.fire('ViewContent', { content_name: 'Analyzing', content_category: 'Funnel Step', value: 47, currency: 'USD' });
 
     var acands = (resolved && resolved.photoCandidates && resolved.photoCandidates.length) ? resolved.photoCandidates : (resolved && resolved.photo ? [resolved.photo] : []);
     function firstName() {
@@ -554,11 +554,9 @@
         C.applyPronouns(document.getElementById('inModal'));
         document.getElementById('inModal').classList.add('on');
         vibrate([40, 80, 40]);
-        C.track.fire('ViewContent', { content_name: 'analyzing_in' });
     }
 
     document.getElementById('openTinder').addEventListener('click', function () {
-        C.track.fire('ViewContent', { content_name: 'open_tinder' });
         try {
             localStorage.removeItem('tinder_free_expired');
             localStorage.setItem('tinder_app_deadline', String(Date.now() + 10 * 60000));

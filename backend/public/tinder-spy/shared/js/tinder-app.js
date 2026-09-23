@@ -127,7 +127,15 @@
         // ── Tracking ──
         C.track.init();
         C.track.step(opts.step || ctx.page);
-        C.track.fire('ViewContent', { content_name: 'tinder_' + ctx.page });
+        var pageName = ctx.page === 'chat' ? 'Chat View'
+            : (ctx.page === 'matches' ? 'Conversations List'
+            : (ctx.page === 'deck' ? 'Discover' : 'Profile'));
+        C.track.fire('ViewContent', {
+            content_name: pageName,
+            content_category: 'Funnel Step',
+            value: 47,
+            currency: 'USD'
+        });
         try { C.track.lead(); } catch (e) {}
 
         paintIdentity();
@@ -271,7 +279,6 @@
                 if (t.getAttribute('data-local') === '1') return; // a própria página trata
                 t.addEventListener('click', function () {
                     if (k === (opts.tab || ctx.page)) return;
-                    C.track.fire('ViewContent', { content_name: 'tab_' + k });
                     location.href = (TAB_URLS[k] || TAB_URLS.profile)();
                 });
             })(tabs[i]);
@@ -285,15 +292,12 @@
 
     // ───────────────────────── unlock / bandeja ─────────────────────────────
     function goUnlock(reason) {
-        C.track.fire('ViewContent', { content_name: 'to_cta_' + (reason || ctx.page) });
         location.href = unlockUrl();
     }
     function goMatches(reason) {
-        C.track.fire('ViewContent', { content_name: 'to_matches_' + (reason || ctx.page) });
         location.href = matchesUrl();
     }
     function goLikes(reason) {
-        C.track.fire('ViewContent', { content_name: 'to_likes_' + (reason || ctx.page) });
         location.href = url('app.html', 'tab=likes');
     }
     function sheetGo() {
@@ -326,7 +330,6 @@
             }
         }
         $('sheet').classList.add('show');
-        C.track.fire('ViewContent', { content_name: 'wall_' + ctx.wallHits });
     }
     function closeSheet() { $('sheet').classList.remove('show'); }
 
@@ -346,7 +349,6 @@
         el.classList.add('show');
         try { if (navigator.vibrate) navigator.vibrate([18, 70, 18]); } catch (e) {}
         var dot = $('tabRedDot'); if (dot) dot.style.display = 'block';
-        C.track.fire('ViewContent', { content_name: 'live_notif' });
         notifTimer = setTimeout(hideNotif, 7000);
     }
     // Tocar na notificação leva à conversa daquele match — passando pelo e-mail
@@ -585,7 +587,6 @@
         });
 
         requestAnimationFrame(function () { body.scrollTop = body.scrollHeight; });
-        C.track.fire('ViewContent', { content_name: 'chat_thread' });
         return { free: 0, deleted: apagadas };
     }
 

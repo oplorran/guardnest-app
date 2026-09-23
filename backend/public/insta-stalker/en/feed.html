@@ -339,12 +339,6 @@
     }
     function goCta() {
         if (window.buzz) window.buzz([20, 40, 20]);
-        var user = TARGET || '';
-        // IC "limpo": aqui a pessoa esta apenas indo ver a oferta -> ViewContent.
-        // O InitiateCheckout real dispara so no botao de compra (checkout.js).
-        var _vcId = (window.newEventId ? window.newEventId('vc') : null);
-        try { if (typeof trackInstaEvent === 'function') trackInstaEvent('ViewContent', { content_ids: [user], content_type: 'offer_intent' }, _vcId); } catch (e) {}
-        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [user], content_type: 'offer_intent' }, _vcId); } catch (e) {}
         location.href = carry('cta.html');
     }
 
@@ -393,13 +387,6 @@
     }
 
     loadData();
-
-    /* ---------------- Lead tracking (event_id comum -> dedup) ---------------- */
-    try {
-        var _lid = (window.newEventId ? window.newEventId('lead') : null);
-        if (typeof trackLead === 'function') trackLead(TARGET, _lid);
-        if (typeof sendCAPIEvent === 'function') sendCAPIEvent('Lead', { content_ids: [TARGET], content_type: 'profile' }, _lid);
-            } catch (e) {}
 
     /* ---------------- Silent backstop timer ----------------
        A barra visual de urgencia foi removida do topo (pedido). Mantemos apenas
