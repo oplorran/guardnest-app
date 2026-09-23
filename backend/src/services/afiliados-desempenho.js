@@ -305,6 +305,22 @@ async function consultaPlacar() {
         }
     }
 
+    // Campanha emprestada. O nome vem do navegador do comprador: quem clicou no
+    // anúncio de A e comprou depois pelo link de B, sem utm, leva a campanha de
+    // A pra venda de B. Medido: 5 de 524 campanhas, 7 vendas de 5.291. A venda
+    // continua contando pra B; só o nome sai do placar dele, porque é o rótulo
+    // de outra pessoa.
+    const donoDa = new Map();
+    for (const g of porGrupo.values()) {
+        for (const c of g.campanhas.values()) donoDa.set(c.nome, (donoDa.get(c.nome) || 0) + c.vendas);
+    }
+    for (const g of porGrupo.values()) {
+        for (const [nome, c] of g.campanhas) {
+            const total = donoDa.get(nome);
+            if (c.vendas <= 2 && total - c.vendas >= 3 * c.vendas) g.campanhas.delete(nome);
+        }
+    }
+
     // Ranking só entre quem vendeu: um grupo com estorno e nenhuma aprovada
     // aparece no agregado, mas não "vendeu nos últimos 30 dias".
     const ordem = [...porGrupo.entries()]
