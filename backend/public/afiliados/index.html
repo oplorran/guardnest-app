@@ -127,6 +127,8 @@
   .paga .big{font-size:30px;font-weight:800;color:var(--ok-forte);letter-spacing:-1px;line-height:1}
   .paga .txt{font-size:13.5px;color:var(--ok-txt)}
   .paga .txt b{color:var(--ok-txt2)}
+  .paga .txt{line-height:1.55}
+  .paga .paga-sub{display:inline-block;margin-top:5px;font-size:12.5px;opacity:.85}
 
   .info{font-size:13.5px;color:var(--muted)}
   .info h3{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
@@ -144,7 +146,10 @@
   /* Largura fixa: com a linha de baixo variando de tamanho, cada barra começava
      numa altura diferente e a comparação entre elas se perdia. */
   .rk .lb{flex:0 0 250px;min-width:0;display:flex;flex-direction:column;line-height:1.3}
-  .rk .lb2{font-size:11.5px;color:var(--muted2)}
+  .rk .lb2{display:block;font-size:11.5px;color:var(--muted2)}
+  .rk .lb2.sobe{color:var(--ok-suave)} .rk .lb2.desce{color:var(--warn-txt)}
+  .rk .n{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3}
+  .rk .n .lb2{font-size:10.5px}
   .rk{padding:3px 0}
   .sobe{color:var(--ok-suave)} .desce{color:var(--warn-txt)}
 
@@ -324,7 +329,7 @@
     </div>
 
     <div class="card info" id="cardRank" style="display:none">
-      <h3>Onde há espaço agora</h3>
+      <h3>Onde há espaço agora · últimos 30 dias</h3>
       <div class="rank" id="rank"></div>
       <div class="note" id="rankNota"></div>
     </div>
@@ -464,11 +469,11 @@
   function tendencia(st){
     if (!st || st.v7 == null || st.v7ant == null) return null;
     if (st.v7 < 5 && st.v7ant < 5) return null;
-    if (!st.v7ant) return { txt: "↑ de 0 pra " + st.v7 + " na semana", cls: "sobe" };
+    if (!st.v7ant) return { txt: "vendas: de 0 pra " + st.v7 + " esta semana", cls: "sobe" };
     var p = Math.round(100 * (st.v7 - st.v7ant) / st.v7ant);
-    if (Math.abs(p) < 10) return { txt: "estável na semana", cls: "" };
-    return p > 0 ? { txt: "↑ " + p + "% na semana", cls: "sobe" }
-                 : { txt: "↓ " + Math.abs(p) + "% na semana", cls: "desce" };
+    if (Math.abs(p) < 10) return { txt: "vendas estáveis vs semana passada", cls: "" };
+    return p > 0 ? { txt: "vendas ↑ " + p + "% vs semana passada", cls: "sobe" }
+                 : { txt: "vendas ↓ " + Math.abs(p) + "% vs semana passada", cls: "desce" };
   }
   // Fronts do catálogo em que ninguém vendeu nos 30 dias.
   function semVenda(){
@@ -515,16 +520,27 @@
     if (!DESEMP) return;
     if (DESEMP.pct){
       document.getElementById("pagaPct").textContent = DESEMP.pct + "%";
-      var t = "<b>da venda é sua</b>, em qualquer oferta.";
+      // Três frases curtas, cada uma com um assunto. A versão anterior falava de
+      // "1.789 vendas" (do programa todo, não dele) e de "média de US$ 50,38
+      // cada" sem dizer de quê, e lia como se fosse o número do afiliado.
+      var t = "<b>de cada venda fica com você</b>, em qualquer oferta.";
       if (DESEMP.upsell){
         // O afiliado não sabe que ganha nos upsells: eles são vendidos dentro do
-        // funil, sem link dele. Em 30 dias foram 1.502 vendas a US$ 48 de média.
-        t += " E os upsells vendidos dentro do funil também pagam você: "
-           + DESEMP.upsell.vendas.toLocaleString("pt-BR") + " vendas nos últimos "
-           + DESEMP.dias + " dias, média de <b>" + dinheiro(DESEMP.upsell.comissao)
-           + "</b> cada, sem precisar de link.";
-        if (DESEMP.upsell.parte){
-          t += " No total, <b>" + DESEMP.upsell.parte + "% de tudo que os afiliados ganharam</b> veio desses upsells.";
+        // funil, sem link dele.
+        t += "<br>Depois da compra, o funil oferece extras (os upsells). Se o comprador levar, "
+           + "a comissão também é sua, sem você precisar de outro link.";
+        // Upsell por venda de FRONT, não por venda de upsell: é o que ele soma
+        // de cabeça ao que o front paga.
+        var vf = 0, up = 0;
+        DESEMP.fronts.forEach(function(f){
+          if (f.upsellPorVenda != null){ vf += f.vendas; up += f.upsellPorVenda * f.vendas; }
+        });
+        var partes = [];
+        if (vf) partes.push("cada venda trouxe em média <b>" + dinheiro0(up / vf) + " a mais em upsells</b>");
+        if (DESEMP.upsell.parte) partes.push("os upsells foram <b>" + DESEMP.upsell.parte + "% de tudo que os afiliados ganharam</b>");
+        if (partes.length){
+          t += "<br><span class='paga-sub'>Nos últimos " + DESEMP.dias + " dias, somando todos os afiliados: "
+             + partes.join(", e ") + ".</span>";
         }
       }
       document.getElementById("pagaTxt").innerHTML = t;
@@ -547,19 +563,20 @@
       // disputa o leilão do anúncio.
       var lb = el("span","lb");
       lb.appendChild(el("span", null, FUNNEL_LABEL[x.f] + " " + (LANG_LABEL[x.l]||x.l).toLowerCase()));
-      var sub = el("span","lb2", plural(x.afiliados, "afiliado", "afiliados")
-        + (x.afiliados7 != null ? " · " + x.afiliados7 + " nesta semana" : ""));
+      // Cada número diz o período. Sem isso "US$ 5.712" e "↑ 22%" liam como
+      // números do dia.
+      lb.appendChild(el("span","lb2", plural(x.afiliados, "afiliado vendeu", "afiliados venderam")
+        + (x.afiliados7 != null ? " · " + x.afiliados7 + " nesta semana" : "")));
       var tr = tendencia(x);
-      if (tr){
-        sub.appendChild(document.createTextNode(" · "));
-        sub.appendChild(el("span", tr.cls, tr.txt.replace(" na semana", "")));
-      }
-      lb.appendChild(sub);
+      if (tr) lb.appendChild(el("span","lb2 " + tr.cls, tr.txt));
       li.appendChild(lb);
       var bar = el("div","bar"); var sp = el("span");
       sp.style.width = Math.max(4, Math.round(100 * ganhoDe(x) / max)) + "%";
       bar.appendChild(sp); li.appendChild(bar);
-      li.appendChild(el("span","n", dinheiro0(ganhoDe(x))));
+      var val = el("span","n");
+      val.appendChild(el("span", null, dinheiro0(ganhoDe(x))));
+      val.appendChild(el("span","lb2", "por afiliado · 30 dias"));
+      li.appendChild(val);
       $rank.appendChild(li);
     });
     var vazios = semVenda().map(function(e){ return FUNNEL_LABEL[e.f] + " " + LANG_LABEL[e.l].toLowerCase(); });
@@ -605,7 +622,7 @@
   }
   function quandoVende(h){
     var box = el("div"); box.id = "quando";
-    var t = el("h3", null, "Quando vende"); t.style.marginTop = "22px";
+    var t = el("h3", null, "Quando vende · últimos 30 dias"); t.style.marginTop = "22px";
     box.appendChild(t);
     var bd = topN(h.dia, 2), pior = topN(h.dia.map(function(v){ return -v; }), 1);
     box.appendChild(barrinhas(h.dia, DIA_NOME, bd));
