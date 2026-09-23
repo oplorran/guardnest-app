@@ -812,10 +812,6 @@
 
     window.checkout = function (p) {
         if (p === 'basic' || p === 'complete') plan = p;
-        C.track.fire('AddToCart', {
-            content_name: 'tinder_report_' + plan,
-            value: prices[plan], currency: currency
-        });
         el('respModal').classList.add('on');
     };
 
@@ -827,13 +823,6 @@
             btn.innerHTML = '<span class="spin"></span> Opening secure checkout…';
         }
 
-        C.track.step('checkout');
-        C.track.fire('InitiateCheckout', {
-            content_name: 'tinder_report_' + plan,
-            content_ids: [handle],
-            value: prices[plan], currency: currency, num_items: 1
-        });
-
         var base = (cfg && (plan === 'basic' ? cfg.checkout_url_en_basic : cfg.checkout_url_en_complete)) || '';
         if (!base) {
             if (btn) {
@@ -843,6 +832,19 @@
             alert('Checkout not configured yet.\n\nSet TINDER_CHECKOUT_URL_EN_BASIC and TINDER_CHECKOUT_URL_EN_COMPLETE with the Tinder Detect product links.');
             return;
         }
+
+        var offerName = plan === 'basic' ? 'Tinder Detect Basic' : 'Tinder Detect Complete';
+        var offer = {
+            content_name: offerName,
+            content_type: 'product',
+            content_ids: ['tinder_' + plan],
+            value: prices[plan],
+            currency: currency || 'USD',
+            num_items: 1
+        };
+        C.track.step('checkout');
+        C.track.fire('AddToCart', offer);
+        C.track.fire('InitiateCheckout', offer);
 
         var u = new URL(base);
         u.searchParams.set('upsell', 'true');

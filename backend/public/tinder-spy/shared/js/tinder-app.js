@@ -285,7 +285,7 @@
 
     // ───────────────────────── unlock / bandeja ─────────────────────────────
     function goUnlock(reason) {
-        C.track.fire('InitiateCheckout', { content_name: 'unlock_' + (reason || ctx.page) });
+        C.track.fire('ViewContent', { content_name: 'to_cta_' + (reason || ctx.page) });
         location.href = unlockUrl();
     }
     function goMatches(reason) {
