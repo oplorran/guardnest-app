@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
-    <script src="js/pixel-loader.js?v=28"></script>
+    <script src="js/pixel-loader.js?v=29"></script>
     <script src="js/instagram-api.js?v=25"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=19"></script>
     <style>
@@ -210,12 +210,6 @@
     function openModal() { el('lockModal').classList.remove('hidden'); }
     function closeModal() { el('lockModal').classList.add('hidden'); }
     function goCta() {
-        var user = '';
-        try { user = localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || ''; } catch (e) {}
-        // IC "limpo": indo ver a oferta -> ViewContent (o IC real e so no botao de compra).
-        var _vcId = (window.newEventId ? window.newEventId('vc') : null);
-        try { if (typeof trackInstaEvent === 'function') trackInstaEvent('ViewContent', { content_type: 'chat', content_ids: [user || 'chat-' + CHAT_INDEX] }, _vcId); } catch (e) {}
-        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_type: 'chat', content_ids: [user || 'chat-' + CHAT_INDEX] }, _vcId); } catch (e) {}
         location.href = carry('cta.html');
     }
     function startCountdown() {

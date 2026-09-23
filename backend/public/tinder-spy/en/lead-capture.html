@@ -141,8 +141,8 @@
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=console1"></script>
-<script src="/tinder-spy/shared/js/tinder-widgets.js?v=console1"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=order1"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js?v=order1"></script>
 <script>
 (function () {
     var C = window.TinderCore;
@@ -215,6 +215,12 @@
         C.track.fire('Lead', {
             content_name: 'Tinder Detect Lead Capture',
             content_category: 'phone_confirmation',
+            value: 47,
+            currency: 'USD'
+        }, { email: email, name: name });
+        C.track.fire('CompleteRegistration', {
+            content_name: 'Tinder Detect Registration Complete',
+            status: 'completed',
             value: 47,
             currency: 'USD'
         }, { email: email, name: name });

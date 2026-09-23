@@ -1983,10 +1983,46 @@
     }
 
     var pixelQueue = [];
+    var pixelLive = false;
     function browserTrack(name, params, id) {
         try {
             if (w.fbq) w.fbq('track', name, params || {}, { eventID: id });
             console.log('📊 BP: ' + name + ' (' + id + ')');
+        } catch (e) {}
+    }
+    function dispatch(name, params, userData, id) {
+        browserTrack(name, params, id);
+        var ud = userData || {};
+        var body = {
+            event_name: name,
+            event_id: id,
+            event_time: Math.floor(Date.now() / 1000),
+            event_source_url: w.location.href,
+            language: LANG,
+            custom_data: params || {},
+            user_data: {
+                email: ud.email || S.get('email', null),
+                name: ud.name || S.get('name', null),
+                phone: ud.phone || S.get('phone', null),
+                fbc: fbClickId(),
+                fbp: fbBrowserId(),
+                external_id: visitorId(),
+                city: S.get('geo_city', null) || null,
+                state: S.get('geo_state', null) || null,
+                country: S.get('geo_cc', null) || null
+            }
+        };
+        try {
+            fetch(API + '/capi', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+                keepalive: true
+            }).then(function (r) {
+                try { console.log((r && r.ok ? '✅' : '⚠️') + ' S: ' + name + ' (' + id + ')'); } catch (e) {}
+            }).catch(function () {
+                try { console.warn('⚠️ S: ' + name + ' (' + id + ')'); } catch (e) {}
+            });
         } catch (e) {}
     }
 
@@ -2023,49 +2059,23 @@
                 if (st) adv.st = st;
                 if (cc) adv.country = cc;
                 w.fbq('init', pid, adv);
+                pixelLive = true;
                 try { console.log('📊 Tinder tracking pronto — pixel ' + pid); } catch (e) {}
-                var queued = pixelQueue.splice(0, pixelQueue.length);
-                for (var qi = 0; qi < queued.length; qi++) browserTrack(queued[qi].name, queued[qi].params, queued[qi].id);
                 track.fire('PageView', { content_name: (document.title || 'Tinder Detect') });
+                var queued = pixelQueue.splice(0, pixelQueue.length);
+                for (var qi = 0; qi < queued.length; qi++) {
+                    dispatch(queued[qi].name, queued[qi].params, queued[qi].userData, queued[qi].id);
+                }
             });
         },
 
         fire: function (name, params, userData) {
             var id = eventId(name.toLowerCase().slice(0, 3));
-            if (w.fbq) browserTrack(name, params, id);
-            else pixelQueue.push({ name: name, params: params, id: id });
-            var ud = userData || {};
-            var body = {
-                event_name: name,
-                event_id: id,
-                event_time: Math.floor(Date.now() / 1000),
-                event_source_url: w.location.href,
-                language: LANG,
-                custom_data: params || {},
-                user_data: {
-                    email: ud.email || S.get('email', null),
-                    name: ud.name || S.get('name', null),
-                    phone: ud.phone || S.get('phone', null),
-                    fbc: fbClickId(),
-                    fbp: fbBrowserId(),
-                    external_id: visitorId(),
-                    city: S.get('geo_city', null) || null,
-                    state: S.get('geo_state', null) || null,
-                    country: S.get('geo_cc', null) || null
-                }
-            };
-            try {
-                fetch(API + '/capi', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body),
-                    keepalive: true
-                }).then(function (r) {
-                    try { console.log((r && r.ok ? '✅' : '⚠️') + ' S: ' + name + ' (' + id + ')'); } catch (e) {}
-                }).catch(function () {
-                    try { console.warn('⚠️ S: ' + name + ' (' + id + ')'); } catch (e) {}
-                });
-            } catch (e) {}
+            if (!pixelLive) {
+                pixelQueue.push({ name: name, params: params, userData: userData, id: id });
+                return id;
+            }
+            dispatch(name, params, userData, id);
             return id;
         },
 
