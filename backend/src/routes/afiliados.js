@@ -15,11 +15,21 @@ const mapa = require('../services/afiliados-mapa');
 const { desempenho, placar } = require('../services/afiliados-desempenho');
 const { baseLinks } = require('../lib/link-base');
 
-router.get('/api/links', async (req, res) => {
+// Código e e-mail chegam no corpo de um POST. Em GET o e-mail ia na query e
+// ficava no log de acesso e no histórico do navegador. O GET continua
+// respondendo pra aba que ainda estiver aberta com a página antiga.
+router.use('/api', express.json({ limit: '4kb' }));
+const par = (req) => ({
+    code: (req.body && req.body.code) || req.query.code,
+    email: (req.body && req.body.email) || req.query.email,
+});
+
+async function links(req, res) {
     // Dado de afiliado não vai pra cache de CDN nem de browser.
     res.set('Cache-Control', 'no-store');
     try {
-        const out = await mapa.resolve(req.query.code, req.query.email);
+        const { code, email } = par(req);
+        const out = await mapa.resolve(code, email);
         // Domínio dos links, decidido AQUI e não pelo endereço da janela.
         //
         // O painel montava os links com window.location.origin, então quem
@@ -37,7 +47,9 @@ router.get('/api/links', async (req, res) => {
         console.error('[afiliados] /api/links falhou:', e.message);
         res.status(500).json({ ok: false, motivo: 'indisponivel' });
     }
-});
+}
+router.get('/api/links', links);
+router.post('/api/links', links);
 
 /**
  * GET /api/desempenho
@@ -65,7 +77,7 @@ router.get('/api/desempenho', async (_req, res) => {
 });
 
 /**
- * GET /api/placar?code=…&email=…
+ * POST /api/placar { code, email }
  *
  * Números do próprio afiliado. Exige o par código + e-mail porque aqui, ao
  * contrário dos links, o que sai é faturamento: o código viaja dentro de todo
@@ -73,15 +85,18 @@ router.get('/api/desempenho', async (_req, res) => {
  * quanto cada afiliado ganha pra quem visse um anúncio. Herda o limitador de
  * /afiliados/api, que barra varredura.
  */
-router.get('/api/placar', async (req, res) => {
+async function rotaPlacar(req, res) {
     res.set('Cache-Control', 'no-store');
     try {
-        const out = await placar({ codigo: req.query.code, email: req.query.email });
+        const { code, email } = par(req);
+        const out = await placar({ codigo: code, email });
         res.json(out);
     } catch (e) {
         console.error('[afiliados] /api/placar falhou:', e.message);
         res.status(500).json({ ok: false, motivo: 'indisponivel' });
     }
-});
+}
+router.get('/api/placar', rotaPlacar);
+router.post('/api/placar', rotaPlacar);
 
 module.exports = router;

@@ -27,76 +27,151 @@
  */
 
 const pool = require('../database');
-const { afiliacaoRemovida } = require('./afiliados-mapa');
+const { afiliacaoRemovida, REMOVIDOS } = require('./afiliados-mapa');
+
+// Grupos de afiliação encerrada ficam fora dos agregados: as vendas deles são
+// reais, mas contá-las diria a quem ficou que há concorrência onde não há mais,
+// e o colocaria atrás de quem já saiu no ranking.
+const FORA = `m.grupo NOT IN (SELECT grupo FROM afiliado_codigos
+                               WHERE LOWER(email) = ANY($1::text[]))`;
 
 const VALIDADE_MS = 6 * 60 * 60 * 1000;
 let _cache = null;
 let _em = 0;
 let _voando = null;
 
-async function consulta() {
-    // Uma passada só: separa front de upsell no mesmo agregado, porque as duas
-    // linhas do painel saem daqui (a ordem dos links e o "ganha nos upsells").
+/**
+ * 30 dias de venda de afiliado, uma linha por front × afiliado.
+ *
+ * Por afiliado e não já somado por front, porque três perguntas só se respondem
+ * com o afiliado na mão: quantos venderam NESTA semana (a concorrência real, não
+ * a do mês), quanto do front depende de uma pessoa só, e quem é ela (só na
+ * admin). Estorno entra junto: reembolso e chargeback reescrevem o status da
+ * mesma transação, então sem eles o front com 11% de estorno parecia igual ao
+ * de 5%.
+ */
+async function linhasFront() {
     const { rows } = await pool.queryRetry(`
         WITH v AS (
-            SELECT t.value::numeric AS venda,
+            SELECT t.status = 'approved' AS ap, t.created_at,
+                   t.value::numeric AS venda,
                    (x->>'commission_amount')::numeric AS comissao,
                    x->>'affiliation_code' AS cod
               FROM transactions t,
                    jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
-             WHERE t.status = 'approved'
+             WHERE t.status IN ('approved', 'refunded', 'chargeback')
                AND t.created_at > NOW() - INTERVAL '30 days'
                AND (x->>'affiliation_type_enum') = '5'
                AND (x->>'affiliation_code') IS NOT NULL
                AND t.value ~ '^[0-9.]+$')
-        SELECT m.funil, m.idioma, m.front,
-               COUNT(*)::int AS vendas,
-               -- Quantos afiliados diferentes rodam este front. Sem isto o
-               -- volume total mente: francês fez 41 vendas contra 832 do inglês,
-               -- mas tem UM afiliado contra 18, e por afiliado é 41 contra 46.
-               COUNT(DISTINCT m.grupo)::int AS afiliados,
-               ROUND(AVG(v.comissao), 2)::float8 AS comissao_media,
-               ROUND(SUM(v.comissao), 2)::float8 AS comissao_total,
-               ROUND(SUM(v.venda), 2)::float8 AS bruto
+        SELECT m.funil, m.idioma, m.front, m.grupo,
+               COUNT(*) FILTER (WHERE ap)::int AS vendas,
+               COUNT(*) FILTER (WHERE ap AND v.created_at > NOW() - INTERVAL '7 days')::int AS v7,
+               COUNT(*) FILTER (WHERE ap AND v.created_at <= NOW() - INTERVAL '7 days'
+                                        AND v.created_at > NOW() - INTERVAL '14 days')::int AS v7ant,
+               COUNT(*) FILTER (WHERE NOT ap)::int AS estornos,
+               COALESCE(SUM(v.comissao) FILTER (WHERE ap), 0)::float8 AS comissao,
+               COALESCE(SUM(v.venda) FILTER (WHERE ap), 0)::float8 AS bruto
           FROM v
           JOIN afiliado_codigos m ON m.codigo = v.cod
-         GROUP BY 1, 2, 3`);
+         WHERE ${FORA}
+         GROUP BY 1, 2, 3, 4`, [[...REMOVIDOS]]);
+    return rows;
+}
 
-    const fronts = [];
+const r1 = (n) => Math.round((n || 0) * 10) / 10;
+const r2 = (n) => Math.round((n || 0) * 100) / 100;
+
+/**
+ * Soma as linhas por front. `nomes` (grupo -> nome) só vem da admin: o nome do
+ * maior afiliado de cada front é dado de outra pessoa e não sai no painel.
+ */
+function agrega(rows, nomes) {
+    const porFront = new Map();
     let upVendas = 0, upComissao = 0, totalComissao = 0, totalBruto = 0;
+    let vendas = 0, estornos = 0;
     for (const r of rows) {
-        totalComissao += r.comissao_total || 0;
-        totalBruto += r.bruto || 0;
-        if (r.front && r.funil && r.idioma) {
-            fronts.push({
-                f: r.funil, l: r.idioma,
-                vendas: r.vendas,
-                afiliados: r.afiliados,
-                // Vendas por afiliado: é o número que diz se o front funciona,
-                // separado de quantas pessoas estão empurrando ele.
-                porAfiliado: r.afiliados
-                    ? Math.round((r.vendas / r.afiliados) * 10) / 10 : null,
-                comissao: r.comissao_media,
-            });
-        } else {
-            upVendas += r.vendas;
-            upComissao += r.comissao_total || 0;
+        totalComissao += r.comissao; totalBruto += r.bruto;
+        vendas += r.vendas; estornos += r.estornos;
+        if (!(r.front && r.funil && r.idioma)) {
+            upVendas += r.vendas; upComissao += r.comissao;
+            continue;
         }
+        const k = `${r.funil}:${r.idioma}`;
+        const f = porFront.get(k) || {
+            f: r.funil, l: r.idioma, vendas: 0, v7: 0, v7ant: 0, estornos: 0,
+            comissaoTotal: 0, afiliados: 0, afiliados7: 0, topo: null,
+        };
+        f.vendas += r.vendas; f.v7 += r.v7; f.v7ant += r.v7ant;
+        f.estornos += r.estornos; f.comissaoTotal += r.comissao;
+        // Quantos afiliados diferentes rodam este front. Sem isto o volume total
+        // mente: francês fez 41 vendas contra 832 do inglês, mas tem UM afiliado
+        // contra 18, e por afiliado é 41 contra 46.
+        if (r.vendas > 0) f.afiliados++;
+        if (r.v7 > 0) f.afiliados7++;
+        if (!f.topo || r.vendas > f.topo.vendas) f.topo = { grupo: r.grupo, vendas: r.vendas };
+        porFront.set(k, f);
     }
+
+    const fronts = [...porFront.values()].filter((f) => f.vendas > 0).map((f) => {
+        const out = {
+            f: f.f, l: f.l,
+            vendas: f.vendas,
+            v7: f.v7, v7ant: f.v7ant,
+            afiliados: f.afiliados,
+            afiliados7: f.afiliados7,
+            // Vendas por afiliado: é o número que diz se o front funciona,
+            // separado de quantas pessoas estão empurrando ele.
+            porAfiliado: r1(f.vendas / f.afiliados),
+            // O que ordena o painel. Vendas por afiliado sozinha ignora que a
+            // comissão por venda varia entre fronts: WhatsApp francês com 67
+            // vendas a US$ 35 ficava na frente do inglês com 68 a US$ 36.
+            ganhoPorAfiliado: r2(f.comissaoTotal / f.afiliados),
+            comissao: r2(f.comissaoTotal / f.vendas),
+            estornoPct: r1((100 * f.estornos) / (f.estornos + f.vendas)),
+        };
+        if (nomes) {
+            out.comissaoTotal = r2(f.comissaoTotal);
+            out.topo = {
+                nome: nomes.get(f.topo.grupo) || null,
+                pct: Math.round((100 * f.topo.vendas) / f.vendas),
+            };
+        }
+        return out;
+    });
     fronts.sort((a, b) => b.vendas - a.vendas);
 
-    const vendasFront = fronts.reduce((s, x) => s + x.vendas, 0);
     return {
         dias: 30,
         // Arredonda pra inteiro: 70,7% na tela viraria pergunta ("por que não
         // 70?"), e a variação entre fronts (69,9 a 70,5) não justifica decimal.
         pct: totalBruto ? Math.round((100 * totalComissao) / totalBruto) : null,
         fronts,
-        vendasFront,
-        upsell: upVendas
-            ? { vendas: upVendas, comissao: Math.round((upComissao / upVendas) * 100) / 100 }
-            : null,
+        vendasFront: fronts.reduce((s, x) => s + x.vendas, 0),
+        upsell: upVendas ? {
+            vendas: upVendas,
+            comissao: r2(upComissao / upVendas),
+            // Quanto de tudo que os afiliados ganharam veio de upsell. Medido:
+            // 60%, e o afiliado nem sabe que ganha ali.
+            parte: totalComissao ? Math.round((100 * upComissao) / totalComissao) : null,
+        } : null,
+        // Estorno do programa inteiro, pra o afiliado se comparar com a média.
+        estornoPct: (vendas + estornos) ? r1((100 * estornos) / (vendas + estornos)) : null,
     };
+}
+
+async function consulta() { return agrega(await linhasFront(), null); }
+
+/**
+ * Versão da admin: sempre fresca (é uma pessoa olhando, não 40) e com o nome
+ * do maior afiliado de cada front.
+ */
+async function ofertasAdmin() {
+    const [rows, { rows: n }] = await Promise.all([
+        linhasFront(),
+        pool.queryRetry(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos GROUP BY grupo`),
+    ]);
+    return agrega(rows, new Map(n.map((x) => [x.grupo, x.nome])));
 }
 
 /**
@@ -138,59 +213,133 @@ let _placar = null;
 let _placarEm = 0;
 let _placarVoando = null;
 
+const TZ = 'America/Sao_Paulo';
+
+/** Os 30 dias do gráfico, de 29 dias atrás até hoje, no fuso de Brasília. */
+function ultimosDias(n = 30) {
+    const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
+    const out = [];
+    for (let i = n - 1; i >= 0; i--) out.push(fmt.format(new Date(Date.now() - i * 864e5)));
+    return out;
+}
+
+/**
+ * Nome da campanha a partir do utm_campaign. O Meta preenche "nome|id" pelo
+ * parâmetro de URL {{campaign.name}}|{{campaign.id}}; o id não diz nada pro
+ * afiliado. Quando o placeholder chega cru, o parâmetro foi colado no lugar
+ * errado do anúncio e o Meta não substituiu — vale avisar, não esconder.
+ */
+function nomeCampanha(bruto) {
+    const s = String(bruto || '').trim();
+    if (!s) return { nome: null, cru: false };
+    if (s.includes('{{')) return { nome: null, cru: true };
+    return { nome: s.split('|')[0].trim().slice(0, 90) || s.slice(0, 90), cru: false };
+}
+
 async function consultaPlacar() {
+    // Uma varredura só pra tudo que o placar mostra: vendas e estornos, por dia
+    // e por campanha. Estorno entra porque o reembolso e o chargeback reescrevem
+    // o status da MESMA transação: a venda some do 'approved' e o número do
+    // afiliado cai sem explicação. Medido em 30 dias: 871 chargebacks e 106
+    // reembolsos contra 5.508 aprovadas, e 94% das estornadas mantêm o commission.
     const { rows } = await pool.queryRetry(`
         WITH v AS (
-            SELECT m.grupo, m.funil, m.idioma, m.front,
-                   t.created_at,
-                   t.value::numeric AS venda,
+            SELECT m.grupo, m.funil, m.idioma, m.front, t.status,
+                   to_char(t.created_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD') AS dia,
+                   (t.created_at > NOW() - INTERVAL '7 days') AS ult7,
+                   t.raw_data::jsonb -> 'metadata' ->> 'utm_campaign' AS campanha,
                    (x->>'commission_amount')::numeric AS comissao
               FROM transactions t
               CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
               JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
-             WHERE t.status = 'approved'
+             WHERE t.status IN ('approved', 'refunded', 'chargeback')
                AND t.created_at > NOW() - INTERVAL '30 days'
                AND (x->>'affiliation_type_enum') = '5'
-               AND t.value ~ '^[0-9.]+$')
-        SELECT grupo, funil, idioma, front,
-               COUNT(*)::int AS v30,
-               ROUND(SUM(comissao), 2)::float8 AS c30,
-               COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '7 days')::int AS v7,
-               COALESCE(ROUND(SUM(comissao) FILTER (
-                   WHERE created_at > NOW() - INTERVAL '7 days'), 2), 0)::float8 AS c7
+               AND t.value ~ '^[0-9.]+$'
+               AND ${FORA})
+        SELECT grupo, funil, idioma, front, status, dia, ult7, campanha,
+               COUNT(*)::int AS n,
+               ROUND(SUM(comissao), 2)::float8 AS c
           FROM v
-         GROUP BY 1, 2, 3, 4`);
+         GROUP BY 1, 2, 3, 4, 5, 6, 7, 8`, [[...REMOVIDOS]]);
 
+    const dias = ultimosDias();
     const porGrupo = new Map();
+    const novo = () => ({
+        v30: 0, c30: 0, v7: 0, c7: 0,
+        fronts: new Map(), upsell: { vendas: 0, comissao: 0 },
+        serie: new Map(), campanhas: new Map(), semNome: 0,
+        estornos: { reembolsos: 0, chargebacks: 0, comissao: 0 },
+    });
     for (const r of rows) {
         let g = porGrupo.get(r.grupo);
-        if (!g) {
-            g = { v30: 0, c30: 0, v7: 0, c7: 0, fronts: [], upsell: { vendas: 0, comissao: 0 } };
-            porGrupo.set(r.grupo, g);
+        if (!g) { g = novo(); porGrupo.set(r.grupo, g); }
+        const c = r.c || 0;
+        if (r.status !== 'approved') {
+            if (r.status === 'chargeback') g.estornos.chargebacks += r.n;
+            else g.estornos.reembolsos += r.n;
+            g.estornos.comissao += c;
+            continue;
         }
-        g.v30 += r.v30; g.c30 += r.c30 || 0;
-        g.v7 += r.v7; g.c7 += r.c7 || 0;
+        g.v30 += r.n; g.c30 += c;
+        if (r.ult7) { g.v7 += r.n; g.c7 += c; }
         if (r.front && r.funil && r.idioma) {
-            g.fronts.push({ f: r.funil, l: r.idioma, vendas: r.v30, comissao: r.c30 || 0 });
+            const k = `${r.funil}:${r.idioma}`;
+            const f = g.fronts.get(k) || { f: r.funil, l: r.idioma, vendas: 0, comissao: 0 };
+            f.vendas += r.n; f.comissao += c;
+            g.fronts.set(k, f);
         } else {
-            g.upsell.vendas += r.v30;
-            g.upsell.comissao += r.c30 || 0;
+            g.upsell.vendas += r.n;
+            g.upsell.comissao += c;
+        }
+        const d = g.serie.get(r.dia) || { v: 0, c: 0 };
+        d.v += r.n; d.c += c;
+        g.serie.set(r.dia, d);
+        const camp = nomeCampanha(r.campanha);
+        if (camp.nome) {
+            const x = g.campanhas.get(camp.nome) || { nome: camp.nome, vendas: 0, comissao: 0 };
+            x.vendas += r.n; x.comissao += c;
+            g.campanhas.set(camp.nome, x);
+        } else if (camp.cru) {
+            g.semNome += r.n;
         }
     }
 
-    // Posição no ranking dos últimos 30 dias. Calculada aqui porque só faz
-    // sentido com todos na mão.
-    const ordem = [...porGrupo.entries()].sort((a, b) => b[1].c30 - a[1].c30);
-    ordem.forEach(([grupo, g], i) => {
-        g.posicao = i + 1;
-        g.deQuantos = ordem.length;
-        g.fronts.sort((x, y) => y.vendas - x.vendas);
-        g.c30 = Math.round(g.c30 * 100) / 100;
-        g.c7 = Math.round(g.c7 * 100) / 100;
-        g.upsell.comissao = Math.round(g.upsell.comissao * 100) / 100;
-        porGrupo.set(grupo, g);
+    // Ranking só entre quem vendeu: um grupo com estorno e nenhuma aprovada
+    // aparece no agregado, mas não "vendeu nos últimos 30 dias".
+    const ordem = [...porGrupo.entries()]
+        .filter(([, g]) => g.v30 > 0)
+        .sort((a, b) => b[1].c30 - a[1].c30);
+    const deQuantos = ordem.length;
+    const final = new Map();
+    const pronto = (g, posicao) => ({
+        v30: g.v30, c30: r2(g.c30), v7: g.v7, c7: r2(g.c7),
+        posicao, deQuantos,
+        fronts: [...g.fronts.values()].sort((x, y) => y.vendas - x.vendas)
+            .map((f) => ({ ...f, comissao: r2(f.comissao) })),
+        upsell: g.upsell.vendas ? { vendas: g.upsell.vendas, comissao: r2(g.upsell.comissao) } : null,
+        serie: dias.map((d) => {
+            const x = g.serie.get(d);
+            return { d, v: x ? x.v : 0, c: x ? r2(x.c) : 0 };
+        }),
+        campanhas: [...g.campanhas.values()].sort((a, b) => b.comissao - a.comissao)
+            .slice(0, 8).map((x) => ({ ...x, comissao: r2(x.comissao) })),
+        campanhasTotal: g.campanhas.size,
+        semNome: g.semNome,
+        estornos: (g.estornos.reembolsos || g.estornos.chargebacks)
+            ? { ...g.estornos, comissao: r2(g.estornos.comissao) } : null,
     });
-    return porGrupo;
+    ordem.forEach(([grupo, g], i) => {
+        const p = pronto(g, i + 1);
+        // Quanto falta pra passar o de cima: uma meta concreta em vez de só a
+        // posição.
+        p.faltaSubir = i > 0 ? r2(ordem[i - 1][1].c30 - g.c30) : null;
+        final.set(grupo, p);
+    });
+    // Quem só teve estorno fica fora do ranking, mas não fora do placar.
+    for (const [grupo, g] of porGrupo) if (!final.has(grupo)) final.set(grupo, pronto(g, null));
+    final.deQuantos = deQuantos;
+    return final;
 }
 
 async function placarTodos() {
@@ -228,9 +377,16 @@ async function placar({ codigo, email }) {
     if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(mail)) return { ok: false, motivo: 'email_invalido' };
     if (afiliacaoRemovida(mail)) return { ok: false, motivo: 'removido' };
 
-    const { rows } = await pool.queryRetry(
-        `SELECT grupo, nome FROM afiliado_codigos
-          WHERE codigo = $1 AND LOWER(email) = $2 LIMIT 1`, [cod, mail]);
+    // Confere pelo GRUPO, como o /api/links faz: o e-mail chega por venda e por
+    // planilha e só existe em algumas linhas do afiliado. Conferindo a linha do
+    // código colado, o dono legítimo recebia os links e o placar sumia calado.
+    // Grupo sem e-mail nenhum não passa aqui, ao contrário dos links: o que sai
+    // é faturamento.
+    const { rows } = await pool.queryRetry(`
+        SELECT grupo, MAX(nome) nome FROM afiliado_codigos
+         WHERE grupo = (SELECT grupo FROM afiliado_codigos WHERE codigo = $1)
+         GROUP BY grupo
+        HAVING BOOL_OR(LOWER(email) = $2)`, [cod, mail]);
     if (!rows.length) return { ok: false, motivo: 'nao_confere' };
 
     const todos = await placarTodos();
@@ -242,9 +398,13 @@ async function placar({ codigo, email }) {
         ok: true,
         nome: rows[0].nome || null,
         dias: 30,
-        ...(meu || { v30: 0, c30: 0, v7: 0, c7: 0, fronts: [], upsell: null,
-            posicao: null, deQuantos: todos.size }),
+        ...(meu || {
+            v30: 0, c30: 0, v7: 0, c7: 0, fronts: [], upsell: null,
+            posicao: null, deQuantos: todos.deQuantos, faltaSubir: null,
+            serie: ultimosDias().map((d) => ({ d, v: 0, c: 0 })),
+            campanhas: [], campanhasTotal: 0, semNome: 0, estornos: null,
+        }),
     };
 }
 
-module.exports = { desempenho, placar };
+module.exports = { desempenho, placar, ofertasAdmin };

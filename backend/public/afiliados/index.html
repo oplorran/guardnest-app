@@ -141,7 +141,12 @@
   .rk .bar{flex:1;height:7px;border-radius:4px;background:var(--panel2);overflow:hidden}
   .rk .bar span{display:block;height:100%;border-radius:4px;background:var(--accent)}
   .rk .n{color:var(--muted);font-size:12.5px;min-width:74px;text-align:right}
-  .rk .lb{min-width:130px}
+  /* Largura fixa: com a linha de baixo variando de tamanho, cada barra começava
+     numa altura diferente e a comparação entre elas se perdia. */
+  .rk .lb{flex:0 0 250px;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+  .rk .lb2{font-size:11.5px;color:var(--muted2)}
+  .rk{padding:3px 0}
+  .sobe{color:var(--ok-suave)} .desce{color:var(--warn-txt)}
 
   .section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
     text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:20px 0 10px}
@@ -201,9 +206,31 @@
   .qb .lb{flex:1} .qb .n{color:var(--muted);font-size:12.5px}
   .qb .m{color:var(--ok-suave);min-width:88px;text-align:right}
   .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .btn.mini{padding:7px 12px;font-size:13px}
+  .dot.u{background:var(--muted2)}
+  /* A linha do próprio afiliado dentro de cada oferta: o número dele ao lado da
+     média de todos, pra ele ver na hora onde está abaixo do que o front dá. */
+  .meu{font-size:12.5px;color:var(--txt);margin:-3px 0 8px}
+  .meu.zero{color:var(--muted)}
+  .sub-note{color:var(--warn-txt)}
+  .dom{margin-bottom:12px}
+  .dom b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600}
+  .dom .btn{margin-top:9px}
+  .add{border:1px dashed var(--line);border-radius:12px;padding:13px 14px;margin-top:10px}
+  .add .row{margin-top:10px}
+  .add input[type=text]{text-transform:uppercase;letter-spacing:.5px}
+  .add input[type=text]::placeholder{text-transform:none;letter-spacing:0}
+  .erro{font-size:13px;color:var(--warn-txt);margin-top:8px}
+  /* Gráfico dos 30 dias. SVG sem biblioteca: são 30 barras. */
+  .graf{margin:4px 0 6px}
+  .graf svg{display:block;width:100%;height:96px}
+  .g-bar{fill:var(--accent);cursor:pointer} .g-bar:hover{opacity:.75}
+  .g-bar.hoje{fill:var(--ok-forte)} .g-bar.zero{fill:var(--line)}
+  .g-eixo{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted2);margin-top:3px}
+  .g-lida{font-size:12.5px;color:var(--muted);min-height:19px;margin-top:4px}
   @media (max-width:520px){
     .paga{gap:11px;padding:14px} .paga .big{font-size:25px}
-    .rk .lb{min-width:104px} .rk .n{min-width:64px}
+    .rk .lb{flex-basis:150px} .rk .n{min-width:64px}
   }
 </style>
 </head>
@@ -242,26 +269,19 @@
       anúncios e sozinho não confirma que é você. Use o mesmo e-mail com que você
       se cadastrou como afiliado.</div>
 
+    <!-- Gerador manual. Pergunta o PRODUTO do código, não funil e idioma soltos:
+         na PerfectPay cada produto tem o próprio código, e link com código de
+         outro produto não paga comissão. Escolher "WhatsApp francês" com o
+         código do Gram Detect gerava exatamente esse link. -->
     <div id="manual" class="hidden" style="margin-top:18px">
-      <div class="warnbox" id="manualMsg">Não reconheci esse código. Escolha o funil e o idioma manualmente:</div>
-      <div class="seg" style="margin-top:14px">
-        <button data-funnel="instagram" class="active">Instagram</button>
-        <button data-funnel="whatsapp">WhatsApp</button>
+      <div class="warnbox" id="manualMsg"></div>
+      <div id="manualGera" style="margin-top:14px">
+        <label for="frontSel">De qual produto é este código?</label>
+        <select id="frontSel"></select>
+        <div class="note">Cada produto tem um código próprio na PerfectPay. Escolha o
+          produto a que <b>este</b> código pertence: link com código de outro produto não paga comissão.</div>
+        <button class="btn sec block" id="goManual">Gerar link</button>
       </div>
-      <div class="row">
-        <div>
-          <label for="lang">Idioma</label>
-          <select id="lang">
-            <option value="en">Inglês</option>
-            <option value="es">Espanhol</option>
-            <option value="pt">Português</option>
-            <option value="fr">Francês</option>
-            <option value="it">Italiano</option>
-            <option value="de">Alemão</option>
-          </select>
-        </div>
-      </div>
-      <button class="btn sec block" id="goManual">Gerar link</button>
     </div>
   </div>
 
@@ -330,8 +350,17 @@
    * apontando pro domínio antigo continuaria copiando links dele — e o antigo
    * está na Spamhaus DBL como phishing. */
   var ORIGIN = window.location.origin;
+  var BASE_OK = false;       // o domínio já veio do backend
   var MEM = "afl_code";      // onde o código fica lembrado entre visitas
   var MEM_MAIL = "afl_mail"; // e o e-mail do placar, pra não pedir toda vez
+  var MEM_BASE = "afl_base"; // o domínio dos links que ele já viu
+  var MEM_EXTRA = "afl_extra"; // produtos que ele acrescentou à mão, por e-mail
+
+  // Os fronts que existem, na ordem do seletor. Espelha FRONT_POR_PRODUTO do
+  // backend: o WhatsApp não tem português, então não entra.
+  var CATALOGO = [];
+  ["en","es","fr","pt","it","de"].forEach(function(l){ if (INSTA_PRODUCT[l]) CATALOGO.push({f:"i", l:l}); });
+  ["en","es","fr","pt","it","de"].forEach(function(l){ if (WA_PRODUCT[l]) CATALOGO.push({f:"w", l:l}); });
 
   // Slug opaco = hash FNV-1a do código. Não revela nome nem dá pra reverter
   // pro código do afiliado. O francês leva um sal: o Meta queimou a URL exata
@@ -346,21 +375,35 @@
   }
   function instaLink(lang, slug, code){ return ORIGIN + INSTA_PREFIX[lang] + "/" + slug + "/?ref=" + encodeURIComponent(code); }
   function waLink(lang, code){ return ORIGIN + WA_PREFIX[lang] + "/?ref=" + encodeURIComponent(code); }
-  function linkForEntry(e){ return e.f==="i" ? instaLink(e.l, e.s, e.c) : waLink(e.l, e.c); }
+  function linkForEntry(e){ return e.f==="i" ? instaLink(e.l, e.s || slugFromCode(e.c, e.l), e.c) : waLink(e.l, e.c); }
   function productForEntry(e){ return e.f==="i" ? INSTA_PRODUCT[e.l] : WA_PRODUCT[e.l]; }
+  function rotuloFront(e){ return productForEntry(e) + " — " + FUNNEL_LABEL[e.f] + " " + LANG_LABEL[e.l].toLowerCase(); }
 
   var $code = document.getElementById("code");
   var $go = document.getElementById("go");
   var $manual = document.getElementById("manual");
   var $manualMsg = document.getElementById("manualMsg");
+  var $manualGera = document.getElementById("manualGera");
+  var $frontSel = document.getElementById("frontSel");
   var $result = document.getElementById("result");
-  var $lang = document.getElementById("lang");
   var $ajuda = document.getElementById("ajuda");
-  var manualFunnel = "instagram";
+
+  CATALOGO.forEach(function(e){
+    var o = document.createElement("option");
+    o.value = e.f + ":" + e.l; o.textContent = rotuloFront(e);
+    $frontSel.appendChild(o);
+  });
+
+  function lsGet(k){ try { return window.localStorage.getItem(k); } catch(e){ return null; } }
+  function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch(e){} }
+  function lsDel(k){ try { window.localStorage.removeItem(k); } catch(e){} }
 
   // Desempenho medido por front (vendas e comissão média em 30 dias). Chega
   // sozinho e não bloqueia nada: se não vier, os links saem na ordem crua.
   var DESEMP = null;
+  // Placar do próprio afiliado. Guardado porque as ofertas também usam: cada
+  // link mostra quanto ELE vendeu por ali.
+  var PLACAR = null;
 
   function chave(f, l){ return f + ":" + l; }
   function statDe(e){
@@ -370,13 +413,75 @@
     }
     return null;
   }
-  function dinheiro(v){ return "US$ " + v.toFixed(2).replace(".", ","); }
+  function minhaVenda(e){
+    if (!PLACAR || !PLACAR.fronts) return null;
+    for (var i=0;i<PLACAR.fronts.length;i++){
+      if (chave(PLACAR.fronts[i].f, PLACAR.fronts[i].l) === chave(e.f, e.l)) return PLACAR.fronts[i];
+    }
+    return null;
+  }
+  // Comissão por afiliado em 30 dias: é o que ordena. Página velha em cache com
+  // backend novo, ou o contrário, cai na conta feita aqui.
+  function ganhoDe(st){
+    if (!st) return -1;
+    if (st.ganhoPorAfiliado != null) return st.ganhoPorAfiliado;
+    return (st.porAfiliado || 0) * (st.comissao || 0);
+  }
+  function dinheiro(v){
+    return "US$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 });
+  }
+  function dinheiro0(v){ return "US$ " + Math.round(v || 0).toLocaleString("pt-BR"); }
+  function pctBr(v){ return String(v).replace(".", ",") + "%"; }
 
-  // Nome de afiliado vem em CAIXA ALTA da PerfectPay ("MIGUEL OLIVEIRA MORAES
-  // CHARET"). Só o primeiro nome, capitalizado, senão o cumprimento sai gritado.
-  function primeiroNome(nome){
-    var p = String(nome).trim().split(/\s+/)[0] || "";
-    return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+  /* Semana contra a semana anterior. Abaixo de 5 vendas nas duas não diz
+   * nada — 3 contra 1 seria "+200%" — e aí não sai seta nenhuma. */
+  function tendencia(st){
+    if (!st || st.v7 == null || st.v7ant == null) return null;
+    if (st.v7 < 5 && st.v7ant < 5) return null;
+    if (!st.v7ant) return { txt: "↑ de 0 pra " + st.v7 + " na semana", cls: "sobe" };
+    var p = Math.round(100 * (st.v7 - st.v7ant) / st.v7ant);
+    if (Math.abs(p) < 10) return { txt: "estável na semana", cls: "" };
+    return p > 0 ? { txt: "↑ " + p + "% na semana", cls: "sobe" }
+                 : { txt: "↓ " + Math.abs(p) + "% na semana", cls: "desce" };
+  }
+  // Fronts do catálogo em que ninguém vendeu nos 30 dias.
+  function semVenda(){
+    if (!DESEMP) return [];
+    return CATALOGO.filter(function(e){ var st = statDe(e); return !st || !st.vendas; });
+  }
+  function diaCurto(d){ var p = String(d).split("-"); return p[2] + "/" + p[1]; }
+  function plural(n, um, varios){ return n.toLocaleString("pt-BR") + " " + (n === 1 ? um : varios); }
+
+  /* Cumprimento.
+   *
+   * O nome vem como o afiliado digitou na PerfectPay, e nem sempre é nome de
+   * gente: "SR. MAGNATA" virava "Olá, Sr.", e há "KA MARKETING", "Grupo FJ",
+   * "F-IDC", "@raphael_adeodato". Pessoa leva o primeiro nome; pronome de
+   * tratamento leva a palavra seguinte junto; empresa leva o nome sem o sufixo
+   * jurídico. Sigla curta em caixa alta fica como está. */
+  var TRATAMENTO = /^(sr|sra|srta|dr|dra|mr|mrs|ms)\.?$/i;
+  var EMPRESA = /\b(ltda|eireli|group|grupo|company|companhia|cia|marketing|digital|digitais|empreendimentos|negocios|negócios|agency|agencia|agência|holding)\b/i;
+  var JURIDICO = /\b(ltda|eireli|me|epp|s\/?a)\.?$/i;
+  function palavra(w){
+    if (w === w.toUpperCase() && (w.length <= 3 || /[^A-Za-zÀ-ÿ]/.test(w))) return w;
+    if (w === w.toUpperCase() || w === w.toLowerCase()) return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    return w;
+  }
+  function saudacao(nome){
+    var s = String(nome || "").trim();
+    if (!s) return null;
+    if (s.charAt(0) === "@") return s;
+    var p = s.split(/\s+/);
+    if (TRATAMENTO.test(p[0]) && p[1]){
+      return palavra(p[0].replace(/\.?$/, ".").toLowerCase()) + " " + palavra(p[1]);
+    }
+    if (EMPRESA.test(s)){
+      while (p.length > 1 && JURIDICO.test(p[p.length-1])) p.pop();
+      return p.slice(0, 3).map(palavra).join(" ");
+    }
+    // "D Angelo": inicial solta é metade do nome, não o nome.
+    if (p[0].length === 1 && p[1]) return palavra(p[0]) + " " + palavra(p[1]);
+    return palavra(p[0]);
   }
   var NOME = null;
 
@@ -392,36 +497,53 @@
            + DESEMP.upsell.vendas.toLocaleString("pt-BR") + " vendas nos últimos "
            + DESEMP.dias + " dias, média de <b>" + dinheiro(DESEMP.upsell.comissao)
            + "</b> cada, sem precisar de link.";
+        if (DESEMP.upsell.parte){
+          t += " No total, <b>" + DESEMP.upsell.parte + "% de tudo que os afiliados ganharam</b> veio desses upsells.";
+        }
       }
       document.getElementById("pagaTxt").innerHTML = t;
       document.getElementById("paga").style.display = "flex";
     }
     var fr = DESEMP.fronts.filter(function(x){ return x.vendas > 0; });
     if (!fr.length) return;
-    // A barra é vendas POR AFILIADO, não o total. O total dizia mais sobre
-    // quanta gente está anunciando do que sobre o front: o francês aparecia
-    // como um tracinho ao lado do inglês, quando por afiliado é quase igual.
-    var porAf = fr.slice().sort(function(a,b){ return (b.porAfiliado||0) - (a.porAfiliado||0); });
-    var max = porAf[0].porAfiliado || 1;
+    // A barra é comissão POR AFILIADO, não o total: o total dizia mais sobre
+    // quanta gente está anunciando do que sobre o front. E é comissão, não
+    // vendas, porque a comissão por venda muda de um front pro outro.
+    var porAf = fr.slice().sort(function(a,b){ return ganhoDe(b) - ganhoDe(a); });
+    var max = ganhoDe(porAf[0]) || 1;
     var $rank = document.getElementById("rank");
     $rank.innerHTML = "";
-    porAf.slice(0, 6).forEach(function(x){
+    porAf.forEach(function(x){
       var li = el("div","rk");
       li.appendChild(el("span","dot " + x.f));
-      li.appendChild(el("span","lb", FUNNEL_LABEL[x.f] + " " + (LANG_LABEL[x.l]||x.l).toLowerCase()));
+      // Nome em cima, concorrência e tendência embaixo: "16 afiliados" sozinho
+      // não dizia que só 11 venderam nesta semana, e é contra esses 11 que ele
+      // disputa o leilão do anúncio.
+      var lb = el("span","lb");
+      lb.appendChild(el("span", null, FUNNEL_LABEL[x.f] + " " + (LANG_LABEL[x.l]||x.l).toLowerCase()));
+      var sub = el("span","lb2", plural(x.afiliados, "afiliado", "afiliados")
+        + (x.afiliados7 != null ? " · " + x.afiliados7 + " nesta semana" : ""));
+      var tr = tendencia(x);
+      if (tr){
+        sub.appendChild(document.createTextNode(" · "));
+        sub.appendChild(el("span", tr.cls, tr.txt.replace(" na semana", "")));
+      }
+      lb.appendChild(sub);
+      li.appendChild(lb);
       var bar = el("div","bar"); var sp = el("span");
-      sp.style.width = Math.max(4, Math.round(100 * (x.porAfiliado||0) / max)) + "%";
+      sp.style.width = Math.max(4, Math.round(100 * ganhoDe(x) / max)) + "%";
       bar.appendChild(sp); li.appendChild(bar);
-      li.appendChild(el("span","n",
-        (x.porAfiliado != null ? x.porAfiliado.toLocaleString("pt-BR") : "?") + " · "
-        + x.afiliados + (x.afiliados === 1 ? " afiliado" : " afiliados")));
+      li.appendChild(el("span","n", dinheiro0(ganhoDe(x))));
       $rank.appendChild(li);
     });
+    var vazios = semVenda().map(function(e){ return FUNNEL_LABEL[e.f] + " " + LANG_LABEL[e.l].toLowerCase(); });
     document.getElementById("rankNota").innerHTML =
-      "Vendas <b>por afiliado</b> nos últimos " + DESEMP.dias + " dias, e quantos "
-      + "afiliados estão anunciando cada um. É de propósito que não é o total: "
+      "Comissão <b>por afiliado</b> nos últimos " + DESEMP.dias + " dias. É de propósito que não é o total: "
       + "o total mede quanta gente está empurrando, não se o front converte. "
-      + "Front com poucos anunciando e boa média é mercado quase vazio.";
+      + "Com 1 ou 2 afiliados a média é de poucas pessoas e varia muito — "
+      + "mas front com poucos vendendo e boa média é mercado quase vazio."
+      + (vazios.length ? "<br><br><b>Ninguém vendeu nos últimos " + DESEMP.dias + " dias:</b> "
+          + vazios.join(", ") + ". Sem venda não prova que não converte: pode ser só que ninguém está anunciando." : "");
     document.getElementById("cardRank").style.display = "block";
   }
 
@@ -432,49 +554,42 @@
   // o que chegava depois não pintava mais nada.
   var ULTIMA = null;
 
-  fetch("/afiliados/api/desempenho", { credentials:"same-origin" })
+  // O gerador manual espera o domínio: sem isto, quem gerasse link antes de o
+  // desempenho responder levava o endereço da janela, que pode ser o queimado.
+  var BASE_P = fetch("/afiliados/api/desempenho", { credentials:"same-origin" })
     .then(function(r){ return r.json(); })
     .then(function(d){
       // O domínio é lido mesmo quando a estatística falha: ela é enfeite, o
       // domínio do link não é.
-      if (d && d.base) ORIGIN = String(d.base).replace(/\/+$/, "");
+      if (d && d.base){ ORIGIN = String(d.base).replace(/\/+$/, ""); BASE_OK = true; }
       if (!d || !d.ok || !d.fronts) return;
       DESEMP = d;
       pintaDesempenho();
       if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
+      // O placar compara o estorno dele com a média, que vem daqui.
+      if (PLACAR) pintaPlacar(PLACAR);
     })
     .catch(function(){ /* silencioso de propósito: é enfeite, não função */ });
 
-  // O WhatsApp não tem front em português: em 90 dias, zero venda, e por isso
-  // WA_PRODUCT nunca teve a chave "pt". O idioma ficava no dropdown mesmo assim
-  // e gerava um link pra funil sem produto — com a etiqueta do produto em
-  // branco, que era o sintoma. Tira a opção em vez de inventar um nome.
-  function ajustaIdiomas(){
-    var pt = $lang.querySelector('option[value="pt"]');
-    if (!pt) return;
-    var bloqueado = (manualFunnel === "whatsapp");
-    pt.hidden = bloqueado;
-    pt.disabled = bloqueado;
-    if (bloqueado && $lang.value === "pt") $lang.value = "en";
-  }
-
-  document.querySelectorAll(".seg button").forEach(function(b){
-    b.addEventListener("click", function(){
-      document.querySelectorAll(".seg button").forEach(function(x){x.classList.remove("active");});
-      b.classList.add("active");
-      manualFunnel = b.getAttribute("data-funnel");
-      ajustaIdiomas();
-    });
-  });
-  ajustaIdiomas();
-
   function el(tag, cls, txt){ var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
 
+  function consulta(rota, code, mail){
+    // POST e não GET: na query o e-mail ficava no log de acesso e no histórico.
+    return fetch("/afiliados/api/" + rota, {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: code, email: mail }),
+    }).then(function(r){ return r.json(); });
+  }
+
   function attachCopy(btn, value, rotulo){
+    btn.setAttribute("aria-live", "polite");
     btn.addEventListener("click", function(){
       var normal = rotulo || "Copiar";
       var done = function(){ btn.textContent="Copiado"; btn.classList.add("done");
         setTimeout(function(){ btn.textContent=normal; btn.classList.remove("done"); },1600); };
+      // Copiou o link novo: o aviso de domínio já cumpriu o papel.
+      if (BASE_OK) lsSet(MEM_BASE, ORIGIN);
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(value).then(done, function(){ fallbackCopy(value); done(); });
@@ -489,13 +604,17 @@
 
   function buildItem(entry, pasted, destaque){
     var st = statDe(entry);
+    var meu = minhaVenda(entry);
     // Aqui havia um selo "Vende pouco" no front de volume baixo. Saiu porque
     // afirmava uma causa que o dado não mostra: eu meço volume, não potencial. O
     // WhatsApp francês fez 41 vendas contra 832 do inglês, mas tem UM afiliado
     // contra 18 — por afiliado é 41 contra 46, praticamente igual. O volume era
     // baixo por falta de gente anunciando, e o selo mandava o afiliado fugir
     // justamente do mercado sem concorrência.
-    var sozinho = st && st.afiliados > 0 && st.afiliados <= 2;
+    var poucos = st && st.afiliados > 0 && st.afiliados <= 2;
+    // "Pouca concorrência" pra quem é a própria concorrência não diz nada: se
+    // o único afiliado com venda ali é ele, o selo certo é outro.
+    var soVoce = poucos && meu && meu.vendas > 0 && st.afiliados === 1;
     var item = el("div", "item" + (destaque ? " top" : "") + (entry.c===pasted ? " self" : ""));
     var top = el("div","item-top");
     // A rede vem ESCRITA, não só na cor da bolinha. O nome do produto não diz de
@@ -512,24 +631,44 @@
     // "Melhor média" e não "Mais vende": o que está no topo é o de melhor média
     // por afiliado, que não é necessariamente o de maior volume.
     if (destaque) top.appendChild(el("span","badge hot","Melhor média"));
-    if (sozinho && !destaque) top.appendChild(el("span","badge aberto","Pouca concorrência"));
+    if (soVoce) top.appendChild(el("span","badge self","Só você vende aqui"));
+    else if (poucos && !destaque) top.appendChild(el("span","badge aberto","Pouca concorrência"));
     top.appendChild(el("span","badge code", entry.c));
     if (entry.c===pasted) top.appendChild(el("span","badge self","este é o que você colou"));
+    if (entry.extra) top.appendChild(el("span","badge","adicionado por você"));
+    if (DESEMP && !(st && st.vendas > 0)) top.appendChild(el("span","badge","Ninguém vendeu em 30 dias"));
     item.appendChild(top);
 
     if (st && st.vendas > 0){
       var g = el("div","ganho");
-      // Vendas por afiliado, não o total: é o que diz se o front funciona,
-      // separado de quanta gente está empurrando ele.
-      g.textContent = "≈ " + dinheiro(st.comissao) + " por venda · "
-        + (st.porAfiliado != null ? st.porAfiliado.toLocaleString("pt-BR") : st.vendas)
-        + " vendas por afiliado em " + DESEMP.dias + " dias · "
-        + st.afiliados + (st.afiliados === 1 ? " anunciando" : " anunciando");
+      // Comissão por afiliado na frente, porque é por ela que a lista está em
+      // ordem. Vendas por afiliado ia na linha e a ordem era por outra coisa.
+      g.textContent = "≈ " + dinheiro0(ganhoDe(st)) + " por afiliado em " + DESEMP.dias + " dias · "
+        + dinheiro(st.comissao) + " por venda · "
+        + plural(st.afiliados, "afiliado com venda", "afiliados com venda")
+        + (st.afiliados7 != null ? " (" + st.afiliados7 + " nesta semana)" : "");
+      if (poucos){
+        var aviso = el("span","sub-note", st.afiliados === 1
+          ? " — média de uma pessoa só" : " — média de só 2 pessoas");
+        g.appendChild(aviso);
+      }
+      var tr = tendencia(st);
+      if (tr){ g.appendChild(document.createTextNode(" · ")); g.appendChild(el("span", tr.cls, tr.txt)); }
       item.appendChild(g);
+    }
+    // O número dele por este link. Só aparece pra quem já vendeu alguma coisa:
+    // pra quem está zerado, "você não vendeu aqui" em todos seria só ruído.
+    if (PLACAR && PLACAR.v30 > 0){
+      var m = meu && meu.vendas > 0
+        ? el("div","meu", "Você: " + plural(meu.vendas, "venda", "vendas") + " · "
+            + dinheiro(meu.comissao) + " em 30 dias")
+        : el("div","meu zero", "Você ainda não vendeu por este link nos últimos 30 dias");
+      item.appendChild(m);
     }
 
     var lb = el("div","linkbox");
     var inp = el("input"); inp.type="text"; inp.readOnly=true; inp.value=linkForEntry(entry);
+    inp.setAttribute("aria-label", "Link " + (prod || FUNNEL_LABEL[entry.f]) + " " + LANG_LABEL[entry.l]);
     var btn = el("button","btn copybtn","Copiar");
     attachCopy(btn, inp.value);
     lb.appendChild(inp); lb.appendChild(btn);
@@ -537,40 +676,162 @@
     return item;
   }
 
+  /* ------------------------------------------ produtos acrescentados à mão */
+
+  // Guardados por e-mail: é a identidade que já foi conferida. Sem guardar, o
+  // afiliado aprovado num produto novo teria que colar o código de novo a cada
+  // visita, até a primeira venda ensinar o código ao banco.
+  function extrasDe(mail){
+    try { var t = JSON.parse(lsGet(MEM_EXTRA) || "{}"); return t[mail] || []; } catch(e){ return []; }
+  }
+  function gravaExtras(mail, lista){
+    try {
+      var t = JSON.parse(lsGet(MEM_EXTRA) || "{}");
+      if (lista && lista.length) t[mail] = lista; else delete t[mail];
+      lsSet(MEM_EXTRA, JSON.stringify(t));
+    } catch(e){}
+  }
+  function juntaExtras(list, mail){
+    var tem = {};
+    list.forEach(function(e){ tem[chave(e.f, e.l)] = true; });
+    // O que o banco já conhece sai da lista manual: a primeira venda ensinou.
+    var sobra = extrasDe(mail).filter(function(e){ return !tem[chave(e.f, e.l)]; });
+    gravaExtras(mail, sobra);
+    return list.concat(sobra.map(function(e){ return { c:e.c, f:e.f, l:e.l, extra:true }; }));
+  }
+
+  function caixaAdicionar(list){
+    var tem = {};
+    list.forEach(function(e){ tem[chave(e.f, e.l)] = true; });
+    var falta = CATALOGO.filter(function(e){ return !tem[chave(e.f, e.l)]; });
+    var wrap = el("div");
+    if (!falta.length) return wrap;
+
+    var linha = el("div","note"); linha.style.marginTop = "14px";
+    linha.appendChild(el("span", null, "Promove outro produto? "));
+    var abre = el("button","btn sec mini","Adicionar produto");
+    abre.style.marginLeft = "6px";
+    linha.appendChild(abre);
+    wrap.appendChild(linha);
+
+    var box = el("div","add hidden");
+    box.appendChild(el("div","note",
+      "Cada produto tem o próprio código na PerfectPay. Peça afiliação ao produto, "
+      + "copie o código PPA dele em Afiliados → Meus produtos e cole aqui. Link com "
+      + "código de outro produto não paga comissão."));
+    var row = el("div","row");
+    var c1 = el("div"); var lab1 = el("label", null, "Produto"); c1.appendChild(lab1);
+    var sel = el("select");
+    falta.forEach(function(e){
+      var o = el("option", null, rotuloFront(e)); o.value = chave(e.f, e.l); sel.appendChild(o);
+    });
+    c1.appendChild(sel); row.appendChild(c1);
+    var c2 = el("div"); c2.appendChild(el("label", null, "Código deste produto"));
+    var inp = el("input"); inp.type = "text"; inp.placeholder = "Ex.: PPA25AB7";
+    inp.autocomplete = "off"; inp.spellcheck = false;
+    c2.appendChild(inp); row.appendChild(c2);
+    box.appendChild(row);
+    var erro = el("div","erro hidden");
+    box.appendChild(erro);
+    var gera = el("button","btn sec block","Gerar link");
+    box.appendChild(gera);
+    wrap.appendChild(box);
+
+    abre.addEventListener("click", function(){
+      box.classList.toggle("hidden");
+      if (!box.classList.contains("hidden")) inp.focus();
+    });
+    var falha = function(msg){ erro.textContent = msg; erro.classList.remove("hidden"); };
+    var vai = function(){
+      var cod = (inp.value || "").trim().toUpperCase();
+      var par = sel.value.split(":");
+      if (!/^PPA[0-9A-Z]{3,}$/.test(cod)) return falha("Esse não parece um código de afiliado: eles começam com PPA.");
+      // Código que já está na lista é de outro produto, por definição: é o
+      // erro mais provável aqui, colar o mesmo código de sempre.
+      for (var i=0;i<list.length;i++){
+        if (list[i].c === cod){
+          return falha("Esse código é do " + rotuloFront(list[i]) + ". Cada produto tem o seu: "
+            + "pegue o do " + rotuloFront({ f:par[0], l:par[1] }) + " na PerfectPay.");
+        }
+      }
+      var mail = ($mail.value || "").trim().toLowerCase();
+      var novos = extrasDe(mail).concat([{ c:cod, f:par[0], l:par[1] }]);
+      gravaExtras(mail, novos);
+      var base = ULTIMA.list.filter(function(e){ return !e.extra; });
+      renderFronts(juntaExtras(base, mail), ULTIMA.pasted);
+    };
+    gera.addEventListener("click", vai);
+    inp.addEventListener("keydown", function(e){ if (e.key === "Enter") vai(); });
+    return wrap;
+  }
+
+  /* ------------------------------------------------- aviso de domínio novo */
+
+  function hostDe(u){ try { return new URL(u).host; } catch(e){ return String(u || ""); } }
+
+  // Quando o domínio dos links gira, os anúncios que já estão no ar continuam
+  // apontando pro antigo, e a página nunca avisava: quem não reparasse na troca
+  // seguia anunciando no endereço listado. Aqui o painel compara com o domínio
+  // que ele viu da última vez.
+  function avisoDominio(){
+    if (!BASE_OK) return null;
+    var visto = lsGet(MEM_BASE);
+    if (!visto){ lsSet(MEM_BASE, ORIGIN); return null; }
+    if (visto === ORIGIN) return null;
+    var box = el("div","warnbox dom");
+    var p = el("div");
+    p.appendChild(el("span", null, "Seus links mudaram de endereço: de "));
+    p.appendChild(el("b", null, hostDe(visto)));
+    p.appendChild(el("span", null, " para "));
+    p.appendChild(el("b", null, hostDe(ORIGIN)));
+    p.appendChild(el("span", null, ". Anúncio que ainda aponta pro endereço antigo pode "
+      + "ser barrado: troque pelos links abaixo."));
+    box.appendChild(p);
+    var ok = el("button","btn sec mini","Já troquei nos anúncios");
+    ok.addEventListener("click", function(){ lsSet(MEM_BASE, ORIGIN); box.parentNode.removeChild(box); });
+    box.appendChild(ok);
+    return box;
+  }
+
   function renderFronts(list, pasted){
     ULTIMA = { list: list, pasted: pasted };
     $manual.classList.add("hidden");
     $result.innerHTML = "";
-    // Lista única ordenada por vendas, não separada por funil. A separação por
-    // funil brigava com a ordem: o melhor link do afiliado podia ficar no fim da
+    // Lista única ordenada, não separada por funil. A separação por funil
+    // brigava com a ordem: o melhor link do afiliado podia ficar no fim da
     // página só porque era WhatsApp. Sem desempenho, mantém a ordem que veio.
     var ord = list.slice();
     if (DESEMP){
-      // Ordena por média POR AFILIADO, a mesma métrica que aparece na linha de
-      // cada oferta. Ordenar pelo total com a linha mostrando a média fazia o
-      // segundo item exibir 68,7 e o primeiro 46,2 — lê como erro de ordenação,
-      // e o selo caía no pior dos dois.
-      ord.sort(function(a,b){
-        var sa = statDe(a), sb = statDe(b);
-        return (sb ? (sb.porAfiliado || 0) : -1) - (sa ? (sa.porAfiliado || 0) : -1);
-      });
+      // Ordena por comissão POR AFILIADO, a mesma métrica que abre a linha de
+      // cada oferta. Vendas por afiliado ignorava que a comissão por venda muda
+      // de um front pro outro.
+      ord.sort(function(a,b){ return ganhoDe(statDe(b)) - ganhoDe(statDe(a)); });
     }
 
     var head = el("div","card");
-    if (NOME){
-      // Ver o próprio nome é a confirmação de que os links são dele. A página
-      // nunca dizia quem havia reconhecido, e ele só podia confiar.
-      var ola = el("div"); ola.style.fontSize = "15.5px"; ola.style.fontWeight = "700";
-      ola.style.marginBottom = "2px";
-      ola.textContent = "Olá, " + primeiroNome(NOME);
-      head.appendChild(ola);
-    }
-    var bar = el("div","topbar");
+    var cab = el("div","topbar"); cab.style.marginBottom = "2px";
+    var ola = el("div"); ola.style.fontSize = "15.5px"; ola.style.fontWeight = "700";
+    // Ver o próprio nome é a confirmação de que os links são dele. A página
+    // nunca dizia quem havia reconhecido, e ele só podia confiar.
+    var nome = saudacao(NOME);
+    ola.textContent = nome ? "Olá, " + nome : "Olá!";
+    cab.appendChild(ola);
+    // Sair: código e e-mail ficam lembrados neste aparelho, e num aparelho
+    // emprestado não havia como tirar.
+    var sai = el("button","btn sec mini","Sair");
+    sai.title = "Esquecer código e e-mail neste aparelho";
+    sai.addEventListener("click", sair);
+    cab.appendChild(sai);
+    head.appendChild(cab);
+
+    var dom = avisoDominio();
+    if (dom){ dom.style.marginTop = "10px"; head.appendChild(dom); }
+
+    var bar = el("div","topbar"); bar.style.marginTop = "8px";
     var h = el("div"); h.style.fontWeight="600"; h.style.fontSize="15px";
     h.textContent = "Suas ofertas (" + ord.length + ")";
     bar.appendChild(h);
-    var todos = el("button","btn sec","Copiar todos");
-    todos.style.padding = "8px 13px"; todos.style.fontSize = "13px";
+    var todos = el("button","btn sec mini","Copiar todos");
     // Um link por linha, com o nome do produto na frente: colado no bloco de
     // notas ou no grupo, ele consegue saber qual é qual.
     attachCopy(todos, ord.map(function(e){
@@ -580,31 +841,27 @@
     head.appendChild(bar);
 
     var p = el("div","note"); p.style.marginTop="4px";
-    p.textContent = DESEMP
-      ? "Em ordem da melhor média por afiliado — não do maior volume, porque volume também mede quanta gente já está anunciando. Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente."
-      : "Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente.";
+    var up = DESEMP && DESEMP.upsell && DESEMP.upsell.parte
+      ? " Eles são " + DESEMP.upsell.parte + "% de tudo que os afiliados ganham." : "";
+    p.textContent = (DESEMP
+      ? "Em ordem de comissão média por afiliado — não do maior volume, porque volume também mede quanta gente já está anunciando. "
+      : "")
+      + "Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente." + up;
     head.appendChild(p);
 
     var t1 = el("div","section-title"); t1.appendChild(el("span",null,"Seus links, é só copiar e anunciar"));
     head.appendChild(t1);
-    ord.forEach(function(e, i){
-      // Destaque só no primeiro, e só se ele realmente vende: sem isso o topo de
-      // um afiliado que só tem idioma fraco receberia selo de "mais vende".
-      var st = statDe(e);
-      head.appendChild(buildItem(e, pasted, i === 0 && !!st && st.vendas >= 10));
-    });
+    // "Melhor média" só em front com 3+ afiliados vendendo e 10+ vendas: com um
+    // afiliado só, a média é a dele, e o selo afirmaria mais do que o dado diz.
+    // Por isso o destaque nem sempre é o primeiro da lista.
+    var destaque = -1;
+    for (var i=0;i<ord.length;i++){
+      var st = statDe(ord[i]);
+      if (st && st.afiliados >= 3 && st.vendas >= 10){ destaque = i; break; }
+    }
+    ord.forEach(function(e, i){ head.appendChild(buildItem(e, pasted, i === destaque)); });
 
-    var falta = el("div","note");
-    falta.style.marginTop = "14px";
-    falta.appendChild(el("span", null, "Promove algum idioma que não está aí? "));
-    var abre = el("button","btn sec","Gerar outro link");
-    abre.style.padding = "7px 12px"; abre.style.fontSize = "13px"; abre.style.marginLeft = "6px";
-    abre.addEventListener("click", function(){
-      mostraManual("Escolha o funil e o idioma do link que falta:");
-      $manual.scrollIntoView({ behavior:"smooth", block:"center" });
-    });
-    falta.appendChild(abre);
-    head.appendChild(falta);
+    head.appendChild(caixaAdicionar(list));
 
     $result.appendChild(head);
     $result.classList.remove("hidden");
@@ -622,6 +879,7 @@
   }
 
   function renderSingle(entry){
+    ULTIMA = null;
     $result.innerHTML = "";
     var head = el("div","card");
     var h = el("div"); h.style.fontWeight="600"; h.style.fontSize="15px"; h.textContent="Seu link";
@@ -631,14 +889,15 @@
     $result.classList.remove("hidden");
   }
 
-  function mostraManual(msg){
+  // comGerador=false quando o código nem tem formato de código: gerar link com
+  // ele seria pôr lixo no ?ref= de um anúncio.
+  function mostraManual(msg, comGerador){
     $manualMsg.textContent = msg;
+    $manualGera.classList.toggle("hidden", comGerador === false);
     $manual.classList.remove("hidden");
   }
 
-  function lembra(code){
-    try { window.localStorage.setItem(MEM, code); } catch(e){}
-  }
+  function lembra(code){ lsSet(MEM, code); }
 
   /* ------------------------------------------------------- placar do afiliado */
 
@@ -653,6 +912,52 @@
     var k = el("div","k"); k.innerHTML = chave; d.appendChild(k);
     return d;
   }
+  function titulo(txt){
+    var t = el("div","secao"); t.style.marginTop = "18px"; t.textContent = txt; return t;
+  }
+
+  /* Gráfico dos 30 dias de comissão. Barra de hoje em verde; dia sem venda vira
+   * um tracinho, pra buraco de venda aparecer como buraco e não como gráfico
+   * mais curto. Toque ou passe o mouse numa barra pra ler o dia. */
+  function grafico(serie){
+    var NS = "http://www.w3.org/2000/svg";
+    var W = 600, H = 96, gap = 3, n = serie.length;
+    var bw = (W - gap * (n - 1)) / n;
+    var max = 0;
+    serie.forEach(function(x){ if (x.c > max) max = x.c; });
+    max = max || 1;
+    var box = el("div","graf");
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Comissão por dia nos últimos " + n + " dias");
+    var lida = el("div","g-lida", "Toque numa barra pra ver o dia.");
+    serie.forEach(function(x, i){
+      var h = x.c > 0 ? Math.max(3, Math.round((H - 2) * x.c / max)) : 2;
+      var r = document.createElementNS(NS, "rect");
+      r.setAttribute("x", (i * (bw + gap)).toFixed(2));
+      r.setAttribute("y", H - h);
+      r.setAttribute("width", bw.toFixed(2));
+      r.setAttribute("height", h);
+      r.setAttribute("rx", 2);
+      r.setAttribute("class", "g-bar" + (i === n - 1 ? " hoje" : "") + (x.c > 0 ? "" : " zero"));
+      var txt = diaCurto(x.d) + (i === n - 1 ? " (hoje)" : "") + ": " + dinheiro(x.c)
+        + " · " + plural(x.v, "venda", "vendas");
+      var tt = document.createElementNS(NS, "title"); tt.textContent = txt; r.appendChild(tt);
+      var mostra = function(){ lida.textContent = txt; };
+      r.addEventListener("mouseenter", mostra);
+      r.addEventListener("click", mostra);
+      svg.appendChild(r);
+    });
+    box.appendChild(svg);
+    var eixo = el("div","g-eixo");
+    eixo.appendChild(el("span", null, diaCurto(serie[0].d)));
+    eixo.appendChild(el("span", null, "hoje"));
+    box.appendChild(eixo);
+    box.appendChild(lida);
+    return box;
+  }
 
   function pintaPlacar(d){
     $placarOut.innerHTML = "";
@@ -662,14 +967,17 @@
     // vezes na mesma página fica esquisito.
     var st = el("div","stats");
     st.appendChild(stat(dinheiro(d.c30), "de comissão em <b>30 dias</b><br>" +
-      d.v30.toLocaleString("pt-BR") + " vendas", true));
+      plural(d.v30, "venda", "vendas"), true));
     st.appendChild(stat(dinheiro(d.c7), "de comissão em <b>7 dias</b><br>" +
-      d.v7.toLocaleString("pt-BR") + " vendas", true));
+      plural(d.v7, "venda", "vendas"), true));
     if (d.posicao){
-      // "de 20" e não "de 40" de propósito: o agregado só tem quem vendeu nos 30
-      // dias, e dizer "20 afiliados" quando o programa tem 40 seria impreciso.
-      st.appendChild(stat(d.posicao + "º", "entre os <b>" + d.deQuantos +
-        " que venderam</b><br>nos últimos 30 dias", false));
+      // "de 18" e não "de 40" de propósito: o agregado só tem quem vendeu nos 30
+      // dias, e dizer "40 afiliados" quando só 18 venderam seria impreciso.
+      var k = "entre os <b>" + d.deQuantos + " que venderam</b><br>nos últimos 30 dias";
+      if (d.faltaSubir != null && d.posicao > 1){
+        k += "<br>faltam " + dinheiro(d.faltaSubir) + " pra passar o " + (d.posicao - 1) + "º";
+      }
+      st.appendChild(stat(d.posicao + "º", k, false));
     }
     $placarOut.appendChild(st);
 
@@ -677,36 +985,119 @@
       var zero = el("div","note");
       zero.textContent = "Nenhuma venda nos últimos 30 dias — os links acima estão "
         + "prontos e funcionando, é só anunciar. Comece pelo que tem o selo "
-        + "\"Mais vende\": é onde já existe público comprando.";
+        + "\"Melhor média\": é onde já existe público comprando.";
       $placarOut.appendChild(zero);
-    } else if (d.fronts && d.fronts.length){
-      var t = el("div","secao"); t.style.marginTop = "16px";
-      t.textContent = "De onde veio";
-      $placarOut.appendChild(t);
-      var q = el("div","quebra");
-      d.fronts.forEach(function(f){
-        var li = el("div","qb");
-        li.appendChild(el("span","dot " + f.f));
-        li.appendChild(el("span","lb", FUNNEL_LABEL[f.f] + " " + (LANG_LABEL[f.l]||f.l).toLowerCase()));
-        li.appendChild(el("span","n", f.vendas.toLocaleString("pt-BR") + " vendas"));
-        li.appendChild(el("span","m", dinheiro(f.comissao)));
-        q.appendChild(li);
-      });
-      if (d.upsell && d.upsell.vendas){
-        // Linha separada de propósito: é dinheiro que ele ganhou sem anunciar
-        // nada, e é o argumento mais forte pra ele mandar mais tráfego.
-        var up = el("div","qb");
-        up.appendChild(el("span","dot", ""));
-        up.appendChild(el("span","lb","Upsells dentro do funil"));
-        up.appendChild(el("span","n", d.upsell.vendas.toLocaleString("pt-BR") + " vendas"));
-        up.appendChild(el("span","m", dinheiro(d.upsell.comissao)));
-        q.appendChild(up);
+    } else {
+      if (d.serie && d.serie.length){
+        $placarOut.appendChild(titulo("Dia a dia"));
+        $placarOut.appendChild(grafico(d.serie));
+        var n = d.serie.length, hoje = d.serie[n-1], ontem = d.serie[n-2];
+        var melhor = d.serie.reduce(function(a, x){ return x.c > a.c ? x : a; }, d.serie[0]);
+        var res = el("div","note");
+        res.textContent = "Hoje: " + dinheiro(hoje.c) + " (" + plural(hoje.v, "venda", "vendas") + ")"
+          + (ontem ? " · Ontem: " + dinheiro(ontem.c) + " (" + plural(ontem.v, "venda", "vendas") + ")" : "")
+          + " · Melhor dia: " + diaCurto(melhor.d) + ", " + dinheiro(melhor.c);
+        $placarOut.appendChild(res);
       }
-      $placarOut.appendChild(q);
+
+      if (d.fronts && d.fronts.length || d.upsell){
+        $placarOut.appendChild(titulo("De onde veio"));
+        var q = el("div","quebra");
+        (d.fronts || []).forEach(function(f){
+          var li = el("div","qb");
+          li.appendChild(el("span","dot " + f.f));
+          li.appendChild(el("span","lb", FUNNEL_LABEL[f.f] + " " + (LANG_LABEL[f.l]||f.l).toLowerCase()));
+          li.appendChild(el("span","n", plural(f.vendas, "venda", "vendas")));
+          li.appendChild(el("span","m", dinheiro(f.comissao)));
+          q.appendChild(li);
+        });
+        if (d.upsell && d.upsell.vendas){
+          // Linha separada de propósito: é dinheiro que ele ganhou sem anunciar
+          // nada, e é o argumento mais forte pra ele mandar mais tráfego.
+          var up = el("div","qb");
+          up.appendChild(el("span","dot u"));
+          up.appendChild(el("span","lb","Upsells dentro do funil"));
+          up.appendChild(el("span","n", plural(d.upsell.vendas, "venda", "vendas")));
+          up.appendChild(el("span","m", dinheiro(d.upsell.comissao)));
+          q.appendChild(up);
+        }
+        $placarOut.appendChild(q);
+        if (d.upsell && d.upsell.comissao && d.c30){
+          $placarOut.appendChild(el("div","note",
+            Math.round(100 * d.upsell.comissao / d.c30) + "% do que você ganhou veio dos upsells, "
+            + "que o funil vende sozinho. Cada venda de front que você traz abre essa porta."));
+        }
+      }
+
+      // Por campanha. Sai do utm_campaign que o Meta já preenche nos anúncios
+      // dele ("nome|id"): 99% das vendas de afiliado chegam com ele, então a
+      // quebra funciona sem o afiliado configurar nada.
+      if (d.campanhas && d.campanhas.length){
+        $placarOut.appendChild(titulo("Por campanha"));
+        var qc = el("div","quebra");
+        d.campanhas.forEach(function(c){
+          var li = el("div","qb");
+          var lb = el("span","lb", c.nome); lb.style.wordBreak = "break-word";
+          li.appendChild(lb);
+          li.appendChild(el("span","n", plural(c.vendas, "venda", "vendas")));
+          li.appendChild(el("span","m", dinheiro(c.comissao)));
+          qc.appendChild(li);
+        });
+        $placarOut.appendChild(qc);
+        if (d.campanhasTotal > d.campanhas.length){
+          $placarOut.appendChild(el("div","note", "E mais " + plural(d.campanhasTotal - d.campanhas.length,
+            "campanha", "campanhas") + " com menos comissão."));
+        }
+      } else {
+        $placarOut.appendChild(titulo("Por campanha"));
+        $placarOut.appendChild(el("div","note",
+          "Suas vendas chegaram sem nome de campanha. No anúncio do Meta, em "
+          + "\"Parâmetros de URL\", ponha utm_campaign={{campaign.name}}|{{campaign.id}} "
+          + "e as próximas vendas aparecem aqui separadas por campanha."));
+      }
+      if (d.semNome){
+        // O placeholder chegou cru: o Meta não substituiu o parâmetro. Acontece
+        // quando ele vai no lugar errado do anúncio, e só o afiliado conserta.
+        $placarOut.appendChild(el("div","note sub-note",
+          plural(d.semNome, "venda chegou", "vendas chegaram") + " com o nome da campanha "
+          + "em branco ({{campaign.name}} sem substituir). Confira se o parâmetro está "
+          + "em \"Parâmetros de URL\" do anúncio, e não colado no link."));
+      }
+
+      if (d.estornos){
+        // Estorno à parte porque ele JÁ saiu dos números de cima: a transação
+        // muda de status e deixa de contar. Sem esta linha, o total baixava de um
+        // dia pro outro e parecia erro do painel.
+        var e = d.estornos, tot = e.reembolsos + e.chargebacks;
+        $placarOut.appendChild(titulo("Estornos"));
+        var partes = [];
+        if (e.chargebacks) partes.push(plural(e.chargebacks, "chargeback", "chargebacks"));
+        if (e.reembolsos) partes.push(plural(e.reembolsos, "reembolso", "reembolsos"));
+        var pct = Math.round(1000 * tot / (tot + d.v30)) / 10;
+        var qe = el("div","quebra");
+        var le = el("div","qb");
+        le.appendChild(el("span","lb", partes.join(" e ")));
+        le.appendChild(el("span","n", pctBr(pct) + " das vendas"));
+        var me = el("span","m", "− " + dinheiro(e.comissao)); me.style.color = "var(--warn-txt)";
+        le.appendChild(me);
+        qe.appendChild(le);
+        $placarOut.appendChild(qe);
+        // Contra a média, porque "6,9%" sozinho não diz se é bom. A média é do
+        // programa inteiro (front e upsell), a mesma base da conta dele.
+        if (DESEMP && DESEMP.estornoPct != null){
+          var acima = pct > DESEMP.estornoPct;
+          $placarOut.appendChild(el("div", "note" + (acima ? " sub-note" : ""),
+            "Média do programa: " + pctBr(DESEMP.estornoPct) + ". "
+            + (acima
+              ? "Você está acima. Vale conferir se o anúncio promete o mesmo que a página do funil mostra."
+              : "Você está abaixo da média.")));
+        }
+      }
+
       var obs = el("div","note");
       obs.textContent = "Comissão de afiliado registrada pela PerfectPay nas vendas "
-        + "aprovadas dos últimos 30 dias. Reembolso e chargeback posteriores não "
-        + "estão descontados aqui.";
+        + "aprovadas dos últimos 30 dias. Venda reembolsada ou com chargeback já sai "
+        + "destes números, por isso eles podem baixar de um dia pro outro.";
       $placarOut.appendChild(obs);
     }
     $placarOut.classList.remove("hidden");
@@ -721,11 +1112,15 @@
    * sem lhe dar nada. O card simplesmente não aparece.
    */
   function buscaPlacar(code, mail){
-    fetch("/afiliados/api/placar?code=" + encodeURIComponent(code)
-          + "&email=" + encodeURIComponent(mail), { credentials:"same-origin" })
-      .then(function(r){ return r.json(); })
+    consulta("placar", code, mail)
       .then(function(d){
-        if (d && d.ok){ $placarCard.style.display = "block"; pintaPlacar(d); }
+        if (d && d.ok){
+          PLACAR = d;
+          $placarCard.style.display = "block";
+          pintaPlacar(d);
+          // Repinta as ofertas: agora cada uma sabe quanto ELE vendeu por ali.
+          if (ULTIMA && d.v30 > 0) renderFronts(ULTIMA.list, ULTIMA.pasted);
+        }
       })
       .catch(function(){});
   }
@@ -742,6 +1137,28 @@
     document.querySelector("#placarCard .secao").textContent = "Não consegui confirmar";
   }
 
+  function limpaPlacar(){
+    PLACAR = null;
+    $placarCard.style.display = "none";
+    $placarOut.classList.add("hidden");
+    $placarMsg.classList.add("hidden");
+    document.querySelector("#placarCard .secao").textContent = "Seus números";
+  }
+
+  function sair(){
+    var mail = ($mail.value || "").trim().toLowerCase();
+    lsDel(MEM); lsDel(MEM_MAIL);
+    if (mail) gravaExtras(mail, []);
+    $code.value = ""; $mail.value = "";
+    NOME = null; ULTIMA = null;
+    limpaPlacar();
+    $result.innerHTML = ""; $result.classList.add("hidden");
+    $manual.classList.add("hidden");
+    $ajuda.style.display = "";
+    window.scrollTo(0, 0);
+    $code.focus();
+  }
+
   function generate(){
     var code = ($code.value || "").trim().toUpperCase();
     var mail = ($mail.value || "").trim();
@@ -749,32 +1166,28 @@
     $manual.classList.add("hidden");
     // Zera o placar: se ele trocou de código ou de e-mail, os números na tela
     // são de outro afiliado até o par ser conferido de novo.
-    $placarCard.style.display = "none";
-    $placarOut.classList.add("hidden");
-    $placarMsg.classList.add("hidden");
-    document.querySelector("#placarCard .secao").textContent = "Seus números";
+    limpaPlacar();
     if (!code){ $code.focus(); return; }
     if (!mail){ $mail.focus(); return; }
     $go.disabled = true; $go.textContent = "Buscando…";
     var solta = function(){ $go.disabled = false; $go.textContent = "Ver meus links"; };
-    fetch("/afiliados/api/links?code=" + encodeURIComponent(code)
-          + "&email=" + encodeURIComponent(mail), { credentials:"same-origin" })
-      .then(function(r){ return r.json(); })
+    consulta("links", code, mail)
       .then(function(d){
         solta();
         if (d && d.ok && d.entradas && d.entradas.length){
           lembra(code);
-          try { window.localStorage.setItem(MEM_MAIL, mail); } catch(e){}
+          lsSet(MEM_MAIL, mail);
           NOME = d.nome || null;
           // Antes de montar qualquer link: o domínio vem do backend. Tem que ser
           // aqui, antes do renderFronts, senão a primeira leva de links sairia
           // com o endereço da janela.
-          if (d.base) ORIGIN = String(d.base).replace(/\/+$/, "");
+          if (d.base){ ORIGIN = String(d.base).replace(/\/+$/, ""); BASE_OK = true; }
           // O slug do /vw é FNV-1a do próprio código (FR com sal), calculado aqui.
           // Os idiomas que o Meta não queimou saem idênticos ao que já está anunciado.
-          renderFronts(d.entradas.map(function(e){
+          var lista = d.entradas.map(function(e){
             return { c:e.c, f:e.f, l:e.l, s:(e.f === "i" ? slugFromCode(e.c, e.l) : undefined) };
-          }), code);
+          });
+          renderFronts(juntaExtras(lista, mail.toLowerCase()), code);
           buscaPlacar(code, mail);
           return;
         }
@@ -788,29 +1201,29 @@
         } else if (motivo === "email_invalido") {
           avisa("Confira o e-mail: faltou algo nele.");
         } else if (motivo === "formato") {
-          mostraManual("Esse não parece um código de afiliado — eles começam com PPA. Confira a digitação, ou escolha funil e idioma:");
-        } else if (motivo === "indisponivel" || motivo === "muitas_consultas") {
-          mostraManual("Não consegui consultar agora. Tente de novo em instantes, ou gere o link escolhendo funil e idioma:");
+          mostraManual("Esse não parece um código de afiliado — eles começam com PPA. Confira a digitação.", false);
+        } else if (motivo === "muitas_consultas") {
+          mostraManual("Muitas consultas seguidas deste aparelho. Espere alguns minutos, ou gere o link escolhendo o produto deste código:");
+        } else if (motivo === "indisponivel") {
+          mostraManual("Não consegui consultar agora. Tente de novo em instantes, ou gere o link escolhendo o produto deste código:");
         } else {
-          mostraManual("Não achei fronts ligados a esse código. Se você foi aprovado agora e ainda não vendeu, gere o link escolhendo funil e idioma:");
+          mostraManual("Ainda não conheço esse código — acontece com quem foi aprovado agora e ainda não vendeu. Escolha de qual produto ele é e eu gero o link:");
         }
       })
       .catch(function(){
         solta();
-        mostraManual("Não consegui consultar agora. Tente de novo em instantes, ou gere o link escolhendo funil e idioma:");
+        mostraManual("Não consegui consultar agora. Tente de novo em instantes, ou gere o link escolhendo o produto deste código:");
       });
   }
 
   function generateManual(){
     var code = ($code.value || "").trim().toUpperCase();
-    if (!code){ $code.focus(); return; }
+    if (!/^PPA[0-9A-Z]{3,}$/.test(code)){ $code.focus(); return; }
     lembra(code);
-    var lang = $lang.value;
-    if (manualFunnel === "instagram"){
-      renderSingle({ c:code, f:"i", l:lang, s:slugFromCode(code, lang) });
-    } else {
-      renderSingle({ c:code, f:"w", l:lang });
-    }
+    var par = $frontSel.value.split(":");
+    BASE_P.then(function(){
+      renderSingle({ c:code, f:par[0], l:par[1], s:(par[0] === "i" ? slugFromCode(code, par[1]) : undefined) });
+    });
   }
 
   $go.addEventListener("click", generate);
@@ -829,8 +1242,13 @@
     try { q = new URLSearchParams(window.location.search); } catch(e){}
     var code = ((q && q.get("code")) || "").trim().toUpperCase();
     var mail = ((q && q.get("email")) || "").trim();
-    if (!code){ try { code = (window.localStorage.getItem(MEM) || "").toUpperCase(); } catch(e){} }
-    if (!mail){ try { mail = window.localStorage.getItem(MEM_MAIL) || ""; } catch(e){} }
+    // Lidos, saem da barra de endereço: o e-mail no link pessoal ficaria no
+    // histórico e em qualquer print da tela.
+    if ((code || mail) && window.history && history.replaceState){
+      try { history.replaceState(null, "", window.location.pathname); } catch(e){}
+    }
+    if (!code) code = (lsGet(MEM) || "").toUpperCase();
+    if (!mail) mail = lsGet(MEM_MAIL) || "";
     if (/^PPA[0-9A-Z]{3,}$/.test(code)) $code.value = code;
     if (mail) $mail.value = mail;
     if ($code.value && $mail.value) generate();

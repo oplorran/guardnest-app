@@ -16,6 +16,7 @@ const pool = require('../database');
 const mapa = require('../services/afiliados-mapa');
 const { leTabela } = require('../services/xlsx-simples');
 const { baseLinks } = require('../lib/link-base');
+const { ofertasAdmin } = require('../services/afiliados-desempenho');
 
 router.use(authenticateToken);
 
@@ -180,6 +181,27 @@ router.get('/painel', async (req, res) => {
         });
     } catch (e) {
         console.error('[admin-afiliados] /painel:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * GET /ofertas
+ *
+ * Cada front nos últimos 30 dias: vendas, semana contra a anterior, quantos
+ * afiliados venderam no mês e na semana, estorno e quanto depende do maior
+ * afiliado. Os fronts do catálogo sem venda nenhuma saem à parte, porque
+ * "ninguém vendeu italiano" é informação, e numa tabela de vendas ela some.
+ */
+router.get('/ofertas', async (req, res) => {
+    try {
+        const d = await ofertasAdmin();
+        const tem = new Set(d.fronts.map((f) => `${f.f}:${f.l}`));
+        const semVenda = Object.values(mapa.FRONT_POR_PRODUTO)
+            .filter((x) => !tem.has(`${x.f}:${x.l}`));
+        res.json({ ok: true, ...d, semVenda });
+    } catch (e) {
+        console.error('[admin-afiliados] /ofertas:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
     }
 });

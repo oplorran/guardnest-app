@@ -295,6 +295,15 @@
   <!-- Alertas antes da tabela: quem parou de vender é o único item aqui que
        vira ação hoje, e numa tabela de 41 linhas ele passaria batido. -->
   <div id="alertas"></div>
+  <div id="alertasOfertas"></div>
+
+  <!-- Ofertas: o que vende, quantos disputam cada uma e quanto depende de uma
+       pessoa só. A tabela de afiliados responde "quem", esta responde "onde". -->
+  <div class="card">
+    <label style="margin:0">Ofertas nos últimos 30 dias</label>
+    <div id="ofertas" class="sub" style="margin:12px 0 0">carregando…</div>
+    <div class="note" id="ofertasNota"></div>
+  </div>
 
   <div class="card">
     <div class="topo">
@@ -447,6 +456,78 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       pintaFiltros(d.total.porEstado);
       pintaLista();
     }).catch(function(e){ $("lista").textContent = "Não consegui carregar: " + e.message; });
+
+    api("/api/admin/afiliados/ofertas").then(function(d){
+      if (!d || !d.ok){ $("ofertas").textContent = "Não consegui carregar."; return; }
+      pintaOfertas(d);
+    }).catch(function(e){ $("ofertas").textContent = "Não consegui carregar: " + e.message; });
+  }
+
+  function nomeFront(f){
+    return (f.f === "i" ? "Instagram" : "WhatsApp") + " " + String(ROTULO[f.l] || f.l).toLowerCase();
+  }
+  // Semana contra a anterior; abaixo de 5 vendas nas duas é ruído e não sai seta.
+  function tendencia(f){
+    if (f.v7 < 5 && f.v7ant < 5) return "<span style='color:var(--muted2)'>—</span>";
+    if (!f.v7ant) return "<span style='color:var(--ok-suave)'>↑ novo</span>";
+    var p = Math.round(100 * (f.v7 - f.v7ant) / f.v7ant);
+    if (Math.abs(p) < 10) return "<span style='color:var(--muted2)'>estável</span>";
+    return p > 0 ? "<span style='color:var(--ok-suave)'>↑ " + p + "%</span>"
+                 : "<span style='color:var(--warn-txt)'>↓ " + Math.abs(p) + "%</span>";
+  }
+
+  function pintaOfertas(d){
+    var fr = d.fronts.slice().sort(function(a, b){ return b.comissaoTotal - a.comissaoTotal; });
+    var total = fr.reduce(function(s, f){ return s + f.comissaoTotal; }, 0) || 1;
+    var html = '<div class="rolar"><table><thead><tr>' +
+      "<th>Oferta</th><th class='dir'>Comissão</th><th class='dir q'>Vendas 30d</th>" +
+      "<th class='dir q'>Semana</th><th class='dir q'>Afiliados 30d / 7d</th>" +
+      "<th class='dir q'>Por afiliado</th><th class='dir'>Estorno</th><th>Maior afiliado</th>" +
+      "</tr></thead><tbody>";
+    fr.forEach(function(f){
+      var dep = f.topo && f.topo.pct >= 70 && f.vendas >= 20;
+      html += "<tr>" +
+        "<td><span class='tag " + f.f + "'>" + esc(nomeFront(f)) + "</span></td>" +
+        "<td class='dir celula money' data-r='Comissão 30d'>" + dinheiro(f.comissaoTotal) +
+          " <span class='note' style='display:inline'>(" + Math.round(100 * f.comissaoTotal / total) + "%)</span></td>" +
+        "<td class='dir celula' data-r='Vendas 30d'>" + f.vendas.toLocaleString("pt-BR") + "</td>" +
+        "<td class='dir celula' data-r='Semana vs anterior'>" + f.v7 + " vs " + f.v7ant + " " + tendencia(f) + "</td>" +
+        "<td class='dir celula' data-r='Afiliados 30d / 7d'>" + f.afiliados + " / " + f.afiliados7 + "</td>" +
+        "<td class='dir celula' data-r='Comissão por afiliado'>" + dinheiro(f.ganhoPorAfiliado) + "</td>" +
+        "<td class='dir celula" + (f.estornoPct > (d.estornoPct || 100) ? "' style='color:var(--warn-txt)" : " zero") +
+          "' data-r='Estorno'>" + String(f.estornoPct).replace(".", ",") + "%</td>" +
+        "<td class='celula' data-r='Maior afiliado'" + (dep ? " style='color:var(--warn-txt)'" : "") + ">" +
+          esc((f.topo && f.topo.nome) || "sem nome") + " · " + (f.topo ? f.topo.pct : 0) + "%</td>" +
+        "</tr>";
+    });
+    $("ofertas").innerHTML = html + "</tbody></table></div>";
+
+    var p = [];
+    if (d.upsell && d.upsell.parte != null){
+      p.push("Upsells: " + d.upsell.vendas.toLocaleString("pt-BR") + " vendas, " + d.upsell.parte +
+        "% de toda a comissão de afiliado — fora desta tabela, que é só front.");
+    }
+    if (d.estornoPct != null) p.push("Estorno do programa: " + String(d.estornoPct).replace(".", ",") + "%.");
+    if (d.semVenda && d.semVenda.length){
+      p.push("Sem nenhuma venda de front em 30 dias: " + d.semVenda.map(nomeFront).join(", ") + ".");
+    }
+    $("ofertasNota").textContent = p.join(" ");
+
+    // Alerta de dependência: front em que um afiliado só faz 70% ou mais. Se
+    // ele parar, o front para junto — foi o que os três removidos mostraram,
+    // com 35% da comissão do programa saindo de uma vez.
+    var box = $("alertasOfertas"); box.innerHTML = "";
+    var dep = fr.filter(function(f){ return f.topo && f.topo.pct >= 70 && f.vendas >= 20; });
+    if (!dep.length) return;
+    var div = document.createElement("div");
+    div.className = "alerta";
+    div.innerHTML = "<div class='sinal'>!</div><div><b>" + dep.length +
+      (dep.length === 1 ? " oferta depende" : " ofertas dependem") + " de um afiliado só</b> — " +
+      dep.map(function(f){
+        return nomeFront(f) + ": <span class='quem-parou'>" + esc(f.topo.nome || "sem nome") + "</span> faz " +
+          f.topo.pct + "% das " + f.vendas + " vendas";
+      }).join("; ") + ". Vale trazer mais gente pra esses mercados antes que ele pare.</div>";
+    box.appendChild(div);
   }
 
   function pintaTopo(t){
