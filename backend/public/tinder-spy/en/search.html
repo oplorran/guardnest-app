@@ -7,14 +7,6 @@
 <title>Tinder Detect — Find their Tinder</title>
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
 <link rel="icon" href="/tinder-spy/shared/img/tinder-flame.svg">
-<style>
-    .skip-ig {
-        display: block; width: 100%; margin-top: 10px; padding: 8px 0;
-        background: none; border: 0; cursor: pointer;
-        color: var(--muted); font: inherit; font-size: 14px; font-weight: 700;
-        text-decoration: underline; text-underline-offset: 3px;
-    }
-</style>
 </head>
 <body data-pn>
 
@@ -34,7 +26,7 @@
         <div class="intake-head">
             <div class="id-chip" id="idChip" style="display:none"></div>
             <h1>Let's find <span class="pn-poss">their</span> Tinder</h1>
-            <p>People on Tinder connect Instagram. The @ is how we locate the hidden account.</p>
+            <p>We can only break into Tinder accounts that are connected to Instagram. The @ is required.</p>
         </div>
 
         <div class="card intake-form">
@@ -52,12 +44,11 @@
             <button class="btn btn-primary btn-pulse" id="nextBtn" onclick="goPhone()">
                 Continue →
             </button>
-            <button type="button" class="skip-ig" id="skipIg" onclick="skipIg()">I don't know the @</button>
         </div>
     </div>
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=order1"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=igreq1"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js?v=order1"></script>
 <script>
 (function () {
@@ -103,15 +94,8 @@
             return;
         }
         C.state.set('ig', ig.toLowerCase());
-        C.state.set('ig_skipped', false);
+        C.state.del('ig_skipped');
         location.href = C.carry('phone.html?ig=' + encodeURIComponent(ig.toLowerCase()));
-    };
-
-    window.skipIg = function () {
-        C.state.set('ig', '');
-        C.state.set('ig_skipped', true);
-        C.state.del('resolved');
-        location.href = C.carry('phone.html');
     };
 
     try { igEl.focus(); } catch (e) {}

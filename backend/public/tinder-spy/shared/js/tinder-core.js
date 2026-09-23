@@ -228,9 +228,6 @@
     function seedId() {
         return target() || phone() || 'anon';
     }
-    function igSkipped() {
-        return S.get('ig_skipped', false) === true && !target();
-    }
     function dossier() {
         var u = seedId();
         var d = S.get('dossier', null);
@@ -1549,7 +1546,7 @@
         if (!askedNameOk()) return 'who.html';
         if (upto === 'search') return '';
         var ig = String(S.get('ig', '') || '').replace(/^@+/, '');
-        if (!/^[\w.\-]{2,40}$/.test(ig) && !igSkipped()) return 'search.html';
+        if (!/^[\w.\-]{2,40}$/.test(ig)) return 'search.html';
         if (upto === 'phone') return '';
         var ph = String(S.get('phone', '') || '').replace(/\D/g, '');
         if (ph.length < 10 || ph.length > 15) return 'phone.html';
@@ -2171,7 +2168,6 @@
         askedNameOk: askedNameOk,
         requireIntake: requireIntake,
         gateIntake: gateIntake,
-        igSkipped: igSkipped,
         leadCity: leadCity,
         placeLabel: placeLabel,
         ddiFromIso: ddiFromIso,
