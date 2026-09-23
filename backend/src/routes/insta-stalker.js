@@ -2152,6 +2152,35 @@ const INSTA_STEP_RANKS = {
     cta: 6,
     checkout: 7,
 };
+/**
+ * POST /api/insta/landing — chegada de afiliado no funil de Instagram.
+ *
+ * Grava em funnel_events, com a URL, do mesmo jeito que o WhatsApp e o Tinder
+ * já gravam. As etapas do Instagram ficam em insta_stalker_leads, sem URL e sem
+ * ref, e por isso o painel do afiliado media 545 visitantes no Instagram inglês
+ * numa semana de ~200 vendas. Só aceita URL com ref de afiliado: é pra isso que
+ * existe, e não vira mais um lugar pra gravar toda visita.
+ */
+router.post('/landing', async (req, res) => {
+    try {
+        const b = req.body || {};
+        const visitorId = String(b.visitor_id || '').slice(0, 100);
+        const pageUrl = String(b.page_url || '').slice(0, 1000);
+        const lang = /^(en|es|fr|pt|it|de)$/.test(b.language) ? b.language : 'en';
+        if (!visitorId || !/[?&]ref=PPA[0-9A-Z]{3,}/i.test(pageUrl)) return res.status(204).end();
+        await pool.query(`
+            INSERT INTO funnel_events (visitor_id, event, page, page_url, funnel, ip_address, user_agent, metadata, created_at)
+            VALUES ($1, 'page_view', 'landing', $2, $3, $4, $5, $6, NOW())`,
+        [visitorId, pageUrl, `insta-${lang}`, getClientIP(req),
+            String(req.headers['user-agent'] || '').slice(0, 500) || null,
+            JSON.stringify({ source: 'insta-landing' })]);
+        res.status(204).end();
+    } catch (error) {
+        console.error('Insta landing error:', error.message);
+        res.status(204).end();
+    }
+});
+
 router.post('/step', async (req, res) => {
     try {
         const { visitor_id, step } = req.body || {};

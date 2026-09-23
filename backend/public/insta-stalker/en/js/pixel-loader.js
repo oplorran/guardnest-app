@@ -228,11 +228,30 @@
         catch (e) { return null; }
     }
 
+    // Chegada de afiliado. O funil de Instagram não gravava visita nenhuma em
+    // funnel_events (as etapas vão pra insta_stalker_leads, sem URL e sem ref),
+    // então o painel do afiliado não tinha como dizer quantos visitantes o link
+    // dele trouxe nem quanto converte. Uma vez por aba, só quando a URL traz o
+    // ref: é a primeira página da jornada, e o ref some da URL nas seguintes.
+    function trackAffiliateLanding() {
+        try {
+            var aff = affFromUrl();
+            if (!aff || !/^PPA[0-9A-Z]{3,}$/i.test(aff.value)) return;
+            if (sessionStorage.getItem('aff_landing_sent')) return;
+            sessionStorage.setItem('aff_landing_sent', '1');
+            var body = JSON.stringify({ visitor_id: ls('visitor_id'), page_url: location.href, language: LANGUAGE });
+            var url = API_BASE + '/landing';
+            if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+            else fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+        } catch (e) {}
+    }
+
     // Init: cookies de match + ref de afiliado + visitor id + Pixel de browser +
     // config de checkout. O visitor id vem ANTES do pixel (vira external_id).
     bootstrapFbCookies();
     captureAffiliateRef();
     getOrCreateVisitorId();
+    trackAffiliateLanding();
     loadBrowserPixel();
     // ViewContent no LOAD (dedup browser+CAPI), IGUAL ao funil de WhatsApp, que
     // dispara ViewContent em TODA pagina do funil. Sem isso o Instagram so mandava

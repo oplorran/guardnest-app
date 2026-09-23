@@ -30,6 +30,7 @@ async function links(req, res) {
     try {
         const { code, email } = par(req);
         const out = await mapa.resolve(code, email);
+        if (out.ok) mapa.marcaAcesso(code);
         // Domínio dos links, decidido AQUI e não pelo endereço da janela.
         //
         // O painel montava os links com window.location.origin, então quem

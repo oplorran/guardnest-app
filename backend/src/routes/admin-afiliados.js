@@ -16,7 +16,7 @@ const pool = require('../database');
 const mapa = require('../services/afiliados-mapa');
 const { leTabela } = require('../services/xlsx-simples');
 const { baseLinks } = require('../lib/link-base');
-const { ofertasAdmin } = require('../services/afiliados-desempenho');
+const { ofertasAdmin, placarDoGrupo } = require('../services/afiliados-desempenho');
 
 router.use(authenticateToken);
 
@@ -91,28 +91,39 @@ router.get('/painel', async (req, res) => {
         await mapa.garanteTabela();
         const { rows } = await pool.query(`
             WITH v AS (
-                SELECT m.grupo, t.created_at,
+                SELECT m.grupo, t.created_at, t.status = 'approved' AS ap,
                        (x->>'commission_amount')::numeric AS comissao,
-                       t.value::numeric AS venda
+                       t.value::numeric AS venda,
+                       -- O que ficou pra você na mesma venda: a comissão de
+                       -- produtor (tipo 1), já sem a taxa da PerfectPay (tipo 0)
+                       -- e sem a do afiliado. É o lucro exato, não uma conta.
+                       (SELECT COALESCE(SUM((y->>'commission_amount')::numeric), 0)
+                          FROM jsonb_array_elements(t.raw_data::jsonb -> 'commission') y
+                         WHERE y->>'affiliation_type_enum' = '1') AS produtor
                   FROM transactions t
                   CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
                   JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
-                 WHERE t.status = 'approved'
+                 WHERE t.status IN ('approved', 'refunded', 'chargeback')
                    AND (x->>'affiliation_type_enum') = '5'
                    AND t.created_at > NOW() - INTERVAL '180 days'
                    AND t.value ~ '^[0-9.]+$'),
             porGrupo AS (
                 SELECT grupo,
-                       MAX(created_at) AS ultima,
-                       COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '7 days')::int AS v7,
-                       COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '30 days')::int AS v30,
-                       COUNT(*)::int AS v180,
+                       MAX(created_at) FILTER (WHERE ap) AS ultima,
+                       COUNT(*) FILTER (WHERE ap AND created_at > NOW() - INTERVAL '7 days')::int AS v7,
+                       COUNT(*) FILTER (WHERE ap AND created_at > NOW() - INTERVAL '30 days')::int AS v30,
+                       COUNT(*) FILTER (WHERE ap)::int AS v180,
                        COALESCE(ROUND(SUM(comissao) FILTER (
-                           WHERE created_at > NOW() - INTERVAL '7 days'), 2), 0)::float8 AS c7,
+                           WHERE ap AND created_at > NOW() - INTERVAL '7 days'), 2), 0)::float8 AS c7,
                        COALESCE(ROUND(SUM(comissao) FILTER (
-                           WHERE created_at > NOW() - INTERVAL '30 days'), 2), 0)::float8 AS c30,
+                           WHERE ap AND created_at > NOW() - INTERVAL '30 days'), 2), 0)::float8 AS c30,
                        COALESCE(ROUND(SUM(venda) FILTER (
-                           WHERE created_at > NOW() - INTERVAL '30 days'), 2), 0)::float8 AS bruto30
+                           WHERE ap AND created_at > NOW() - INTERVAL '30 days'), 2), 0)::float8 AS bruto30,
+                       COALESCE(ROUND(SUM(produtor) FILTER (
+                           WHERE ap AND created_at > NOW() - INTERVAL '30 days'), 2), 0)::float8 AS lucro30,
+                       -- Estorno pesa na SUA conta de recebimento, não na do
+                       -- afiliado: é o número que protege o produtor.
+                       COUNT(*) FILTER (WHERE NOT ap AND created_at > NOW() - INTERVAL '30 days')::int AS estornos30
                   FROM v GROUP BY 1),
             base AS (
                 SELECT grupo, MAX(nome) AS nome, MIN(email) AS email,
@@ -121,11 +132,15 @@ router.get('/painel', async (req, res) => {
                        -- Um código de front qualquer, pro botão que monta o link
                        -- pessoal. Qualquer código do grupo resolveria, mas de
                        -- front o link já sai apontando pra uma página de venda.
-                       MIN(codigo) FILTER (WHERE front) AS codigo_front
+                       MIN(codigo) FILTER (WHERE front) AS codigo_front,
+                       MAX(painel_em) AS painel_em,
+                       COALESCE(SUM(painel_n), 0)::int AS painel_n
                   FROM afiliado_codigos GROUP BY grupo)
             SELECT b.*, COALESCE(p.v7, 0) v7, COALESCE(p.v30, 0) v30,
                    COALESCE(p.v180, 0) v180, COALESCE(p.c7, 0) c7,
                    COALESCE(p.c30, 0) c30, COALESCE(p.bruto30, 0) bruto30,
+                   COALESCE(p.lucro30, 0) lucro30, COALESCE(p.estornos30, 0) estornos30,
+                   (SELECT COUNT(*)::int FROM afiliado_codigos_notas n WHERE n.grupo = b.grupo) AS notas,
                    p.ultima,
                    CASE WHEN b.grupo = ANY($1::text[])
                              OR LOWER(COALESCE(b.email, '')) = ANY($2::text[]) THEN 'removido'
@@ -156,6 +171,8 @@ router.get('/painel', async (req, res) => {
                 c30: Math.round(c30 * 100) / 100,
                 c7: Math.round(soma('c7', emJogo) * 100) / 100,
                 bruto30: Math.round(soma('bruto30', emJogo) * 100) / 100,
+                lucro30: Math.round(soma('lucro30', emJogo) * 100) / 100,
+                estornos30: soma('estornos30', emJogo),
                 v30: soma('v30', emJogo),
                 v7: soma('v7', emJogo),
                 porEstado,
@@ -202,6 +219,74 @@ router.get('/ofertas', async (req, res) => {
         res.json({ ok: true, ...d, semVenda });
     } catch (e) {
         console.error('[admin-afiliados] /ofertas:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * GET /detalhe?grupo=
+ *
+ * O placar do afiliado como ele vê (gráfico, campanhas, estornos, tráfego),
+ * mais as anotações. Sem conferência de e-mail: a admin já está atrás do login.
+ */
+router.get('/detalhe', async (req, res) => {
+    try {
+        const grupo = String(req.query.grupo || '');
+        if (!grupo) return res.json({ ok: false, motivo: 'sem_grupo' });
+        const [p, n] = await Promise.all([placarDoGrupo(grupo), mapa.notas(grupo)]);
+        res.json({ ...p, notas: n });
+    } catch (e) {
+        console.error('[admin-afiliados] /detalhe:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+router.post('/notas', async (req, res) => {
+    try {
+        const { grupo, texto } = req.body || {};
+        const nota = await mapa.anota(String(grupo || ''), texto);
+        res.json(nota ? { ok: true, nota } : { ok: false, motivo: 'vazia' });
+    } catch (e) { res.status(500).json({ ok: false, motivo: e.message }); }
+});
+router.delete('/notas/:id', async (req, res) => {
+    try { await mapa.apagaNota(req.params.id); res.json({ ok: true }); }
+    catch (e) { res.status(500).json({ ok: false, motivo: e.message }); }
+});
+
+/**
+ * GET /semanal
+ *
+ * O programa nas últimas 12 semanas (segunda a domingo, Brasília): comissão,
+ * quantos afiliados venderam e quantos fizeram a PRIMEIRA venda da vida
+ * naquela semana. A tabela de 30 dias não dizia se o programa cresce ou
+ * encolhe, e "nenhuma primeira venda em 7 dias" só se vê olhando a série.
+ */
+router.get('/semanal', async (req, res) => {
+    try {
+        const { rows } = await pool.query(`
+            WITH v AS (
+                SELECT m.grupo, t.created_at, (x->>'commission_amount')::numeric AS comissao
+                  FROM transactions t
+                  CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+                  JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+                 WHERE t.status = 'approved' AND (x->>'affiliation_type_enum') = '5'
+                   -- Os removidos ficam: é histórico real, e a saída deles
+                   -- tem que aparecer na série como a queda que foi.
+                   AND t.created_at > NOW() - INTERVAL '365 days'),
+            primeira AS (SELECT grupo, MIN(created_at) AS em FROM v GROUP BY 1),
+            sem AS (
+                SELECT date_trunc('week', created_at AT TIME ZONE 'America/Sao_Paulo')::date AS semana,
+                       ROUND(SUM(comissao), 2)::float8 AS comissao,
+                       COUNT(*)::int AS vendas,
+                       COUNT(DISTINCT grupo)::int AS ativos
+                  FROM v WHERE created_at > NOW() - INTERVAL '84 days' GROUP BY 1)
+            SELECT to_char(s.semana, 'YYYY-MM-DD') AS semana, s.comissao, s.vendas, s.ativos,
+                   (SELECT COUNT(*)::int FROM primeira p
+                     WHERE date_trunc('week', p.em AT TIME ZONE 'America/Sao_Paulo')::date = s.semana) AS novos
+              FROM sem s ORDER BY s.semana`);
+        res.json({ ok: true, semanas: rows });
+    } catch (e) {
+        console.error('[admin-afiliados] /semanal:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
     }
 });

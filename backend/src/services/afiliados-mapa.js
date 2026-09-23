@@ -108,6 +108,18 @@ async function garanteTabela() {
     // código, e qualquer slug abre o funil, então não precisa de deploy.
     await pool.query(`ALTER TABLE ${TABELA} ADD COLUMN IF NOT EXISTS sal TEXT`);
     await pool.query(`ALTER TABLE ${TABELA} ADD COLUMN IF NOT EXISTS sal_em TIMESTAMPTZ`);
+    // Último acesso ao painel e quantas vezes: sem isto não havia como saber se
+    // o afiliado que nunca vendeu sequer abriu o link que recebeu.
+    await pool.query(`ALTER TABLE ${TABELA} ADD COLUMN IF NOT EXISTS painel_em TIMESTAMPTZ`);
+    await pool.query(`ALTER TABLE ${TABELA} ADD COLUMN IF NOT EXISTS painel_n INT NOT NULL DEFAULT 0`);
+    // Anotações da admin por afiliado ("chamei no WhatsApp, a conta caiu").
+    await pool.query(`CREATE TABLE IF NOT EXISTS ${TABELA}_notas (
+        id        SERIAL PRIMARY KEY,
+        grupo     TEXT NOT NULL,
+        texto     TEXT NOT NULL,
+        criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS ${TABELA}_notas_grupo ON ${TABELA}_notas (grupo)`);
     _tabelaPronta = true;
 }
 
@@ -811,8 +823,36 @@ async function trocaLink(codigoBruto, base) {
     return { ...depois, anterior: antes.link };
 }
 
+/** Marca o acesso ao painel. Não espera nem falha: é registro, não função. */
+function marcaAcesso(codigoBruto) {
+    const codigo = String(codigoBruto || '').trim().toUpperCase();
+    if (!/^PPA[0-9A-Z]{3,}$/.test(codigo)) return;
+    pool.query(`UPDATE ${TABELA} SET painel_em = NOW(), painel_n = painel_n + 1 WHERE codigo = $1`, [codigo])
+        .catch((e) => console.error('[afiliados] marcaAcesso:', e.message));
+}
+
+async function notas(grupo) {
+    await garanteTabela();
+    const { rows } = await pool.query(
+        `SELECT id, texto, criado_em FROM ${TABELA}_notas WHERE grupo = $1 ORDER BY criado_em DESC`, [grupo]);
+    return rows;
+}
+async function anota(grupo, texto) {
+    await garanteTabela();
+    const t = String(texto || '').trim().slice(0, 2000);
+    if (!grupo || !t) return null;
+    const { rows } = await pool.query(
+        `INSERT INTO ${TABELA}_notas (grupo, texto) VALUES ($1, $2) RETURNING id, texto, criado_em`, [grupo, t]);
+    return rows[0];
+}
+async function apagaNota(id) {
+    await garanteTabela();
+    await pool.query(`DELETE FROM ${TABELA}_notas WHERE id = $1`, [Number(id) || 0]);
+}
+
 module.exports = {
     atualiza, resolve, garanteTabela, importa, importaTabela, parseColagem,
     FRONT_POR_PRODUTO, ORDEM_IDIOMA, afiliacaoRemovida, REMOVIDOS,
     infoLink, trocaLink, linkDe, PREFIXO_LINK,
+    marcaAcesso, notas, anota, apagaNota,
 };

@@ -220,6 +220,13 @@
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .kit .btn{margin-top:7px}
   .ok-txt{color:var(--ok-suave)}
+  .qv{display:flex;align-items:flex-end;gap:3px;height:74px}
+  .qv-c{flex:1;display:flex;flex-direction:column;height:100%;min-width:0;cursor:default}
+  .qv-a{flex:1;display:flex;align-items:flex-end}
+  .qv-b{width:100%;background:var(--line);border-radius:3px 3px 0 0}
+  .qv-c.on .qv-b{background:var(--accent)}
+  .qv-r{font-size:10.5px;color:var(--muted2);text-align:center;height:15px;line-height:15px;white-space:nowrap}
+  .comp{font-size:13px;margin-top:6px}
   .meu.zero{color:var(--muted)}
   .sub-note{color:var(--warn-txt)}
   .dom{margin-bottom:12px}
@@ -443,6 +450,14 @@
   }
   function dinheiro0(v){ return "US$ " + Math.round(v || 0).toLocaleString("pt-BR"); }
   function pctBr(v){ return String(v).replace(".", ",") + "%"; }
+  // O webhook traz o país em ISO (US, AU, GB); o navegador sabe o nome.
+  var NOME_PAIS = null;
+  try { NOME_PAIS = new Intl.DisplayNames(["pt-BR"], { type: "region" }); } catch(e){}
+  function nomePais(c){ try { return (NOME_PAIS && NOME_PAIS.of(c)) || c; } catch(e){ return c; } }
+  function dataCurta(iso){ var d = new Date(iso); return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2); }
+  function dinheiroC(v){
+    return "US$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 });
+  }
 
   /* Semana contra a semana anterior. Abaixo de 5 vendas nas duas não diz
    * nada — 3 contra 1 seria "+200%" — e aí não sai seta nenhuma. */
@@ -555,7 +570,57 @@
       + "mas front com poucos vendendo e boa média é mercado quase vazio."
       + (vazios.length ? "<br><br><b>Ninguém vendeu nos últimos " + DESEMP.dias + " dias:</b> "
           + vazios.join(", ") + ". Sem venda não prova que não converte: pode ser só que ninguém está anunciando." : "");
+    if (DESEMP.horas){
+      var card = document.getElementById("cardRank");
+      var velho = document.getElementById("quando");
+      if (velho) velho.parentNode.removeChild(velho);
+      card.appendChild(quandoVende(DESEMP.horas));
+    }
     document.getElementById("cardRank").style.display = "block";
+  }
+
+  /* Quando vende: dia da semana e hora, das vendas de front de todos os
+   * afiliados em 30 dias, no horário de Brasília. Serve pra concentrar verba
+   * onde há compra; a diferença entre o melhor e o pior dia é de uns 60%. */
+  var DIA_NOME = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+  var DIA_LONGO = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
+  function barrinhas(vals, rotulos, destaque){
+    var max = Math.max.apply(null, vals) || 1;
+    var box = el("div","qv");
+    vals.forEach(function(v, i){
+      var col = el("div","qv-c" + (destaque.indexOf(i) >= 0 ? " on" : ""));
+      col.title = rotulos[i] + ": " + plural(v, "venda", "vendas");
+      var area = el("div","qv-a");
+      var b = el("div","qv-b"); b.style.height = Math.max(6, Math.round(100 * v / max)) + "%";
+      area.appendChild(b);
+      col.appendChild(area);
+      col.appendChild(el("div","qv-r", rotulos[i]));
+      box.appendChild(col);
+    });
+    return box;
+  }
+  function topN(vals, n){
+    return vals.map(function(v, i){ return [v, i]; }).sort(function(a, b){ return b[0] - a[0]; })
+      .slice(0, n).map(function(x){ return x[1]; });
+  }
+  function quandoVende(h){
+    var box = el("div"); box.id = "quando";
+    var t = el("h3", null, "Quando vende"); t.style.marginTop = "22px";
+    box.appendChild(t);
+    var bd = topN(h.dia, 2), pior = topN(h.dia.map(function(v){ return -v; }), 1);
+    box.appendChild(barrinhas(h.dia, DIA_NOME, bd));
+    var faixas = [];
+    for (var i = 0; i < 24; i++) faixas.push(i % 3 === 0 ? i + "h" : "");
+    var bh = topN(h.hora, 3);
+    var hs = el("div"); hs.style.marginTop = "12px";
+    hs.appendChild(barrinhas(h.hora, faixas, bh));
+    [].forEach.call(hs.querySelectorAll(".qv-c"), function(c, i){ c.title = i + "h: " + plural(h.hora[i], "venda", "vendas"); });
+    box.appendChild(hs);
+    box.appendChild(el("div","note", "Vendas de front de todos os afiliados nos últimos 30 dias, no horário de Brasília. "
+      + "Mais fortes: " + DIA_LONGO[bd[0]] + " e " + DIA_LONGO[bd[1]] + "; mais fraco: " + DIA_LONGO[pior[0]]
+      + ". Horas de pico: " + bh.slice().sort(function(a, b){ return a - b; }).map(function(x){ return x + "h"; }).join(", ")
+      + " (Brasília)."));
+    return box;
   }
 
   // Guarda o último resultado pra poder repintar. Sem isto havia uma corrida
@@ -677,6 +742,20 @@
       var tr = tendencia(st);
       if (tr){ g.appendChild(document.createTextNode(" · ")); g.appendChild(el("span", tr.cls, tr.txt)); }
       item.appendChild(g);
+      // Conversão e ganho por visitante: o teto do custo por clique, do mesmo
+      // jeito que o "empata até" é o da venda.
+      if (st.visitas){
+        item.appendChild(el("div","ganho ganho2", "Converte " + pctBr(String(st.visitas.conv))
+          + " dos visitantes · ≈ " + dinheiroC(st.visitas.porVisitante) + " por visitante, com upsells"
+          + " (desde " + dataCurta(st.visitas.desde) + ")"));
+      }
+      // De onde é quem compra: é a segmentação do anúncio. O WhatsApp francês
+      // é 74% França; o Instagram inglês, 29% Estados Unidos.
+      if (st.paises && st.paises.length){
+        item.appendChild(el("div","ganho ganho2", "Quem compra: " + st.paises.map(function(p){
+          return nomePais(p.pais) + " " + p.pct + "%";
+        }).join(" · ")));
+      }
     }
 
     // Link trocado pela admin porque o Meta bloqueou o anterior. Aviso até ele
@@ -1088,6 +1167,27 @@
     return box;
   }
 
+  /* Upsell dos compradores dele contra a média, pelo mix de ofertas DELE: o
+   * comprador de WhatsApp inglês leva US$ 58 de upsell e o de Instagram inglês
+   * US$ 42, então comparar com a média geral puniria quem vende Instagram. */
+  function comparaUpsell(d){
+    if (!DESEMP || !d.upsell || !d.fronts || !d.fronts.length) return null;
+    var vendas = 0, esperado = 0;
+    d.fronts.forEach(function(f){
+      var st = statDe(f);
+      if (!st || st.upsellPorVenda == null) return;
+      vendas += f.vendas; esperado += f.vendas * st.upsellPorVenda;
+    });
+    if (vendas < 10 || !esperado) return null;
+    var meu = d.upsell.comissao / vendas, media = esperado / vendas, x = meu / media;
+    var txt = "Seus compradores levaram " + dinheiroC(meu) + " de upsell por venda de front; "
+      + "a média das suas ofertas é " + dinheiroC(media) + ". "
+      + (x >= 1.1 ? "Seu público compra mais que a média."
+        : x <= 0.9 ? "Seu público compra menos upsell: costuma ser sinal de comprador menos engajado, que vale olhar no anúncio."
+        : "Está na média.");
+    return el("div", "note comp" + (x <= 0.9 ? " sub-note" : ""), txt);
+  }
+
   function pintaPlacar(d){
     $placarOut.innerHTML = "";
     $placarMsg.classList.add("hidden");
@@ -1158,6 +1258,40 @@
             Math.round(100 * d.upsell.comissao / d.c30) + "% do que você ganhou veio dos upsells, "
             + "que o funil vende sozinho. Cada venda de front que você traz abre essa porta."));
         }
+        var cu = comparaUpsell(d);
+        if (cu) $placarOut.appendChild(cu);
+      }
+
+      if (d.trafego && d.trafego.length){
+        // Tráfego dele contra a média do front. É o diagnóstico que faltava:
+        // pouca venda com muito visitante é público errado; pouca venda com
+        // pouco visitante é só falta de verba.
+        $placarOut.appendChild(titulo("Seu tráfego"));
+        var qt = el("div","quebra");
+        d.trafego.forEach(function(t){
+          var st = statDe(t);
+          var li = el("div","qb");
+          li.appendChild(el("span","dot " + t.f));
+          li.appendChild(el("span","lb", FUNNEL_LABEL[t.f] + " " + (LANG_LABEL[t.l]||t.l).toLowerCase()));
+          li.appendChild(el("span","n", plural(t.visitantes, "visitante", "visitantes") + " · "
+            + plural(t.vendas, "venda", "vendas")));
+          li.appendChild(el("span","m", pctBr(String(t.conv))));
+          qt.appendChild(li);
+          if (st && st.visitas){
+            var media = st.visitas.conv, x = t.conv / media;
+            var txt = x >= 1.15 ? "Você converte " + pctBr(String(t.conv)) + ", " + (Math.round(x * 10) / 10).toString().replace(".", ",")
+                + "× a média do front (" + pctBr(String(media)) + "): seu público é melhor que o da maioria. Vale escalar."
+              : x <= 0.85 ? "Você converte " + pctBr(String(t.conv)) + " contra " + pctBr(String(media))
+                + " da média do front. O funil é o mesmo pra todos, então a diferença está no público ou no anúncio."
+              : "Você converte na média do front (" + pctBr(String(media)) + ").";
+            var nt = el("div","note" + (x <= 0.85 ? " sub-note" : ""), txt);
+            nt.style.margin = "2px 0 8px 18px";
+            qt.appendChild(nt);
+          }
+        });
+        $placarOut.appendChild(qt);
+        $placarOut.appendChild(el("div","note", "Visitantes que chegaram pelos seus links desde "
+          + dataCurta(d.trafego[0].desde) + " (até 7 dias). Por enquanto só WhatsApp: o Instagram passou a registrar visita agora."));
       }
 
       // Por campanha. Sai do utm_campaign que o Meta já preenche nos anúncios

@@ -112,6 +112,91 @@ async function upsellPorFront() {
     return new Map(rows.map((r) => [`${r.funil}:${r.idioma}`, r.upsell]));
 }
 
+/**
+ * Visitas e vendas por afiliado × front, nos últimos 7 dias.
+ *
+ * A visita é o page_view em funnel_events com ?ref=PPA… na URL. O WhatsApp
+ * grava isso desde sempre; o Instagram só a partir do /api/insta/landing. Por
+ * isso cada funil conta as vendas a partir da PRIMEIRA visita registrada nele:
+ * dividir 7 dias de venda por 1 dia de visita daria conversão 7× maior. O
+ * `desde` sai junto, e o painel só mostra com 2 dias ou mais de dado.
+ */
+async function visitas() {
+    const { rows } = await pool.queryRetry(`
+        WITH vis AS (
+            SELECT e.visitor_id, e.created_at,
+                   UPPER(substring(e.page_url from '[?&]ref=(PPA[0-9A-Za-z]+)')) AS cod
+              FROM funnel_events e
+             WHERE e.created_at > NOW() - INTERVAL '7 days'
+               AND e.page_url ~* '[?&]ref=PPA[0-9A-Z]+'),
+        vm AS (
+            SELECT m.grupo, m.funil, m.idioma, vis.visitor_id, vis.created_at
+              FROM vis JOIN afiliado_codigos m ON m.codigo = vis.cod
+             WHERE m.funil IS NOT NULL AND m.idioma IS NOT NULL AND ${FORA}),
+        inicio AS (SELECT funil, MIN(created_at) AS ini FROM vm GROUP BY 1),
+        v AS (
+            SELECT grupo, funil, idioma, COUNT(DISTINCT visitor_id)::int AS visitantes
+              FROM vm GROUP BY 1, 2, 3),
+        s AS (
+            SELECT m.grupo, m.funil, m.idioma, COUNT(*)::int AS vendas
+              FROM transactions t
+              CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+              JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+              JOIN inicio i ON i.funil = m.funil
+             WHERE t.status = 'approved' AND t.created_at >= i.ini
+               AND (x->>'affiliation_type_enum') = '5' AND m.front AND ${FORA}
+             GROUP BY 1, 2, 3)
+        SELECT COALESCE(v.grupo, s.grupo) AS grupo, COALESCE(v.funil, s.funil) AS funil,
+               COALESCE(v.idioma, s.idioma) AS idioma,
+               COALESCE(v.visitantes, 0) AS visitantes, COALESCE(s.vendas, 0) AS vendas,
+               i.ini AS desde
+          FROM v FULL JOIN s ON s.grupo = v.grupo AND s.funil = v.funil AND s.idioma = v.idioma
+          JOIN inicio i ON i.funil = COALESCE(v.funil, s.funil)`, [[...REMOVIDOS]]);
+    return rows;
+}
+
+/** País de quem compra cada front, 30 dias. O webhook traz o ISO (US, AU, GB). */
+async function paises() {
+    const { rows } = await pool.queryRetry(`
+        SELECT m.funil, m.idioma, UPPER(t.raw_data::jsonb -> 'customer' ->> 'country') AS pais,
+               COUNT(*)::int AS n
+          FROM transactions t
+          CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+          JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+         WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '30 days'
+           AND (x->>'affiliation_type_enum') = '5' AND m.front
+           AND m.funil IS NOT NULL AND m.idioma IS NOT NULL
+           AND COALESCE(t.raw_data::jsonb -> 'customer' ->> 'country', '') <> ''
+           AND ${FORA}
+         GROUP BY 1, 2, 3`, [[...REMOVIDOS]]);
+    return rows;
+}
+
+/**
+ * Dia da semana e hora das vendas de front de afiliado, 30 dias, em Brasília:
+ * é o relógio do afiliado e o da conta de anúncio dele.
+ */
+async function horas() {
+    const { rows } = await pool.queryRetry(`
+        SELECT EXTRACT(ISODOW FROM t.created_at AT TIME ZONE '${TZ}')::int AS dow,
+               EXTRACT(HOUR FROM t.created_at AT TIME ZONE '${TZ}')::int AS h,
+               COUNT(*)::int AS n
+          FROM transactions t
+          CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+          JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+         WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '30 days'
+           AND (x->>'affiliation_type_enum') = '5' AND m.front AND ${FORA}
+         GROUP BY 1, 2`, [[...REMOVIDOS]]);
+    const dia = [0, 0, 0, 0, 0, 0, 0];
+    const hora = new Array(24).fill(0);
+    for (const r of rows) { dia[r.dow - 1] += r.n; hora[r.h] += r.n; }
+    return { dia, hora };
+}
+
+// Visitas por afiliado, guardadas da última consulta de desempenho: o placar
+// usa, e não vale refazer a varredura de funnel_events a cada 15 minutos.
+let _visitasGrupo = new Map();
+
 const r1 = (n) => Math.round((n || 0) * 10) / 10;
 const r2 = (n) => Math.round((n || 0) * 100) / 100;
 
@@ -203,9 +288,76 @@ function agrega(rows, nomes, upsellDe) {
     };
 }
 
+/**
+ * Junta às ofertas o que vem de fora das vendas: conversão, país e horário.
+ *
+ * Conversão só com 2+ dias de visita registrada e 200+ visitantes, e só se der
+ * até 5%: acima disso o dado de visita está furado (era o caso do Instagram,
+ * com 545 visitantes pra ~200 vendas), e mostrar 37% de conversão seria pior
+ * que não mostrar nada.
+ */
+const DOIS_DIAS = 2 * 864e5;
+function convConfiavel(visitantes, vendas, desde, minimo = 200) {
+    if (!desde || Date.now() - new Date(desde).getTime() < DOIS_DIAS) return false;
+    return visitantes >= minimo && vendas / visitantes <= 0.05;
+}
+
+/** O tráfego de um afiliado por front, só onde a conversão é confiável. */
+function trafegoDo(grupo) {
+    return (_visitasGrupo.get(grupo) || [])
+        .filter((v) => convConfiavel(v.visitantes, v.vendas, v.desde, 100))
+        .map((v) => ({ ...v, conv: Math.round((10000 * v.vendas) / v.visitantes) / 100 }))
+        .sort((a, b) => b.visitantes - a.visitantes);
+}
+function enriquece(d, vis, pais, hr) {
+    const porFront = new Map();
+    const porGrupo = new Map();
+    for (const r of vis) {
+        const k = `${r.funil}:${r.idioma}`;
+        const f = porFront.get(k) || { visitantes: 0, vendas: 0, desde: r.desde };
+        f.visitantes += r.visitantes; f.vendas += r.vendas;
+        porFront.set(k, f);
+        const g = porGrupo.get(r.grupo) || [];
+        g.push({ f: r.funil, l: r.idioma, visitantes: r.visitantes, vendas: r.vendas, desde: r.desde });
+        porGrupo.set(r.grupo, g);
+    }
+    _visitasGrupo = porGrupo;
+    const paisDe = new Map();
+    for (const r of pais) {
+        const k = `${r.funil}:${r.idioma}`;
+        const l = paisDe.get(k) || [];
+        l.push({ pais: r.pais, n: r.n });
+        paisDe.set(k, l);
+    }
+    for (const f of d.fronts) {
+        const k = `${f.f}:${f.l}`;
+        const v = porFront.get(k);
+        if (v && convConfiavel(v.visitantes, v.vendas, v.desde)) {
+            f.visitas = {
+                visitantes: v.visitantes, vendas: v.vendas, desde: v.desde,
+                conv: Math.round((10000 * v.vendas) / v.visitantes) / 100,
+                // Quanto cada visitante rende, com upsell. É o teto do custo por
+                // clique, do mesmo jeito que o cpaMax é o da venda.
+                porVisitante: r2((v.vendas * f.valorVenda) / v.visitantes),
+            };
+        }
+        // País só com 20+ vendas: com 11, "45% EUA" são 5 pessoas.
+        const ps = (paisDe.get(k) || []).sort((a, b) => b.n - a.n);
+        const tot = ps.reduce((s, x) => s + x.n, 0);
+        if (tot >= 20) {
+            f.paises = ps.slice(0, 4).map((x) => ({ pais: x.pais, pct: Math.round((100 * x.n) / tot) }))
+                .filter((x) => x.pct >= 3);
+        }
+    }
+    d.horas = hr;
+    return d;
+}
+
 async function consulta() {
-    const [rows, up] = await Promise.all([linhasFront(), upsellPorFront()]);
-    return agrega(rows, null, up);
+    const [rows, up, vis, pais, hr] = await Promise.all([
+        linhasFront(), upsellPorFront(), visitas(), paises(), horas(),
+    ]);
+    return enriquece(agrega(rows, null, up), vis, pais, hr);
 }
 
 /**
@@ -213,12 +365,12 @@ async function consulta() {
  * do maior afiliado de cada front.
  */
 async function ofertasAdmin() {
-    const [rows, { rows: n }, up] = await Promise.all([
+    const [rows, { rows: n }, up, vis, pais, hr] = await Promise.all([
         linhasFront(),
         pool.queryRetry(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos GROUP BY grupo`),
-        upsellPorFront(),
+        upsellPorFront(), visitas(), paises(), horas(),
     ]);
-    return agrega(rows, new Map(n.map((x) => [x.grupo, x.nome])), up);
+    return enriquece(agrega(rows, new Map(n.map((x) => [x.grupo, x.nome])), up), vis, pais, hr);
 }
 
 /**
@@ -471,15 +623,25 @@ async function placar({ codigo, email }) {
          GROUP BY grupo
         HAVING BOOL_OR(LOWER(email) = $2)`, [cod, mail]);
     if (!rows.length) return { ok: false, motivo: 'nao_confere' };
+    return placarDoGrupo(rows[0].grupo, rows[0].nome);
+}
 
+/**
+ * O placar de um grupo, sem conferência nenhuma. Quem chama é o placar() acima,
+ * depois de conferir o par, ou a admin, que já está atrás do login.
+ */
+async function placarDoGrupo(grupo, nome) {
+    // As visitas saem da consulta de desempenho (cache de 6h); garante que ela
+    // rodou ao menos uma vez neste processo.
+    if (!_visitasGrupo.size) await desempenho();
     const todos = await placarTodos();
     if (!todos) return { ok: false, motivo: 'indisponivel' };
-    const meu = todos.get(rows[0].grupo);
+    const meu = todos.get(grupo);
     // Sem venda em 30 dias o grupo nem aparece no agregado. Devolve zerado em vez
     // de "não confere": ele conferiu, só não vendeu, e são 22 dos 40 nesse caso.
     return {
         ok: true,
-        nome: rows[0].nome || null,
+        nome: nome || null,
         dias: 30,
         ...(meu || {
             v30: 0, c30: 0, v7: 0, c7: 0, fronts: [], upsell: null,
@@ -487,7 +649,10 @@ async function placar({ codigo, email }) {
             serie: ultimosDias().map((d) => ({ d, v: 0, c: 0 })),
             campanhas: [], campanhasTotal: 0, semNome: 0, estornos: null,
         }),
+        // Visitas dos links dele e quanto converteram, por front. Só WhatsApp
+        // por enquanto: o Instagram começou a gravar visita agora.
+        trafego: trafegoDo(grupo),
     };
 }
 
-module.exports = { desempenho, placar, ofertasAdmin };
+module.exports = { desempenho, placar, placarDoGrupo, ofertasAdmin };
