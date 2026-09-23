@@ -21,9 +21,9 @@
  * 830 e o Instagram inglês 618 — parelhos. O affiliation_code é o código que
  * REALMENTE recebeu aquela comissão.
  *
- * Cache em memória de 6h porque a consulta abre o jsonb de 30 dias de vendas e o
- * número muda devagar. Se a consulta falhar, devolve null e o painel esconde a
- * seção: link errado é pior que link sem estatística.
+ * Cache em memória de 15 min porque a consulta abre o jsonb de 30 dias de vendas.
+ * Se a consulta falhar, devolve null e o painel esconde a seção: link errado é
+ * pior que link sem estatística.
  */
 
 const pool = require('../database');
@@ -35,7 +35,10 @@ const { afiliacaoRemovida, REMOVIDOS } = require('./afiliados-mapa');
 const FORA = `m.grupo NOT IN (SELECT grupo FROM afiliado_codigos
                                WHERE LOWER(email) = ANY($1::text[]))`;
 
-const VALIDADE_MS = 6 * 60 * 60 * 1000;
+// 15 min e não 6 h: a venda entra no banco na hora, pelo webhook, e com 6 h o
+// painel ficava uma tarde inteira atrás do relatório da PerfectPay. A consulta
+// leva ~7 s e roda uma vez por janela, não uma por afiliado.
+const VALIDADE_MS = 15 * 60 * 1000;
 let _cache = null;
 let _em = 0;
 let _voando = null;
@@ -71,7 +74,9 @@ async function linhasFront() {
                                         AND v.created_at > NOW() - INTERVAL '14 days')::int AS v7ant,
                COUNT(*) FILTER (WHERE NOT ap)::int AS estornos,
                COALESCE(SUM(v.comissao) FILTER (WHERE ap), 0)::float8 AS comissao,
-               COALESCE(SUM(v.venda) FILTER (WHERE ap), 0)::float8 AS bruto
+               COALESCE(SUM(v.venda) FILTER (WHERE ap), 0)::float8 AS bruto,
+               COALESCE(SUM(v.comissao) FILTER (WHERE ap AND v.created_at > NOW() - INTERVAL '7 days'), 0)::float8 AS c7,
+               COALESCE(SUM(v.venda) FILTER (WHERE ap AND v.created_at > NOW() - INTERVAL '7 days'), 0)::float8 AS b7
           FROM v
           JOIN afiliado_codigos m ON m.codigo = v.cod
          WHERE ${FORA}
@@ -208,9 +213,16 @@ function agrega(rows, nomes, upsellDe) {
     const porFront = new Map();
     let upVendas = 0, upComissao = 0, totalComissao = 0, totalBruto = 0;
     let vendas = 0, estornos = 0;
+    // Total do programa, pra o painel não parecer que só existem as médias:
+    // quem olhava "US$ 5.712 por afiliado" achava que era o total da semana.
+    const prog = { v7: 0, v30: 0, vf7: 0, vf30: 0, c7: 0, c30: 0, b7: 0, b30: 0 };
     for (const r of rows) {
         totalComissao += r.comissao; totalBruto += r.bruto;
         vendas += r.vendas; estornos += r.estornos;
+        prog.v7 += r.v7; prog.v30 += r.vendas;
+        prog.c7 += r.c7; prog.c30 += r.comissao;
+        prog.b7 += r.b7; prog.b30 += r.bruto;
+        if (r.front) { prog.vf7 += r.v7; prog.vf30 += r.vendas; }
         if (!(r.front && r.funil && r.idioma)) {
             upVendas += r.vendas; upComissao += r.comissao;
             continue;
@@ -285,6 +297,10 @@ function agrega(rows, nomes, upsellDe) {
         } : null,
         // Estorno do programa inteiro, pra o afiliado se comparar com a média.
         estornoPct: (vendas + estornos) ? r1((100 * estornos) / (vendas + estornos)) : null,
+        programa: {
+            v7: prog.v7, v30: prog.v30, vf7: prog.vf7, vf30: prog.vf30,
+            c7: r2(prog.c7), c30: r2(prog.c30), b7: r2(prog.b7), b30: r2(prog.b30),
+        },
     };
 }
 
@@ -631,7 +647,7 @@ async function placar({ codigo, email }) {
  * depois de conferir o par, ou a admin, que já está atrás do login.
  */
 async function placarDoGrupo(grupo, nome) {
-    // As visitas saem da consulta de desempenho (cache de 6h); garante que ela
+    // As visitas saem da consulta de desempenho (cache de 15 min); garante que ela
     // rodou ao menos uma vez neste processo.
     if (!_visitasGrupo.size) await desempenho();
     const todos = await placarTodos();

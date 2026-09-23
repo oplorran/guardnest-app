@@ -292,6 +292,50 @@ router.get('/semanal', async (req, res) => {
 });
 
 /**
+ * GET /origem?dias=1|7|30
+ *
+ * TODAS as vendas aprovadas, separadas por origem, pra bater com o relatório da
+ * PerfectPay. O resto da admin só olha venda de afiliado, e quem comparava a
+ * tabela com o relatório via 1.101 contra 2.326 e achava que faltava venda.
+ * Dias de calendário em Brasília, do mesmo jeito que o filtro de data de lá:
+ * "7 dias" é hoje e os 6 dias anteriores, desde a meia-noite.
+ */
+router.get('/origem', async (req, res) => {
+    try {
+        const dias = [1, 7, 30].includes(Number(req.query.dias)) ? Number(req.query.dias) : 7;
+        const { rows } = await pool.query(`
+            WITH t AS (
+                SELECT t.value::numeric AS valor, t.raw_data::jsonb AS rd,
+                       (SELECT x FROM jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+                         WHERE x->>'affiliation_type_enum' = '5' LIMIT 1) AS af
+                  FROM transactions t
+                 WHERE t.status = 'approved' AND t.value ~ '^[0-9.]+$'
+                   AND t.created_at >= (date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo')
+                                        - ($1::int - 1) * INTERVAL '1 day') AT TIME ZONE 'America/Sao_Paulo'),
+            c AS (
+                SELECT t.valor, t.af, m.grupo, m.front,
+                       (SELECT COALESCE(SUM((y->>'commission_amount')::numeric), 0)
+                          FROM jsonb_array_elements(t.rd -> 'commission') y
+                         WHERE y->>'affiliation_type_enum' = '1') AS produtor
+                  FROM t LEFT JOIN afiliado_codigos m ON m.codigo = t.af->>'affiliation_code')
+            SELECT CASE WHEN af IS NULL THEN 'sem_afiliado'
+                        WHEN grupo IS NULL THEN 'fora_do_mapa'
+                        WHEN grupo IN (SELECT grupo FROM afiliado_codigos WHERE LOWER(email) = ANY($2::text[])) THEN 'removidos'
+                        WHEN front THEN 'front'
+                        ELSE 'upsell' END AS origem,
+                   COUNT(*)::int AS vendas,
+                   ROUND(SUM(valor), 2)::float8 AS bruto,
+                   ROUND(COALESCE(SUM((af->>'commission_amount')::numeric), 0), 2)::float8 AS comissao_afiliado,
+                   ROUND(SUM(produtor), 2)::float8 AS seu
+              FROM c GROUP BY 1`, [dias, [...mapa.REMOVIDOS]]);
+        res.json({ ok: true, dias, origens: rows });
+    } catch (e) {
+        console.error('[admin-afiliados] /origem:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
  * GET /link?codigo=  e  POST /trocar-link { codigo }
  *
  * Link bloqueado pelo Meta. A consulta mostra de quem é e qual é o link hoje;

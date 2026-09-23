@@ -146,6 +146,11 @@
   /* Largura fixa: com a linha de baixo variando de tamanho, cada barra começava
      numa altura diferente e a comparação entre elas se perdia. */
   .rk .lb{flex:0 0 250px;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+  .prog{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:2px 0 10px}
+  .prog-l{display:flex;gap:10px;font-size:13px;padding:3px 0;flex-wrap:wrap}
+  .prog-r{flex:0 0 108px;color:var(--muted);font-size:12px;padding-top:1px}
+  .prog-v{flex:1;min-width:220px;color:var(--muted)}
+  .prog-v b{color:var(--txt)}
   .rk .lb2{display:block;font-size:11.5px;color:var(--muted2)}
   .rk .lb2.sobe{color:var(--ok-suave)} .rk .lb2.desce{color:var(--warn-txt)}
   .rk .n{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3}
@@ -555,6 +560,34 @@
     var max = ganhoDe(porAf[0]) || 1;
     var $rank = document.getElementById("rank");
     $rank.innerHTML = "";
+    // O total antes das médias: sem ele, "US$ 5.712 por afiliado" lia como o
+    // quanto o programa inteiro vendeu na semana.
+    var velhoT = document.getElementById("progTotal");
+    if (velhoT) velhoT.parentNode.removeChild(velhoT);
+    var P = DESEMP.programa;
+    if (P && P.v7){
+      var tt = el("div","prog"); tt.id = "progTotal";
+      var linha = function(rot, v, vf, c){
+        var d = el("div","prog-l");
+        d.appendChild(el("span","prog-r", rot));
+        var n = el("span","prog-v");
+        n.appendChild(el("b", null, plural(v, "venda", "vendas")));
+        n.appendChild(document.createTextNode(" (" + vf.toLocaleString("pt-BR") + " de front + "
+          + (v - vf).toLocaleString("pt-BR") + " de upsell) · "));
+        n.appendChild(el("b", null, dinheiro0(c)));
+        n.appendChild(document.createTextNode(" de comissão paga aos afiliados"));
+        d.appendChild(n);
+        return d;
+      };
+      tt.appendChild(linha("Últimos 7 dias", P.v7, P.vf7, P.c7));
+      tt.appendChild(linha("Últimos 30 dias", P.v30, P.vf30, P.c30));
+      $rank.parentNode.insertBefore(tt, $rank);
+      var sub = el("div","note", "Por oferta, abaixo: quanto cada afiliado ganhou em média em 30 dias.");
+      sub.id = "progSub"; sub.style.margin = "0 0 10px";
+      var velhoS = document.getElementById("progSub");
+      if (velhoS) velhoS.parentNode.removeChild(velhoS);
+      $rank.parentNode.insertBefore(sub, $rank);
+    }
     porAf.forEach(function(x){
       var li = el("div","rk");
       li.appendChild(el("span","dot " + x.f));

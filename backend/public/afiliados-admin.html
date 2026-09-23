@@ -322,6 +322,19 @@
     <div class="note" id="concentra"></div>
   </div>
 
+  <!-- Todas as vendas, não só as de afiliado: é o número que se compara com o
+       relatório da PerfectPay, e sem ele o resto da tela parecia faltar venda. -->
+  <div class="card">
+    <div class="topo">
+      <label style="margin:0">Todas as vendas aprovadas, por origem</label>
+      <div class="filtros" id="origemFiltro">
+        <button data-d="1">Hoje</button><button data-d="7" class="on">7 dias</button><button data-d="30">30 dias</button>
+      </div>
+    </div>
+    <div id="origem" class="sub" style="margin:12px 0 0">carregando…</div>
+    <div class="note" id="origemNota"></div>
+  </div>
+
   <div class="card">
     <label style="margin:0">O programa nas últimas 12 semanas</label>
     <div id="semanal" class="sub" style="margin:12px 0 0">carregando…</div>
@@ -505,6 +518,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       pintaFiltros(d.total.porEstado);
       pintaLista();
     }).catch(function(e){ $("lista").textContent = "Não consegui carregar: " + e.message; });
+
+    carregaOrigem(7);
 
     api("/api/admin/afiliados/semanal").then(function(d){ pintaSemanal(d && d.semanas); })
       .catch(function(e){ $("semanal").textContent = "Não consegui carregar: " + e.message; });
@@ -909,6 +924,53 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       });
     });
   }
+
+  /* ------------------------------------------------ todas as vendas, por origem */
+  var ORIGEM_NOME = {
+    sem_afiliado: "Sem afiliado (seu tráfego, e-mail, recarga)",
+    front: "Afiliados ativos · front",
+    upsell: "Afiliados ativos · upsell",
+    removidos: "Afiliados removidos",
+    fora_do_mapa: "Afiliado fora do mapa",
+  };
+  var ORIGEM_ORDEM = ["sem_afiliado", "front", "upsell", "removidos", "fora_do_mapa"];
+  function carregaOrigem(dias){
+    $("origemFiltro").querySelectorAll("button").forEach(function(b){
+      b.classList.toggle("on", Number(b.getAttribute("data-d")) === dias);
+    });
+    $("origem").textContent = "carregando…";
+    api("/api/admin/afiliados/origem?dias=" + dias).then(function(d){
+      if (!d || !d.ok){ $("origem").textContent = "Não consegui carregar."; return; }
+      var por = {}; d.origens.forEach(function(o){ por[o.origem] = o; });
+      var tot = { vendas: 0, bruto: 0, comissao_afiliado: 0, seu: 0 };
+      var html = "<div class='rolar'><table><thead><tr><th>Origem</th><th class='dir'>Vendas</th>" +
+        "<th class='dir'>Bruto</th><th class='dir q'>Comissão do afiliado</th><th class='dir q'>Seu (produtor)</th></tr></thead><tbody>";
+      ORIGEM_ORDEM.forEach(function(k){
+        var o = por[k]; if (!o) return;
+        ["vendas", "bruto", "comissao_afiliado", "seu"].forEach(function(c){ tot[c] += o[c] || 0; });
+        html += "<tr><td>" + ORIGEM_NOME[k] + "</td>" +
+          "<td class='dir celula' data-r='Vendas'>" + o.vendas.toLocaleString("pt-BR") + "</td>" +
+          "<td class='dir celula' data-r='Bruto'>" + dinheiro(o.bruto) + "</td>" +
+          "<td class='dir celula" + (o.comissao_afiliado ? "" : " zero") + "' data-r='Comissão do afiliado'>" +
+            (o.comissao_afiliado ? dinheiro(o.comissao_afiliado) : "—") + "</td>" +
+          "<td class='dir celula money' data-r='Seu (produtor)'>" + dinheiro(o.seu) + "</td></tr>";
+      });
+      html += "<tr style='font-weight:700'><td>Total</td>" +
+        "<td class='dir celula' data-r='Vendas'>" + tot.vendas.toLocaleString("pt-BR") + "</td>" +
+        "<td class='dir celula' data-r='Bruto'>" + dinheiro(tot.bruto) + "</td>" +
+        "<td class='dir celula' data-r='Comissão do afiliado'>" + dinheiro(tot.comissao_afiliado) + "</td>" +
+        "<td class='dir celula money' data-r='Seu (produtor)'>" + dinheiro(tot.seu) + "</td></tr>";
+      $("origem").innerHTML = html + "</tbody></table></div>";
+      var af = (por.front ? por.front.vendas : 0) + (por.upsell ? por.upsell.vendas : 0) + (por.removidos ? por.removidos.vendas : 0);
+      $("origemNota").textContent = (d.dias === 1 ? "Hoje" : "Nos últimos " + d.dias + " dias (hoje e os " + (d.dias - 1) + " anteriores)") +
+        ", horário de Brasília. Deve bater com o relatório da PerfectPay filtrado por data da venda e status aprovado. " +
+        "Afiliados trouxeram " + (tot.vendas ? Math.round(100 * af / tot.vendas) : 0) + "% das vendas. " +
+        "O resto desta tela conta só os afiliados ativos, por isso os números de lá são menores.";
+    }).catch(function(e){ $("origem").textContent = "Não consegui carregar: " + e.message; });
+  }
+  $("origemFiltro").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){ carregaOrigem(Number(b.getAttribute("data-d"))); });
+  });
 
   /* ------------------------------------------------ o programa em 12 semanas */
   function pintaSemanal(s){
