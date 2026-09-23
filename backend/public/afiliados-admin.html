@@ -181,6 +181,7 @@
   .est.esfriando{color:var(--warn-txt)} .est.esfriando::before{background:var(--warn);box-shadow:0 0 0 3px var(--warn-halo)}
   .est.parou{color:var(--bad-txt)} .est.parou::before{background:var(--bad)}
   .est.nunca{color:var(--muted2)}
+  .est.removido{color:var(--bad-txt)} .est.removido::before{background:var(--bad)}
 
   /* Identificação da linha: iniciais em círculo. Era um paredão de 41 nomes em
      texto puro, e achar alguém exigia ler. A cor sai do próprio nome, então cada
@@ -417,7 +418,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   // Nome ESTADO_NOME e nao ROTULO: mais abaixo neste mesmo escopo ja existe um
   // var ROTULO com nomes de idioma, e como var sobe pro topo da funcao ele
   // sobrescrevia este antes de qualquer render — os estados saiam "undefined".
-  var ESTADO_NOME = { ativo: "Ativo", esfriando: "Esfriando", parou: "Parou", nunca: "Nunca vendeu" };
+  var ESTADO_NOME = { ativo: "Ativo", esfriando: "Esfriando", parou: "Parou", nunca: "Nunca vendeu", removido: "Removido" };
 
   function carrega(){
     // Inventário do mapa: continua existindo, mas dentro da manutenção. Era o
@@ -439,7 +440,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       PAINEL = d;
       var dl = $("conhecidos"); dl.innerHTML = "";
       d.afiliados.forEach(function(a){
-        if (a.email){ var o = document.createElement("option"); o.value = a.email; dl.appendChild(o); }
+        if (a.email && a.estado !== "removido"){ var o = document.createElement("option"); o.value = a.email; dl.appendChild(o); }
       });
       pintaTopo(d.total);
       pintaAlertas(d);
@@ -454,7 +455,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       num(t.v30.toLocaleString("pt-BR"), "vendas · 30d") +
       num((t.porEstado.ativo || 0), "vendendo agora") +
       num((t.porEstado.esfriando || 0) + (t.porEstado.parou || 0), "pararam") +
-      num((t.porEstado.nunca || 0), "nunca venderam");
+      num((t.porEstado.nunca || 0), "nunca venderam") +
+      (t.porEstado.removido ? num(t.porEstado.removido, "removidos") : "");
     var p = [];
     if (t.topo1 != null) {
       p.push("O maior afiliado é " + t.topo1.toString().replace(".", ",") +
@@ -493,7 +495,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   }
 
   function pintaFiltros(porEstado){
-    var ordem = ["todos", "ativo", "esfriando", "parou", "nunca"];
+    var ordem = ["todos", "ativo", "esfriando", "parou", "nunca", "removido"];
     $("filtros").innerHTML = ordem.filter(function(k){
       return k === "todos" || porEstado[k];
     }).map(function(k){
@@ -574,6 +576,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       "&code=" + encodeURIComponent(a.codigo_front) + "&email=" + encodeURIComponent(a.email);
   }
   function botaoLink(a, i){
+    if (a.estado === "removido") return "";
     if (!a.codigo_front || !a.email || !PAINEL.chave) return "";
     return '<button class="mini" data-i="' + i + '">Copiar link</button>';
   }

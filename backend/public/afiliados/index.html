@@ -775,7 +775,9 @@
           return;
         }
         var motivo = d && d.motivo;
-        if (motivo === "nao_confere") {
+        if (motivo === "removido") {
+          avisa("Essa afiliação foi encerrada. O painel não gera mais link pra essa conta.");
+        } else if (motivo === "nao_confere") {
           avisa("Esse e-mail não é o da conta dona desse código. Use o mesmo "
               + "e-mail com que você se cadastrou como afiliado na PerfectPay — "
               + "ele aparece no seu perfil, em Minha conta.");

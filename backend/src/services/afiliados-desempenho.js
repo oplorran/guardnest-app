@@ -27,6 +27,7 @@
  */
 
 const pool = require('../database');
+const { afiliacaoRemovida } = require('./afiliados-mapa');
 
 const VALIDADE_MS = 6 * 60 * 60 * 1000;
 let _cache = null;
@@ -225,6 +226,7 @@ async function placar({ codigo, email }) {
     const mail = String(email || '').trim().toLowerCase();
     if (!/^PPA[0-9A-Z]{3,}$/.test(cod)) return { ok: false, motivo: 'formato' };
     if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(mail)) return { ok: false, motivo: 'email_invalido' };
+    if (afiliacaoRemovida(mail)) return { ok: false, motivo: 'removido' };
 
     const { rows } = await pool.queryRetry(
         `SELECT grupo, nome FROM afiliado_codigos

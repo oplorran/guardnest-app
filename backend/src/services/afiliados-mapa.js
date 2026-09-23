@@ -58,6 +58,21 @@ const ORDEM_IDIOMA = ['en', 'es', 'pt', 'fr', 'it', 'de'];
 
 const TABELA = 'afiliado_codigos';
 
+// Afiliação encerrada na PerfectPay e na Cúpula em 23/09/2026. O seed e as
+// vendas antigas continuam no banco (o histórico de comissão é real), mas o
+// painel não devolve link nem placar: os três copiaram o funil pra virar
+// produtor. Conferir aqui, e não só apagar a linha, porque o seed em memória
+// ainda serviria o link no fallback.
+const REMOVIDOS = new Set([
+    'gjsnnegociosdigitais@gmail.com',
+    'victorrweyn@gmail.com',
+    'ssnegociosdigitaisllc@gmail.com',
+]);
+
+function afiliacaoRemovida(email) {
+    return REMOVIDOS.has(String(email || '').trim().toLowerCase());
+}
+
 let _tabelaPronta = false;
 let _semeado = false;
 let _ultimaAtualizacao = 0;
@@ -380,6 +395,7 @@ async function resolve(codigoBruto, emailBruto) {
     if (!/^PPA[0-9A-Z]{3,}$/.test(codigo)) return { ok: false, motivo: 'formato' };
     const email = String(emailBruto || '').trim().toLowerCase();
     if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(email)) return { ok: false, motivo: 'email_invalido' };
+    if (afiliacaoRemovida(email)) return { ok: false, motivo: 'removido' };
     try {
         await atualiza();
         // O par é conferido ANTES de montar a lista. A lista é o que revela em
@@ -686,6 +702,7 @@ async function importaTabela(linhas, { aplicar = false } = {}) {
         if (col.tipo != null && tipo && !/^afiliad/.test(tipo)) { foraDeTipo++; continue; }
         const email = pega(linha, 'email').toLowerCase();
         if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(email)) { semEmail++; continue; }
+        if (afiliacaoRemovida(email)) { foraDeStatus++; continue; }
 
         const produto = pega(linha, 'produto');
         const fr = FRONT_POR_PRODUTO[produto] || null;
@@ -726,5 +743,5 @@ async function importaTabela(linhas, { aplicar = false } = {}) {
 
 module.exports = {
     atualiza, resolve, garanteTabela, importa, importaTabela, parseColagem,
-    FRONT_POR_PRODUTO, ORDEM_IDIOMA,
+    FRONT_POR_PRODUTO, ORDEM_IDIOMA, afiliacaoRemovida, REMOVIDOS,
 };

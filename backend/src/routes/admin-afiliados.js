@@ -126,17 +126,21 @@ router.get('/painel', async (req, res) => {
                    COALESCE(p.v180, 0) v180, COALESCE(p.c7, 0) c7,
                    COALESCE(p.c30, 0) c30, COALESCE(p.bruto30, 0) bruto30,
                    p.ultima,
-                   CASE WHEN COALESCE(p.v7, 0) > 0 THEN 'ativo'
+                   CASE WHEN b.grupo = ANY($1::text[])
+                             OR LOWER(COALESCE(b.email, '')) = ANY($2::text[]) THEN 'removido'
+                        WHEN COALESCE(p.v7, 0) > 0 THEN 'ativo'
                         WHEN COALESCE(p.v30, 0) > 0 THEN 'esfriando'
                         WHEN COALESCE(p.v180, 0) > 0 THEN 'parou'
                         ELSE 'nunca' END AS estado,
                    CASE WHEN p.ultima IS NULL THEN NULL
                         ELSE EXTRACT(DAY FROM NOW() - p.ultima)::int END AS dias_calado
               FROM base b LEFT JOIN porGrupo p ON p.grupo = b.grupo
-             ORDER BY COALESCE(p.c30, 0) DESC, b.fronts DESC, b.nome NULLS LAST`);
+             ORDER BY COALESCE(p.c30, 0) DESC, b.fronts DESC, b.nome NULLS LAST`,
+            [[...mapa.REMOVIDOS].map((e) => 'e:' + e), [...mapa.REMOVIDOS]]);
 
-        const soma = (f) => rows.reduce((s, r) => s + (Number(r[f]) || 0), 0);
-        const c30 = soma('c30');
+        const emJogo = rows.filter((r) => r.estado !== 'removido');
+        const soma = (f, lista = rows) => lista.reduce((s, r) => s + (Number(r[f]) || 0), 0);
+        const c30 = soma('c30', emJogo);
         const porEstado = rows.reduce((a, r) => {
             a[r.estado] = (a[r.estado] || 0) + 1; return a;
         }, {});
@@ -149,15 +153,16 @@ router.get('/painel', async (req, res) => {
                 afiliados: rows.length,
                 semEmail: rows.filter((r) => !r.email).length,
                 c30: Math.round(c30 * 100) / 100,
-                c7: Math.round(soma('c7') * 100) / 100,
-                bruto30: Math.round(soma('bruto30') * 100) / 100,
-                v30: soma('v30'),
-                v7: soma('v7'),
+                c7: Math.round(soma('c7', emJogo) * 100) / 100,
+                bruto30: Math.round(soma('bruto30', emJogo) * 100) / 100,
+                v30: soma('v30', emJogo),
+                v7: soma('v7', emJogo),
                 porEstado,
-                // Concentração: hoje o topo 1 é 36% e o topo 3 é 58% da comissão
-                // paga. É risco de negócio, não curiosidade.
-                topo1: c30 ? Math.round((1000 * (Number(rows[0].c30) || 0)) / c30) / 10 : null,
-                topo3: c30 ? Math.round((1000 * rows.slice(0, 3)
+                // Concentração entre quem ainda está na afiliação. Quem foi
+                // removido continua na lista, com o histórico, mas não entra
+                // nesta conta — senão o topo seria alguém que já saiu.
+                topo1: c30 ? Math.round((1000 * (Number(emJogo[0] && emJogo[0].c30) || 0)) / c30) / 10 : null,
+                topo3: c30 ? Math.round((1000 * emJogo.slice(0, 3)
                     .reduce((s, r) => s + (Number(r.c30) || 0), 0)) / c30) / 10 : null,
                 esfriandoC30: Math.round(
                     esfriando.reduce((s, r) => s + (Number(r.c30) || 0), 0) * 100) / 100,
