@@ -499,7 +499,7 @@
             matchList.slice(0, 6).forEach(function (m, i) {
                 var el = document.createElement('div');
                 el.className = 'newface';
-                el.innerHTML = '<div class="av">' + imgTag(m.avatar, m.name, '') +
+                el.innerHTML = '<div class="av">' + imgTag(m.avatar, m.name, i === 0 ? '' : 'blur') +
                     (m.active ? '<span class="on"></span>' : '') +
                     (m.superLike ? '<span class="wave">\u2b50</span>' : '') + '</div>' +
                     '<div class="nm">' + m.name + '</div>';
@@ -515,7 +515,7 @@
             // revelado dentro do chat — lista e conversa contam a mesma história.
             var preview = C.peekHtml(m.preview || 'hey, i saw your profile and\u2026', 2);
             el.innerHTML =
-                '<div class="av">' + imgTag(m.avatar, m.name, '') + (m.active ? '<span class="on"></span>' : '') + '</div>' +
+                '<div class="av">' + imgTag(m.avatar, m.name, i === 0 ? '' : 'blur') + (m.active ? '<span class="on"></span>' : '') + '</div>' +
                 '<div class="bd"><div class="t1"><span class="nm">' + m.name + (m.verified ? ' <span style="color:#1f9cf0">\u2714</span>' : '') + '</span>' +
                 '<span class="tm">' + m.lastMsg + '</span></div>' +
                 '<div class="pv">' + preview + '</div></div>' +
@@ -534,7 +534,11 @@
     function renderChat(m, o) {
         o = o || {};
         var pers = ctx.pers;
-        C.applyPhoto($('chatAv'), C.photoList(m.avatar), m.name);
+        var clearOne = C.matches()[0] || {};
+        var sharp = m && m.name === clearOne.name && m.avatar === clearOne.avatar;
+        var chatAv = $('chatAv');
+        C.applyPhoto(chatAv, C.photoList(m.avatar), m.name);
+        if (chatAv) chatAv.classList.toggle('blur', !sharp);
         $('chatName').textContent = m.name;
         var body = $('chatBody');
         var meta = C.chatMeta(m);

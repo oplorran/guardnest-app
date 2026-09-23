@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Their Tinder — swipe activity</title>
-<link rel="stylesheet" href="/tinder-spy/shared/css/tinder-app.css?v=direct2">
+<link rel="stylesheet" href="/tinder-spy/shared/css/tinder-app.css?v=faces1">
 </head>
 <!-- ABA SECUNDÁRIA. O caminho principal do funil é linear (profile → e-mail →
      matches → chat → oferta), igual aos funis de WhatsApp e Instagram. Esta
@@ -67,7 +67,7 @@
     <div class="screen hidden" id="scLikes">
         <div class="likesHead">
             <div class="lc"><b id="likesN">0 people</b> like you</div>
-            <p>People who already swiped right — including faces you may recognize. Tap to open the chats.</p>
+            <p>People who already swiped right. The photos stay locked until you unlock.</p>
         </div>
         <div class="gold-banner">See who likes you &#8212; no more guessing.</div>
         <div class="likegrid" id="likeGrid"></div>
@@ -118,9 +118,9 @@
 
 </div>
 
-<script src="/tinder-spy/shared/js/tinder-core.js?v=igreq1"></script>
+<script src="/tinder-spy/shared/js/tinder-core.js?v=faces1"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js?v=order1"></script>
-<script src="/tinder-spy/shared/js/tinder-app.js?v=email1"></script>
+<script src="/tinder-spy/shared/js/tinder-app.js?v=faces1"></script>
 <script>
 (function () {
     var A = window.TinderApp;
@@ -262,10 +262,11 @@
     }
     // POV de dentro da conta: "You Super Liked", como o Tinder real mostra.
     function acaoDoAlvo(p) {
-        if (p.superLike) return { cls: 'sup', txt: '\u2b50 You Super Liked ' + p.name };
+        var nb = '<span class="nmblur">' + p.name + '</span>';
+        if (p.superLike) return { cls: 'sup', txt: '\u2b50 You Super Liked ' + nb };
         if (p.matched) return { cls: 'match', txt: '\uD83D\uDCAC It\'s a Match \u00b7 ' + p.msgs + ' messages' };
-        if (p.liked) return { cls: 'like', txt: '\u2764\uFE0F You liked ' + p.name + ' \u00b7 ' + p.ago };
-        return { cls: 'nope', txt: '\u2716 You passed on ' + p.name };
+        if (p.liked) return { cls: 'like', txt: '\u2764\uFE0F You liked ' + nb + ' \u00b7 ' + p.ago };
+        return { cls: 'nope', txt: '\u2716 You passed on ' + nb };
     }
 
     function buildCard(p) {
@@ -281,7 +282,7 @@
         }
         var act = acaoDoAlvo(p);
         el.innerHTML =
-            imgTag(p.avatar, p.name, p.real ? 'photo' : 'photo blur') +
+            imgTag(p.avatar, p.name, 'photo blur') +
             '<div class="shade"></div>' +
             '<span class="actflag ' + act.cls + '">' + act.txt + '</span>' +
             '<span class="locktag">\uD83D\uDD12</span>' +
@@ -418,7 +419,7 @@
             el.addEventListener('click', function () {
                 openSheet(
                     likes.total + ' people like ' + ctx.pers.obj,
-                    'Some of these faces are people you may know. The chats they opened after matching are in the inbox.',
+                    'These likes are locked. The chats that started after a match are in the inbox.',
                     'matches'
                 );
             });

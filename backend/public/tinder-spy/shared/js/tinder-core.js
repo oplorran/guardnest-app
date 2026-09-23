@@ -495,9 +495,8 @@
         ]
     };
     var MEDIA_TAGS = ['MATCH PHOTO', 'SENT', 'RECEIVED', 'DELETED', 'PRIVATE'];
-    // Deck / Likes / Explore: retrato limpo só para completar quando o
-    // Instagram não devolve seguidos suficientes. Os seguidos reais do gênero
-    // oposto entram primeiro no swipe e no direct.
+    // Deck / Likes / Explore: retrato de outras pessoas. O Instagram do alvo
+    // fica só nas conversas, não no swipe de like e dislike.
     var SWIPE_BASE = '/tinder-spy/shared/img/faces/';
     var SWIPE_EXTRA = {
         female: ['swipe-w1.jpg', 'swipe-w2.jpg', 'swipe-w3.jpg', 'swipe-w4.jpg'],
@@ -564,17 +563,10 @@
      */
     function matchCount() { return dossier().matches; }
 
-    /** Metade dos seguidos vai pro Direct; o resto alimenta Likes (pessoas conhecidas). */
-    function followingSplit() {
-        var all = suspectsShuffled('split');
-        var likeN = Math.min(8, Math.floor(all.length / 2));
-        return { likes: all.slice(0, likeN), matches: all.slice(likeN) };
-    }
-
     function matches(n) {
         n = n || matchCount();
         var pool = shuffledPool('matchav');
-        // Todos os seguidos do gênero oposto. O swipe usa a mesma lista.
+        // Inbox: seguidos reais do Instagram. O swipe de like/dislike não usa essa lista.
         var sus = suspectsShuffled('matches');
         var g = suspectGender();
         var rng = mulberry(hash('matches|' + target()));
@@ -695,8 +687,8 @@
     }
 
     /**
-     * Perfis de volume (deck / explore). Fotos únicas vs Direct e Likes.
-     * Following do IG não entra aqui — likes e matches já dividem os seguidos.
+     * Perfis de volume (deck / explore / likes). Fotos de outras pessoas,
+     * nunca o Instagram do alvo. Não repetem o que já está no Direct.
      */
     function stockProfiles(n, seed, extra) {
         n = n || 8;
@@ -735,28 +727,25 @@
     }
 
     /**
-     * Cards do Tinder (o que o alvo curtiu). Instagram aberto: primeiro as
-     * pessoas do gênero oposto que ele/ela segue — as mesmas do direct.
-     * O que faltar é retrato limpo, nunca o acervo íntimo.
+     * Cards de like / dislike / super like. Só fotos de outras pessoas
+     * (acervo), nunca quem o alvo segue no Instagram.
      */
     function swipeFeed(n) {
         n = n || 10;
         var rng = mulberry(hash('swipe|' + target()));
-        var follows = suspectsShuffled('swipe');
+        var fill = stockProfiles(n, 'swipefill');
         var out = [];
-        var usedNames = {};
-        var usedAv = {};
-        function decorate(base, real) {
+        function decorate(base) {
             var i = out.length;
             var liked = i < 2 ? true : rng() < 0.62;
             var superLike = liked && (i === 0 || rng() < 0.14);
             var matched = liked && !superLike && (i === 1 || rng() < 0.3);
             return {
                 name: base.name,
-                real: !!real,
-                verified: !!base.verified,
+                real: false,
+                verified: false,
                 age: base.age || ri(rng, 21, 34),
-                avatar: base.avatar || base.photo || '',
+                avatar: base.avatar || '',
                 distance: base.distance || ri(rng, 1, 14),
                 liked: liked,
                 superLike: superLike,
@@ -765,25 +754,7 @@
                 ago: horasAtras(rng)
             };
         }
-        for (var i = 0; i < follows.length && out.length < n; i++) {
-            var s = follows[i];
-            if (!s || !s.photo) continue;
-            var fk = firstNameKey(s.name);
-            if (!fk || usedNames[fk] || usedAv[s.photo]) continue;
-            usedNames[fk] = 1;
-            usedNames[String(s.name).toLowerCase()] = 1;
-            usedAv[s.photo] = 1;
-            out.push(decorate({
-                name: s.name,
-                avatar: s.photo,
-                verified: s.verified,
-                age: ri(rng, 21, 34)
-            }, true));
-        }
-        if (out.length < n) {
-            var fill = stockProfiles(n - out.length, 'swipefill', { names: usedNames, avatars: usedAv });
-            for (var j = 0; j < fill.length && out.length < n; j++) out.push(decorate(fill[j], false));
-        }
+        for (var j = 0; j < fill.length && out.length < n; j++) out.push(decorate(fill[j]));
         return out;
     }
 
@@ -864,7 +835,6 @@
         var rng = mulberry(hash('likesyou|' + target()));
         var total = dossier().matches + ri(rng, 18, 60);
         n = n || 12;
-        var reserved = followingSplit().likes;
         var taken = takenFromMatches();
         var files = shuffledPool('likesyou');
         var nomes = NAMES[suspectGender()].slice();
@@ -872,32 +842,21 @@
         var usedAv = {};
         Object.keys(taken.avatars).forEach(function (k) { usedAv[k] = 1; });
         var out = [];
-        var ri2 = 0;
         var fi = 0;
         for (var i = 0; i < n; i++) {
-            var s = null;
-            while (ri2 < reserved.length) {
-                var cand = reserved[ri2++];
-                var fk = firstNameKey(cand.name);
-                if (fk && !taken.names[fk] && !usados[fk]) { s = cand; break; }
-            }
-            var name = s ? s.name : sorteiaNomeLivre(nomes, rng, suspectGender(), i, taken.names, usados);
+            var name = sorteiaNomeLivre(nomes, rng, suspectGender(), i, taken.names, usados);
             usados[firstNameKey(name)] = 1;
             usados[String(name).toLowerCase()] = 1;
             var src = '';
-            if (s && s.photo && !usedAv[s.photo]) {
-                src = s.photo;
-            } else {
-                while (fi < files.length) {
-                    var u = files[fi++];
-                    if (!usedAv[u]) { src = u; break; }
-                }
+            while (fi < files.length) {
+                var u = files[fi++];
+                if (!usedAv[u]) { src = u; break; }
             }
             if (src) usedAv[src] = 1;
             out.push({
                 name: name,
-                real: !!s,
-                age: s ? ri(rng, 21, 32) : ri(rng, 21, 32),
+                real: false,
+                age: ri(rng, 21, 32),
                 avatar: src,
                 distance: ri(rng, 1, 14),
                 superLike: rng() < 0.2,
