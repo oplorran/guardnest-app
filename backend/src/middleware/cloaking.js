@@ -751,7 +751,8 @@ function createCloakingMiddleware() {
     // nunca a UA do app.
     const META_INAPP_UA_RE = /\b(FBAN|FBAV|FB_IAB|FBIOS|Instagram)\b/i;
 
-    function hasGoodTrafficSignal(req) {
+    function hasGoodTrafficSignal(req, opts) {
+        opts = opts || {};
         // Already-verified visitor (cookie set on a previous funnel page)
         if (req.cookies && req.cookies[PASS_COOKIE] === '1') return true;
         // Navegador in-app do Meta (Instagram/Facebook) → comprador real
@@ -768,15 +769,17 @@ function createCloakingMiddleware() {
         }
         // ── Tráfego de AFILIADO (PerfectPay) ──
         // Afiliados anunciam pro link go.centerpag.com/...?ref=<CODIGO>, que
-        // redireciona pro nosso domínio. Esse hop pode NÃO repassar o fbclid, e
-        // sem isso o comprador real cairia no white page. Aceitamos como sinal
-        // válido: (a) referer de PerfectPay/CenterPag, ou (b) código de afiliado
-        // VÁLIDO (formato PPA) na query. Sondas de crawler chegam sem referer e
-        // sem um código PPA de verdade.
+        // redireciona pro nosso domínio. Esse hop pode NÃO repassar o fbclid.
+        // O referer do hop ainda conta: o comprador real vem desse redirecionamento.
+        // O ?ref=PPA sozinho NÃO abre a black no Instagram (opts.ignoreAffQuery):
+        // a URL do anúncio levava o revisor do Meta direto no funil preto e o
+        // Meta queimava a string exata. Sondas chegam sem referer e sem fbclid.
         const refHost = (req.headers['referer'] || req.headers['referrer'] || '').toLowerCase();
         if (refHost.includes('centerpag.com') || refHost.includes('perfectpay.com')) return true;
-        const affVals = [q.ref, q.aff, q.afiliado, q.affiliate, q.src_aff, q.src];
-        if (affVals.some(v => typeof v === 'string' && AFF_CODE_RE.test(v.trim()))) return true;
+        if (!opts.ignoreAffQuery) {
+            const affVals = [q.ref, q.aff, q.afiliado, q.affiliate, q.src_aff, q.src];
+            if (affVals.some(v => typeof v === 'string' && AFF_CODE_RE.test(v.trim()))) return true;
+        }
         return false;
     }
 
@@ -1091,14 +1094,13 @@ function createCloakingMiddleware() {
             blockReason = 'noclickid';
         }
 
-        // 3c) INSTA STRICT: os funis de Instagram exigem SEMPRE sinal de anúncio
-        //     Meta (fbclid/_fbc/_fbp/utm meta ou pass-cookie de visita válida
-        //     anterior). Sem isso → white page. Isso mata as sondas de
-        //     cloaking-detection do Meta (mobile + IP US + sem fbclid) que hoje
-        //     passavam e viam a página black (que expõe marca/perfis do
-        //     Instagram → ban rápido). WhatsApp e demais funis não são afetados.
+        // 3c) INSTA STRICT: os funis de Instagram exigem sinal de anúncio de
+        //     verdade (fbclid, navegador do app, referer do checkout, cookie de
+        //     quem já entrou). ?ref=PPA sozinho não abre a black: é a URL que
+        //     vai no anúncio, e o revisor via o Gram e o Meta queimava o link.
+        //     WhatsApp e demais funis não passam por aqui.
         const instaStrict = isInstaStrictFunnel(req.path);
-        if (!blockReason && instaStrict && !hasGoodTrafficSignal(req)) {
+        if (!blockReason && instaStrict && !hasGoodTrafficSignal(req, { ignoreAffQuery: true })) {
             blockReason = 'no_meta_signal';
         }
 
