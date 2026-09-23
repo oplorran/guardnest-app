@@ -3915,10 +3915,10 @@ body.theme-dark #vslContainer,
                         /* FINGERPRINT_BIOMETRIC_V1 hijack */
                         if (typeof window.runFingerprintScan === 'function') {
                             window.runFingerprintScan(function() {
-                                window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('account.html?phone=' + encodeURIComponent(currentPhone) + genderParam) : 'account.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
+                                window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam) : 'conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
                             });
                         } else {
-                            window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('account.html?phone=' + encodeURIComponent(currentPhone) + genderParam) : 'account.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
+                            window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam) : 'conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
                         }
                     }, 1500);
                     return;

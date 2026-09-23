@@ -12,6 +12,16 @@
 <html lang="en">
 <head>
     <script src="../../shared/js/geo.js"></script>
+    <script>
+    (function () {
+        try {
+            if ((localStorage.getItem('userEmail') || '').trim()) return;
+            var q = location.search || '';
+            if (q.indexOf('next=') === -1) q += (q ? '&' : '?') + 'next=cta';
+            location.replace('account.html' + q);
+        } catch (e) {}
+    })();
+    </script>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
     (function() {

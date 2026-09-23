@@ -226,8 +226,8 @@
         }, { email: email, name: name });
         C.track.lead({ email: email, name: name || null });
 
-        var next = (C.qs('next') === 'cta' || C.qs('next') === 'chat') ? C.qs('next') : 'matches';
-        var dest = next === 'cta' ? 'cta.html' : (next === 'chat' ? 'chat.html' : 'matches.html');
+        var next = C.qs('next') === 'chat' ? 'chat' : 'cta';
+        var dest = next === 'chat' ? 'chat.html' : 'cta.html';
         setTimeout(function () {
             location.href = C.carry(dest + '?ig=' + encodeURIComponent(handle));
         }, 1500);

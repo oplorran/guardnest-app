@@ -55,7 +55,7 @@
 
 <script src="/tinder-spy/shared/js/tinder-core.js?v=order1"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js?v=order1"></script>
-<script src="/tinder-spy/shared/js/tinder-app.js?v=order1"></script>
+<script src="/tinder-spy/shared/js/tinder-app.js?v=email1"></script>
 <script>
 (function () {
     var A = window.TinderApp;
@@ -65,7 +65,6 @@
 
     var ctx = A.init({
         page: 'chat',
-        gate: 'lead',
         // Voltar volta pra lista — é o comportamento real.
         backTrap: function () { location.href = A.url('matches.html'); },
         // Uma interrupção só, mais cedo: a pessoa já está lendo uma conversa.

@@ -2,10 +2,12 @@
    Tinder Detect — motor das páginas "dentro do Tinder do alvo"
 
    O funil deixou de ser um app único com 5 abas (app.html) e passou a seguir a
-   sequência linear dos funis de WhatsApp e Instagram, que convertem:
+   sequência linear dos funis de WhatsApp e Instagram:
 
-       profile.html  →  lead-capture.html  →  matches.html  →  chat.html  →  cta.html
-       (prova)          (e-mail)              (lista)           (conversa)     (oferta)
+       profile.html  →  matches.html  →  chat.html  →  lead-capture.html  →  cta.html
+       (prova)          (lista)           (conversa)    (e-mail)               (oferta)
+
+   O e-mail vem depois das conversas trancadas, igual ao Instagram.
 
    Cada página é um HTML fino com a casca do app (faixa LIVE, appbar, tabbar) e
    UMA tela. Tudo que era comum ao app antigo mora aqui: cascata de fotos,
@@ -29,9 +31,8 @@
         return C.carry(page + '?ig=' + encodeURIComponent(t) + (extra ? '&' + extra : ''));
     }
     function leadCaptured() { return !!C.state.get('lead_captured', 0); }
-    /** Lista de matches: exige e-mail antes (mesma ordem do funil de WhatsApp). */
-    function matchesUrl() { return leadCaptured() ? url('matches.html') : url('lead-capture.html', 'next=matches'); }
-    /** Qualquer "desbloquear": oferta — passando pelo e-mail se ainda não deu. */
+    function matchesUrl() { return url('matches.html'); }
+    /** A oferta exige o e-mail. As conversas, não. */
     function unlockUrl() { return leadCaptured() ? url('cta.html') : url('lead-capture.html', 'next=cta'); }
 
     // ───────────────────────── fotos que nunca quebram ─────────────────────
@@ -102,13 +103,6 @@
         // direto na oferta (ou no e-mail, se ainda não deu). Mesma regra do
         // funil de Instagram depois que o prazo estoura.
         if (W && W.freeExpired()) { location.replace(unlockUrl()); return null; }
-
-        // Gate de e-mail (matches e chat): sem lead, volta pro lead-capture e
-        // depois retoma exatamente esta página.
-        if (opts.gate === 'lead' && !leadCaptured()) {
-            location.replace(url('lead-capture.html', 'next=' + (opts.page || 'matches')));
-            return null;
-        }
 
         var D = C.dossier();
         var pers = C.persona();

@@ -518,12 +518,13 @@ img,video,iframe{max-width:100%;height:auto;}
             }
         }
 
-        /* GENDER_FIRST_V1: this page now runs AFTER the scan; carry phone+gender to conversas */
         function _acctDest() {
             var p = new URLSearchParams(window.location.search);
             var phone = p.get('phone') || localStorage.getItem('targetPhone') || '';
             var gender = p.get('gender') || localStorage.getItem('targetGender') || '';
-            var dest = 'conversas.html?phone=' + encodeURIComponent(phone) + (gender ? '&gender=' + gender : '');
+            var dest = p.get('next') === 'cta'
+                ? ('cta-unified.html?gender=' + encodeURIComponent(gender) + (phone ? '&phone=' + encodeURIComponent(phone) : ''))
+                : ('conversas.html?phone=' + encodeURIComponent(phone) + (gender ? '&gender=' + gender : ''));
             return (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(dest) : dest;
         }
 

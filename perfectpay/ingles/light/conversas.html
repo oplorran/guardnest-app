@@ -1,38 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!-- FUNNEL_EMAIL_GATE_V1: esta página exige e-mail.
-         Antes não havia guard nenhum aqui, em nenhum idioma: bastava abrir a URL
-         com ?phone= pra ver as conversas. Em 30 dias, 8.160 pessoas chegaram em
-         conversas_view e só 5.950 tinham dado e-mail — 2.210 entravam de graça.
-         Mesmo padrão do Insta em cta.html: síncrono no <head> e location.replace,
-         pra não renderizar conteúdo antes de sair.
-         O evento conversas_gate_block existe pra medir quanta gente o portão
-         segura — se derrubar conversão, dá pra reverter com número na mão. -->
-    <script>
-    (function(){
-        try{
-            var em = (localStorage.getItem('userEmail') || '').trim();
-            if (em) return;
-            var vid = localStorage.getItem('zap_visitor_id');
-            if (!vid) { vid = 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2,9); try { localStorage.setItem('zap_visitor_id', vid); } catch(e){} }
-            var p = location.pathname.toLowerCase();
-            var lang = p.indexOf('/espanhol')>=0?'es':p.indexOf('/portugues')>=0?'pt':p.indexOf('/frances')>=0?'fr':p.indexOf('/italiano')>=0?'it':p.indexOf('/alemao')>=0?'de':'en';
-            try{
-                var body = JSON.stringify({
-                    event: 'conversas_gate_block',
-                    funnel: 'whatsapp-' + lang,
-                    visitor_id: vid,
-                    page_url: location.href,
-                    referrer: document.referrer,
-                    metadata: { funnelLanguage: lang, funnelChannel: 'whatsapp', pagina: p.split('/').pop() }
-                });
-                if (navigator.sendBeacon) navigator.sendBeacon('/api/t/event', new Blob([body], {type:'application/json'}));
-            }catch(e){}
-            location.replace('account.html' + (location.search || ''));
-        }catch(e){}
-    })();
-    </script>
+    <!-- O e-mail não trava mais esta página. A pessoa vê as conversas e só
+         deixa o contato na oferta (cta-unified.html), igual ao Instagram. -->
     <!-- FUNNEL_BEACON_V1: dispara eventos de funil de forma robusta (sobrevive à navegação rápida no mobile) -->
     <script>
     (function(){

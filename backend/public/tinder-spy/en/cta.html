@@ -642,7 +642,7 @@
     var handle = C.target();
 
     if (!C.state.get('lead_captured', 0)) {
-        location.replace(C.carry('lead-capture.html'));
+        location.replace(C.carry('lead-capture.html?next=cta'));
         return;
     }
 

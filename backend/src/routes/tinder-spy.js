@@ -282,22 +282,14 @@ router.post('/lead', async (req, res) => {
 // ══════════════════════════════════════════════════════════════
 // POST /api/tinder/step — etapa mais avançada alcançada (só avança)
 // ══════════════════════════════════════════════════════════════
-// Ranks seguem a ORDEM REAL do funil (set/2026), que é a mesma dos funis de
-// WhatsApp e Instagram: analyzing → profile (prova) → lead_capture (e-mail)
-// → matches → chat → cta → checkout. O e-mail vem ANTES da lista de
-// conversas, então lead_capture (4) < matches (5). Como o rank só avança, a
-// coluna furthest_step reflete de fato a etapa mais fundo que a pessoa viu.
+// analyzing → profile (prova) → matches/chat → lead_capture (e-mail) → cta → checkout.
+// O e-mail vem DEPOIS das conversas, igual ao Instagram.
 const TINDER_STEP_RANKS = {
-    // Páginas de entrada (rank 1, o mesmo do default "buscou"): não sobrescrevem
-    // etapas mais fundas nem gravam reached_* (isso começa no rank 2). Existem no
-    // mapa só pra `/step` não recusar o beacon e pro evento nascer com a URL certa.
     gender: 1,
     who: 1,
     search: 1,
     phone: 1,
     analyzing: 2,
-    // Prova: o Tinder do alvo. O deck de swipe (app.html, aba secundária)
-    // conta como o mesmo degrau.
     profile: 3,
     app: 3,
     app_discover: 3,
@@ -305,12 +297,11 @@ const TINDER_STEP_RANKS = {
     app_likes: 3,
     app_profile: 3,
     activity: 3,
-    lead_capture: 4,
-    // Lista de matches / conversa aberta (atrás do gate de e-mail).
-    matches: 5,
-    chat: 5,
-    app_matches: 5,
-    app_chat: 5,
+    matches: 4,
+    chat: 4,
+    app_matches: 4,
+    app_chat: 4,
+    lead_capture: 5,
     cta: 6,
     checkout: 7,
 };
@@ -332,8 +323,8 @@ router.post('/step', async (req, res) => {
                 profile_found = COALESCE($5, profile_found),
                 reached_analyzing_at    = CASE WHEN $2 >= 2 THEN COALESCE(reached_analyzing_at, NOW())    ELSE reached_analyzing_at END,
                 reached_activity_at     = CASE WHEN $2 >= 3 THEN COALESCE(reached_activity_at, NOW())     ELSE reached_activity_at END,
-                reached_lead_capture_at = CASE WHEN $2 >= 4 THEN COALESCE(reached_lead_capture_at, NOW()) ELSE reached_lead_capture_at END,
-                reached_matches_at      = CASE WHEN $2 >= 5 THEN COALESCE(reached_matches_at, NOW())      ELSE reached_matches_at END,
+                reached_matches_at      = CASE WHEN $2 >= 4 THEN COALESCE(reached_matches_at, NOW())      ELSE reached_matches_at END,
+                reached_lead_capture_at = CASE WHEN $2 >= 5 THEN COALESCE(reached_lead_capture_at, NOW()) ELSE reached_lead_capture_at END,
                 reached_cta_at          = CASE WHEN $2 >= 6 THEN COALESCE(reached_cta_at, NOW())          ELSE reached_cta_at END,
                 reached_checkout_at     = CASE WHEN $2 >= 7 THEN COALESCE(reached_checkout_at, NOW())     ELSE reached_checkout_at END
             WHERE id = (
