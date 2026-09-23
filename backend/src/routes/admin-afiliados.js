@@ -207,6 +207,25 @@ router.get('/ofertas', async (req, res) => {
 });
 
 /**
+ * GET /link?codigo=  e  POST /trocar-link { codigo }
+ *
+ * Link bloqueado pelo Meta. A consulta mostra de quem é e qual é o link hoje;
+ * a troca gera um caminho novo (só Instagram) e o painel do afiliado passa a
+ * avisar que aquele link mudou.
+ */
+router.get('/link', async (req, res) => {
+    try { res.json(await mapa.infoLink(req.query.codigo, baseLinks())); }
+    catch (e) { res.status(500).json({ ok: false, motivo: e.message }); }
+});
+router.post('/trocar-link', async (req, res) => {
+    try { res.json(await mapa.trocaLink((req.body || {}).codigo, baseLinks())); }
+    catch (e) {
+        console.error('[admin-afiliados] /trocar-link:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
  * POST /importar { email, nome, texto, aplicar }
  * Sem aplicar=true só devolve o que entendeu da colagem. O padrão é não gravar.
  */

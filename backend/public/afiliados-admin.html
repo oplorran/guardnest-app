@@ -305,6 +305,19 @@
     <div class="note" id="ofertasNota"></div>
   </div>
 
+  <!-- Link bloqueado pelo Meta. O afiliado avisa, você cola o código aqui, e o
+       painel dele passa a mostrar o link novo com o aviso de trocar. -->
+  <div class="card">
+    <label for="trocaCod" style="margin:0 0 10px">Trocar link bloqueado pelo Meta</label>
+    <div class="row" style="margin-bottom:0">
+      <div><input id="trocaCod" type="text" placeholder="Código do link bloqueado (PPA…)" autocomplete="off" spellcheck="false"></div>
+      <div style="flex:0 0 auto;min-width:0"><button class="btn sec" id="btnTrocaVer">Conferir</button></div>
+    </div>
+    <div id="trocaOut"></div>
+    <div class="note">Só Instagram: o link ganha um caminho novo e o antigo continua abrindo o funil,
+      então anúncio no ar não quebra. O link do WhatsApp não tem caminho próprio por afiliado.</div>
+  </div>
+
   <div class="card">
     <div class="topo">
       <label style="margin:0">Ranking por comissão paga nos últimos 30 dias</label>
@@ -476,24 +489,70 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
                  : "<span style='color:var(--warn-txt)'>↓ " + Math.abs(p) + "%</span>";
   }
 
+  /* ----------------------------------------------- troca de link bloqueado */
+  function mostraTroca(d, trocado){
+    var o = $("trocaOut");
+    if (!d || !d.ok){
+      var m = { formato: "Esse não parece um código PPA.", desconhecido: "Não conheço esse código.",
+        nao_e_front: "Esse código não é de front: ele não gera link.",
+        whatsapp_sem_caminho: "Link de WhatsApp não tem caminho próprio pra trocar." };
+      o.innerHTML = "<div class='aviso mau'>" + esc(m[d && d.motivo] || ("Falhou: " + ((d && d.motivo) || "erro"))) + "</div>";
+      return;
+    }
+    var h = "<div class='aviso " + (trocado ? "bom" : "at") + "'><b>" + esc(d.nome || "sem nome") + "</b> · " +
+      esc(nomeFront({ f: d.funil, l: d.idioma })) + "<br>" +
+      (trocado ? "Antes: <code>" + esc(d.anterior) + "</code><br>Agora: " : "Link de hoje: ") +
+      "<code>" + esc(d.link) + "</code>" +
+      (d.trocadoEm && !trocado ? "<br>Já trocado em " + data(d.trocadoEm) + "." : "") +
+      (trocado ? "<br>O painel dele vai avisar pra trocar nos anúncios." : "") + "</div>";
+    h += "<div class='acoes'>" +
+      (!trocado && d.podeTrocar ? "<button class='btn' id='btnTrocaSim'>Gerar link novo</button>" : "") +
+      "<button class='btn sec' id='btnTrocaCopia'>Copiar link" + (trocado ? " novo" : "") + "</button></div>";
+    if (!d.podeTrocar) h += "<div class='note'>É WhatsApp: esse link não tem caminho por afiliado pra trocar.</div>";
+    o.innerHTML = h;
+    var cp = $("btnTrocaCopia"); if (cp) cp.addEventListener("click", function(){ copia(d.link, cp); });
+    var sim = $("btnTrocaSim");
+    if (sim) sim.addEventListener("click", function(){
+      sim.disabled = true;
+      api("/api/admin/afiliados/trocar-link", { method: "POST", body: JSON.stringify({ codigo: d.codigo }) })
+        .then(function(x){ mostraTroca(x, true); })
+        .catch(function(e){ mostraTroca({ ok: false, motivo: e.message }); });
+    });
+  }
+  $("btnTrocaVer").addEventListener("click", function(){
+    var c = ($("trocaCod").value || "").trim();
+    if (!c) return;
+    api("/api/admin/afiliados/link?codigo=" + encodeURIComponent(c)).then(function(d){ mostraTroca(d, false); })
+      .catch(function(e){ mostraTroca({ ok: false, motivo: e.message }); });
+  });
+  $("trocaCod").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnTrocaVer").click(); });
+
   function pintaOfertas(d){
+    OFERTAS = d;
     var fr = d.fronts.slice().sort(function(a, b){ return b.comissaoTotal - a.comissaoTotal; });
     var total = fr.reduce(function(s, f){ return s + f.comissaoTotal; }, 0) || 1;
     var html = '<div class="rolar"><table><thead><tr>' +
       "<th>Oferta</th><th class='dir'>Comissão</th><th class='dir q'>Vendas 30d</th>" +
-      "<th class='dir q'>Semana</th><th class='dir q'>Afiliados 30d / 7d</th>" +
-      "<th class='dir q'>Por afiliado</th><th class='dir'>Estorno</th><th>Maior afiliado</th>" +
+      "<th class='dir q'>Semana</th><th class='dir q' style='max-width:none'>Afiliados<br>30d/7d</th>" +
+      "<th class='dir q'>Por afiliado</th><th class='dir q'>Vale por venda</th><th class='dir q'>Empata até</th>" +
+      "<th class='dir'>Estorno</th><th>Maior afiliado</th>" +
       "</tr></thead><tbody>";
     fr.forEach(function(f){
       var dep = f.topo && f.topo.pct >= 70 && f.vendas >= 20;
       html += "<tr>" +
-        "<td><span class='tag " + f.f + "'>" + esc(nomeFront(f)) + "</span></td>" +
-        "<td class='dir celula money' data-r='Comissão 30d'>" + dinheiro(f.comissaoTotal) +
-          " <span class='note' style='display:inline'>(" + Math.round(100 * f.comissaoTotal / total) + "%)</span></td>" +
+        "<td><span class='tag " + f.f + "' style='white-space:nowrap'>" + esc(nomeFront(f)) + "</span></td>" +
+        "<td class='dir celula money' data-r='Comissão 30d' title='" + Math.round(100 * f.comissaoTotal / total) +
+          "% da comissão de front'>" + dinheiro(f.comissaoTotal) + "</td>" +
         "<td class='dir celula' data-r='Vendas 30d'>" + f.vendas.toLocaleString("pt-BR") + "</td>" +
         "<td class='dir celula' data-r='Semana vs anterior'>" + f.v7 + " vs " + f.v7ant + " " + tendencia(f) + "</td>" +
         "<td class='dir celula' data-r='Afiliados 30d / 7d'>" + f.afiliados + " / " + f.afiliados7 + "</td>" +
         "<td class='dir celula' data-r='Comissão por afiliado'>" + dinheiro(f.ganhoPorAfiliado) + "</td>" +
+        // Front + upsell que o comprador daquele front levou. É quanto uma venda
+        // rende pro afiliado, e o "empata até" é o teto de custo por venda no
+        // anúncio, já contando as compras que viram estorno.
+        "<td class='dir celula' data-r='Vale por venda' title='" + dinheiro(f.comissao) + " do front + " +
+          dinheiro(f.upsellPorVenda) + " de upsell'>" + dinheiro(f.valorVenda) + "</td>" +
+        "<td class='dir celula' data-r='Empata até'>" + dinheiro(f.cpaMax) + "</td>" +
         "<td class='dir celula" + (f.estornoPct > (d.estornoPct || 100) ? "' style='color:var(--warn-txt)" : " zero") +
           "' data-r='Estorno'>" + String(f.estornoPct).replace(".", ",") + "%</td>" +
         "<td class='celula' data-r='Maior afiliado'" + (dep ? " style='color:var(--warn-txt)'" : "") + ">" +
@@ -638,6 +697,9 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         copia(linkPessoal(a), b);
       });
     });
+    $("lista").querySelectorAll("button[data-m]").forEach(function(b){
+      b.addEventListener("click", function(){ copia(mensagem(lin[Number(b.getAttribute("data-m"))]), b); });
+    });
   }
 
   /**
@@ -658,8 +720,41 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   }
   function botaoLink(a, i){
     if (a.estado === "removido") return "";
-    if (!a.codigo_front || !a.email || !PAINEL.chave) return "";
-    return '<button class="mini" data-i="' + i + '">Copiar link</button>';
+    var msg = (a.estado === "esfriando" || a.estado === "parou" || a.estado === "nunca")
+      ? '<button class="mini" data-m="' + i + '" title="Copiar mensagem pra mandar no WhatsApp">Mensagem</button> ' : "";
+    if (!a.codigo_front || !a.email || !PAINEL.chave) return msg;
+    return msg + '<button class="mini" data-i="' + i + '">Copiar link</button>';
+  }
+
+  /* Mensagem pronta pra quem parou ou nunca começou. Com os números dele e o
+   * que está vendendo agora, porque "e aí, sumiu?" não traz ninguém de volta;
+   * "você fazia US$ 4.286 e o WhatsApp inglês subiu 20% na semana" traz. */
+  var OFERTAS = null;
+  function primeiro(nome){
+    var p = String(nome || "").trim().split(/\s+/)[0] || "";
+    if (!p || /^(sr|sra|dr|dra)\.?$/i.test(p)) return String(nome || "").trim();
+    return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+  }
+  function mensagem(a){
+    var ola = "Oi, " + (primeiro(a.nome) || "tudo bem") + "! ";
+    var topo = OFERTAS && OFERTAS.fronts.slice().sort(function(x, y){ return y.comissaoTotal - x.comissaoTotal; })[0];
+    var mercado = "";
+    if (topo){
+      var t = topo.v7ant ? Math.round(100 * (topo.v7 - topo.v7ant) / topo.v7ant) : null;
+      mercado = "O " + nomeFront(topo) + " está " + (t != null && t >= 10 ? "subindo (" + t + "% na semana)" : "vendendo bem")
+        + ", e cada venda está rendendo ≈ " + dinheiro(topo.valorVenda) + " pra você somando os upsells. ";
+    }
+    var corpo;
+    if (a.estado === "nunca"){
+      corpo = "Vi que você ainda não fez sua primeira venda com a gente. " + mercado
+        + "No seu painel tem o passo a passo: a oferta pra começar, os parâmetros pra colar no Meta e o teste do link. ";
+    } else {
+      corpo = "Vi que suas vendas pararam há " + a.dias_calado + (a.dias_calado === 1 ? " dia" : " dias")
+        + (a.c30 > 0 ? " — nos últimos 30 dias você fez " + dinheiro(a.c30) + " de comissão" : "") + ". "
+        + "Seus links continuam funcionando. " + mercado;
+    }
+    var link = (a.codigo_front && a.email && PAINEL.chave) ? "\n\nSeu painel: " + linkPessoal(a) : "";
+    return ola + corpo + "Travou alguma coisa (conta, criativo, link)? Me chama que eu te ajudo." + link;
   }
   function copia(txt, btn){
     var ok = function(){ var t = btn.textContent; btn.textContent = "Copiado";

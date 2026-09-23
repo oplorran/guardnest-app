@@ -99,4 +99,30 @@ async function rotaPlacar(req, res) {
 router.get('/api/placar', rotaPlacar);
 router.post('/api/placar', rotaPlacar);
 
+/**
+ * POST /api/confere-link { url }
+ *
+ * O "testar meu link" do kit de primeira venda. Confere do servidor, e não
+ * abrindo no navegador do afiliado: aberto direto, sem vir de anúncio, o link
+ * do Instagram mostra a página neutra, e isso ele leria como link quebrado.
+ * Só aceita URL do domínio de links e de um prefixo de funil conhecido, pra
+ * não virar um proxy que busca qualquer endereço.
+ */
+router.post('/api/confere-link', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    let u;
+    try { u = new URL(String((req.body && req.body.url) || '')); } catch { return res.json({ ok: false, motivo: 'url' }); }
+    const base = new URL(baseLinks());
+    const prefixos = Object.values(mapa.PREFIXO_LINK).flatMap((p) => Object.values(p));
+    const conhecido = prefixos.some((p) => u.pathname === p + '/' || u.pathname.startsWith(p + '/'));
+    if (u.host !== base.host || u.protocol !== 'https:' || !conhecido) return res.json({ ok: false, motivo: 'url' });
+    const t0 = Date.now();
+    try {
+        const r = await fetch(u.toString(), { redirect: 'follow', signal: AbortSignal.timeout(8000) });
+        res.json({ ok: r.status === 200, status: r.status, ms: Date.now() - t0 });
+    } catch (e) {
+        res.json({ ok: false, motivo: 'fora_do_ar', ms: Date.now() - t0 });
+    }
+});
+
 module.exports = router;

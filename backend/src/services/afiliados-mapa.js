@@ -103,6 +103,11 @@ async function garanteTabela() {
     // banco já semeado, e foi exatamente o que aconteceu quando a exportação da
     // PerfectPay chegou com 660 códigos a mais.
     await pool.query(`ALTER TABLE ${TABELA}_estado ADD COLUMN IF NOT EXISTS seed_versao TEXT`);
+    // Caminho novo do link do Instagram, quando o Meta bloqueia o antigo. O
+    // slug é FNV-1a de código + sal; trocar o sal gera outra URL pro mesmo
+    // código, e qualquer slug abre o funil, então não precisa de deploy.
+    await pool.query(`ALTER TABLE ${TABELA} ADD COLUMN IF NOT EXISTS sal TEXT`);
+    await pool.query(`ALTER TABLE ${TABELA} ADD COLUMN IF NOT EXISTS sal_em TIMESTAMPTZ`);
     _tabelaPronta = true;
 }
 
@@ -404,7 +409,8 @@ async function resolve(codigoBruto, emailBruto) {
         const dono = await confereDono(codigo, email);
         if (dono.estado === 'nao_confere') return { ok: false, motivo: 'nao_confere' };
         const { rows } = await pool.queryRetry(`
-            SELECT irmao.codigo c, irmao.funil f, irmao.idioma l
+            SELECT irmao.codigo c, irmao.funil f, irmao.idioma l,
+                   irmao.sal, irmao.sal_em "salEm"
               FROM ${TABELA} alvo
               JOIN ${TABELA} irmao ON irmao.grupo = alvo.grupo
              WHERE alvo.codigo = $1 AND irmao.front
@@ -741,7 +747,72 @@ async function importaTabela(linhas, { aplicar = false } = {}) {
     return out;
 }
 
+// ─────────────────────────── troca de link bloqueado ───────────────────────
+//
+// Espelha a página: mesmo FNV-1a, mesmo sal padrão (o francês já foi trocado
+// uma vez pra todo mundo) e os mesmos prefixos. Se um mudar sem o outro, a
+// admin mostraria um link que o painel não gera.
+const SAL_PADRAO = { fr: '|fr2' };
+const PREFIXO_LINK = {
+    i: { en: '/vw', es: '/vw-es', fr: '/vw-fr', pt: '/vw-pt', it: '/vw-it', de: '/vw-de' },
+    w: { en: '/ingles', es: '/espanhol', pt: '/portugues', fr: '/frances', it: '/italiano', de: '/alemao' },
+};
+
+function slug(codigo, idioma, sal) {
+    const src = String(codigo) + (sal != null ? sal : (SAL_PADRAO[idioma] || ''));
+    let h = 2166136261;
+    for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h.toString(36);
+}
+
+function linkDe(base, { codigo, funil, idioma, sal }) {
+    const pre = PREFIXO_LINK[funil] && PREFIXO_LINK[funil][idioma];
+    if (!pre) return null;
+    const b = String(base).replace(/\/+$/, '');
+    return funil === 'i'
+        ? `${b}${pre}/${slug(codigo, idioma, sal)}/?ref=${encodeURIComponent(codigo)}`
+        : `${b}${pre}/?ref=${encodeURIComponent(codigo)}`;
+}
+
+async function infoLink(codigoBruto, base) {
+    await garanteTabela();
+    const codigo = String(codigoBruto || '').trim().toUpperCase();
+    if (!/^PPA[0-9A-Z]{3,}$/.test(codigo)) return { ok: false, motivo: 'formato' };
+    const { rows } = await pool.query(`
+        SELECT c.codigo, c.funil, c.idioma, c.front, c.sal, c.sal_em,
+               (SELECT MAX(nome) FROM ${TABELA} x WHERE x.grupo = c.grupo) nome
+          FROM ${TABELA} c WHERE c.codigo = $1`, [codigo]);
+    const r = rows[0];
+    if (!r) return { ok: false, motivo: 'desconhecido' };
+    if (!r.front || !r.funil || !r.idioma) return { ok: false, motivo: 'nao_e_front' };
+    return {
+        ok: true, codigo, nome: r.nome, funil: r.funil, idioma: r.idioma,
+        link: linkDe(base, { codigo, funil: r.funil, idioma: r.idioma, sal: r.sal }),
+        trocadoEm: r.sal_em,
+        // O link do WhatsApp não tem caminho próprio por afiliado: é o prefixo
+        // do idioma + ?ref. Não há o que girar sem mexer no de todo mundo.
+        podeTrocar: r.funil === 'i',
+    };
+}
+
+/**
+ * Gera um caminho novo pro link do Instagram desse código. O antigo continua
+ * abrindo o funil (qualquer slug abre), então anúncio no ar não quebra: só
+ * passa a existir uma URL que o Meta ainda não marcou.
+ */
+async function trocaLink(codigoBruto, base) {
+    const antes = await infoLink(codigoBruto, base);
+    if (!antes.ok) return antes;
+    if (!antes.podeTrocar) return { ok: false, motivo: 'whatsapp_sem_caminho' };
+    const sal = `|${antes.idioma}${Date.now().toString(36)}`;
+    await pool.query(`UPDATE ${TABELA} SET sal = $2, sal_em = NOW() WHERE codigo = $1`, [antes.codigo, sal]);
+    console.log(`[afiliados] link trocado: ${antes.codigo} (${antes.funil}/${antes.idioma})`);
+    const depois = await infoLink(antes.codigo, base);
+    return { ...depois, anterior: antes.link };
+}
+
 module.exports = {
     atualiza, resolve, garanteTabela, importa, importaTabela, parseColagem,
     FRONT_POR_PRODUTO, ORDEM_IDIOMA, afiliacaoRemovida, REMOVIDOS,
+    infoLink, trocaLink, linkDe, PREFIXO_LINK,
 };

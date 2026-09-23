@@ -210,7 +210,16 @@
   .dot.u{background:var(--muted2)}
   /* A linha do próprio afiliado dentro de cada oferta: o número dele ao lado da
      média de todos, pra ele ver na hora onde está abaixo do que o front dá. */
+  .ganho b{font-weight:700}
+  .ganho2{color:var(--muted);margin-top:-5px}
   .meu{font-size:12.5px;color:var(--txt);margin:-3px 0 8px}
+  .kit ol{margin:8px 0 0;padding-left:20px;font-size:13.5px}
+  .kit li{margin-bottom:12px}
+  .kit code{display:block;margin-top:6px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:8px;padding:9px 10px;font-size:12px;word-break:break-all;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .kit .btn{margin-top:7px}
+  .ok-txt{color:var(--ok-suave)}
   .meu.zero{color:var(--muted)}
   .sub-note{color:var(--warn-txt)}
   .dom{margin-bottom:12px}
@@ -367,8 +376,10 @@
   // /vw-fr/<hash-antigo>/?ref= e os outros idiomas do mesmo código seguem
   // passando, então só o FR muda. O caminho antigo continua abrindo o funil.
   var SLUG_SALT = { fr: "|fr2" };
-  function slugFromCode(code, lang){
-    var src = String(code || "") + (SLUG_SALT[lang] || "");
+  // `sal` vem do banco quando a admin trocou o link daquele código porque o
+  // Meta bloqueou o anterior; sem ele vale o sal padrão do idioma.
+  function slugFromCode(code, lang, sal){
+    var src = String(code || "") + (sal != null ? sal : (SLUG_SALT[lang] || ""));
     var h = 2166136261;
     for (var i=0;i<src.length;i++){ h ^= src.charCodeAt(i); h = Math.imul(h,16777619) >>> 0; }
     return h.toString(36);
@@ -538,7 +549,7 @@
     });
     var vazios = semVenda().map(function(e){ return FUNNEL_LABEL[e.f] + " " + LANG_LABEL[e.l].toLowerCase(); });
     document.getElementById("rankNota").innerHTML =
-      "Comissão <b>por afiliado</b> nos últimos " + DESEMP.dias + " dias. É de propósito que não é o total: "
+      "Comissão <b>por afiliado</b> nos últimos " + DESEMP.dias + " dias, somando os upsells que os compradores de cada front levaram. É de propósito que não é o total: "
       + "o total mede quanta gente está empurrando, não se o front converte. "
       + "Com 1 ou 2 afiliados a média é de poucas pessoas e varia muito — "
       + "mas front com poucos vendendo e boa média é mercado quase vazio."
@@ -640,11 +651,22 @@
     item.appendChild(top);
 
     if (st && st.vendas > 0){
-      var g = el("div","ganho");
+      // Primeira linha: quanto UMA venda rende, com upsell. Era "US$ 36 por
+      // venda", e o afiliado calculava o anúncio com isso, quando a venda de
+      // WhatsApp inglês rende ~US$ 94 somando o que o comprador leva depois.
+      if (st.valorVenda != null){
+        var v = el("div","ganho");
+        v.appendChild(el("b", null, "Cada venda ≈ " + dinheiro0(st.valorVenda)));
+        v.appendChild(document.createTextNode(" pra você (" + dinheiro0(st.comissao) + " do front + "
+          + dinheiro0(st.upsellPorVenda) + " dos upsells) · empata pagando até "
+          + dinheiro0(st.cpaMax) + " por venda no anúncio"));
+        item.appendChild(v);
+      }
+      var g = el("div", st.valorVenda != null ? "ganho ganho2" : "ganho");
       // Comissão por afiliado na frente, porque é por ela que a lista está em
       // ordem. Vendas por afiliado ia na linha e a ordem era por outra coisa.
-      g.textContent = "≈ " + dinheiro0(ganhoDe(st)) + " por afiliado em " + DESEMP.dias + " dias · "
-        + dinheiro(st.comissao) + " por venda · "
+      g.textContent = "≈ " + dinheiro0(ganhoDe(st)) + " por afiliado em " + DESEMP.dias + " dias"
+        + (st.valorVenda != null ? ", com upsells" : " · " + dinheiro(st.comissao) + " por venda") + " · "
         + plural(st.afiliados, "afiliado com venda", "afiliados com venda")
         + (st.afiliados7 != null ? " (" + st.afiliados7 + " nesta semana)" : "");
       if (poucos){
@@ -655,6 +677,16 @@
       var tr = tendencia(st);
       if (tr){ g.appendChild(document.createTextNode(" · ")); g.appendChild(el("span", tr.cls, tr.txt)); }
       item.appendChild(g);
+    }
+
+    // Link trocado pela admin porque o Meta bloqueou o anterior. Aviso até ele
+    // copiar o novo: o anúncio no ar ainda aponta pro endereço bloqueado.
+    var troca = trocaPendente(entry);
+    if (troca){
+      var w = el("div","warnbox"); w.style.margin = "0 0 9px";
+      w.textContent = "Este link mudou em " + troca + ": o anterior foi bloqueado pelo Meta. "
+        + "Troque nos seus anúncios pelo link abaixo.";
+      item.appendChild(w);
     }
     // O número dele por este link. Só aparece pra quem já vendeu alguma coisa:
     // pra quem está zerado, "você não vendeu aqui" em todos seria só ruído.
@@ -671,9 +703,26 @@
     inp.setAttribute("aria-label", "Link " + (prod || FUNNEL_LABEL[entry.f]) + " " + LANG_LABEL[entry.l]);
     var btn = el("button","btn copybtn","Copiar");
     attachCopy(btn, inp.value);
+    if (troca) btn.addEventListener("click", function(){ marcaTroca(entry); });
     lb.appendChild(inp); lb.appendChild(btn);
     item.appendChild(lb);
     return item;
+  }
+
+  // Trocas já vistas, por código: guarda a data da troca que ele copiou.
+  var MEM_TROCA = "afl_troca";
+  function trocaPendente(e){
+    if (!e.salEm) return null;
+    // Troca de mais de 60 dias atrás já foi resolvida ou não vai ser mais.
+    if (Date.now() - new Date(e.salEm).getTime() > 60 * 864e5) return null;
+    try { if ((JSON.parse(lsGet(MEM_TROCA) || "{}"))[e.c] === e.salEm) return null; } catch(x){}
+    var d = new Date(e.salEm);
+    return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2);
+  }
+  function marcaTroca(e){
+    try {
+      var t = JSON.parse(lsGet(MEM_TROCA) || "{}"); t[e.c] = e.salEm; lsSet(MEM_TROCA, JSON.stringify(t));
+    } catch(x){}
   }
 
   /* ------------------------------------------ produtos acrescentados à mão */
@@ -844,7 +893,7 @@
     var up = DESEMP && DESEMP.upsell && DESEMP.upsell.parte
       ? " Eles são " + DESEMP.upsell.parte + "% de tudo que os afiliados ganham." : "";
     p.textContent = (DESEMP
-      ? "Em ordem de comissão média por afiliado — não do maior volume, porque volume também mede quanta gente já está anunciando. "
+      ? "Em ordem de comissão média por afiliado, com upsells — não do maior volume, porque volume também mede quanta gente já está anunciando. "
       : "")
       + "Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente." + up;
     head.appendChild(p);
@@ -959,6 +1008,86 @@
     return box;
   }
 
+  /* Kit de primeira venda, no lugar do "nenhuma venda" solto. São 20 dos 38
+   * afiliados sem venda em 30 dias, e a página só dizia "é só anunciar". Aqui
+   * vai o que falta pra anunciar direito: qual oferta, o parâmetro que faz a
+   * venda aparecer por campanha, e a conferência de que o link está no ar. */
+  var UTM_META = "utm_source=FB&utm_campaign={{campaign.name}}|{{campaign.id}}"
+    + "&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}";
+  function kitPrimeiraVenda(){
+    var box = el("div","kit");
+    box.appendChild(titulo("Sua primeira venda"));
+    // A oferta sugerida é a melhor dele entre as que têm 3+ afiliados vendendo:
+    // média de uma pessoa só não é recomendação.
+    var lista = ULTIMA ? ULTIMA.list.slice() : [];
+    lista.sort(function(a, b){ return ganhoDe(statDe(b)) - ganhoDe(statDe(a)); });
+    var rec = null;
+    for (var i=0;i<lista.length;i++){ var s = statDe(lista[i]); if (s && s.afiliados >= 3){ rec = lista[i]; break; } }
+    rec = rec || lista[0] || null;
+    var st = rec && statDe(rec);
+    if (st && st.valorVenda != null){
+      box.appendChild(el("div","note", "Uma venda de " + (productForEntry(rec) || FUNNEL_LABEL[rec.f]) + " rende hoje ≈ "
+        + dinheiro0(st.valorVenda) + " pra você, somando os upsells. Dá pra pagar até ≈ "
+        + dinheiro0(st.cpaMax) + " por venda no anúncio e ainda empatar."));
+    }
+    var ol = el("ol");
+    if (rec){
+      var p1 = el("li");
+      p1.appendChild(el("b", null, "Comece por " + (productForEntry(rec) || "") + " — "
+        + FUNNEL_LABEL[rec.f] + " " + LANG_LABEL[rec.l].toLowerCase() + ". "));
+      p1.appendChild(document.createTextNode(st
+        ? plural(st.afiliados, "afiliado vende", "afiliados vendem") + " nele, então já há público comprando."
+        : "É o seu link com mais chance hoje."));
+      var c1 = el("button","btn sec mini","Copiar este link"); c1.style.display = "block";
+      attachCopy(c1, linkForEntry(rec), "Copiar este link");
+      p1.appendChild(c1);
+      ol.appendChild(p1);
+    }
+    var p2 = el("li");
+    p2.appendChild(el("b", null, "No anúncio do Meta, em \"Parâmetros de URL\", cole isto. "));
+    p2.appendChild(document.createTextNode("É o que faz cada venda aparecer aqui separada por campanha e por anúncio."));
+    p2.appendChild(el("code", null, UTM_META));
+    var c2 = el("button","btn sec mini","Copiar parâmetros"); c2.style.display = "block";
+    attachCopy(c2, UTM_META, "Copiar parâmetros");
+    p2.appendChild(c2);
+    ol.appendChild(p2);
+    if (rec){
+      var p3 = el("li");
+      p3.appendChild(el("b", null, "Confira se o link está no ar. "));
+      p3.appendChild(document.createTextNode("A conferência é feita pelo nosso servidor: aberto direto no "
+        + "navegador, fora do anúncio, o link pode mostrar outra página, e isso é normal."));
+      var c3 = el("button","btn sec mini","Conferir link"); c3.style.display = "block";
+      var out = el("div","note");
+      c3.addEventListener("click", function(){
+        c3.disabled = true; out.textContent = "Conferindo…";
+        fetch("/afiliados/api/confere-link", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: linkForEntry(rec) }),
+        }).then(function(r){ return r.json(); }).then(function(x){
+          c3.disabled = false;
+          out.className = x.ok ? "note ok-txt" : "note sub-note";
+          out.textContent = x.ok
+            ? "✓ Link no ar — respondeu em " + x.ms + " ms. Pode anunciar."
+            : "✗ O link não respondeu agora. Tente de novo em um minuto; se continuar, avise o suporte.";
+        }).catch(function(){
+          c3.disabled = false; out.className = "note sub-note";
+          out.textContent = "Não consegui conferir agora. Tente de novo em um minuto.";
+        });
+      });
+      p3.appendChild(c3); p3.appendChild(out);
+      ol.appendChild(p3);
+    }
+    var p4 = el("li");
+    p4.appendChild(el("b", null, "Anuncie o front e deixe o funil trabalhar. "));
+    p4.appendChild(document.createTextNode("Os upsells são oferecidos dentro do funil e a comissão deles "
+      + "também é sua" + (DESEMP && DESEMP.upsell && DESEMP.upsell.parte
+        ? " — são " + DESEMP.upsell.parte + "% do que os afiliados ganham." : ".")));
+    ol.appendChild(p4);
+    box.appendChild(ol);
+    return box;
+  }
+
   function pintaPlacar(d){
     $placarOut.innerHTML = "";
     $placarMsg.classList.add("hidden");
@@ -979,14 +1108,16 @@
       }
       st.appendChild(stat(d.posicao + "º", k, false));
     }
+    if (d.valorVenda != null){
+      // Quanto uma venda de front dele rendeu de verdade, e o teto do anúncio.
+      // É a conta que ele faz no gerenciador, e fazia com o valor do front só.
+      st.appendChild(stat(dinheiro(d.valorVenda), "rendeu cada venda sua,<br>com os upsells"
+        + (d.cpaMax != null ? "<br>empata até <b>" + dinheiro(d.cpaMax) + "</b> por venda no anúncio" : ""), true));
+    }
     $placarOut.appendChild(st);
 
     if (d.v30 === 0){
-      var zero = el("div","note");
-      zero.textContent = "Nenhuma venda nos últimos 30 dias — os links acima estão "
-        + "prontos e funcionando, é só anunciar. Comece pelo que tem o selo "
-        + "\"Melhor média\": é onde já existe público comprando.";
-      $placarOut.appendChild(zero);
+      $placarOut.appendChild(kitPrimeiraVenda());
     } else {
       if (d.serie && d.serie.length){
         $placarOut.appendChild(titulo("Dia a dia"));
@@ -1039,7 +1170,18 @@
           var li = el("div","qb");
           var lb = el("span","lb", c.nome); lb.style.wordBreak = "break-word";
           li.appendChild(lb);
-          li.appendChild(el("span","n", plural(c.vendas, "venda", "vendas")));
+          var n = el("span","n", plural(c.vendas, "venda", "vendas"));
+          // Estorno da campanha, só com 5+ compras: com 2, um chargeback já é
+          // 50% e assustaria sem dizer nada. Acima da média do programa, em
+          // âmbar: é a campanha que vale revisar ou desligar.
+          var tot = c.vendas + (c.estornos || 0);
+          if (c.estornos && tot >= 5){
+            var pc = Math.round(1000 * c.estornos / tot) / 10;
+            var alto = DESEMP && DESEMP.estornoPct != null && pc > DESEMP.estornoPct;
+            var e = el("span", alto ? "sub-note" : null, " · " + pctBr(pc) + " estorno");
+            n.appendChild(e);
+          }
+          li.appendChild(n);
           li.appendChild(el("span","m", dinheiro(c.comissao)));
           qc.appendChild(li);
         });
@@ -1185,7 +1327,8 @@
           // O slug do /vw é FNV-1a do próprio código (FR com sal), calculado aqui.
           // Os idiomas que o Meta não queimou saem idênticos ao que já está anunciado.
           var lista = d.entradas.map(function(e){
-            return { c:e.c, f:e.f, l:e.l, s:(e.f === "i" ? slugFromCode(e.c, e.l) : undefined) };
+            return { c:e.c, f:e.f, l:e.l, salEm:e.salEm || null,
+                     s:(e.f === "i" ? slugFromCode(e.c, e.l, e.sal) : undefined) };
           });
           renderFronts(juntaExtras(lista, mail.toLowerCase()), code);
           buscaPlacar(code, mail);

@@ -79,6 +79,39 @@ async function linhasFront() {
     return rows;
 }
 
+/**
+ * Upsell de cada front, ligado pelo comprador.
+ *
+ * O upsell não tem funil nem idioma: é o mesmo cofre vendido depois de qualquer
+ * front. Mas é o mesmo comprador (mesmo e-mail) do front que o afiliado trouxe,
+ * então dá pra dizer quanto de upsell cada venda de front puxa. Medido: 98,5%
+ * da comissão de upsell liga a um front do mesmo afiliado, e é o que mostra que
+ * a venda de WhatsApp inglês vale ~US$ 94 pro afiliado, não os US$ 36 do front.
+ */
+async function upsellPorFront() {
+    const { rows } = await pool.queryRetry(`
+        WITH v AS (
+            SELECT m.grupo, m.front, m.funil, m.idioma, LOWER(t.email) AS em, t.created_at,
+                   (x->>'commission_amount')::numeric AS comissao
+              FROM transactions t
+              CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+              JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+             WHERE t.status = 'approved'
+               AND t.created_at > NOW() - INTERVAL '30 days'
+               AND (x->>'affiliation_type_enum') = '5'
+               AND t.value ~ '^[0-9.]+$'
+               AND COALESCE(t.email, '') <> ''
+               AND ${FORA}),
+        fr AS (SELECT DISTINCT ON (grupo, em) grupo, em, funil, idioma FROM v
+                WHERE front AND funil IS NOT NULL AND idioma IS NOT NULL
+                ORDER BY grupo, em, created_at),
+        up AS (SELECT grupo, em, SUM(comissao) AS c FROM v WHERE NOT front GROUP BY 1, 2)
+        SELECT fr.funil, fr.idioma, COALESCE(SUM(up.c), 0)::float8 AS upsell
+          FROM fr LEFT JOIN up USING (grupo, em)
+         GROUP BY 1, 2`, [[...REMOVIDOS]]);
+    return new Map(rows.map((r) => [`${r.funil}:${r.idioma}`, r.upsell]));
+}
+
 const r1 = (n) => Math.round((n || 0) * 10) / 10;
 const r2 = (n) => Math.round((n || 0) * 100) / 100;
 
@@ -86,7 +119,7 @@ const r2 = (n) => Math.round((n || 0) * 100) / 100;
  * Soma as linhas por front. `nomes` (grupo -> nome) só vem da admin: o nome do
  * maior afiliado de cada front é dado de outra pessoa e não sai no painel.
  */
-function agrega(rows, nomes) {
+function agrega(rows, nomes, upsellDe) {
     const porFront = new Map();
     let upVendas = 0, upComissao = 0, totalComissao = 0, totalBruto = 0;
     let vendas = 0, estornos = 0;
@@ -114,6 +147,10 @@ function agrega(rows, nomes) {
     }
 
     const fronts = [...porFront.values()].filter((f) => f.vendas > 0).map((f) => {
+        // Front + o upsell que os compradores dele levaram. É o dinheiro que a
+        // venda rende de verdade, e é por ele que o painel ordena.
+        const upsell = (upsellDe && upsellDe.get(`${f.f}:${f.l}`)) || 0;
+        const rende = f.comissaoTotal + upsell;
         const out = {
             f: f.f, l: f.l,
             vendas: f.vendas,
@@ -123,11 +160,17 @@ function agrega(rows, nomes) {
             // Vendas por afiliado: é o número que diz se o front funciona,
             // separado de quantas pessoas estão empurrando ele.
             porAfiliado: r1(f.vendas / f.afiliados),
-            // O que ordena o painel. Vendas por afiliado sozinha ignora que a
-            // comissão por venda varia entre fronts: WhatsApp francês com 67
-            // vendas a US$ 35 ficava na frente do inglês com 68 a US$ 36.
-            ganhoPorAfiliado: r2(f.comissaoTotal / f.afiliados),
+            // O que ordena o painel, já com upsell. Vendas por afiliado sozinha
+            // ignora que a comissão por venda varia entre fronts, e só o front
+            // ignorava 60% do que o afiliado ganha.
+            ganhoPorAfiliado: r2(rende / f.afiliados),
             comissao: r2(f.comissaoTotal / f.vendas),
+            upsellPorVenda: r2(upsell / f.vendas),
+            valorVenda: r2(rende / f.vendas),
+            // Quanto dá pra pagar por venda no anúncio e empatar. Divide pelas
+            // vendas estornadas também: o Meta cobra a compra que depois vira
+            // chargeback, e ela não paga comissão.
+            cpaMax: r2(rende / (f.vendas + f.estornos)),
             estornoPct: r1((100 * f.estornos) / (f.estornos + f.vendas)),
         };
         if (nomes) {
@@ -160,18 +203,22 @@ function agrega(rows, nomes) {
     };
 }
 
-async function consulta() { return agrega(await linhasFront(), null); }
+async function consulta() {
+    const [rows, up] = await Promise.all([linhasFront(), upsellPorFront()]);
+    return agrega(rows, null, up);
+}
 
 /**
  * Versão da admin: sempre fresca (é uma pessoa olhando, não 40) e com o nome
  * do maior afiliado de cada front.
  */
 async function ofertasAdmin() {
-    const [rows, { rows: n }] = await Promise.all([
+    const [rows, { rows: n }, up] = await Promise.all([
         linhasFront(),
         pool.queryRetry(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos GROUP BY grupo`),
+        upsellPorFront(),
     ]);
-    return agrega(rows, new Map(n.map((x) => [x.grupo, x.nome])));
+    return agrega(rows, new Map(n.map((x) => [x.grupo, x.nome])), up);
 }
 
 /**
@@ -269,8 +316,13 @@ async function consultaPlacar() {
         v30: 0, c30: 0, v7: 0, c7: 0,
         fronts: new Map(), upsell: { vendas: 0, comissao: 0 },
         serie: new Map(), campanhas: new Map(), semNome: 0,
-        estornos: { reembolsos: 0, chargebacks: 0, comissao: 0 },
+        estornos: { reembolsos: 0, chargebacks: 0, comissao: 0 }, estornosFront: 0,
     });
+    const campanhaDe = (g, nome) => {
+        const x = g.campanhas.get(nome) || { nome, vendas: 0, comissao: 0, estornos: 0 };
+        g.campanhas.set(nome, x);
+        return x;
+    };
     for (const r of rows) {
         let g = porGrupo.get(r.grupo);
         if (!g) { g = novo(); porGrupo.set(r.grupo, g); }
@@ -279,6 +331,11 @@ async function consultaPlacar() {
             if (r.status === 'chargeback') g.estornos.chargebacks += r.n;
             else g.estornos.reembolsos += r.n;
             g.estornos.comissao += c;
+            if (r.front) g.estornosFront += r.n;
+            // Estorno por campanha: o total dizia "12%" e não dizia qual
+            // anúncio estava trazendo o comprador que pede o dinheiro de volta.
+            const ce = nomeCampanha(r.campanha);
+            if (ce.nome) campanhaDe(g, ce.nome).estornos += r.n;
             continue;
         }
         g.v30 += r.n; g.c30 += c;
@@ -297,9 +354,8 @@ async function consultaPlacar() {
         g.serie.set(r.dia, d);
         const camp = nomeCampanha(r.campanha);
         if (camp.nome) {
-            const x = g.campanhas.get(camp.nome) || { nome: camp.nome, vendas: 0, comissao: 0 };
+            const x = campanhaDe(g, camp.nome);
             x.vendas += r.n; x.comissao += c;
-            g.campanhas.set(camp.nome, x);
         } else if (camp.cru) {
             g.semNome += r.n;
         }
@@ -317,7 +373,9 @@ async function consultaPlacar() {
     for (const g of porGrupo.values()) {
         for (const [nome, c] of g.campanhas) {
             const total = donoDa.get(nome);
-            if (c.vendas <= 2 && total - c.vendas >= 3 * c.vendas) g.campanhas.delete(nome);
+            // Campanha só de estorno, sem venda aprovada, também sai: não entra na
+            // lista, que é ordenada por comissão, e sobraria no "e mais N".
+            if (!c.vendas || (c.vendas <= 2 && total - c.vendas >= 3 * c.vendas)) g.campanhas.delete(nome);
         }
     }
 
@@ -328,23 +386,32 @@ async function consultaPlacar() {
         .sort((a, b) => b[1].c30 - a[1].c30);
     const deQuantos = ordem.length;
     const final = new Map();
-    const pronto = (g, posicao) => ({
-        v30: g.v30, c30: r2(g.c30), v7: g.v7, c7: r2(g.c7),
-        posicao, deQuantos,
-        fronts: [...g.fronts.values()].sort((x, y) => y.vendas - x.vendas)
-            .map((f) => ({ ...f, comissao: r2(f.comissao) })),
-        upsell: g.upsell.vendas ? { vendas: g.upsell.vendas, comissao: r2(g.upsell.comissao) } : null,
-        serie: dias.map((d) => {
-            const x = g.serie.get(d);
-            return { d, v: x ? x.v : 0, c: x ? r2(x.c) : 0 };
-        }),
-        campanhas: [...g.campanhas.values()].sort((a, b) => b.comissao - a.comissao)
-            .slice(0, 8).map((x) => ({ ...x, comissao: r2(x.comissao) })),
-        campanhasTotal: g.campanhas.size,
-        semNome: g.semNome,
-        estornos: (g.estornos.reembolsos || g.estornos.chargebacks)
-            ? { ...g.estornos, comissao: r2(g.estornos.comissao) } : null,
-    });
+    const pronto = (g, posicao) => {
+        const vf = [...g.fronts.values()].reduce((s, f) => s + f.vendas, 0);
+        return {
+            v30: g.v30, c30: r2(g.c30), v7: g.v7, c7: r2(g.c7),
+            posicao, deQuantos,
+            // O mesmo "quanto vale uma venda" das ofertas, só que dele: tudo o
+            // que ganhou (front + upsell) sobre as vendas de front que trouxe. O
+            // custo máximo divide também pelas estornadas, que o Meta cobra e
+            // não pagam.
+            valorVenda: vf ? r2(g.c30 / vf) : null,
+            cpaMax: vf ? r2(g.c30 / (vf + g.estornosFront)) : null,
+            fronts: [...g.fronts.values()].sort((x, y) => y.vendas - x.vendas)
+                .map((f) => ({ ...f, comissao: r2(f.comissao) })),
+            upsell: g.upsell.vendas ? { vendas: g.upsell.vendas, comissao: r2(g.upsell.comissao) } : null,
+            serie: dias.map((d) => {
+                const x = g.serie.get(d);
+                return { d, v: x ? x.v : 0, c: x ? r2(x.c) : 0 };
+            }),
+            campanhas: [...g.campanhas.values()].sort((a, b) => b.comissao - a.comissao)
+                .slice(0, 8).map((x) => ({ ...x, comissao: r2(x.comissao) })),
+            campanhasTotal: g.campanhas.size,
+            semNome: g.semNome,
+            estornos: (g.estornos.reembolsos || g.estornos.chargebacks)
+                ? { ...g.estornos, comissao: r2(g.estornos.comissao) } : null,
+        };
+    };
     ordem.forEach(([grupo, g], i) => {
         const p = pronto(g, i + 1);
         // Quanto falta pra passar o de cima: uma meta concreta em vez de só a
