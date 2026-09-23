@@ -333,11 +333,15 @@
   var MEM = "afl_code";      // onde o código fica lembrado entre visitas
   var MEM_MAIL = "afl_mail"; // e o e-mail do placar, pra não pedir toda vez
 
-  // Slug opaco = hash FNV-1a do código (mesmo algoritmo do mapa gerado no
-  // backend). Não revela nome nem dá pra reverter pro código do afiliado.
-  function slugFromCode(code){
+  // Slug opaco = hash FNV-1a do código. Não revela nome nem dá pra reverter
+  // pro código do afiliado. O francês leva um sal: o Meta queimou a URL exata
+  // /vw-fr/<hash-antigo>/?ref= e os outros idiomas do mesmo código seguem
+  // passando, então só o FR muda. O caminho antigo continua abrindo o funil.
+  var SLUG_SALT = { fr: "|fr2" };
+  function slugFromCode(code, lang){
+    var src = String(code || "") + (SLUG_SALT[lang] || "");
     var h = 2166136261;
-    for (var i=0;i<code.length;i++){ h ^= code.charCodeAt(i); h = Math.imul(h,16777619) >>> 0; }
+    for (var i=0;i<src.length;i++){ h ^= src.charCodeAt(i); h = Math.imul(h,16777619) >>> 0; }
     return h.toString(36);
   }
   function instaLink(lang, slug, code){ return ORIGIN + INSTA_PREFIX[lang] + "/" + slug + "/?ref=" + encodeURIComponent(code); }
@@ -766,10 +770,10 @@
           // aqui, antes do renderFronts, senão a primeira leva de links sairia
           // com o endereço da janela.
           if (d.base) ORIGIN = String(d.base).replace(/\/+$/, "");
-          // O slug do /vw é FNV-1a do próprio código, então é calculado aqui e
-          // não precisa trafegar: o link sai idêntico ao que já está anunciado.
+          // O slug do /vw é FNV-1a do próprio código (FR com sal), calculado aqui.
+          // Os idiomas que o Meta não queimou saem idênticos ao que já está anunciado.
           renderFronts(d.entradas.map(function(e){
-            return { c:e.c, f:e.f, l:e.l, s:(e.f === "i" ? slugFromCode(e.c) : undefined) };
+            return { c:e.c, f:e.f, l:e.l, s:(e.f === "i" ? slugFromCode(e.c, e.l) : undefined) };
           }), code);
           buscaPlacar(code, mail);
           return;
@@ -803,7 +807,7 @@
     lembra(code);
     var lang = $lang.value;
     if (manualFunnel === "instagram"){
-      renderSingle({ c:code, f:"i", l:lang, s:slugFromCode(code) });
+      renderSingle({ c:code, f:"i", l:lang, s:slugFromCode(code, lang) });
     } else {
       renderSingle({ c:code, f:"w", l:lang });
     }
