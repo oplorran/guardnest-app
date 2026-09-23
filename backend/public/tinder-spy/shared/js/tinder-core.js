@@ -1984,14 +1984,20 @@
 
     var pixelQueue = [];
     function browserTrack(name, params, id) {
-        try { if (w.fbq) w.fbq('track', name, params || {}, { eventID: id }); } catch (e) {}
+        try {
+            if (w.fbq) w.fbq('track', name, params || {}, { eventID: id });
+            console.log('📊 BP: ' + name + ' (' + id + ')');
+        } catch (e) {}
     }
 
     var track = {
         init: function () {
             return api.config().then(function (cfg) {
                 var pid = cfg.pixel_id_en;
-                if (!pid || String(pid).indexOf('YOUR_') === 0) return;
+                if (!pid || String(pid).indexOf('YOUR_') === 0) {
+                    try { console.warn('⚠️ Tinder tracking: pixel não configurado'); } catch (e) {}
+                    return;
+                }
                 if (w.fbq) return;
                 /* eslint-disable */
                 !function (f, b, e, v, n, t, s) {
@@ -2017,6 +2023,7 @@
                 if (st) adv.st = st;
                 if (cc) adv.country = cc;
                 w.fbq('init', pid, adv);
+                try { console.log('📊 Tinder tracking pronto — pixel ' + pid); } catch (e) {}
                 var queued = pixelQueue.splice(0, pixelQueue.length);
                 for (var qi = 0; qi < queued.length; qi++) browserTrack(queued[qi].name, queued[qi].params, queued[qi].id);
                 track.fire('PageView', { content_name: (document.title || 'Tinder Detect') });
@@ -2053,6 +2060,10 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(body),
                     keepalive: true
+                }).then(function (r) {
+                    try { console.log((r && r.ok ? '✅' : '⚠️') + ' S: ' + name + ' (' + id + ')'); } catch (e) {}
+                }).catch(function () {
+                    try { console.warn('⚠️ S: ' + name + ' (' + id + ')'); } catch (e) {}
                 });
             } catch (e) {}
             return id;
