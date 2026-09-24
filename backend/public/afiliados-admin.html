@@ -338,7 +338,7 @@
   </div>
 
   <div class="card">
-    <label style="margin:0">O programa nas últimas 12 semanas</label>
+    <label style="margin:0">O programa semana a semana</label>
     <div id="semanal" class="sub" style="margin:12px 0 0">carregando…</div>
     <div class="note" id="semanalNota"></div>
   </div>
@@ -980,8 +980,9 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var box = $("semanal");
     if (!s || !s.length){ box.textContent = "Sem dados."; return; }
     // Semana sem venda não vem da consulta, e sumir com ela esconderia o buraco.
-    // Preenche do primeiro dado até hoje; antes dele não há dado de comissão
-    // (o webhook só passou a trazer o commission no fim de agosto).
+    // Preenche do primeiro dado até hoje. Antes de 28/08 o webhook não trazia
+    // o commission; de maio a agosto ele vem do relatório de vendas da
+    // PerfectPay, com a comissão do afiliado estimada por produto.
     var cheio = [], porSem = {};
     s.forEach(function(x){ porSem[x.semana] = x; });
     for (var d = new Date(s[0].semana + "T12:00:00Z"); d.toISOString().slice(0, 10) <= s[s.length - 1].semana; d.setUTCDate(d.getUTCDate() + 7)){
@@ -1002,7 +1003,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     }).join("") + "</div>";
     $("semanalNota").textContent = "Barra: comissão de afiliado por semana (segunda a domingo). Embaixo: quantos afiliados " +
       "venderam na semana e, em destaque, quantos fizeram a primeira venda. A última coluna é a semana em andamento. " +
-      "Os três removidos continuam na série: a saída deles aparece como a queda que foi.";
+      "Os três removidos continuam na série: a saída deles aparece como a queda que foi. Antes de 28/08 a comissão " +
+      "do afiliado é estimada (≈70% da venda, por produto), a partir do relatório de vendas da PerfectPay.";
   }
 
   /* Mensagem pronta pra quem parou ou nunca começou. Com os números dele e o

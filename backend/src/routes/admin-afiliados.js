@@ -256,7 +256,7 @@ router.delete('/notas/:id', async (req, res) => {
 /**
  * GET /semanal
  *
- * O programa nas últimas 12 semanas (segunda a domingo, Brasília): comissão,
+ * O programa semana a semana, até 26 semanas (segunda a domingo, Brasília): comissão,
  * quantos afiliados venderam e quantos fizeram a PRIMEIRA venda da vida
  * naquela semana. A tabela de 30 dias não dizia se o programa cresce ou
  * encolhe, e "nenhuma primeira venda em 7 dias" só se vê olhando a série.
@@ -279,7 +279,9 @@ router.get('/semanal', async (req, res) => {
                        ROUND(SUM(comissao), 2)::float8 AS comissao,
                        COUNT(*)::int AS vendas,
                        COUNT(DISTINCT grupo)::int AS ativos
-                  FROM v WHERE created_at > NOW() - INTERVAL '84 days' GROUP BY 1)
+                  -- 26 semanas: desde maio, que é até onde vai o histórico de
+                  -- comissão carregado do relatório da PerfectPay.
+                  FROM v WHERE created_at > NOW() - INTERVAL '182 days' GROUP BY 1)
             SELECT to_char(s.semana, 'YYYY-MM-DD') AS semana, s.comissao, s.vendas, s.ativos,
                    (SELECT COUNT(*)::int FROM primeira p
                      WHERE date_trunc('week', p.em AT TIME ZONE 'America/Sao_Paulo')::date = s.semana) AS novos
