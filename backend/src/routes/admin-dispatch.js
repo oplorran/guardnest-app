@@ -139,6 +139,11 @@ router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
                 WITH attributed AS (
                     SELECT
                         CASE
+                            -- base fria e follow-ups gravam a propria categoria no utm_campaign
+                            -- (a base sai com utm_source=email_ac, que nenhuma regra abaixo pega)
+                            WHEN c.utm_campaign ~* '^blast_(base_v[0-9]+(_sb|_[0-9]+)?|openers_[0-9]+|clickers_[0-9]+)'
+                                THEN lower(substring(c.utm_campaign from '(?i)^(blast_(base_v[0-9]+(_sb|_[0-9]+)?|openers_[0-9]+|clickers_[0-9]+))'))
+                            WHEN c.utm_campaign = 'openers' OR c.src ILIKE 'email_blast_openers%' THEN 'blast_openers_v1'
                             WHEN c.utm_campaign = 'insta_recovery'    OR c.src ILIKE 'email_blast_insta_recovery%' THEN 'blast_insta_recovery_v1'
                             WHEN c.utm_campaign = 'insta_launch'      OR (c.src ILIKE 'email_blast_insta%' AND c.src NOT ILIKE 'email_blast_insta_recovery%') THEN 'blast_insta_v1'
                             WHEN c.utm_campaign = 'cross_gram' OR c.src ILIKE 'email_blast_cross_gram%' THEN 'blast_cross_gram_v1'
