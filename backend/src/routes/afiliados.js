@@ -12,8 +12,14 @@
 const express = require('express');
 const router = express.Router();
 const mapa = require('../services/afiliados-mapa');
-const { desempenho, placar } = require('../services/afiliados-desempenho');
+const { desempenho, placar, vendasCsv } = require('../services/afiliados-desempenho');
 const { baseLinks } = require('../lib/link-base');
+
+// Token de anúncio (UPSELL_AD_TOKEN), num lugar só: vai nos parâmetros de URL do
+// Meta e marca a venda como tráfego pago. Sai do /links E do /desempenho — o
+// /links é a chamada rápida que monta o bloco de parâmetros, e sem o atk aqui o
+// bloco nascia sem ele por ~1s, até o /desempenho chegar.
+const adToken = () => (process.env.UPSELL_AD_TOKEN || '').trim() || null;
 
 // Código e e-mail chegam no corpo de um POST. Em GET o e-mail ia na query e
 // ficava no log de acesso e no histórico do navegador. O GET continua
@@ -43,6 +49,7 @@ async function links(req, res) {
         // Sai de baseLinks() pra ter UM lugar pra girar quando o próximo for
         // listado, o mesmo que os e-mails já usam.
         out.base = baseLinks();
+        out.atk = adToken();
         res.json(out);
     } catch (e) {
         console.error('[afiliados] /api/links falhou:', e.message);
@@ -73,7 +80,7 @@ router.get('/api/desempenho', async (_req, res) => {
         // do Meta. É ele que marca a venda como de tráfego pago no checkout e nos
         // upsells, e o kit do afiliado não o incluía. Sai daqui, e não escrito na
         // página, pra acompanhar quando o token girar.
-        const atk = (process.env.UPSELL_AD_TOKEN || '').trim() || null;
+        const atk = adToken();
         res.json(d ? { ok: true, base: baseLinks(), atk, ...d }
             : { ok: false, base: baseLinks(), atk, motivo: 'indisponivel' });
     } catch (e) {
@@ -104,6 +111,29 @@ async function rotaPlacar(req, res) {
 }
 router.get('/api/placar', rotaPlacar);
 router.post('/api/placar', rotaPlacar);
+
+/**
+ * POST /api/vendas.csv { code, email }
+ *
+ * Baixa as vendas dos últimos 90 dias do afiliado em CSV, pra conferir com a
+ * PerfectPay. Confere o par código+e-mail igual ao placar: é faturamento.
+ */
+async function rotaCsv(req, res) {
+    res.set('Cache-Control', 'no-store');
+    try {
+        const { code, email } = par(req);
+        const out = await vendasCsv({ codigo: code, email });
+        if (!out.ok) return res.status(400).json(out);
+        res.set('Content-Type', 'text/csv; charset=utf-8');
+        res.set('Content-Disposition', `attachment; filename="minhas-vendas-${String(code).toUpperCase()}.csv"`);
+        res.send(out.csv);
+    } catch (e) {
+        console.error('[afiliados] /api/vendas.csv falhou:', e.message);
+        res.status(500).json({ ok: false, motivo: 'indisponivel' });
+    }
+}
+router.get('/api/vendas.csv', rotaCsv);
+router.post('/api/vendas.csv', rotaCsv);
 
 /**
  * POST /api/confere-link { url }

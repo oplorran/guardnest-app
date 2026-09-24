@@ -572,8 +572,25 @@ async function consultaPlacar() {
                 const x = g.serie.get(d);
                 return { d, v: x ? x.v : 0, c: x ? r2(x.c) : 0 };
             }),
+            // Cada campanha com o estorno dela, pra a lista poder ser ordenada
+            // por comissão OU por estorno na tela. Manda até 30 por comissão
+            // (o afiliado grande tem 199), o suficiente pra ele achar as ruins.
             campanhas: [...g.campanhas.values()].sort((a, b) => b.comissao - a.comissao)
-                .slice(0, 8).map((x) => ({ ...x, comissao: r2(x.comissao) })),
+                .slice(0, 30).map((x) => {
+                    const tot = x.vendas + (x.estornos || 0);
+                    return { nome: x.nome, vendas: x.vendas, comissao: r2(x.comissao),
+                        estornos: x.estornos || 0, estornoPct: tot ? r1((100 * (x.estornos || 0)) / tot) : 0 };
+                }),
+            // As piores por estorno, com amostra mínima de 5 compras: é o que o
+            // afiliado quer pausar, e some no meio das 199 ordenadas por comissão.
+            campanhasPiores: [...g.campanhas.values()]
+                .filter((x) => x.estornos > 0 && (x.vendas + x.estornos) >= 5)
+                .map((x) => {
+                    const tot = x.vendas + x.estornos;
+                    return { nome: x.nome, vendas: x.vendas, comissao: r2(x.comissao),
+                        estornos: x.estornos, estornoPct: r1((100 * x.estornos) / tot) };
+                })
+                .sort((a, b) => b.estornoPct - a.estornoPct).slice(0, 6),
             campanhasTotal: g.campanhas.size,
             semNome: g.semNome,
             estornos: (g.estornos.reembolsos || g.estornos.chargebacks)
@@ -585,6 +602,9 @@ async function consultaPlacar() {
         // Quanto falta pra passar o de cima: uma meta concreta em vez de só a
         // posição.
         p.faltaSubir = i > 0 ? r2(ordem[i - 1][1].c30 - g.c30) : null;
+        // O líder não tinha o que perseguir. Mostra a folga sobre o 2º, que já
+        // está na mão do ranking, pra o melhor afiliado ter um número também.
+        p.frente = i === 0 && ordem[1] ? r2(g.c30 - ordem[1][1].c30) : null;
         final.set(grupo, p);
     });
     // Quem só teve estorno fica fora do ranking, mas não fora do placar.
@@ -661,9 +681,9 @@ async function placarDoGrupo(grupo, nome) {
         dias: 30,
         ...(meu || {
             v30: 0, c30: 0, v7: 0, c7: 0, fronts: [], upsell: null,
-            posicao: null, deQuantos: todos.deQuantos, faltaSubir: null,
+            posicao: null, deQuantos: todos.deQuantos, faltaSubir: null, frente: null,
             serie: ultimosDias().map((d) => ({ d, v: 0, c: 0 })),
-            campanhas: [], campanhasTotal: 0, semNome: 0, estornos: null,
+            campanhas: [], campanhasPiores: [], campanhasTotal: 0, semNome: 0, estornos: null,
         }),
         // Visitas dos links dele e quanto converteram, por front. Só WhatsApp
         // por enquanto: o Instagram começou a gravar visita agora.
@@ -671,4 +691,61 @@ async function placarDoGrupo(grupo, nome) {
     };
 }
 
-module.exports = { desempenho, placar, placarDoGrupo, ofertasAdmin };
+/* ------------------------------------------------------------- exportar CSV */
+
+const REDE = { i: 'Instagram', w: 'WhatsApp', t: 'Tinder' };
+const IDIOMA = { en: 'Inglês', es: 'Espanhol', pt: 'Português', fr: 'Francês', it: 'Italiano', de: 'Alemão' };
+const STATUS_PT = { approved: 'Aprovada', refunded: 'Reembolsada', chargeback: 'Chargeback' };
+
+/**
+ * Uma linha por venda dos últimos 90 dias do afiliado, pra ele conferir com a
+ * PerfectPay. Confere o par código+e-mail antes, igual ao placar: o que sai é
+ * faturamento. 90 dias e não 30 porque a conferência costuma olhar mais atrás.
+ */
+async function vendasCsv({ codigo, email }) {
+    const cod = String(codigo || '').trim().toUpperCase();
+    const mail = String(email || '').trim().toLowerCase();
+    if (!/^PPA[0-9A-Z]{3,}$/.test(cod)) return { ok: false, motivo: 'formato' };
+    if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(mail)) return { ok: false, motivo: 'email_invalido' };
+    if (afiliacaoRemovida(mail)) return { ok: false, motivo: 'removido' };
+
+    const { rows: dono } = await pool.queryRetry(`
+        SELECT grupo FROM afiliado_codigos
+         WHERE grupo = (SELECT grupo FROM afiliado_codigos WHERE codigo = $1)
+         GROUP BY grupo HAVING BOOL_OR(LOWER(email) = $2)`, [cod, mail]);
+    if (!dono.length) return { ok: false, motivo: 'nao_confere' };
+
+    const { rows } = await pool.queryRetry(`
+        SELECT to_char(t.created_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD HH24:MI') AS quando,
+               t.product, t.status, m.funil, m.idioma, m.front,
+               (x->>'commission_amount')::numeric AS comissao,
+               split_part(t.raw_data::jsonb -> 'metadata' ->> 'utm_campaign', '|', 1) AS campanha
+          FROM transactions t
+          CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+          JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+         WHERE m.grupo = $1 AND t.status IN ('approved', 'refunded', 'chargeback')
+           AND (x->>'affiliation_type_enum') = '5'
+           AND t.created_at > NOW() - INTERVAL '90 days'
+         ORDER BY t.created_at DESC`, [dono[0].grupo]);
+
+    const esc = (v) => {
+        const s = String(v == null ? '' : v);
+        return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    const cab = ['Data', 'Produto', 'Rede', 'Idioma', 'Tipo', 'Campanha', 'Comissão US$', 'Status'];
+    const linhas = [cab.join(',')];
+    for (const r of rows) {
+        linhas.push([
+            r.quando, r.product,
+            r.funil ? (REDE[r.funil] || r.funil) : '', r.idioma ? (IDIOMA[r.idioma] || r.idioma) : '',
+            r.front ? 'Front' : 'Upsell',
+            (r.campanha || '').includes('{{') ? '' : (r.campanha || ''),
+            r.comissao != null ? Number(r.comissao).toFixed(2) : '',
+            STATUS_PT[r.status] || r.status,
+        ].map(esc).join(','));
+    }
+    // BOM pro Excel abrir com acento certo.
+    return { ok: true, csv: '\uFEFF' + linhas.join('\r\n'), linhas: rows.length };
+}
+
+module.exports = { desempenho, placar, placarDoGrupo, ofertasAdmin, vendasCsv };

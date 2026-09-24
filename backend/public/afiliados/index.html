@@ -239,6 +239,19 @@
     border-radius:8px;padding:9px 10px;font-size:12px;word-break:break-all;
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .params .note{margin-top:7px}
+  /* Seletor de ordenação das campanhas (mais rendem / mais estorno). */
+  .campseg{display:inline-flex;gap:0;margin:0 0 10px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .campseg button{background:var(--panel2);border:0;color:var(--muted);padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .campseg button+button{border-left:1px solid var(--line)}
+  .campseg button.on{background:var(--info-bg);color:var(--info-txt)}
+  /* Ofertas que ele ainda não vende, recolhidas. */
+  .naovende{border:1px solid var(--line);border-radius:12px;background:var(--panel2);margin-bottom:10px}
+  .naovende>summary{cursor:pointer;padding:12px 14px;font-size:13.5px;font-weight:600;color:var(--muted);list-style:none}
+  .naovende>summary::-webkit-details-marker{display:none}
+  .naovende>summary::before{content:"▸ ";color:var(--muted2)}
+  .naovende[open]>summary::before{content:"▾ "}
+  .naovende .dentro{padding:0 12px 6px}
+  .naovende .item{background:var(--panel)}
   .ok-txt{color:var(--ok-suave)}
   .qv{display:flex;align-items:flex-end;gap:3px;height:74px}
   .qv-c{flex:1;display:flex;flex-direction:column;height:100%;min-width:0;cursor:default}
@@ -709,6 +722,7 @@
       // O domínio é lido mesmo quando a estatística falha: ela é enfeite, o
       // domínio do link não é.
       if (d && d.base){ ORIGIN = String(d.base).replace(/\/+$/, ""); BASE_OK = true; }
+      if (d && d.atk) ATK = d.atk;
       if (!d || !d.ok || !d.fronts) return;
       DESEMP = d;
       pintaDesempenho();
@@ -1059,7 +1073,33 @@
       var st = statDe(ord[i]);
       if (st && st.afiliados >= 3 && st.vendas >= 10){ destaque = i; break; }
     }
-    ord.forEach(function(e, i){ head.appendChild(buildItem(e, pasted, i === destaque)); });
+
+    // Recolhe as ofertas que ele ainda não vende: quem tem 12 links e vende 5 via
+    // uma parede de estatística que não usa. Só quando o placar já carregou (senão
+    // não dá pra saber o que ele vende) e só se sobrar bastante coisa recolhida.
+    // Ficam à vista: o que ele vende, o que ele colou e o destaque (o mercado
+    // que vale ele entrar). O resto vai pro "abrir".
+    var vende = function(e){ var m = minhaVenda(e); return m && m.vendas > 0; };
+    var recolher = PLACAR && PLACAR.v30 > 0;
+    var ocultas = recolher
+      ? ord.filter(function(e, i){ return !vende(e) && e.c !== pasted && i !== destaque; })
+      : [];
+    if (ocultas.length < 3) { ocultas = []; } // não vale recolher 1 ou 2
+
+    ord.forEach(function(e, i){
+      if (ocultas.indexOf(e) !== -1) return;
+      head.appendChild(buildItem(e, pasted, i === destaque));
+    });
+
+    if (ocultas.length){
+      var det = el("details","naovende");
+      det.appendChild(el("summary", null, plural(ocultas.length, "oferta que você ainda não vende",
+        "ofertas que você ainda não vende") + " — abrir"));
+      var dentro = el("div","dentro");
+      ocultas.forEach(function(e){ dentro.appendChild(buildItem(e, pasted, false)); });
+      det.appendChild(dentro);
+      head.appendChild(det);
+    }
 
     head.appendChild(caixaAdicionar(list));
 
@@ -1164,11 +1204,15 @@
    * vai o que falta pra anunciar direito: qual oferta, o parâmetro que faz a
    * venda aparecer por campanha, e a conferência de que o link está no ar. */
   // O atk (token de anúncio) vem do servidor: é o que marca a venda como de
-  // tráfego pago no checkout e nos upsells, e muda quando o token gira.
+  // tráfego pago no checkout e nos upsells, e muda quando o token gira. Guardado
+  // à parte porque chega no /api/links (rápido, monta o bloco de parâmetros) E
+  // no /api/desempenho (lento). Sem guardar do /links, o bloco nascia sem atk
+  // por ~1s, até o desempenho chegar, e quem copiava rápido levava errado.
+  var ATK = null;
   function utmMeta(){
     return "utm_source=FB&utm_campaign={{campaign.name}}|{{campaign.id}}"
       + "&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}"
-      + (DESEMP && DESEMP.atk ? "&atk=" + DESEMP.atk : "");
+      + (ATK ? "&atk=" + ATK : "");
   }
   /* Parâmetros do anúncio, pra todo mundo, no topo das ofertas. Antes só
    * apareciam no kit de primeira venda, e os afiliados que vendem nunca viam o
@@ -1287,6 +1331,149 @@
     return el("div", "note comp" + (x <= 0.9 ? " sub-note" : ""), txt);
   }
 
+  /* Campanhas: alerta da pior por estorno, e a lista com um botão pra ordenar
+   * por comissão (o que mais rende) ou por estorno (o que está sangrando). O
+   * estorno pesa na conta de recebimento dele, então achar a campanha ruim é o
+   * que mais protege o dinheiro — e ela some no meio das 199 por comissão. */
+  var campanhaOrdem = "comissao";
+  function pintaCampanhas(d){
+    $placarOut.appendChild(titulo("Por campanha"));
+
+    // Alerta: a pior por estorno, se estiver bem acima da média dele.
+    var piores = d.campanhasPiores || [];
+    var minhaMedia = null;
+    if (d.estornos){
+      var te = d.estornos.chargebacks + d.estornos.reembolsos;
+      minhaMedia = te + d.v30 ? Math.round(1000 * te / (te + d.v30)) / 10 : 0;
+    }
+    var ruim = piores.filter(function(c){ return c.estornoPct >= 30 && (minhaMedia == null || c.estornoPct >= 2 * minhaMedia); });
+    if (ruim.length){
+      var box = el("div","warnbox"); box.style.margin = "0 0 12px";
+      var pri = ruim[0];
+      box.appendChild(el("b", null, "Campanha com estorno alto: "));
+      box.appendChild(document.createTextNode('"' + pri.nome + '" está com ' + pctBr(String(pri.estornoPct))
+        + " de estorno" + (minhaMedia != null ? " (sua média é " + pctBr(String(minhaMedia)) + ")" : "")
+        + ". Chargeback custa a você; vale revisar o criativo ou pausar."
+        + (ruim.length > 1 ? " Há " + plural(ruim.length, "campanha assim", "campanhas assim") + "." : "")));
+      $placarOut.appendChild(box);
+    }
+
+    // Botão de ordenação, só quando há estorno pra ordenar.
+    var temEstorno = d.campanhas.some(function(c){ return c.estornos > 0; });
+    if (temEstorno){
+      var seg = el("div","campseg");
+      var b1 = el("button", campanhaOrdem === "comissao" ? "on" : null, "Mais rendem");
+      var b2 = el("button", campanhaOrdem === "estorno" ? "on" : null, "Mais estorno");
+      b1.addEventListener("click", function(){ campanhaOrdem = "comissao"; pintaPlacar(d); });
+      b2.addEventListener("click", function(){ campanhaOrdem = "estorno"; pintaPlacar(d); });
+      seg.appendChild(b1); seg.appendChild(b2);
+      $placarOut.appendChild(seg);
+    }
+
+    var lista = d.campanhas.slice();
+    if (campanhaOrdem === "estorno"){
+      // Ordena as 30 por estorno; as sem estorno vão pro fim.
+      lista.sort(function(a, b){ return (b.estornoPct || 0) - (a.estornoPct || 0) || b.comissao - a.comissao; });
+    }
+    var qc = el("div","quebra");
+    lista.slice(0, campanhaOrdem === "estorno" ? 10 : 8).forEach(function(c){
+      var li = el("div","qb");
+      var lb = el("span","lb", c.nome); lb.style.wordBreak = "break-word";
+      li.appendChild(lb);
+      var n = el("span","n", plural(c.vendas, "venda", "vendas"));
+      var tot = c.vendas + (c.estornos || 0);
+      if (c.estornos && tot >= 5){
+        var alto = minhaMedia != null && c.estornoPct > minhaMedia;
+        n.appendChild(el("span", alto ? "sub-note" : null, " · " + pctBr(String(c.estornoPct)) + " estorno"));
+      }
+      li.appendChild(n);
+      li.appendChild(el("span","m", dinheiro(c.comissao)));
+      qc.appendChild(li);
+    });
+    $placarOut.appendChild(qc);
+    if (campanhaOrdem === "comissao" && d.campanhasTotal > 8){
+      $placarOut.appendChild(el("div","note", "E mais " + plural(d.campanhasTotal - 8,
+        "campanha", "campanhas") + " com menos comissão."
+        + (temEstorno ? " Use \"Mais estorno\" pra achar as que dão chargeback." : "")));
+    }
+  }
+
+  /* A receber. A comissão de 30 dias (d.c30) já é líquida: venda estornada sai
+   * do 'approved'. O que a página não dizia é quanto disso já é seguro. Medido:
+   * 89% dos estornos chegam em 14 dias, 94% em 21. Então a comissão de venda com
+   * mais de 14 dias praticamente não cai mais. Separo assim, sem inventar o
+   * prazo de saque da PerfectPay, que é regra dela. */
+  var GARANTIA_DIAS = 14;
+  function aReceber(d){
+    var corte = new Date(Date.now() - GARANTIA_DIAS * 864e5).toISOString().slice(0, 10);
+    var consolidada = 0, recente = 0;
+    (d.serie || []).forEach(function(x){ if (x.d <= corte) consolidada += x.c; else recente += x.c; });
+    consolidada = Math.round(consolidada * 100) / 100;
+    recente = Math.round(recente * 100) / 100;
+    var box = el("div");
+    box.appendChild(titulo("A receber"));
+    var st = el("div","stats");
+    st.appendChild(stat(dinheiro(d.c30), "comissão líquida em <b>30 dias</b><br>já sem os estornos que caíram", true));
+    st.appendChild(stat(dinheiro(consolidada), "já passou da <b>janela de estorno</b><br>(vendas com +14 dias)", true));
+    st.appendChild(stat(dinheiro(recente), "ainda pode cair<br>(vendas dos <b>últimos 14 dias</b>)", false));
+    box.appendChild(st);
+    box.appendChild(el("div","note",
+      "89% dos estornos chegam em até 14 dias, então a comissão de venda mais antiga é quase certa. "
+      + "Quando e quanto você saca é a PerfectPay que define, pelas regras dela; aqui é a sua comissão líquida, "
+      + "separada pelo risco de ainda estornar."));
+    return box;
+  }
+
+  function baixarCsv(){
+    var code = ($code.value || "").trim().toUpperCase();
+    var mail = ($mail.value || "").trim();
+    var f = document.createElement("form");
+    f.method = "POST"; f.action = "/afiliados/api/vendas.csv"; f.style.display = "none";
+    [["code", code], ["email", mail]].forEach(function(p){
+      var i = document.createElement("input"); i.name = p[0]; i.value = p[1]; f.appendChild(i);
+    });
+    // Form POST em vez de fetch: o navegador cuida do download do arquivo.
+    document.body.appendChild(f); f.submit(); document.body.removeChild(f);
+  }
+
+  /* A receber. A comissão de 30 dias (d.c30) já é líquida: venda estornada sai
+   * do 'approved'. O que a página não dizia é quanto disso já é seguro. Medido:
+   * 89% dos estornos chegam em 14 dias, 94% em 21. Então a comissão de venda com
+   * mais de 14 dias praticamente não cai mais. Separo assim, sem inventar o
+   * prazo de saque da PerfectPay, que é regra dela. */
+  var GARANTIA_DIAS = 14;
+  function aReceber(d){
+    var corte = new Date(Date.now() - GARANTIA_DIAS * 864e5).toISOString().slice(0, 10);
+    var consolidada = 0, recente = 0;
+    (d.serie || []).forEach(function(x){ if (x.d <= corte) consolidada += x.c; else recente += x.c; });
+    consolidada = Math.round(consolidada * 100) / 100;
+    recente = Math.round(recente * 100) / 100;
+    var box = el("div");
+    box.appendChild(titulo("A receber"));
+    var st = el("div","stats");
+    st.appendChild(stat(dinheiro(d.c30), "comissão líquida em <b>30 dias</b><br>já sem os estornos que caíram", true));
+    st.appendChild(stat(dinheiro(consolidada), "já passou da <b>janela de estorno</b><br>(vendas com +14 dias)", true));
+    st.appendChild(stat(dinheiro(recente), "ainda pode cair<br>(vendas dos <b>últimos 14 dias</b>)", false));
+    box.appendChild(st);
+    box.appendChild(el("div","note",
+      "89% dos estornos chegam em até 14 dias, então a comissão de venda mais antiga é quase certa. "
+      + "Quando e quanto você saca é a PerfectPay que define, pelas regras dela; aqui é a sua comissão líquida, "
+      + "separada pelo risco de ainda estornar."));
+    return box;
+  }
+
+  function baixarCsv(){
+    var code = ($code.value || "").trim().toUpperCase();
+    var mail = ($mail.value || "").trim();
+    var f = document.createElement("form");
+    f.method = "POST"; f.action = "/afiliados/api/vendas.csv"; f.style.display = "none";
+    [["code", code], ["email", mail]].forEach(function(p){
+      var i = document.createElement("input"); i.name = p[0]; i.value = p[1]; f.appendChild(i);
+    });
+    // Form POST em vez de fetch: o navegador cuida do download do arquivo.
+    document.body.appendChild(f); f.submit(); document.body.removeChild(f);
+  }
+
   function pintaPlacar(d){
     $placarOut.innerHTML = "";
     $placarMsg.classList.add("hidden");
@@ -1304,6 +1491,9 @@
       var k = "entre os <b>" + d.deQuantos + " que venderam</b><br>nos últimos 30 dias";
       if (d.faltaSubir != null && d.posicao > 1){
         k += "<br>faltam " + dinheiro(d.faltaSubir) + " pra passar o " + (d.posicao - 1) + "º";
+      } else if (d.frente != null && d.posicao === 1){
+        // O líder também precisa de um número pra perseguir: a folga sobre o 2º.
+        k += "<br><b>" + dinheiro(d.frente) + "</b> à frente do 2º";
       }
       st.appendChild(stat(d.posicao + "º", k, false));
     }
@@ -1318,6 +1508,7 @@
     if (d.v30 === 0){
       $placarOut.appendChild(kitPrimeiraVenda());
     } else {
+      $placarOut.appendChild(aReceber(d));
       if (d.serie && d.serie.length){
         $placarOut.appendChild(titulo("Dia a dia"));
         $placarOut.appendChild(grafico(d.serie));
@@ -1397,32 +1588,7 @@
       // dele ("nome|id"): 99% das vendas de afiliado chegam com ele, então a
       // quebra funciona sem o afiliado configurar nada.
       if (d.campanhas && d.campanhas.length){
-        $placarOut.appendChild(titulo("Por campanha"));
-        var qc = el("div","quebra");
-        d.campanhas.forEach(function(c){
-          var li = el("div","qb");
-          var lb = el("span","lb", c.nome); lb.style.wordBreak = "break-word";
-          li.appendChild(lb);
-          var n = el("span","n", plural(c.vendas, "venda", "vendas"));
-          // Estorno da campanha, só com 5+ compras: com 2, um chargeback já é
-          // 50% e assustaria sem dizer nada. Acima da média do programa, em
-          // âmbar: é a campanha que vale revisar ou desligar.
-          var tot = c.vendas + (c.estornos || 0);
-          if (c.estornos && tot >= 5){
-            var pc = Math.round(1000 * c.estornos / tot) / 10;
-            var alto = DESEMP && DESEMP.estornoPct != null && pc > DESEMP.estornoPct;
-            var e = el("span", alto ? "sub-note" : null, " · " + pctBr(pc) + " estorno");
-            n.appendChild(e);
-          }
-          li.appendChild(n);
-          li.appendChild(el("span","m", dinheiro(c.comissao)));
-          qc.appendChild(li);
-        });
-        $placarOut.appendChild(qc);
-        if (d.campanhasTotal > d.campanhas.length){
-          $placarOut.appendChild(el("div","note", "E mais " + plural(d.campanhasTotal - d.campanhas.length,
-            "campanha", "campanhas") + " com menos comissão."));
-        }
+        pintaCampanhas(d);
       } else {
         $placarOut.appendChild(titulo("Por campanha"));
         // O parâmetro inteiro, e não só o utm_campaign: sem o atk a venda não é
@@ -1481,6 +1647,12 @@
         + "aprovadas dos últimos 30 dias. Venda reembolsada ou com chargeback já sai "
         + "destes números, por isso eles podem baixar de um dia pro outro.";
       $placarOut.appendChild(obs);
+
+      // Baixar as vendas (90 dias) pra conferir com a PerfectPay.
+      var baixa = el("button","btn sec mini","Baixar minhas vendas (CSV)");
+      baixa.style.marginTop = "10px";
+      baixa.addEventListener("click", baixarCsv);
+      $placarOut.appendChild(baixa);
     }
     $placarOut.classList.remove("hidden");
   }
@@ -1564,6 +1736,7 @@
           // aqui, antes do renderFronts, senão a primeira leva de links sairia
           // com o endereço da janela.
           if (d.base){ ORIGIN = String(d.base).replace(/\/+$/, ""); BASE_OK = true; }
+          if (d.atk) ATK = d.atk; // o /links já traz o atk: o bloco nasce certo
           // O slug do /vw é FNV-1a do próprio código (FR com sal), calculado aqui.
           // Os idiomas que o Meta não queimou saem idênticos ao que já está anunciado.
           var lista = d.entradas.map(function(e){
