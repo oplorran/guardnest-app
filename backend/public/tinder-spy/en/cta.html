@@ -856,7 +856,16 @@
         u.searchParams.set('vid', C.visitorId());
         u.searchParams.set('tinder_user', handle);
         u.searchParams.set('plan', plan);
-        u.searchParams.set('src', 'tinderdetect');
+        // Afiliado: o código dele vai no src, que é o slot que a PerfectPay usa
+        // pra atribuir a comissão, e também no ref. Sem afiliado na jornada, o
+        // src segue sendo o do produtor.
+        var aff = C.affRef ? C.affRef() : null;
+        if (aff) {
+            u.searchParams.set('ref', aff.value);
+            u.searchParams.set('src', aff.value);
+        } else {
+            u.searchParams.set('src', 'tinderdetect');
+        }
         var utms = {};
         try { utms = JSON.parse(localStorage.getItem('tinder_utms') || '{}'); } catch (e) {}
         Object.keys(utms).forEach(function (k) { if (utms[k]) u.searchParams.set(k, utms[k]); });

@@ -69,8 +69,13 @@ router.get('/api/desempenho', async (_req, res) => {
         // é chamado no carregamento da página, sem código nenhum. Assim o painel
         // já sabe o domínio antes de o afiliado colar o código — inclusive pro
         // gerador manual, que monta link sem passar pelo /api/links.
-        res.json(d ? { ok: true, base: baseLinks(), ...d }
-            : { ok: false, base: baseLinks(), motivo: 'indisponivel' });
+        // atk: o token de anúncio (UPSELL_AD_TOKEN) que vai nos parâmetros de URL
+        // do Meta. É ele que marca a venda como de tráfego pago no checkout e nos
+        // upsells, e o kit do afiliado não o incluía. Sai daqui, e não escrito na
+        // página, pra acompanhar quando o token girar.
+        const atk = (process.env.UPSELL_AD_TOKEN || '').trim() || null;
+        res.json(d ? { ok: true, base: baseLinks(), atk, ...d }
+            : { ok: false, base: baseLinks(), atk, motivo: 'indisponivel' });
     } catch (e) {
         console.error('[afiliados] /api/desempenho falhou:', e.message);
         res.status(500).json({ ok: false, motivo: 'indisponivel' });

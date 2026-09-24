@@ -37,7 +37,7 @@
     --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a323d;
     --txt:#e6edf3; --muted:#9aa7b4; --muted2:#7d8894;
     --accent:#3b82f6; --accent2:#2563eb; --ok:#22c55e; --warn:#f59e0b;
-    --insta:#d6249f; --wa:#25d366;
+    --insta:#d6249f; --wa:#25d366; --tinder:#fd5068;
     --hover:#232c37; --btn-txt:#fff;
     --marca1:#1d4ed8; --marca2:#3b82f6; --marca-sombra:rgba(59,130,246,.3);
     /* verde: dinheiro e "está indo bem" */
@@ -55,6 +55,7 @@
     /* rede: cor de marca no ponto, texto legivel na etiqueta */
     --insta-bg:rgba(214,36,159,.15); --insta-line:rgba(214,36,159,.32); --insta-txt:#f0abfc;
     --wa-bg:rgba(37,211,102,.13); --wa-line:rgba(37,211,102,.3); --wa-txt:#86efac;
+    --tinder-bg:rgba(253,80,104,.14); --tinder-line:rgba(253,80,104,.32); --tinder-txt:#fda4af;
     /* Faz select, cursor de texto e barra de rolagem nativos acompanharem. */
     color-scheme:dark;
   }
@@ -76,6 +77,7 @@
        contraste na etiqueta clara contra o minimo de 4,5. A cor de marca segue
        no ponto colorido, onde contraste de texto nao se aplica. */
     --wa-bg:rgba(21,128,61,.10); --wa-line:rgba(21,128,61,.3); --wa-txt:#166534;
+    --tinder-bg:rgba(225,29,72,.09); --tinder-line:rgba(225,29,72,.28); --tinder-txt:#be123c;
     color-scheme:light;
   }
   *{box-sizing:border-box}
@@ -161,7 +163,7 @@
   .section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
     text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:20px 0 10px}
   .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
-  .dot.i{background:var(--insta)} .dot.w{background:var(--wa)}
+  .dot.i{background:var(--insta)} .dot.w{background:var(--wa)} .dot.t{background:var(--tinder)}
   .item{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:13px 14px;margin-bottom:10px}
   .item.top{border-color:var(--ok-line2);background:linear-gradient(180deg,var(--ok-bg2),var(--panel2))}
   .item-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px}
@@ -182,6 +184,8 @@
   .badge.rede.i::before{background:var(--insta)}
   .badge.rede.w{background:var(--wa-bg);color:var(--wa-txt);border-color:var(--wa-line)}
   .badge.rede.w::before{background:var(--wa)}
+  .badge.rede.t{background:var(--tinder-bg);color:var(--tinder-txt);border-color:var(--tinder-line)}
+  .badge.rede.t::before{background:var(--tinder)}
   .badge.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .ganho{font-size:12.5px;color:var(--ok-suave);margin-bottom:8px}
   .linkbox{display:flex;gap:8px;align-items:stretch}
@@ -363,11 +367,14 @@
   // primeira venda. Bônus: a lista inteira parou de sair no HTML.
 
   var LANG_LABEL = {en:"Inglês",es:"Espanhol",pt:"Português",fr:"Francês",it:"Italiano",de:"Alemão"};
-  var FUNNEL_LABEL = {i:"Instagram", w:"WhatsApp"};
+  var FUNNEL_LABEL = {i:"Instagram", w:"WhatsApp", t:"Tinder"};
   var INSTA_PRODUCT = {en:"Gram Detect",es:"Gram Espía",fr:"Gram Espion",pt:"Gram Espião",it:"Gram Spia",de:"Gram Späher"};
   var WA_PRODUCT = {en:"ZapSpy.ai",es:"Detector de Infidelidad",fr:"Détecteur d'infidélité",it:"Rilevatore di infedeltà",de:"Untreue-Detektor"};
+  // "Tindr", sem o e: é o nome do produto na PerfectPay. Só inglês por enquanto.
+  var TINDER_PRODUCT = {en:"Tindr Detect"};
   var INSTA_PREFIX = {en:"/vw",es:"/vw-es",fr:"/vw-fr",pt:"/vw-pt",it:"/vw-it",de:"/vw-de"};
   var WA_PREFIX = {en:"/ingles",es:"/espanhol",pt:"/portugues",fr:"/frances",it:"/italiano",de:"/alemao"};
+  var TINDER_PREFIX = {en:"/tinder-en"};
   /* Domínio dos links.
    *
    * Começa no endereço da janela só como último recurso: quem manda é o `base`
@@ -387,6 +394,7 @@
   var CATALOGO = [];
   ["en","es","fr","pt","it","de"].forEach(function(l){ if (INSTA_PRODUCT[l]) CATALOGO.push({f:"i", l:l}); });
   ["en","es","fr","pt","it","de"].forEach(function(l){ if (WA_PRODUCT[l]) CATALOGO.push({f:"w", l:l}); });
+  ["en"].forEach(function(l){ if (TINDER_PRODUCT[l]) CATALOGO.push({f:"t", l:l}); });
 
   // Slug opaco = hash FNV-1a do código. Não revela nome nem dá pra reverter
   // pro código do afiliado. O francês leva um sal: o Meta queimou a URL exata
@@ -403,8 +411,15 @@
   }
   function instaLink(lang, slug, code){ return ORIGIN + INSTA_PREFIX[lang] + "/" + slug + "/?ref=" + encodeURIComponent(code); }
   function waLink(lang, code){ return ORIGIN + WA_PREFIX[lang] + "/?ref=" + encodeURIComponent(code); }
-  function linkForEntry(e){ return e.f==="i" ? instaLink(e.l, e.s || slugFromCode(e.c, e.l), e.c) : waLink(e.l, e.c); }
-  function productForEntry(e){ return e.f==="i" ? INSTA_PRODUCT[e.l] : WA_PRODUCT[e.l]; }
+  function tinderLink(lang, code){ return ORIGIN + TINDER_PREFIX[lang] + "/?ref=" + encodeURIComponent(code); }
+  function linkForEntry(e){
+    if (e.f === "i") return instaLink(e.l, e.s || slugFromCode(e.c, e.l), e.c);
+    if (e.f === "t") return tinderLink(e.l, e.c);
+    return waLink(e.l, e.c);
+  }
+  function productForEntry(e){
+    return e.f === "i" ? INSTA_PRODUCT[e.l] : e.f === "t" ? TINDER_PRODUCT[e.l] : WA_PRODUCT[e.l];
+  }
   function rotuloFront(e){ return productForEntry(e) + " — " + FUNNEL_LABEL[e.f] + " " + LANG_LABEL[e.l].toLowerCase(); }
 
   var $code = document.getElementById("code");
@@ -1141,8 +1156,13 @@
    * afiliados sem venda em 30 dias, e a página só dizia "é só anunciar". Aqui
    * vai o que falta pra anunciar direito: qual oferta, o parâmetro que faz a
    * venda aparecer por campanha, e a conferência de que o link está no ar. */
-  var UTM_META = "utm_source=FB&utm_campaign={{campaign.name}}|{{campaign.id}}"
-    + "&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}";
+  // O atk (token de anúncio) vem do servidor: é o que marca a venda como de
+  // tráfego pago no checkout e nos upsells, e muda quando o token gira.
+  function utmMeta(){
+    return "utm_source=FB&utm_campaign={{campaign.name}}|{{campaign.id}}"
+      + "&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}"
+      + (DESEMP && DESEMP.atk ? "&atk=" + DESEMP.atk : "");
+  }
   function kitPrimeiraVenda(){
     var box = el("div","kit");
     box.appendChild(titulo("Sua primeira venda"));
@@ -1175,6 +1195,7 @@
     var p2 = el("li");
     p2.appendChild(el("b", null, "No anúncio do Meta, em \"Parâmetros de URL\", cole isto. "));
     p2.appendChild(document.createTextNode("É o que faz cada venda aparecer aqui separada por campanha e por anúncio."));
+    var UTM_META = utmMeta();
     p2.appendChild(el("code", null, UTM_META));
     var c2 = el("button","btn sec mini","Copiar parâmetros"); c2.style.display = "block";
     attachCopy(c2, UTM_META, "Copiar parâmetros");
@@ -1376,10 +1397,17 @@
         }
       } else {
         $placarOut.appendChild(titulo("Por campanha"));
-        $placarOut.appendChild(el("div","note",
-          "Suas vendas chegaram sem nome de campanha. No anúncio do Meta, em "
-          + "\"Parâmetros de URL\", ponha utm_campaign={{campaign.name}}|{{campaign.id}} "
-          + "e as próximas vendas aparecem aqui separadas por campanha."));
+        // O parâmetro inteiro, e não só o utm_campaign: sem o atk a venda não é
+        // marcada como tráfego pago.
+        var sp = el("div","note kit");
+        sp.appendChild(document.createTextNode("Suas vendas chegaram sem nome de campanha. No anúncio do Meta, em "
+          + "\"Parâmetros de URL\", cole isto e as próximas vendas aparecem aqui separadas por campanha:"));
+        var utm = utmMeta();
+        sp.appendChild(el("code", null, utm));
+        var cp = el("button","btn sec mini","Copiar parâmetros"); cp.style.marginTop = "7px";
+        attachCopy(cp, utm, "Copiar parâmetros");
+        sp.appendChild(cp);
+        $placarOut.appendChild(sp);
       }
       if (d.semNome){
         // O placeholder chegou cru: o Meta não substituiu o parâmetro. Acontece

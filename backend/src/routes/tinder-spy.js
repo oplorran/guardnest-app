@@ -305,6 +305,31 @@ const TINDER_STEP_RANKS = {
     cta: 6,
     checkout: 7,
 };
+/**
+ * POST /api/tinder/landing — chegada pelo link de afiliado (?ref=PPA…).
+ *
+ * As etapas do Tinder já vão pra funnel_events, mas com a URL de cada página, e
+ * o ref só existe na primeira. Sem esta linha o painel do afiliado não teria
+ * visita nenhuma pra medir a conversão dele. Só aceita URL com ref.
+ */
+router.post('/landing', async (req, res) => {
+    try {
+        const b = req.body || {};
+        const visitorId = String(b.visitor_id || '').slice(0, 100);
+        const pageUrl = String(b.page_url || '').slice(0, 1000);
+        if (!visitorId || !/[?&]ref=PPA[0-9A-Z]{3,}/i.test(pageUrl)) return res.status(204).end();
+        await pool.query(`
+            INSERT INTO funnel_events (visitor_id, event, page, page_url, funnel, ip_address, user_agent, metadata, created_at)
+            VALUES ($1, 'page_view', 'landing', $2, 'tinder-en', $3, $4, $5, NOW())`,
+        [visitorId, pageUrl, getClientIP(req), String(req.headers['user-agent'] || '').slice(0, 500) || null,
+            JSON.stringify({ source: 'tinder-landing' })]);
+        res.status(204).end();
+    } catch (error) {
+        console.error('[tinder] landing error:', error.message);
+        res.status(204).end();
+    }
+});
+
 router.post('/step', async (req, res) => {
     try {
         const { visitor_id, step } = req.body || {};

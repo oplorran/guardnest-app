@@ -50,6 +50,9 @@ const FRONT_POR_PRODUTO = {
     "Détecteur d'infidélité": { f: 'w', l: 'fr' },
     'Rilevatore di infedeltà': { f: 'w', l: 'it' },
     'Untreue-Detektor': { f: 'w', l: 'de' },
+    // "Tindr", sem o e: é o nome cadastrado na PerfectPay. Os sete upsells dele
+    // ("Tindr Detect - Fast Lane" etc.) ficam fora e não viram link.
+    'Tindr Detect': { f: 't', l: 'en' },
 };
 
 // Ordem de exibição. Não é alfabética: é a ordem de faturamento, pro afiliado
@@ -464,6 +467,7 @@ const PREFIXO = [
     ['/vw-it', 'i', 'it'], ['/vw-de', 'i', 'de'], ['/vw', 'i', 'en'],
     ['/ingles', 'w', 'en'], ['/espanhol', 'w', 'es'], ['/portugues', 'w', 'pt'],
     ['/frances', 'w', 'fr'], ['/italiano', 'w', 'it'], ['/alemao', 'w', 'de'],
+    ['/tinder-en', 't', 'en'],
 ];
 
 const LABEL_IDIOMA = {
@@ -768,6 +772,7 @@ const SAL_PADRAO = { fr: '|fr2' };
 const PREFIXO_LINK = {
     i: { en: '/vw', es: '/vw-es', fr: '/vw-fr', pt: '/vw-pt', it: '/vw-it', de: '/vw-de' },
     w: { en: '/ingles', es: '/espanhol', pt: '/portugues', fr: '/frances', it: '/italiano', de: '/alemao' },
+    t: { en: '/tinder-en' },
 };
 
 function slug(codigo, idioma, sal) {

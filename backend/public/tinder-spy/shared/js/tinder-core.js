@@ -89,11 +89,50 @@
         var p = new URLSearchParams(w.location.search);
         var saved = {};
         try { saved = JSON.parse(localStorage.getItem('tinder_utms') || '{}'); } catch (e) {}
-        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid'].forEach(function (k) {
+        // atk: token de anúncio. O checkout repassa tudo o que está aqui, e é o
+        // atk que marca a venda como de tráfego pago nos upsells.
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'atk'].forEach(function (k) {
             if (p.get(k)) saved[k] = p.get(k);
         });
         try { localStorage.setItem('tinder_utms', JSON.stringify(saved)); } catch (e) {}
         return saved;
+    }
+
+    /* Afiliado da jornada atual.
+     *
+     * O checkout mandava src=tinderdetect sempre, e o src é o slot que a
+     * PerfectPay usa pra atribuir a comissão: venda que chegava pelo link do
+     * afiliado (?ref=PPA…) ia pro produtor. Guarda em sessionStorage, nunca em
+     * localStorage, pra uma visita antiga de afiliado não roubar uma venda
+     * futura do produtor. A chave é a mesma que o upsell-affiliate.js lê nas
+     * páginas de upsell, então o 1-click também sai com o código dele. */
+    var AFF_KEY = 'aff_ref_session';
+    function affRef() {
+        var v = String(qs('ref') || '').trim();
+        if (/^PPA[0-9A-Z]{3,}$/i.test(v)) {
+            var a = { value: v.toUpperCase(), paramName: 'ref' };
+            var novo = true;
+            try {
+                var ja = JSON.parse(sessionStorage.getItem(AFF_KEY) || 'null');
+                novo = !(ja && ja.value === a.value);
+                sessionStorage.setItem(AFF_KEY, JSON.stringify(a));
+            } catch (e) {}
+            // Chegada pelo link do afiliado, uma vez por aba: é a visita que o
+            // painel dele usa pra medir conversão.
+            if (novo) {
+                try {
+                    var body = JSON.stringify({ visitor_id: visitorId(), page_url: w.location.href });
+                    if (navigator.sendBeacon) navigator.sendBeacon(API + '/landing', new Blob([body], { type: 'application/json' }));
+                    else fetch(API + '/landing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+                } catch (e) {}
+            }
+            return a;
+        }
+        try {
+            var p = JSON.parse(sessionStorage.getItem(AFF_KEY) || 'null');
+            if (p && /^PPA[0-9A-Z]{3,}$/i.test(p.value)) return p;
+        } catch (e) {}
+        return null;
     }
 
     function nowHHMM(offsetMin) {
@@ -2098,6 +2137,7 @@
         qs: qs,
         carry: carry,
         visitorId: visitorId,
+        affRef: affRef,
         nowHHMM: nowHHMM,
         lastStamp: lastStamp,
         state: S,
@@ -2141,4 +2181,7 @@
         hash: hash,
         rng: function (seedStr) { return mulberry(hash(seedStr)); }
     };
+
+    // Grava o ?ref do afiliado já na primeira página em que ele aparece.
+    affRef();
 })(window);

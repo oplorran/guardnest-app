@@ -122,6 +122,8 @@
     background:var(--neutro-bg);color:var(--neutro-txt);border:1px solid var(--neutro-line)}
   .tag.i{background:var(--insta-bg);color:var(--insta-txt);border-color:var(--insta-line)}
   .tag.w{background:var(--wa-bg);color:var(--wa-txt);border-color:var(--wa-line)}
+  .tag.t{background:rgba(253,80,104,.14);color:#fda4af;border-color:rgba(253,80,104,.32)}
+  [data-tema="claro"] .tag.t{background:rgba(225,29,72,.09);color:#be123c;border-color:rgba(225,29,72,.28)}
   .tag.no{background:var(--warn-bg);color:var(--warn-txt);border-color:var(--warn-line)}
   /* Os números eram uma fileira solta dentro de um cartão só, todos do mesmo
      tamanho: nada dizia qual importa. Agora cada um é um cartão, o rótulo vem
@@ -531,7 +533,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   }
 
   function nomeFront(f){
-    return (f.f === "i" ? "Instagram" : "WhatsApp") + " " + String(ROTULO[f.l] || f.l).toLowerCase();
+    var rede = f.f === "i" ? "Instagram" : f.f === "t" ? "Tinder" : "WhatsApp";
+    return rede + " " + String(ROTULO[f.l] || f.l).toLowerCase();
   }
   // Semana contra a anterior; abaixo de 5 vendas nas duas é ruído e não sai seta.
   function tendencia(f){
@@ -1306,7 +1309,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
     var linhas = (d.amostra || []).map(function(i){
       var t = i.f
-        ? '<span class="tag ' + i.f + '">' + (i.f === "i" ? "Instagram" : "WhatsApp") + "</span> " +
+        ? '<span class="tag ' + i.f + '">' + (i.f === "i" ? "Instagram" : i.f === "t" ? "Tinder" : "WhatsApp") + "</span> " +
           '<span class="tag">' + (ROTULO[i.l] || i.l) + "</span>"
         : '<span class="tag no">sem funil</span>';
       return "<tr><td><code>" + esc(i.codigo) + "</code></td><td>" + t + "</td><td><code>" +
