@@ -279,6 +279,14 @@ async function _initDatabaseCore() {
         
         // Add funnel_source to transactions (main vs affiliate)
         await pool.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS funnel_source VARCHAR(20) DEFAULT 'main';`);
+        // 20 era curto: o postback da PerfectPay grava o utm_source de campanha
+        // própria ("email_blast_cross_gram…") e o INSERT da venda falhava inteiro.
+        // Aumentar varchar no Postgres não reescreve a tabela nem o índice.
+        for (const t of ['transactions', 'leads', 'capi_purchase_logs']) {
+            await pool.query(`ALTER TABLE ${t} ALTER COLUMN funnel_source TYPE VARCHAR(100)`).catch((e) => {
+                console.warn(`funnel_source(100) em ${t}: ${e.message}`);
+            });
+        }
         
         // Create indexes for transactions
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_transactions_email ON transactions(email);`);

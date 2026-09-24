@@ -1936,6 +1936,14 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             }
         }
 
+        // A coluna era VARCHAR(20) e o bloco acima guarda até 60 caracteres do
+        // utm_source ("email_blast_cross_gram…"): o INSERT falhava com "value too
+        // long", devolvia 200 e a PerfectPay não reenviava. Foram 305 postbacks
+        // perdidos desde 28/08, 111 deles vendas aprovadas. A coluna agora tem
+        // 100 (init-database); o corte aqui garante que isso não volte a
+        // derrubar uma venda, e vale também pro lead e pro log de CAPI abaixo.
+        if (funnelSource) funnelSource = String(funnelSource).slice(0, 100);
+
         // ==================== SAVE TRANSACTION ====================
         const transactionId = `PP_${transactionCode}`;
         
