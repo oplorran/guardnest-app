@@ -233,6 +233,12 @@
     border-radius:8px;padding:9px 10px;font-size:12px;word-break:break-all;
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .kit .btn{margin-top:7px}
+  .params{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0 4px;background:var(--panel2)}
+  .params b{font-size:13.5px}
+  .params code{display:block;margin-top:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;padding:9px 10px;font-size:12px;word-break:break-all;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .params .note{margin-top:7px}
   .ok-txt{color:var(--ok-suave)}
   .qv{display:flex;align-items:flex-end;gap:3px;height:74px}
   .qv-c{flex:1;display:flex;flex-direction:column;height:100%;min-width:0;cursor:default}
@@ -1041,6 +1047,7 @@
       : "")
       + "Anuncie o front; os upsells são vendidos dentro do funil e a comissão é sua automaticamente." + up;
     head.appendChild(p);
+    head.appendChild(blocoParametros());
 
     var t1 = el("div","section-title"); t1.appendChild(el("span",null,"Seus links, é só copiar e anunciar"));
     head.appendChild(t1);
@@ -1163,6 +1170,27 @@
       + "&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}"
       + (DESEMP && DESEMP.atk ? "&atk=" + DESEMP.atk : "");
   }
+  /* Parâmetros do anúncio, pra todo mundo, no topo das ofertas. Antes só
+   * apareciam no kit de primeira venda, e os afiliados que vendem nunca viam o
+   * atk. Fica aberto e perto dos links porque é o que ele cola todo dia junto
+   * com o link, a cada anúncio novo. */
+  function blocoParametros(){
+    var box = el("div","params");
+    var top = el("div","topbar");
+    top.appendChild(el("b", null, "Parâmetros de URL do anúncio (Meta)"));
+    var b = el("button","btn sec mini","Copiar parâmetros");
+    top.appendChild(b);
+    box.appendChild(top);
+    var u = utmMeta();
+    box.appendChild(el("code", null, u));
+    attachCopy(b, u, "Copiar parâmetros");
+    box.appendChild(el("div","note",
+      "Cole em \"Parâmetros de URL\" de todo anúncio, junto com o link. Os utm_ fazem cada venda aparecer "
+      + "aqui por campanha e por anúncio; o atk marca o comprador como vindo de anúncio pago, sinal que o "
+      + "funil usa no checkout e nos upsells."));
+    return box;
+  }
+
   function kitPrimeiraVenda(){
     var box = el("div","kit");
     box.appendChild(titulo("Sua primeira venda"));
