@@ -12,13 +12,27 @@
  * Sem valor nenhum (servidor acabou de subir e a fonte está fora), devolve null
  * e os painéis continuam em dólar em vez de inventar um câmbio.
  */
-// Em ordem: a primeira que responder vale. A AwesomeAPI é a comercial ao vivo,
-// mas falhou vinda do servidor da Render; as outras duas são reserva (a última
-// é a referência diária do BCE).
+// Data de hoje em Brasília no formato da PTAX (MM-DD-AAAA).
+function hojePtax() {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
+        .formatToParts(new Date()).reduce((o, x) => ({ ...o, [x.type]: x.value }), {});
+    return `${p.month}-${p.day}-${p.year}`;
+}
+
+// Em ordem: a primeira que responder vale. As três primeiras são do dia (ao
+// vivo, ou o boletim PTAX do Banco Central); as duas últimas atualizam uma vez
+// por dia e só entram se todas as outras falharem. A AwesomeAPI não respondia
+// vinda da Render, e a tela ficava 1,4% abaixo do dólar do momento.
 const FONTES = [
-    ['https://economia.awesomeapi.com.br/json/last/USD-BRL', (j) => j && j.USDBRL && j.USDBRL.bid],
-    ['https://open.er-api.com/v6/latest/USD', (j) => j && j.rates && j.rates.BRL],
-    ['https://api.frankfurter.app/latest?from=USD&to=BRL', (j) => j && j.rates && j.rates.BRL],
+    ['awesomeapi', () => 'https://economia.awesomeapi.com.br/json/last/USD-BRL',
+        (j) => j && j.USDBRL && j.USDBRL.bid],
+    ['yahoo', () => 'https://query1.finance.yahoo.com/v8/finance/chart/BRL=X?range=1d&interval=1m',
+        (j) => j && j.chart && j.chart.result && j.chart.result[0] && j.chart.result[0].meta.regularMarketPrice],
+    ['ptax', () => 'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaDia(moeda=@moeda,dataCotacao=@dataCotacao)'
+        + `?@moeda='USD'&@dataCotacao='${hojePtax()}'&$format=json`,
+        (j) => j && j.value && j.value.length && j.value[j.value.length - 1].cotacaoVenda],
+    ['er-api', () => 'https://open.er-api.com/v6/latest/USD', (j) => j && j.rates && j.rates.BRL],
+    ['frankfurter', () => 'https://api.frankfurter.app/latest?from=USD&to=BRL', (j) => j && j.rates && j.rates.BRL],
 ];
 const VALIDADE_MS = 60 * 60 * 1000;
 
@@ -45,14 +59,16 @@ async function umaFonte(url, le) {
 
 async function busca() {
     const erros = [];
-    for (const [url, le] of FONTES) {
+    for (const [nome, url, le] of FONTES) {
         try {
-            const v = await umaFonte(url, le);
-            _valor = { brl: Math.round(v * 10000) / 10000, em: new Date().toISOString() };
+            const v = await umaFonte(url(), le);
+            _valor = { brl: Math.round(v * 10000) / 10000, em: new Date().toISOString(), fonte: nome };
             _em = Date.now();
+            // Guarda também quando deu certo: diz qual fonte na frente falhou.
+            _erro = erros.length ? erros.join(' | ') : null;
             return _valor;
         } catch (e) {
-            erros.push(new URL(url).host + ': ' + e.message);
+            erros.push(nome + ': ' + e.message);
         }
     }
     throw new Error(erros.join(' | '));
