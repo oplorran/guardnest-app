@@ -17,7 +17,7 @@ const mapa = require('../services/afiliados-mapa');
 const { leTabela } = require('../services/xlsx-simples');
 const { baseLinks } = require('../lib/link-base');
 const { ofertasAdmin, placarDoGrupo, campanhasRisco } = require('../services/afiliados-desempenho');
-const { usdBrl } = require('../services/cotacao');
+const { usdBrl, ultimoErro } = require('../services/cotacao');
 
 router.use(authenticateToken);
 
@@ -226,7 +226,7 @@ router.get('/ofertas', async (req, res) => {
 
 /** GET /cotacao — dólar em reais, pra admin pintar tudo em R$. */
 router.get('/cotacao', async (req, res) => {
-    res.json({ ok: true, cotacao: await usdBrl() });
+    res.json({ ok: true, cotacao: await usdBrl(), erro: ultimoErro() });
 });
 
 /**

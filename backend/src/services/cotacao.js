@@ -12,29 +12,50 @@
  * Sem valor nenhum (servidor acabou de subir e a fonte está fora), devolve null
  * e os painéis continuam em dólar em vez de inventar um câmbio.
  */
-const FONTE = 'https://economia.awesomeapi.com.br/json/last/USD-BRL';
+// Em ordem: a primeira que responder vale. A AwesomeAPI é a comercial ao vivo,
+// mas falhou vinda do servidor da Render; as outras duas são reserva (a última
+// é a referência diária do BCE).
+const FONTES = [
+    ['https://economia.awesomeapi.com.br/json/last/USD-BRL', (j) => j && j.USDBRL && j.USDBRL.bid],
+    ['https://open.er-api.com/v6/latest/USD', (j) => j && j.rates && j.rates.BRL],
+    ['https://api.frankfurter.app/latest?from=USD&to=BRL', (j) => j && j.rates && j.rates.BRL],
+];
 const VALIDADE_MS = 60 * 60 * 1000;
 
 let _valor = null;
 let _em = 0;
 let _voando = null;
 let _falhouEm = 0;
+let _erro = null;
 
-async function busca() {
+async function umaFonte(url, le) {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 4000);
     try {
-        const r = await fetch(FONTE, { signal: ctl.signal });
-        const j = await r.json();
-        const bid = Number(j && j.USDBRL && j.USDBRL.bid);
+        const r = await fetch(url, { signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (painel-afiliados)' } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const v = Number(le(await r.json()));
         // Faixa larga só pra barrar resposta quebrada (0, NaN, centavos).
-        if (!(bid > 2 && bid < 20)) throw new Error('cotação fora da faixa: ' + (j && j.USDBRL && j.USDBRL.bid));
-        _valor = { brl: Math.round(bid * 10000) / 10000, em: new Date().toISOString() };
-        _em = Date.now();
+        if (!(v > 2 && v < 20)) throw new Error('fora da faixa: ' + v);
+        return v;
     } finally {
         clearTimeout(t);
     }
-    return _valor;
+}
+
+async function busca() {
+    const erros = [];
+    for (const [url, le] of FONTES) {
+        try {
+            const v = await umaFonte(url, le);
+            _valor = { brl: Math.round(v * 10000) / 10000, em: new Date().toISOString() };
+            _em = Date.now();
+            return _valor;
+        } catch (e) {
+            erros.push(new URL(url).host + ': ' + e.message);
+        }
+    }
+    throw new Error(erros.join(' | '));
 }
 
 async function usdBrl() {
@@ -46,6 +67,7 @@ async function usdBrl() {
             .catch((e) => {
                 console.error('[cotacao] falhou:', e.message);
                 _falhouEm = Date.now();
+                _erro = e.message;
                 const fixa = Number(process.env.COTACAO_USD_BRL);
                 if (!_valor && fixa > 2 && fixa < 20) _valor = { brl: fixa, em: null, fixa: true };
                 return _valor;
@@ -55,4 +77,4 @@ async function usdBrl() {
     return _voando;
 }
 
-module.exports = { usdBrl };
+module.exports = { usdBrl, ultimoErro: () => _erro };
