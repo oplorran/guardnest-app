@@ -1382,7 +1382,10 @@ router.all('/api/postback/monetizze', async (req, res) => {
 // ==================== PERFECTPAY WEBHOOK API ====================
 // Docs: https://support.perfectpay.com.br/doc/perfect-pay/postback/integracao-via-webhook-com-a-perfect-pay
 
-router.all('/api/postback/perfectpay', async (req, res) => {
+// Nomeado (e não anônimo) porque a conferência diária com a API da PerfectPay
+// reprocessa venda perdida chamando ESTE mesmo handler, pra entrega, atribuição
+// e ponte de crédito ficarem num lugar só. Exposto em router.perfectpayHandler.
+async function perfectpayWebhookHandler(req, res) {
     // Handle GET request for testing
     if (req.method === 'GET') {
         return res.json({ 
@@ -2574,7 +2577,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         }
         res.status(200).json({ status: 'ok' });
     }
-});
+}
 
 // Admin: Fix PerfectPay transaction dates (BRT timezone correction)
 router.post('/api/admin/fix-perfectpay-dates', authenticateToken, requireAdmin, async (req, res) => {
@@ -2659,6 +2662,92 @@ router.get('/api/admin/debug/perfectpay-webhooks', authenticateToken, requireAdm
     }
 });
 
+router.all('/api/postback/perfectpay', perfectpayWebhookHandler);
+
+/**
+ * POST /api/admin/perfectpay/reconcile { inicio, fim, aplicar }
+ *
+ * Confere um intervalo com a API da PerfectPay e reprocessa o que faltar pelo
+ * handler acima. Sem `aplicar:true` só conta o que está fora, sem gravar.
+ * Datas em YYYY-MM-DD; padrão é hoje e ontem (America/Sao_Paulo).
+ */
+router.post('/api/admin/perfectpay/reconcile', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const reconcile = require('../services/perfectpay-reconcile');
+        const hoje = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+        const iso = (d) => d.toISOString().slice(0, 10);
+        const ontem = new Date(hoje); ontem.setDate(ontem.getDate() - 1);
+        const { inicio = iso(ontem), fim = iso(hoje), aplicar = true } = req.body || {};
+        const r = await reconcile.reconcilia({ inicio, fim, aplicar: aplicar !== false, handler: perfectpayWebhookHandler });
+        console.log(`🔁 Reconcile ${inicio}..${fim}: ${JSON.stringify(r)}`);
+        res.json({ ok: true, inicio, fim, ...r });
+    } catch (e) {
+        console.error('[reconcile] erro:', e.message);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
+/**
+ * POST /api/admin/perfectpay/exc-backfill { aplicar, limite }
+ *
+ * Manda o e-mail de acesso pras compras de front EXC (recuperação por e-mail:
+ * PPPBFDCG/DCH/DCL/DCM) que nunca receberam — 52 ficaram de fora enquanto o
+ * webhook falhava. Roda no servidor pra usar o Resend de produção; o dedupe do
+ * próprio serviço de entrega evita mandar duas vezes. Sem `aplicar:true` só
+ * conta. É pontual, mas fica como rota porque depende do env de envio daqui.
+ */
+router.post('/api/admin/perfectpay/exc-backfill', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const EXC = ['PPPBFDCG', 'PPPBFDCH', 'PPPBFDCL', 'PPPBFDCM'];
+        const aplicar = (req.body || {}).aplicar === true;
+        const limite = Number((req.body || {}).limite) || (aplicar ? Infinity : 0);
+        const lang = (p) => (/infidelidad|esp[ií]a|espanhol/i.test(p) ? 'es'
+            : (/infidélité|espion/i.test(p) ? 'fr' : 'en'));
+        const funil = (p) => (/gram|esp/i.test(p) ? 'gram' : 'spy');
+
+        const { rows } = await pool.query(`
+            SELECT LOWER(email) email, name, product, transaction_id
+              FROM transactions
+             WHERE status = 'approved' AND raw_data->'product'->>'code' = ANY($1)
+             ORDER BY created_at`, [EXC]);
+
+        const pend = [];
+        for (const r of rows) {
+            const fn = funil(r.product); const lg = lang(r.product);
+            const dup = await pool.query(
+                `SELECT 1 FROM ac_delivery_sent WHERE LOWER(email)=LOWER($1) AND funnel=$2 AND lang=$3 LIMIT 1`,
+                [r.email, fn, lg]);
+            if (!dup.rows.length) pend.push({ ...r, funnel: fn, lang: lg });
+        }
+
+        let ok = 0; let pulou = 0; let falha = 0; let n = 0;
+        const detalhe = [];
+        if (aplicar) {
+            for (const p of pend) {
+                if (n >= limite) break; n++;
+                try {
+                    const r = await deliveryService.sendDeliveryEmail({
+                        email: p.email, funnelType: p.funnel, language: p.lang,
+                        productType: 'front', name: p.name || '',
+                        saleCode: p.transaction_id.replace(/^PP_/, ''),
+                    });
+                    if (r.sent) ok++; else { pulou++; detalhe.push(r.reason); }
+                } catch (e) { falha++; detalhe.push(e.message); }
+                await new Promise((r) => setTimeout(r, 300));
+            }
+        }
+        const resumo = { ok: true, front_exc: rows.length, sem_acesso: pend.length, aplicar, enviados: ok, pulados: pulou, falhas: falha };
+        if (detalhe.length) resumo.motivos = [...new Set(detalhe)].slice(0, 6);
+        console.log(`📦 EXC backfill: ${JSON.stringify(resumo)}`);
+        res.json(resumo);
+    } catch (e) {
+        console.error('[exc-backfill] erro:', e.message);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
+// A conferência diária chama este handler; o server.js agenda o cron.
+router.perfectpayHandler = perfectpayWebhookHandler;
 router.recentPostbacks = recentPostbacks;
 router.recentPerfectPayWebhooks = recentPerfectPayWebhooks;
 

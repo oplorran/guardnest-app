@@ -1539,6 +1539,33 @@ app.listen(PORT, async () => {
         console.log('🔗 Mapa de afiliados: atualiza no boot e a cada 30min');
     }
 
+    // Conferência diária com a API da PerfectPay: puxa as vendas dos últimos 3
+    // dias e reprocessa pelo handler do webhook o que faltar ou estiver com
+    // status velho. Fecha o buraco do webhook que falha calado e do produto novo
+    // que vende antes de o webhook estar configurado. 3 dias porque chargeback e
+    // reembolso chegam com atraso. Só liga com PERFECTPAY_API_TOKEN. Roda a cada
+    // 24h; offset de 8min pra não disputar o boot.
+    if (process.env.PERFECTPAY_API_TOKEN && process.env.PERFECTPAY_RECONCILE_AUTO !== '0') {
+        const reconcile = require('./src/services/perfectpay-reconcile');
+        const handler = postbackRoutes.perfectpayHandler;
+        const driveReconcile = async () => {
+            try {
+                const hoje = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+                const iso = (d) => d.toISOString().slice(0, 10);
+                const ini = new Date(hoje); ini.setDate(ini.getDate() - 3);
+                const r = await reconcile.reconcilia({ inicio: iso(ini), fim: iso(hoje), handler });
+                if (r.faltando || r.statusVelho || r.falhas) {
+                    console.log(`🔁 Reconcile PerfectPay ${iso(ini)}..${iso(hoje)}: ${JSON.stringify(r)}`);
+                }
+            } catch (e) { console.error('⚠️ Cron reconcile PerfectPay:', e.message); }
+        };
+        setInterval(driveReconcile, 24 * 60 * 60 * 1000);
+        setTimeout(driveReconcile, 8 * 60 * 1000);
+        console.log('🔁 Conferência diária PerfectPay: ligada (últimos 3 dias, a cada 24h)');
+    } else {
+        console.log('🔁 Conferência diária PerfectPay: idle (sem PERFECTPAY_API_TOKEN ou desligada)');
+    }
+
     // Sai por último entre as do extra (offset 300s) porque é a de menor
     // rendimento: as cruzadas e o clicker pegam a cota antes dela de propósito.
     if (typeof adminBlastExtraRoutes.autoDriveBase === 'function') {
