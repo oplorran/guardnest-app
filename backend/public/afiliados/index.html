@@ -499,19 +499,30 @@
     if (st.ganhoPorAfiliado != null) return st.ganhoPorAfiliado;
     return (st.porAfiliado || 0) * (st.comissao || 0);
   }
+  // Tudo em reais, pela cotação que o servidor manda junto com os números. A
+  // venda e a comissão são em dólar na PerfectPay; sem cotação (fonte fora do
+  // ar), a tela continua em dólar em vez de chutar um câmbio.
+  var COT = null;
+  function guardaCotacao(c){ if (c && c.brl > 0) COT = c; }
+  function emReais(v){ return COT ? (v || 0) * COT.brl : (v || 0); }
+  function moeda(){ return COT ? "R$ " : "US$ "; }
   function dinheiro(v){
-    return "US$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 });
+    return moeda() + Number(emReais(v)).toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 });
   }
-  function dinheiro0(v){ return "US$ " + Math.round(v || 0).toLocaleString("pt-BR"); }
+  function dinheiro0(v){ return moeda() + Math.round(emReais(v)).toLocaleString("pt-BR"); }
+  function notaCotacao(){
+    if (!COT) return "";
+    var hora = COT.em ? new Date(COT.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : null;
+    return "Valores em reais pela cotação de US$ 1 = R$ " + COT.brl.toFixed(2).replace(".", ",")
+      + (hora ? " (hoje, " + hora + ")" : "") + ". A PerfectPay paga em dólar; o câmbio do saque é o do dia em que ela paga.";
+  }
   function pctBr(v){ return String(v).replace(".", ",") + "%"; }
   // O webhook traz o país em ISO (US, AU, GB); o navegador sabe o nome.
   var NOME_PAIS = null;
   try { NOME_PAIS = new Intl.DisplayNames(["pt-BR"], { type: "region" }); } catch(e){}
   function nomePais(c){ try { return (NOME_PAIS && NOME_PAIS.of(c)) || c; } catch(e){ return c; } }
   function dataCurta(iso){ var d = new Date(iso); return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2); }
-  function dinheiroC(v){
-    return "US$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 });
-  }
+  function dinheiroC(v){ return dinheiro(v); }
 
   /* Semana contra a semana anterior. Abaixo de 5 vendas nas duas não diz
    * nada — 3 contra 1 seria "+200%" — e aí não sai seta nenhuma. */
@@ -663,7 +674,8 @@
       + "Com 1 ou 2 afiliados a média é de poucas pessoas e varia muito — "
       + "mas front com poucos vendendo e boa média é mercado quase vazio."
       + (vazios.length ? "<br><br><b>Ninguém vendeu nos últimos " + DESEMP.dias + " dias:</b> "
-          + vazios.join(", ") + ". Sem venda não prova que não converte: pode ser só que ninguém está anunciando." : "");
+          + vazios.join(", ") + ". Sem venda não prova que não converte: pode ser só que ninguém está anunciando." : "")
+      + (COT ? "<br><br>" + notaCotacao() : "");
     if (DESEMP.horas){
       var card = document.getElementById("cardRank");
       var velho = document.getElementById("quando");
@@ -733,6 +745,7 @@
       // domínio do link não é.
       if (d && d.base){ ORIGIN = String(d.base).replace(/\/+$/, ""); BASE_OK = true; }
       if (d && d.atk) ATK = d.atk;
+      if (d) guardaCotacao(d.cotacao);
       if (!d || !d.ok || !d.fronts) return;
       DESEMP = d;
       pintaDesempenho();
@@ -1515,6 +1528,7 @@
         + (d.cpaMax != null ? "<br>empata até <b>" + dinheiro(d.cpaMax) + "</b> por venda no anúncio" : ""), true));
     }
     $placarOut.appendChild(st);
+    if (COT) $placarOut.appendChild(el("div", "note", notaCotacao()));
 
     if (d.v30 === 0){
       $placarOut.appendChild(kitPrimeiraVenda());
@@ -1739,6 +1753,7 @@
     consulta("placar", code, mail)
       .then(function(d){
         if (d && d.ok){
+          guardaCotacao(d.cotacao);
           PLACAR = d;
           $placarCard.style.display = "block";
           pintaPlacar(d);
@@ -1809,6 +1824,7 @@
           // com o endereço da janela.
           if (d.base){ ORIGIN = String(d.base).replace(/\/+$/, ""); BASE_OK = true; }
           if (d.atk) ATK = d.atk; // o /links já traz o atk: o bloco nasce certo
+          guardaCotacao(d.cotacao);
           // O slug do /vw é FNV-1a do próprio código (FR com sal), calculado aqui.
           // Os idiomas que o Meta não queimou saem idênticos ao que já está anunciado.
           var lista = d.entradas.map(function(e){

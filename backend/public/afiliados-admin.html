@@ -503,7 +503,23 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   // sobrescrevia este antes de qualquer render — os estados saiam "undefined".
   var ESTADO_NOME = { ativo: "Ativo", esfriando: "Esfriando", parou: "Parou", nunca: "Nunca vendeu", removido: "Removido" };
 
+  // A cotação vem antes de tudo: todas as seções pintam dinheiro, e buscá-la
+  // junto faria a tela nascer em dólar e virar real no meio.
   function carrega(){
+    api("/api/admin/afiliados/cotacao")
+      .then(function(d){ if (d && d.cotacao && d.cotacao.brl > 0) COT = d.cotacao; })
+      .catch(function(){})
+      .then(carregaTudo);
+  }
+  function notaCotacao(){
+    if (!COT) return "";
+    var c = COT.brl.toFixed(2).replace(".", ",");
+    return "Valores em reais pela cotação de US$ 1 = R$ " + c +
+      (COT.em ? " (" + new Date(COT.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ")" : "") +
+      ". A PerfectPay mostra em dólar: pra conferir com o relatório dela, divida por " + c + ".";
+  }
+
+  function carregaTudo(){
     // Inventário do mapa: continua existindo, mas dentro da manutenção. Era o
     // topo da tela e respondia "quantos códigos existem", que é pergunta minha
     // de quando eu estava construindo o mapa, não sua de todo dia.
@@ -699,6 +715,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       p.push(t.semEmail + (t.semEmail === 1 ? " afiliado está sem e-mail no mapa e não consegue"
         : " afiliados estão sem e-mail no mapa e não conseguem") + " entrar no painel.");
     }
+    if (COT) p.push(notaCotacao());
     $("concentra").textContent = p.join(" ");
   }
 
@@ -1095,7 +1112,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       return "<div class='sem-c" + (ult ? " atual" : "") + (alt ? " alt" : "") + "' title='Semana de " + x.semana.slice(8, 10) + "/" + x.semana.slice(5, 7) +
         ": " + dinheiro(x.comissao) + " · " + x.vendas + " vendas · " + x.ativos + " afiliados vendendo · " + x.novos + " primeiras vendas" +
         (ult ? " (semana em andamento)" : "") + "'>" +
-        "<div class='sem-v'>" + (x.comissao >= 1000 ? Math.round(x.comissao / 1000) + "k" : Math.round(x.comissao)) + "</div>" +
+        "<div class='sem-v'>" + (emReais(x.comissao) >= 1000 ? Math.round(emReais(x.comissao) / 1000) + "k" : Math.round(emReais(x.comissao))) + "</div>" +
         "<div class='sem-a'><i style='height:" + Math.max(3, Math.round(100 * x.comissao / max)) + "%'></i></div>" +
         "<div class='sem-r'>" + x.semana.slice(8, 10) + "/" + x.semana.slice(5, 7) + "</div>" +
         "<div class='sem-n'>" + x.ativos + "<br><b>" + (x.novos ? "+" + x.novos : "·") + "</b></div></div>";
@@ -1178,8 +1195,12 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     if (p.length === 1) return p[0].slice(0, 2).toUpperCase();
     return (p[0][0] + p[p.length - 1][0]).toUpperCase();
   }
+  // Em reais pela cotação do servidor. A PerfectPay registra tudo em dólar; sem
+  // cotação (fonte fora do ar) a tela fica em dólar em vez de chutar câmbio.
+  var COT = null;
+  function emReais(v){ return COT ? (v || 0) * COT.brl : (v || 0); }
   function dinheiro(v){
-    return "US$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (COT ? "R$ " : "US$ ") + Number(emReais(v)).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   function data(iso){
     var d = new Date(iso);

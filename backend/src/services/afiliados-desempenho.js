@@ -28,6 +28,7 @@
 
 const pool = require('../database');
 const { afiliacaoRemovida, REMOVIDOS } = require('./afiliados-mapa');
+const { usdBrl } = require('./cotacao');
 
 // Grupos de afiliação encerrada ficam fora dos agregados: as vendas deles são
 // reais, mas contá-las diria a quem ficou que há concorrência onde não há mais,
@@ -794,7 +795,11 @@ async function vendasCsv({ codigo, email }) {
         const s = String(v == null ? '' : v);
         return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
-    const cab = ['Data', 'Produto', 'Rede', 'Idioma', 'Tipo', 'Campanha', 'Comissão US$', 'Status'];
+    // Dólar é o que a PerfectPay registra e o que confere com o relatório dela;
+    // o real vem ao lado, na cotação de hoje, igual ao painel.
+    const cot = await usdBrl();
+    const cab = ['Data', 'Produto', 'Rede', 'Idioma', 'Tipo', 'Campanha', 'Comissão US$',
+        ...(cot ? [`Comissão R$ (US$ 1 = R$ ${cot.brl.toFixed(2)})`] : []), 'Status'];
     const linhas = [cab.join(',')];
     for (const r of rows) {
         linhas.push([
@@ -803,6 +808,7 @@ async function vendasCsv({ codigo, email }) {
             r.front ? 'Front' : 'Upsell',
             (r.campanha || '').includes('{{') ? '' : (r.campanha || ''),
             r.comissao != null ? Number(r.comissao).toFixed(2) : '',
+            ...(cot ? [r.comissao != null ? (Number(r.comissao) * cot.brl).toFixed(2) : ''] : []),
             STATUS_PT[r.status] || r.status,
         ].map(esc).join(','));
     }

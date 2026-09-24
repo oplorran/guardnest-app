@@ -14,6 +14,7 @@ const router = express.Router();
 const mapa = require('../services/afiliados-mapa');
 const { desempenho, placar, vendasCsv } = require('../services/afiliados-desempenho');
 const { baseLinks } = require('../lib/link-base');
+const { usdBrl } = require('../services/cotacao');
 
 // Token de anúncio (UPSELL_AD_TOKEN), num lugar só: vai nos parâmetros de URL do
 // Meta e marca a venda como tráfego pago. Sai do /links E do /desempenho — o
@@ -50,6 +51,9 @@ async function links(req, res) {
         // listado, o mesmo que os e-mails já usam.
         out.base = baseLinks();
         out.atk = adToken();
+        // Câmbio em toda resposta que a página pinta com dinheiro: a que chegar
+        // primeiro já desenha em R$, sem piscar em dólar.
+        out.cotacao = await usdBrl();
         res.json(out);
     } catch (e) {
         console.error('[afiliados] /api/links falhou:', e.message);
@@ -71,7 +75,7 @@ router.post('/api/links', links);
 router.get('/api/desempenho', async (_req, res) => {
     res.set('Cache-Control', 'no-store');
     try {
-        const d = await desempenho();
+        const [d, cotacao] = await Promise.all([desempenho(), usdBrl()]);
         // O domínio também sai aqui, e não só em /api/links, porque este endpoint
         // é chamado no carregamento da página, sem código nenhum. Assim o painel
         // já sabe o domínio antes de o afiliado colar o código — inclusive pro
@@ -81,8 +85,8 @@ router.get('/api/desempenho', async (_req, res) => {
         // upsells, e o kit do afiliado não o incluía. Sai daqui, e não escrito na
         // página, pra acompanhar quando o token girar.
         const atk = adToken();
-        res.json(d ? { ok: true, base: baseLinks(), atk, ...d }
-            : { ok: false, base: baseLinks(), atk, motivo: 'indisponivel' });
+        res.json(d ? { ok: true, base: baseLinks(), atk, cotacao, ...d }
+            : { ok: false, base: baseLinks(), atk, cotacao, motivo: 'indisponivel' });
     } catch (e) {
         console.error('[afiliados] /api/desempenho falhou:', e.message);
         res.status(500).json({ ok: false, motivo: 'indisponivel' });
@@ -102,8 +106,8 @@ async function rotaPlacar(req, res) {
     res.set('Cache-Control', 'no-store');
     try {
         const { code, email } = par(req);
-        const out = await placar({ codigo: code, email });
-        res.json(out);
+        const [out, cotacao] = await Promise.all([placar({ codigo: code, email }), usdBrl()]);
+        res.json({ ...out, cotacao });
     } catch (e) {
         console.error('[afiliados] /api/placar falhou:', e.message);
         res.status(500).json({ ok: false, motivo: 'indisponivel' });
