@@ -159,6 +159,14 @@
   .rk .n .lb2{font-size:10.5px}
   .rk{padding:3px 0}
   .sobe{color:var(--ok-suave)} .desce{color:var(--warn-txt)}
+  /* O dia dele logo embaixo do "Olá": é o que ele abre o painel pra ver, e
+     ficava 2.300px abaixo, depois das 12 ofertas. */
+  .hojebar{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:10px 0 2px;
+    padding:11px 13px;border-radius:11px;background:linear-gradient(135deg,var(--ok-bg),var(--ok-bg2));
+    border:1px solid var(--ok-line);font-size:13.5px;color:var(--muted)}
+  .hojebar b{color:var(--txt)} .hojebar .money{color:var(--ok-forte);font-size:16px}
+  .hojebar a{margin-left:auto;color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
+  .hojebar:empty{display:none}
 
   .section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
     text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:20px 0 10px}
@@ -300,10 +308,12 @@
     <button class="tema" id="btnTema" type="button" aria-label="Alternar tema claro e escuro"></button>
   </div>
 
+  <div id="entrada">
   <h1>Seus links de afiliado</h1>
   <p class="sub">Cole <b>qualquer</b> código seu (o <b>PPA…</b> do painel da PerfectPay). Eu identifico quem você é e mostro <b>todas as suas ofertas</b>, com quanto cada uma paga e quantos afiliados já estão nela.</p>
+  </div>
 
-  <div class="card">
+  <div class="card" id="formCard">
     <label for="code">Seu código de afiliado</label>
     <!-- Exemplo fictício de propósito: o anterior era o código real de um
          afiliado, e era a última coisa que ainda vazava neste HTML. -->
@@ -1036,6 +1046,7 @@
     sai.addEventListener("click", sair);
     cab.appendChild(sai);
     head.appendChild(cab);
+    head.appendChild(barraHoje(PLACAR));
 
     var dom = avisoDominio();
     if (dom){ dom.style.marginTop = "10px"; head.appendChild(dom); }
@@ -1515,8 +1526,14 @@
         var n = d.serie.length, hoje = d.serie[n-1], ontem = d.serie[n-2];
         var melhor = d.serie.reduce(function(a, x){ return x.c > a.c ? x : a; }, d.serie[0]);
         var res = el("div","note");
-        res.textContent = "Hoje: " + dinheiro(hoje.c) + " (" + plural(hoje.v, "venda", "vendas") + ")"
-          + (ontem ? " · Ontem: " + dinheiro(ontem.c) + " (" + plural(ontem.v, "venda", "vendas") + ")" : "")
+        // Com o ritmo, "hoje" é até agora e o ontem de comparação é até a mesma
+        // hora; o ontem inteiro fica ao lado, rotulado como tal.
+        var rt = ritmoTxt(d.ritmo);
+        var hj = d.ritmo ? d.ritmo.hoje : hoje;
+        res.textContent = (d.ritmo ? "Hoje até " + d.ritmo.hora + ": " : "Hoje: ") + dinheiro(hj.c)
+          + " (" + plural(hj.v, "venda", "vendas") + ")"
+          + (rt ? ", " + rt.txt : "")
+          + (ontem ? " · Ontem inteiro: " + dinheiro(ontem.c) + " (" + plural(ontem.v, "venda", "vendas") + ")" : "")
           + " · Melhor dia: " + diaCurto(melhor.d) + ", " + dinheiro(melhor.c);
         $placarOut.appendChild(res);
       }
@@ -1567,21 +1584,41 @@
             + plural(t.vendas, "venda", "vendas")));
           li.appendChild(el("span","m", pctBr(String(t.conv))));
           qt.appendChild(li);
+          // Compara com os OUTROS afiliados do front, não com a média que inclui
+          // ele: no Tinder ele era a única venda, e "1,5× a média" era ele
+          // contra ele mesmo. E só com 10+ vendas dos dois lados — com 1 venda
+          // a conversão é sorte, e o painel mandava escalar.
+          var txt = null, abaixo = false;
           if (st && st.visitas){
-            var media = st.visitas.conv, x = t.conv / media;
-            var txt = x >= 1.15 ? "Você converte " + pctBr(String(t.conv)) + ", " + (Math.round(x * 10) / 10).toString().replace(".", ",")
-                + "× a média do front (" + pctBr(String(media)) + "): seu público é melhor que o da maioria. Vale escalar."
-              : x <= 0.85 ? "Você converte " + pctBr(String(t.conv)) + " contra " + pctBr(String(media))
-                + " da média do front. O funil é o mesmo pra todos, então a diferença está no público ou no anúncio."
-              : "Você converte na média do front (" + pctBr(String(media)) + ").";
-            var nt = el("div","note" + (x <= 0.85 ? " sub-note" : ""), txt);
+            var ov = st.visitas.vendas - t.vendas, ovis = st.visitas.visitantes - t.visitantes;
+            if (t.vendas < 10 || ov < 10 || ovis < 500){
+              txt = "Poucas vendas ainda pra comparar com os outros afiliados deste front.";
+            } else {
+              var media = Math.round(10000 * ov / ovis) / 100, x = t.conv / media;
+              abaixo = x <= 0.85;
+              txt = x >= 1.15 ? "Você converte " + pctBr(String(t.conv)) + ", " + (Math.round(x * 10) / 10).toString().replace(".", ",")
+                  + "× os outros afiliados deste front (" + pctBr(String(media)) + "): seu público é melhor que o da maioria. Vale escalar."
+                : abaixo ? "Você converte " + pctBr(String(t.conv)) + " contra " + pctBr(String(media))
+                  + " dos outros afiliados deste front. O funil é o mesmo pra todos, então a diferença está no público ou no anúncio."
+                : "Você converte igual aos outros afiliados deste front (" + pctBr(String(media)) + ").";
+            }
+          }
+          if (txt){
+            var nt = el("div","note" + (abaixo ? " sub-note" : ""), txt);
             nt.style.margin = "2px 0 8px 18px";
             qt.appendChild(nt);
           }
         });
         $placarOut.appendChild(qt);
-        $placarOut.appendChild(el("div","note", "Visitantes que chegaram pelos seus links desde "
-          + dataCurta(d.trafego[0].desde) + " (até 7 dias). Por enquanto só WhatsApp: o Instagram passou a registrar visita agora."));
+        // Cada funil começou a registrar visita num dia: o WhatsApp sempre, o
+        // Tinder em 22/09, o Instagram em 23/09. Diz qual conta desde quando.
+        var recentes = d.trafego.filter(function(t){
+          return t.desde && Date.now() - new Date(t.desde).getTime() < 6.5 * 864e5;
+        }).map(function(t){
+          return FUNNEL_LABEL[t.f] + " " + (LANG_LABEL[t.l]||t.l).toLowerCase() + " conta desde " + dataCurta(t.desde);
+        });
+        $placarOut.appendChild(el("div","note", "Visitantes que chegaram pelos seus links nos últimos 7 dias."
+          + (recentes.length ? " " + recentes.join("; ") + ", quando passou a registrar visita." : "")));
       }
 
       // Por campanha. Sai do utm_campaign que o Meta já preenche nos anúncios
@@ -1665,6 +1702,39 @@
    * veio buscar — os links — e um aviso vermelho embaixo deles só assustaria
    * sem lhe dar nada. O card simplesmente não aparece.
    */
+  /* Hoje até agora contra ontem até a mesma hora. Com poucas vendas nos dois
+   * a seta é ruído (2 contra 1 seria "+100%") e sai só o número de ontem. */
+  function ritmoTxt(r){
+    if (!r) return null;
+    var h = r.hoje, o = r.ontem;
+    var base = "ontem até esta hora: " + dinheiro(o.c) + " (" + plural(o.v, "venda", "vendas") + ")";
+    if (h.v + o.v < 6 || !o.c) return { txt: base, cls: "" };
+    var p = Math.round(100 * (h.c - o.c) / o.c);
+    if (Math.abs(p) < 5) return { txt: "igual a ontem até esta hora", cls: "" };
+    return { txt: (p > 0 ? "↑ " : "↓ ") + Math.abs(p) + "% contra ontem até esta hora", cls: p > 0 ? "sobe" : "desce" };
+  }
+  function barraHoje(d){
+    var bar = el("div","hojebar");
+    if (!d || !d.v30) return bar;
+    var r = d.ritmo, ult = d.serie && d.serie[d.serie.length - 1];
+    var hoje = r ? r.hoje : (ult ? { v: ult.v, c: ult.c } : null);
+    if (!hoje) return bar;
+    bar.appendChild(el("span", null, r ? "Hoje até " + r.hora : "Hoje"));
+    bar.appendChild(el("b", "money", dinheiro(hoje.c)));
+    bar.appendChild(el("span", null, plural(hoje.v, "venda", "vendas")));
+    var rt = ritmoTxt(r);
+    if (rt) bar.appendChild(el("span", rt.cls, rt.txt));
+    if (d.posicao) bar.appendChild(el("span", null, d.posicao + "º no ranking de 30 dias"));
+    var a = el("a", null, "Seus números ↓");
+    a.href = "#placarCard";
+    a.addEventListener("click", function(ev){
+      ev.preventDefault();
+      $placarCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    bar.appendChild(a);
+    return bar;
+  }
+
   function buscaPlacar(code, mail){
     consulta("placar", code, mail)
       .then(function(d){
@@ -1709,6 +1779,8 @@
     $result.innerHTML = ""; $result.classList.add("hidden");
     $manual.classList.add("hidden");
     $ajuda.style.display = "";
+    document.getElementById("entrada").classList.remove("hidden");
+    document.getElementById("formCard").classList.remove("hidden");
     window.scrollTo(0, 0);
     $code.focus();
   }
@@ -1744,6 +1816,10 @@
                      s:(e.f === "i" ? slugFromCode(e.c, e.l, e.sal) : undefined) };
           });
           renderFronts(juntaExtras(lista, mail.toLowerCase()), code);
+          // Identificado, o formulário sai: quem volta todo dia via primeiro
+          // os campos que já tinha preenchido. O "Sair" traz de volta.
+          document.getElementById("entrada").classList.add("hidden");
+          document.getElementById("formCard").classList.add("hidden");
           buscaPlacar(code, mail);
           return;
         }

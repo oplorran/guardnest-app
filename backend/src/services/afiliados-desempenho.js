@@ -125,11 +125,16 @@ async function upsellPorFront() {
  * isso cada funil conta as vendas a partir da PRIMEIRA visita registrada nele:
  * dividir 7 dias de venda por 1 dia de visita daria conversão 7× maior. O
  * `desde` sai junto, e o painel só mostra com 2 dias ou mais de dado.
+ *
+ * No Instagram só vale o evento do /api/insta/landing. Antes dele já caía
+ * page_url com ref de alguma página solta, e o MIN() do funil ia pra 7 dias
+ * atrás: 7 dias de venda contra 1 de visita dava 9% de conversão, o filtro de
+ * confiável descartava, e o Instagram nunca aparecia.
  */
 async function visitas() {
     const { rows } = await pool.queryRetry(`
         WITH vis AS (
-            SELECT e.visitor_id, e.created_at,
+            SELECT e.visitor_id, e.created_at, e.metadata->>'source' AS src,
                    UPPER(substring(e.page_url from '[?&]ref=(PPA[0-9A-Za-z]+)')) AS cod
               FROM funnel_events e
              WHERE e.created_at > NOW() - INTERVAL '7 days'
@@ -137,7 +142,8 @@ async function visitas() {
         vm AS (
             SELECT m.grupo, m.funil, m.idioma, vis.visitor_id, vis.created_at
               FROM vis JOIN afiliado_codigos m ON m.codigo = vis.cod
-             WHERE m.funil IS NOT NULL AND m.idioma IS NOT NULL AND ${FORA}),
+             WHERE m.funil IS NOT NULL AND m.idioma IS NOT NULL AND ${FORA}
+               AND (m.funil <> 'i' OR vis.src = 'insta-landing')),
         inicio AS (SELECT funil, MIN(created_at) AS ini FROM vm GROUP BY 1),
         v AS (
             SELECT grupo, funil, idioma, COUNT(DISTINCT visitor_id)::int AS visitantes
@@ -613,6 +619,28 @@ async function consultaPlacar() {
     return final;
 }
 
+/**
+ * Campanhas de todos os afiliados com estorno alto, pra admin.
+ *
+ * Sai das piores de cada um que o placar já calcula. Corte de 10 compras e 30%:
+ * o programa está em ~13%, e abaixo de 10 compras 3 chargebacks já dão 30%.
+ * Ordena por quantidade de estorno, não por %: é o número de chargebacks que
+ * pesa na conta de recebimento.
+ */
+async function campanhasRisco(nomes) {
+    const p = await placarTodos();
+    if (!p) return [];
+    const out = [];
+    for (const [grupo, x] of p) {
+        for (const c of x.campanhasPiores || []) {
+            if (c.vendas + c.estornos < 10 || c.estornoPct < 30) continue;
+            out.push({ grupo, nome: (nomes && nomes.get(grupo)) || null, campanha: c.nome,
+                vendas: c.vendas, estornos: c.estornos, estornoPct: c.estornoPct });
+        }
+    }
+    return out.sort((a, b) => b.estornos - a.estornos);
+}
+
 async function placarTodos() {
     if (_placar && Date.now() - _placarEm < PLACAR_MS) return _placar;
     if (_placarVoando) return _placarVoando;
@@ -663,6 +691,37 @@ async function placar({ codigo, email }) {
 }
 
 /**
+ * Hoje até agora contra ontem até a mesma hora, em Brasília.
+ *
+ * "Hoje US$ 3.839 · ontem US$ 4.790" comparava meio dia com um dia inteiro, e às
+ * 16h todo dia parecia pior. Fora do cache do placar: são 2 dias de um grupo só,
+ * e é o número que o afiliado abre o painel pra ver.
+ */
+async function ritmoDoGrupo(grupo) {
+    const { rows } = await pool.queryRetry(`
+        WITH s AS (
+            SELECT (x->>'commission_amount')::numeric AS c,
+                   (t.created_at AT TIME ZONE '${TZ}')::date AS dia,
+                   (t.created_at AT TIME ZONE '${TZ}')::time AS hora
+              FROM transactions t
+              CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+              JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+             WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '50 hours'
+               AND (x->>'affiliation_type_enum') = '5' AND m.grupo = $1),
+        agora AS (SELECT (NOW() AT TIME ZONE '${TZ}')::date AS d, (NOW() AT TIME ZONE '${TZ}')::time AS h)
+        SELECT COUNT(*) FILTER (WHERE s.dia = a.d)::int AS vh,
+               COALESCE(SUM(s.c) FILTER (WHERE s.dia = a.d), 0)::float8 AS ch,
+               COUNT(*) FILTER (WHERE s.dia = a.d - 1 AND s.hora <= a.h)::int AS vo,
+               COALESCE(SUM(s.c) FILTER (WHERE s.dia = a.d - 1 AND s.hora <= a.h), 0)::float8 AS co,
+               to_char(a.h, 'HH24:MI') AS hora
+          FROM agora a LEFT JOIN s ON TRUE
+         GROUP BY a.d, a.h`, [grupo]);
+    const r = rows[0];
+    if (!r) return null;
+    return { hora: r.hora, hoje: { v: r.vh, c: r2(r.ch) }, ontem: { v: r.vo, c: r2(r.co) } };
+}
+
+/**
  * O placar de um grupo, sem conferência nenhuma. Quem chama é o placar() acima,
  * depois de conferir o par, ou a admin, que já está atrás do login.
  */
@@ -670,7 +729,10 @@ async function placarDoGrupo(grupo, nome) {
     // As visitas saem da consulta de desempenho (cache de 15 min); garante que ela
     // rodou ao menos uma vez neste processo.
     if (!_visitasGrupo.size) await desempenho();
-    const todos = await placarTodos();
+    const [todos, ritmo] = await Promise.all([
+        placarTodos(),
+        ritmoDoGrupo(grupo).catch((e) => { console.error('[afiliados] ritmo:', e.message); return null; }),
+    ]);
     if (!todos) return { ok: false, motivo: 'indisponivel' };
     const meu = todos.get(grupo);
     // Sem venda em 30 dias o grupo nem aparece no agregado. Devolve zerado em vez
@@ -685,9 +747,9 @@ async function placarDoGrupo(grupo, nome) {
             serie: ultimosDias().map((d) => ({ d, v: 0, c: 0 })),
             campanhas: [], campanhasPiores: [], campanhasTotal: 0, semNome: 0, estornos: null,
         }),
-        // Visitas dos links dele e quanto converteram, por front. Só WhatsApp
-        // por enquanto: o Instagram começou a gravar visita agora.
+        // Visitas dos links dele e quanto converteram, por front.
         trafego: trafegoDo(grupo),
+        ritmo,
     };
 }
 
@@ -748,4 +810,4 @@ async function vendasCsv({ codigo, email }) {
     return { ok: true, csv: '\uFEFF' + linhas.join('\r\n'), linhas: rows.length };
 }
 
-module.exports = { desempenho, placar, placarDoGrupo, ofertasAdmin, vendasCsv };
+module.exports = { desempenho, placar, placarDoGrupo, ofertasAdmin, vendasCsv, campanhasRisco, ritmoDoGrupo };

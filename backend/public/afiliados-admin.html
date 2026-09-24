@@ -163,6 +163,14 @@
     color:var(--warn-txt);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
   .alerta b{color:var(--warn-txt)}
   .alerta .quem-parou{color:var(--txt)}
+  /* Parou há mais de um mês: vale lembrar, mas não é dinheiro saindo agora. */
+  .alerta.leve{background:var(--panel2);border-color:var(--line);border-left-color:var(--muted2)}
+  .alerta.leve .sinal{background:var(--neutro-bg);color:var(--muted)}
+  .alerta.leve b{color:var(--txt)}
+  /* Estorno das campanhas: é o alerta que é risco pra conta, em vermelho. */
+  .alerta.mau{background:var(--bad-bg);border-color:var(--bad-line);border-left-color:var(--bad)}
+  .alerta.mau .sinal{background:var(--bad-bg);color:var(--bad-txt)}
+  .alerta.mau b{color:var(--bad-txt)}
   .solta{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;
     background:var(--solta-bg);transition:border-color .15s,background .15s}
   .solta.ativo{border-color:var(--accent);background:var(--info-bg2)}
@@ -253,6 +261,7 @@
   .sem-r{font-size:11px;color:var(--muted2);margin-top:4px}
   .sem-n{font-size:11px;color:var(--muted);text-align:center;line-height:1.35}
   .sem-n b{color:var(--ok-suave)}
+  @media (max-width:1100px){ .sem-c.alt .sem-r{visibility:hidden} }
 
   /* A tabela de 10 colunas não cabe de jeito nenhum abaixo de 1000px, e rolar na
      horizontal esconde justamente o nome de quem você está olhando. Cada linha
@@ -345,6 +354,7 @@
 
   <!-- Alertas antes da tabela: quem parou de vender é o único item aqui que
        vira ação hoje, e numa tabela de 41 linhas ele passaria batido. -->
+  <div id="alertasCamp"></div>
   <div id="alertas"></div>
   <div id="alertasOfertas"></div>
 
@@ -530,6 +540,28 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       if (!d || !d.ok){ $("ofertas").textContent = "Não consegui carregar."; return; }
       pintaOfertas(d);
     }).catch(function(e){ $("ofertas").textContent = "Não consegui carregar: " + e.message; });
+
+    api("/api/admin/afiliados/campanhas-risco").then(pintaCampRisco).catch(function(){});
+  }
+
+  // Campanhas de estorno alto no programa inteiro. Só aparecia abrindo o
+  // detalhe de cada afiliado, e é o que pesa na SUA conta de recebimento.
+  function pintaCampRisco(d){
+    var box = $("alertasCamp"); box.innerHTML = "";
+    var l = (d && d.campanhas) || [];
+    if (!l.length) return;
+    var est = l.reduce(function(s, c){ return s + c.estornos; }, 0);
+    var div = document.createElement("div");
+    div.className = "alerta mau";
+    div.innerHTML = "<div class='sinal'>!</div><div><b>" + l.length +
+      (l.length === 1 ? " campanha com estorno de 30% ou mais" : " campanhas com estorno de 30% ou mais") +
+      "</b> — " + est + " estornos em 30 dias. As que mais estornam: " +
+      l.slice(0, 6).map(function(c){
+        return "<span class='quem-parou'>" + esc(c.nome || "sem nome") + "</span>, “" + esc(c.campanha) + "”: " +
+          c.estornos + " de " + (c.vendas + c.estornos) + " (" + String(c.estornoPct).replace(".", ",") + "%)";
+      }).join("; ") + (l.length > 6 ? "; e mais " + (l.length - 6) : "") +
+      ". O afiliado vê as dele no painel; vale pedir pra pausar.</div>";
+    box.appendChild(div);
   }
 
   function nomeFront(f){
@@ -591,19 +623,19 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var html = '<div class="rolar"><table><thead><tr>' +
       "<th>Oferta</th><th class='dir'>Comissão</th><th class='dir q'>Vendas 30d</th>" +
       "<th class='dir q'>Semana</th><th class='dir q' style='max-width:none'>Afiliados<br>30d/7d</th>" +
-      "<th class='dir q'>Por afiliado</th><th class='dir q'>Vale por venda</th><th class='dir q'>Empata até</th>" +
+      "<th class='dir q' title='Front + upsell que os compradores levaram, dividido pelos afiliados. Pode passar da comissão do front.'>Por afiliado c/ upsell</th><th class='dir q'>Vale por venda</th><th class='dir q'>Empata até</th>" +
       "<th class='dir'>Estorno</th><th>Maior afiliado</th>" +
       "</tr></thead><tbody>";
     fr.forEach(function(f){
       var dep = f.topo && f.topo.pct >= 70 && f.vendas >= 20;
       html += "<tr>" +
         "<td><span class='tag " + f.f + "' style='white-space:nowrap'>" + esc(nomeFront(f)) + "</span></td>" +
-        "<td class='dir celula money' data-r='Comissão 30d' title='" + Math.round(100 * f.comissaoTotal / total) +
+        "<td class='dir celula money' data-r='Comissão 30d (front)' title='" + Math.round(100 * f.comissaoTotal / total) +
           "% da comissão de front'>" + dinheiro(f.comissaoTotal) + "</td>" +
         "<td class='dir celula' data-r='Vendas 30d'>" + f.vendas.toLocaleString("pt-BR") + "</td>" +
         "<td class='dir celula' data-r='Semana vs anterior'>" + f.v7 + " vs " + f.v7ant + " " + tendencia(f) + "</td>" +
         "<td class='dir celula' data-r='Afiliados 30d / 7d'>" + f.afiliados + " / " + f.afiliados7 + "</td>" +
-        "<td class='dir celula' data-r='Comissão por afiliado'>" + dinheiro(f.ganhoPorAfiliado) + "</td>" +
+        "<td class='dir celula' data-r='Por afiliado, com upsell'>" + dinheiro(f.ganhoPorAfiliado) + "</td>" +
         // Front + upsell que o comprador daquele front levou. É quanto uma venda
         // rende pro afiliado, e o "empata até" é o teto de custo por venda no
         // anúncio, já contando as compras que viram estorno.
@@ -688,39 +720,65 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         (med != null ? " (o programa está em " + String(med).replace(".", ",") + "%)" : "") + " — " +
         altos.map(function(a){
           var t = a.v30 + a.estornos30;
-          return "<span class='quem-parou'>" + esc(a.nome || "sem nome") + "</span>: " + a.estornos30 + " de " + t +
+          return "<span class='quem-parou'>" + esc(nomeUnico(a, d.afiliados)) + "</span>: " + a.estornos30 + " de " + t +
             " (" + Math.round(100 * a.estornos30 / t) + "%)";
         }).join("; ") + ". Chargeback pesa na sua conta de recebimento; vale ver as campanhas dele no detalhe.</div>";
       box.appendChild(ae);
     }
-    var esf = d.afiliados.filter(function(a){ return a.estado === "esfriando" || a.estado === "parou"; });
-    if (!esf.length) return;
-    // Ordena pelo que mais pagava: quem estava produzindo mais é quem vale
-    // recuperar primeiro.
-    esf.sort(function(a, b){ return b.c30 - a.c30; });
-    var quem = esf.slice(0, 3).map(function(a){
-      return "<span class='quem-parou'>" + esc(a.nome || "sem nome") + "</span> (" +
-        dinheiro(a.c30) + " em 30d, calado há " + a.dias_calado +
-        (a.dias_calado === 1 ? " dia)" : " dias)");
-    }).join(", ");
-    var div = document.createElement("div");
-    div.className = "alerta";
-    div.innerHTML = "<div class='sinal'>!</div><div><b>" + esf.length +
-      (esf.length === 1 ? " afiliado vendia e parou" : " afiliados vendiam e pararam") +
-      "</b> — juntos, " + dinheiro(d.total.esfriandoC30) +
-      " de comissão nos últimos 30 dias e nenhuma venda nos últimos 7. Do maior pro menor: " +
-      quem + ".</div>";
-    box.appendChild(div);
+    // Esfriando e parou em alertas separados: somados, "14 pararam — US$ 11 mil
+    // em 30 dias" misturava 5 que venderam no mês com 9 que já tinham parado
+    // há 40 a 116 dias e não somavam nada.
+    var esf = d.afiliados.filter(function(a){ return a.estado === "esfriando"; });
+    if (esf.length){
+      // Pelo que mais pagava: quem estava produzindo mais vale recuperar primeiro.
+      esf.sort(function(a, b){ return b.c30 - a.c30; });
+      var soma = esf.reduce(function(s, a){ return s + (a.c30 || 0); }, 0);
+      var div = document.createElement("div");
+      div.className = "alerta";
+      div.innerHTML = "<div class='sinal'>!</div><div><b>" + esf.length +
+        (esf.length === 1 ? " afiliado esfriou" : " afiliados esfriaram") +
+        "</b> — venderam " + dinheiro(soma) + " de comissão nos últimos 30 dias e nada nos últimos 7. " +
+        "Do maior pro menor: " + esf.slice(0, 5).map(function(a){
+          return "<span class='quem-parou'>" + esc(nomeUnico(a, d.afiliados)) + "</span> (" +
+            dinheiro(a.c30) + ", calado há " + a.dias_calado + (a.dias_calado === 1 ? " dia)" : " dias)");
+        }).join(", ") + (esf.length > 5 ? " e mais " + (esf.length - 5) : "") + ".</div>";
+      box.appendChild(div);
+    }
+    var par = d.afiliados.filter(function(a){ return a.estado === "parou"; });
+    if (par.length){
+      // Quem parou há menos tempo primeiro: é o mais fácil de trazer de volta.
+      par.sort(function(a, b){ return (a.dias_calado || 0) - (b.dias_calado || 0); });
+      var dp = document.createElement("div");
+      dp.className = "alerta leve";
+      dp.innerHTML = "<div class='sinal'>!</div><div><b>" + par.length +
+        (par.length === 1 ? " afiliado parou" : " afiliados pararam") + " há mais de 30 dias</b> — " +
+        "sem comissão no mês. Do que parou há menos tempo: " + par.slice(0, 4).map(function(a){
+          return "<span class='quem-parou'>" + esc(nomeUnico(a, d.afiliados)) + "</span> (há " + a.dias_calado + " dias)";
+        }).join(", ") + (par.length > 4 ? " e mais " + (par.length - 4) : "") +
+        ". O botão Mensagem, na lista, já traz o texto e o link.</div>";
+      box.appendChild(dp);
+    }
+  }
+
+  // Nome com o e-mail quando outro afiliado tem o mesmo nome: são dois "Junior
+  // Rangel" em contas diferentes, e o alerta de um parecia ser do outro.
+  function nomeUnico(a, lista){
+    var n = a.nome || "sem nome";
+    var repete = lista.some(function(b){ return b !== a && b.nome && a.nome && b.nome.toLowerCase() === a.nome.toLowerCase(); });
+    return repete && a.email ? n + " (" + a.email + ")" : n;
   }
 
   function pintaFiltros(porEstado){
-    var ordem = ["todos", "ativo", "esfriando", "parou", "nunca", "removido"];
+    var ordem = ["todos", "ativo", "esfriando", "parou", "nunca", "removido", "nao_abriu"];
+    // Ativo que nunca abriu o painel: é pra quem mandar o convite.
+    var naoAbriu = PAINEL.afiliados.filter(function(a){ return a.estado === "ativo" && !a.painel_em; }).length;
     $("filtros").innerHTML = ordem.filter(function(k){
-      return k === "todos" || porEstado[k];
+      return k === "todos" || (k === "nao_abriu" ? naoAbriu : porEstado[k]);
     }).map(function(k){
-      var n = k === "todos" ? PAINEL.afiliados.length : porEstado[k];
-      return '<button data-f="' + k + '"' + (k === FILTRO ? ' class="on"' : "") + ">" +
-        (k === "todos" ? "Todos" : ESTADO_NOME[k]) + " " + n + "</button>";
+      var n = k === "todos" ? PAINEL.afiliados.length : k === "nao_abriu" ? naoAbriu : porEstado[k];
+      return '<button data-f="' + k + '"' + (k === FILTRO ? ' class="on"' : "") +
+        (k === "nao_abriu" ? ' title="Ativos que ainda não abriram o painel (registro desde 23/09)"' : "") + ">" +
+        (k === "todos" ? "Todos" : k === "nao_abriu" ? "Nunca abriu o painel" : ESTADO_NOME[k]) + " " + n + "</button>";
     }).join("");
     $("filtros").querySelectorAll("button").forEach(function(b){
       b.addEventListener("click", function(){
@@ -732,8 +790,15 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
   function pintaLista(){
     var lin = PAINEL.afiliados.filter(function(a){
+      if (FILTRO === "nao_abriu") return a.estado === "ativo" && !a.painel_em;
       return FILTRO === "todos" || a.estado === FILTRO;
     });
+    // Removidos no fim: com a comissão de antes da saída, o maior deles abria o
+    // ranking e empurrava todos os ativos uma posição pra baixo.
+    if (FILTRO === "todos"){
+      lin = lin.filter(function(a){ return a.estado !== "removido"; })
+        .concat(lin.filter(function(a){ return a.estado === "removido"; }));
+    }
     if (!lin.length){ $("lista").textContent = "Ninguém nesse estado."; return; }
     // A barra de cada linha é relativa ao MAIOR da lista filtrada, não ao total.
     // Contra o total, 39 das 41 barras ficariam invisíveis (o maior é 36% e o
@@ -760,8 +825,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         "<td><div class='quem' data-g='" + i + "' title='Ver o placar dele e as anotações' style='cursor:pointer'>" +
           "<div class='ini' style='background:" + corDe(a.nome || "?") + "'>" +
           esc(iniciais(a.nome)) + "</div><div style='min-width:0'>" +
-          "<div class='nm'>" + esc(a.nome || "sem nome") + "</div>" +
-          "<div class='em'>" + esc(a.email || "sem e-mail") +
+          "<div class='nm'>" + esc(a.nome || a.codigo_front || "sem nome") + "</div>" +
+          "<div class='em'>" + esc(a.email || ("sem e-mail" + (a.nome && a.codigo_front ? " · " + a.codigo_front : ""))) +
             (a.notas ? " · " + a.notas + (a.notas === 1 ? " nota" : " notas") : "") + "</div>" +
           "</div></div></td>" +
         "<td class='celula' data-r='Estado'><span class='est " + a.estado + "'>" +
@@ -795,6 +860,9 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     $("lista").querySelectorAll("button[data-m]").forEach(function(b){
       b.addEventListener("click", function(){ copia(mensagem(lin[Number(b.getAttribute("data-m"))]), b); });
     });
+    $("lista").querySelectorAll("button[data-e]").forEach(function(b){
+      b.addEventListener("click", function(){ poeEmail(lin[Number(b.getAttribute("data-e"))], b); });
+    });
     $("lista").querySelectorAll(".quem[data-g]").forEach(function(q){
       q.addEventListener("click", function(){ abreDetalhe(lin[Number(q.getAttribute("data-g"))], q.closest("tr")); });
     });
@@ -819,9 +887,37 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   function botaoLink(a, i){
     if (a.estado === "removido") return "";
     var msg = (a.estado === "esfriando" || a.estado === "parou" || a.estado === "nunca")
-      ? '<button class="mini" data-m="' + i + '" title="Copiar mensagem pra mandar no WhatsApp">Mensagem</button> ' : "";
+      ? '<button class="mini" data-m="' + i + '" title="Copiar mensagem pra mandar no WhatsApp">Mensagem</button> '
+      : (a.estado === "ativo" && !a.painel_em && a.codigo_front && a.email)
+      ? '<button class="mini" data-m="' + i + '" title="Ainda não abriu o painel. Copia o convite com o link dele">Convite</button> ' : "";
+    // Sem e-mail o afiliado não entra no painel: o botão resolve ali mesmo, em
+    // vez de mandar pro cadastro lá embaixo com o código copiado à mão.
+    if (!a.email && a.codigo_front){
+      return '<button class="mini" data-e="' + i + '" title="Sem e-mail ele não entra no painel">Pôr e-mail</button>';
+    }
     if (!a.codigo_front || !a.email || !PAINEL.chave) return msg;
     return msg + '<button class="mini" data-i="' + i + '">Copiar link</button>';
+  }
+
+  // Grava o e-mail pelo mesmo /importar do cadastro manual: se o e-mail já é de
+  // outro afiliado, o código entra no grupo dele em vez de ficar solto.
+  function poeEmail(a, btn){
+    var em = (window.prompt("E-mail de afiliado na PerfectPay do dono de " + a.codigo_front + ":", "") || "").trim().toLowerCase();
+    if (!em) return;
+    if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(em)){ window.alert("Esse e-mail não parece válido."); return; }
+    btn.disabled = true; btn.textContent = "Gravando…";
+    api("/api/admin/afiliados/importar", { method: "POST",
+      body: JSON.stringify({ email: em, texto: a.codigo_front, aplicar: true }) })
+      .then(function(d){
+        if (!d || !d.ok){ btn.disabled = false; btn.textContent = "Pôr e-mail"; window.alert(motivoEmTexto(d || {})); return; }
+        if (d.conflitos && d.conflitos.length){
+          btn.disabled = false; btn.textContent = "Pôr e-mail";
+          window.alert(a.codigo_front + " já está com " + d.conflitos[0].atual + ". Nada foi alterado.");
+          return;
+        }
+        carrega();
+      })
+      .catch(function(e){ btn.disabled = false; btn.textContent = "Pôr e-mail"; window.alert("Falhou: " + e.message); });
   }
 
   // Estorno a partir do qual a linha fica vermelha e entra no alerta. O
@@ -893,8 +989,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         " reembolso · " + String(Math.round(1000 * te / (te + d.v30)) / 10).replace(".", ",") + "%</span></div>");
     }
     (d.trafego || []).forEach(function(t){
-      extra.push("<div class='dl'>Tráfego " + esc(nomeFront(t)) + "<span>" + t.visitantes.toLocaleString("pt-BR") +
-        " visitantes · " + String(t.conv).replace(".", ",") + "%</span></div>");
+      extra.push("<div class='dl'>Tráfego 7d " + esc(nomeFront(t)) + "<span>" + t.visitantes.toLocaleString("pt-BR") +
+        " visitantes · " + t.vendas + " vendas · " + String(t.conv).replace(".", ",") + "%</span></div>");
     });
     if (extra.length) blocos.push("<div><div class='dk'>Qualidade</div>" + extra.join("") + "</div>");
     if (blocos.length) h += "<div class='detcols'>" + blocos.join("") + "</div>";
@@ -993,7 +1089,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var max = Math.max.apply(null, s.map(function(x){ return x.comissao; })) || 1;
     box.innerHTML = "<div class='sem'>" + s.map(function(x, i){
       var ult = i === s.length - 1;
-      return "<div class='sem-c" + (ult ? " atual" : "") + "' title='Semana de " + x.semana.slice(8, 10) + "/" + x.semana.slice(5, 7) +
+      // Semana sim, semana não, contando da atual pra trás: em tela estreita
+      // estas perdem a data, e as datas deixam de encavalar ("27/0404/05…").
+      var alt = (s.length - 1 - i) % 2 === 1;
+      return "<div class='sem-c" + (ult ? " atual" : "") + (alt ? " alt" : "") + "' title='Semana de " + x.semana.slice(8, 10) + "/" + x.semana.slice(5, 7) +
         ": " + dinheiro(x.comissao) + " · " + x.vendas + " vendas · " + x.ativos + " afiliados vendendo · " + x.novos + " primeiras vendas" +
         (ult ? " (semana em andamento)" : "") + "'>" +
         "<div class='sem-v'>" + (x.comissao >= 1000 ? Math.round(x.comissao / 1000) + "k" : Math.round(x.comissao)) + "</div>" +
@@ -1026,6 +1125,15 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         + ", e cada venda está rendendo ≈ " + dinheiro(topo.valorVenda) + " pra você somando os upsells. ";
     }
     var corpo;
+    if (a.estado === "ativo"){
+      // Convite: ativo que nunca abriu o painel. Não fala de parar, fala do que
+      // ele ganha abrindo — os números dele, as campanhas com estorno e os
+      // parâmetros prontos pro Meta.
+      var link0 = (a.codigo_front && a.email && PAINEL.chave) ? "\n\n" + linkPessoal(a) : "";
+      return ola + "Montei um painel só seu no programa: suas vendas e comissão do dia, "
+        + "quanto já passou da janela de estorno, quais campanhas estão dando mais estorno "
+        + "e os parâmetros prontos pra colar no Meta. Salva o link, ele já entra direto:" + link0;
+    }
     if (a.estado === "nunca"){
       corpo = "Vi que você ainda não fez sua primeira venda com a gente. " + mercado
         + "No seu painel tem o passo a passo: a oferta pra começar, os parâmetros pra colar no Meta e o teste do link. ";

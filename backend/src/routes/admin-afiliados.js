@@ -16,7 +16,7 @@ const pool = require('../database');
 const mapa = require('../services/afiliados-mapa');
 const { leTabela } = require('../services/xlsx-simples');
 const { baseLinks } = require('../lib/link-base');
-const { ofertasAdmin, placarDoGrupo } = require('../services/afiliados-desempenho');
+const { ofertasAdmin, placarDoGrupo, campanhasRisco } = require('../services/afiliados-desempenho');
 
 router.use(authenticateToken);
 
@@ -219,6 +219,24 @@ router.get('/ofertas', async (req, res) => {
         res.json({ ok: true, ...d, semVenda });
     } catch (e) {
         console.error('[admin-afiliados] /ofertas:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * GET /campanhas-risco
+ *
+ * Campanhas de todos os afiliados com 30%+ de estorno (10+ compras), em 30
+ * dias. Rota à parte do /painel porque sai do placar, que frio leva segundos,
+ * e o ranking não precisa esperar por ela.
+ */
+router.get('/campanhas-risco', async (req, res) => {
+    try {
+        const { rows } = await pool.query(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos GROUP BY grupo`);
+        const lista = await campanhasRisco(new Map(rows.map((r) => [r.grupo, r.nome])));
+        res.json({ ok: true, campanhas: lista });
+    } catch (e) {
+        console.error('[admin-afiliados] /campanhas-risco:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
     }
 });
