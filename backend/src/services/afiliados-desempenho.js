@@ -27,7 +27,7 @@
  */
 
 const pool = require('../database');
-const { afiliacaoRemovida, REMOVIDOS } = require('./afiliados-mapa');
+const { afiliacaoRemovida, REMOVIDOS, config } = require('./afiliados-mapa');
 const { usdBrl } = require('./cotacao');
 
 // Grupos de afiliação encerrada ficam fora dos agregados: as vendas deles são
@@ -723,6 +723,25 @@ async function ritmoDoGrupo(grupo) {
 }
 
 /**
+ * Meta do mês do afiliado: as faixas que você cadastrou na admin (em reais) e a
+ * comissão dele no mês de calendário, em Brasília (em dólar; o painel converte
+ * pela mesma cotação do resto da tela). Sem faixas cadastradas, null e o card
+ * não aparece.
+ */
+async function metaDoGrupo(grupo) {
+    const cfg = await config('metas');
+    if (!cfg || !Array.isArray(cfg.faixas) || !cfg.faixas.length) return null;
+    const { rows } = await pool.queryRetry(`
+        SELECT COALESCE(SUM((x->>'commission_amount')::numeric), 0)::float8 AS c
+          FROM transactions t
+          CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+          JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+         WHERE t.status = 'approved' AND (x->>'affiliation_type_enum') = '5' AND m.grupo = $1
+           AND t.created_at >= (date_trunc('month', NOW() AT TIME ZONE '${TZ}') AT TIME ZONE '${TZ}')`, [grupo]);
+    return { c: r2(rows[0] ? rows[0].c : 0), faixas: cfg.faixas };
+}
+
+/**
  * O placar de um grupo, sem conferência nenhuma. Quem chama é o placar() acima,
  * depois de conferir o par, ou a admin, que já está atrás do login.
  */
@@ -730,9 +749,10 @@ async function placarDoGrupo(grupo, nome) {
     // As visitas saem da consulta de desempenho (cache de 15 min); garante que ela
     // rodou ao menos uma vez neste processo.
     if (!_visitasGrupo.size) await desempenho();
-    const [todos, ritmo] = await Promise.all([
+    const [todos, ritmo, meta] = await Promise.all([
         placarTodos(),
         ritmoDoGrupo(grupo).catch((e) => { console.error('[afiliados] ritmo:', e.message); return null; }),
+        metaDoGrupo(grupo).catch((e) => { console.error('[afiliados] meta:', e.message); return null; }),
     ]);
     if (!todos) return { ok: false, motivo: 'indisponivel' };
     const meu = todos.get(grupo);
@@ -751,6 +771,7 @@ async function placarDoGrupo(grupo, nome) {
         // Visitas dos links dele e quanto converteram, por front.
         trafego: trafegoDo(grupo),
         ritmo,
+        meta,
     };
 }
 

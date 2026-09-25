@@ -167,6 +167,12 @@
   .hojebar b{color:var(--txt)} .hojebar .money{color:var(--ok-forte);font-size:16px}
   .hojebar a{margin-left:auto;color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
   .hojebar:empty{display:none}
+  .metabox{margin-top:12px;padding:13px 15px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+  .metabox .meta-t{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);margin-bottom:8px}
+  .metabox .meta-t b{color:var(--txt)}
+  .metabox .meta-b{height:9px;border-radius:5px;background:var(--line);overflow:hidden}
+  .metabox .meta-b i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--ok),var(--ok-forte))}
+  .metabox .note{margin-top:8px}
 
   .section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
     text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:20px 0 10px}
@@ -1528,6 +1534,8 @@
         + (d.cpaMax != null ? "<br>empata até <b>" + dinheiro(d.cpaMax) + "</b> por venda no anúncio" : ""), true));
     }
     $placarOut.appendChild(st);
+    var cm = cardMeta(d.meta);
+    if (cm) $placarOut.appendChild(cm);
     if (COT) $placarOut.appendChild(el("div", "note", notaCotacao()));
 
     if (d.v30 === 0){
@@ -1716,6 +1724,35 @@
    * veio buscar — os links — e um aviso vermelho embaixo deles só assustaria
    * sem lhe dar nada. O card simplesmente não aparece.
    */
+  /* Meta do mês: faixas em reais que a admin cadastra, contra a comissão dele no
+   * mês de calendário. Sem cotação não compara (as faixas são em reais). */
+  function estadoMeta(m){
+    if (!m || !m.faixas || !m.faixas.length || !COT) return null;
+    var c = m.c * COT.brl, ating = null, prox = null;
+    m.faixas.forEach(function(f){ if (c >= f.valor) ating = f; else if (!prox) prox = f; });
+    return { c: c, ating: ating, prox: prox, topo: m.faixas[m.faixas.length - 1] };
+  }
+  function reais0(v){ return "R$ " + Math.round(v).toLocaleString("pt-BR"); }
+  function cardMeta(m){
+    var s = estadoMeta(m);
+    if (!s) return null;
+    var box = el("div", "metabox");
+    var mes = new Date().toLocaleDateString("pt-BR", { month: "long" });
+    var t = el("div", "meta-t");
+    t.appendChild(el("span", null, "Meta de " + mes));
+    t.appendChild(el("b", null, reais0(s.c) + " no mês"));
+    box.appendChild(t);
+    var alvo = s.prox ? s.prox.valor : s.topo.valor;
+    var barra = el("div", "meta-b"); var i = el("i"); i.style.width = Math.min(100, Math.round(100 * s.c / alvo)) + "%";
+    barra.appendChild(i); box.appendChild(barra);
+    var txt = s.prox
+      ? "Faltam " + reais0(s.prox.valor - s.c) + " pra " + reais0(s.prox.valor) + (s.prox.premio ? " — " + s.prox.premio : "") + "."
+      : "Você bateu todas as faixas do mês" + (s.topo.premio ? " — " + s.topo.premio : "") + ".";
+    if (s.ating && s.prox) txt = "Já bateu " + reais0(s.ating.valor) + (s.ating.premio ? " (" + s.ating.premio + ")" : "") + ". " + txt;
+    box.appendChild(el("div", "note", txt));
+    return box;
+  }
+
   /* Hoje até agora contra ontem até a mesma hora. Com poucas vendas nos dois
    * a seta é ruído (2 contra 1 seria "+100%") e sai só o número de ontem. */
   function ritmoTxt(r){
@@ -1739,6 +1776,8 @@
     var rt = ritmoTxt(r);
     if (rt) bar.appendChild(el("span", rt.cls, rt.txt));
     if (d.posicao) bar.appendChild(el("span", null, d.posicao + "º no ranking de 30 dias"));
+    var sm = estadoMeta(d.meta);
+    if (sm && sm.prox) bar.appendChild(el("span", null, "faltam " + reais0(sm.prox.valor - sm.c) + " pra meta de " + reais0(sm.prox.valor)));
     var a = el("a", null, "Seus números ↓");
     a.href = "#placarCard";
     a.addEventListener("click", function(ev){

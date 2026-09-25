@@ -276,6 +276,23 @@
   .mini.ic.done svg{stroke:var(--btn-txt)}
   td.acoesl{white-space:nowrap;text-align:right}
   td.money.apagado{color:var(--muted);font-weight:500}
+  tr.pouca td{color:var(--muted2)} tr.pouca .tag{opacity:.6}
+  .quem .em.ct{color:var(--info-txt)}
+  /* Metas: uma linha por afiliado, barra até a próxima faixa. */
+  .fxs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .fx{font-size:12.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+  .fx b{color:var(--txt)}
+  .meta{display:grid;grid-template-columns:minmax(180px,260px) 1fr minmax(150px,210px);gap:12px;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--linha);font-size:13px}
+  .meta-l{display:flex;flex-direction:column;min-width:0} .meta-l b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .meta-l span{color:var(--muted);font-size:12px}
+  .meta-b{height:8px;border-radius:5px;background:var(--trilho);overflow:hidden}
+  .meta-b i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--ok),var(--ok-forte))}
+  .meta-r{color:var(--muted);font-size:12px;text-align:right}
+  @media (max-width:640px){ .meta{grid-template-columns:1fr} .meta-r{text-align:left} }
+  .notas .nota.contato .nd::after{content:" · contato";color:var(--info-txt)}
+  .selo{display:inline-block;font-size:10.5px;font-weight:600;color:var(--muted);border:1px dashed var(--line2);
+    border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
   tr.mais td{text-align:center;padding:12px 6px}
   tr.mais:hover{background:transparent}
   .rolar{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -20px;padding:0 20px}
@@ -307,6 +324,18 @@
   .sem-r{font-size:11px;color:var(--muted2);margin-top:4px}
   .sem-n{font-size:11px;color:var(--muted);text-align:center;line-height:1.35}
   .sem-n b{color:var(--ok-suave)}
+  /* Dia a dia: 30 barras finas, valor só no toque/hover; data a cada 5 dias. */
+  .dia{display:flex;gap:3px;align-items:flex-end;height:110px}
+  .dia i{flex:1;min-width:0;background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:3px 3px 0 0;opacity:.85;cursor:default}
+  .dia i.hj{background:linear-gradient(180deg,var(--ok-forte),var(--ok))}
+  .dia i:hover{opacity:1}
+  .dia-r{display:flex;gap:3px;margin-top:5px}
+  .dia-r span{flex:1;min-width:0;font-size:10.5px;color:var(--muted2);text-align:center;overflow:visible;white-space:nowrap}
+  .ritmo{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-top:12px;padding:10px 13px;border-radius:10px;
+    background:var(--panel2);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .ritmo b{color:var(--txt)} .ritmo .money{color:var(--ok-forte);font-size:15px}
+  .ritmo:empty{display:none}
+  .ritmo .sobe{color:var(--ok-suave);font-weight:600} .ritmo .desce{color:var(--warn-txt);font-weight:600}
   @media (max-width:1100px){ .sem-c.alt .sem-r{visibility:hidden} }
 
   /* A tabela de 10 colunas não cabe de jeito nenhum abaixo de 1000px, e rolar na
@@ -379,13 +408,20 @@
        topo, embaixo de cinco alertas e das ofertas. -->
   <nav class="secnav" aria-label="Seções">
     <a href="#secResumo">Resumo</a><a href="#secAlertas">Alertas <span id="navAlertas"></span></a>
-    <a href="#secRanking">Ranking</a><a href="#secOfertas">Ofertas</a>
-    <a href="#secOrigem">Vendas por origem</a><a href="#secSemanal">Semana a semana</a>
-    <a href="#secTroca">Trocar link</a>
+    <a href="#secRanking">Ranking</a><a href="#secOfertas">Ofertas</a><a href="#secMetas">Metas</a>
+    <a href="#secOrigem">Vendas por origem</a><a href="#secDiario">Dia a dia</a><a href="#secSemanal">Semana a semana</a>
+    <a href="#secRelatorio">Relatório por e-mail</a><a href="#secTroca">Trocar link</a>
   </nav>
 
   <div class="card" id="secResumo">
+    <div class="topo" style="margin-bottom:12px">
+      <label style="margin:0">Resumo e ranking · <span id="perNome">últimos 30 dias</span></label>
+      <div class="filtros" id="periodoFiltro">
+        <button data-p="7d">7 dias</button><button data-p="30d" class="on">30 dias</button><button data-p="mes">Este mês</button><button data-p="mesant">Mês passado</button>
+      </div>
+    </div>
     <div class="nums k4" id="resumo"><span class="sub" style="margin:0">carregando…</span></div>
+    <div class="ritmo" id="ritmo"></div>
     <div class="chips" id="estados"></div>
     <div class="note" id="concentra"></div>
   </div>
@@ -400,10 +436,30 @@
 
   <div class="card" id="secRanking">
     <div class="topo">
-      <label style="margin:0">Ranking por comissão paga nos últimos 30 dias</label>
-      <div class="filtros" id="filtros"></div>
+      <label style="margin:0" id="rankTit">Ranking por comissão paga · últimos 30 dias</label>
+      <div class="filtros"><span id="filtros" class="filtros"></span>
+        <button id="btnPlanilha" title="Baixar o ranking do período em planilha (CSV, abre no Excel)">Baixar planilha</button></div>
     </div>
     <div id="lista" class="sub" style="margin:12px 0 0">carregando…</div>
+  </div>
+
+  <!-- Metas do mês: faixas de premiação e quanto falta pra cada um. O afiliado
+       vê a dele no painel. -->
+  <div class="card" id="secMetas">
+    <div class="topo">
+      <label style="margin:0">Metas do mês · <span id="metaMes"></span></label>
+      <button class="mini" id="btnEditaMetas">Editar faixas</button>
+    </div>
+    <div id="metasEdit" class="hidden" style="margin-top:12px">
+      <div id="metasLinhas"></div>
+      <div class="acoes" style="margin-top:10px">
+        <button class="btn sec" id="btnMaisFaixa" type="button">+ faixa</button>
+        <button class="btn ok" id="btnSalvaMetas" type="button">Salvar</button>
+      </div>
+      <div class="note">Valor em reais de comissão no mês (do dia 1 até hoje, horário de Brasília). O prêmio é o texto que o
+        afiliado vê, ex.: "Bônus de R$ 2.000" ou "Mentoria 1:1". Faixa sem valor é ignorada.</div>
+    </div>
+    <div id="metas" class="sub" style="margin:12px 0 0">carregando…</div>
   </div>
 
   <!-- Ofertas: o que vende, quantos disputam cada uma e quanto depende de uma
@@ -413,6 +469,17 @@
     <div id="ofertas" class="sub" style="margin:12px 0 0">carregando…</div>
     <div class="note" id="ofertasNota"></div>
   </div>
+
+  <!-- Comprador que levou front de dois afiliados: clique cruzado ou um pegando
+       o público do outro. Recolhido: é conferência, não dia a dia. -->
+  <details class="card" id="secCruzados">
+    <summary style="cursor:pointer"><label style="margin:0;display:inline;cursor:pointer">Compradores em dois afiliados · 30 dias</label>
+      <span class="sub" id="cruzResumo" style="margin:0 0 0 6px"></span></summary>
+    <div id="cruzados" class="sub" style="margin:12px 0 0">carregando…</div>
+    <div class="note">Primeiro = quem vendeu o front antes pra esse comprador; depois = quem vendeu de novo pra ele.
+      Minutos de diferença é o comprador que viu dois anúncios e clicou nos dois; dias é remarketing em cima do
+      público do outro. Cada venda já pagou a comissão a quem a PerfectPay atribuiu; isto é pra ver padrão, não pra estornar.</div>
+  </details>
 
   <!-- Todas as vendas, não só as de afiliado: é o número que se compara com o
        relatório da PerfectPay, e sem ele o resto da tela parecia faltar venda. -->
@@ -427,10 +494,39 @@
     <div class="note" id="origemNota"></div>
   </div>
 
+  <div class="card" id="secDiario">
+    <label style="margin:0">O programa dia a dia · últimos 30 dias</label>
+    <div id="diario" class="sub" style="margin:12px 0 0">carregando…</div>
+    <div class="note" id="diarioNota"></div>
+  </div>
+
   <div class="card" id="secSemanal">
     <label style="margin:0">O programa semana a semana</label>
     <div id="semanal" class="sub" style="margin:12px 0 0">carregando…</div>
     <div class="note" id="semanalNota"></div>
+  </div>
+
+  <!-- Relatório semanal por e-mail: nasce desligado; prévia e teste antes. -->
+  <div class="card" id="secRelatorio">
+    <div class="topo">
+      <label style="margin:0">Relatório semanal por e-mail pros afiliados</label>
+      <button class="btn sec" id="btnRelAtivo" style="padding:8px 14px;font-size:13px">…</button>
+    </div>
+    <div class="note" id="relStatus" style="margin-top:6px">carregando…</div>
+    <div class="row" style="margin:12px 0 0">
+      <div><select id="relQuem"></select></div>
+      <div style="flex:0 0 auto;min-width:0"><button class="btn sec" id="btnRelPrevia" type="button">Ver prévia</button></div>
+    </div>
+    <div class="row" style="margin:8px 0 0">
+      <div><input id="relPara" type="email" placeholder="Seu e-mail, pra receber o teste" autocomplete="off"></div>
+      <div style="flex:0 0 auto;min-width:0"><button class="btn sec" id="btnRelTeste" type="button">Mandar teste</button></div>
+    </div>
+    <div id="relSaida"></div>
+    <iframe id="relFrame" class="hidden" title="Prévia do e-mail" style="width:100%;height:420px;border:1px solid var(--line);border-radius:10px;margin-top:12px;background:#fff"></iframe>
+    <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">Quem não recebe (pediu pra sair)</summary>
+      <textarea id="relFora" style="min-height:90px;margin-top:8px" placeholder="Um e-mail por linha"></textarea>
+      <div class="acoes"><button class="btn sec" id="btnRelFora" type="button">Salvar lista</button></div>
+    </details>
   </div>
 
   <!-- Link bloqueado pelo Meta. O afiliado avisa, você cola o código aqui, e o
@@ -579,6 +675,60 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       ". A PerfectPay mostra em dólar: pra conferir com o relatório dela, divida por " + c + ".";
   }
 
+  // Período do resumo e do ranking. Estado, alertas e "7 dias" não mudam com
+  // ele: dizem como cada um está agora.
+  var PERIODO = "30d";
+  var PER_CURTO = { "7d": "7d", "30d": "30d", mes: "mês", mesant: "mês passado" };
+  function carregaPainel(){
+    api("/api/admin/afiliados/painel?periodo=" + PERIODO).then(function(d){
+      if (!d || !d.ok) { $("lista").textContent = "Não consegui carregar."; return; }
+      PAINEL = d;
+      $("perNome").textContent = d.periodoNome || "";
+      $("rankTit").textContent = "Ranking por comissão paga · " + (d.periodoNome || "");
+      var dl = $("conhecidos"); dl.innerHTML = "";
+      d.afiliados.forEach(function(a){
+        if (a.email && a.estado !== "removido"){ var o = document.createElement("option"); o.value = a.email; dl.appendChild(o); }
+      });
+      pintaTopo(d.total);
+      pintaAlertas(d);
+      pintaFiltros(d.total.porEstado);
+      pintaLista();
+    }).catch(function(e){ $("lista").textContent = "Não consegui carregar: " + e.message; });
+  }
+  // Planilha do ranking: todos do período (inclusive os recolhidos), em R$ e em
+  // US$ — o dólar é o que confere com a PerfectPay no fechamento.
+  $("btnPlanilha").addEventListener("click", function(){
+    if (!PAINEL) return;
+    var num2 = function(v){ return (Math.round((v || 0) * 100) / 100).toFixed(2).replace(".", ","); };
+    var cel = function(v){ var s = String(v == null ? "" : v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    var dt = function(iso){ return iso ? new Date(iso).toLocaleDateString("pt-BR") : ""; };
+    var lin = PAINEL.afiliados.slice().sort(function(a, b){ return b.cp - a.cp || b.c30 - a.c30; });
+    var cab = ["Posição", "Afiliado", "E-mail", "Código", "Estado", "Comissão R$", "Comissão US$", "Vendas no período",
+      "Vendas 7d", "Seu lucro R$", "Estorno %", "Última venda", "Último acesso ao painel", "Último contato"];
+    var linhas = [cab.join(";")].concat(lin.map(function(a, i){
+      var tot = (a.vp || 0) + (a.estornosp || 0);
+      return [i + 1, a.nome || "", a.email || "", a.codigo_front || "", ESTADO_NOME[a.estado], num2(emReais(a.cp)), num2(a.cp),
+        a.vp || 0, a.v7 || 0, num2(emReais(a.lucrop)), tot ? num2(100 * (a.estornosp || 0) / tot) : "",
+        dt(a.ultima), dt(a.painel_em), dt(a.contato_em)].map(cel).join(";");
+    }));
+    // Ponto e vírgula e BOM: é o que o Excel em português abre certo, com acento.
+    var blob = new Blob(["\uFEFF" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "ranking-afiliados-" + PERIODO + "-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+
+  $("periodoFiltro").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      PERIODO = b.getAttribute("data-p");
+      $("periodoFiltro").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
+      $("lista").innerHTML = "<span class='sub' style='margin:0'>carregando…</span>";
+      carregaPainel();
+    });
+  });
+
   function carregaTudo(){
     // Inventário do mapa: continua existindo, mas dentro da manutenção. Era o
     // topo da tela e respondia "quantos códigos existem", que é pergunta minha
@@ -594,18 +744,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         " Por origem: " + (d.porOrigem || []).map(function(o){ return o.origem + " " + o.n; }).join(", ") + ".";
     }).catch(function(){});
 
-    api("/api/admin/afiliados/painel").then(function(d){
-      if (!d || !d.ok) { $("lista").textContent = "Não consegui carregar."; return; }
-      PAINEL = d;
-      var dl = $("conhecidos"); dl.innerHTML = "";
-      d.afiliados.forEach(function(a){
-        if (a.email && a.estado !== "removido"){ var o = document.createElement("option"); o.value = a.email; dl.appendChild(o); }
-      });
-      pintaTopo(d.total);
-      pintaAlertas(d);
-      pintaFiltros(d.total.porEstado);
-      pintaLista();
-    }).catch(function(e){ $("lista").textContent = "Não consegui carregar: " + e.message; });
+    carregaPainel();
 
     carregaOrigem(7);
 
@@ -618,6 +757,185 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     }).catch(function(e){ $("ofertas").textContent = "Não consegui carregar: " + e.message; });
 
     api("/api/admin/afiliados/campanhas-risco").then(pintaCampRisco).catch(function(){});
+
+    carregaMetas();
+    carregaRelatorio();
+
+    api("/api/admin/afiliados/cruzados").then(pintaCruzados)
+      .catch(function(e){ $("cruzados").textContent = "Não consegui carregar: " + e.message; });
+
+    api("/api/admin/afiliados/diario").then(pintaDiario)
+      .catch(function(e){ $("diario").textContent = "Não consegui carregar: " + e.message; });
+  }
+
+  /* ------------------------------------------------------------- metas */
+  var METAS = null;
+  function carregaMetas(){
+    api("/api/admin/afiliados/metas").then(function(d){
+      if (!d || !d.ok){ $("metas").textContent = "Não consegui carregar."; return; }
+      METAS = d; pintaMetas();
+    }).catch(function(e){ $("metas").textContent = "Não consegui carregar: " + e.message; });
+  }
+  function reais(v){ return "R$ " + Math.round(v).toLocaleString("pt-BR"); }
+  // Faixa atingida e a próxima, pra comissão do mês já em reais.
+  function faixaDe(cBrl, faixas){
+    var ating = null, prox = null;
+    faixas.forEach(function(f){ if (cBrl >= f.valor) ating = f; else if (!prox) prox = f; });
+    return { ating: ating, prox: prox };
+  }
+  function pintaMetas(){
+    var nomeMes = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    $("metaMes").textContent = nomeMes;
+    var fx = METAS.faixas || [];
+    pintaEditorMetas(fx.length ? fx : [{ valor: 25000, premio: "" }, { valor: 50000, premio: "" }, { valor: 100000, premio: "" }]);
+    if (!fx.length){
+      $("metas").innerHTML = "Nenhuma faixa cadastrada. Cadastre em <b>Editar faixas</b> e o afiliado passa a ver, no painel dele, " +
+        "quanto falta pra próxima.";
+      return;
+    }
+    if (!COT){ $("metas").textContent = "Sem cotação do dólar agora; as faixas são em reais e não dá pra comparar."; return; }
+    var l = (METAS.afiliados || []).filter(function(a){ return a.c > 0; });
+    var topo = fx[fx.length - 1].valor;
+    $("metas").innerHTML = "<div class='fxs'>" + fx.map(function(f){
+      var n = l.filter(function(a){ return a.c * COT.brl >= f.valor; }).length;
+      return "<span class='fx'><b>" + reais(f.valor) + "</b>" + (f.premio ? " · " + esc(f.premio) : "") + " — " + n + (n === 1 ? " bateu" : " bateram") + "</span>";
+    }).join("") + "</div>" +
+      l.slice(0, 20).map(function(a){
+        var c = a.c * COT.brl, st = faixaDe(c, fx);
+        var alvo = st.prox ? st.prox.valor : topo;
+        return "<div class='meta'><div class='meta-l'><b>" + esc(a.nome || "sem nome") + "</b><span>" + reais(c) +
+          (st.ating ? " · bateu " + reais(st.ating.valor) : "") + "</span></div>" +
+          "<div class='meta-b'><i style='width:" + Math.min(100, Math.round(100 * c / alvo)) + "%'></i></div>" +
+          "<div class='meta-r'>" + (st.prox ? "faltam " + reais(st.prox.valor - c) + " pra " + reais(st.prox.valor) : "bateu todas") + "</div></div>";
+      }).join("") + (l.length > 20 ? "<div class='note'>E mais " + (l.length - 20) + " com venda no mês.</div>" : "");
+  }
+  function pintaEditorMetas(fx){
+    $("metasLinhas").innerHTML = fx.map(function(f){
+      return "<div class='row' style='margin-bottom:8px'><div style='flex:0 0 180px;min-width:140px'><input class='mv' type='number' min='0' step='1000' placeholder='Valor R$' value='" +
+        (f.valor || "") + "'></div><div><input class='mp' type='text' maxlength='120' placeholder='Prêmio (opcional)' value='" + esc(f.premio || "") + "'></div></div>";
+    }).join("");
+  }
+  $("btnEditaMetas").addEventListener("click", function(){ $("metasEdit").classList.toggle("hidden"); });
+  $("btnMaisFaixa").addEventListener("click", function(){
+    var atual = [].map.call($("metasLinhas").querySelectorAll(".row"), function(r){
+      return { valor: Number(r.querySelector(".mv").value) || 0, premio: r.querySelector(".mp").value };
+    });
+    atual.push({ valor: 0, premio: "" }); pintaEditorMetas(atual);
+  });
+  $("btnSalvaMetas").addEventListener("click", function(){
+    var b = $("btnSalvaMetas");
+    var faixas = [].map.call($("metasLinhas").querySelectorAll(".row"), function(r){
+      return { valor: Number(r.querySelector(".mv").value) || 0, premio: r.querySelector(".mp").value };
+    });
+    b.disabled = true; b.textContent = "Salvando…";
+    api("/api/admin/afiliados/metas", { method: "POST", body: JSON.stringify({ faixas: faixas }) }).then(function(d){
+      b.disabled = false; b.textContent = "Salvar";
+      if (d && d.ok){ $("metasEdit").classList.add("hidden"); carregaMetas(); }
+    }).catch(function(){ b.disabled = false; b.textContent = "Salvar"; });
+  });
+
+  /* ------------------------------------------------ relatório semanal */
+  var REL = null;
+  function carregaRelatorio(){
+    api("/api/admin/afiliados/relatorio").then(function(d){
+      if (!d || !d.ok){ $("relStatus").textContent = "Não consegui carregar."; return; }
+      REL = d;
+      var ult = d.ultimo ? " Último envio: " + new Date(d.ultimo).toLocaleString("pt-BR") +
+        (d.ultimoResultado ? " (" + d.ultimoResultado.enviados + " enviados, " + d.ultimoResultado.falhas + " falhas)" : "") + "." : "";
+      $("relStatus").innerHTML = (d.ativo
+        ? "<b style='color:var(--ok-suave)'>Ligado</b> — sai toda segunda às 9h (Brasília) pra " + d.recebem + " afiliados."
+        : "<b>Desligado.</b> Veja a prévia e mande um teste pra você antes de ligar. Quando ligado, sai toda segunda às 9h pra " + d.recebem + " afiliados.") + ult;
+      $("btnRelAtivo").textContent = d.ativo ? "Desligar" : "Ligar envio semanal";
+      $("relQuem").innerHTML = (d.afiliados || []).map(function(a){
+        return "<option value='" + esc(a.grupo) + "'>" + esc((a.nome || "sem nome") + " · " + a.email) + "</option>";
+      }).join("");
+      $("relFora").value = (d.fora || []).join("\n");
+    }).catch(function(e){ $("relStatus").textContent = "Não consegui carregar: " + e.message; });
+  }
+  $("btnRelAtivo").addEventListener("click", function(){
+    if (!REL) return;
+    if (!REL.ativo && !window.confirm("Ligar o envio? Toda segunda às 9h cada afiliado recebe o próprio resumo por e-mail.")) return;
+    api("/api/admin/afiliados/relatorio", { method: "POST", body: JSON.stringify({ ativo: !REL.ativo }) }).then(carregaRelatorio);
+  });
+  $("btnRelPrevia").addEventListener("click", function(){
+    var b = $("btnRelPrevia"); b.disabled = true; b.textContent = "Montando…";
+    api("/api/admin/afiliados/relatorio/previa?grupo=" + encodeURIComponent($("relQuem").value)).then(function(d){
+      b.disabled = false; b.textContent = "Ver prévia";
+      if (!d || !d.ok){ $("relSaida").innerHTML = "<div class='aviso mau'>Não consegui montar a prévia.</div>"; return; }
+      $("relSaida").innerHTML = "<div class='note'>Para: " + esc(d.para) + " · Assunto: <b>" + esc(d.assunto) + "</b></div>";
+      var f = $("relFrame"); f.classList.remove("hidden"); f.srcdoc = d.html;
+    }).catch(function(){ b.disabled = false; b.textContent = "Ver prévia"; });
+  });
+  $("btnRelTeste").addEventListener("click", function(){
+    var b = $("btnRelTeste"), para = $("relPara").value.trim();
+    if (!para){ $("relPara").focus(); return; }
+    b.disabled = true; b.textContent = "Enviando…";
+    api("/api/admin/afiliados/relatorio/teste", { method: "POST", body: JSON.stringify({ para: para, grupo: $("relQuem").value }) })
+      .then(function(d){
+        b.disabled = false; b.textContent = "Mandar teste";
+        $("relSaida").innerHTML = d && d.ok
+          ? "<div class='aviso bom'>Teste enviado pra " + esc(para) + " (e-mail de " + esc(d.de || "") + ").</div>"
+          : "<div class='aviso mau'>Não saiu: " + esc((d && d.motivo) || "erro") + ".</div>";
+      }).catch(function(){ b.disabled = false; b.textContent = "Mandar teste"; });
+  });
+  $("btnRelFora").addEventListener("click", function(){
+    var fora = $("relFora").value.split(/[\s,;]+/).filter(Boolean);
+    api("/api/admin/afiliados/relatorio", { method: "POST", body: JSON.stringify({ fora: fora }) }).then(carregaRelatorio);
+  });
+
+  function tempo(min){
+    if (min < 60) return min + " min";
+    if (min < 48 * 60) return Math.round(min / 60) + " h";
+    return Math.round(min / 1440) + " dias";
+  }
+  function pintaCruzados(d){
+    if (!d || !d.ok){ $("cruzados").textContent = "Não consegui carregar."; return; }
+    var l = d.pares || [];
+    $("cruzResumo").textContent = d.compradores + " compradores, " + l.length + (l.length === 1 ? " par de afiliados" : " pares de afiliados");
+    if (!l.length){ $("cruzados").textContent = "Nenhum comprador levou front de dois afiliados em 30 dias."; return; }
+    $("cruzados").innerHTML = '<div class="rolar"><table><thead><tr><th>Primeiro</th><th>Depois</th>' +
+      "<th class='dir'>Compradores</th><th class='dir'>Em até 1 h</th><th class='dir'>Intervalo típico</th><th>Exemplos</th></tr></thead><tbody>" +
+      l.map(function(p){
+        return "<tr><td class='celula' data-r='Primeiro'>" + esc(p.primeiro) + "</td>" +
+          "<td class='celula' data-r='Depois'>" + esc(p.depois) + "</td>" +
+          "<td class='dir celula' data-r='Compradores'><b>" + p.compradores + "</b></td>" +
+          "<td class='dir celula' data-r='Em até 1 h'>" + p.rapidos + "</td>" +
+          "<td class='dir celula' data-r='Intervalo típico'>" + tempo(p.mediana) + "</td>" +
+          "<td class='celula' data-r='Exemplos' style='font-size:12px;color:var(--muted)'>" + p.exemplos.map(function(x){
+            return esc(x.comprador) + ": " + esc(x.antes) + " → " + esc(x.depois) + " (" + tempo(x.minutos) + ")";
+          }).join("<br>") + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+
+  function pintaDiario(d){
+    if (!d || !d.ok){ $("diario").textContent = "Não consegui carregar."; return; }
+    var s = d.serie, max = Math.max.apply(null, s.map(function(x){ return x.c; })) || 1;
+    $("diario").innerHTML = "<div class='dia'>" + s.map(function(x, i){
+      return "<i class='" + (i === s.length - 1 ? "hj" : "") + "' style='height:" + Math.max(2, Math.round(100 * x.c / max)) + "%' title='" +
+        x.d.slice(8, 10) + "/" + x.d.slice(5, 7) + ": " + dinheiro(x.c) + " de comissão · " + x.va + " vendas de afiliado · " +
+        x.v + " vendas no total" + (i === s.length - 1 ? " (hoje, até agora)" : "") + "'></i>";
+    }).join("") + "</div><div class='dia-r'>" + s.map(function(x, i){
+      // Data a cada 5 dias, contando de hoje pra trás, e sempre o "hoje".
+      var mostra = (s.length - 1 - i) % 5 === 0;
+      return "<span>" + (i === s.length - 1 ? "hoje" : mostra ? x.d.slice(8, 10) + "/" + x.d.slice(5, 7) : "") + "</span>";
+    }).join("") + "</div>";
+    var semHoje = s.slice(0, -1);
+    var melhor = semHoje.reduce(function(a, x){ return x.c > a.c ? x : a; }, semHoje[0]);
+    var media = semHoje.reduce(function(t, x){ return t + x.c; }, 0) / (semHoje.length || 1);
+    $("diarioNota").textContent = "Barra: comissão de afiliado por dia, em Brasília (passe o mouse pra ver o dia). Média de " +
+      dinheiro(media) + " por dia; o melhor foi " + melhor.d.slice(8, 10) + "/" + melhor.d.slice(5, 7) + ", com " + dinheiro(melhor.c) + ".";
+
+    // Ritmo no resumo: hoje até agora contra ontem até a mesma hora.
+    var r = d.ritmo, h = r.hoje, o = r.ontem;
+    var seta = function(a, b){
+      if (!b || a + b < 1) return "";
+      var p = Math.round(100 * (a - b) / b);
+      if (Math.abs(p) < 5) return " <span>igual a ontem</span>";
+      return " <span class='" + (p > 0 ? "sobe" : "desce") + "'>" + (p > 0 ? "↑ " : "↓ ") + Math.abs(p) + "%</span>";
+    };
+    $("ritmo").innerHTML = "<span>Hoje até " + esc(r.hora) + "</span><b class='money'>" + dinheiro(h.c) + "</b><span>de comissão" + seta(h.c, o.c) + "</span>" +
+      "<span><b>" + h.va + "</b> vendas de afiliado · <b>" + h.v + "</b> no total" + seta(h.v, o.v) + "</span>" +
+      "<span style='color:var(--muted2)'>ontem até esta hora: " + dinheiro(o.c) + " · " + o.v + " vendas</span>";
   }
 
   // Campanhas de estorno alto no programa inteiro. Só aparecia abrindo o
@@ -691,33 +1009,43 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   });
   $("trocaCod").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnTrocaVer").click(); });
 
+  var AMOSTRA_MIN = 20;
   function pintaOfertas(d){
     OFERTAS = d;
-    var fr = d.fronts.slice().sort(function(a, b){ return b.comissaoTotal - a.comissaoTotal; });
-    var total = fr.reduce(function(s, f){ return s + f.comissaoTotal; }, 0) || 1;
+    // Comissão da oferta JÁ com o upsell que os compradores dela levaram: é o
+    // dinheiro que ela rende. A coluna "por afiliado c/ upsell" passava da
+    // comissão do front (R$ 35 mil contra R$ 15 mil) e lia como erro.
+    var rende = function(f){ return (f.valorVenda || 0) * f.vendas; };
+    // Menos de 20 vendas vai pro fim, apagada: o Tinder "valia R$ 1.432 por
+    // venda" com 2 vendas porque um comprador levou os 7 upsells.
+    var pouca = function(f){ return f.vendas < AMOSTRA_MIN; };
+    var fr = d.fronts.slice().sort(function(a, b){
+      return (pouca(a) - pouca(b)) || (rende(b) - rende(a));
+    });
     var html = '<div class="rolar"><table><thead><tr>' +
-      "<th>Oferta</th><th class='dir'>Comissão</th><th class='dir q'>Vendas 30d</th>" +
-      "<th class='dir q'>Semana</th><th class='dir q' style='max-width:none'>Afiliados<br>30d/7d</th>" +
-      "<th class='dir q' title='Front + upsell que os compradores levaram, dividido pelos afiliados. Pode passar da comissão do front.'>Por afiliado c/ upsell</th><th class='dir q'>Vale por venda</th><th class='dir q'>Empata até</th>" +
+      "<th>Oferta</th><th class='dir'>Comissão c/ upsell</th><th class='dir'>Vendas 30d</th>" +
+      "<th class='dir'>Semana</th><th class='dir'>Afiliados 30d · 7d</th>" +
+      "<th class='dir'>Vale por venda</th><th class='dir'>Empata até</th>" +
       "<th class='dir'>Estorno</th><th>Maior afiliado</th>" +
       "</tr></thead><tbody>";
     fr.forEach(function(f){
-      var dep = f.topo && f.topo.pct >= 70 && f.vendas >= 20;
-      html += "<tr>" +
-        "<td><span class='tag " + f.f + "' style='white-space:nowrap'>" + esc(nomeFront(f)) + "</span></td>" +
-        "<td class='dir celula money' data-r='Comissão 30d (front)' title='" + Math.round(100 * f.comissaoTotal / total) +
-          "% da comissão de front'>" + dinheiro(f.comissaoTotal) + "</td>" +
+      var dep = f.topo && f.topo.pct >= 70 && f.vendas >= AMOSTRA_MIN;
+      var pq = pouca(f);
+      html += "<tr" + (pq ? " class='pouca'" : "") + ">" +
+        "<td><span class='tag " + f.f + "' style='white-space:nowrap'>" + esc(nomeFront(f)) + "</span>" +
+          (pq ? " <span class='selo' title='Com menos de " + AMOSTRA_MIN + " vendas, um comprador muda tudo'>amostra pequena</span>" : "") + "</td>" +
+        "<td class='dir celula" + (pq ? "" : " money") + "' data-r='Comissão c/ upsell · 30d' title='" +
+          dinheiro(f.comissaoTotal) + " do front + " + dinheiro(rende(f) - f.comissaoTotal) + " de upsell'>" + dinheiro(rende(f)) + "</td>" +
         "<td class='dir celula' data-r='Vendas 30d'>" + f.vendas.toLocaleString("pt-BR") + "</td>" +
         "<td class='dir celula' data-r='Semana vs anterior'>" + f.v7 + " vs " + f.v7ant + " " + tendencia(f) + "</td>" +
-        "<td class='dir celula' data-r='Afiliados 30d / 7d'>" + f.afiliados + " / " + f.afiliados7 + "</td>" +
-        "<td class='dir celula' data-r='Por afiliado, com upsell'>" + dinheiro(f.ganhoPorAfiliado) + "</td>" +
+        "<td class='dir celula' data-r='Afiliados 30d · 7d'>" + f.afiliados + " · " + f.afiliados7 + "</td>" +
         // Front + upsell que o comprador daquele front levou. É quanto uma venda
         // rende pro afiliado, e o "empata até" é o teto de custo por venda no
         // anúncio, já contando as compras que viram estorno.
         "<td class='dir celula' data-r='Vale por venda' title='" + dinheiro(f.comissao) + " do front + " +
           dinheiro(f.upsellPorVenda) + " de upsell'>" + dinheiro(f.valorVenda) + "</td>" +
         "<td class='dir celula' data-r='Empata até'>" + dinheiro(f.cpaMax) + "</td>" +
-        "<td class='dir celula" + (f.estornoPct > (d.estornoPct || 100) ? "' style='color:var(--warn-txt)" : " zero") +
+        "<td class='dir celula" + (!pq && f.estornoPct > (d.estornoPct || 100) ? "' style='color:var(--warn-txt)" : " zero") +
           "' data-r='Estorno'>" + String(f.estornoPct).replace(".", ",") + "%</td>" +
         "<td class='celula' data-r='Maior afiliado'" + (dep ? " style='color:var(--warn-txt)'" : "") + ">" +
           esc((f.topo && f.topo.nome) || "sem nome") + " · " + (f.topo ? f.topo.pct : 0) + "%</td>" +
@@ -740,7 +1068,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     // ele parar, o front para junto — foi o que os três removidos mostraram,
     // com 35% da comissão do programa saindo de uma vez.
     var box = $("alertasOfertas"); box.innerHTML = "";
-    var dep = fr.filter(function(f){ return f.topo && f.topo.pct >= 70 && f.vendas >= 20; });
+    var dep = fr.filter(function(f){ return f.topo && f.topo.pct >= 70 && f.vendas >= AMOSTRA_MIN; });
     if (!dep.length) return;
     box.appendChild(alerta("",
       "<b>" + dep.length + (dep.length === 1 ? " oferta depende" : " ofertas dependem") + " de um afiliado só</b> — " +
@@ -766,12 +1094,14 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       sem = { txt: "7 dias: " + dinheiro(t.c7) + " · " + (Math.abs(pc) < 5 ? "estável" : (pc > 0 ? "↑ " : "↓ ") + Math.abs(pc) + "%") +
         " vs 7 dias antes", cls: Math.abs(pc) < 5 ? "" : pc > 0 ? "sobe" : "desce" };
     }
+    var P = t.p || { c: t.c30, v: t.v30, bruto: t.bruto30, lucro: t.lucro30 };
+    var pc = PER_CURTO[PERIODO] || "30d";
     $("resumo").innerHTML =
-      numSub(dinheiro(t.c30), "comissão paga · 30d", sem, true) +
-      (t.lucro30 != null ? numSub(dinheiro(t.lucro30), "seu lucro · 30d",
-        t.bruto30 ? { txt: String(Math.round(1000 * t.lucro30 / t.bruto30) / 10).replace(".", ",") + "% do bruto das vendas de afiliado" } : null) : "") +
-      numSub(dinheiro(t.bruto30), "bruto · 30d", t.v30 ? { txt: "ticket médio " + dinheiro(t.bruto30 / t.v30) } : null) +
-      numSub(t.v30.toLocaleString("pt-BR"), "vendas · 30d", { txt: "7 dias: " + (t.v7 || 0).toLocaleString("pt-BR") });
+      numSub(dinheiro(P.c), "comissão paga · " + pc, sem, true) +
+      numSub(dinheiro(P.lucro), "seu lucro · " + pc,
+        P.bruto ? { txt: String(Math.round(1000 * P.lucro / P.bruto) / 10).replace(".", ",") + "% do bruto das vendas de afiliado" } : null) +
+      numSub(dinheiro(P.bruto), "bruto · " + pc, P.v ? { txt: "ticket médio " + dinheiro(P.bruto / P.v) } : null) +
+      numSub(P.v.toLocaleString("pt-BR"), "vendas · " + pc, { txt: "7 dias: " + (t.v7 || 0).toLocaleString("pt-BR") });
 
     // Estados separados e clicáveis: "Pararam 14" somava 5 que esfriaram na
     // semana com 9 que pararam há meses, e o filtro da tabela dizia 5 e 9.
@@ -793,9 +1123,9 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     });
 
     var p = [];
-    if (t.topo1 != null) {
-      p.push("O maior afiliado é " + t.topo1.toString().replace(".", ",") +
-        "% da comissão paga, e os 3 maiores somam " + t.topo3.toString().replace(".", ",") + "%.");
+    if (P.topo1 != null) {
+      p.push("O maior afiliado é " + P.topo1.toString().replace(".", ",") +
+        "% da comissão paga, e os 3 maiores somam " + P.topo3.toString().replace(".", ",") + "%.");
     }
     if (t.semEmail) {
       // Depois que o painel passou a exigir código + e-mail, afiliado sem e-mail
@@ -911,29 +1241,35 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     if (!lin.length){ $("lista").textContent = "Ninguém nesse estado."; return; }
     // Em "Todos", quem não vendeu no mês fica recolhido: eram 25 linhas só de
     // tracinho (parou, nunca vendeu, removido) depois dos 19 que vendem.
+    // Ordem do período escolhido; o recolhido é quem não vendeu NELE (no mês
+    // passado, quem parou agora ainda aparece).
+    lin.sort(function(a, b){
+      return ((a.estado === "removido") - (b.estado === "removido")) || (b.cp - a.cp) || (b.c30 - a.c30);
+    });
     var resto = [];
     if (FILTRO === "todos" && !MOSTRA_RESTO){
-      resto = lin.filter(function(a){ return a.estado !== "ativo" && a.estado !== "esfriando"; });
-      lin = lin.filter(function(a){ return a.estado === "ativo" || a.estado === "esfriando"; });
+      resto = lin.filter(function(a){ return !(a.cp > 0 || a.vp > 0) || a.estado === "removido"; });
+      lin = lin.filter(function(a){ return (a.cp > 0 || a.vp > 0) && a.estado !== "removido"; });
     }
+    var pc = PER_CURTO[PERIODO] || "30d";
     // A barra de cada linha é relativa ao MAIOR da lista filtrada, não ao total.
     // Contra o total, 39 das 41 barras ficariam invisíveis (o maior é 36% e o
     // resto some), e uma barra que ninguém vê não desenha nada.
-    var teto = Math.max.apply(null, lin.map(function(a){ return a.c30 || 0; })) || 1;
+    var teto = Math.max.apply(null, lin.map(function(a){ return a.cp || 0; })) || 1;
     var html = '<div class="rolar"><table><thead><tr>' +
-      "<th></th><th>Afiliado</th><th>Estado</th><th class='dir'>Comissão 30d</th>" +
+      "<th></th><th>Afiliado</th><th>Estado</th><th class='dir'>Comissão " + pc + "</th>" +
       // Vendas de 30 e 7 dias numa coluna só, e as ações em ícone: com 12
       // colunas e dois botões de texto a tabela pedia 1.200px e cortava o
       // "Copiar link" em qualquer janela menor.
-      "<th></th><th class='dir'>Vendas 30d · 7d</th>" +
+      "<th></th><th class='dir'>Vendas " + pc + " · 7d</th>" +
       "<th class='dir'>Seu lucro</th><th class='dir'>Estorno</th><th class='dir'>Última venda</th>" +
       "<th class='dir'>Painel</th><th></th></tr></thead><tbody>";
     lin.forEach(function(a, i){
-      var fatia = a.c30 > 0
-        ? "<div class='fatia'><i style='width:" + Math.max(3, (100 * a.c30 / teto)).toFixed(1) + "%'></i></div>"
+      var fatia = a.cp > 0
+        ? "<div class='fatia'><i style='width:" + Math.max(3, (100 * a.cp / teto)).toFixed(1) + "%'></i></div>"
         : "";
-      var tot = (a.v30 || 0) + (a.estornos30 || 0);
-      var ep = tot ? Math.round(1000 * (a.estornos30 || 0) / tot) / 10 : null;
+      var tot = (a.vp || 0) + (a.estornosp || 0);
+      var ep = tot ? Math.round(1000 * (a.estornosp || 0) / tot) / 10 : null;
       // Estorno alto só com amostra: 1 chargeback em 3 vendas é 33% e não diz nada.
       var epAlto = ep != null && tot >= 20 && ep >= LIMITE_ESTORNO;
       html += "<tr>" +
@@ -944,19 +1280,23 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
           "<div class='nm'>" + esc(a.nome || a.codigo_front || "sem nome") + "</div>" +
           "<div class='em'>" + esc(a.email || ("sem e-mail" + (a.nome && a.codigo_front ? " · " + a.codigo_front : ""))) +
             (a.notas ? " · " + a.notas + (a.notas === 1 ? " nota" : " notas") : "") + "</div>" +
+          // Último contato embaixo do nome, e não numa coluna: a tabela já está
+          // no limite de 1.200px.
+          (a.contato_em ? "<div class='em ct' title='Último contato (mensagem ou convite copiado)'>contatado " +
+            (quandoFoi(a.contato_em) === "hoje" ? "hoje" : quandoFoi(a.contato_em) === "ontem" ? "ontem" : "há " + quandoFoi(a.contato_em)) + "</div>" : "") +
           "</div></div></td>" +
         "<td class='celula' data-r='Estado'><span class='est " + a.estado + "'>" +
           ESTADO_NOME[a.estado] + "</span></td>" +
-        "<td class='dir celula " + (a.c30 > 0 ? "money" + (a.estado === "removido" ? " apagado" : "") : "zero") + "' data-r='Comissão 30d'>" +
-          (a.c30 > 0 ? dinheiro(a.c30) : "—") + "</td>" +
+        "<td class='dir celula " + (a.cp > 0 ? "money" + (a.estado === "removido" ? " apagado" : "") : "zero") + "' data-r='Comissão " + pc + "'>" +
+          (a.cp > 0 ? dinheiro(a.cp) : "—") + "</td>" +
         "<td class='trilha'>" + fatia + "</td>" +
-        "<td class='dir celula" + (a.v30 ? "" : " zero") + "' data-r='Vendas 30d · 7d'>" +
-          (a.v30 ? a.v30.toLocaleString("pt-BR") + " <span style='color:var(--muted2)'>· " + (a.v7 || 0) + "</span>" : "—") + "</td>" +
+        "<td class='dir celula" + (a.vp ? "" : " zero") + "' data-r='Vendas " + pc + " · 7d'>" +
+          (a.vp ? a.vp.toLocaleString("pt-BR") + " <span style='color:var(--muted2)'>· " + (a.v7 || 0) + "</span>" : "—") + "</td>" +
         // O que ficou pra você nas vendas dele: comissão de produtor, já sem a
         // taxa da PerfectPay e sem a comissão do afiliado.
-        "<td class='dir celula" + (a.lucro30 > 0 ? "" : " zero") + "' data-r='Seu lucro 30d'>" +
-          (a.lucro30 > 0 ? dinheiro(a.lucro30) : "—") + "</td>" +
-        "<td class='dir celula" + (ep == null ? " zero" : "") + "' data-r='Estorno 30d'" +
+        "<td class='dir celula" + (a.lucrop > 0 ? "" : " zero") + "' data-r='Seu lucro " + pc + "'>" +
+          (a.lucrop > 0 ? dinheiro(a.lucrop) : "—") + "</td>" +
+        "<td class='dir celula" + (ep == null ? " zero" : "") + "' data-r='Estorno " + pc + "'" +
           (epAlto ? " style='color:var(--bad-txt);font-weight:600'" : "") + ">" +
           (ep == null ? "—" : String(ep).replace(".", ",") + "%") + "</td>" +
         "<td class='dir celula zero' data-r='Última venda'>" + (a.ultima ? data(a.ultima) +
@@ -969,12 +1309,12 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     if (resto.length){
       var conta = {};
       resto.forEach(function(a){ conta[a.estado] = (conta[a.estado] || 0) + 1; });
-      var partes = [["parou", "pararam"], ["nunca", "nunca venderam"], ["removido", "removidos"]]
+      var partes = [["ativo", "ativos"], ["esfriando", "esfriaram"], ["parou", "pararam"], ["nunca", "nunca venderam"], ["removido", "removidos"]]
         .filter(function(x){ return conta[x[0]]; }).map(function(x){ return conta[x[0]] + " " + x[1]; });
       html += "<tr class='mais'><td colspan='11'><button class='mini' id='btnResto'>Mostrar os outros " + resto.length +
-        " sem venda no mês (" + partes.join(", ") + ")</button></td></tr>";
+        " sem venda no período (" + partes.join(", ") + ")</button></td></tr>";
     } else if (FILTRO === "todos" && MOSTRA_RESTO){
-      html += "<tr class='mais'><td colspan='11'><button class='mini' id='btnResto'>Recolher quem não vendeu no mês</button></td></tr>";
+      html += "<tr class='mais'><td colspan='11'><button class='mini' id='btnResto'>Recolher quem não vendeu no período</button></td></tr>";
     }
     $("lista").innerHTML = html + "</tbody></table></div>";
     if ($("btnResto")) $("btnResto").addEventListener("click", function(){ MOSTRA_RESTO = !MOSTRA_RESTO; pintaLista(); });
@@ -985,7 +1325,16 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       });
     });
     $("lista").querySelectorAll("button[data-m]").forEach(function(b){
-      b.addEventListener("click", function(){ copia(mensagem(lin[Number(b.getAttribute("data-m"))]), b); });
+      b.addEventListener("click", function(){
+        var a = lin[Number(b.getAttribute("data-m"))];
+        copia(mensagem(a), b);
+        // Copiar é o gesto de quem vai mandar: registra o contato sem pedir um
+        // clique a mais, e a linha passa a dizer "contatado hoje".
+        var txt = a.estado === "ativo" ? "Convite ao painel copiado" : "Mensagem copiada (" + ESTADO_NOME[a.estado].toLowerCase() + ")";
+        api("/api/admin/afiliados/contato", { method: "POST", body: JSON.stringify({ grupo: a.grupo, texto: txt }) })
+          .then(function(x){ if (x && x.ok){ a.contato_em = x.nota.criado_em; setTimeout(pintaLista, 1700); } })
+          .catch(function(){});
+      });
     });
     $("lista").querySelectorAll("button[data-e]").forEach(function(b){
       b.addEventListener("click", function(){ poeEmail(lin[Number(b.getAttribute("data-e"))], b); });
@@ -1128,9 +1477,9 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     if (extra.length) blocos.push("<div><div class='dk'>Qualidade</div>" + extra.join("") + "</div>");
     if (blocos.length) h += "<div class='detcols'>" + blocos.join("") + "</div>";
 
-    h += "<div class='dk' style='margin-top:14px'>Anotações</div><div class='notas'>" +
+    h += "<div class='dk' style='margin-top:14px'>Anotações e contatos</div><div class='notas'>" +
       (d.notas || []).map(function(n){
-        return "<div class='nota'><span class='nd'>" + data(n.criado_em) + "</span> " + esc(n.texto) +
+        return "<div class='nota" + (n.tipo === "contato" ? " contato" : "") + "'><span class='nd'>" + data(n.criado_em) + "</span> " + esc(n.texto) +
           " <button class='mini' data-apaga='" + n.id + "' title='Apagar'>×</button></div>";
       }).join("") + "</div>" +
       "<div class='row' style='margin:8px 0 0'><div><input class='nt' type='text' maxlength='2000' placeholder='Ex.: chamei no WhatsApp, disse que a conta de anúncio caiu'></div>" +

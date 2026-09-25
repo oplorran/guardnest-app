@@ -1566,6 +1566,18 @@ app.listen(PORT, async () => {
         console.log('🔁 Conferência diária PerfectPay: idle (sem PERFECTPAY_API_TOKEN ou desligada)');
     }
 
+    // Relatório semanal dos afiliados: confere de hora em hora; quem decide se
+    // envia (ativo na admin, segunda depois das 9h, uma vez por semana) é o
+    // próprio serviço.
+    {
+        const relatorio = require('./src/services/afiliados-relatorio');
+        const driveRelatorio = () => relatorio.talvezEnvie()
+            .then((r) => { if (r) console.log('📬 Relatório semanal dos afiliados:', JSON.stringify(r)); })
+            .catch((e) => console.error('⚠️ Relatório semanal dos afiliados:', e.message));
+        setInterval(driveRelatorio, 60 * 60 * 1000);
+        setTimeout(driveRelatorio, 11 * 60 * 1000);
+    }
+
     // Sai por último entre as do extra (offset 300s) porque é a de menor
     // rendimento: as cruzadas e o clicker pegam a cota antes dela de propósito.
     if (typeof adminBlastExtraRoutes.autoDriveBase === 'function') {

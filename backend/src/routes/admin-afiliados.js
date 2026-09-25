@@ -18,6 +18,7 @@ const { leTabela } = require('../services/xlsx-simples');
 const { baseLinks } = require('../lib/link-base');
 const { ofertasAdmin, placarDoGrupo, campanhasRisco } = require('../services/afiliados-desempenho');
 const { usdBrl, ultimoErro } = require('../services/cotacao');
+const relatorio = require('../services/afiliados-relatorio');
 
 router.use(authenticateToken);
 
@@ -87,9 +88,22 @@ router.get('/lista', async (req, res) => {
  * A janela é de 180 dias porque o estado precisa de história: sem ela, "parou"
  * e "nunca vendeu" ficam indistinguíveis, e são coisas opostas.
  */
+// Períodos do ranking. Só estes: o SQL entra no texto da consulta, então nada
+// que venha da query string chega lá sem passar por esta lista.
+const TZ_BR = 'America/Sao_Paulo';
+const MES_BR = `(date_trunc('month', NOW() AT TIME ZONE '${TZ_BR}') AT TIME ZONE '${TZ_BR}')`;
+const PERIODOS = {
+    '7d': { ini: `NOW() - INTERVAL '7 days'`, fim: 'NOW()', nome: 'últimos 7 dias' },
+    '30d': { ini: `NOW() - INTERVAL '30 days'`, fim: 'NOW()', nome: 'últimos 30 dias' },
+    mes: { ini: MES_BR, fim: 'NOW()', nome: 'este mês' },
+    mesant: { ini: `(${MES_BR} - INTERVAL '1 month')`, fim: MES_BR, nome: 'mês passado' },
+};
+
 router.get('/painel', async (req, res) => {
     try {
         await mapa.garanteTabela();
+        const per = PERIODOS[req.query.periodo] || PERIODOS['30d'];
+        const periodo = PERIODOS[req.query.periodo] ? req.query.periodo : '30d';
         const { rows } = await pool.query(`
             WITH v AS (
                 SELECT m.grupo, t.created_at, t.status = 'approved' AS ap,
@@ -127,7 +141,14 @@ router.get('/painel', async (req, res) => {
                            WHERE ap AND created_at > NOW() - INTERVAL '30 days'), 2), 0)::float8 AS lucro30,
                        -- Estorno pesa na SUA conta de recebimento, não na do
                        -- afiliado: é o número que protege o produtor.
-                       COUNT(*) FILTER (WHERE NOT ap AND created_at > NOW() - INTERVAL '30 days')::int AS estornos30
+                       COUNT(*) FILTER (WHERE NOT ap AND created_at > NOW() - INTERVAL '30 days')::int AS estornos30,
+                       -- O mesmo, no período escolhido (7d, 30d, mês, mês passado).
+                       -- Estado e alertas continuam nos 30 dias: são "agora".
+                       COUNT(*) FILTER (WHERE ap AND created_at >= ${per.ini} AND created_at < ${per.fim})::int AS vp,
+                       COALESCE(ROUND(SUM(comissao) FILTER (WHERE ap AND created_at >= ${per.ini} AND created_at < ${per.fim}), 2), 0)::float8 AS cp,
+                       COALESCE(ROUND(SUM(venda) FILTER (WHERE ap AND created_at >= ${per.ini} AND created_at < ${per.fim}), 2), 0)::float8 AS brutop,
+                       COALESCE(ROUND(SUM(produtor) FILTER (WHERE ap AND created_at >= ${per.ini} AND created_at < ${per.fim}), 2), 0)::float8 AS lucrop,
+                       COUNT(*) FILTER (WHERE NOT ap AND created_at >= ${per.ini} AND created_at < ${per.fim})::int AS estornosp
                   FROM v GROUP BY 1),
             base AS (
                 SELECT grupo, MAX(nome) AS nome, MIN(email) AS email,
@@ -144,7 +165,10 @@ router.get('/painel', async (req, res) => {
                    COALESCE(p.v180, 0) v180, COALESCE(p.c7, 0) c7, COALESCE(p.c7ant, 0) c7ant,
                    COALESCE(p.c30, 0) c30, COALESCE(p.bruto30, 0) bruto30,
                    COALESCE(p.lucro30, 0) lucro30, COALESCE(p.estornos30, 0) estornos30,
-                   (SELECT COUNT(*)::int FROM afiliado_codigos_notas n WHERE n.grupo = b.grupo) AS notas,
+                   COALESCE(p.vp, 0) vp, COALESCE(p.cp, 0) cp, COALESCE(p.brutop, 0) brutop,
+                   COALESCE(p.lucrop, 0) lucrop, COALESCE(p.estornosp, 0) estornosp,
+                   (SELECT COUNT(*)::int FROM afiliado_codigos_notas n WHERE n.grupo = b.grupo AND n.tipo = 'nota') AS notas,
+                   (SELECT MAX(n.criado_em) FROM afiliado_codigos_notas n WHERE n.grupo = b.grupo AND n.tipo = 'contato') AS contato_em,
                    p.ultima,
                    CASE WHEN b.grupo = ANY($1::text[])
                              OR LOWER(COALESCE(b.email, '')) = ANY($2::text[]) THEN 'removido'
@@ -155,7 +179,7 @@ router.get('/painel', async (req, res) => {
                    CASE WHEN p.ultima IS NULL THEN NULL
                         ELSE EXTRACT(DAY FROM NOW() - p.ultima)::int END AS dias_calado
               FROM base b LEFT JOIN porGrupo p ON p.grupo = b.grupo
-             ORDER BY COALESCE(p.c30, 0) DESC, b.fronts DESC, b.nome NULLS LAST`,
+             ORDER BY COALESCE(p.cp, 0) DESC, COALESCE(p.c30, 0) DESC, b.fronts DESC, b.nome NULLS LAST`,
             [[...mapa.REMOVIDOS].map((e) => 'e:' + e), [...mapa.REMOVIDOS]]);
 
         const emJogo = rows.filter((r) => r.estado !== 'removido');
@@ -189,7 +213,21 @@ router.get('/painel', async (req, res) => {
                     .reduce((s, r) => s + (Number(r.c30) || 0), 0)) / c30) / 10 : null,
                 esfriandoC30: Math.round(
                     esfriando.reduce((s, r) => s + (Number(r.c30) || 0), 0) * 100) / 100,
+                // Totais do período escolhido, e a concentração nele.
+                p: (() => {
+                    const cp = soma('cp', emJogo);
+                    const ord = emJogo.slice().sort((a, b) => b.cp - a.cp);
+                    return {
+                        c: Math.round(cp * 100) / 100, v: soma('vp', emJogo),
+                        bruto: Math.round(soma('brutop', emJogo) * 100) / 100,
+                        lucro: Math.round(soma('lucrop', emJogo) * 100) / 100,
+                        estornos: soma('estornosp', emJogo),
+                        topo1: cp ? Math.round((1000 * (Number(ord[0] && ord[0].cp) || 0)) / cp) / 10 : null,
+                        topo3: cp ? Math.round((1000 * ord.slice(0, 3).reduce((s, r) => s + (Number(r.cp) || 0), 0)) / cp) / 10 : null,
+                    };
+                })(),
             },
+            periodo, periodoNome: per.nome,
             // A chave do portão, pro botão de link pessoal montar a URL completa.
             // Sai só aqui, atrás do authenticateToken: é a mesma chave que você
             // manda pro afiliado, e sem ela o botão entregaria um link que pede
@@ -224,6 +262,202 @@ router.get('/ofertas', async (req, res) => {
         res.json({ ok: true, ...d, semVenda });
     } catch (e) {
         console.error('[admin-afiliados] /ofertas:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * GET /diario
+ *
+ * O programa dia a dia, 30 dias em Brasília: vendas aprovadas (todas as
+ * origens), vendas de afiliado e comissão de afiliado. E o ritmo de hoje: até
+ * agora contra ontem até a mesma hora, que é a comparação que não engana de
+ * manhã. A admin só tinha a visão semanal.
+ */
+router.get('/diario', async (req, res) => {
+    try {
+        const TZ = 'America/Sao_Paulo';
+        const { rows } = await pool.query(`
+            WITH t AS (
+                SELECT (t.created_at AT TIME ZONE '${TZ}') AS l,
+                       (SELECT SUM((x->>'commission_amount')::numeric)
+                          FROM jsonb_array_elements(COALESCE(t.raw_data::jsonb -> 'commission', '[]'::jsonb)) x
+                         WHERE x->>'affiliation_type_enum' = '5') AS c
+                  FROM transactions t
+                 WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '31 days')
+            SELECT to_char(l::date, 'YYYY-MM-DD') AS dia, l::time <= (NOW() AT TIME ZONE '${TZ}')::time AS ate_agora,
+                   COUNT(*)::int AS vendas, COUNT(c)::int AS vendas_af,
+                   COALESCE(SUM(c), 0)::float8 AS comissao
+              FROM t GROUP BY 1, 2`);
+        const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+        const ontem = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(Date.now() - 864e5));
+        const dias = new Map();
+        const ritmo = { hoje: { v: 0, va: 0, c: 0 }, ontem: { v: 0, va: 0, c: 0 } };
+        for (const r of rows) {
+            const d = dias.get(r.dia) || { d: r.dia, v: 0, va: 0, c: 0 };
+            d.v += r.vendas; d.va += r.vendas_af; d.c += r.comissao;
+            dias.set(r.dia, d);
+            const k = r.dia === hoje ? 'hoje' : (r.dia === ontem && r.ate_agora ? 'ontem' : null);
+            if (k) { ritmo[k].v += r.vendas; ritmo[k].va += r.vendas_af; ritmo[k].c += r.comissao; }
+        }
+        // Dia sem venda também sai, com zero: sumir com ele esconderia o buraco.
+        const serie = [];
+        for (let i = 29; i >= 0; i--) {
+            const d = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(Date.now() - i * 864e5));
+            serie.push(dias.get(d) || { d, v: 0, va: 0, c: 0 });
+        }
+        const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date());
+        res.json({ ok: true, serie, ritmo: { ...ritmo, hora } });
+    } catch (e) {
+        console.error('[admin-afiliados] /diario:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * GET /cruzados
+ *
+ * Compradores que levaram front de 2+ afiliados em 30 dias, juntados por par:
+ * quem vendeu primeiro, quem vendeu depois e em quanto tempo. Minutos de
+ * diferença é clique cruzado (o comprador viu os dois anúncios); dias é
+ * remarketing de quem veio depois em cima do público do outro. O e-mail do
+ * comprador sai mascarado: é dado de cliente, e pra decidir basta o padrão.
+ */
+router.get('/cruzados', async (req, res) => {
+    try {
+        const { rows } = await pool.query(`
+            WITH f AS (
+                SELECT LOWER(t.email) AS em, m.grupo, MIN(t.created_at) AS quando,
+                       string_agg(DISTINCT t.product, ', ') AS produtos
+                  FROM transactions t
+                  CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+                  JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+                 WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '30 days'
+                   AND (x->>'affiliation_type_enum') = '5' AND m.front
+                   AND COALESCE(t.email, '') <> ''
+                 GROUP BY 1, 2),
+            c AS (SELECT em FROM f GROUP BY em HAVING COUNT(*) > 1)
+            SELECT f.* FROM f JOIN c USING (em) ORDER BY f.em, f.quando`);
+        const { rows: nm } = await pool.query(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos GROUP BY grupo`);
+        const nome = new Map(nm.map((r) => [r.grupo, r.nome]));
+        const mascara = (e) => { const [u, d] = String(e).split('@'); return (u || '').slice(0, 2) + '***@' + (d || ''); };
+        const porEm = new Map();
+        for (const r of rows) { if (!porEm.has(r.em)) porEm.set(r.em, []); porEm.get(r.em).push(r); }
+        const pares = new Map();
+        for (const [em, l] of porEm) {
+            const a = l[0];
+            for (const b of l.slice(1)) {
+                const k = a.grupo + '→' + b.grupo;
+                const p = pares.get(k) || { primeiro: nome.get(a.grupo) || a.grupo, depois: nome.get(b.grupo) || b.grupo,
+                    compradores: 0, minutos: [], exemplos: [] };
+                const min = Math.round((new Date(b.quando) - new Date(a.quando)) / 60000);
+                p.compradores++; p.minutos.push(min);
+                if (p.exemplos.length < 4) {
+                    p.exemplos.push({ comprador: mascara(em), antes: a.produtos, depois: b.produtos, minutos: min });
+                }
+                pares.set(k, p);
+            }
+        }
+        const lista = [...pares.values()].map((p) => {
+            const m = p.minutos.slice().sort((x, y) => x - y);
+            return { ...p, minutos: undefined, mediana: m[Math.floor(m.length / 2)], rapidos: m.filter((x) => x <= 60).length };
+        }).sort((x, y) => y.compradores - x.compradores);
+        res.json({ ok: true, compradores: porEm.size, pares: lista });
+    } catch (e) {
+        console.error('[admin-afiliados] /cruzados:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * GET /metas  e  POST /metas { faixas: [{ valor, premio }] }
+ *
+ * Faixas de premiação do mês, em reais (é como você anuncia o prêmio). O
+ * progresso é a comissão do mês de calendário, em Brasília, convertida pela
+ * cotação do dia na tela. O afiliado vê a dele no painel.
+ */
+router.get('/metas', async (req, res) => {
+    try {
+        const cfg = (await mapa.config('metas')) || { faixas: [] };
+        const { rows } = await pool.query(`
+            SELECT m.grupo, MAX(m.nome) AS nome, COUNT(*)::int AS vendas,
+                   ROUND(SUM((x->>'commission_amount')::numeric), 2)::float8 AS c
+              FROM transactions t
+              CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+              JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+             WHERE t.status = 'approved' AND t.created_at >= ${MES_BR}
+               AND (x->>'affiliation_type_enum') = '5'
+               AND m.grupo NOT IN (SELECT grupo FROM afiliado_codigos WHERE LOWER(email) = ANY($1::text[]))
+             GROUP BY 1 ORDER BY c DESC`,
+        [[...mapa.REMOVIDOS]]);
+        res.json({ ok: true, faixas: cfg.faixas || [], afiliados: rows });
+    } catch (e) {
+        console.error('[admin-afiliados] /metas:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+router.post('/metas', async (req, res) => {
+    try {
+        const cru = Array.isArray(req.body && req.body.faixas) ? req.body.faixas : null;
+        if (!cru) return res.json({ ok: false, motivo: 'sem_faixas' });
+        const faixas = cru.slice(0, 8)
+            .map((f) => ({ valor: Math.round(Number(f && f.valor) || 0), premio: String((f && f.premio) || '').trim().slice(0, 120) }))
+            .filter((f) => f.valor > 0)
+            .sort((a, b) => a.valor - b.valor);
+        await mapa.gravaConfig('metas', { faixas });
+        res.json({ ok: true, faixas });
+    } catch (e) {
+        console.error('[admin-afiliados] POST /metas:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * Relatório semanal por e-mail (toda segunda às 9h, Brasília).
+ *   GET  /relatorio          situação: ativo, lista de fora, último envio, quantos recebem
+ *   POST /relatorio          { ativo, fora } liga/desliga e atualiza quem não recebe
+ *   GET  /relatorio/previa   ?grupo=  o e-mail de um afiliado, sem enviar
+ *   POST /relatorio/teste    { para, grupo }  manda o e-mail de um afiliado pra você
+ */
+router.get('/relatorio', async (req, res) => {
+    try {
+        const [cfg, dest] = await Promise.all([relatorio.configuracao(), relatorio.destinatarios()]);
+        const fora = new Set(cfg.fora || []);
+        res.json({ ok: true, ...cfg, recebem: dest.filter((d) => !fora.has(d.email)).length,
+            afiliados: dest.map((d) => ({ grupo: d.grupo, nome: d.nome, email: d.email })) });
+    } catch (e) {
+        console.error('[admin-afiliados] /relatorio:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+router.post('/relatorio', async (req, res) => {
+    try {
+        const b = req.body || {};
+        const muda = {};
+        if (typeof b.ativo === 'boolean') muda.ativo = b.ativo;
+        if (Array.isArray(b.fora)) muda.fora = b.fora.slice(0, 200);
+        res.json({ ok: true, ...(await relatorio.gravaConfiguracao(muda)) });
+    } catch (e) {
+        console.error('[admin-afiliados] POST /relatorio:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+router.get('/relatorio/previa', async (req, res) => {
+    try {
+        const p = await relatorio.previa(String(req.query.grupo || ''));
+        res.json(p ? { ok: true, ...p } : { ok: false, motivo: 'sem_afiliado' });
+    } catch (e) {
+        console.error('[admin-afiliados] /relatorio/previa:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+router.post('/relatorio/teste', async (req, res) => {
+    try {
+        const para = String((req.body && req.body.para) || '').trim().toLowerCase();
+        if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(para)) return res.json({ ok: false, motivo: 'email_invalido' });
+        res.json(await relatorio.teste(para, String((req.body && req.body.grupo) || '')));
+    } catch (e) {
+        console.error('[admin-afiliados] /relatorio/teste:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
     }
 });
@@ -265,6 +499,24 @@ router.get('/detalhe', async (req, res) => {
         res.json({ ...p, notas: n });
     } catch (e) {
         console.error('[admin-afiliados] /detalhe:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * POST /contato { grupo, texto }
+ *
+ * Registra que você falou com o afiliado. A admin chama sozinha quando você
+ * copia a mensagem ou o convite: copiar é o gesto de quem vai mandar, e um
+ * botão "marquei que mandei" à parte seria esquecido.
+ */
+router.post('/contato', async (req, res) => {
+    try {
+        const { grupo, texto } = req.body || {};
+        const n = await mapa.anota(String(grupo || ''), texto || 'Contato', 'contato');
+        res.json(n ? { ok: true, nota: n } : { ok: false, motivo: 'vazio' });
+    } catch (e) {
+        console.error('[admin-afiliados] /contato:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
     }
 });

@@ -123,6 +123,15 @@ async function garanteTabela() {
         criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
     await pool.query(`CREATE INDEX IF NOT EXISTS ${TABELA}_notas_grupo ON ${TABELA}_notas (grupo)`);
+    // 'contato' = você mandou mensagem/convite; 'nota' = anotação livre. Na mesma
+    // tabela porque aparecem juntos, em ordem, no detalhe do afiliado.
+    await pool.query(`ALTER TABLE ${TABELA}_notas ADD COLUMN IF NOT EXISTS tipo TEXT NOT NULL DEFAULT 'nota'`);
+    // Configuração do programa (metas do mês, relatório semanal), chave → JSON.
+    await pool.query(`CREATE TABLE IF NOT EXISTS afiliado_config (
+        chave  TEXT PRIMARY KEY,
+        valor  JSONB NOT NULL,
+        em     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
     _tabelaPronta = true;
 }
 
@@ -839,16 +848,28 @@ function marcaAcesso(codigoBruto) {
 async function notas(grupo) {
     await garanteTabela();
     const { rows } = await pool.query(
-        `SELECT id, texto, criado_em FROM ${TABELA}_notas WHERE grupo = $1 ORDER BY criado_em DESC`, [grupo]);
+        `SELECT id, texto, tipo, criado_em FROM ${TABELA}_notas WHERE grupo = $1 ORDER BY criado_em DESC`, [grupo]);
     return rows;
 }
-async function anota(grupo, texto) {
+async function anota(grupo, texto, tipo = 'nota') {
     await garanteTabela();
     const t = String(texto || '').trim().slice(0, 2000);
     if (!grupo || !t) return null;
     const { rows } = await pool.query(
-        `INSERT INTO ${TABELA}_notas (grupo, texto) VALUES ($1, $2) RETURNING id, texto, criado_em`, [grupo, t]);
+        `INSERT INTO ${TABELA}_notas (grupo, texto, tipo) VALUES ($1, $2, $3) RETURNING id, texto, tipo, criado_em`,
+        [grupo, t, tipo === 'contato' ? 'contato' : 'nota']);
     return rows[0];
+}
+
+async function config(chave) {
+    await garanteTabela();
+    const { rows } = await pool.query(`SELECT valor FROM afiliado_config WHERE chave = $1`, [chave]);
+    return rows.length ? rows[0].valor : null;
+}
+async function gravaConfig(chave, valor) {
+    await garanteTabela();
+    await pool.query(`INSERT INTO afiliado_config (chave, valor, em) VALUES ($1, $2, NOW())
+        ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor, em = NOW()`, [chave, JSON.stringify(valor)]);
 }
 async function apagaNota(id) {
     await garanteTabela();
@@ -859,5 +880,5 @@ module.exports = {
     atualiza, resolve, garanteTabela, importa, importaTabela, parseColagem,
     FRONT_POR_PRODUTO, ORDEM_IDIOMA, afiliacaoRemovida, REMOVIDOS,
     infoLink, trocaLink, linkDe, PREFIXO_LINK,
-    marcaAcesso, notas, anota, apagaNota,
+    marcaAcesso, notas, anota, apagaNota, config, gravaConfig,
 };
