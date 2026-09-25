@@ -117,6 +117,9 @@ router.get('/painel', async (req, res) => {
                        COALESCE(ROUND(SUM(comissao) FILTER (
                            WHERE ap AND created_at > NOW() - INTERVAL '7 days'), 2), 0)::float8 AS c7,
                        COALESCE(ROUND(SUM(comissao) FILTER (
+                           WHERE ap AND created_at <= NOW() - INTERVAL '7 days'
+                             AND created_at > NOW() - INTERVAL '14 days'), 2), 0)::float8 AS c7ant,
+                       COALESCE(ROUND(SUM(comissao) FILTER (
                            WHERE ap AND created_at > NOW() - INTERVAL '30 days'), 2), 0)::float8 AS c30,
                        COALESCE(ROUND(SUM(venda) FILTER (
                            WHERE ap AND created_at > NOW() - INTERVAL '30 days'), 2), 0)::float8 AS bruto30,
@@ -138,7 +141,7 @@ router.get('/painel', async (req, res) => {
                        COALESCE(SUM(painel_n), 0)::int AS painel_n
                   FROM afiliado_codigos GROUP BY grupo)
             SELECT b.*, COALESCE(p.v7, 0) v7, COALESCE(p.v30, 0) v30,
-                   COALESCE(p.v180, 0) v180, COALESCE(p.c7, 0) c7,
+                   COALESCE(p.v180, 0) v180, COALESCE(p.c7, 0) c7, COALESCE(p.c7ant, 0) c7ant,
                    COALESCE(p.c30, 0) c30, COALESCE(p.bruto30, 0) bruto30,
                    COALESCE(p.lucro30, 0) lucro30, COALESCE(p.estornos30, 0) estornos30,
                    (SELECT COUNT(*)::int FROM afiliado_codigos_notas n WHERE n.grupo = b.grupo) AS notas,
@@ -171,6 +174,7 @@ router.get('/painel', async (req, res) => {
                 semEmail: rows.filter((r) => !r.email).length,
                 c30: Math.round(c30 * 100) / 100,
                 c7: Math.round(soma('c7', emJogo) * 100) / 100,
+                c7ant: Math.round(soma('c7ant', emJogo) * 100) / 100,
                 bruto30: Math.round(soma('bruto30', emJogo) * 100) / 100,
                 lucro30: Math.round(soma('lucro30', emJogo) * 100) / 100,
                 estornos30: soma('estornos30', emJogo),

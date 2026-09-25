@@ -146,6 +146,33 @@
   @media (min-width:521px) and (max-width:999px){
     .nums{grid-template-columns:repeat(3,minmax(0,1fr))}
   }
+  /* Dinheiro em 4 colunas iguais. Na grade automática a comissão ocupava 2 e os
+     outros seis se espalhavam em duas linhas tortas, com dois órfãos embaixo. */
+  .nums.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .nums.k4 .num.forte,.nums.k4 .num.largo{grid-column:span 1}
+  .num small{display:block;font-size:12px;color:var(--muted2);margin-top:4px;font-variant-numeric:tabular-nums}
+  .num small.sobe{color:var(--ok-suave)} .num small.desce{color:var(--warn-txt)}
+  @media (max-width:899px){ .nums.k4{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:420px){ .nums.k4{grid-template-columns:1fr} }
+  /* Estados como botões: clicar filtra o ranking. Eram cartões do mesmo tamanho
+     do dinheiro, e "Pararam 14" somava quem esfriou com quem parou há meses. */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
+    color:var(--muted);border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .chip b{color:var(--txt);font-size:15px;font-variant-numeric:tabular-nums}
+  .chip:hover{background:var(--hover2);border-color:var(--line2)}
+  .chip i{width:7px;height:7px;border-radius:50%;background:var(--muted2)}
+  .chip.ativo i{background:var(--ok)} .chip.esfriando i{background:var(--warn)}
+  .chip.parou i,.chip.removido i{background:var(--bad)} .chip.nao_abriu i{background:var(--accent)}
+
+  /* Navegação fixa: a página tem 8 seções e ~5.000px. */
+  .secnav{position:sticky;top:0;z-index:20;display:flex;gap:4px;overflow-x:auto;white-space:nowrap;
+    margin:0 -6px 14px;padding:8px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .secnav a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px}
+  .secnav a:hover{background:var(--panel2);color:var(--txt)}
+  .secnav a span{color:var(--bad-txt)}
+  [id^="sec"]{scroll-margin-top:62px}
+
   /* O invisível: dentro da manutenção os números são inventário, não dinheiro. */
   #inventario .num b{font-size:19px}
   .aviso{font-size:13.5px;border-radius:10px;padding:11px 13px;margin-top:12px}
@@ -163,6 +190,16 @@
     color:var(--warn-txt);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
   .alerta b{color:var(--warn-txt)}
   .alerta .quem-parou{color:var(--txt)}
+  /* Alerta recolhível: a linha do título já diz o número; o resto abre. */
+  details.alerta{display:block;padding:12px 16px;margin-bottom:10px}
+  details.alerta > summary{display:flex;gap:13px;align-items:flex-start;cursor:pointer;list-style:none}
+  details.alerta > summary::-webkit-details-marker{display:none}
+  details.alerta .tit{flex:1;min-width:0}
+  details.alerta .abrir{flex:0 0 auto;font-size:12px;color:var(--muted);font-weight:600;padding-top:2px}
+  details.alerta[open] .abrir .f{display:none} details.alerta:not([open]) .abrir .a{display:none}
+  details.alerta .corpo{margin:10px 0 2px 35px}
+  .corpo .dl{font-size:13px}
+  .corpo .dl em b{color:var(--txt)}
   /* Parou há mais de um mês: vale lembrar, mas não é dinheiro saindo agora. */
   .alerta.leve{background:var(--panel2);border-color:var(--line);border-left-color:var(--muted2)}
   .alerta.leve .sinal{background:var(--neutro-bg);color:var(--muted)}
@@ -203,9 +240,9 @@
   /* 280 e não 210: no print de 1280 os nomes cortavam em "Pamyla Chaiene Ribeiro
      Domi…" com a coluna sobrando espaço vazio à direita. */
   .quem .nm{font-weight:600;font-size:13.5px;line-height:1.25;overflow:hidden;
-    text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+    text-overflow:ellipsis;white-space:nowrap;max-width:210px}
   .quem .em{font-size:11.5px;color:var(--muted2);line-height:1.3;overflow:hidden;
-    text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+    text-overflow:ellipsis;white-space:nowrap;max-width:210px}
   .pos{color:var(--muted2);font-size:12px;font-variant-numeric:tabular-nums;width:26px;text-align:right}
 
   td.dir{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -232,6 +269,15 @@
   tbody tr:hover .mini{color:var(--txt);border-color:var(--line2)}
   .mini:hover{background:var(--hover2)}
   .mini.done{background:var(--ok);border-color:var(--ok);color:var(--btn-txt)}
+  /* Ações da linha em ícone: "Convite" + "Copiar link" em texto somavam 184px e
+     empurravam o botão pra fora da tela em qualquer janela menor que 1440. */
+  .mini.ic{width:32px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+  .mini.ic svg{width:15px;height:15px}
+  .mini.ic.done svg{stroke:var(--btn-txt)}
+  td.acoesl{white-space:nowrap;text-align:right}
+  td.money.apagado{color:var(--muted);font-weight:500}
+  tr.mais td{text-align:center;padding:12px 6px}
+  tr.mais:hover{background:transparent}
   .rolar{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -20px;padding:0 20px}
   /* Detalhe do afiliado: linha extra embaixo da dele. */
   tr.det td{background:var(--panel2);padding:0}
@@ -328,14 +374,49 @@
   <h1>Afiliados</h1>
   <p class="sub">Quanto cada um está pagando, quem parou de vender e quem nunca começou.</p>
 
-  <div class="card">
-    <div class="nums" id="resumo"><span class="sub" style="margin:0">carregando…</span></div>
+  <!-- Ordem de uso: números, o que pede ação, quem (ranking), onde (ofertas) e
+       só depois as conferências. O ranking era a última seção, a 2.400px do
+       topo, embaixo de cinco alertas e das ofertas. -->
+  <nav class="secnav" aria-label="Seções">
+    <a href="#secResumo">Resumo</a><a href="#secAlertas">Alertas <span id="navAlertas"></span></a>
+    <a href="#secRanking">Ranking</a><a href="#secOfertas">Ofertas</a>
+    <a href="#secOrigem">Vendas por origem</a><a href="#secSemanal">Semana a semana</a>
+    <a href="#secTroca">Trocar link</a>
+  </nav>
+
+  <div class="card" id="secResumo">
+    <div class="nums k4" id="resumo"><span class="sub" style="margin:0">carregando…</span></div>
+    <div class="chips" id="estados"></div>
     <div class="note" id="concentra"></div>
+  </div>
+
+  <!-- Alertas antes da tabela: é o que vira ação hoje. Recolhidos: aberto, cada
+       um é um parágrafo, e os cinco juntos empurravam o ranking pra baixo. -->
+  <div id="secAlertas">
+    <div id="alertasCamp"></div>
+    <div id="alertas"></div>
+    <div id="alertasOfertas"></div>
+  </div>
+
+  <div class="card" id="secRanking">
+    <div class="topo">
+      <label style="margin:0">Ranking por comissão paga nos últimos 30 dias</label>
+      <div class="filtros" id="filtros"></div>
+    </div>
+    <div id="lista" class="sub" style="margin:12px 0 0">carregando…</div>
+  </div>
+
+  <!-- Ofertas: o que vende, quantos disputam cada uma e quanto depende de uma
+       pessoa só. A tabela de afiliados responde "quem", esta responde "onde". -->
+  <div class="card" id="secOfertas">
+    <label style="margin:0">Ofertas nos últimos 30 dias</label>
+    <div id="ofertas" class="sub" style="margin:12px 0 0">carregando…</div>
+    <div class="note" id="ofertasNota"></div>
   </div>
 
   <!-- Todas as vendas, não só as de afiliado: é o número que se compara com o
        relatório da PerfectPay, e sem ele o resto da tela parecia faltar venda. -->
-  <div class="card">
+  <div class="card" id="secOrigem">
     <div class="topo">
       <label style="margin:0">Todas as vendas aprovadas, por origem</label>
       <div class="filtros" id="origemFiltro">
@@ -346,29 +427,15 @@
     <div class="note" id="origemNota"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="secSemanal">
     <label style="margin:0">O programa semana a semana</label>
     <div id="semanal" class="sub" style="margin:12px 0 0">carregando…</div>
     <div class="note" id="semanalNota"></div>
   </div>
 
-  <!-- Alertas antes da tabela: quem parou de vender é o único item aqui que
-       vira ação hoje, e numa tabela de 41 linhas ele passaria batido. -->
-  <div id="alertasCamp"></div>
-  <div id="alertas"></div>
-  <div id="alertasOfertas"></div>
-
-  <!-- Ofertas: o que vende, quantos disputam cada uma e quanto depende de uma
-       pessoa só. A tabela de afiliados responde "quem", esta responde "onde". -->
-  <div class="card">
-    <label style="margin:0">Ofertas nos últimos 30 dias</label>
-    <div id="ofertas" class="sub" style="margin:12px 0 0">carregando…</div>
-    <div class="note" id="ofertasNota"></div>
-  </div>
-
   <!-- Link bloqueado pelo Meta. O afiliado avisa, você cola o código aqui, e o
        painel dele passa a mostrar o link novo com o aviso de trocar. -->
-  <div class="card">
+  <div class="card" id="secTroca">
     <label for="trocaCod" style="margin:0 0 10px">Trocar link bloqueado pelo Meta</label>
     <div class="row" style="margin-bottom:0">
       <div><input id="trocaCod" type="text" placeholder="Código do link bloqueado (PPA…)" autocomplete="off" spellcheck="false"></div>
@@ -377,14 +444,6 @@
     <div id="trocaOut"></div>
     <div class="note">Só Instagram: o link ganha um caminho novo e o antigo continua abrindo o funil,
       então anúncio no ar não quebra. O link do WhatsApp não tem caminho próprio por afiliado.</div>
-  </div>
-
-  <div class="card">
-    <div class="topo">
-      <label style="margin:0">Ranking por comissão paga nos últimos 30 dias</label>
-      <div class="filtros" id="filtros"></div>
-    </div>
-    <div id="lista" class="sub" style="margin:12px 0 0">carregando…</div>
   </div>
 
   <!-- Recolhido de propósito: subir exportação e cadastrar na mão é manutenção
@@ -498,6 +557,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
   var PAINEL = null;
   var FILTRO = "todos";
+  var MOSTRA_RESTO = false;
   // Nome ESTADO_NOME e nao ROTULO: mais abaixo neste mesmo escopo ja existe um
   // var ROTULO com nomes de idioma, e como var sobe pro topo da funcao ele
   // sobrescrevia este antes de qualquer render — os estados saiam "undefined".
@@ -567,17 +627,16 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var l = (d && d.campanhas) || [];
     if (!l.length) return;
     var est = l.reduce(function(s, c){ return s + c.estornos; }, 0);
-    var div = document.createElement("div");
-    div.className = "alerta mau";
-    div.innerHTML = "<div class='sinal'>!</div><div><b>" + l.length +
-      (l.length === 1 ? " campanha com estorno de 30% ou mais" : " campanhas com estorno de 30% ou mais") +
-      "</b> — " + est + " estornos em 30 dias. As que mais estornam: " +
-      l.slice(0, 6).map(function(c){
-        return "<span class='quem-parou'>" + esc(c.nome || "sem nome") + "</span>, “" + esc(c.campanha) + "”: " +
-          c.estornos + " de " + (c.vendas + c.estornos) + " (" + String(c.estornoPct).replace(".", ",") + "%)";
-      }).join("; ") + (l.length > 6 ? "; e mais " + (l.length - 6) : "") +
-      ". O afiliado vê as dele no painel; vale pedir pra pausar.</div>";
-    box.appendChild(div);
+    var afs = {}; l.forEach(function(c){ afs[c.grupo] = 1; });
+    box.appendChild(alerta("mau",
+      "<b>" + l.length + (l.length === 1 ? " campanha com estorno de 30% ou mais" : " campanhas com estorno de 30% ou mais") +
+        "</b> — " + est + " estornos em 30 dias, de " + Object.keys(afs).length + " afiliados",
+      l.map(function(c){
+        return "<div class='dl'><em><b>" + esc(c.nome || "sem nome") + "</b> · " + esc(c.campanha) + "</em><span>" +
+          c.estornos + " de " + (c.vendas + c.estornos) + " (" + String(c.estornoPct).replace(".", ",") + "%)</span></div>";
+      }).join("") + "<div class='note'>Mais estornos primeiro. O afiliado vê as dele no painel; vale pedir pra pausar.</div>"));
+    var n = document.querySelectorAll("#secAlertas details.alerta").length;
+    $("navAlertas").textContent = n ? "(" + n + ")" : "";
   }
 
   function nomeFront(f){
@@ -683,32 +742,61 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var box = $("alertasOfertas"); box.innerHTML = "";
     var dep = fr.filter(function(f){ return f.topo && f.topo.pct >= 70 && f.vendas >= 20; });
     if (!dep.length) return;
-    var div = document.createElement("div");
-    div.className = "alerta";
-    div.innerHTML = "<div class='sinal'>!</div><div><b>" + dep.length +
-      (dep.length === 1 ? " oferta depende" : " ofertas dependem") + " de um afiliado só</b> — " +
+    box.appendChild(alerta("",
+      "<b>" + dep.length + (dep.length === 1 ? " oferta depende" : " ofertas dependem") + " de um afiliado só</b> — " +
+        dep.map(function(f){ return esc(nomeFront(f)); }).join(", "),
       dep.map(function(f){
-        return nomeFront(f) + ": <span class='quem-parou'>" + esc(f.topo.nome || "sem nome") + "</span> faz " +
-          f.topo.pct + "% das " + f.vendas + " vendas";
-      }).join("; ") + ". Vale trazer mais gente pra esses mercados antes que ele pare.</div>";
-    box.appendChild(div);
+        return linhaAlerta(nomeFront(f) + " · " + (f.topo.nome || "sem nome"), f.topo.pct + "% das " + f.vendas + " vendas");
+      }).join("") + "<div class='note'>Vale trazer mais gente pra esses mercados antes que ele pare.</div>"));
+    var n = document.querySelectorAll("#secAlertas details.alerta").length;
+    $("navAlertas").textContent = n ? "(" + n + ")" : "";
   }
 
+  // Cartão de dinheiro com uma linha de contexto embaixo (a semana, a margem).
+  function numSub(v, rot, sub, forte){
+    return '<div class="num' + (forte ? " forte" : "") + '"><span>' + rot + "</span><b>" + v + "</b>" +
+      (sub ? "<small" + (sub.cls ? " class='" + sub.cls + "'" : "") + ">" + sub.txt + "</small>" : "") + "</div>";
+  }
   function pintaTopo(t){
+    // Semana contra a anterior, sem os removidos nas duas: com eles, a saída
+    // de 23/09 lia como queda do programa.
+    var sem = null;
+    if (t.c7ant){
+      var pc = Math.round(100 * (t.c7 - t.c7ant) / t.c7ant);
+      sem = { txt: "7 dias: " + dinheiro(t.c7) + " · " + (Math.abs(pc) < 5 ? "estável" : (pc > 0 ? "↑ " : "↓ ") + Math.abs(pc) + "%") +
+        " vs 7 dias antes", cls: Math.abs(pc) < 5 ? "" : pc > 0 ? "sobe" : "desce" };
+    }
     $("resumo").innerHTML =
-      num(dinheiro(t.c30), "comissão paga · 30d", true) +
-      (t.lucro30 != null ? num(dinheiro(t.lucro30), "seu lucro · 30d", false, "largo") : "") +
-      num(t.v30.toLocaleString("pt-BR"), "vendas · 30d") +
-      num((t.porEstado.ativo || 0), "vendendo agora") +
-      num((t.porEstado.esfriando || 0) + (t.porEstado.parou || 0), "pararam") +
-      num((t.porEstado.nunca || 0), "nunca venderam") +
-      (t.porEstado.removido ? num(t.porEstado.removido, "removidos") : "");
+      numSub(dinheiro(t.c30), "comissão paga · 30d", sem, true) +
+      (t.lucro30 != null ? numSub(dinheiro(t.lucro30), "seu lucro · 30d",
+        t.bruto30 ? { txt: String(Math.round(1000 * t.lucro30 / t.bruto30) / 10).replace(".", ",") + "% do bruto das vendas de afiliado" } : null) : "") +
+      numSub(dinheiro(t.bruto30), "bruto · 30d", t.v30 ? { txt: "ticket médio " + dinheiro(t.bruto30 / t.v30) } : null) +
+      numSub(t.v30.toLocaleString("pt-BR"), "vendas · 30d", { txt: "7 dias: " + (t.v7 || 0).toLocaleString("pt-BR") });
+
+    // Estados separados e clicáveis: "Pararam 14" somava 5 que esfriaram na
+    // semana com 9 que pararam há meses, e o filtro da tabela dizia 5 e 9.
+    var e = t.porEstado || {};
+    var naoAbriu = PAINEL.afiliados.filter(function(a){ return a.estado === "ativo" && !a.painel_em; }).length;
+    var chips = [["ativo", "vendendo agora"], ["esfriando", "esfriaram"], ["parou", "pararam"],
+      ["nunca", "nunca venderam"], ["removido", "removidos"], ["nao_abriu", "ativos sem abrir o painel"]];
+    $("estados").innerHTML = chips.map(function(c){
+      var n = c[0] === "nao_abriu" ? naoAbriu : (e[c[0]] || 0);
+      if (!n) return "";
+      return '<button class="chip ' + c[0] + '" data-f="' + c[0] + '"><i></i><b>' + n + "</b>" + c[1] + "</button>";
+    }).join("");
+    $("estados").querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        FILTRO = b.getAttribute("data-f");
+        pintaFiltros(PAINEL.total.porEstado); pintaLista();
+        $("secRanking").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+
     var p = [];
     if (t.topo1 != null) {
       p.push("O maior afiliado é " + t.topo1.toString().replace(".", ",") +
         "% da comissão paga, e os 3 maiores somam " + t.topo3.toString().replace(".", ",") + "%.");
     }
-    p.push("Bruto de " + dinheiro(t.bruto30) + " em 30 dias.");
     if (t.semEmail) {
       // Depois que o painel passou a exigir código + e-mail, afiliado sem e-mail
       // no mapa não consegue entrar. Deixou de ser detalhe de cadastro.
@@ -730,17 +818,13 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     }).sort(function(a, b){ return b.estornos30 - a.estornos30; });
     if (altos.length){
       var med = d.total.estornos30 ? Math.round(1000 * d.total.estornos30 / (d.total.estornos30 + d.total.v30)) / 10 : null;
-      var ae = document.createElement("div");
-      ae.className = "alerta";
-      ae.innerHTML = "<div class='sinal'>!</div><div><b>" + altos.length +
-        (altos.length === 1 ? " afiliado com estorno acima de " : " afiliados com estorno acima de ") + LIMITE_ESTORNO + "%</b>" +
-        (med != null ? " (o programa está em " + String(med).replace(".", ",") + "%)" : "") + " — " +
+      box.appendChild(alerta("",
+        "<b>" + altos.length + (altos.length === 1 ? " afiliado com estorno acima de " : " afiliados com estorno acima de ") +
+          LIMITE_ESTORNO + "%</b>" + (med != null ? " — o programa está em " + String(med).replace(".", ",") + "%" : ""),
         altos.map(function(a){
           var t = a.v30 + a.estornos30;
-          return "<span class='quem-parou'>" + esc(nomeUnico(a, d.afiliados)) + "</span>: " + a.estornos30 + " de " + t +
-            " (" + Math.round(100 * a.estornos30 / t) + "%)";
-        }).join("; ") + ". Chargeback pesa na sua conta de recebimento; vale ver as campanhas dele no detalhe.</div>";
-      box.appendChild(ae);
+          return linhaAlerta(nomeUnico(a, d.afiliados), a.estornos30 + " de " + t + " (" + Math.round(100 * a.estornos30 / t) + "%)");
+        }).join("") + "<div class='note'>Chargeback pesa na sua conta de recebimento. As campanhas dele estão no detalhe (clique no nome, no ranking).</div>"));
     }
     // Esfriando e parou em alertas separados: somados, "14 pararam — US$ 11 mil
     // em 30 dias" misturava 5 que venderam no mês com 9 que já tinham parado
@@ -750,31 +834,39 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       // Pelo que mais pagava: quem estava produzindo mais vale recuperar primeiro.
       esf.sort(function(a, b){ return b.c30 - a.c30; });
       var soma = esf.reduce(function(s, a){ return s + (a.c30 || 0); }, 0);
-      var div = document.createElement("div");
-      div.className = "alerta";
-      div.innerHTML = "<div class='sinal'>!</div><div><b>" + esf.length +
-        (esf.length === 1 ? " afiliado esfriou" : " afiliados esfriaram") +
-        "</b> — venderam " + dinheiro(soma) + " de comissão nos últimos 30 dias e nada nos últimos 7. " +
-        "Do maior pro menor: " + esf.slice(0, 5).map(function(a){
-          return "<span class='quem-parou'>" + esc(nomeUnico(a, d.afiliados)) + "</span> (" +
-            dinheiro(a.c30) + ", calado há " + a.dias_calado + (a.dias_calado === 1 ? " dia)" : " dias)");
-        }).join(", ") + (esf.length > 5 ? " e mais " + (esf.length - 5) : "") + ".</div>";
-      box.appendChild(div);
+      box.appendChild(alerta("",
+        "<b>" + esf.length + (esf.length === 1 ? " afiliado esfriou" : " afiliados esfriaram") + "</b> — " +
+          dinheiro(soma) + " de comissão em 30 dias e nada nos últimos 7",
+        esf.map(function(a){
+          return linhaAlerta(nomeUnico(a, d.afiliados), dinheiro(a.c30) + " · calado há " + a.dias_calado + (a.dias_calado === 1 ? " dia" : " dias"));
+        }).join("") + "<div class='note'>O botão de mensagem, no ranking, já traz o texto com os números dele e o link.</div>"));
     }
     var par = d.afiliados.filter(function(a){ return a.estado === "parou"; });
     if (par.length){
       // Quem parou há menos tempo primeiro: é o mais fácil de trazer de volta.
       par.sort(function(a, b){ return (a.dias_calado || 0) - (b.dias_calado || 0); });
-      var dp = document.createElement("div");
-      dp.className = "alerta leve";
-      dp.innerHTML = "<div class='sinal'>!</div><div><b>" + par.length +
-        (par.length === 1 ? " afiliado parou" : " afiliados pararam") + " há mais de 30 dias</b> — " +
-        "sem comissão no mês. Do que parou há menos tempo: " + par.slice(0, 4).map(function(a){
-          return "<span class='quem-parou'>" + esc(nomeUnico(a, d.afiliados)) + "</span> (há " + a.dias_calado + " dias)";
-        }).join(", ") + (par.length > 4 ? " e mais " + (par.length - 4) : "") +
-        ". O botão Mensagem, na lista, já traz o texto e o link.</div>";
-      box.appendChild(dp);
+      box.appendChild(alerta("leve",
+        "<b>" + par.length + (par.length === 1 ? " afiliado parou" : " afiliados pararam") + " há mais de 30 dias</b> — sem comissão no mês",
+        par.map(function(a){
+          return linhaAlerta(nomeUnico(a, d.afiliados), "última venda há " + a.dias_calado + " dias");
+        }).join("")));
     }
+    var n = document.querySelectorAll("#secAlertas details.alerta").length;
+    $("navAlertas").textContent = n ? "(" + n + ")" : "";
+  }
+
+  // Alerta recolhível: o título com o número fica à vista e o detalhe abre em
+  // lista. Aberto, cada um era um parágrafo de 3 a 5 linhas.
+  function alerta(cls, titulo, corpoHtml){
+    var d = document.createElement("details");
+    d.className = "alerta" + (cls ? " " + cls : "");
+    d.innerHTML = "<summary><span class='sinal'>!</span><span class='tit'>" + titulo + "</span>" +
+      "<span class='abrir'><span class='f'>ver ▾</span><span class='a'>fechar ▴</span></span></summary>" +
+      "<div class='corpo'>" + corpoHtml + "</div>";
+    return d;
+  }
+  function linhaAlerta(esquerda, direita){
+    return "<div class='dl'><em>" + esc(esquerda) + "</em><span>" + direita + "</span></div>";
   }
 
   // Nome com o e-mail quando outro afiliado tem o mesmo nome: são dois "Junior
@@ -817,18 +909,25 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         .concat(lin.filter(function(a){ return a.estado === "removido"; }));
     }
     if (!lin.length){ $("lista").textContent = "Ninguém nesse estado."; return; }
+    // Em "Todos", quem não vendeu no mês fica recolhido: eram 25 linhas só de
+    // tracinho (parou, nunca vendeu, removido) depois dos 19 que vendem.
+    var resto = [];
+    if (FILTRO === "todos" && !MOSTRA_RESTO){
+      resto = lin.filter(function(a){ return a.estado !== "ativo" && a.estado !== "esfriando"; });
+      lin = lin.filter(function(a){ return a.estado === "ativo" || a.estado === "esfriando"; });
+    }
     // A barra de cada linha é relativa ao MAIOR da lista filtrada, não ao total.
     // Contra o total, 39 das 41 barras ficariam invisíveis (o maior é 36% e o
     // resto some), e uma barra que ninguém vê não desenha nada.
     var teto = Math.max.apply(null, lin.map(function(a){ return a.c30 || 0; })) || 1;
     var html = '<div class="rolar"><table><thead><tr>' +
-      "<th></th><th>Afiliado</th><th>Estado</th><th class='dir'>Comissão</th>" +
-      // "Vendas 30d" em duas linhas em vez de encurtado: medido, o rótulo inteiro
-      // pedia 93px numa coluna cujo número mais largo ("1114") ocupa 30, e era
-      // parte do que empurrava o botão "Copiar link" pra fora da tela.
-      "<th></th><th class='dir q'>Vendas 30d</th><th class='dir'>7d</th>" +
-      "<th class='dir q'>Seu lucro</th><th class='dir'>Estorno</th><th class='dir'>Painel</th>" +
-      "<th class='dir'>Última</th><th></th></tr></thead><tbody>";
+      "<th></th><th>Afiliado</th><th>Estado</th><th class='dir'>Comissão 30d</th>" +
+      // Vendas de 30 e 7 dias numa coluna só, e as ações em ícone: com 12
+      // colunas e dois botões de texto a tabela pedia 1.200px e cortava o
+      // "Copiar link" em qualquer janela menor.
+      "<th></th><th class='dir'>Vendas 30d · 7d</th>" +
+      "<th class='dir'>Seu lucro</th><th class='dir'>Estorno</th><th class='dir'>Última venda</th>" +
+      "<th class='dir'>Painel</th><th></th></tr></thead><tbody>";
     lin.forEach(function(a, i){
       var fatia = a.c30 > 0
         ? "<div class='fatia'><i style='width:" + Math.max(3, (100 * a.c30 / teto)).toFixed(1) + "%'></i></div>"
@@ -848,11 +947,11 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
           "</div></div></td>" +
         "<td class='celula' data-r='Estado'><span class='est " + a.estado + "'>" +
           ESTADO_NOME[a.estado] + "</span></td>" +
-        "<td class='dir celula " + (a.c30 > 0 ? "money" : "zero") + "' data-r='Comissão 30d'>" +
+        "<td class='dir celula " + (a.c30 > 0 ? "money" + (a.estado === "removido" ? " apagado" : "") : "zero") + "' data-r='Comissão 30d'>" +
           (a.c30 > 0 ? dinheiro(a.c30) : "—") + "</td>" +
         "<td class='trilha'>" + fatia + "</td>" +
-        "<td class='dir celula" + (a.v30 ? "" : " zero") + "' data-r='Vendas 30d'>" + (a.v30 || "—") + "</td>" +
-        "<td class='dir celula" + (a.v7 ? "" : " zero") + "' data-r='Vendas 7d'>" + (a.v7 || "—") + "</td>" +
+        "<td class='dir celula" + (a.v30 ? "" : " zero") + "' data-r='Vendas 30d · 7d'>" +
+          (a.v30 ? a.v30.toLocaleString("pt-BR") + " <span style='color:var(--muted2)'>· " + (a.v7 || 0) + "</span>" : "—") + "</td>" +
         // O que ficou pra você nas vendas dele: comissão de produtor, já sem a
         // taxa da PerfectPay e sem a comissão do afiliado.
         "<td class='dir celula" + (a.lucro30 > 0 ? "" : " zero") + "' data-r='Seu lucro 30d'>" +
@@ -860,14 +959,25 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         "<td class='dir celula" + (ep == null ? " zero" : "") + "' data-r='Estorno 30d'" +
           (epAlto ? " style='color:var(--bad-txt);font-weight:600'" : "") + ">" +
           (ep == null ? "—" : String(ep).replace(".", ",") + "%") + "</td>" +
+        "<td class='dir celula zero' data-r='Última venda'>" + (a.ultima ? data(a.ultima) +
+          (a.dias_calado > 1 ? " <span class='note' style='display:inline'>(" + a.dias_calado + "d)</span>" : "") : "—") + "</td>" +
         "<td class='dir celula" + (a.painel_em ? "" : " zero") + "' data-r='Último acesso ao painel'" +
           (a.painel_n ? " title='" + a.painel_n + (a.painel_n === 1 ? " acesso" : " acessos") + "'" : "") + ">" +
           quandoFoi(a.painel_em) + "</td>" +
-        "<td class='dir celula zero' data-r='Última venda'>" + (a.ultima ? data(a.ultima) +
-          (a.dias_calado > 1 ? " <span class='note' style='display:inline'>(" + a.dias_calado + "d)</span>" : "") : "—") + "</td>" +
-        "<td class='dir' style='padding-top:9px'>" + botaoLink(a, i) + "</td></tr>";
+        "<td class='acoesl'>" + botaoLink(a, i) + "</td></tr>";
     });
+    if (resto.length){
+      var conta = {};
+      resto.forEach(function(a){ conta[a.estado] = (conta[a.estado] || 0) + 1; });
+      var partes = [["parou", "pararam"], ["nunca", "nunca venderam"], ["removido", "removidos"]]
+        .filter(function(x){ return conta[x[0]]; }).map(function(x){ return conta[x[0]] + " " + x[1]; });
+      html += "<tr class='mais'><td colspan='11'><button class='mini' id='btnResto'>Mostrar os outros " + resto.length +
+        " sem venda no mês (" + partes.join(", ") + ")</button></td></tr>";
+    } else if (FILTRO === "todos" && MOSTRA_RESTO){
+      html += "<tr class='mais'><td colspan='11'><button class='mini' id='btnResto'>Recolher quem não vendeu no mês</button></td></tr>";
+    }
     $("lista").innerHTML = html + "</tbody></table></div>";
+    if ($("btnResto")) $("btnResto").addEventListener("click", function(){ MOSTRA_RESTO = !MOSTRA_RESTO; pintaLista(); });
     $("lista").querySelectorAll("button[data-i]").forEach(function(b){
       b.addEventListener("click", function(){
         var a = lin[Number(b.getAttribute("data-i"))];
@@ -901,19 +1011,25 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     return base + "/afiliados/?k=" + encodeURIComponent(PAINEL.chave || "") +
       "&code=" + encodeURIComponent(a.codigo_front) + "&email=" + encodeURIComponent(a.email);
   }
+  var ICONE = {
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
+    msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+    convite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+  };
   function botaoLink(a, i){
     if (a.estado === "removido") return "";
-    var msg = (a.estado === "esfriando" || a.estado === "parou" || a.estado === "nunca")
-      ? '<button class="mini" data-m="' + i + '" title="Copiar mensagem pra mandar no WhatsApp">Mensagem</button> '
-      : (a.estado === "ativo" && !a.painel_em && a.codigo_front && a.email)
-      ? '<button class="mini" data-m="' + i + '" title="Ainda não abriu o painel. Copia o convite com o link dele">Convite</button> ' : "";
     // Sem e-mail o afiliado não entra no painel: o botão resolve ali mesmo, em
     // vez de mandar pro cadastro lá embaixo com o código copiado à mão.
     if (!a.email && a.codigo_front){
       return '<button class="mini" data-e="' + i + '" title="Sem e-mail ele não entra no painel">Pôr e-mail</button>';
     }
+    var msg = (a.estado === "esfriando" || a.estado === "parou" || a.estado === "nunca")
+      ? '<button class="mini ic" data-m="' + i + '" title="Copiar mensagem pra mandar no WhatsApp" aria-label="Copiar mensagem">' + ICONE.msg + '</button> '
+      : (a.estado === "ativo" && !a.painel_em && a.codigo_front && a.email)
+      ? '<button class="mini ic" data-m="' + i + '" title="Ainda não abriu o painel. Copiar o convite com o link dele" aria-label="Copiar convite">' + ICONE.convite + '</button> ' : "";
     if (!a.codigo_front || !a.email || !PAINEL.chave) return msg;
-    return msg + '<button class="mini" data-i="' + i + '">Copiar link</button>';
+    return msg + '<button class="mini ic" data-i="' + i + '" title="Copiar o link do painel dele" aria-label="Copiar link do painel">' + ICONE.link + '</button>';
   }
 
   // Grava o e-mail pelo mesmo /importar do cadastro manual: se o e-mail já é de
@@ -958,7 +1074,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     if (ja && ABERTO === a.grupo){ ABERTO = null; return; }
     ABERTO = a.grupo;
     var det = document.createElement("tr"); det.className = "det";
-    var td = document.createElement("td"); td.colSpan = 12;
+    var td = document.createElement("td"); td.colSpan = 11;
     td.innerHTML = "<div class='detbox'><span class='sub' style='margin:0'>carregando…</span></div>";
     det.appendChild(td); tr.parentNode.insertBefore(det, tr.nextSibling);
     api("/api/admin/afiliados/detalhe?grupo=" + encodeURIComponent(a.grupo)).then(function(d){
@@ -1163,9 +1279,11 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     return ola + corpo + "Travou alguma coisa (conta, criativo, link)? Me chama que eu te ajudo." + link;
   }
   function copia(txt, btn){
-    var ok = function(){ var t = btn.textContent; btn.textContent = "Copiado";
+    // Botão de ícone troca pelo check; o de texto, por "Copiado".
+    var ic = btn.classList.contains("ic");
+    var ok = function(){ var t = btn.innerHTML; btn.innerHTML = ic ? ICONE.ok : "Copiado";
       btn.classList.add("done");
-      setTimeout(function(){ btn.textContent = t; btn.classList.remove("done"); }, 1500); };
+      setTimeout(function(){ btn.innerHTML = t; btn.classList.remove("done"); }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(txt).then(ok, function(){ ok(); });
     } else {
