@@ -462,6 +462,22 @@ router.post('/relatorio/teste', async (req, res) => {
     }
 });
 
+/**
+ * GET /novos
+ *
+ * Quem tentou entrar no painel com código fora do mapa (afiliado novo sem
+ * venda) e há quanto tempo foi o último relatório de afiliados gravado.
+ */
+router.get('/novos', async (req, res) => {
+    try {
+        const [t, ult] = await Promise.all([mapa.tentativas(), mapa.config('ultimo_relatorio')]);
+        res.json({ ok: true, tentativas: t, ultimoRelatorio: ult });
+    } catch (e) {
+        console.error('[admin-afiliados] /novos:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
 /** GET /cotacao — dólar em reais, pra admin pintar tudo em R$. */
 router.get('/cotacao', async (req, res) => {
     res.json({ ok: true, cotacao: await usdBrl(), erro: ultimoErro() });

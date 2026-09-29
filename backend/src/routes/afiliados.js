@@ -38,6 +38,11 @@ async function links(req, res) {
         const { code, email } = par(req);
         const out = await mapa.resolve(code, email);
         if (out.ok) mapa.marcaAcesso(code);
+        // Código fora do mapa: quase sempre afiliado novo que ainda não vendeu.
+        // Fica registrado pra admin saber quem está esperando o relatório.
+        if (!out.ok && out.motivo === 'desconhecido') {
+            mapa.registraTentativa(code, email).catch((e) => console.error('[afiliados] tentativa:', e.message));
+        }
         // Domínio dos links, decidido AQUI e não pelo endereço da janela.
         //
         // O painel montava os links com window.location.origin, então quem

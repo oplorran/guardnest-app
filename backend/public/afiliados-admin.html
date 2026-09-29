@@ -429,6 +429,7 @@
   <!-- Alertas antes da tabela: é o que vira ação hoje. Recolhidos: aberto, cada
        um é um parágrafo, e os cinco juntos empurravam o ranking pra baixo. -->
   <div id="secAlertas">
+    <div id="alertasNovos"></div>
     <div id="alertasCamp"></div>
     <div id="alertas"></div>
     <div id="alertasOfertas"></div>
@@ -760,12 +761,48 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
     carregaMetas();
     carregaRelatorio();
+    api("/api/admin/afiliados/novos").then(pintaNovos).catch(function(){});
 
     api("/api/admin/afiliados/cruzados").then(pintaCruzados)
       .catch(function(e){ $("cruzados").textContent = "Não consegui carregar: " + e.message; });
 
     api("/api/admin/afiliados/diario").then(pintaDiario)
       .catch(function(e){ $("diario").textContent = "Não consegui carregar: " + e.message; });
+  }
+
+  /* ------------------------------------------- afiliados novos sem venda */
+  // A API da PerfectPay não lista afiliados: quem se afiliou e não vendeu só
+  // entra no mapa pelo relatório. Aqui aparece quem já tentou entrar no painel
+  // e ainda não está nele, e há quanto tempo o relatório não é atualizado.
+  function pintaNovos(d){
+    var box = $("alertasNovos"); box.innerHTML = "";
+    if (!d || !d.ok) return;
+    var t = d.tentativas || [];
+    var ult = d.ultimoRelatorio && d.ultimoRelatorio.em;
+    var dias = ult ? Math.floor((Date.now() - new Date(ult).getTime()) / 864e5) : null;
+    var velho = dias == null || dias > 3;
+    if (!t.length && !velho) return;
+    var quando = ult ? (dias === 0 ? "hoje" : dias === 1 ? "ontem" : "há " + dias + " dias") : "sem registro";
+    var titulo = t.length
+      ? "<b>" + t.length + (t.length === 1 ? " afiliado novo tentou entrar no painel e não está no mapa" : " afiliados novos tentaram entrar no painel e não estão no mapa") +
+        "</b> — suba o relatório de afiliados atualizado (último: " + quando + ")"
+      : "<b>Relatório de afiliados " + (ult ? "enviado " + quando : "sem registro de envio") + "</b> — afiliado novo sem venda só aparece depois dele";
+    var corpo = t.map(function(x){
+      return linhaAlerta(x.codigo + " · " + (x.email || "sem e-mail") + (x.nome_conhecido ? " (" + x.nome_conhecido + ")" : ""),
+        "tentou " + quandoFoi(x.ultima).replace(/^(\d+)d$/, "há $1d") + (x.n > 1 ? " · " + x.n + " vezes" : ""));
+    }).join("") +
+      "<div class='note'>Na PerfectPay, baixe o relatório de afiliados e envie em Manutenção do mapa. Ele traz todos os códigos de cada " +
+      "afiliado, produto por produto — o painel dele passa a abrir com todas as ofertas.</div>" +
+      "<div class='acoes' style='margin-top:8px'><button class='btn sec' type='button' id='btnAbreManut' style='padding:8px 14px;font-size:13px'>Enviar o relatório agora</button></div>";
+    var el = alerta(t.length ? "" : "leve", titulo, corpo);
+    if (t.length) el.open = true;
+    box.appendChild(el);
+    $("btnAbreManut").addEventListener("click", function(){
+      $("manut").open = true;
+      $("solta").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    var n = document.querySelectorAll("#secAlertas details.alerta").length;
+    $("navAlertas").textContent = n ? "(" + n + ")" : "";
   }
 
   /* ------------------------------------------------------------- metas */

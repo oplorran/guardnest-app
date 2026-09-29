@@ -126,6 +126,13 @@ async function garanteTabela() {
     // 'contato' = você mandou mensagem/convite; 'nota' = anotação livre. Na mesma
     // tabela porque aparecem juntos, em ordem, no detalhe do afiliado.
     await pool.query(`ALTER TABLE ${TABELA}_notas ADD COLUMN IF NOT EXISTS tipo TEXT NOT NULL DEFAULT 'nota'`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS afiliado_tentativas (
+        codigo   TEXT PRIMARY KEY,
+        email    TEXT,
+        n        INT NOT NULL DEFAULT 1,
+        primeira TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        ultima   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
     // Configuração do programa (metas do mês, relatório semanal), chave → JSON.
     await pool.query(`CREATE TABLE IF NOT EXISTS afiliado_config (
         chave  TEXT PRIMARY KEY,
@@ -769,7 +776,43 @@ async function importaTabela(linhas, { aplicar = false } = {}) {
     }
     out.afiliados = [...porAfiliado.values()].sort((a, b) => b.fronts - a.fronts);
     out.amostra = undefined;
+    // Data do último relatório gravado: afiliado novo sem venda só entra por
+    // ele, e a admin avisa quando fica velho.
+    if (aplicar && out.ok) {
+        await gravaConfig('ultimo_relatorio', { em: new Date().toISOString(), afiliados: porAfiliado.size, codigos: lista.length })
+            .catch((e) => console.error('[afiliados] ultimo_relatorio:', e.message));
+    }
     return out;
+}
+
+/**
+ * Tentativa de entrar no painel com código que o mapa não conhece.
+ *
+ * É o afiliado novo que já se afiliou a várias ofertas mas não vendeu: nenhuma
+ * fonte automática traz os códigos dele (a API da PerfectPay não lista
+ * afiliados), e ele ficava invisível até alguém subir o relatório. Guarda o
+ * código e o e-mail que ele digitou pra admin mostrar quem está esperando.
+ */
+async function registraTentativa(codigo, email) {
+    await garanteTabela();
+    const c = String(codigo || '').trim().toUpperCase().slice(0, 40);
+    const e = String(email || '').trim().toLowerCase().slice(0, 200);
+    if (!/^PPA[0-9A-Z]{3,}$/.test(c)) return;
+    await pool.query(`
+        INSERT INTO afiliado_tentativas (codigo, email, n, primeira, ultima) VALUES ($1, $2, 1, NOW(), NOW())
+        ON CONFLICT (codigo) DO UPDATE SET email = excluded.email, n = afiliado_tentativas.n + 1, ultima = NOW()`, [c, e || null]);
+}
+/** Tentativas dos últimos 30 dias cujo código continua fora do mapa. */
+async function tentativas() {
+    await garanteTabela();
+    const { rows } = await pool.query(`
+        SELECT t.codigo, t.email, t.n, t.primeira, t.ultima,
+               (SELECT MAX(nome) FROM ${TABELA} m WHERE LOWER(m.email) = t.email) AS nome_conhecido
+          FROM afiliado_tentativas t
+         WHERE t.ultima > NOW() - INTERVAL '30 days'
+           AND NOT EXISTS (SELECT 1 FROM ${TABELA} m WHERE m.codigo = t.codigo)
+         ORDER BY t.ultima DESC LIMIT 50`);
+    return rows;
 }
 
 // ─────────────────────────── troca de link bloqueado ───────────────────────
@@ -881,4 +924,5 @@ module.exports = {
     FRONT_POR_PRODUTO, ORDEM_IDIOMA, afiliacaoRemovida, REMOVIDOS,
     infoLink, trocaLink, linkDe, PREFIXO_LINK,
     marcaAcesso, notas, anota, apagaNota, config, gravaConfig,
+    registraTentativa, tentativas,
 };
