@@ -12,8 +12,13 @@
  * mesmo pra todo mundo, então correção no funil vale pra todos os domínios.
  *
  * Config em app_settings.gestor_domains (JSON), editável sem deploy:
- *   [{ "gestor": "magnum", "hosts": ["dominio.com"],
+ *   [{ "gestor": "magnum", "hosts": ["dominio.com"], "rotas": ["/whatsapp/en"],
  *      "codes": { "PPU38CQ7KHI": "PPUNOVOCOD1" } }]
+ * `rotas` deixa vários gestores dividirem o MESMO domínio por funil/idioma.
+ * Precisa ser por rota e não só por código: o mesmo código padrão aparece em
+ * vários idiomas (o checkout do Insta é um só nos 6, o Zap PT usa os do EN),
+ * então trocar pelo código sozinho mandaria o checkout de todos pro mesmo
+ * gestor. Sem `rotas`, o gestor vale pro domínio inteiro.
  * `www.` do host é aceito automaticamente. Domínio listado aqui já entra no
  * allowlist de APIs (CORS/domainGuard) e no cloaking, como o tryfidelo.
  */
@@ -30,13 +35,22 @@ function normHost(h) {
     return String(h || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
 }
 
+function normRota(r) {
+    const v = '/' + String(r || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+    return v === '/' ? '' : v;
+}
+
 function sanitize(list) {
     if (!Array.isArray(list)) throw new Error('gestor_domains precisa ser uma lista');
-    return list.map((e, i) => {
+    const clean = list.map((e, i) => {
         const gestor = String((e && e.gestor) || '').trim().toLowerCase();
         if (!gestor) throw new Error(`item ${i}: gestor vazio`);
         const hosts = [...new Set((Array.isArray(e.hosts) ? e.hosts : []).map(normHost).filter(Boolean))];
         if (!hosts.length) throw new Error(`item ${i} (${gestor}): nenhum host`);
+        const rotas = [...new Set((Array.isArray(e.rotas) ? e.rotas : []).map(normRota).filter(Boolean))];
+        for (const r of rotas) {
+            if (!/^\/[a-z0-9/-]+$/.test(r)) throw new Error(`item ${i} (${gestor}): rota inválida ${r}`);
+        }
         const codes = {};
         for (const [de, para] of Object.entries(e.codes || {})) {
             const a = String(de).trim().toUpperCase();
@@ -45,8 +59,22 @@ function sanitize(list) {
             if (!CODE_RE.test(a) || !CODE_RE.test(b)) throw new Error(`item ${i} (${gestor}): código inválido ${de} -> ${para}`);
             codes[a] = b;
         }
-        return { gestor, nome: String(e.nome || gestor), hosts, codes };
+        return { gestor, nome: String(e.nome || gestor), hosts, rotas, codes };
     });
+    // Dois gestores no mesmo domínio + mesma rota = checkout ambíguo.
+    const dono = new Map();
+    for (const e of clean) {
+        for (const h of e.hosts) {
+            for (const r of (e.rotas.length ? e.rotas : ['*'])) {
+                const k = `${h}${r}`;
+                if (dono.has(k) && dono.get(k) !== e.gestor) {
+                    throw new Error(`${h} ${r === '*' ? '(domínio inteiro)' : r} já é de ${dono.get(k)}`);
+                }
+                dono.set(k, e.gestor);
+            }
+        }
+    }
+    return clean;
 }
 
 function list() {
@@ -68,14 +96,31 @@ async function save(listIn) {
     return list();
 }
 
-function gestorForHost(host) {
+function isGestorHost(host) {
     const h = normHost(host);
-    if (!h) return null;
-    return list().find((e) => e.hosts.includes(h)) || null;
+    return !!h && list().some((e) => e.hosts.includes(h));
 }
 
-function isGestorHost(host) {
-    return !!gestorForHost(host);
+// Gestor dono desta requisição: mesma host e a rota mais específica que casa
+// com o caminho (em fronteira de segmento: /instagram/en não pega /instagram/eng).
+// Entrada sem `rotas` vale pro domínio inteiro, com prioridade mais baixa.
+function gestorForRequest(host, pathname) {
+    const h = normHost(host);
+    if (!h) return null;
+    const p = String(pathname || '/').toLowerCase();
+    let best = null;
+    let bestLen = -1;
+    for (const e of list()) {
+        if (!e.hosts.includes(h)) continue;
+        if (!e.rotas.length) {
+            if (bestLen < 0) { best = e; bestLen = 0; }
+            continue;
+        }
+        for (const r of e.rotas) {
+            if ((p === r || p.startsWith(r + '/')) && r.length > bestLen) { best = e; bestLen = r.length; }
+        }
+    }
+    return best;
 }
 
 function gestorForPlanCode(code) {
@@ -101,4 +146,4 @@ function swapCodes(entry, text) {
     return text.replace(re, (m) => entry.codes[m] || m);
 }
 
-module.exports = { KEY, list, save, gestorForHost, isGestorHost, gestorForPlanCode, swapCodes, normHost };
+module.exports = { KEY, list, save, gestorForRequest, isGestorHost, gestorForPlanCode, swapCodes, normHost };

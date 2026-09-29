@@ -7,7 +7,8 @@
  * Nos domínios de gestor (services/gestor-domains), troca os códigos de plano
  * da PerfectPay do funil pelos do gestor antes de entregar HTML/JS. Um só
  * ponto, sem duplicar os funis: o Magnum e o Gabriel servem os mesmos arquivos
- * e cada um sai com o próprio checkout.
+ * e cada um sai com o próprio checkout — inclusive dividindo o mesmo domínio
+ * por rota (funil/idioma).
  *
  * Registrar DEPOIS do compression() e ANTES dos express.static dos funis —
  * captura o corpo cru e o compression comprime o resultado.
@@ -34,7 +35,9 @@ function isTarget(req) {
 
 function gestorCheckout(req, res, next) {
     if (!isTarget(req)) return next();
-    const entry = gestorDomains.gestorForHost(req.hostname);
+    // req.path aqui ainda é o caminho completo (os mounts de static ainda não
+    // tiraram o prefixo), então a rota do gestor (/instagram/en...) é visível.
+    const entry = gestorDomains.gestorForRequest(req.hostname, req.path);
     if (!entry || !Object.keys(entry.codes).length) return next();
 
     delete req.headers['if-none-match'];
