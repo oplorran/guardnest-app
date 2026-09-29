@@ -146,4 +146,27 @@ function swapCodes(entry, text) {
     return text.replace(re, (m) => entry.codes[m] || m);
 }
 
-module.exports = { KEY, list, save, gestorForRequest, isGestorHost, gestorForPlanCode, swapCodes, normHost };
+// JSON de config que traz o checkout de TODOS os idiomas num objeto só (o
+// /api/insta/config: checkout_url_en_basic, checkout_url_es_complete...). A
+// rota do gestor diz o idioma dele: só os campos checkout_url_<lang>* desses
+// idiomas levam os códigos dele. Gestor sem rotas troca todos os idiomas.
+function swapConfigByLang(host, funil, cfg) {
+    const h = normHost(host);
+    if (!h || !cfg) return false;
+    const reRota = new RegExp(`^/${funil}/([a-z]{2})$`);
+    let changed = false;
+    for (const e of list()) {
+        if (!e.hosts.includes(h) || !Object.keys(e.codes).length) continue;
+        const langs = e.rotas.length ? e.rotas.map((r) => (r.match(reRota) || [])[1]).filter(Boolean) : null;
+        if (langs && !langs.length) continue;
+        for (const k of Object.keys(cfg)) {
+            const m = k.match(/^checkout_url_([a-z]{2})(?:_|$)/);
+            if (!m || typeof cfg[k] !== 'string' || (langs && !langs.includes(m[1]))) continue;
+            const v = swapCodes(e, cfg[k]);
+            if (v !== cfg[k]) { cfg[k] = v; changed = true; }
+        }
+    }
+    return changed;
+}
+
+module.exports = { KEY, list, save, gestorForRequest, isGestorHost, gestorForPlanCode, swapCodes, swapConfigByLang, normHost };

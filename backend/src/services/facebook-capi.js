@@ -17,7 +17,9 @@ const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
 // para o pixel errado e some da campanha (ex.: PT "Gram Espião" indo para o
 // pixel EN geral). Mesma regra de isInstaProduct em routes/postbacks.js.
 //   "gram detect" (EN) · "gram espião/espia" (PT/ES) · "gram espion" (FR)
-const INSTA_PRODUCT_CODES = ['PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597'];
+const INSTA_PRODUCT_CODES = ['PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597',
+    // "Gram Detect | 2027" (tráfego direto, domínio de gestor)
+    'PPPBFG54', 'PPPBFG55', 'PPPBFG56', 'PPPBFG57', 'PPPBFG58', 'PPPBFG59', 'PPPBFG5A', 'PPPBFG5B'];
 function isInstaProduct(productName, productCode) {
     if (isCreditProduct(productName, productCode)) return false;
     const name = (productName || '').toLowerCase();

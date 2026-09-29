@@ -18,6 +18,7 @@ const { sendToFacebookCAPI } = require('../services/facebook-capi');
 const { logApiCall } = require('../lib/api-usage-log');
 const { emailLookalike } = require('../lib/email-lookalike');
 const stealthShadow = require('../services/stealth-shadow');
+const gestorDomains = require('../services/gestor-domains');
 
 // Pixel dedicado do funil de Instagram ("GRAM SPY - 2026" p/ EN). Definido em
 // config.js e sobrescrivel por INSTA_PIXEL_ID_EN/ES + INSTA_PIXEL_TOKEN_EN/ES.
@@ -2240,7 +2241,7 @@ router.get('/config', (req, res) => {
     const legacyEn = process.env.INSTA_CHECKOUT_URL_EN;
     const legacyEs = process.env.INSTA_CHECKOUT_URL_ES;
 
-    res.json({
+    const cfg = {
         // Pixel: ES reaproveita o mesmo pixel do EN (GRAM SPY) quando um pixel ES
         // dedicado nao esta configurado -> tracking consolidado num so lugar.
         pixel_id_es: process.env.INSTA_PIXEL_ID_ES || process.env.INSTA_PIXEL_ID_EN || instaPixel('es').id || instaPixel('en').id || 'YOUR_PIXEL_ID_ES',
@@ -2313,7 +2314,16 @@ router.get('/config', (req, res) => {
         // CAPI ligado por padrao (o pixel dedicado ja tem token). So desliga se
         // INSTA_CAPI_ENABLED for explicitamente "false".
         capi_enabled: (process.env.INSTA_CAPI_ENABLED || 'true') !== 'false'
-    });
+    };
+
+    // Domínio de gestor: o checkout do front do Insta vem daqui, não do HTML,
+    // então o middleware gestorCheckout (que pula /api/) não alcança. O
+    // checkout.js chama esta rota pelo próprio domínio, então o host identifica
+    // o gestor e a rota dele (/instagram/<lang>) diz quais idiomas trocar.
+    if (gestorDomains.swapConfigByLang(req.hostname, 'instagram', cfg)) {
+        res.set('Cache-Control', 'no-store');
+    }
+    res.json(cfg);
 });
 
 /**
