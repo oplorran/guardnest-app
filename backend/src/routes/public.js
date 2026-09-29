@@ -852,7 +852,8 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
         /* AVATAR_PROXY_RESOLVE_V35: has_picture now reflects actual proxy delivery (proxyOk), not just provider URL. Dashboard "% foto" now matches what users actually see. */
         pool.query(
             `INSERT INTO whatsapp_check_logs (phone, has_picture, picture_url, ip_address, picture_source, zapi_found, rapid_attempted, rapid_found, rapid_error, rapid_duration_ms, scraper_attempted, scraper_found, scraper_error, scraper_duration_ms) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-            [phone, !!proxyOk, pictureUrl || null, checkIp, pictureSource, !!pictureZapi, rapidAttempted, rapidFoundImg, rapidErr, rapidDur, scraperResult?.attempted || false, !!scraperResult?.pictureUrl, scraperErr, scraperDur]
+            // a foto em base64 (~23 KB) já fica no profile_picture_cache; no log era 1 GB de cópia
+            [phone, !!proxyOk, pictureUrl ? (String(pictureUrl).startsWith('data:') ? 'data:(foto omitida do log)' : pictureUrl) : null, checkIp, pictureSource, !!pictureZapi, rapidAttempted, rapidFoundImg, rapidErr, rapidDur, scraperResult?.attempted || false, !!scraperResult?.pictureUrl, scraperErr, scraperDur]
         ).catch(() => {});
 
         /* AVATAR_BG_RESOLVE_V34: only retry transient failures (try_later); not_found stays cached */

@@ -1689,6 +1689,13 @@ app.listen(PORT, async () => {
         console.error('⚠️ AC usage guard init error:', e.message);
     }
 
+    // Faxina diária dos logs técnicos (> 30 dias): sem prazo, eles encheram o disco do banco em set/26.
+    try {
+        require('./src/services/log-retention').start();
+    } catch (e) {
+        console.error('⚠️ Log retention init error:', e.message);
+    }
+
     // Relatório diário de venda por e-mail com ATRIBUIÇÃO REAL (comprou + clicou
     // num blast), pra não depender do "Vendas por Fonte", que subconta e-mail por
     // usar last-touch. Envia de manhã (EMAIL_SALES_REPORT_HOUR, default 8h BRT).

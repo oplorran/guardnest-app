@@ -141,7 +141,9 @@ async function handler(req, res) {
         if (!engajamento) {
             await pool.query(
                 `INSERT INTO ac_events (event_type, contact_email, list_id, raw) VALUES ($1,$2,$3,$4)`,
-                [type || null, email || null, listId ? String(listId) : null, body],
+                // unsubscribe é ~45 mil/dia (o blast desinscreve depois de enviar) e ninguém lê o cru:
+                // o painel só conta por tipo e dia. Guardar o body inteiro custava ~20 MB/dia.
+                [type || null, email || null, listId ? String(listId) : null, type === 'unsubscribe' ? null : body],
             ).catch(() => {});
         } else if (email) {
             await gravaEngajamento(type, email, body)
