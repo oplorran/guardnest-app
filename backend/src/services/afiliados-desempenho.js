@@ -470,6 +470,9 @@ async function consultaPlacar() {
                    to_char(t.created_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD') AS dia,
                    (t.created_at > NOW() - INTERVAL '7 days') AS ult7,
                    t.raw_data::jsonb -> 'metadata' ->> 'utm_campaign' AS campanha,
+                   -- Nome do anúncio ({{ad.name}}|{{ad.id}}): 96% das vendas de
+                   -- afiliado chegam com ele, e é o que diz qual criativo vende.
+                   t.raw_data::jsonb -> 'metadata' ->> 'utm_content' AS anuncio,
                    (x->>'commission_amount')::numeric AS comissao
               FROM transactions t
               CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
@@ -479,23 +482,31 @@ async function consultaPlacar() {
                AND (x->>'affiliation_type_enum') = '5'
                AND t.value ~ '^[0-9.]+$'
                AND ${FORA})
-        SELECT grupo, funil, idioma, front, status, dia, ult7, campanha,
+        SELECT grupo, funil, idioma, front, status, dia, ult7, campanha, anuncio,
                COUNT(*)::int AS n,
                ROUND(SUM(comissao), 2)::float8 AS c
           FROM v
-         GROUP BY 1, 2, 3, 4, 5, 6, 7, 8`, [[...REMOVIDOS]]);
+         GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9`, [[...REMOVIDOS]]);
 
     const dias = ultimosDias();
     const porGrupo = new Map();
     const novo = () => ({
         v30: 0, c30: 0, v7: 0, c7: 0,
         fronts: new Map(), upsell: { vendas: 0, comissao: 0 },
-        serie: new Map(), campanhas: new Map(), semNome: 0,
+        serie: new Map(), campanhas: new Map(), anuncios: new Map(), semNome: 0,
         estornos: { reembolsos: 0, chargebacks: 0, comissao: 0 }, estornosFront: 0,
     });
     const campanhaDe = (g, nome) => {
         const x = g.campanhas.get(nome) || { nome, vendas: 0, comissao: 0, estornos: 0 };
         g.campanhas.set(nome, x);
+        return x;
+    };
+    // O anúncio guarda também a campanha em que mais vendeu: "Vídeo 3" existe
+    // em várias campanhas, e sem ela o afiliado não acha qual é.
+    const anuncioDe = (g, nome, camp, n) => {
+        const x = g.anuncios.get(nome) || { nome, vendas: 0, comissao: 0, estornos: 0, v7: 0, camps: new Map() };
+        if (camp) x.camps.set(camp, (x.camps.get(camp) || 0) + (n || 0));
+        g.anuncios.set(nome, x);
         return x;
     };
     for (const r of rows) {
@@ -511,7 +522,15 @@ async function consultaPlacar() {
             // anúncio estava trazendo o comprador que pede o dinheiro de volta.
             const ce = nomeCampanha(r.campanha);
             if (ce.nome) campanhaDe(g, ce.nome).estornos += r.n;
+            const ae = nomeCampanha(r.anuncio);
+            if (ae.nome) anuncioDe(g, ae.nome, ce.nome, 0).estornos += r.n;
             continue;
+        }
+        const an = nomeCampanha(r.anuncio);
+        if (an.nome) {
+            const x = anuncioDe(g, an.nome, nomeCampanha(r.campanha).nome, r.n);
+            x.vendas += r.n; x.comissao += c;
+            if (r.ult7) x.v7 += r.n;
         }
         g.v30 += r.n; g.c30 += c;
         if (r.ult7) { g.v7 += r.n; g.c7 += c; }
@@ -599,6 +618,16 @@ async function consultaPlacar() {
                 })
                 .sort((a, b) => b.estornoPct - a.estornoPct).slice(0, 6),
             campanhasTotal: g.campanhas.size,
+            // Por anúncio (criativo): até 30 por comissão, com estorno e vendas
+            // dos últimos 7 dias — o que está vendendo AGORA é o que se escala.
+            anuncios: [...g.anuncios.values()].filter((x) => x.vendas > 0)
+                .sort((a, b) => b.comissao - a.comissao).slice(0, 30).map((x) => {
+                    const tot = x.vendas + x.estornos;
+                    const camp = [...x.camps.entries()].sort((a, b) => b[1] - a[1])[0];
+                    return { nome: x.nome, vendas: x.vendas, v7: x.v7, comissao: r2(x.comissao), estornos: x.estornos,
+                        estornoPct: tot ? r1((100 * x.estornos) / tot) : 0, campanha: camp ? camp[0] : null };
+                }),
+            anunciosTotal: [...g.anuncios.values()].filter((x) => x.vendas > 0).length,
             semNome: g.semNome,
             estornos: (g.estornos.reembolsos || g.estornos.chargebacks)
                 ? { ...g.estornos, comissao: r2(g.estornos.comissao) } : null,
@@ -766,7 +795,7 @@ async function placarDoGrupo(grupo, nome) {
             v30: 0, c30: 0, v7: 0, c7: 0, fronts: [], upsell: null,
             posicao: null, deQuantos: todos.deQuantos, faltaSubir: null, frente: null,
             serie: ultimosDias().map((d) => ({ d, v: 0, c: 0 })),
-            campanhas: [], campanhasPiores: [], campanhasTotal: 0, semNome: 0, estornos: null,
+            campanhas: [], campanhasPiores: [], campanhasTotal: 0, anuncios: [], anunciosTotal: 0, semNome: 0, estornos: null,
         }),
         // Visitas dos links dele e quanto converteram, por front.
         trafego: trafegoDo(grupo),

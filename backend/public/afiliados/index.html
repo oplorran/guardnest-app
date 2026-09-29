@@ -167,6 +167,17 @@
   .hojebar b{color:var(--txt)} .hojebar .money{color:var(--ok-forte);font-size:16px}
   .hojebar a{margin-left:auto;color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
   .hojebar:empty{display:none}
+  /* Abas grudadas no topo. */
+  .abas{position:sticky;top:0;z-index:20;display:flex;gap:4px;overflow-x:auto;white-space:nowrap;
+    margin:0 -4px 12px;padding:8px 4px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .abas button{flex:1 0 auto;background:transparent;border:1px solid transparent;color:var(--muted);font-weight:600;
+    font-size:13.5px;padding:8px 12px;border-radius:9px;cursor:pointer;font-family:inherit}
+  .abas button:hover{color:var(--txt);background:var(--panel2)}
+  .abas button.on{color:var(--txt);background:var(--panel2);border-color:var(--line)}
+  .abas button .n{color:var(--muted2);font-weight:500}
+  .fora-da-aba{display:none!important}
+  .qb .lb .sub-camp{display:block;font-size:11.5px;color:var(--muted2);margin-top:1px}
+  #topoAfl .card{margin-bottom:10px}
   .metabox{margin-top:12px;padding:13px 15px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
   .metabox .meta-t{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);margin-bottom:8px}
   .metabox .meta-t b{color:var(--txt)}
@@ -241,6 +252,14 @@
   .ganho b{font-weight:700}
   .ganho2{color:var(--muted);margin-top:-5px}
   .meu{font-size:12.5px;color:var(--txt);margin:-3px 0 8px}
+  /* Detalhes da oferta, recolhidos embaixo do link. */
+  .item details.mais{margin-top:8px}
+  .item details.mais>summary{cursor:pointer;list-style:none;font-size:12px;font-weight:600;color:var(--muted2);display:inline-block}
+  .item details.mais>summary::-webkit-details-marker{display:none}
+  .item details.mais>summary::after{content:" ▾"}
+  .item details.mais[open]>summary::after{content:" ▴"}
+  .item details.mais[open]>summary{margin-bottom:8px}
+  .item details.mais .ganho2{margin-top:0;margin-bottom:6px}
   .kit ol{margin:8px 0 0;padding-left:20px;font-size:13.5px}
   .kit li{margin-bottom:12px}
   .kit code{display:block;margin-top:6px;background:var(--panel2);border:1px solid var(--line);
@@ -352,7 +371,21 @@
     </div>
   </div>
 
+  <!-- Cabeçalho de quem entrou (Olá, Sair, o dia) fica acima das abas: é o que
+       ele confere toda vez, em qualquer aba. -->
+  <div id="topoAfl"></div>
+  <!-- Abas: a página inteira passava de 9.000px no celular, e os números dele
+       só começavam depois das 12 ofertas. -->
+  <nav class="abas hidden" id="abas" aria-label="Seções do painel">
+    <button data-aba="links">Meus links</button><button data-aba="numeros">Meus números</button><button data-aba="campanhas">Campanhas</button><button data-aba="oportunidades">Oportunidades</button>
+  </nav>
+
   <div id="result" class="hidden"></div>
+
+  <div class="card" id="campCard" style="display:none">
+    <h3 class="secao">Suas campanhas e anúncios · últimos 30 dias</h3>
+    <div id="campOut"></div>
+  </div>
 
   <!-- Placar. Só aparece depois que o código resolve, e pede o e-mail antes de
        mostrar dinheiro: o código viaja dentro de todo anúncio do afiliado, então
@@ -825,11 +858,16 @@
     if (destaque) top.appendChild(el("span","badge hot","Melhor média"));
     if (soVoce) top.appendChild(el("span","badge self","Só você vende aqui"));
     else if (poucos && !destaque) top.appendChild(el("span","badge aberto","Pouca concorrência"));
-    top.appendChild(el("span","badge code", entry.c));
-    if (entry.c===pasted) top.appendChild(el("span","badge self","este é o que você colou"));
     if (entry.extra) top.appendChild(el("span","badge","adicionado por você"));
     if (DESEMP && !(st && st.vendas > 0)) top.appendChild(el("span","badge","Ninguém vendeu em 30 dias"));
     item.appendChild(top);
+
+    // Cartão compacto: à vista, o que decide (quanto rende e até quanto pagar)
+    // e o link. O resto abre em "ver números". Aberto, cada cartão tinha ~390px
+    // no celular e as 12 ofertas passavam de 4.000px.
+    var mais = el("details","mais");
+    mais.appendChild(el("summary", null, "ver números"));
+    if (entry.c===pasted) mais.appendChild(el("div","ganho ganho2", "Este é o código que você colou."));
 
     if (st && st.vendas > 0){
       // Primeira linha: quanto UMA venda rende, com upsell. Era "US$ 36 por
@@ -838,12 +876,15 @@
       if (st.valorVenda != null){
         var v = el("div","ganho");
         v.appendChild(el("b", null, "Cada venda ≈ " + dinheiro0(st.valorVenda)));
-        v.appendChild(document.createTextNode(" pra você (" + dinheiro0(st.comissao) + " do front + "
-          + dinheiro0(st.upsellPorVenda) + " dos upsells) · empata pagando até "
-          + dinheiro0(st.cpaMax) + " por venda no anúncio"));
+        v.appendChild(document.createTextNode(" · empata até " + dinheiro0(st.cpaMax) + " por venda no anúncio"));
+        // Com menos de 20 vendas um comprador muda a média: no Tinder, um só
+        // levou os 7 upsells e a venda "valia" 3× a do WhatsApp.
+        if (st.vendas < 20) v.appendChild(el("span","sub-note", " · poucas vendas ainda, a média pode mudar"));
         item.appendChild(v);
+        mais.appendChild(el("div","ganho ganho2", "A venda rende " + dinheiro0(st.comissao) + " do front + "
+          + dinheiro0(st.upsellPorVenda) + " dos upsells que o comprador leva depois. \"Empata até\" já desconta as vendas que viram estorno."));
       }
-      var g = el("div", st.valorVenda != null ? "ganho ganho2" : "ganho");
+      var g = el("div", "ganho ganho2");
       // Comissão por afiliado na frente, porque é por ela que a lista está em
       // ordem. Vendas por afiliado ia na linha e a ordem era por outra coisa.
       g.textContent = "≈ " + dinheiro0(ganhoDe(st)) + " por afiliado em " + DESEMP.dias + " dias"
@@ -857,22 +898,23 @@
       }
       var tr = tendencia(st);
       if (tr){ g.appendChild(document.createTextNode(" · ")); g.appendChild(el("span", tr.cls, tr.txt)); }
-      item.appendChild(g);
+      mais.appendChild(g);
       // Conversão e ganho por visitante: o teto do custo por clique, do mesmo
       // jeito que o "empata até" é o da venda.
       if (st.visitas){
-        item.appendChild(el("div","ganho ganho2", "Converte " + pctBr(String(st.visitas.conv))
+        mais.appendChild(el("div","ganho ganho2", "Converte " + pctBr(String(st.visitas.conv))
           + " dos visitantes · ≈ " + dinheiroC(st.visitas.porVisitante) + " por visitante, com upsells"
           + " (desde " + dataCurta(st.visitas.desde) + ")"));
       }
       // De onde é quem compra: é a segmentação do anúncio. O WhatsApp francês
       // é 74% França; o Instagram inglês, 29% Estados Unidos.
       if (st.paises && st.paises.length){
-        item.appendChild(el("div","ganho ganho2", "Quem compra: " + st.paises.map(function(p){
+        mais.appendChild(el("div","ganho ganho2", "Quem compra: " + st.paises.map(function(p){
           return nomePais(p.pais) + " " + p.pct + "%";
         }).join(" · ")));
       }
     }
+    mais.appendChild(el("div","ganho ganho2", "Código deste link: " + entry.c));
 
     // Link trocado pela admin porque o Meta bloqueou o anterior. Aviso até ele
     // copiar o novo: o anúncio no ar ainda aponta pro endereço bloqueado.
@@ -901,6 +943,7 @@
     if (troca) btn.addEventListener("click", function(){ marcaTroca(entry); });
     lb.appendChild(inp); lb.appendChild(btn);
     item.appendChild(lb);
+    item.appendChild(mais);
     return item;
   }
 
@@ -1052,6 +1095,7 @@
       ord.sort(function(a,b){ return ganhoDe(statDe(b)) - ganhoDe(statDe(a)); });
     }
 
+    var topoCard = el("div","card");
     var head = el("div","card");
     var cab = el("div","topbar"); cab.style.marginBottom = "2px";
     var ola = el("div"); ola.style.fontSize = "15.5px"; ola.style.fontWeight = "700";
@@ -1066,13 +1110,15 @@
     sai.title = "Esquecer código e e-mail neste aparelho";
     sai.addEventListener("click", sair);
     cab.appendChild(sai);
-    head.appendChild(cab);
-    head.appendChild(barraHoje(PLACAR));
+    topoCard.appendChild(cab);
+    topoCard.appendChild(barraHoje(PLACAR));
 
     var dom = avisoDominio();
-    if (dom){ dom.style.marginTop = "10px"; head.appendChild(dom); }
+    if (dom){ dom.style.marginTop = "10px"; topoCard.appendChild(dom); }
+    var $topo = document.getElementById("topoAfl");
+    $topo.innerHTML = ""; $topo.appendChild(topoCard);
 
-    var bar = el("div","topbar"); bar.style.marginTop = "8px";
+    var bar = el("div","topbar");
     var h = el("div"); h.style.fontWeight="600"; h.style.fontSize="15px";
     h.textContent = "Suas ofertas (" + ord.length + ")";
     bar.appendChild(h);
@@ -1153,10 +1199,52 @@
       wrap.insertBefore(document.getElementById("cardRank"),
                         document.querySelector(".foot"));
     }
+    ligaAbas(ord.length);
   }
+
+  /* ------------------------------------------------------------- abas */
+  // Cada aba mostra um bloco que já existe; os outros ganham fora-da-aba, que
+  // não briga com o display que cada bloco controla sozinho (placar carregando,
+  // ranking sem dados). A última aba aberta fica lembrada no aparelho.
+  var MEM_ABA = "afl_aba";
+  var ABAS = { links: "result", numeros: "placarCard", campanhas: "campCard", oportunidades: "cardRank" };
+  var ABA = null;
+  function mostraAba(k){
+    if (!ABAS[k]) k = "links";
+    ABA = k; lsSet(MEM_ABA, k);
+    Object.keys(ABAS).forEach(function(x){
+      var e = document.getElementById(ABAS[x]);
+      if (e) e.classList.toggle("fora-da-aba", x !== k);
+    });
+    document.querySelectorAll("#abas button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-aba") === k); });
+  }
+  function ligaAbas(nLinks){
+    var abas = document.getElementById("abas");
+    abas.classList.remove("hidden");
+    var b = abas.querySelector("[data-aba=links]");
+    b.innerHTML = "Meus links <span class='n'>" + nLinks + "</span>";
+    mostraAba(ABA || lsGet(MEM_ABA) || "links");
+  }
+  function desligaAbas(){
+    document.getElementById("abas").classList.add("hidden");
+    Object.keys(ABAS).forEach(function(x){
+      var e = document.getElementById(ABAS[x]); if (e) e.classList.remove("fora-da-aba");
+    });
+    document.getElementById("topoAfl").innerHTML = "";
+    document.getElementById("campCard").style.display = "none";
+    ABA = null;
+  }
+  document.querySelectorAll("#abas button").forEach(function(b){
+    b.addEventListener("click", function(){
+      mostraAba(b.getAttribute("data-aba"));
+      var abas = document.getElementById("abas");
+      if (abas.getBoundingClientRect().top < 0 || window.scrollY > abas.offsetTop) window.scrollTo(0, abas.offsetTop - 4);
+    });
+  });
 
   function renderSingle(entry){
     ULTIMA = null;
+    desligaAbas();
     $result.innerHTML = "";
     var head = el("div","card");
     var h = el("div"); h.style.fontWeight="600"; h.style.fontSize="15px"; h.textContent="Seu link";
@@ -1181,6 +1269,7 @@
   var $placarCard = document.getElementById("placarCard");
   var $placarMsg = document.getElementById("placarMsg");
   var $placarOut = document.getElementById("placarOut");
+  var $campOut = document.getElementById("campOut");
   var $mail = document.getElementById("mail");
 
   function stat(valor, chave, money){
@@ -1374,6 +1463,7 @@
    * que mais protege o dinheiro — e ela some no meio das 199 por comissão. */
   var campanhaOrdem = "comissao";
   function pintaCampanhas(d){
+    var $placarOut = $campOut;
     $placarOut.appendChild(titulo("Por campanha"));
 
     // Alerta: a pior por estorno, se estiver bem acima da média dele.
@@ -1432,6 +1522,57 @@
       $placarOut.appendChild(el("div","note", "E mais " + plural(d.campanhasTotal - 8,
         "campanha", "campanhas") + " com menos comissão."
         + (temEstorno ? " Use \"Mais estorno\" pra achar as que dão chargeback." : "")));
+    }
+  }
+
+  /* Por anúncio (criativo). Sai do utm_content ({{ad.name}}) que já vai nos
+   * parâmetros. É a pergunta de todo dia: qual criativo escalar e qual pausar.
+   * Três ordens: o que mais rende, o que está vendendo nesta semana e o que
+   * mais estorna. */
+  var anuncioOrdem = "comissao";
+  function pintaAnuncios(d, media){
+    var l = (d.anuncios || []).slice();
+    if (!l.length) return;
+    var out = $campOut;
+    out.appendChild(titulo("Por anúncio (criativo)"));
+    var seg = el("div","campseg");
+    [["comissao", "Mais rendem"], ["semana", "Vendendo nesta semana"], ["estorno", "Mais estorno"]].forEach(function(o){
+      var b = el("button", anuncioOrdem === o[0] ? "on" : null, o[1]);
+      b.addEventListener("click", function(){ anuncioOrdem = o[0]; pintaPlacar(d); mostraAba("campanhas"); });
+      seg.appendChild(b);
+    });
+    out.appendChild(seg);
+    if (anuncioOrdem === "semana"){
+      l = l.filter(function(a){ return a.v7 > 0; }).sort(function(a, b){ return b.v7 - a.v7 || b.comissao - a.comissao; });
+    } else if (anuncioOrdem === "estorno"){
+      // Estorno só com amostra: 1 em 3 é 33% e não diz nada.
+      l = l.filter(function(a){ return a.vendas + a.estornos >= 5 && a.estornos > 0; })
+        .sort(function(a, b){ return b.estornoPct - a.estornoPct; });
+    }
+    if (!l.length){
+      out.appendChild(el("div","note", anuncioOrdem === "semana" ? "Nenhum anúncio vendeu nos últimos 7 dias."
+        : "Nenhum anúncio com estorno e 5+ compras."));
+      return;
+    }
+    var q = el("div","quebra");
+    l.slice(0, 10).forEach(function(a){
+      var li = el("div","qb");
+      var lb = el("span","lb"); lb.style.wordBreak = "break-word";
+      lb.appendChild(el("span", null, a.nome));
+      if (a.campanha) lb.appendChild(el("span","sub-camp", a.campanha));
+      li.appendChild(lb);
+      var n = el("span","n", plural(a.vendas, "venda", "vendas") + (a.v7 ? " · " + a.v7 + " na semana" : ""));
+      if (a.estornos && a.vendas + a.estornos >= 5){
+        n.appendChild(el("span", media != null && a.estornoPct > media ? "sub-note" : null, " · " + pctBr(String(a.estornoPct)) + " estorno"));
+      }
+      li.appendChild(n);
+      li.appendChild(el("span","m", dinheiro(a.comissao)));
+      q.appendChild(li);
+    });
+    out.appendChild(q);
+    if (d.anunciosTotal > 10 && anuncioOrdem === "comissao"){
+      out.appendChild(el("div","note", "E mais " + plural(d.anunciosTotal - 10, "anúncio", "anúncios") + " com menos comissão. "
+        + "O nome é o que está no Meta ({{ad.name}} nos parâmetros de URL)."));
     }
   }
 
@@ -1513,6 +1654,7 @@
 
   function pintaPlacar(d){
     $placarOut.innerHTML = "";
+    $campOut.innerHTML = "";
     $placarMsg.classList.add("hidden");
 
     // Sem cumprimento aqui: o nome já aparece no topo dos links, e repetir duas
@@ -1547,6 +1689,9 @@
 
     if (d.v30 === 0){
       $placarOut.appendChild(kitPrimeiraVenda());
+      document.getElementById("campCard").style.display = "block";
+      $campOut.appendChild(el("div","note", "Suas campanhas e anúncios aparecem aqui depois da primeira venda, "
+        + "separados pelo nome que você usa no Meta. Use os parâmetros de URL da aba Meus links em todo anúncio."));
     } else {
       $placarOut.appendChild(aReceber(d));
       if (d.serie && d.serie.length){
@@ -1653,10 +1798,12 @@
       // Por campanha. Sai do utm_campaign que o Meta já preenche nos anúncios
       // dele ("nome|id"): 99% das vendas de afiliado chegam com ele, então a
       // quebra funciona sem o afiliado configurar nada.
+      // Campanhas e anúncios vão pra aba própria.
+      document.getElementById("campCard").style.display = "block";
       if (d.campanhas && d.campanhas.length){
         pintaCampanhas(d);
       } else {
-        $placarOut.appendChild(titulo("Por campanha"));
+        $campOut.appendChild(titulo("Por campanha"));
         // O parâmetro inteiro, e não só o utm_campaign: sem o atk a venda não é
         // marcada como tráfego pago.
         var sp = el("div","note kit");
@@ -1667,16 +1814,18 @@
         var cp = el("button","btn sec mini","Copiar parâmetros"); cp.style.marginTop = "7px";
         attachCopy(cp, utm, "Copiar parâmetros");
         sp.appendChild(cp);
-        $placarOut.appendChild(sp);
+        $campOut.appendChild(sp);
       }
       if (d.semNome){
         // O placeholder chegou cru: o Meta não substituiu o parâmetro. Acontece
         // quando ele vai no lugar errado do anúncio, e só o afiliado conserta.
-        $placarOut.appendChild(el("div","note sub-note",
+        $campOut.appendChild(el("div","note sub-note",
           plural(d.semNome, "venda chegou", "vendas chegaram") + " com o nome da campanha "
           + "em branco ({{campaign.name}} sem substituir). Confira se o parâmetro está "
           + "em \"Parâmetros de URL\" do anúncio, e não colado no link."));
       }
+      var te0 = d.estornos ? d.estornos.chargebacks + d.estornos.reembolsos : 0;
+      pintaAnuncios(d, d.estornos && (te0 + d.v30) ? Math.round(1000 * te0 / (te0 + d.v30)) / 10 : null);
 
       if (d.estornos){
         // Estorno à parte porque ele JÁ saiu dos números de cima: a transação
@@ -1785,11 +1934,13 @@
     if (d.posicao) bar.appendChild(el("span", null, d.posicao + "º no ranking de 30 dias"));
     var sm = estadoMeta(d.meta);
     if (sm && sm.prox) bar.appendChild(el("span", null, "faltam " + reais0(sm.prox.valor - sm.c) + " pra meta de " + reais0(sm.prox.valor)));
-    var a = el("a", null, "Seus números ↓");
+    var a = el("a", null, "Ver meus números →");
     a.href = "#placarCard";
     a.addEventListener("click", function(ev){
       ev.preventDefault();
-      $placarCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      mostraAba("numeros");
+      var abas = document.getElementById("abas");
+      window.scrollTo({ top: abas.offsetTop - 4, behavior: "smooth" });
     });
     bar.appendChild(a);
     return bar;
@@ -1825,6 +1976,10 @@
   function limpaPlacar(){
     PLACAR = null;
     $placarCard.style.display = "none";
+    $campOut.innerHTML = "";
+    document.getElementById("campCard").style.display = "none";
+    $campOut.innerHTML = "";
+    document.getElementById("campCard").style.display = "none";
     $placarOut.classList.add("hidden");
     $placarMsg.classList.add("hidden");
     document.querySelector("#placarCard .secao").textContent = "Seus números";
@@ -1839,6 +1994,7 @@
     limpaPlacar();
     $result.innerHTML = ""; $result.classList.add("hidden");
     $manual.classList.add("hidden");
+    desligaAbas();
     $ajuda.style.display = "";
     document.getElementById("entrada").classList.remove("hidden");
     document.getElementById("formCard").classList.remove("hidden");
