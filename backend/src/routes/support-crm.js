@@ -858,6 +858,10 @@ const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const CRM_AI_MODEL = process.env.CRM_AI_MODEL || 'claude-opus-4-8';
 // Fallback de geração atual (o snapshot opus-4-1 de 2025 foi aposentado).
 const CRM_AI_FALLBACK = process.env.CRM_AI_FALLBACK || 'claude-sonnet-5';
+// Status HTTP transitórios da Anthropic (sobrecarga/indisponibilidade momentânea).
+// Merecem retry com backoff em vez de falhar na cara do atendente.
+const CRM_AI_TRANSIENT = new Set([408, 409, 425, 429, 500, 502, 503, 504, 529]);
+const CRM_AI_MAX_ATTEMPTS = Math.max(1, Number(process.env.CRM_AI_MAX_ATTEMPTS) || 3);
 
 // Nomes pro prompt. Os 5 primeiros têm template próprio (SUPPORT_LANGS); os
 // demais só existem pra IA responder no idioma certo — o assunto/CTA do e-mail
@@ -1057,7 +1061,7 @@ async function encurtaSePreciso(text, isRefund) {
 // `user` pode ser string OU array de blocos de conteúdo (texto + imagens
 // base64) — o Claude tem visão nativa, então os prints do comprador entram
 // direto no prompt de sugestão/auto-resposta.
-async function callClaude(model, system, user, maxTokens) {
+async function callClaudeOnce(model, system, user, maxTokens) {
     const ctrl = new AbortController();
     const tm = setTimeout(() => ctrl.abort(), 45000);
     try {
@@ -1086,10 +1090,28 @@ async function callClaude(model, system, user, maxTokens) {
         const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
         return text ? { ok: true, text, model } : { ok: false, error: 'resposta_vazia' };
     } catch (e) {
-        return { ok: false, error: e.name === 'AbortError' ? 'timeout' : e.message };
+        // Timeout entra como transitório (status 408) pra ser reelegível a retry.
+        return { ok: false, status: e.name === 'AbortError' ? 408 : 0, error: e.name === 'AbortError' ? 'timeout' : e.message };
     } finally {
         clearTimeout(tm);
     }
+}
+
+// Wrapper com retry + backoff exponencial (com jitter) pra absorver 503/429/529
+// e timeouts transitórios da Anthropic — um soluço momentâneo não deve mais
+// virar erro na tela do atendente.
+async function callClaude(model, system, user, maxTokens) {
+    let out;
+    for (let attempt = 1; attempt <= CRM_AI_MAX_ATTEMPTS; attempt++) {
+        out = await callClaudeOnce(model, system, user, maxTokens);
+        if (out.ok) return out;
+        const transitorio = CRM_AI_TRANSIENT.has(out.status) || out.error === 'timeout';
+        if (!transitorio || attempt === CRM_AI_MAX_ATTEMPTS) return out;
+        const backoff = 400 * Math.pow(2, attempt - 1) + Math.floor(Math.random() * 300);
+        console.warn(`🤖 [crm ia] ${model} ${out.error} (tentativa ${attempt}/${CRM_AI_MAX_ATTEMPTS}) — retry em ${backoff}ms`);
+        await new Promise((r) => setTimeout(r, backoff));
+    }
+    return out;
 }
 
 // ── Tradução PT-BR (agente brasileiro lendo tickets EN/ES) ──────────────────
@@ -1496,14 +1518,19 @@ async function generateSuggestion(ticket, agentName) {
         }
         let out = await callClaude(CRM_AI_MODEL, system, content);
         let primaryErr = null;
-        // Modelo indisponível na conta (404/400 de model): tenta o fallback.
-        if (!out.ok && /model|not_found/i.test(String(out.error)) && CRM_AI_MODEL !== CRM_AI_FALLBACK) {
+        // Fallback pro secundário quando o primário falha por modelo indisponível
+        // (404/400 de model) OU por sobrecarga/transitório que sobreviveu ao retry
+        // (5xx/429/timeout) — o sonnet costuma ter capacidade quando o opus satura.
+        if (!out.ok && CRM_AI_MODEL !== CRM_AI_FALLBACK &&
+            (/model|not_found/i.test(String(out.error)) || CRM_AI_TRANSIENT.has(out.status) || out.error === 'timeout')) {
             primaryErr = `${CRM_AI_MODEL}: ${out.error}`;
-            console.error('🤖 [crm ia] primário falhou:', primaryErr);
+            console.error('🤖 [crm ia] primário falhou, tentando fallback:', primaryErr);
             out = await callClaude(CRM_AI_FALLBACK, system, content);
         }
         if (!out.ok) {
-            const detail = [primaryErr, `${CRM_AI_FALLBACK}: ${out.error}`].filter(Boolean).join(' | ');
+            // Rotula o modelo que REALMENTE falhou (antes era sempre o fallback).
+            const modeloQueFalhou = primaryErr ? CRM_AI_FALLBACK : CRM_AI_MODEL;
+            const detail = [primaryErr, `${modeloQueFalhou}: ${out.error}`].filter(Boolean).join(' | ');
             console.error('🤖 [crm ia] falhou:', detail);
             return { ok: false, error: 'ia_falhou', detail: detail.slice(0, 300) };
         }
