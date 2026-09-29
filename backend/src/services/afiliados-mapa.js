@@ -81,7 +81,16 @@ let _semeado = false;
 let _ultimaAtualizacao = 0;
 const INTERVALO_MS = 5 * 60 * 1000;
 
-async function garanteTabela() {
+// Uma criação por vez: duas chamadas juntas (Promise.all numa rota) rodavam o
+// mesmo CREATE TABLE IF NOT EXISTS em paralelo, e o Postgres recusa a segunda
+// com "duplicate key ... pg_type_typname_nsp_index".
+let _criando = null;
+function garanteTabela() {
+    if (_tabelaPronta) return Promise.resolve();
+    if (!_criando) _criando = criaTabelas().finally(() => { _criando = null; });
+    return _criando;
+}
+async function criaTabelas() {
     if (_tabelaPronta) return;
     await pool.query(`CREATE TABLE IF NOT EXISTS ${TABELA} (
         codigo   TEXT PRIMARY KEY,
