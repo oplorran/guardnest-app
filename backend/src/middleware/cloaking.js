@@ -11,6 +11,7 @@
  */
 const { getCountryFromIP, getCountryLocal, checkVPNProxy } = require('../services/geolocation');
 const ipPrivacy = require('../services/ip-privacy');
+const gestorDomains = require('../services/gestor-domains');
 const pool = require('../database');
 const fs = require('fs');
 const path = require('path');
@@ -875,7 +876,8 @@ function createCloakingMiddleware() {
 
     const middleware = async (req, res, next) => {
         const host = (req.hostname || '').toLowerCase();
-        const isCloakDomain = cloakDomains.length > 0 && cloakDomains.some(d => host.includes(d));
+        const isCloakDomain = (cloakDomains.length > 0 && cloakDomains.some(d => host.includes(d)))
+            || gestorDomains.isGestorHost(host);
 
         // Never cloak skip paths (API/admin/recovery/upsell) on ANY domain.
         // Checked first so the upsell/recovery exclusions also apply on

@@ -1,0 +1,83 @@
+'use strict';
+
+/**
+ * gestor-checkout
+ * ===============
+ *
+ * Nos domínios de gestor (services/gestor-domains), troca os códigos de plano
+ * da PerfectPay do funil pelos do gestor antes de entregar HTML/JS. Um só
+ * ponto, sem duplicar os funis: o Magnum e o Gabriel servem os mesmos arquivos
+ * e cada um sai com o próprio checkout.
+ *
+ * Registrar DEPOIS do compression() e ANTES dos express.static dos funis —
+ * captura o corpo cru e o compression comprime o resultado.
+ *
+ * Seguro por construção:
+ *  - só age em GET/HEAD de página (sem extensão, "/" ou .html) e de .js, e só
+ *    em host de gestor que tenha pelo menos um código configurado;
+ *  - derruba If-None-Match/If-Modified-Since/Range: o ETag do static é do
+ *    arquivo em disco, e um 304 devolveria ao navegador o corpo com o código
+ *    antigo;
+ *  - Cache-Control: no-cache no resultado, pra troca de código valer na hora;
+ *  - qualquer exceção entrega o corpo original (fail-open).
+ */
+
+const gestorDomains = require('../services/gestor-domains');
+
+function isTarget(req) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+    const p = req.path || '';
+    if (p.startsWith('/api/')) return false;
+    const last = p.split('/').pop();
+    return p.endsWith('/') || p.endsWith('.html') || p.endsWith('.js') || !last.includes('.');
+}
+
+function gestorCheckout(req, res, next) {
+    if (!isTarget(req)) return next();
+    const entry = gestorDomains.gestorForHost(req.hostname);
+    if (!entry || !Object.keys(entry.codes).length) return next();
+
+    delete req.headers['if-none-match'];
+    delete req.headers['if-modified-since'];
+    delete req.headers.range;
+
+    try {
+        const chunks = [];
+        const origWrite = res.write.bind(res);
+        const origEnd = res.end.bind(res);
+
+        res.write = function (chunk, encoding, cb) {
+            if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding));
+            if (typeof encoding === 'function') encoding();
+            else if (typeof cb === 'function') cb();
+            return true;
+        };
+
+        res.end = function (chunk, encoding, cb) {
+            res.write = origWrite;
+            res.end = origEnd;
+            const done = typeof encoding === 'function' ? encoding : cb;
+            try {
+                if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof encoding === 'string' ? encoding : undefined));
+                let buf = Buffer.concat(chunks);
+                const ct = String(res.getHeader('Content-Type') || '');
+                if (buf.length && (ct.includes('text/html') || ct.includes('javascript'))) {
+                    const before = buf.toString('utf8');
+                    const after = gestorDomains.swapCodes(entry, before);
+                    if (after !== before) {
+                        buf = Buffer.from(after, 'utf8');
+                        res.removeHeader('Content-Length');
+                        res.removeHeader('ETag');
+                        res.setHeader('Cache-Control', 'no-cache');
+                    }
+                }
+                return origEnd(buf, done);
+            } catch (e) {
+                try { return origEnd(Buffer.concat(chunks), done); } catch { return origEnd(); }
+            }
+        };
+    } catch { /* fail-open */ }
+    return next();
+}
+
+module.exports = { gestorCheckout };

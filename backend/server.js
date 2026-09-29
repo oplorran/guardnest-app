@@ -19,6 +19,7 @@ const { ALLOWED_ORIGINS } = require('./src/config');
 const { adminLimiter } = require('./src/middleware');
 const { initDatabase } = require('./src/init-database');
 const appSettings = require('./src/services/app-settings');
+const gestorDomains = require('./src/services/gestor-domains');
 const blastGuard = require('./src/services/blast-guard');
 const resendBlast = require('./src/services/resend-blast');
 const adminResendBlastRoutes = require('./src/routes/admin-resend-blast');
@@ -564,6 +565,7 @@ if (process.env.RAILWAY_PUBLIC_DOMAIN) FRONT_DOMAINS.add(process.env.RAILWAY_PUB
 function isAllowedFrontHost(host) {
     if (!host) return false;
     if (FRONT_DOMAINS.has(host)) return true;
+    if (gestorDomains.isGestorHost(host)) return true;
     return appSettings.getList('front_domains').includes(host);
 }
 app.locals.isAllowedFrontHost = isAllowedFrontHost;
@@ -851,6 +853,11 @@ app.use('/afiliados', require('./src/routes/afiliados'));
 const { upsellInboxBar } = require('./src/middleware/upsell-inbox-bar');
 app.use(upsellInboxBar);
 
+// Domínio de gestor de tráfego: mesmo funil, checkout do gestor (troca de
+// código de plano na entrega). Mesmo requisito de posição do upsellInboxBar.
+const { gestorCheckout } = require('./src/middleware/gestor-checkout');
+app.use(gestorCheckout);
+
 // Admin panel served from backend/public/
 app.use(express.static('public'));
 
@@ -1061,8 +1068,8 @@ app.use((req, res, next) => {
         express.static(path.join(funnelPath, 'espanhol'))(req, res, next);
     } else if (host.includes('portugues') || host.includes('portugues.zappdetect')) {
         express.static(path.join(funnelPath, 'portugues'))(req, res, next);
-    } else if (host.includes('fidelo') || (process.env.FIDELO_DOMAIN && host.includes(process.env.FIDELO_DOMAIN))) {
-        // Domínio limpo do Fidelo → serve o funil de marca nova
+    } else if (host.includes('fidelo') || (process.env.FIDELO_DOMAIN && host.includes(process.env.FIDELO_DOMAIN)) || gestorDomains.isGestorHost(host)) {
+        // Domínio limpo do Fidelo (e domínios de gestor) → raiz com a marca neutra
         express.static(path.join(funnelPath, 'fidelo'))(req, res, next);
     } else if (host.includes('perfect')) {
         express.static(path.join(funnelPath, 'ingles'))(req, res, next);

@@ -305,6 +305,25 @@ router.post('/front-domains', authenticateToken, requireAdmin, async (req, res) 
     }
 });
 
+const gestorDomains = require('../services/gestor-domains');
+
+// GET /api/admin/cloaking/gestor-domains
+router.get('/gestor-domains', authenticateToken, requireAdmin, (req, res) => {
+    res.json({ gestores: gestorDomains.list() });
+});
+
+// POST /api/admin/cloaking/gestor-domains
+// Body: { gestores: [{ gestor, nome?, hosts: [..], codes: { PADRAO: DO_GESTOR } }] }
+router.post('/gestor-domains', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const saved = await gestorDomains.save((req.body || {}).gestores);
+        console.log(`🎯 Domínios de gestor salvos: ${saved.map(g => `${g.gestor}=${g.hosts.join('/')}(${Object.keys(g.codes).length} códigos)`).join(', ')}`);
+        res.json({ success: true, gestores: saved });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
 const cloakBypass = require('../services/cloak-bypass-token');
 
 // GET /api/admin/cloaking/bypass — token atual, para copiar
