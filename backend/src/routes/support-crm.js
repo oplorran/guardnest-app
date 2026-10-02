@@ -798,6 +798,28 @@ router.post('/api/crm/ticket/:id/assign', agentAuth, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Reenviar acesso (1 clique do agente): dispara a ação real no console (link de
+// login mágico, ou de cadastro se não tem conta) pro e-mail do cliente.
+router.post('/api/crm/ticket/:id/resend-access', agentAuth, async (req, res) => {
+    try {
+        const t = await pool.query(`SELECT email, language FROM zapspy_tickets WHERE id=$1`, [req.params.id]);
+        if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+        const ac = await callConsoleAction('resend_access', { email: t.rows[0].email, lang: t.rows[0].language || null });
+        logEvent(req.agent.name, 'acao_reenviar_acesso', req.params.id, { ok: !!ac.ok, kind: ac.kind || null });
+        res.json({ ok: !!ac.ok, kind: ac.kind || null, error: ac.ok ? null : (ac.error || ac.reason || 'falhou') });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Status da conta do cliente no console (leitura) — pro drawer do agente.
+router.get('/api/crm/ticket/:id/account-status', agentAuth, async (req, res) => {
+    try {
+        const t = await pool.query(`SELECT email FROM zapspy_tickets WHERE id=$1`, [req.params.id]);
+        if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+        const ac = await callConsoleAction('account_status', { email: t.rows[0].email });
+        res.json(ac);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── Oferta de retenção manual (1 clique do agente) ──────────────────────────
 // Grava a oferta no ticket — o console já mostra o card de aceitar/recusar pro
 // comprador (mesmo mecanismo da oferta automática) — e avisa na thread + e-mail.
@@ -2280,6 +2302,29 @@ async function grantRetentionByReply(ticket, lang, por) {
     return { ok: true, via, credits, link };
 }
 
+// Chama o endpoint de ações do console (resolver de verdade: reenviar acesso,
+// status da conta...). Canal funnel→console por segredo compartilhado. Nunca
+// derruba o fluxo principal: qualquer falha volta { ok:false }.
+async function callConsoleAction(action, payload = {}) {
+    const url = (process.env.SUPPORT_ACTIONS_URL || '').trim();
+    const tok = (process.env.SUPPORT_ACTIONS_TOKEN || '').trim();
+    if (!url || !tok) return { ok: false, error: 'nao_configurado' };
+    try {
+        const ctrl = new AbortController();
+        const tm = setTimeout(() => ctrl.abort(), 15000);
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, ...payload }),
+            signal: ctrl.signal,
+        });
+        clearTimeout(tm);
+        return await r.json().catch(() => ({ ok: false, error: 'resposta_invalida' }));
+    } catch (e) {
+        return { ok: false, error: e.name === 'AbortError' ? 'timeout' : e.message };
+    }
+}
+
 // Passada do cron: reembolsos com oferta ativa onde o cliente falou por último.
 async function retentionAcceptPass() {
     const { rows } = await pool.query(`
@@ -2395,7 +2440,8 @@ async function supportAiAutoReplyTick() {
             const autoSystem = system
                 + (images.length ? VISION_RULE : '')
                 + `\n- Esta resposta será ENVIADA DIRETO ao cliente (sem revisão humana): seja conservador, não confirme nada que dependa de verificação interna e diga que o time acompanha o caso.
-- SÓ EM CASO SENSÍVEL responda EXATAMENTE [INSEGURO] e nada mais (aí um humano assume): ameaça jurídica REAL (advogado, processo/ação judicial, Procon, polícia/denúncia formal), imprensa/mídia, ou quando o cliente pede CLARAMENTE pra falar com uma pessoa/humano. ATENÇÃO: cliente dizer que é "golpe/scam/fraude", estar muito irritado, pedir reembolso ou ter um problema técnico NÃO é [INSEGURO] — isso você resolve normalmente (reembolso tem seu próprio roteiro de retenção). Na dúvida, RESPONDA; só use [INSEGURO] nos casos jurídico/imprensa/pedido-explícito-de-humano acima.`
+- SÓ EM CASO SENSÍVEL responda EXATAMENTE [INSEGURO] e nada mais (aí um humano assume): ameaça jurídica REAL (advogado, processo/ação judicial, Procon, polícia/denúncia formal), imprensa/mídia, ou quando o cliente pede CLARAMENTE pra falar com uma pessoa/humano. ATENÇÃO: cliente dizer que é "golpe/scam/fraude", estar muito irritado, pedir reembolso ou ter um problema técnico NÃO é [INSEGURO] — isso você resolve normalmente (reembolso tem seu próprio roteiro de retenção). Na dúvida, RESPONDA; só use [INSEGURO] nos casos jurídico/imprensa/pedido-explícito-de-humano acima.
+- AÇÃO DE ACESSO: se o ponto do cliente é que ele NÃO consegue entrar/acessar o painel, não recebeu o acesso, perdeu o login ou pede o link de acesso, COMECE sua resposta com a tag [REENVIAR_ACESSO] (sozinha na primeira linha) e, no texto, diga que você acabou de reenviar o link de acesso pro e-mail dele (chega em instantes — pedir pra conferir também o spam). Use a tag SÓ quando for realmente sobre acesso/login.`
                 + (seguimento ? `\n- Esta é uma CONTINUAÇÃO: já houve respostas nossas nesta conversa (algumas de um agente humano). Leia a conversa inteira, mantenha coerência total com o que já foi dito e prometido, não se reapresente e não repita perguntas já respondidas. Responda ao que o cliente acabou de dizer.
 - Se a última mensagem do cliente NÃO pede nada (só agradece, confirma que resolveu, ou encerra), NÃO escreva resposta: devolva exatamente o texto [SEM_RESPOSTA] e nada mais. Em reembolso, porém, continue sempre — cada resposta é um ciclo a mais.` : '')
                 + (isRefund ? `\n- Este é um pedido de REEMBOLSO. Regras extras obrigatórias:
@@ -2457,6 +2503,13 @@ async function supportAiAutoReplyTick() {
                 continue;
             }
             if (seguimento && /^\W*SEM_RESPOSTA\W*$/i.test(out.text.trim())) { await semResposta('modelo'); continue; }
+            // AÇÃO: a IA pediu pra reenviar o acesso. Tira a tag do texto e marca
+            // pra disparar a ação (reenvio real do link) no caminho de envio.
+            let reenviarAcesso = false;
+            if (/\[REENVIAR_ACESSO\]/i.test(out.text)) {
+                reenviarAcesso = true;
+                out.text = out.text.replace(/\[REENVIAR_ACESSO\]/ig, '').trim();
+            }
             { const enc = await encurtaSePreciso(out.text, isRefund); out.text = enc.text; out.encurtada = enc.encurtada; }
 
             // O claim foi feito ANTES da chamada ao Claude, que leva até ~45s.
@@ -2470,6 +2523,15 @@ async function supportAiAutoReplyTick() {
             if (!aindaVale.rows.length) {
                 console.log('🤖 [crm auto] conversa mudou durante a geração, descartando:', ticket.protocol || ticket.id);
                 continue;
+            }
+
+            // RESOLVER DE VERDADE: a IA decidiu reenviar o acesso — dispara a ação
+            // real no console (link de login/cadastro por e-mail). Não bloqueia o
+            // envio da resposta; registra o resultado.
+            if (reenviarAcesso) {
+                const ac = await callConsoleAction('resend_access', { email: ticket.email, lang: langRaw || lang });
+                logEvent('IA', 'acao_reenviar_acesso', ticket.id, { protocolo: ticket.protocol, ok: !!ac.ok, kind: ac.kind || null });
+                console.log('🔑 [crm auto] reenviar acesso', ticket.protocol || ticket.id, '->', ac.ok ? (ac.kind || 'ok') : ac.error);
             }
 
             const r = await sendTransactionalEmail({

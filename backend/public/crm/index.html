@@ -940,6 +940,7 @@ function openTicket(id){
       '<div class="stbtns">'+['open','pending','resolved','closed'].map(function(s){
         return '<button data-st="'+s+'" class="'+(t.status===s?'on':'')+'">'+ST[s]+'</button>';
       }).join('')+'<button id="dassign">👤 Atribuir a mim</button>'+
+      '<button id="daccess">🔑 Reenviar acesso</button>'+
       (t.category==='refund' && !t.retention_accepted_at ? '<button id="doffer" style="border-color:var(--amber);color:#fbc96b">🎁 Oferta de retenção</button>' : '')+
       '</div></div>'+
       '<div class="dossier">'+dossierHtml(d.customer)+'</div>';
@@ -1062,6 +1063,13 @@ function openTicket(id){
     });
     $('#dassign').addEventListener('click', function(){
       api('/api/crm/ticket/'+id+'/assign',{method:'POST',body:JSON.stringify({})}).then(function(){ openTicket(id); });
+    });
+    var acc=$('#daccess'); if(acc) acc.addEventListener('click', function(){
+      acc.disabled=true; var old=acc.textContent; acc.textContent='🔑 Reenviando...';
+      api('/api/crm/ticket/'+id+'/resend-access',{method:'POST',body:'{}'}).then(function(r){
+        acc.textContent = r && r.ok ? (r.kind==='register'?'✅ Cadastro enviado':'✅ Acesso reenviado') : '❌ Falhou';
+        setTimeout(function(){ acc.textContent=old; acc.disabled=false; }, 4000);
+      }).catch(function(){ acc.textContent='❌ Falhou'; setTimeout(function(){ acc.textContent=old; acc.disabled=false; }, 4000); });
     });
   });
 }
