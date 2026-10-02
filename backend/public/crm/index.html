@@ -54,6 +54,7 @@ a{color:var(--cyan)}
 
 /* ── stats ── */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.hsec{font-size:13px;color:var(--dim);margin:20px 0 8px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .statgroup{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:800;margin:0 0 7px}
 .statgroup b{color:var(--soft)}
 .stats.recortes{grid-template-columns:repeat(2,minmax(150px,260px));justify-content:start}
@@ -323,6 +324,7 @@ tr:last-child td{border-bottom:none}
     <button data-tab="fila" class="on">📥 Fila</button>
     <button data-tab="cliente">🔎 Cliente 360º</button>
     <button data-tab="metricas">📊 Métricas</button>
+    <button data-tab="saude">🩺 Saúde</button>
     <button data-tab="ia" id="iaTab">🧠 IA</button>
     <button data-tab="agentes" id="agTab" hidden>👥 Agentes</button>
   </div>
@@ -365,6 +367,15 @@ tr:last-child td{border-bottom:none}
     <div id="mbox"><p class="empty">Carregando…</p></div>
   </section>
 
+  <section id="tab-saude" hidden>
+    <div class="filters">
+      <button class="periodbtn hper" data-d="7">7d</button>
+      <button class="periodbtn hper on" data-d="30">30d</button>
+      <button class="periodbtn hper" data-d="90">90d</button>
+    </div>
+    <div id="hbox"><p class="empty">Carregando…</p></div>
+  </section>
+
   <section id="tab-ia" hidden>
     <div id="iabox"><p class="empty">Carregando…</p></div>
   </section>
@@ -390,13 +401,8 @@ tr:last-child td{border-bottom:none}
 
 <div id="drawer"><div class="panel" id="dpanel"></div></div>
 <div id="bulk"><div class="wrap" id="bulkwrap"></div></div>
-<!-- Lição pra IA: aparece quando o agente reescreveu bastante a sugestão antes
-     de enviar. Não bloqueia nada; some sozinho. -->
-<div id="licao" hidden>
-  <span>✏️ Você mudou bastante a sugestão da IA. O que ela errou? <small>(vira regra permanente)</small></span>
-  <input id="licaotxt" placeholder="ex.: prometeu prazo; não respondeu a pergunta; muito longa…" maxlength="300">
-  <button id="licaook">Ensinar</button><button id="licaono" class="ghost">Ignorar</button>
-</div>
+<!-- Lição pra IA: pop-up removido a pedido (atrapalhava). O aprendizado segue
+     pelos votos implícitos, sem interromper o agente. -->
 
 <script>
 (function(){
@@ -505,8 +511,9 @@ document.querySelectorAll('.tabs button').forEach(function(b){
   b.addEventListener('click', function(){
     document.querySelectorAll('.tabs button').forEach(function(x){x.classList.remove('on');});
     b.classList.add('on');
-    ['fila','cliente','metricas','ia','agentes'].forEach(function(t){ $('#tab-'+t).hidden = (b.dataset.tab!==t); });
+    ['fila','cliente','metricas','saude','ia','agentes'].forEach(function(t){ $('#tab-'+t).hidden = (b.dataset.tab!==t); });
     if(b.dataset.tab==='metricas') loadMetrics(30);
+    if(b.dataset.tab==='saude') loadHealth(30);
     if(b.dataset.tab==='ia') loadBrain();
     if(b.dataset.tab==='agentes') loadAgents();
   });
@@ -590,9 +597,13 @@ function loadQueue(){
     var rows=(d.tickets||[]).map(function(t){
       var idle = Number(t.idle_h)||0;
       var waiting = t.last_sender==='user' && (t.status==='open'||t.status==='pending');
+      // Espera REAL = desde a ÚLTIMA mensagem do cliente (não o updated_at, que
+      // um processo interno pode ter tocado sem responder). Cai pro created_at.
+      var waitSince = t.last_user_at || t.created_at;
+      var waitH = waitSince ? (Date.now()-new Date(waitSince).getTime())/36e5 : idle;
       // Cronômetro de espera com urgência crescente: verde (<2h) → âmbar (2-24h) → vermelho pulsante (>24h).
-      var wlevel = idle>=24?'w3':idle>=2?'w2':'w1';
-      var wait = waiting ? '<span class="b wait '+wlevel+'">⏳ esperando '+ago(t.updated_at)+'</span>' : '';
+      var wlevel = waitH>=24?'w3':waitH>=2?'w2':'w1';
+      var wait = waiting ? '<span class="b wait '+wlevel+'">⏳ esperando '+ago(waitSince)+'</span>' : '';
       var sla = (!waiting && t.status==='open' && idle>24) ? '<span class="b sla">SLA '+Math.round(idle)+'h</span>' : '';
       var conv = t.retention_accepted_at ? '<span class="b conv">RETIDO ✓</span>' : '';
       // Sentimento (IA) e VIP (gasto em cache): prioridade visual na fila.
@@ -602,7 +613,7 @@ function loadQueue(){
       var badges = wait + sla + mood + vip + conv;
       var initial=(t.email||'?').charAt(0).toUpperCase();
       var hue=0; for(var ci=0;ci<t.email.length;ci++){ hue=(hue*31+t.email.charCodeAt(ci))%360; }
-      var late = (waiting && idle>=24) ? ' late' : '';
+      var late = (waiting && waitH>=24) ? ' late' : '';
       return '<div class="trow c-'+esc(t.category)+late+(SEL.has(t.id)?' sel':'')+'" data-id="'+t.id+'">'+
         '<label class="pick"><input type="checkbox"'+(SEL.has(t.id)?' checked':'')+'></label>'+
         '<span class="avatar" style="background:hsl('+hue+',45%,38%)">'+esc(initial)+'</span>'+
@@ -1108,20 +1119,9 @@ function feedbackImplicito(ticketId, draft, sent){
     api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'up',ticketId:ticketId,draft:sent,implicit:true})}).catch(function(){});
     return;
   }
-  var box=$('#licao'), inp=$('#licaotxt'); inp.value=''; box.hidden=false; inp.focus();
-  var timer=setTimeout(fecha, 45000);
-  function fecha(){ box.hidden=true; clearTimeout(timer); ok.onclick=null; no.onclick=null; inp.onkeydown=null; }
-  var ok=$('#licaook'), no=$('#licaono');
-  ok.onclick=function(){
-    var why=inp.value.trim();
-    api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'down',ticketId:ticketId,reason:why,draft:draft,sent:sent})}).catch(function(){});
-    fecha();
-  };
-  no.onclick=function(){
-    api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'down',ticketId:ticketId,implicit:true})}).catch(function(){});
-    fecha();
-  };
-  inp.onkeydown=function(e){ if(e.key==='Enter') ok.onclick(); if(e.key==='Escape') no.onclick(); };
+  // Pop-up de "ensinar a IA" removido a pedido (atrapalhava o atendimento).
+  // Reescreveu bastante = registra só um voto negativo implícito, em silêncio.
+  api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'down',ticketId:ticketId,implicit:true})}).catch(function(){});
 }
 
 // Fila auto-atualiza a cada 45s (só com a aba Fila visível e o drawer fechado).
@@ -1269,6 +1269,49 @@ document.querySelectorAll('.mper').forEach(function(b){
   b.addEventListener('click', function(){
     document.querySelectorAll('.mper').forEach(function(x){x.classList.remove('on');});
     b.classList.add('on'); loadMetrics(Number(b.dataset.d));
+  });
+});
+
+/* ── saúde da operação ── */
+function loadHealth(days){
+  $('#hbox').innerHTML='<p class="empty">Carregando…</p>';
+  api('/api/crm/health?days='+(days||30)).then(function(d){
+    if(!d.ok){ $('#hbox').innerHTML='<p class="empty">Erro ao carregar.</p>'; return; }
+    var f=d.fila||{}, au=d.automacao||{}, ac=d.acoes||{}, cs=d.csat||{};
+    function card(l,v,h){ return '<div class="stat"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="h">'+(h||'')+'</div></div>'; }
+    function grid(cards){ return '<div class="stats">'+cards.join('')+'</div>'; }
+    var h='';
+    h+='<h3 class="hsec">🗂️ Fila agora (quem espera resposta)</h3>'+grid([
+      card('📬 Precisam de resposta', f.total||0, (f.urgentes||0)+' urgentes (humano)'),
+      card('🟢 Esperando &lt;1h', f.h1||0, ''),
+      card('🟡 1–6h / 6–24h', (f.h6||0)+' / '+(f.h24||0), ''),
+      card('🔴 Esperando +24h', f.mais||0, 'atrasados de verdade'),
+    ]);
+    h+='<h3 class="hsec">🤖 Automação ('+d.days+'d)</h3>'+grid([
+      card('Respostas da IA', au.ia||0, ''),
+      card('Drip (automático)', au.drip||0, ''),
+      card('Respostas humanas', au.humano||0, ''),
+      card('% automatizado', (au.pct_auto||0)+'%', 'IA + drip do total'),
+    ]);
+    h+='<h3 class="hsec">🛠️ Ações de resolução ('+d.days+'d)</h3>'+grid([
+      card('🔑 Acessos reenviados', ac.reenviar_acesso||0, ''),
+      card('🎁 Créditos dados', (ac.creditos_n||0)+' <small>('+(ac.creditos_total||0)+' cr)</small>', ''),
+      card('🔄 Análises reprocessadas', ac.reprocessos||0, ''),
+      card('🚨 Escalados p/ humano', (ac.inseguro||0)+(ac.escalonado||0), (ac.inseguro||0)+' sensível + '+(ac.escalonado||0)+' esgotou IA'),
+    ]);
+    h+='<h3 class="hsec">⭐ CSAT ('+d.days+'d)</h3>'+grid([
+      card('Nota média', cs.media!=null?cs.media:'—', 'de 1 a 5'),
+      card('Pesquisas enviadas', cs.enviados||0, ''),
+      card('Responderam', cs.respondidos||0, (cs.taxa||0)+'% de resposta'),
+      card('✅ Resolvidos pela IA', ac.resolvidos_ia||0, 'cliente confirmou'),
+    ]);
+    $('#hbox').innerHTML=h;
+  }).catch(function(){ $('#hbox').innerHTML='<p class="empty">Erro ao carregar.</p>'; });
+}
+document.querySelectorAll('.hper').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('.hper').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on'); loadHealth(Number(b.dataset.d));
   });
 });
 

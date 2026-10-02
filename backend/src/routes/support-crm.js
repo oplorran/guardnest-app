@@ -429,6 +429,7 @@ router.get('/api/crm/tickets', agentAuth, async (req, res) => {
                    t.retention_offer_credits, t.retention_accepted_at, t.retention_declined_at,
                    t.ai_sentiment, t.customer_usd,
                    (SELECT count(*) FROM zapspy_ticket_messages m WHERE m.ticket_id = t.id) AS msgs,
+                   (SELECT max(m.created_at) FROM zapspy_ticket_messages m WHERE m.ticket_id = t.id AND m.sender='user') AS last_user_at,
                    EXTRACT(EPOCH FROM (now() - t.updated_at))/3600 AS idle_h
             FROM zapspy_tickets t ${where}
             ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'pending' THEN 1 WHEN 'resolved' THEN 2 ELSE 3 END,
@@ -1801,6 +1802,65 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Saúde da operação: fila por idade, automação (IA x humano), ações de
+// resolução e CSAT. Tudo leitura — pra medir o efeito das automações.
+router.get('/api/crm/health', agentAuth, async (req, res) => {
+    try {
+        const days = Math.min(90, Math.max(1, Number(req.query.days) || 7));
+        const d = String(days);
+        const [fila, aut, acoes, csat] = await Promise.all([
+            pool.query(`
+                SELECT count(*)::int total,
+                       count(*) FILTER (WHERE priority='urgent')::int urgentes,
+                       count(*) FILTER (WHERE updated_at > now()-interval '1 hour')::int h1,
+                       count(*) FILTER (WHERE updated_at <= now()-interval '1 hour' AND updated_at > now()-interval '6 hours')::int h6,
+                       count(*) FILTER (WHERE updated_at <= now()-interval '6 hours' AND updated_at > now()-interval '24 hours')::int h24,
+                       count(*) FILTER (WHERE updated_at <= now()-interval '24 hours')::int mais
+                  FROM zapspy_tickets WHERE status IN ('open','pending') AND last_sender='user'`),
+            pool.query(`
+                SELECT count(*) FILTER (WHERE author_email='agent:IA')::int ia,
+                       count(*) FILTER (WHERE author_email='agent:Drip')::int drip,
+                       count(*) FILTER (WHERE author_email LIKE 'agent:%' AND author_email NOT IN ('agent:IA','agent:Drip'))::int humano
+                  FROM zapspy_ticket_messages
+                 WHERE sender='staff' AND created_at > now()-($1||' days')::interval`, [d]),
+            pool.query(`
+                SELECT action, count(*)::int n,
+                       COALESCE(SUM((meta->>'concedido')::int),0)::int creditos_total
+                  FROM support_events
+                 WHERE created_at > now()-($1||' days')::interval
+                   AND action IN ('acao_reenviar_acesso','acao_creditos','acao_reprocessar','inseguro_escalado','escalonado','resolvido_agradecimento')
+                 GROUP BY 1`, [d]),
+            pool.query(`
+                SELECT (SELECT count(*) FROM support_events WHERE action='csat_enviado' AND created_at > now()-($1||' days')::interval)::int enviados,
+                       (SELECT count(*) FROM support_csat WHERE created_at > now()-($1||' days')::interval)::int respondidos,
+                       (SELECT round(avg(score)::numeric,2) FROM support_csat WHERE created_at > now()-($1||' days')::interval) media`, [d]),
+        ]);
+        const a = {};
+        for (const r of acoes.rows) a[r.action] = { n: r.n, creditos_total: r.creditos_total };
+        const au = aut.rows[0];
+        const totalAut = (au.ia || 0) + (au.drip || 0) + (au.humano || 0);
+        res.json({
+            ok: true, days,
+            fila: fila.rows[0],
+            automacao: { ...au, pct_auto: totalAut ? Math.round(((au.ia + au.drip) / totalAut) * 100) : 0 },
+            acoes: {
+                reenviar_acesso: a['acao_reenviar_acesso']?.n || 0,
+                creditos_n: a['acao_creditos']?.n || 0,
+                creditos_total: a['acao_creditos']?.creditos_total || 0,
+                reprocessos: a['acao_reprocessar']?.n || 0,
+                inseguro: a['inseguro_escalado']?.n || 0,
+                escalonado: a['escalonado']?.n || 0,
+                resolvidos_ia: a['resolvido_agradecimento']?.n || 0,
+            },
+            csat: {
+                enviados: csat.rows[0].enviados, respondidos: csat.rows[0].respondidos,
+                taxa: csat.rows[0].enviados ? Math.round((csat.rows[0].respondidos / csat.rows[0].enviados) * 100) : 0,
+                media: csat.rows[0].media,
+            },
+        });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // Os cards de perda dão o total, mas não dizem QUEM saiu. Sem os nomes o
 // suporte não consegue agir: reconhecer o comprador que voltou, achar o padrão
 // (produto, idioma) e ver quem sumiu sem nunca abrir chamado. A lista de casos
@@ -2508,23 +2568,41 @@ async function supportAiAutoReplyTick() {
             // Não envia nada no automático — marca urgente, tira da fila da IA e
             // avisa um humano. Vale pra 1ª resposta E pra follow-up (inclui refund).
             if (/\[INSEGURO\]/i.test(out.text)) {
-                await pool.query(
-                    `UPDATE zapspy_tickets SET priority='urgent', updated_at=now() WHERE id=$1 AND updated_at::text=$2`,
-                    [ticket.id, ticket.upd_txt]);
-                logEvent('IA', 'inseguro_escalado', ticket.id, { protocolo: ticket.protocol, categoria: ticket.category });
-                const toAlert = (process.env.SUPPORT_ALERT_TO || process.env.ADMIN_EMAIL || '').trim();
-                if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(toAlert) && emailConfigurado()) {
-                    await sendTransactionalEmail({
-                        to: toAlert,
-                        subject: `[CRM] IA insegura — ticket para humano`,
-                        text: `A IA classificou este caso como incerto/sensível e NÃO respondeu — precisa de um humano:\n`
-                            + `[${ticket.category}] ${ticket.subject || '(sem assunto)'} — ${ticket.email} (${ticket.protocol || ticket.id})\n\n`
-                            + `Abra /crm e filtre por urgentes para assumir.`,
-                        from: SUPPORT_FROM,
-                    }).catch(() => {});
+                // Só escala se houver sinal REAL de jurídico/humano/imprensa na
+                // fala do cliente. Sem isso, é falso positivo (cobrança/fraude/
+                // irritado) e a IA DEVE responder — regenera sem a opção da tag.
+                const ultCli = String([...msgs.rows].reverse().find((m) => m.sender === 'user')?.body || '').toLowerCase();
+                const sensivel =
+                    /\b(advogad|abogad|avvocat|avocat|lawyer|anwalt|processo|lawsuit|\bsue\b|court|tribunal|procon|pol[ií]cia|police|polizia|polizei|den[uú]ncia)\b/i.test(ultCli)
+                    || /(falar|hablar|parler|talk|speak)[^.]{0,25}(humano|humana|atendente|pessoa|gerente|human|agent|person|manager|persona|personne|mensch)/i.test(ultCli)
+                    || /(imprensa|m[ií]dia|\bpress\b|\bmedia\b|journalist|jornalista)/i.test(ultCli);
+                if (sensivel) {
+                    await pool.query(
+                        `UPDATE zapspy_tickets SET priority='urgent', updated_at=now() WHERE id=$1 AND updated_at::text=$2`,
+                        [ticket.id, ticket.upd_txt]);
+                    logEvent('IA', 'inseguro_escalado', ticket.id, { protocolo: ticket.protocol, categoria: ticket.category });
+                    const toAlert = (process.env.SUPPORT_ALERT_TO || process.env.ADMIN_EMAIL || '').trim();
+                    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(toAlert) && emailConfigurado()) {
+                        await sendTransactionalEmail({
+                            to: toAlert,
+                            subject: `[CRM] IA insegura — ticket para humano`,
+                            text: `A IA classificou este caso como sensível e NÃO respondeu — precisa de um humano:\n`
+                                + `[${ticket.category}] ${ticket.subject || '(sem assunto)'} — ${ticket.email} (${ticket.protocol || ticket.id})\n\n`
+                                + `Abra /crm e filtre por urgentes para assumir.`,
+                            from: SUPPORT_FROM,
+                        }).catch(() => {});
+                    }
+                    console.log('🛑 [crm auto] IA insegura (sensível), escalado:', ticket.protocol || ticket.id);
+                    continue;
                 }
-                console.log('🛑 [crm auto] IA insegura, escalado:', ticket.protocol || ticket.id);
-                continue;
+                // Falso positivo: regenera uma resposta normal, proibindo a tag.
+                const out2 = await callClaude(CRM_AI_MODEL, autoSystem + '\n- ATENÇÃO: este caso NÃO é sensível. É PROIBIDO usar [INSEGURO] aqui. Responda normalmente ao cliente.', content);
+                if (out2.ok && out2.text && !/\[INSEGURO\]/i.test(out2.text)) {
+                    out = out2;
+                } else {
+                    out.text = out.text.replace(/\[INSEGURO\]/ig, '').trim();
+                    if (!out.text) { console.log('🤖 [crm auto] IA insistiu em [INSEGURO] sem sinal real, pulando:', ticket.protocol || ticket.id); continue; }
+                }
             }
             if (seguimento && /^\W*SEM_RESPOSTA\W*$/i.test(out.text.trim())) { await semResposta('modelo'); continue; }
             // AÇÃO: a IA pediu pra reenviar o acesso. Tira a tag do texto e marca
