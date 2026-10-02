@@ -941,6 +941,8 @@ function openTicket(id){
         return '<button data-st="'+s+'" class="'+(t.status===s?'on':'')+'">'+ST[s]+'</button>';
       }).join('')+'<button id="dassign">👤 Atribuir a mim</button>'+
       '<button id="daccess">🔑 Reenviar acesso</button>'+
+      '<button id="dreproc">🔄 Reprocessar análise</button>'+
+      '<button id="dcred">🎁 Dar créditos</button>'+
       (t.category==='refund' && !t.retention_accepted_at ? '<button id="doffer" style="border-color:var(--amber);color:#fbc96b">🎁 Oferta de retenção</button>' : '')+
       '</div></div>'+
       '<div class="dossier">'+dossierHtml(d.customer)+'</div>';
@@ -1070,6 +1072,23 @@ function openTicket(id){
         acc.textContent = r && r.ok ? (r.kind==='register'?'✅ Cadastro enviado':'✅ Acesso reenviado') : '❌ Falhou';
         setTimeout(function(){ acc.textContent=old; acc.disabled=false; }, 4000);
       }).catch(function(){ acc.textContent='❌ Falhou'; setTimeout(function(){ acc.textContent=old; acc.disabled=false; }, 4000); });
+    });
+    var rep=$('#dreproc'); if(rep) rep.addEventListener('click', function(){
+      if(!confirm('Reprocessar a última análise deste cliente? O relatório é refeito e reenviado por e-mail.')) return;
+      rep.disabled=true; var old=rep.textContent; rep.textContent='🔄 Reprocessando...';
+      api('/api/crm/ticket/'+id+'/reprocess',{method:'POST',body:'{}'}).then(function(r){
+        rep.textContent = r && r.ok ? '✅ Reprocessando' : ('❌ '+((r&&r.reason)||'falhou'));
+        setTimeout(function(){ rep.textContent=old; rep.disabled=false; }, 4000);
+      }).catch(function(){ rep.textContent='❌ Falhou'; setTimeout(function(){ rep.textContent=old; rep.disabled=false; }, 4000); });
+    });
+    var cred=$('#dcred'); if(cred) cred.addEventListener('click', function(){
+      var n=parseInt(prompt('Quantos créditos de bônus dar? (máx 50)','50'),10);
+      if(!n||n<1) return; if(n>50) n=50;
+      cred.disabled=true; var old=cred.textContent; cred.textContent='🎁 Dando...';
+      api('/api/crm/ticket/'+id+'/grant-credits',{method:'POST',body:JSON.stringify({credits:n})}).then(function(r){
+        cred.textContent = r && r.ok ? (r.already?'✅ Já concedido':'✅ +'+r.granted+' créditos') : ('❌ '+((r&&r.reason)==='limite_30d'?'limite 30d':((r&&r.reason)||'falhou')));
+        setTimeout(function(){ cred.textContent=old; cred.disabled=false; }, 5000);
+      }).catch(function(){ cred.textContent='❌ Falhou'; setTimeout(function(){ cred.textContent=old; cred.disabled=false; }, 5000); });
     });
   });
 }

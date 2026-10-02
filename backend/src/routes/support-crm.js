@@ -820,6 +820,30 @@ router.get('/api/crm/ticket/:id/account-status', agentAuth, async (req, res) => 
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Dar créditos de bônus (1 clique do agente). Dinheiro: o console aplica TETO +
+// idempotência por ticket + limite 1x/cliente/30d. Aqui só repassa.
+router.post('/api/crm/ticket/:id/grant-credits', agentAuth, async (req, res) => {
+    try {
+        const t = await pool.query(`SELECT email FROM zapspy_tickets WHERE id=$1`, [req.params.id]);
+        if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+        const credits = Math.round(Number(req.body?.credits) || 0);
+        const ac = await callConsoleAction('grant_credits', { email: t.rows[0].email, credits, ticketId: req.params.id });
+        logEvent(req.agent.name, 'acao_creditos', req.params.id, { pedido: credits, ok: !!ac.ok, concedido: ac.granted || 0, motivo: ac.reason || null });
+        res.json(ac);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Reprocessar a análise do cliente (1 clique do agente).
+router.post('/api/crm/ticket/:id/reprocess', agentAuth, async (req, res) => {
+    try {
+        const t = await pool.query(`SELECT email FROM zapspy_tickets WHERE id=$1`, [req.params.id]);
+        if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+        const ac = await callConsoleAction('reprocess_analysis', { email: t.rows[0].email });
+        logEvent(req.agent.name, 'acao_reprocessar', req.params.id, { ok: !!ac.ok, motivo: ac.reason || null });
+        res.json(ac);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── Oferta de retenção manual (1 clique do agente) ──────────────────────────
 // Grava a oferta no ticket — o console já mostra o card de aceitar/recusar pro
 // comprador (mesmo mecanismo da oferta automática) — e avisa na thread + e-mail.
