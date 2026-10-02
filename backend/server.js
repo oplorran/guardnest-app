@@ -1216,14 +1216,15 @@ app.listen(PORT, async () => {
         }, 60 * 60 * 1000);
     }, 2 * 60 * 1000);
 
-    // IA: primeira resposta automática pra ticket parado 15+ min sem humano
-    // (cap 8/rodada). Kill switch: SUPPORT_AI_AUTOREPLY=0.
+    // IA: primeira resposta automática pra ticket novo quase imediata (padrão
+    // ~1 min; SUPPORT_AI_FIRST_REPLY_MIN controla), sem esperar o Davy. Tick a
+    // cada 60s pra ser rápido (cap 8/rodada). Kill switch: SUPPORT_AI_AUTOREPLY=0.
     setTimeout(() => {
         supportCrmRoutes.supportAiAutoReplyTick().catch((e) => console.error('[crm auto]', e.message));
         setInterval(() => {
             supportCrmRoutes.supportAiAutoReplyTick().catch((e) => console.error('[crm auto]', e.message));
-        }, 15 * 60 * 1000);
-    }, 3 * 60 * 1000);
+        }, 60 * 1000);
+    }, 30 * 1000);
 
     // Auto-encerra tickets "aguardando cliente" parados 7+ dias (fora reembolso;
     // reabrem sozinhos se o cliente responder). Checagem de hora em hora.

@@ -2311,8 +2311,14 @@ async function retentionAcceptPass() {
 // ciclos, e ciclo parado é cliente indo pro banco. Agora, se nenhum humano
 // responder em SUPPORT_AI_FOLLOWUP_MIN minutos (padrão 120; 0 desliga), a IA
 // continua a conversa, até AI_MAX_PER_TICKET vezes por ticket.
-const AI_FOLLOWUP_MIN = Math.max(0, Number(process.env.SUPPORT_AI_FOLLOWUP_MIN ?? 120) || 0);
-const AI_MAX_PER_TICKET = Math.max(1, Number(process.env.SUPPORT_AI_MAX_PER_TICKET ?? 4) || 4);
+const AI_FOLLOWUP_MIN = Math.max(0, Number(process.env.SUPPORT_AI_FOLLOWUP_MIN ?? 20) || 0);
+const AI_MAX_PER_TICKET = Math.max(1, Number(process.env.SUPPORT_AI_MAX_PER_TICKET ?? 8) || 8);
+// Primeira resposta automática: minutos de espera antes de a IA responder um
+// ticket NOVO sem resposta. Era fixo em 15 min (esperando o humano); agora
+// ~imediato (default 1 min, pequeno buffer anti-duplicata), pra pegar o cliente
+// enquanto ele ainda está no console. SUPPORT_AI_FIRST_REPLY_MIN=0 = assim que
+// o tick rodar. O Davy deixa de precisar clicar na primeira resposta.
+const AI_FIRST_REPLY_MIN = Math.max(0, Number(process.env.SUPPORT_AI_FIRST_REPLY_MIN ?? 1) || 0);
 
 async function supportAiAutoReplyTick() {
     if (!aiAutoReplyEnabled() || !emailConfigurado() || !process.env.ANTHROPIC_API_KEY) {
@@ -2334,12 +2340,12 @@ async function supportAiAutoReplyTick() {
               FROM zapspy_tickets t
              WHERE t.status IN ('open','pending')
                AND t.last_sender = 'user'
-               AND t.created_at > now() - interval '30 days'
+               AND t.updated_at > now() - interval '30 days'
                AND t.email LIKE '%@%')
         SELECT * FROM t
-         WHERE (NOT ja_respondido AND created_at < now() - interval '15 minutes')
+         WHERE (NOT ja_respondido AND created_at < now() - ($3::int || ' minutes')::interval)
             OR (ja_respondido AND $1::int > 0 AND updated_at < now() - ($1::int || ' minutes')::interval AND ia_n < $2::int)
-         ORDER BY ja_respondido ASC, updated_at ASC LIMIT 8`, [AI_FOLLOWUP_MIN, AI_MAX_PER_TICKET]);
+         ORDER BY ja_respondido ASC, updated_at ASC LIMIT 8`, [AI_FOLLOWUP_MIN, AI_MAX_PER_TICKET, AI_FIRST_REPLY_MIN]);
     let sent = 0;
     for (const ticket of rows) {
         try {
