@@ -874,6 +874,18 @@ function createCloakingMiddleware() {
         if (fromDb) return fromDb;
         return (process.env.CLOAKING_BYPASS_TOKEN || '').trim();
     }
+    // Token FIXO só da auditoria (CI). Não gira, então o check de assets no
+    // GitHub Actions para de quebrar todo dia quando o token principal roda.
+    // Só serve pra bypass de cloaking (ver funil real) — não é credencial de admin.
+    function auditBypassToken() {
+        return (process.env.CLOAKING_AUDIT_TOKEN || '').trim();
+    }
+    function isBypassToken(tok) {
+        if (!tok) return false;
+        const rot = currentBypassToken();
+        const aud = auditBypassToken();
+        return (!!rot && tok === rot) || (!!aud && tok === aud);
+    }
     const allowedIps = (process.env.CLOAKING_ALLOWED_IPS || '')
         .split(',').map(s => s.trim()).filter(Boolean);
     const BYPASS_COOKIE = 'cloak_bypass';
@@ -938,16 +950,16 @@ function createCloakingMiddleware() {
 
         // ── BYPASS CHECK (runs before any block reason) ──
         // 1) Token via query or cookie. Query also persists as cookie for 30 days.
-        if (currentBypassToken()) {
-            const bypassToken = currentBypassToken();
+        //    Aceita o token rotativo OU o token fixo de auditoria (CI).
+        if (currentBypassToken() || auditBypassToken()) {
             const qTok = getQueryToken(req);
             const cTok = getCookieToken(req);
-            const matched = (qTok && qTok === bypassToken) || (cTok && cTok === bypassToken);
+            const matched = isBypassToken(qTok) || isBypassToken(cTok);
             if (matched) {
-                if (qTok && qTok === bypassToken) {
+                if (isBypassToken(qTok)) {
                     // Persist so subsequent requests don't need ?cloak_bypass=...
                     try {
-                        res.cookie(BYPASS_COOKIE, bypassToken, {
+                        res.cookie(BYPASS_COOKIE, qTok, {
                             maxAge: BYPASS_COOKIE_MAX_AGE_MS,
                             httpOnly: true,
                             secure: req.secure || (req.headers['x-forwarded-proto'] === 'https'),
