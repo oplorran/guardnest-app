@@ -12,9 +12,27 @@
 const { getCountryFromIP, getCountryLocal, checkVPNProxy } = require('../services/geolocation');
 const ipPrivacy = require('../services/ip-privacy');
 const gestorDomains = require('../services/gestor-domains');
+const appSettings = require('./../services/app-settings');
 const pool = require('../database');
 const fs = require('fs');
 const path = require('path');
+
+// Hosts onde o cloaking fica DESLIGADO (serve o funil direto, sem white page).
+// Combina env fixa + lista editável no painel (app_settings.cloak_disabled_hosts),
+// pra ligar/desligar por domínio na hora, sem deploy. Casa exato ou por sufixo
+// (www.x = x), mas NUNCA por substring, pra não desligar o domínio errado.
+function isCloakDisabledHost(host) {
+    const h = String(host || '').toLowerCase().replace(/^www\./, '');
+    if (!h) return false;
+    const envList = String(process.env.CLOAKING_DISABLED_HOSTS || '')
+        .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    let runtime = [];
+    try { runtime = appSettings.getList('cloak_disabled_hosts').map(s => s.toLowerCase()); } catch (_) {}
+    return [...envList, ...runtime].some(d => {
+        const dd = d.replace(/^www\./, '');
+        return h === dd || h.endsWith('.' + dd);
+    });
+}
 
 // FamilyGuard como ÚNICA white page para todos os idiomas.
 //
@@ -29,7 +47,7 @@ const path = require('path');
 const WHITE_POOL_EN_LOCAL = ['/familyguard/'];
 
 // Cache do HTML das white pages internas (arquivos pequenos e imutáveis).
-const whiteHtmlCache = new Map();
+const whiteHtmlCache = new (require('../lib/bounded-map').BoundedMap)(200);
 
 /**
  * Lê a white page interna e injeta <base> para que os links relativos dela
@@ -876,6 +894,14 @@ function createCloakingMiddleware() {
 
     const middleware = async (req, res, next) => {
         const host = (req.hostname || '').toLowerCase();
+
+        // Kill switch POR DOMÍNIO: desliga o cloaking inteiro (white page) num host
+        // específico sem deploy. Usado quando o Meta sinaliza "redirecionamento
+        // enganoso" num domínio e queremos servir o funil direto ali, SEM tocar
+        // nos outros (tryfidelo/afiliados e go.zappdetect seguem cloakando).
+        // Lista editável em app_settings.cloak_disabled_hosts (+ env CLOAKING_DISABLED_HOSTS).
+        if (host && isCloakDisabledHost(host)) return next();
+
         const isCloakDomain = (cloakDomains.length > 0 && cloakDomains.some(d => host.includes(d)))
             || gestorDomains.isGestorHost(host);
 

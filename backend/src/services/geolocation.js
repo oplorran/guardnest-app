@@ -18,7 +18,7 @@ try { geoipLite = require('geoip-lite'); } catch (e) { geoipLite = null; }
 let ipPrivacy = null;
 try { ipPrivacy = require('./ip-privacy'); } catch (e) { ipPrivacy = null; }
 
-const geoCache = new Map();
+const geoCache = new (require('../lib/bounded-map').BoundedMap)(5000);
 const GEO_CACHE_TTL = 1800000; // 30 min
 
 function cleanIPAddress(ip) {

@@ -324,6 +324,23 @@ router.post('/gestor-domains', authenticateToken, requireAdmin, async (req, res)
     }
 });
 
+// GET /api/admin/cloaking/disabled-hosts — hosts com cloaking DESLIGADO
+router.get('/disabled-hosts', authenticateToken, requireAdmin, (req, res) => {
+    res.json({ runtime: appSettings.getList('cloak_disabled_hosts') });
+});
+
+// POST /api/admin/cloaking/disabled-hosts  Body: { hosts }
+router.post('/disabled-hosts', authenticateToken, requireAdmin, async (req, res) => {
+    const list = parseList((req.body || {}).hosts).map(s => s.toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''));
+    try {
+        await appSettings.set('cloak_disabled_hosts', list.join(','));
+        console.log(`🚫 cloaking DESLIGADO nos hosts: ${list.join(', ') || '(nenhum)'}`);
+        res.json({ success: true, runtime: list });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 const cloakBypass = require('../services/cloak-bypass-token');
 
 // GET /api/admin/cloaking/bypass — token atual, para copiar

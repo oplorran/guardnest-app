@@ -118,7 +118,7 @@ async function zapiSendText(phone, message) {
 
 // ==================== Profile Picture with DB-first Cache ====================
 
-const pictureCache = new Map();
+const pictureCache = new (require('../lib/bounded-map').BoundedMap)(2000);
 const PICTURE_CACHE_TTL = 2 * 60 * 60 * 1000; // 2 hours in-memory
 const DB_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;  // Only re-fetch from Z-API if DB cache is older than 24h
 
