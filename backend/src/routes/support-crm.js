@@ -2341,6 +2341,7 @@ async function supportAiAutoReplyTick() {
              WHERE t.status IN ('open','pending')
                AND t.last_sender = 'user'
                AND t.updated_at > now() - interval '30 days'
+               AND COALESCE(t.priority,'') <> 'urgent'
                AND t.email LIKE '%@%')
         SELECT * FROM t
          WHERE (NOT ja_respondido AND created_at < now() - ($3::int || ' minutes')::interval)
@@ -2393,7 +2394,8 @@ async function supportAiAutoReplyTick() {
             const content = images.length ? [...images, { type: 'text', text: user }] : user;
             const autoSystem = system
                 + (images.length ? VISION_RULE : '')
-                + `\n- Esta resposta será ENVIADA DIRETO ao cliente (sem revisão humana): seja conservador, não confirme nada que dependa de verificação interna e diga que o time acompanha o caso.`
+                + `\n- Esta resposta será ENVIADA DIRETO ao cliente (sem revisão humana): seja conservador, não confirme nada que dependa de verificação interna e diga que o time acompanha o caso.
+- AUTOAVALIAÇÃO DE CONFIANÇA (obrigatória): se você NÃO estiver confiante na resposta certa, se faltar informação interna pra responder com segurança, ou se o caso for SENSÍVEL — ameaça jurídica/advogado/Procon/polícia, acusação de fraude/golpe, imprensa/mídia, ou algo que exige uma verificação ou ação manual que você não pode executar — responda EXATAMENTE [INSEGURO] e nada mais. É melhor um humano assumir do que arriscar uma resposta errada. Na dúvida real, prefira [INSEGURO].`
                 + (seguimento ? `\n- Esta é uma CONTINUAÇÃO: já houve respostas nossas nesta conversa (algumas de um agente humano). Leia a conversa inteira, mantenha coerência total com o que já foi dito e prometido, não se reapresente e não repita perguntas já respondidas. Responda ao que o cliente acabou de dizer.
 - Se a última mensagem do cliente NÃO pede nada (só agradece, confirma que resolveu, ou encerra), NÃO escreva resposta: devolva exatamente o texto [SEM_RESPOSTA] e nada mais. Em reembolso, porém, continue sempre — cada resposta é um ciclo a mais.` : '')
                 + (isRefund ? `\n- Este é um pedido de REEMBOLSO. Regras extras obrigatórias:
@@ -2432,6 +2434,28 @@ async function supportAiAutoReplyTick() {
             let out = await callClaude(CRM_AI_MODEL, autoSystem, content);
             if (!out.ok && CRM_AI_MODEL !== CRM_AI_FALLBACK) out = await callClaude(CRM_AI_FALLBACK, autoSystem, content);
             if (!out.ok) { console.error('🤖 [crm auto] ia falhou:', ticket.protocol || ticket.id, out.error); continue; }
+            // GUARDRAIL DE CONFIANÇA: a IA marcou o caso como incerto/sensível.
+            // Não envia nada no automático — marca urgente, tira da fila da IA e
+            // avisa um humano. Vale pra 1ª resposta E pra follow-up (inclui refund).
+            if (/\[INSEGURO\]/i.test(out.text)) {
+                await pool.query(
+                    `UPDATE zapspy_tickets SET priority='urgent', updated_at=now() WHERE id=$1 AND updated_at::text=$2`,
+                    [ticket.id, ticket.upd_txt]);
+                logEvent('IA', 'inseguro_escalado', ticket.id, { protocolo: ticket.protocol, categoria: ticket.category });
+                const toAlert = (process.env.SUPPORT_ALERT_TO || process.env.ADMIN_EMAIL || '').trim();
+                if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(toAlert) && emailConfigurado()) {
+                    await sendTransactionalEmail({
+                        to: toAlert,
+                        subject: `[CRM] IA insegura — ticket para humano`,
+                        text: `A IA classificou este caso como incerto/sensível e NÃO respondeu — precisa de um humano:\n`
+                            + `[${ticket.category}] ${ticket.subject || '(sem assunto)'} — ${ticket.email} (${ticket.protocol || ticket.id})\n\n`
+                            + `Abra /crm e filtre por urgentes para assumir.`,
+                        from: SUPPORT_FROM,
+                    }).catch(() => {});
+                }
+                console.log('🛑 [crm auto] IA insegura, escalado:', ticket.protocol || ticket.id);
+                continue;
+            }
             if (seguimento && /^\W*SEM_RESPOSTA\W*$/i.test(out.text.trim())) { await semResposta('modelo'); continue; }
             { const enc = await encurtaSePreciso(out.text, isRefund); out.text = enc.text; out.encurtada = enc.encurtada; }
 
