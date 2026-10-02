@@ -2368,6 +2368,14 @@ async function supportAiAutoReplyTick() {
                  FROM zapspy_ticket_messages m
                  WHERE m.ticket_id = $1 ORDER BY m.created_at ASC`, [ticket.id]);
             const customer = await customer360(ticket.email).catch(() => null);
+            // Grava o valor do cliente no ticket (routing + dimensionar oferta +
+            // painel). Antes só gravava quando um HUMANO abria o ticket; como a IA
+            // conduz tudo, 95% ficavam sem valor. Agora todo ticket que a IA toca
+            // recebe o número real de compras aprovadas na plataforma.
+            if (customer && Number.isFinite(Number(customer.ppApprovedTotal))) {
+                pool.query(`UPDATE zapspy_tickets SET customer_usd=$2 WHERE id=$1`,
+                    [ticket.id, Number(customer.ppApprovedTotal) || 0]).catch(() => {});
+            }
             // Insight antes da resposta: detecta idioma (pra responder/assuntar
             // certo) e sentimento (irritado não recebe oferta de crédito).
             await generateTicketInsight(ticket, msgs.rows).catch(() => {});
@@ -2409,7 +2417,17 @@ async function supportAiAutoReplyTick() {
                     [ticket.id, ticket.upd_txt]);
                 logEvent('IA', 'ia_sem_resposta', ticket.id, { protocolo: ticket.protocol, motivo });
             };
-            if (seguimento && !isRefund && soAgradece) { await semResposta('agradecimento'); continue; }
+            if (seguimento && !isRefund && soAgradece) {
+                // Cliente sinalizou que resolveu: fecha como RESOLVIDO e dispara a
+                // pesquisa CSAT (1 clique). Antes só silenciava — por isso o CSAT
+                // estava morto (1 envio em meses): ninguém marcava resolved na mão.
+                await pool.query(
+                    `UPDATE zapspy_tickets SET status='resolved', last_sender='staff', ai_reply_fails=0, updated_at=now() WHERE id=$1 AND updated_at::text=$2`,
+                    [ticket.id, ticket.upd_txt]);
+                logEvent('IA', 'resolvido_agradecimento', ticket.id, { protocolo: ticket.protocol });
+                sendCsatEmail({ ...ticket, language: langRaw || ticket.language }).catch(() => {});
+                continue;
+            }
 
             let out = await callClaude(CRM_AI_MODEL, autoSystem, content);
             if (!out.ok && CRM_AI_MODEL !== CRM_AI_FALLBACK) out = await callClaude(CRM_AI_FALLBACK, autoSystem, content);
