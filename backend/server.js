@@ -1235,6 +1235,15 @@ app.listen(PORT, async () => {
         }, 60 * 60 * 1000);
     }, 4 * 60 * 1000);
 
+    // IA esgotou (8 respostas) e cliente segue esperando -> marca urgente + avisa
+    // humano uma vez. Checagem a cada 10 min. Kill switch: SUPPORT_ESCALATION=0.
+    setTimeout(() => {
+        supportCrmRoutes.supportEscalationTick().catch((e) => console.error('[crm escal]', e.message));
+        setInterval(() => {
+            supportCrmRoutes.supportEscalationTick().catch((e) => console.error('[crm escal]', e.message));
+        }, 10 * 60 * 1000);
+    }, 5 * 60 * 1000);
+
     // IA: pré-processa resumo TL;DR + sentimento da fila (open/pending) para o
     // agente já abrir a gaveta com o contexto pronto. Batch de 10 a cada 3 min.
     // Kill switch: SUPPORT_INSIGHT_ENABLED=0. Primeira checagem 90s após o boot.

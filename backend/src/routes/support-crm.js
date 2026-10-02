@@ -2660,6 +2660,53 @@ async function supportInsightTick() {
 // banco. Sem este aviso o suporte só enxerga quem pede educadamente e a perda
 // mais cara corre invisível. Uma vez por dia, com o número de ontem e a
 // comparação com anteontem.
+// ── Escalonamento: ticket que esgotou a IA e segue sem resolver ─────────────
+// Quando a IA já respondeu AI_MAX_PER_TICKET vezes e o cliente ainda espera, ela
+// para (pra não virar loop infinito). Antes isso deixava o ticket MUDO na fila.
+// Agora marcamos como urgente (destaca no painel e serve de trava anti-realerta)
+// e avisamos um humano UMA vez, em lote. Kill switch: SUPPORT_ESCALATION=0.
+async function supportEscalationTick() {
+    if (process.env.SUPPORT_ESCALATION === '0') return { escalated: 0, skipped: 'disabled' };
+    await ensureSchema();
+    const { rows } = await pool.query(`
+        SELECT t.id, t.protocol, t.category, t.email, t.subject
+          FROM zapspy_tickets t
+         WHERE t.status IN ('open','pending')
+           AND t.last_sender = 'user'
+           AND t.updated_at > now() - interval '30 days'
+           AND COALESCE(t.priority,'') <> 'urgent'
+           AND (SELECT count(*) FROM zapspy_ticket_messages m
+                 WHERE m.ticket_id = t.id AND m.author_email = 'agent:IA') >= $1
+         ORDER BY t.updated_at ASC LIMIT 50`, [AI_MAX_PER_TICKET]);
+    if (!rows.length) return { escalated: 0 };
+
+    // Marca urgente: destaca no painel E evita re-alertar o mesmo ticket.
+    await pool.query(`UPDATE zapspy_tickets SET priority = 'urgent' WHERE id = ANY($1::uuid[])`,
+        [rows.map((r) => r.id)]);
+    for (const t of rows) logEvent('IA', 'escalonado', t.id, { protocolo: t.protocol });
+
+    // Alerta único por lote. Não trava a marcação se o e-mail não estiver ok.
+    const to = (process.env.SUPPORT_ALERT_TO || process.env.ADMIN_EMAIL || '').trim();
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) && emailConfigurado()) {
+        const lista = rows.slice(0, 30)
+            .map((t) => `• [${t.category}] ${t.subject || '(sem assunto)'} — ${t.email} (${t.protocol || t.id})`)
+            .join('\n');
+        const linhas = [
+            `${rows.length} ticket(s) esgotaram a IA (${AI_MAX_PER_TICKET} respostas) e seguem sem resolver — precisam de um humano:`,
+            '', lista, '',
+            'Abra /crm e filtre por urgentes para assumir.',
+        ].join('\n');
+        await sendTransactionalEmail({
+            to,
+            subject: `[CRM] ${rows.length} ticket(s) para humano (IA esgotada)`,
+            text: linhas,
+            from: SUPPORT_FROM,
+        }).catch(() => {});
+    }
+    console.log(`🚨 [crm escalonamento] ${rows.length} ticket(s) marcados urgentes`);
+    return { escalated: rows.length };
+}
+
 // Kill switch: SUPPORT_LOSS_ALERT=0. Destino: SUPPORT_ALERT_TO ou ADMIN_EMAIL.
 const LOSS_ALERT_HOUR = Number(process.env.SUPPORT_LOSS_ALERT_HOUR || 12); // UTC
 
@@ -2735,4 +2782,4 @@ Por isso ele não aparece na fila do CRM.</p>
 // UI estática: /crm -> public/crm/index.html (servida pelo express.static).
 router.get('/crm', (_req, res) => res.redirect('/crm/'));
 
-module.exports = { router, createRefundTicketFromPage, supportDripTick, supportAiAutoReplyTick, supportAutoCloseTick, supportInsightTick, supportLossAlertTick };
+module.exports = { router, createRefundTicketFromPage, supportDripTick, supportAiAutoReplyTick, supportAutoCloseTick, supportInsightTick, supportLossAlertTick, supportEscalationTick };
