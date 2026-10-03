@@ -1696,6 +1696,16 @@ app.listen(PORT, async () => {
         console.error('⚠️ Delivery watchdog init error:', e.message);
     }
 
+    // Régua de ATIVAÇÃO: o watchdog garante que o acesso SAIU, mas ~67% nunca
+    // entram no console. Este persegue o comprador sem conta com o link de
+    // acesso, num ritmo front-loaded, até ele entrar. Default DESLIGADO
+    // (ACCESS_ACTIVATION_ENABLED=1 pra ligar) — é e-mail em volume.
+    try {
+        require('./src/services/access-activation').startAutoDrive();
+    } catch (e) {
+        console.error('⚠️ Access activation init error:', e.message);
+    }
+
     // Guarda de cota do ActiveCampaign: mede os ATIVOS reais (não a barra da UI,
     // que é cache defasado) e alerta ANTES de bater o teto que trava todo envio
     // pelo AC — foi o apagão de 17-19/set. Também devolve pra fila os e-mails
