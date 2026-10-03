@@ -472,8 +472,8 @@
     // Chamado por um <script> inline logo após o placeholder, ainda durante o
     // parse: garante que o <select> de idioma exista antes do i18n inicializar.
     var SHIELD = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
-        + '<path d="M12 1.8 4 4.6v6.2c0 5.1 3.4 9.8 8 11.2 4.6-1.4 8-6.1 8-11.2V4.6l-8-2.8Zm-1.1 14.4-3.3-3.3'
-        + ' 1.6-1.6 1.7 1.7 4.3-4.3 1.6 1.6-5.9 5.9Z"/></svg>';
+        + '<path d="M12 3c-4.7 0-8.5 3.4-8.5 7.6 0 2.4 1.3 4.6 3.4 6l-.8 3.2c-.1.4.3.7.7.5l3.6-1.8c.5.1 1 .2 1.6.2'
+        + ' 4.7 0 8.5-3.4 8.5-7.6S16.7 3 12 3Z"/></svg>';
 
     var GLOBE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
         + '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.5a15.6 15.6 0 0 0-1.3-3.4A8 8 0 0 1 18.9 8Z'
@@ -487,7 +487,7 @@
         if (h) {
             h.outerHTML =
                 '<header class="fg-header">'
-                + '<div class="fg-logo">' + SHIELD + '<span data-i18n="brand">FamilyGuard</span></div>'
+                + '<div class="fg-logo">' + SHIELD + '<span data-i18n="brand">Whats Spy</span></div>'
                 + '<div class="fg-lang-wrap">' + GLOBE
                 + '<select class="fg-lang" data-fg-lang data-i18n-aria="nav.lang" aria-label="Language"></select>'
                 + '</div></header>';
@@ -497,7 +497,7 @@
         if (f) {
             f.outerHTML =
                 '<footer class="fg-footer">'
-                + '<p><strong data-i18n="brand">FamilyGuard</strong></p>'
+                + '<p><strong data-i18n="brand">Whats Spy</strong></p>'
                 + '<p data-i18n="footnote"></p>'
                 + '<p><a href="privacy.html" data-i18n="nav.privacy">Privacy</a>'
                 + ' · <a href="terms.html" data-i18n="nav.terms">Terms</a>'
