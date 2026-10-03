@@ -856,8 +856,11 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
             [phone, !!proxyOk, pictureUrl ? (String(pictureUrl).startsWith('data:') ? 'data:(foto omitida do log)' : pictureUrl) : null, checkIp, pictureSource, !!pictureZapi, rapidAttempted, rapidFoundImg, rapidErr, rapidDur, scraperResult?.attempted || false, !!scraperResult?.pictureUrl, scraperErr, scraperDur]
         ).catch(() => {});
 
-        /* AVATAR_BG_RESOLVE_V34: only retry transient failures (try_later); not_found stays cached */
-        if (!picture && responsePayload.checkHint === 'try_later') {
+        /* AVATAR_BG_RESOLVE_V35: resolve em background QUALQUER null que não seja
+           'not_found' definitivo (inclui 'unavailable'/transitório). Antes só
+           'try_later' re-tentava, então um 'unavailable' no 1º acesso deixava a
+           foto presa no placeholder (bug visto no gestor oakandtruth). */
+        if (!picture && responsePayload.checkHint && responsePayload.checkHint !== 'not_found') {
             _scheduleBackgroundResolve(phone);
         }
 

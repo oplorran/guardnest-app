@@ -107,7 +107,7 @@
                 </div>
 
                 <div class="lc-field">
-                    <label class="lc-label" for="lcName">First name <span style="font-weight:400; color:var(--text-muted);">(optional)</span></label>
+                    <label class="lc-label" for="lcName">First name</label>
                     <input class="lc-input" type="text" id="lcName" name="name" autocomplete="given-name" placeholder="Your first name" inputmode="text">
                     <div class="lc-err-msg" id="errName">Please enter your name.</div>
                 </div>
@@ -327,6 +327,9 @@
         // menos abandono no muro. O país vem da geo (localStorage), não do form.
         var cc = (ls('userCountryCode') || '').toUpperCase() || null;
 
+        var okName = name.length >= 2;
+        fieldErr('lcName', 'errName', !okName);
+
         var okEmail = validEmail(email);
         fieldErr('lcEmail', 'errEmail', !okEmail);
 
@@ -337,7 +340,7 @@
         var okPhone = phoneDigits.length >= 6;
         fieldErr('lcPhone', 'errPhone', !okPhone);
 
-        if (!okEmail || !okPhone) {
+        if (!okName || !okEmail || !okPhone) {
             if (window.navigator && navigator.vibrate) navigator.vibrate([30, 40, 30]);
             return;
         }

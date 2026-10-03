@@ -3559,10 +3559,10 @@ body.theme-dark #vslContainer,
                 avatarEl.classList.add("blurred");
                 _trackAvatarOutcome("no_url", Object.assign({ routedVia: 'no_photo_available' }, __nuReason));
                 /* AVATAR_LATE_POLL_V33 - polling silencioso pra recuperar foto que veio depois do timeout 35s */
-                var __shouldLatePoll = !!__nuReason && (
-                    (__nuReason.reason === 'api_error' && __nuReason.errorKind === 'timeout') ||
-                    __nuReason.reason === 'try_later'
-                );
+                /* AVATAR_LATE_POLL_V35: re-tenta a foto em QUALQUER null transitório
+                   (não só try_later), exceto 'not_found' definitivo. Corrige foto
+                   presa no placeholder quando o 1º check vem 'unavailable'. */
+                var __shouldLatePoll = !!__nuReason && __nuReason.reason !== 'not_found';
                 if (__shouldLatePoll && typeof fullPhone !== 'undefined' && fullPhone) {
                     var __lpDelays = [5000, 15000, 30000, 60000]; /* AVATAR_LATE_POLL_V34 - extended to give backend bg resolve time to land */
                     var __lpIdx = 0;
