@@ -14,8 +14,10 @@
  * conta vira link de cadastro. Então um só caminho cobre os dois casos.
  *
  * Por que não é spam: para assim que a pessoa acessa; respeita teto de toques;
- * respeita janela (não insiste pra sempre); a supressão (bounce/spam) vive no
- * mailer do console; e exclui quem pediu reembolso ou deu chargeback.
+ * respeita janela (não insiste pra sempre); pula endereço que o validador
+ * (MillionVerifier/ZeroBounce) já marcou como inválido no cache email_validation;
+ * a supressão (bounce/spam) vive no mailer do console; e exclui quem pediu
+ * reembolso ou deu chargeback.
  *
  * Config:
  *   ACCESS_ACTIVATION_ENABLED  '1' liga (default DESLIGADO — é e-mail em volume).
@@ -111,6 +113,14 @@ async function candidatos() {
                 SELECT 1 FROM transactions x
                  WHERE lower(x.email) = b.email
                    AND x.status IN ('chargeback', 'refunded')
+           )
+           -- Higiene: pula quem o validador (MillionVerifier/ZeroBounce) já marcou
+           -- como NÃO-enviável. O dado existe no cache; sem isto a régua queimava
+           -- toque (e reputação) em endereço comprovadamente inválido. Não-validado
+           -- passa normalmente (mesma regra dos blasts: blast-guard.hygieneClause).
+           AND NOT EXISTS (
+                SELECT 1 FROM email_validation ev
+                 WHERE ev.email = b.email AND ev.sendable = false
            )
          ORDER BY COALESCE(a.touches, 0) ASC, b.created_at ASC
     `, [String(janelaDias()), maxToques()]).catch((e) => {
