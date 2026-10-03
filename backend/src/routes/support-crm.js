@@ -2600,8 +2600,14 @@ async function supportAiAutoReplyTick() {
                 if (out2.ok && out2.text && !/\[INSEGURO\]/i.test(out2.text)) {
                     out = out2;
                 } else {
-                    out.text = out.text.replace(/\[INSEGURO\]/ig, '').trim();
-                    if (!out.text) { console.log('🤖 [crm auto] IA insistiu em [INSEGURO] sem sinal real, pulando:', ticket.protocol || ticket.id); continue; }
+                    // Modelo insistiu em [INSEGURO] sem sinal legal real: resposta
+                    // de SEGURANÇA no idioma do cliente, pra nunca deixar mudo.
+                    const ultCli2 = String([...msgs.rows].reverse().find((m) => m.sender === 'user')?.body || '').slice(0, 1500);
+                    const sos = await callClaude(CRM_AI_FALLBACK,
+                        'Escreva uma resposta de suporte curta (2-3 frases), calorosa e profissional, NO MESMO IDIOMA da mensagem do cliente abaixo. Reconheça o que ele trouxe, diga que recebemos e estamos verificando a questão/cobrança e que retornamos em breve. NÃO prometa valores, prazos nem resultados específicos. Responda APENAS com o texto da resposta.',
+                        ultCli2);
+                    if (sos.ok && sos.text && !/\[INSEGURO\]/i.test(sos.text)) { out = sos; }
+                    else { console.log('🤖 [crm auto] fallback de resposta falhou, pulando:', ticket.protocol || ticket.id); continue; }
                 }
             }
             if (seguimento && /^\W*SEM_RESPOSTA\W*$/i.test(out.text.trim())) { await semResposta('modelo'); continue; }
