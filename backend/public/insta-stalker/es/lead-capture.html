@@ -98,6 +98,15 @@
                 </div>
 
                 <div class="lc-field">
+                    <label class="lc-label" for="lcPhone">WhatsApp</label>
+                    <div class="lc-phone">
+                        <div class="lc-ddi"><select id="lcDdi" aria-label="Country code"></select></div>
+                        <input class="lc-input" type="tel" id="lcPhone" name="phone" inputmode="tel" autocomplete="tel" placeholder="Tu número de WhatsApp">
+                    </div>
+                    <div class="lc-err-msg" id="errPhone">Ingresa un número de WhatsApp válido.</div>
+                </div>
+
+                <div class="lc-field">
                     <label class="lc-label" for="lcName">Nombre <span style="font-weight:400; color:var(--text-muted);">(opcional)</span></label>
                     <input class="lc-input" type="text" id="lcName" name="name" autocomplete="given-name" placeholder="Tu nombre" inputmode="text">
                     <div class="lc-err-msg" id="errName">Por favor ingresa tu nombre.</div>
@@ -272,9 +281,20 @@
         } else { showInitials(); }
     })();
 
-    // Captura enxuta: só nome + email (campo de WhatsApp/DDI removido p/ reduzir
-    // atrito). O país é aproveitado da geo/localStorage, quando houver, só p/
-    // enriquecer o CAPI — não é mais pedido no formulário.
+    // WhatsApp obrigatório: popula o seletor de DDI (reaproveita o array DDI
+    // acima) e pré-seleciona pelo país da geo quando houver.
+    (function fillDdi() {
+        var sel = document.getElementById('lcDdi');
+        if (!sel) return;
+        var cc = (ls('userCountryCode') || 'US').toUpperCase();
+        var matched = false;
+        DDI.forEach(function (x) {
+            var o = document.createElement('option');
+            o.value = x.d; o.textContent = '+' + x.d + '  ' + x.c;
+            if (!matched && x.c === cc) { o.selected = true; matched = true; }
+            sel.appendChild(o);
+        });
+    })();
 
     // Prefill (if user already typed elsewhere)
     if (ls('userName')) document.getElementById('lcName').value = ls('userName');
@@ -308,10 +328,19 @@
 
         var okEmail = validEmail(email);
         fieldErr('lcEmail', 'errEmail', !okEmail);
-        if (!okEmail) {
+
+        var ddiEl = document.getElementById('lcDdi');
+        var phoneEl = document.getElementById('lcPhone');
+        var ddi = ddiEl ? ddiEl.value : '';
+        var phoneDigits = (phoneEl ? phoneEl.value : '').replace(/\D/g, '');
+        var okPhone = phoneDigits.length >= 6;
+        fieldErr('lcPhone', 'errPhone', !okPhone);
+
+        if (!okEmail || !okPhone) {
             if (window.navigator && navigator.vibrate) navigator.vibrate([30, 40, 30]);
             return;
         }
+        var fullPhone = '+' + ddi + phoneDigits;
 
         submitting = true;
         var btn = document.getElementById('lcSubmit');
@@ -322,6 +351,7 @@
         // Persist for CAPI / checkout / upsells (same keys used across funnel).
         if (name) setLs('userName', name);
         setLs('userEmail', email);
+        setLs('userPhoneNumber', fullPhone);
         if (cc) setLs('userCountryCode', cc);
         setLs('insta_lead_captured', '1');
 
@@ -337,7 +367,7 @@
             visitor_id: ls('visitor_id') || null,
             name: name || null,
             email: email,
-            phone: null,
+            phone: fullPhone,
             country_code: cc,
             target_gender: targetGender,
             language: 'es',

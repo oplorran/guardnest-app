@@ -61,6 +61,15 @@
             <input id="email" type="email" inputmode="email" autocapitalize="none"
                    autocorrect="off" spellcheck="false" placeholder="you@email.com" enterkeyhint="go">
         </div>
+        <label class="tiny" style="font-weight:700;display:block;margin-bottom:7px">WhatsApp</label>
+        <div style="display:flex;gap:8px" class="mb10">
+            <select id="ddi" aria-label="Country code" class="field" style="flex:0 0 108px;padding:0 10px"></select>
+            <div class="field" id="phoneField" style="flex:1">
+                <span class="at">📱</span>
+                <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Your WhatsApp number">
+            </div>
+        </div>
+        <div id="errPhone" class="tiny hl-danger mb10" style="display:none">Enter a valid WhatsApp number.</div>
         <label class="tiny" style="font-weight:700;display:block;margin-bottom:7px">First name <span style="color:var(--muted);font-weight:400">(optional)</span></label>
         <div class="field mb14">
             <span class="at">👤</span>
@@ -87,6 +96,7 @@
     </div>
 </div>
 
+<script src="/snap-stalker/shared/js/snap-ddi.js"></script>
 <script src="/snap-stalker/shared/js/snap-core.js"></script>
 <script src="/snap-stalker/shared/js/snap-widgets.js"></script>
 <script>
@@ -118,6 +128,12 @@
     var savedEmail = C.state.get('email', '');
     if (savedEmail) document.getElementById('email').value = savedEmail;
 
+    (function fillDdi() {
+        var sel = document.getElementById('ddi');
+        if (!sel || !window.SNAP_DDI) return;
+        window.SNAP_DDI.forEach(function (x) { var o = document.createElement('option'); o.value = x.v; o.textContent = x.t; sel.appendChild(o); });
+    })();
+
     document.getElementById('email').addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); submitLead(); }
     });
@@ -135,6 +151,20 @@
         }
         err.style.display = 'none';
 
+        var ddi = (document.getElementById('ddi') || {}).value || '';
+        var phoneDigits = ((document.getElementById('phone') || {}).value || '').replace(/\D/g, '');
+        var errPhone = document.getElementById('errPhone');
+        var phoneField = document.getElementById('phoneField');
+        if (phoneDigits.length < 6) {
+            if (errPhone) errPhone.style.display = 'block';
+            if (phoneField) { phoneField.classList.add('shake', 'bad'); setTimeout(function () { phoneField.classList.remove('shake'); }, 500); }
+            return;
+        }
+        if (errPhone) errPhone.style.display = 'none';
+        if (phoneField) phoneField.classList.remove('bad');
+        var fullPhone = ddi + phoneDigits;
+
+        C.state.set('phone', fullPhone);
         C.state.set('email', email);
         if (name) C.state.set('name', name);
         C.state.set('lead_captured', 1);
@@ -144,7 +174,7 @@
         document.getElementById('goLabel').innerHTML = '<span class="spin"></span> Decrypting report…';
 
         C.track.fire('Lead', { content_name: 'snap_report' }, { email: email, name: name });
-        C.track.lead({ email: email, name: name || null });
+        C.track.lead({ email: email, name: name || null, phone: fullPhone });
 
         // Pequena espera intencional: "descriptografando" reforça a percepção de
         // processamento real e evita a sensação de redirect instantâneo/falso.

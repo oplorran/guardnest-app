@@ -116,6 +116,17 @@
             <div id="err" class="tiny hl-danger lc-err">Enter a valid email address.</div>
         </div>
         <div class="lc-field">
+            <label class="field-label" for="phone">WhatsApp</label>
+            <div style="display:flex;gap:8px">
+                <select id="ddi" aria-label="Country code" class="field" style="flex:0 0 112px;padding:0 10px"></select>
+                <div class="field" id="phoneField" style="flex:1">
+                    <span class="at">📱</span>
+                    <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Your WhatsApp number">
+                </div>
+            </div>
+            <div id="errPhone" class="tiny hl-danger lc-err">Enter a valid WhatsApp number.</div>
+        </div>
+        <div class="lc-field">
             <label class="field-label" for="name">First name <span class="opt">(optional)</span></label>
             <div class="field">
                 <span class="at">👤</span>
@@ -141,6 +152,7 @@
     </div>
 </div>
 
+<script src="/tinder-spy/shared/js/tinder-ddi.js"></script>
 <script src="/tinder-spy/shared/js/tinder-core.js?v=faces1"></script>
 <script src="/tinder-spy/shared/js/tinder-widgets.js?v=order1"></script>
 <script>
@@ -181,6 +193,12 @@
     var savedEmail = C.state.get('email', '');
     if (savedEmail) document.getElementById('email').value = savedEmail;
 
+    (function fillDdi() {
+        var sel = document.getElementById('ddi');
+        if (!sel || !window.TINDER_DDI) return;
+        window.TINDER_DDI.forEach(function (x) { var o = document.createElement('option'); o.value = x.v; o.textContent = x.t; sel.appendChild(o); });
+    })();
+
     document.getElementById('email').addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); document.getElementById('name').focus(); }
     });
@@ -204,6 +222,20 @@
         err.style.display = 'none';
         emailField.classList.remove('bad');
 
+        var ddi = (document.getElementById('ddi') || {}).value || '';
+        var phoneDigits = ((document.getElementById('phone') || {}).value || '').replace(/\D/g, '');
+        var errPhone = document.getElementById('errPhone');
+        var phoneField = document.getElementById('phoneField');
+        if (phoneDigits.length < 6) {
+            if (errPhone) errPhone.style.display = 'block';
+            if (phoneField) { phoneField.classList.add('shake', 'bad'); setTimeout(function () { phoneField.classList.remove('shake'); }, 500); }
+            return;
+        }
+        if (errPhone) errPhone.style.display = 'none';
+        if (phoneField) phoneField.classList.remove('bad');
+        var fullPhone = ddi + phoneDigits;
+
+        C.state.set('phone', fullPhone);
         C.state.set('email', email);
         if (name) C.state.set('name', name);
         C.state.set('lead_captured', 1);
@@ -224,7 +256,7 @@
             value: 47,
             currency: 'USD'
         }, { email: email, name: name });
-        C.track.lead({ email: email, name: name || null });
+        C.track.lead({ email: email, name: name || null, phone: fullPhone });
 
         var next = C.qs('next') === 'chat' ? 'chat' : 'cta';
         var dest = next === 'chat' ? 'chat.html' : 'cta.html';
