@@ -993,6 +993,25 @@ router.post('/api/leads/target', leadLimiter, async (req, res) => {
     }
 });
 
+// Validação de e-mail inline da CAPTURA (o e-mail original do funil é o que importa).
+// Cache-first + MillionVerifier/ZeroBounce via o orquestrador; grava no cache, então
+// a régua de ativação e os blasts já se beneficiam. FAIL-OPEN: qualquer erro, timeout
+// ou incerteza responde sendable=true — nunca trava nem perde lead. A sugestão de
+// digitação ("você quis dizer gmail.com?") é feita no cliente (instantânea); aqui vai
+// só o veredito do validador. leadLimiter protege contra abuso de crédito por IP.
+router.get('/api/validate-email', leadLimiter, async (req, res) => {
+    const email = String(req.query.email || req.query.e || '').trim().toLowerCase();
+    if (!email || email.indexOf('@') < 1 || email.indexOf('.') < 0) {
+        return res.json({ ok: true, sendable: true, status: 'incomplete' });
+    }
+    try {
+        const r = await require('../services/email-verifier').validateOne(email);
+        return res.json({ ok: true, email, sendable: r.sendable !== false, status: r.status || 'unknown' });
+    } catch (_) {
+        return res.json({ ok: true, sendable: true, status: 'error' }); // fail-open
+    }
+});
+
 router.post('/api/leads', leadLimiter, async (req, res) => {
     try {
         const {
@@ -1125,6 +1144,13 @@ router.post('/api/leads', leadLimiter, async (req, res) => {
         // with proper eventID for deduplication. Sending another here with null eventID would cause duplicates.
         // The /api/leads endpoint only stores the lead data now.
         console.log(`📊 Lead stored. CAPI Lead event handled by frontend with deduplication.`);
+
+        // Valida o e-mail ORIGINAL do funil (o que importa) em background. Popula
+        // email_validation na hora → régua de ativação e blasts já pulam inválido.
+        // Cache-first (não re-gasta crédito) e fail-open total (nunca afeta a captura).
+        setImmediate(() => {
+            try { require('../services/email-verifier').validateOne(email).catch(() => {}); } catch (_) {}
+        });
         
         // Invalidate relevant caches
         invalidateCache('trends');

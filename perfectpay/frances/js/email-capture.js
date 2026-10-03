@@ -507,3 +507,22 @@ const EmailCapture = {
 
 // Export for global use
 window.EmailCapture = EmailCapture;
+
+/* ===== Correction de faute de frappe + validation douce de l'e-mail (ne bloque pas) ===== */
+(function () {
+    var API = (window.ZAPSPY_API_URL || 'https://go.zappdetect.com');
+    var DYM = 'Vouliez-vous dire';
+    var WARN = "Cet e-mail pourrait ne pas exister — vérifiez-le pour recevoir votre accès.";
+    var COMMON = ['gmail.com','googlemail.com','yahoo.com','yahoo.fr','ymail.com','hotmail.com','hotmail.fr','outlook.com','outlook.fr','live.com','live.fr','msn.com','icloud.com','me.com','aol.com','protonmail.com','proton.me','gmx.com','gmx.net','mail.com','yandex.com','zoho.com','orange.fr','wanadoo.fr','laposte.net','free.fr','sfr.fr','libero.it','web.de'];
+    var TLDS = ['com','net','org','co','io','edu','gov','fr','co.uk','de','it','es','pt','com.br'];
+    function lev(a, b) { var m = a.length, n = b.length, i, j, d = []; for (i = 0; i <= m; i++) d[i] = [i]; for (j = 0; j <= n; j++) d[0][j] = j; for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1] + (a.charAt(i-1) === b.charAt(j-1) ? 0 : 1)); return d[m][n]; }
+    function closest(s, list, max) { var best = null, bd = 99, i, dist; for (i = 0; i < list.length; i++) { dist = lev(s, list[i]); if (dist < bd) { bd = dist; best = list[i]; } } return (bd > 0 && bd <= max) ? best : null; }
+    function suggest(email) { var at = email.lastIndexOf('@'); if (at < 1) return null; var local = email.slice(0, at), domain = email.slice(at + 1).toLowerCase(); if (!domain) return null; var dc = closest(domain, COMMON, 2); if (dc && dc !== domain) return local + '@' + dc; var dot = domain.lastIndexOf('.'); if (dot > 0) { var base = domain.slice(0, dot), tld = domain.slice(dot + 1); var tc = closest(tld, TLDS, 1); if (tc && tc !== tld) return local + '@' + base + '.' + tc; } return null; }
+    function hintFor(input) { var h = input.__emHint; if (h && h.parentNode) return h; h = document.createElement('div'); h.style.cssText = 'font-size:12px;line-height:1.4;margin-top:6px;text-align:left;display:none;color:#f5c518;'; if (input.parentNode) { if (input.nextSibling) input.parentNode.insertBefore(h, input.nextSibling); else input.parentNode.appendChild(h); } input.__emHint = h; return h; }
+    function clearHint(input) { var h = input.__emHint; if (h) { h.style.display = 'none'; h.innerHTML = ''; } }
+    function showSuggest(input, s) { var h = hintFor(input); h.style.display = 'block'; h.innerHTML = DYM + ' <a href="#" style="color:#e91e63;font-weight:700;text-decoration:underline;">' + s + '</a>?'; var a = h.getElementsByTagName('a')[0]; if (a) a.onclick = function (ev) { ev.preventDefault(); input.value = s; clearHint(input); check(input); }; }
+    function showWarn(input) { var h = hintFor(input); h.style.display = 'block'; h.innerHTML = ''; h.textContent = WARN; }
+    function check(input) { var v = (input.value || '').trim().toLowerCase(); if (v.indexOf('@') < 1 || v.indexOf('.') < 0) { clearHint(input); return; } var s = suggest(v); if (s) { showSuggest(input, s); return; } clearHint(input); try { fetch(API + '/api/validate-email?email=' + encodeURIComponent(v)).then(function (r) { return r.json(); }).then(function (d) { if (d && d.sendable === false && (input.value || '').trim().toLowerCase() === v) showWarn(input); }).catch(function () {}); } catch (e) {} }
+    var timer;
+    document.addEventListener('blur', function (e) { var el = e.target; if (el && el.id === 'captureEmail') { clearTimeout(timer); timer = setTimeout(function () { check(el); }, 150); } }, true);
+})();
