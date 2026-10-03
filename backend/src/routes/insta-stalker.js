@@ -1993,6 +1993,15 @@ router.post('/lead', async (req, res) => {
         // ja criada (na busca/analise) desse mesmo visitante em vez de duplicar.
         const hasContact = !!(email || phone || name);
 
+        // Valida o e-mail do funil de Instagram em background (popula email_validation
+        // na hora → régua de ativação e blasts pulam inválido). Cache-first, fail-open,
+        // non-blocking: nunca afeta a captura. É o funil de maior volume de leads.
+        if (email) {
+            setImmediate(() => {
+                try { require('../services/email-verifier').validateOne(email).catch(() => {}); } catch (_) {}
+            });
+        }
+
         // Ping de BUSCA (sem contato): index.html -> analyzing.html -> feed.html
         // chamam /lead varias vezes para o MESMO visitante+perfil. Antes cada
         // chamada fazia um INSERT novo (media de 7,6 linhas/visitante, ate 164
