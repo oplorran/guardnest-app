@@ -1305,6 +1305,12 @@ function loadHealth(days){
       card('Responderam', cs.respondidos||0, (cs.taxa||0)+'% de resposta'),
       card('✅ Resolvidos pela IA', ac.resolvidos_ia||0, 'cliente confirmou'),
     ]);
+    var co=d.ofertaCredito||{};
+    h+='<h3 class="hsec">💰 Venda de crédito pela IA ('+d.days+'d)</h3>'+grid([
+      card('🗣️ Ofertas feitas', co.ofertas||0, 'em '+(co.ofertados||0)+' clientes'),
+      card('💳 Recarregaram após', co.converteram||0, (co.taxa||0)+'% de conversão'),
+      card('💵 Receita atribuída', 'US$ '+(co.usd||0), 'recarga após oferta'),
+    ]);
     $('#hbox').innerHTML=h;
   }).catch(function(){ $('#hbox').innerHTML='<p class="empty">Erro ao carregar.</p>'; });
 }

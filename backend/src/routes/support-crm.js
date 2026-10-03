@@ -985,7 +985,10 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRa
         } else {
             facts.push('NUNCA comprou recarga de créditos — só tem os créditos que vieram com a compra.');
         }
-        if (ticket.category !== 'refund' && ticket.ai_sentiment !== 'irritado') {
+        if (ticket.category !== 'refund') {
+            // Agressivo (decisão do dono): oferta em TODO ticket que não é reembolso,
+            // inclusive em quem está irritado (primeiro resolve, depois oferta leve).
+            // Medimos CSAT + conversão pra calibrar.
             podeVender = true;
             facts.push(`Link de recarga (abre a vitrine de pacotes dentro do painel dele, pagamento instantâneo): ${RECHARGE_URL}`);
         }
@@ -1040,7 +1043,12 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRa
     // desempate.
     const langName = AI_LANG_NAME[langRaw] || AI_LANG_NAME[lang] || 'inglês';
     const VENDA = podeVender ? `
-- VENDA DE CRÉDITO (obrigatório quando cabe): este cliente NÃO está pedindo reembolso. Depois de resolver a dúvida dele, conduza pra recarga de créditos de forma natural e persuasiva — amarre ao objetivo que ELE mesmo descreveu ("pra desbloquear X do perfil / rodar a análise completa / manter o monitoramento, você precisa de N créditos"). Se ele nunca comprou recarga, apresente como o passo óbvio pra ter o resultado completo, não como upsell. Use o saldo real dele (créditos atuais) pra criar urgência honesta ("com ${customer?.console?.credits ?? 'poucos'} créditos você ainda consegue ..., mas não ..."). Inclua o link de recarga dos fatos UMA vez, em linha própria, no fim. UMA oferta por resposta, sem insistir se ele já recusou na conversa. Nunca venda pra quem está irritado ou pra quem já tem crédito de sobra pro que pediu.` : '';
+- VENDA DE CRÉDITO (OBRIGATÓRIO em TODA resposta deste ticket — ele NÃO é reembolso): PRIMEIRO resolva/acolha o que a pessoa trouxe; DEPOIS, sempre, conduza pra recarga com uma copy curta e no MÁXIMO de persuasão. O objetivo é VENDER. Regras pra converter:
+  • Pinte o resultado TRANCADO, concreto, amarrado ao que ELE quer: "você está a poucos créditos de ver as mensagens apagadas / as fotos ocultas / a localização / o relatório completo desse perfil — é só recarregar e abrir".
+  • Urgência honesta com o saldo REAL dele (${customer?.console?.credits ?? 'poucos'} créditos): deixe claro o que esse saldo NÃO alcança ("com isso você trava no meio da análise / não fecha o relatório completo").
+  • Destaque o GANCHO de oferta: bônus da primeira recarga e o pacote de melhor valor ("a maioria pega o de 1.800 por US$ 49,90" ou 700 por US$ 24,90). Transmita que é barato perto do que ele descobre.
+  • Fale com CONFIANÇA, como o passo óbvio pra ter a verdade completa — nunca peça desculpas, nunca trate como "upsell opcional", nunca diga "se quiser".
+  • Feche com UMA linha de CTA só, forte, com o link de recarga dos fatos (ex.: "👉 Recarregue agora e destrave tudo: <link>"). UMA oferta por resposta; se ele JÁ recusou nesta conversa, faça leve mas ainda mencione.` : '';
     const system = `Você é um agente de suporte sênior do ZappDetect (console de análise de perfis WhatsApp/Instagram vendido com créditos). Escreva um RASCUNHO de resposta para o agente humano revisar e enviar.
 
 ${PRODUCT_FACTS}
@@ -1808,7 +1816,7 @@ router.get('/api/crm/health', agentAuth, async (req, res) => {
     try {
         const days = Math.min(90, Math.max(1, Number(req.query.days) || 7));
         const d = String(days);
-        const [fila, aut, acoes, csat] = await Promise.all([
+        const [fila, aut, acoes, csat, creditOffer] = await Promise.all([
             pool.query(`
                 SELECT count(*)::int total,
                        count(*) FILTER (WHERE priority='urgent')::int urgentes,
@@ -1834,6 +1842,23 @@ router.get('/api/crm/health', agentAuth, async (req, res) => {
                 SELECT (SELECT count(*) FROM support_events WHERE action='csat_enviado' AND created_at > now()-($1||' days')::interval)::int enviados,
                        (SELECT count(*) FROM support_csat WHERE created_at > now()-($1||' days')::interval)::int respondidos,
                        (SELECT round(avg(score)::numeric,2) FROM support_csat WHERE created_at > now()-($1||' days')::interval) media`, [d]),
+            pool.query(`
+                WITH offers AS (
+                    SELECT lower(t.email) email, min(se.created_at) first_offer
+                      FROM support_events se JOIN zapspy_tickets t ON t.id = se.ticket_id
+                     WHERE se.action='credit_offer' AND se.created_at > now()-($1||' days')::interval
+                       AND t.email IS NOT NULL AND t.email <> ''
+                     GROUP BY 1
+                )
+                SELECT (SELECT count(*) FROM support_events WHERE action='credit_offer' AND created_at > now()-($1||' days')::interval)::int ofertas,
+                       count(*)::int ofertados,
+                       count(*) FILTER (WHERE EXISTS (
+                           SELECT 1 FROM transactions tx WHERE lower(tx.email)=o.email AND tx.status='approved'
+                             AND tx.product ILIKE '%Spy App Credits%' AND tx.created_at > o.first_offer))::int converteram,
+                       COALESCE(SUM((SELECT COALESCE(SUM(NULLIF(regexp_replace(tx.value,'[^0-9.]','','g'),'')::numeric),0)
+                           FROM transactions tx WHERE lower(tx.email)=o.email AND tx.status='approved'
+                             AND tx.product ILIKE '%Spy App Credits%' AND tx.created_at > o.first_offer)),0) usd
+                  FROM offers o`, [d]),
         ]);
         const a = {};
         for (const r of acoes.rows) a[r.action] = { n: r.n, creditos_total: r.creditos_total };
@@ -1856,6 +1881,13 @@ router.get('/api/crm/health', agentAuth, async (req, res) => {
                 enviados: csat.rows[0].enviados, respondidos: csat.rows[0].respondidos,
                 taxa: csat.rows[0].enviados ? Math.round((csat.rows[0].respondidos / csat.rows[0].enviados) * 100) : 0,
                 media: csat.rows[0].media,
+            },
+            ofertaCredito: {
+                ofertas: creditOffer.rows[0]?.ofertas || 0,
+                ofertados: creditOffer.rows[0]?.ofertados || 0,
+                converteram: creditOffer.rows[0]?.converteram || 0,
+                usd: Math.round(Number(creditOffer.rows[0]?.usd || 0)),
+                taxa: creditOffer.rows[0]?.ofertados ? Math.round((creditOffer.rows[0].converteram / creditOffer.rows[0].ofertados) * 100) : 0,
             },
         });
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -2679,6 +2711,11 @@ async function supportAiAutoReplyTick() {
                 `UPDATE zapspy_tickets SET status='pending', last_sender='staff', ai_reply_fails=0, updated_at=now() WHERE id=$1`,
                 [ticket.id]);
             logEvent('IA', 'ia_auto_resposta', ticket.id, { protocolo: ticket.protocol, para: ticket.email, modelo: out.model, palavras: out.text.split(/\s+/).length, encurtada: !!out.encurtada });
+            // Mediçao da venda de crédito: marca quando a resposta levou a oferta
+            // de recarga (link com recharge=1). Alimenta o painel (ofertas x conversão).
+            if (out.text && out.text.indexOf('recharge=1') > -1) {
+                logEvent('IA', 'credit_offer', ticket.id, { protocolo: ticket.protocol, para: ticket.email });
+            }
             // Memória do cliente a cada resposta (antes só no "resolvido", que
             // quase nunca acontece: 3 de 212 tickets tinham memória).
             learnFromTicket(ticket);
