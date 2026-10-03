@@ -80,9 +80,9 @@
         if (!sel) return;
         populate(sel);
         try {
-            // 1) escolha explícita anterior / DDI já conhecido
-            if (selectDial(sel, localStorage.getItem('leadCountryCode') || localStorage.getItem('userCallingCode') || localStorage.getItem('targetCountryCode'))) return;
-            // 2) país do lead já detectado (ISO) -> DDI, sem atrito e sem fetch
+            // 1) escolha explícita anterior do PRÓPRIO lead (nunca o do alvo)
+            if (selectDial(sel, localStorage.getItem('leadCountryCode') || localStorage.getItem('userCallingCode'))) return;
+            // 2) país do lead detectado por geo (ISO) -> DDI, sem atrito e sem fetch
             var iso = (localStorage.getItem('userCountryCode') || '').toUpperCase();
             if (iso && ISO2DIAL[iso] && selectDial(sel, ISO2DIAL[iso])) return;
         } catch (e) {}
