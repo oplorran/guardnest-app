@@ -17,8 +17,8 @@
      * Preencha quando o produto tiver checkout ativo.
      */
     var CHECKOUT = {
-        basic: '',
-        family: '',
+        basic: 'https://go.centerpag.com/PPU38CQ7KHI',
+        family: 'https://go.centerpag.com/PPU38CQAMBB',
         premium: ''
     };
 
