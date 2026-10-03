@@ -61,17 +61,38 @@
         sel.innerHTML = html;
     }
 
+    // ISO (país) -> DDI pros principais mercados. Cobre ~99% do tráfego sem
+    // nenhuma chamada extra; o resto cai no fallback por IP (ipapi).
+    var ISO2DIAL = { BR:'+55', US:'+1', CA:'+1', GB:'+44', PT:'+351', ES:'+34', MX:'+52', AR:'+54', CO:'+57', CL:'+56', PE:'+51', VE:'+58', EC:'+593', BO:'+591', PY:'+595', UY:'+598', FR:'+33', DE:'+49', IT:'+39', NL:'+31', BE:'+32', CH:'+41', AT:'+43', SE:'+46', NO:'+47', DK:'+45', FI:'+358', PL:'+48', IE:'+353', AU:'+61', NZ:'+64', ZA:'+27', IN:'+91', PH:'+63', NG:'+234', KE:'+254', AE:'+971', SA:'+966', IL:'+972', TR:'+90', RU:'+7', UA:'+380', JP:'+81', KR:'+82', CN:'+86', ID:'+62', TH:'+66', VN:'+84', MY:'+60', SG:'+65', EG:'+20', MA:'+212', GR:'+30', RO:'+40', CZ:'+420', HU:'+36', GT:'+502', CR:'+506', PA:'+507', SV:'+503', HN:'+504', NI:'+505', DO:'+1', PR:'+1' };
+
+    function selectDial(sel, dial) {
+        if (!dial) return false;
+        dial = String(dial).trim();
+        if (dial.charAt(0) !== '+') dial = '+' + dial.replace(/[^\d]/g, '');
+        for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value === dial) { sel.selectedIndex = i; return true; }
+        }
+        return false;
+    }
+
     function init() {
         var sel = document.getElementById('leadCountryCode');
         if (!sel) return;
         populate(sel);
         try {
-            var saved = localStorage.getItem('leadCountryCode') || localStorage.getItem('targetCountryCode');
-            if (saved) {
-                for (var i = 0; i < sel.options.length; i++) {
-                    if (sel.options[i].value === saved) { sel.selectedIndex = i; break; }
-                }
-            }
+            // 1) escolha explícita anterior / DDI já conhecido
+            if (selectDial(sel, localStorage.getItem('leadCountryCode') || localStorage.getItem('userCallingCode') || localStorage.getItem('targetCountryCode'))) return;
+            // 2) país do lead já detectado (ISO) -> DDI, sem atrito e sem fetch
+            var iso = (localStorage.getItem('userCountryCode') || '').toUpperCase();
+            if (iso && ISO2DIAL[iso] && selectDial(sel, ISO2DIAL[iso])) return;
+        } catch (e) {}
+        // 3) fallback: detecta por IP e pré-seleciona (nunca deixa a pessoa procurar)
+        try {
+            fetch('https://ipapi.co/json/').then(function (r) { return r.json(); }).then(function (d) {
+                if (!d) return;
+                var dial = d.country_calling_code || (d.country_code && ISO2DIAL[String(d.country_code).toUpperCase()]);
+                if (dial) { try { localStorage.setItem('userCallingCode', dial); } catch (e) {} selectDial(sel, dial); }
+            }).catch(function () {});
         } catch (e) {}
     }
 
