@@ -2810,16 +2810,11 @@ async function supportAutoCloseTick() {
             await pool.query(
                 `UPDATE zapspy_tickets SET status='resolved', last_sender='staff', updated_at=now() WHERE id=$1`,
                 [ticket.id]);
-            if (emailConfigurado()) {
-                await sendTransactionalEmail({
-                    to: ticket.email,
-                    subject: REPLY_SUBJ[lang](ticket.protocol),
-                    html: dripEmailHtml(lang, body, AUTOREPLY_CTA[lang]),
-                    text: body,
-                    from: SUPPORT_FROM,
-                    replyTo: replyToFor(ticket),
-                }).catch(() => {});
-            }
+            // Encerramento vira a pesquisa CSAT: o e-mail de CSAT já avisa que o
+            // caso foi concluído E coleta a nota (1 clique). Antes ia um e-mail de
+            // close SEM CSAT, por isso o CSAT ficava morto (0 envios). O caminho
+            // soAgradece também manda CSAT; juntos cobrem o grosso das resoluções.
+            sendCsatEmail({ ...ticket, language: lang }).catch(() => {});
             logEvent('IA', 'auto_encerrado', ticket.id, { protocolo: ticket.protocol });
             learnFromTicket(ticket);
             closed++;
