@@ -75,23 +75,36 @@
         return false;
     }
 
+    // Exemplo de número por DDI (chave = valor da option, ex. '+55') — reduz erro
+    // de digitação mostrando o formato esperado no placeholder.
+    var EXAMPLES = { '+55':'11 98765-4321', '+1':'(555) 123-4567', '+44':'7400 123456', '+351':'912 345 678', '+34':'612 34 56 78', '+52':'55 1234 5678', '+54':'11 2345-6789', '+57':'300 1234567', '+56':'9 1234 5678', '+51':'912 345 678', '+58':'412 1234567', '+39':'312 345 6789', '+49':'1512 3456789', '+33':'6 12 34 56 78', '+31':'6 12345678', '+32':'470 12 34 56', '+41':'78 123 45 67', '+351':'912 345 678', '+61':'412 345 678', '+64':'21 123 4567', '+91':'98765 43210', '+27':'71 123 4567', '+63':'917 123 4567', '+234':'802 123 4567', '+971':'50 123 4567', '+972':'50 123 4567', '+90':'501 234 56 78', '+7':'912 345-67-89', '+380':'50 123 4567', '+81':'90 1234 5678', '+82':'10 1234 5678', '+86':'131 2345 6789', '+62':'812 3456 789', '+66':'81 234 5678', '+84':'91 234 56 78', '+60':'12 345 6789', '+65':'8123 4567', '+20':'100 123 4567', '+212':'650 123456' };
+
+    function applyExample(sel) {
+        var inp = document.getElementById('leadPhone'); if (!inp) return;
+        var ex = EXAMPLES[sel.value];
+        if (ex) inp.placeholder = ex;
+    }
+
     function init() {
         var sel = document.getElementById('leadCountryCode');
         if (!sel) return;
         populate(sel);
+        sel.addEventListener('change', function () { applyExample(sel); });
+        var done = false;
         try {
             // 1) escolha explícita anterior do PRÓPRIO lead (nunca o do alvo)
-            if (selectDial(sel, localStorage.getItem('leadCountryCode') || localStorage.getItem('userCallingCode'))) return;
+            if (selectDial(sel, localStorage.getItem('leadCountryCode') || localStorage.getItem('userCallingCode'))) done = true;
             // 2) país do lead detectado por geo (ISO) -> DDI, sem atrito e sem fetch
-            var iso = (localStorage.getItem('userCountryCode') || '').toUpperCase();
-            if (iso && ISO2DIAL[iso] && selectDial(sel, ISO2DIAL[iso])) return;
+            else { var iso = (localStorage.getItem('userCountryCode') || '').toUpperCase(); if (iso && ISO2DIAL[iso] && selectDial(sel, ISO2DIAL[iso])) done = true; }
         } catch (e) {}
+        applyExample(sel);
+        if (done) return;
         // 3) fallback: detecta por IP e pré-seleciona (nunca deixa a pessoa procurar)
         try {
             fetch('https://ipapi.co/json/').then(function (r) { return r.json(); }).then(function (d) {
                 if (!d) return;
                 var dial = d.country_calling_code || (d.country_code && ISO2DIAL[String(d.country_code).toUpperCase()]);
-                if (dial) { try { localStorage.setItem('userCallingCode', dial); } catch (e) {} selectDial(sel, dial); }
+                if (dial) { try { localStorage.setItem('userCallingCode', dial); } catch (e) {} if (selectDial(sel, dial)) applyExample(sel); }
             }).catch(function () {});
         } catch (e) {}
     }
