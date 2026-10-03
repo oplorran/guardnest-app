@@ -22,7 +22,7 @@
  *   ACCESS_ACTIVATION_MIN      intervalo do tick em minutos (default 30).
  *   ACCESS_ACTIVATION_MAX      teto de toques por comprador (default 5).
  *   ACCESS_ACTIVATION_JANELA   dias de compra pra trás que ainda valem (default 16).
- *   ACCESS_ACTIVATION_DAILY    teto de e-mails por dia (default 300).
+ *   ACCESS_ACTIVATION_DAILY    teto de e-mails por 24h corridas (default 300).
  *   ACCESS_ACTIVATION_GAPS     gaps em dias entre toques (default "1,2,4,6").
  */
 
@@ -167,14 +167,21 @@ async function roda() {
     await marcaConta(); // fecha quem já entrou
 
     const G = gaps();
-    const teto = tetoDia();
+    // Teto REAL de 24h: conta quantos já saíram nas últimas 24h (cada linha com
+    // touches>0 tem last_at = último envio, e o gap mínimo é 1 dia, então no
+    // máximo 1 envio/24h por pessoa — a contagem bate com e-mails enviados).
+    const jaHoje = await pool.query(
+        `SELECT count(*)::int n FROM access_activation WHERE touches > 0 AND last_at > now() - interval '24 hours'`,
+    ).then((r) => Number(r.rows[0]?.n || 0)).catch(() => 0);
+    const teto = Math.max(0, tetoDia() - jaHoje);
+
     const linhas = (await candidatos()).filter((r) => naHora(r, G));
     if (!linhas.length) return { devidos: 0 };
 
     let enviados = 0, falhas = 0, pulados = 0;
     const motivos = {};
     for (const l of linhas) {
-        if (enviados >= teto) { pulados++; continue; } // teto diário: resto espera o próximo tick
+        if (enviados >= teto) { pulados++; continue; } // teto de 24h: resto espera o próximo tick
         const r = await resendAccess(l.email, l.lang || 'en');
         if (r && (r.ok || r.sent)) {
             await registraToque(l.email);
