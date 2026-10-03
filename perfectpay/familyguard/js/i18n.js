@@ -173,7 +173,7 @@
             'pv.h4': 'Storage and deletion',
             'pv.p4': 'You can delete your report and your account at any time, and deletion is permanent. We keep data only as long as needed to provide the report you requested.',
             'pv.h5': 'Your rights',
-            'pv.p5': 'You can request a copy of your data, correct it, or have it erased by writing to <a href="mailto:support@familyguard.app">support@familyguard.app</a>. We answer within 30 days.',
+            'pv.p5': 'You can request a copy of your data, correct it, or have it erased by writing to <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>. We answer within 30 days.',
 
             'tm.title': 'Terms of Service',
             'tm.lead': 'By using Whats Spy you agree to the terms below. Please read them — you are responsible for using the recovered information lawfully.',
@@ -189,7 +189,7 @@
             'tm.h4': 'Good to know',
             'tm.p4': 'Recovery depends on the number and the data available for it. We recover what is available and present it in your private report. The person behind the number is never notified.',
             'tm.h5': 'Contact',
-            'tm.p5': 'Questions about these terms: <a href="mailto:support@familyguard.app">support@familyguard.app</a>.'
+            'tm.p5': 'Questions about these terms: <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>.'
         },
 
         es: {
@@ -333,7 +333,7 @@
             'pv.h4': 'Almacenamiento y eliminación',
             'pv.p4': 'Puedes borrar tu informe y tu cuenta cuando quieras, y la eliminación es permanente. Conservamos los datos solo el tiempo necesario para entregar el informe que pediste.',
             'pv.h5': 'Tus derechos',
-            'pv.p5': 'Puedes pedir una copia de tus datos, corregirlos o eliminarlos escribiendo a <a href="mailto:support@familyguard.app">support@familyguard.app</a>. Respondemos en un plazo de 30 días.',
+            'pv.p5': 'Puedes pedir una copia de tus datos, corregirlos o eliminarlos escribiendo a <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>. Respondemos en un plazo de 30 días.',
 
             'tm.title': 'Términos del servicio',
             'tm.lead': 'Al usar Whats Spy aceptas los términos siguientes. Léelos: eres responsable de usar la información recuperada de forma legal.',
@@ -349,7 +349,7 @@
             'tm.h4': 'Información importante',
             'tm.p4': 'La recuperación depende del número y de los datos disponibles. Recuperamos lo que está disponible y lo presentamos en tu informe privado. La persona detrás del número nunca es notificada.',
             'tm.h5': 'Contacto',
-            'tm.p5': 'Preguntas sobre estos términos: <a href="mailto:support@familyguard.app">support@familyguard.app</a>.'
+            'tm.p5': 'Preguntas sobre estos términos: <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>.'
         },
 
         pt: {
@@ -493,7 +493,7 @@
             'pv.h4': 'Armazenamento e exclusão',
             'pv.p4': 'Você pode apagar seu relatório e sua conta quando quiser, e a exclusão é permanente. Mantemos os dados apenas pelo tempo necessário para entregar o relatório que você pediu.',
             'pv.h5': 'Seus direitos',
-            'pv.p5': 'Você pode pedir uma cópia dos seus dados, corrigi-los ou apagá-los escrevendo para <a href="mailto:support@familyguard.app">support@familyguard.app</a>. Respondemos em até 30 dias.',
+            'pv.p5': 'Você pode pedir uma cópia dos seus dados, corrigi-los ou apagá-los escrevendo para <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>. Respondemos em até 30 dias.',
 
             'tm.title': 'Termos de uso',
             'tm.lead': 'Ao usar o Whats Spy você concorda com os termos abaixo. Leia-os: você é responsável por usar as informações recuperadas de forma legal.',
@@ -509,7 +509,7 @@
             'tm.h4': 'Informação importante',
             'tm.p4': 'A recuperação depende do número e dos dados disponíveis. Recuperamos o que está disponível e apresentamos no seu relatório privado. A pessoa por trás do número nunca é notificada.',
             'tm.h5': 'Contato',
-            'tm.p5': 'Dúvidas sobre estes termos: <a href="mailto:support@familyguard.app">support@familyguard.app</a>.'
+            'tm.p5': 'Dúvidas sobre estes termos: <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>.'
         },
 
         fr: {
@@ -653,7 +653,7 @@
             'pv.h4': 'Conservation et suppression',
             'pv.p4': 'Vous pouvez supprimer votre rapport et votre compte à tout moment, et la suppression est définitive. Nous ne conservons les données que le temps nécessaire pour fournir le rapport demandé.',
             'pv.h5': 'Vos droits',
-            'pv.p5': 'Vous pouvez demander une copie de vos données, les corriger ou les effacer en écrivant à <a href="mailto:support@familyguard.app">support@familyguard.app</a>. Nous répondons sous 30 jours.',
+            'pv.p5': 'Vous pouvez demander une copie de vos données, les corriger ou les effacer en écrivant à <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>. Nous répondons sous 30 jours.',
 
             'tm.title': 'Conditions d\u2019utilisation',
             'tm.lead': 'En utilisant Whats Spy, vous acceptez les conditions ci-dessous. Veuillez les lire : vous êtes responsable de l\u2019usage licite des informations récupérées.',
@@ -669,7 +669,7 @@
             'tm.h4': 'Bon à savoir',
             'tm.p4': 'La récupération dépend du numéro et des données disponibles. Nous récupérons ce qui est disponible et le présentons dans votre rapport privé. La personne derrière le numéro n\u2019est jamais notifiée.',
             'tm.h5': 'Contact',
-            'tm.p5': 'Questions sur ces conditions : <a href="mailto:support@familyguard.app">support@familyguard.app</a>.'
+            'tm.p5': 'Questions sur ces conditions : <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>.'
         },
 
         it: {
@@ -813,7 +813,7 @@
             'pv.h4': 'Conservazione e cancellazione',
             'pv.p4': 'Puoi cancellare il tuo report e il tuo account in qualsiasi momento, e la cancellazione è permanente. Conserviamo i dati solo per il tempo necessario a fornire il report richiesto.',
             'pv.h5': 'I tuoi diritti',
-            'pv.p5': 'Puoi richiedere una copia dei tuoi dati, correggerli o farli cancellare scrivendo a <a href="mailto:support@familyguard.app">support@familyguard.app</a>. Rispondiamo entro 30 giorni.',
+            'pv.p5': 'Puoi richiedere una copia dei tuoi dati, correggerli o farli cancellare scrivendo a <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>. Rispondiamo entro 30 giorni.',
 
             'tm.title': 'Termini di servizio',
             'tm.lead': 'Usando Whats Spy accetti i termini seguenti. Leggili: sei responsabile dell\u2019uso lecito delle informazioni recuperate.',
@@ -829,7 +829,7 @@
             'tm.h4': 'Buono a sapersi',
             'tm.p4': 'Il recupero dipende dal numero e dai dati disponibili. Recuperiamo ciò che è disponibile e lo presentiamo nel tuo report privato. La persona dietro il numero non viene mai avvisata.',
             'tm.h5': 'Contatto',
-            'tm.p5': 'Domande su questi termini: <a href="mailto:support@familyguard.app">support@familyguard.app</a>.'
+            'tm.p5': 'Domande su questi termini: <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>.'
         },
 
         de: {
@@ -973,7 +973,7 @@
             'pv.h4': 'Speicherung und Löschung',
             'pv.p4': 'Sie können Ihren Bericht und Ihr Konto jederzeit löschen, und die Löschung ist dauerhaft. Wir bewahren Daten nur so lange auf, wie es nötig ist, um den angeforderten Bericht bereitzustellen.',
             'pv.h5': 'Ihre Rechte',
-            'pv.p5': 'Sie können eine Kopie Ihrer Daten anfordern, sie berichtigen oder löschen lassen, indem Sie an <a href="mailto:support@familyguard.app">support@familyguard.app</a> schreiben. Wir antworten innerhalb von 30 Tagen.',
+            'pv.p5': 'Sie können eine Kopie Ihrer Daten anfordern, sie berichtigen oder löschen lassen, indem Sie an <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a> schreiben. Wir antworten innerhalb von 30 Tagen.',
 
             'tm.title': 'Nutzungsbedingungen',
             'tm.lead': 'Mit der Nutzung von Whats Spy stimmen Sie den folgenden Bedingungen zu. Bitte lesen Sie sie — Sie sind dafür verantwortlich, die wiederhergestellten Informationen rechtmäßig zu verwenden.',
@@ -989,7 +989,7 @@
             'tm.h4': 'Gut zu wissen',
             'tm.p4': 'Die Wiederherstellung hängt von der Nummer und den verfügbaren Daten ab. Wir stellen wieder her, was verfügbar ist, und zeigen es in Ihrem privaten Bericht. Die Person hinter der Nummer wird nie benachrichtigt.',
             'tm.h5': 'Kontakt',
-            'tm.p5': 'Fragen zu diesen Bedingungen: <a href="mailto:support@familyguard.app">support@familyguard.app</a>.'
+            'tm.p5': 'Fragen zu diesen Bedingungen: <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a>.'
         }
     };;;
 

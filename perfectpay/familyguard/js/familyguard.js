@@ -501,7 +501,7 @@
                 + '<p data-i18n="footnote"></p>'
                 + '<p><a href="privacy.html" data-i18n="nav.privacy">Privacy</a>'
                 + ' · <a href="terms.html" data-i18n="nav.terms">Terms</a>'
-                + ' · <a href="mailto:support@familyguard.app">support@familyguard.app</a></p>'
+                + ' · <a href="mailto:suportwhatsdetect@gmail.com">suportwhatsdetect@gmail.com</a></p>'
                 + '</footer>';
         }
     }
