@@ -290,7 +290,7 @@
         var matched = false;
         DDI.forEach(function (x) {
             var o = document.createElement('option');
-            o.value = x.d; o.textContent = '+' + x.d + '  ' + x.c;
+            o.value = x.d; o.textContent = x.c.replace(/[A-Z]/g, function (ch) { return String.fromCodePoint(127397 + ch.charCodeAt(0)); }) + '  +' + x.d;
             if (!matched && x.c === cc) { o.selected = true; matched = true; }
             sel.appendChild(o);
         });

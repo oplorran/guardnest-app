@@ -704,7 +704,7 @@ img,video,iframe{max-width:100%;height:auto;}
     <script src="/shared/js/email-validate.js" defer></script>
     <script>
     /* TARGET_PHOTO_V1: mostra a foto real do WhatsApp do alvo no lugar da logo. */
-    (function(){ try { var av=localStorage.getItem('targetAvatar'); if(!av) return; var s=document.querySelector('.shield-logo'); if(!s||!s.parentNode) return; var img=document.createElement('img'); img.src=av; img.alt='Profile'; img.referrerPolicy='no-referrer'; img.style.cssText='width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #25D366;box-shadow:0 6px 18px rgba(0,0,0,0.18);display:block;margin:0 auto 4px;'; img.onerror=function(){ this.remove(); s.style.display=''; }; s.style.display='none'; s.parentNode.insertBefore(img,s); } catch(_){} })();
+    (function(){ try { var s=document.querySelector('.shield-logo'); if(!s||!s.parentNode) return; var av=localStorage.getItem('targetAvatar'); var ph=''; try{ ph=(new URLSearchParams(location.search).get('phone')||localStorage.getItem('targetPhone')||'').replace(/\D/g,''); }catch(e){} if(av){ var img=document.createElement('img'); img.src=av; img.alt='Profile'; img.referrerPolicy='no-referrer'; img.style.cssText='width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #25D366;box-shadow:0 6px 18px rgba(0,0,0,0.18);display:block;margin:0 auto 4px;'; img.onerror=function(){ this.remove(); s.style.display=''; }; s.style.display='none'; s.parentNode.insertBefore(img,s); } if(ph){ var num=document.createElement('div'); num.textContent='+'+ph; num.style.cssText='text-align:center;font-weight:800;font-size:18px;color:#1c1c1e;margin:2px auto 6px;letter-spacing:0.3px;'; s.parentNode.insertBefore(num,s); } } catch(_){} })();
     </script>
 </body>
 </html>
