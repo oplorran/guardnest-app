@@ -30,11 +30,11 @@
      * anunciar em R$ e cobrar em US$ é motivo de chargeback.
      */
     var CURRENCIES = {
-        USD: { basic: '$4.99', family: '$8.99', premium: '$14.99' },
-        EUR: { basic: '€4,99', family: '€8,99', premium: '€14,99' },
-        GBP: { basic: '£4.49', family: '£7.99', premium: '£12.99' },
-        BRL: { basic: 'R$ 24,90', family: 'R$ 44,90', premium: 'R$ 74,90' },
-        MXN: { basic: 'MX$99', family: 'MX$179', premium: 'MX$299' }
+        USD: { basic: '$37', family: '$67', premium: '' },
+        EUR: { basic: '$37', family: '$67', premium: '' },
+        GBP: { basic: '$37', family: '$67', premium: '' },
+        BRL: { basic: '$37', family: '$67', premium: '' },
+        MXN: { basic: '$37', family: '$67', premium: '' }
     };
 
     // A moeda vem do país, não do idioma: quem fala espanhol no México paga
