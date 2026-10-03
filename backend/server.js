@@ -1706,6 +1706,15 @@ app.listen(PORT, async () => {
         console.error('⚠️ Access activation init error:', e.message);
     }
 
+    // Fechamento diário (23:59 BRT) das análises que acompanhamos: grava um
+    // snapshot em daily_closes pra histórico/tendência e alimenta a aba
+    // "Fechamento" do painel.
+    try {
+        require('./src/services/daily-close').startAutoDrive();
+    } catch (e) {
+        console.error('⚠️ Daily close init error:', e.message);
+    }
+
     // Guarda de cota do ActiveCampaign: mede os ATIVOS reais (não a barra da UI,
     // que é cache defasado) e alerta ANTES de bater o teto que trava todo envio
     // pelo AC — foi o apagão de 17-19/set. Também devolve pra fila os e-mails

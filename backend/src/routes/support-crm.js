@@ -1810,6 +1810,15 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Fechamento diário (23:59 BRT): snapshot das análises A-G do dia (ao vivo pra
+// hoje) + histórico gravado. Base pra decisões/melhorias.
+router.get('/api/crm/daily-closes', agentAuth, async (req, res) => {
+    try {
+        const payload = await require('../services/daily-close').getPayload(req.query.days);
+        res.json(payload);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // Saúde da operação: fila por idade, automação (IA x humano), ações de
 // resolução e CSAT. Tudo leitura — pra medir o efeito das automações.
 router.get('/api/crm/health', agentAuth, async (req, res) => {

@@ -325,6 +325,7 @@ tr:last-child td{border-bottom:none}
     <button data-tab="cliente">🔎 Cliente 360º</button>
     <button data-tab="metricas">📊 Métricas</button>
     <button data-tab="saude">🩺 Saúde</button>
+    <button data-tab="fechamento">📅 Fechamento</button>
     <button data-tab="ia" id="iaTab">🧠 IA</button>
     <button data-tab="agentes" id="agTab" hidden>👥 Agentes</button>
   </div>
@@ -374,6 +375,15 @@ tr:last-child td{border-bottom:none}
       <button class="periodbtn hper" data-d="90">90d</button>
     </div>
     <div id="hbox"><p class="empty">Carregando…</p></div>
+  </section>
+
+  <section id="tab-fechamento" hidden>
+    <div class="filters">
+      <button class="periodbtn fper on" data-d="7">7d</button>
+      <button class="periodbtn fper" data-d="14">14d</button>
+      <button class="periodbtn fper" data-d="30">30d</button>
+    </div>
+    <div id="fbox"><p class="empty">Carregando…</p></div>
   </section>
 
   <section id="tab-ia" hidden>
@@ -511,9 +521,10 @@ document.querySelectorAll('.tabs button').forEach(function(b){
   b.addEventListener('click', function(){
     document.querySelectorAll('.tabs button').forEach(function(x){x.classList.remove('on');});
     b.classList.add('on');
-    ['fila','cliente','metricas','saude','ia','agentes'].forEach(function(t){ $('#tab-'+t).hidden = (b.dataset.tab!==t); });
+    ['fila','cliente','metricas','saude','fechamento','ia','agentes'].forEach(function(t){ $('#tab-'+t).hidden = (b.dataset.tab!==t); });
     if(b.dataset.tab==='metricas') loadMetrics(30);
     if(b.dataset.tab==='saude') loadHealth(30);
+    if(b.dataset.tab==='fechamento') loadClose(7);
     if(b.dataset.tab==='ia') loadBrain();
     if(b.dataset.tab==='agentes') loadAgents();
   });
@@ -1318,6 +1329,55 @@ document.querySelectorAll('.hper').forEach(function(b){
   b.addEventListener('click', function(){
     document.querySelectorAll('.hper').forEach(function(x){x.classList.remove('on');});
     b.classList.add('on'); loadHealth(Number(b.dataset.d));
+  });
+});
+
+/* ── 📅 Fechamento diário (23:59 BRT) ── */
+function loadClose(days){
+  $('#fbox').innerHTML='<p class="empty">Carregando…</p>';
+  api('/api/crm/daily-closes?days='+(days||7)).then(function(d){
+    if(!d.ok){ $('#fbox').innerHTML='<p class="empty">Erro ao carregar.</p>'; return; }
+    function card(l,v,hh){ return '<div class="stat"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="h">'+(hh||'')+'</div></div>'; }
+    function grid(c){ return '<div class="stats">'+c.join('')+'</div>'; }
+    function brl(n){ return 'R$ '+(Number(n||0)).toLocaleString('pt-BR'); }
+    var t=d.hoje||{}, r=t.receita||{}, cr=(t.credito||{}).ia||{}, le=t.leads||{}, at=t.ativacao||{}, cb=t.chargeback||{}, su=t.suporte||{}, di=t.disparos||{};
+    var h='<h3 class="hsec">📅 Hoje ('+(t.d||'')+' · BRT, parcial)</h3>';
+    h+=grid([
+      card('💰 Receita', brl(r.total), (r.pct_meta||0)+'% da meta ('+brl(r.meta)+')'),
+      card('🧩 Crédito / Front', brl(r.credito)+' / '+brl(r.front), (r.vendas||0)+' vendas · ticket '+brl(r.ticket)),
+      card('🗣️ IA: ofertas→recarga', (cr.ofertas||0)+' → '+(cr.converteram||0), (cr.pct||0)+'% conversão'),
+    ]);
+    h+=grid([
+      card('📥 Leads', (le.total||0), (le.pct_whatsapp||0)+'% c/ WhatsApp · '+(le.insta_contatos||0)+' insta'),
+      card('🚀 Ativação', (at.pct||0)+'%', (at.acessaram||0)+'/'+(at.compradores||0)+' acessaram o console'),
+      card('⚠️ Chargeback', (cb.pct||0)+'%', (cb.chargebacks||0)+' cb · '+(cb.refunds||0)+' refund · '+(cb.retencao_aceitas||0)+' saves'),
+    ]);
+    h+=grid([
+      card('🎫 Suporte IA', (su.pct_ia||0)+'% auto', (su.tickets||0)+' tickets · '+(su.resp_mediana_min||0)+'min · CSAT '+(su.csat_media!=null?su.csat_media:'—')),
+      card('📧 E-mail inválido', (le.email_invalido_pct||0)+'%', 'dos leads de hoje'),
+      card('✉️ Disparos', (di.total||0), (di.categorias||[]).slice(0,2).map(function(c){return c.category+':'+c.n;}).join(' · ')),
+    ]);
+    var ty='border-bottom:1px solid rgba(255,255,255,.08);padding:5px 8px;text-align:left;';
+    if(r.por_funil&&r.por_funil.length){
+      h+='<h3 class="hsec">Por funil (hoje)</h3><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr><th style="'+ty+'">Funil</th><th style="'+ty+'">Idioma</th><th style="'+ty+'">Vendas</th><th style="'+ty+'">Receita</th></tr>';
+      r.por_funil.forEach(function(x){ h+='<tr><td style="'+ty+'">'+x.src+'</td><td style="'+ty+'">'+x.lang+'</td><td style="'+ty+'">'+x.n+'</td><td style="'+ty+'">'+brl(x.rev)+'</td></tr>'; });
+      h+='</table>';
+    }
+    var hi=d.historico||[];
+    if(hi.length){
+      h+='<h3 class="hsec">Histórico (fechamentos)</h3><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr><th style="'+ty+'">Dia</th><th style="'+ty+'">Receita</th><th style="'+ty+'">%meta</th><th style="'+ty+'">Crédito</th><th style="'+ty+'">Leads</th><th style="'+ty+'">WPP%</th><th style="'+ty+'">CB%</th><th style="'+ty+'">CSAT</th></tr>';
+      hi.forEach(function(row){ var x=row.data||{}, rr=x.receita||{}, ll=x.leads||{}, cc=x.chargeback||{}, ss=x.suporte||{};
+        h+='<tr><td style="'+ty+'">'+row.d+'</td><td style="'+ty+'">'+brl(rr.total)+'</td><td style="'+ty+'">'+(rr.pct_meta||0)+'%</td><td style="'+ty+'">'+brl(rr.credito)+'</td><td style="'+ty+'">'+(ll.total||0)+'</td><td style="'+ty+'">'+(ll.pct_whatsapp||0)+'%</td><td style="'+ty+'">'+(cc.pct||0)+'%</td><td style="'+ty+'">'+(ss.csat_media!=null?ss.csat_media:'—')+'</td></tr>';
+      });
+      h+='</table>';
+    } else { h+='<p class="empty" style="margin-top:12px;">Sem histórico ainda — o 1º fechamento grava hoje às 23:59 BRT.</p>'; }
+    $('#fbox').innerHTML=h;
+  }).catch(function(){ $('#fbox').innerHTML='<p class="empty">Erro ao carregar.</p>'; });
+}
+document.querySelectorAll('.fper').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('.fper').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on'); loadClose(Number(b.dataset.d));
   });
 });
 
