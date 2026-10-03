@@ -127,12 +127,13 @@
             <div id="errPhone" class="tiny hl-danger lc-err">Enter a valid WhatsApp number.</div>
         </div>
         <div class="lc-field">
-            <label class="field-label" for="name">First name <span class="opt">(optional)</span></label>
+            <label class="field-label" for="name">First name</label>
             <div class="field">
                 <span class="at">👤</span>
                 <input id="name" type="text" autocomplete="given-name"
                        placeholder="Your first name" maxlength="40">
             </div>
+            <div id="errName" class="tiny hl-danger lc-err" style="display:none">Enter your name.</div>
         </div>
 
         <div class="lc-cta">
@@ -221,6 +222,15 @@
         }
         err.style.display = 'none';
         emailField.classList.remove('bad');
+
+        var nameField = document.getElementById('name');
+        var errName = document.getElementById('errName');
+        if (!name || name.length < 2) {
+            if (errName) errName.style.display = 'block';
+            if (nameField) { nameField.classList.add('shake', 'bad'); setTimeout(function () { nameField.classList.remove('shake', 'bad'); }, 500); try { nameField.focus(); } catch (e) {} }
+            return;
+        }
+        if (errName) errName.style.display = 'none';
 
         var ddi = (document.getElementById('ddi') || {}).value || '';
         var phoneDigits = ((document.getElementById('phone') || {}).value || '').replace(/\D/g, '');

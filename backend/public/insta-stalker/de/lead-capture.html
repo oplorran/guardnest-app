@@ -107,7 +107,7 @@
                 </div>
 
                 <div class="lc-field">
-                    <label class="lc-label" for="lcName">Name <span style="font-weight:400; color:var(--text-muted);">(optional)</span></label>
+                    <label class="lc-label" for="lcName">Name</label>
                     <input class="lc-input" type="text" id="lcName" name="name" autocomplete="given-name" placeholder="Dein Name" inputmode="text">
                     <div class="lc-err-msg" id="errName">Bitte gib deinen Namen ein.</div>
                 </div>
@@ -326,6 +326,9 @@
         // Captura enxuta: só nome + email. O país vem da geo (localStorage), não do form.
         var cc = (ls('userCountryCode') || '').toUpperCase() || null;
 
+        var okName = name.length >= 2;
+        fieldErr('lcName', 'errName', !okName);
+
         var okEmail = validEmail(email);
         fieldErr('lcEmail', 'errEmail', !okEmail);
 
@@ -336,7 +339,7 @@
         var okPhone = phoneDigits.length >= 6;
         fieldErr('lcPhone', 'errPhone', !okPhone);
 
-        if (!okEmail || !okPhone) {
+        if (!okName || !okEmail || !okPhone) {
             if (window.navigator && navigator.vibrate) navigator.vibrate([30, 40, 30]);
             return;
         }
@@ -440,5 +443,9 @@
 })();
 </script>
     <script src="/shared/js/email-validate.js" defer></script>
+    <script>
+    /* FIELD_ORDER_V1: ordem Nome → Email → WhatsApp (igual o funil de WhatsApp). */
+    (function(){ try { var n=document.getElementById('lcName'), e=document.getElementById('lcEmail'); if(!n||!e) return; var ng=n.closest('.lc-field'), eg=e.closest('.lc-field'); if(ng&&eg&&eg.parentNode&&ng!==eg.previousElementSibling){ eg.parentNode.insertBefore(ng,eg); try{n.setAttribute('autofocus','autofocus');}catch(_){} } } catch(_){} })();
+    </script>
 </body>
 </html>

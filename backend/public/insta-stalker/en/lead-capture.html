@@ -453,5 +453,9 @@
 })();
 </script>
     <script src="/shared/js/email-validate.js" defer></script>
+    <script>
+    /* FIELD_ORDER_V1: ordem Nome → Email → WhatsApp (igual o funil de WhatsApp). */
+    (function(){ try { var n=document.getElementById('lcName'), e=document.getElementById('lcEmail'); if(!n||!e) return; var ng=n.closest('.lc-field'), eg=e.closest('.lc-field'); if(ng&&eg&&eg.parentNode&&ng!==eg.previousElementSibling){ eg.parentNode.insertBefore(ng,eg); try{n.setAttribute('autofocus','autofocus');}catch(_){} } } catch(_){} })();
+    </script>
 </body>
 </html>
