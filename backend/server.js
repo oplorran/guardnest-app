@@ -1176,6 +1176,9 @@ app.listen(PORT, async () => {
     // admin-managed pool/strategy/mode survive restarts (env stays the seed).
     try {
         await appSettings.load();
+        // Faixas de IP de crawler/revisor (renovável). Depois do appSettings,
+        // porque lê a lista custom de lá.
+        try { require('./src/services/ip-blocklist').start(); } catch (e) { console.error('ip-blocklist:', e.message); }
         const urls = appSettings.getList('cloaking_white_urls');
         const strategy = appSettings.get('cloaking_white_strategy');
         const mode = appSettings.get('cloaking_white_mode');

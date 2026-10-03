@@ -13,6 +13,7 @@ const { getCountryFromIP, getCountryLocal, checkVPNProxy } = require('../service
 const ipPrivacy = require('../services/ip-privacy');
 const gestorDomains = require('../services/gestor-domains');
 const appSettings = require('./../services/app-settings');
+const ipBlocklist = require('../services/ip-blocklist');
 const pool = require('../database');
 const fs = require('fs');
 const path = require('path');
@@ -86,6 +87,13 @@ function readInternalWhiteHtml(target) {
     if (/<head[^>]*>/i.test(html) && !/<base\s/i.test(html)) {
         const baseHref = target.endsWith('/') ? target : target.replace(/[^/]+$/, '');
         html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="${baseHref}">`);
+    }
+
+    // Fingerprint de automação: detecta headless/emulador e marca cookie. Como a
+    // página usa <base>, o src absoluto garante que o script resolva mesmo
+    // servido inline em outra URL.
+    if (/<head[^>]*>/i.test(html) && !html.includes('/shared/js/cloak-fp.js')) {
+        html = html.replace(/<head[^>]*>/i, (m) => `${m}<script src="/shared/js/cloak-fp.js"></script>`);
     }
 
     whiteHtmlCache.set(target, html);
@@ -994,6 +1002,43 @@ function createCloakingMiddleware() {
             return next();
         }
 
+        // ── Consistência por visitante ──
+        // Na primeira decisão gravamos um cookie (white ou ok). Nas visitas
+        // seguintes o MESMO visitante recebe sempre a MESMA página. Isso fecha a
+        // re-revisão: o Meta volta dias depois e compara; se a página mudasse de
+        // uma visita pra outra, a oscilação por si só é sinal de cloaking.
+        const STICKY = 'cloak_seen';
+        const sticky = (req.cookies && req.cookies[STICKY]) || '';
+        const setSticky = (val) => {
+            try {
+                res.cookie(STICKY, val, {
+                    maxAge: 30 * 24 * 60 * 60 * 1000,
+                    httpOnly: true,
+                    secure: req.secure || (req.headers['x-forwarded-proto'] === 'https'),
+                    sameSite: 'lax',
+                    path: '/'
+                });
+            } catch (_) {}
+        };
+        if (sticky === 'w') return deliverWhite(req, res, next);
+        if (sticky === 'ok') { stats.allowed++; pendingDelta.allowed++; return next(); }
+
+        // Fingerprint de automação marcado pelo JS da white page: navegador
+        // headless/emulador confirmado no cliente cai na white.
+        if (req.cookies && req.cookies.cloak_fp === '1') {
+            contaBloqueio('fingerprint');
+            setSticky('w');
+            return deliverWhite(req, res, next);
+        }
+
+        // Faixas de crawler renovável (Google/Bing/TikTok + lista nossa em
+        // runtime + feed remoto). A Meta segue tratada logo abaixo.
+        if (ip && ipBlocklist.contains(ip)) {
+            contaBloqueio('blocklist_ip');
+            setSticky('w');
+            return deliverWhite(req, res, next);
+        }
+
         // ── REGRA DURA: IPs da Meta (AS32934) → SEMPRE white ──
         // Crawler/preview/prefetch da Meta saem destes IPs; comprador real nunca.
         // Roda antes de qualquer outra regra (só o bypass acima tem prioridade,
@@ -1190,8 +1235,12 @@ function createCloakingMiddleware() {
                 ref: referrer ? referrer.substring(0, 60) : ''
             });
 
+            setSticky('w');
             return deliverWhite(req, res, next);
         }
+
+        // Passou em todas as regras: gruda como visitante real.
+        setSticky('ok');
 
         // Allowed through. Persist a pass cookie so deeper funnel pages remain
         // reachable even if the click id / utm params drop on internal navigation.
