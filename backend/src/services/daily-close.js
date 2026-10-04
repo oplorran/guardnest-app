@@ -89,6 +89,14 @@ async function computeClose(dateStr) {
     const dispTot = await q1(`SELECT count(*)::int n FROM email_dispatch_log WHERE status='sent' AND (sent_at AT TIME ZONE '${TZ}')::date=$1`, d);
     const dispCat = await q(`SELECT category, count(*)::int n FROM email_dispatch_log WHERE status='sent' AND (sent_at AT TIME ZONE '${TZ}')::date=$1 GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, d);
 
+    // H) Acesso por WhatsApp (Z-API) — enviado/entregue/lido do dia. Tabela pode
+    // não existir ainda (criada no 1º envio); q() cai em [] e tudo vira 0.
+    const wa = await q1(`SELECT count(*)::int enviados,
+        count(*) FILTER (WHERE status IN ('RECEIVED','DELIVERED','READ','PLAYED'))::int entregues,
+        count(*) FILTER (WHERE status IN ('READ','PLAYED'))::int lidos,
+        count(*) FILTER (WHERE status='FAILED')::int falhas
+        FROM zapi_sends WHERE (sent_at AT TIME ZONE '${TZ}')::date=$1`, d);
+
     const total = num(rev.total), credito = num(rev.credito);
     return {
         receita: { total, credito, front: total - credito, vendas: num(rev.n), ticket: num(rev.ticket), meta: target(), pct_meta: pct(total, target()), por_funil: porFunil },
@@ -98,6 +106,7 @@ async function computeClose(dateStr) {
         chargeback: { chargebacks: num(cb.cbs), refunds: num(cb.refs), aprovados: num(cb.apr), pct: pct(num(cb.cbs), num(cb.apr) + num(cb.cbs)), retencao_aceitas: num(ret.aceitas), retencao_ofertas: num(ret.ofertas) },
         suporte: { tickets: num(sup.novos), com_ia: num(sup.com_ia), pct_ia: pct(num(sup.com_ia), num(sup.novos)), resp_mediana_min: num(fr.mediana), csat_respondidos: num(csat.respondidos), csat_media: csat.media != null ? Number(csat.media) : null },
         disparos: { total: num(dispTot.n), categorias: dispCat },
+        whatsapp: { enviados: num(wa.enviados), entregues: num(wa.entregues), lidos: num(wa.lidos), falhas: num(wa.falhas), pct_entregue: pct(num(wa.entregues), num(wa.enviados)), pct_lido: pct(num(wa.lidos), num(wa.enviados)) },
     };
 }
 
