@@ -94,6 +94,10 @@
                         <span class="nav-item-icon">📧</span>
                         Email Automations
                     </div>
+                    <div class="nav-item" onclick="switchTab('whatsapp-access')">
+                        <span class="nav-item-icon">📲</span>
+                        WhatsApp Acesso
+                    </div>
                 </div>
                 
                 <div class="nav-section">
@@ -3252,6 +3256,21 @@
                     </div>
                 </div>
                 
+                <!-- Tab: WhatsApp Acesso (Z-API) -->
+                <div class="tab-content" id="tab-whatsapp-access">
+                    <div class="panel-title"><h2>📲 WhatsApp — Entrega do Acesso</h2></div>
+                    <p style="color:var(--text-muted);font-size:13px;margin:4px 0 16px;">Acesso pós-compra enviado por WhatsApp (Z-API) pro número do próprio comprador, como 2º canal além do e-mail. Status por mensagem: enviado → entregue → lido.</p>
+                    <div style="margin-bottom:12px;">
+                        <button class="btn" onclick="loadWhatsappAccess()">🔄 Atualizar</button>
+                        <select id="waAccessDays" onchange="loadWhatsappAccess()" style="margin-left:8px;padding:6px 10px;border-radius:8px;background:#1a1a1a;color:#eee;border:1px solid #333;">
+                            <option value="1">Hoje</option>
+                            <option value="7" selected>7 dias</option>
+                            <option value="30">30 dias</option>
+                        </select>
+                    </div>
+                    <div id="waAccessBox"><p style="color:var(--text-muted)">Carregando…</p></div>
+                </div>
+
                 <!-- Tab: Countries - Redesigned V2 -->
                 <div class="tab-content" id="tab-countries">
                     <!-- Header Section -->
@@ -6859,6 +6878,7 @@ Posso ajudar com alguma dúvida?</textarea>
         
         const pageTitles = {
             'overview': { title: 'Visão Geral', subtitle: 'Acompanhe suas métricas em tempo real' },
+            'whatsapp-access': { title: 'WhatsApp — Entrega do Acesso', subtitle: 'Acesso pós-compra enviado por WhatsApp (Z-API)' },
             'leads': { title: 'Leads', subtitle: 'Gerencie todos os seus leads' },
             'clients': { title: 'Clientes', subtitle: 'Clientes que realizaram compras' },
             'financial': { title: 'Financeiro', subtitle: 'Controle financeiro da operação' },
@@ -11835,6 +11855,7 @@ s0.parentNode.insertBefore(s1,s0);
             }
             
             if (tabName === 'leads') loadLeads(currentPage || 1);
+            else if (tabName === 'whatsapp-access') loadWhatsappAccess();
             else if (tabName === 'clients') loadClients(1);
             else if (tabName === 'financial') loadFinancialData();
             else if (tabName === 'funnel') { loadFunnelOverview(); loadFunnelData(); loadAvatarStats(); startRealtimePolling(); }
@@ -15358,6 +15379,42 @@ s0.parentNode.insertBefore(s1,s0);
                 showToast('Token', e.message, 'error');
             }
             loadCloakBypassToken();
+        }
+
+        async function loadWhatsappAccess() {
+            const box = document.getElementById('waAccessBox');
+            if (!box) return;
+            const days = (document.getElementById('waAccessDays') || {}).value || '7';
+            box.innerHTML = '<p style="color:var(--text-muted)">Carregando…</p>';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/whatsapp-access?days=${days}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!r.ok) { box.innerHTML = '<p style="color:#fca5a5">Erro ao carregar (' + r.status + ').</p>'; return; }
+                const d = await r.json();
+                const esc = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+                const inst = d.instance || {}; const st = d.stats || {};
+                const connected = inst.connected; const enabled = d.enabled;
+                const card = (l, v, hh, color) => `<div style="flex:1;min-width:150px;background:#161b22;border:1px solid #2a323d;border-radius:12px;padding:14px;"><div style="font-size:11px;color:#9aa7b4;text-transform:uppercase">${l}</div><div style="font-size:26px;font-weight:800;${color ? ('color:' + color) : ''}">${v}</div><div style="font-size:11px;color:#6b7684">${hh || ''}</div></div>`;
+                const pct = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
+                const total = st.total || 0, entregues = st.entregues || 0, lidos = st.lidos || 0, falhas = st.falhas || 0;
+                let h = '';
+                h += `<div style="margin-bottom:14px;padding:12px 14px;border-radius:12px;border:1px solid ${connected ? '#1f7a3d' : '#8a2b2b'};background:${connected ? 'rgba(34,197,94,.08)' : 'rgba(239,68,68,.08)'}"><b>${connected ? '🟢 WhatsApp conectado' : '🔴 WhatsApp desconectado'}</b> · envio ${enabled ? 'LIGADO' : 'desligado'}${inst.reason ? (' · ' + esc(inst.reason)) : ''}</div>`;
+                h += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">';
+                h += card('Enviados (' + days + 'd)', total, 'mensagens de acesso');
+                h += card('Entregues', entregues, pct(entregues, total) + '% dos enviados', '#22c55e');
+                h += card('Lidos', lidos, pct(lidos, total) + '% dos enviados', '#3b82f6');
+                h += card('Falharam', falhas, pct(falhas, total) + '%', falhas ? '#ef4444' : '');
+                h += '</div>';
+                const rec = d.recent || [];
+                const ty = 'border-bottom:1px solid #222;padding:6px 8px;text-align:left;font-size:12px;';
+                h += '<h3 style="margin:8px 0;">Últimos envios</h3>';
+                if (rec.length) {
+                    const badge = s => ({ SENT: '#9aa7b4', RECEIVED: '#22c55e', DELIVERED: '#22c55e', READ: '#3b82f6', PLAYED: '#3b82f6', FAILED: '#ef4444' }[s] || '#9aa7b4');
+                    h += '<table style="width:100%;border-collapse:collapse;"><tr><th style="' + ty + '">Quando</th><th style="' + ty + '">E-mail</th><th style="' + ty + '">Número</th><th style="' + ty + '">Status</th></tr>';
+                    rec.forEach(x => { const dt = new Date(x.sent_at).toLocaleString('pt-BR'); h += '<tr><td style="' + ty + '">' + esc(dt) + '</td><td style="' + ty + '">' + esc(x.email || '') + '</td><td style="' + ty + '">' + esc(x.phone || '') + '</td><td style="' + ty + 'color:' + badge(x.status) + ';font-weight:700;">' + esc(x.status) + '</td></tr>'; });
+                    h += '</table>';
+                } else { h += '<p style="color:var(--text-muted)">Nenhum envio ainda. Conforme a captura de WhatsApp crescer, os acessos aparecem aqui.</p>'; }
+                box.innerHTML = h;
+            } catch (e) { box.innerHTML = '<p style="color:#fca5a5">Erro ao carregar.</p>'; }
         }
 
         async function loadCloakingStats() {

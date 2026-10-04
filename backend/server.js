@@ -1083,6 +1083,10 @@ app.use((req, res, next) => {
 // Admin rate limiter for all admin routes
 app.use('/api/admin', adminLimiter);
 
+// Webhook do Z-API (status de mensagens): público, validado por segredo no
+// próprio handler. Montado ANTES do domainGuard (o Z-API posta de fora).
+app.use('/api/zapi-hook', require('./src/routes/zapi-webhook'));
+
 // Domain guard on frontend-facing API routes (protects paid API credits)
 app.use('/api/whatsapp-check', domainGuard);
 app.use('/api/avatar', domainGuard);
@@ -1132,6 +1136,7 @@ app.use('/', adminTrackingRoutes);
 app.use('/', adminCheckoutAnalytics(pool));
 app.use('/api/cloak-bypass', require('./src/routes/cloak-bypass-check'));
 app.use('/api/admin/cloaking', adminCloakingRoutes);
+app.use('/api/admin/whatsapp-access', require('./src/routes/admin-whatsapp-access'));
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
 app.use('/api/admin/upsell', require('./src/routes/admin-upsell'));
 app.use('/api/admin/subscriptions', adminSubscriptionsRoutes);

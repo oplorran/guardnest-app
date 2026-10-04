@@ -222,10 +222,13 @@ async function roda() {
         // o e-mail falha. Só nos primeiros toques. Fail-open.
         let waOk = false;
         try {
-            if (l.whatsapp && r && r.url && zapi.isEnabled() && Number(l.touches || 0) < waToques()) {
-                const w = await zapi.sendText(l.whatsapp, waMensagem(l.lang || 'en', r.url));
-                waOk = !!w.sent;
-            }
+                if (l.whatsapp && r && r.url && zapi.isEnabled() && Number(l.touches || 0) < waToques()) {
+                    const w = await zapi.sendText(l.whatsapp, waMensagem(l.lang || 'en', r.url));
+                    waOk = !!w.sent;
+                    if (w.sent) {
+                        try { require('./zapi-log').recordSend({ messageId: w.id, phone: l.whatsapp, email: l.email, kind: 'access' }); } catch (_e) {}
+                    }
+                }
         } catch (_e) { /* nunca derruba a régua */ }
 
         if (emailOk || waOk) {
