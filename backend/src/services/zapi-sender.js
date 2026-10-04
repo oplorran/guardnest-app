@@ -25,12 +25,27 @@ function isEnabled() {
 
 // ── Anti-ban: throttle + teto diário ──
 // WhatsApp Web (via Z-API) bane número que se comporta como robô: rajada de
-// mensagens idênticas, volume alto instantâneo. Então: 1) espaço MÍNIMO entre
-// envios com jitter (parece humano); 2) teto de envios por dia. Tudo global ao
-// processo. Conservador de propósito — melhor pingar devagar que perder o número.
-const MIN_GAP_MS = () => Math.max(1000, parseInt(process.env.ZAPI_MIN_GAP_MS || '3500', 10) || 3500);
-const JITTER_MS = () => Math.max(0, parseInt(process.env.ZAPI_JITTER_MS || '3000', 10) || 3000);
-const DAILY_MAX = () => Math.max(1, parseInt(process.env.ZAPI_DAILY_MAX || '400', 10) || 400);
+// mensagens idênticas, volume alto instantâneo, envio de madrugada. Então:
+// 1) espaço MÍNIMO entre envios com jitter; 2) teto de envios por dia (comece
+// baixo e suba aos poucos = aquecimento); 3) janela de horário (BRT). Tudo
+// global ao processo. Conservador de propósito — melhor pingar que perder o número.
+const MIN_GAP_MS = () => Math.max(1000, parseInt(process.env.ZAPI_MIN_GAP_MS || '25000', 10) || 25000);
+const JITTER_MS = () => Math.max(0, parseInt(process.env.ZAPI_JITTER_MS || '20000', 10) || 20000);
+const DAILY_MAX = () => Math.max(1, parseInt(process.env.ZAPI_DAILY_MAX || '40', 10) || 40);
+// Janela de envio em horas BRT, "inicio-fim" (default 8-21). Fora disso, não envia.
+function sendWindow() {
+    const raw = (process.env.ZAPI_SEND_HOURS || '8-21').split('-').map((s) => parseInt(s.trim(), 10));
+    const a = Number.isFinite(raw[0]) ? raw[0] : 8;
+    const b = Number.isFinite(raw[1]) ? raw[1] : 21;
+    return [a, b];
+}
+function dentroDaJanela() {
+    try {
+        const h = parseInt(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false }).format(new Date()), 10);
+        const [a, b] = sendWindow();
+        return h >= a && h < b;
+    } catch (_e) { return true; }
+}
 
 let _lastSentAt = 0;
 let _dayKey = '';
@@ -66,6 +81,8 @@ async function sendText(phone, message) {
     // Teto diário (anti-ban). Checa cedo pra nem entrar na fila.
     _bumpDay();
     if (_dayCount >= DAILY_MAX()) return { sent: false, reason: 'daily_cap' };
+    // Janela de horário (BRT) — fora do comercial, não envia (cara de robô).
+    if (!dentroDaJanela()) return { sent: false, reason: 'fora_janela' };
 
     // Serializa: cada envio espera o anterior + gap com jitter (humano).
     const run = _gate.then(async () => {
