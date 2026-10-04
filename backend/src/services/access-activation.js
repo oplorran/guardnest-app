@@ -62,6 +62,9 @@ function gaps() {
         .map((s) => parseInt(s.trim(), 10)).filter((n) => Number.isFinite(n) && n >= 0);
     return raw.length ? raw : [1, 2, 4, 6];
 }
+// Carência inicial: horas após a compra antes do 1º re-envio (deixa o acesso
+// normal do postback chegar primeiro). Configurável pra apertar a cadência.
+function graceHoras() { const n = parseInt(process.env.ACCESS_ACTIVATION_GRACE_HOURS || '20', 10); return Number.isFinite(n) && n >= 1 ? n : 20; }
 
 async function garanteTabela() {
     await pool.query(`
@@ -98,9 +101,10 @@ async function resendAccess(email, lang) {
 
 /**
  * Compradores de front que ainda NÃO acessaram (sem conta no console), dentro
- * da janela, que já passaram da carência de 20h (deixa o acesso normal rolar
- * primeiro), sem reembolso/chargeback. Traz o estado da régua pra decidir, em
- * JS, quem está na hora do próximo toque (gap variável não cabe bem em SQL).
+ * da janela, que já passaram da carência inicial (ACCESS_ACTIVATION_GRACE_HOURS;
+ * deixa o acesso normal rolar primeiro), sem reembolso/chargeback. Traz o estado
+ * da régua pra decidir, em JS, quem está na hora do próximo toque (gap variável
+ * não cabe bem em SQL).
  */
 async function candidatos() {
     const r = await pool.query(`
@@ -115,7 +119,7 @@ async function candidatos() {
              WHERE t.status = 'approved'
                AND t.email IS NOT NULL AND t.email <> ''
                AND t.created_at > NOW() - ($1 || ' days')::interval
-               AND t.created_at < NOW() - INTERVAL '20 hours'
+               AND t.created_at < NOW() - (${graceHoras()} || ' hours')::interval
                AND lower(t.product) IN ${FRONT_SQL}
              ORDER BY lower(t.email), t.created_at DESC
         )
@@ -148,7 +152,7 @@ async function candidatos() {
 }
 
 // Está na hora do próximo toque? Sem nenhum last_at (nunca tocado nem tentado)
-// o 1º toque sai já — a carência de 20h já foi aplicada na query. Depois disso,
+// o 1º toque sai já — a carência inicial já foi aplicada na query. Depois disso,
 // qualquer novo envio OU tentativa falha (ex.: endereço suprimido) respeita o
 // gap crescente; assim um e-mail queimado é reavaliado ~1x/dia, não a cada tick.
 function naHora(row, G) {
@@ -267,8 +271,8 @@ function startAutoDrive() {
         return;
     }
     console.log(`[ativacao] régua de acesso ativa: a cada ${tickMin()}min,`
-        + ` até ${maxToques()} toques, janela ${janelaDias()}d, gaps ${gaps().join('/')}d,`
-        + ` teto ${tetoDia()}/dia`);
+        + ` carência ${graceHoras()}h, até ${maxToques()} toques, janela ${janelaDias()}d,`
+        + ` gaps ${gaps().join('/')}d, teto ${tetoDia()}/dia`);
     setInterval(tick, tickMin() * 60 * 1000);
     setTimeout(tick, 90 * 1000);
 }
