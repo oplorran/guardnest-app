@@ -29,6 +29,21 @@
  */
 
 const pool = require('../database');
+const zapi = require('./zapi-sender');
+
+// Mensagem de acesso por WhatsApp (2º canal) — curta, com o link de 1 clique.
+function waMensagem(lang, url) {
+    const L = {
+        pt: `✅ Seu acesso ao ZapSpy.ai está pronto!\n\nEntre com 1 clique:\n${url}\n\nSuas análises e relatórios estão te esperando no painel.`,
+        es: `✅ ¡Tu acceso a ZapSpy.ai está listo!\n\nEntra con 1 clic:\n${url}\n\nTus análisis e informes te esperan en el panel.`,
+        en: `✅ Your ZapSpy.ai access is ready!\n\nTap to log in:\n${url}\n\nYour analyses and reports are waiting in your dashboard.`,
+        fr: `✅ Votre accès ZapSpy.ai est prêt !\n\nConnectez-vous en 1 clic :\n${url}\n\nVos analyses et rapports vous attendent dans le tableau de bord.`,
+        it: `✅ Il tuo accesso a ZapSpy.ai è pronto!\n\nAccedi con 1 tocco:\n${url}\n\nLe tue analisi e i report ti aspettano nel pannello.`,
+        de: `✅ Ihr ZapSpy.ai-Zugang ist bereit!\n\nMit 1 Klick einloggen:\n${url}\n\nIhre Analysen und Berichte warten im Dashboard.`,
+    };
+    return L[lang] || L.en;
+}
+function waToques() { const n = parseInt(process.env.ACCESS_ACTIVATION_WA_TOUCHES || '2', 10); return Number.isFinite(n) && n >= 0 ? n : 2; }
 
 // Produtos de ENTRADA (os mesmos do delivery-watchdog). Só comprador de front
 // recebe link de acesso; crédito/boost/upsell têm entrega própria e vão pra
@@ -92,6 +107,7 @@ async function candidatos() {
             SELECT DISTINCT ON (lower(t.email))
                    lower(t.email) AS email,
                    COALESCE(NULLIF(l.funnel_language, ''), 'en') AS lang,
+                   NULLIF(regexp_replace(COALESCE(l.whatsapp, ''), '[^0-9]', '', 'g'), '') AS whatsapp,
                    t.created_at
               FROM transactions t
               LEFT JOIN leads l ON lower(l.email) = lower(t.email)
@@ -102,7 +118,7 @@ async function candidatos() {
                AND lower(t.product) IN ${FRONT_SQL}
              ORDER BY lower(t.email), t.created_at DESC
         )
-        SELECT b.email, b.lang, a.touches, a.last_at, a.done_at
+        SELECT b.email, b.lang, b.whatsapp, a.touches, a.last_at, a.done_at
           FROM b
           LEFT JOIN zapspy_users u ON lower(u.email) = b.email
           LEFT JOIN access_activation a ON a.email = b.email
@@ -188,7 +204,7 @@ async function roda() {
     const linhas = (await candidatos()).filter((r) => naHora(r, G));
     if (!linhas.length) return { devidos: 0 };
 
-    let enviados = 0, falhas = 0, pulados = 0;
+    let enviados = 0, falhas = 0, pulados = 0, waEnviados = 0;
     const motivos = {};
     for (const l of linhas) {
         if (enviados >= teto) { pulados++; continue; } // teto de 24h: resto espera o próximo tick
@@ -196,6 +212,14 @@ async function roda() {
         if (r && (r.ok || r.sent)) {
             await registraToque(l.email);
             enviados++;
+            // 2º canal: WhatsApp pro número do PRÓPRIO comprador (leads.whatsapp),
+            // só nos primeiros toques, com o mesmo link de 1 clique. Fail-open.
+            try {
+                if (l.whatsapp && r.url && zapi.isEnabled() && Number(l.touches || 0) < waToques()) {
+                    const w = await zapi.sendText(l.whatsapp, waMensagem(l.lang || 'en', r.url));
+                    if (w.sent) waEnviados++;
+                }
+            } catch (_e) { /* nunca derruba a régua */ }
         } else {
             await registraFalha(l.email);
             falhas++;
@@ -208,9 +232,9 @@ async function roda() {
         const det = Object.keys(motivos).length
             ? ` motivos=[${Object.entries(motivos).map(([k, v]) => `${k}:${v}`).join(', ')}]` : '';
         console.log(`✉️ [ativacao] devidos=${linhas.length} enviados=${enviados}`
-            + ` falhas=${falhas} pulados_teto=${pulados}${det}`);
+            + ` wa=${waEnviados} falhas=${falhas} pulados_teto=${pulados}${det}`);
     }
-    return { devidos: linhas.length, enviados, falhas, pulados };
+    return { devidos: linhas.length, enviados, wa: waEnviados, falhas, pulados };
 }
 
 let rodando = false;
