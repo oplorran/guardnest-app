@@ -177,6 +177,10 @@ async function sendDeliveryEmail({ email, funnelType, language, productType, nam
     );
     if (dup.rows.length) return { sent: false, reason: 'already_sent' };
 
+    // 2º canal (minuto zero): WhatsApp de acesso pro comprador, em paralelo ao
+    // e-mail. Fire-and-forget — nunca atrasa nem derruba a entrega por e-mail.
+    try { setImmediate(() => { require('./access-whatsapp').sendAtPurchase(email, lang).catch(() => {}); }); } catch (_e) {}
+
     const wantPostmark = via === 'postmark';
     const wantResend = via === 'resend' || via === 'both';
     const wantAc = via === 'ac' || via === 'both' || via === 'resend' || via === 'postmark';
