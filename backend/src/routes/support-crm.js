@@ -1819,6 +1819,15 @@ router.get('/api/crm/daily-closes', agentAuth, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// DC-SHADOW: % do tráfego liberado em datacenter/VPN/proxy (IPinfo), por dia.
+// Base pra decidir se vale ligar o filtro de datacenter sem derrubar comprador.
+router.get('/api/crm/dc-shadow', agentAuth, async (req, res) => {
+    try {
+        const payload = await require('../services/dc-shadow').getPayload(req.query.days);
+        res.json(payload);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // Saúde da operação: fila por idade, automação (IA x humano), ações de
 // resolução e CSAT. Tudo leitura — pra medir o efeito das automações.
 router.get('/api/crm/health', agentAuth, async (req, res) => {

@@ -1371,7 +1371,25 @@ function loadClose(days){
       });
       h+='</table>';
     } else { h+='<p class="empty" style="margin-top:12px;">Sem histórico ainda — o 1º fechamento grava hoje às 23:59 BRT.</p>'; }
+    h+='<div id="dcbox"></div>';
     $('#fbox').innerHTML=h;
+    api('/api/crm/dc-shadow?days='+(days||7)).then(function(s){
+      if(!s||!s.hoje){ return; }
+      var t=s.hoje, dh='<h3 class="hsec">🛡️ Datacenter/VPN no tráfego liberado (shadow · decisão do filtro)</h3>';
+      dh+='<div class="stats">';
+      dh+='<div class="stat"><div class="l">IPs medidos hoje</div><div class="v">'+(t.sampled||0)+'</div><div class="h">únicos (dedup)</div></div>';
+      dh+='<div class="stat"><div class="l">Datacenter</div><div class="v">'+(t.hostingPct||0)+'%</div><div class="h">'+(t.hosting||0)+' IPs</div></div>';
+      dh+='<div class="stat"><div class="l">VPN / Proxy</div><div class="v">'+(t.vpnPct||0)+'% / '+(t.proxyPct||0)+'%</div><div class="h">'+(t.vpn||0)+' / '+(t.proxy||0)+' IPs</div></div>';
+      dh+='</div>';
+      dh+='<p class="empty" style="margin-top:6px;font-size:11px;">Quando "IPs medidos" passar de ~1.000, o % de datacenter indica quanto comprador real o filtro barraria. Baixo (&lt;1-2%) = seguro ligar.</p>';
+      var sh=s.historico||[];
+      if(sh.length>1){
+        dh+='<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;"><tr><th style="'+ty+'">Dia</th><th style="'+ty+'">Medidos</th><th style="'+ty+'">DC%</th><th style="'+ty+'">VPN%</th><th style="'+ty+'">Proxy%</th></tr>';
+        sh.forEach(function(x){ dh+='<tr><td style="'+ty+'">'+x.date+'</td><td style="'+ty+'">'+x.sampled+'</td><td style="'+ty+'">'+x.hostingPct+'%</td><td style="'+ty+'">'+x.vpnPct+'%</td><td style="'+ty+'">'+x.proxyPct+'%</td></tr>'; });
+        dh+='</table>';
+      }
+      var box=$('#dcbox'); if(box) box.innerHTML=dh;
+    }).catch(function(){});
   }).catch(function(){ $('#fbox').innerHTML='<p class="empty">Erro ao carregar.</p>'; });
 }
 document.querySelectorAll('.fper').forEach(function(b){

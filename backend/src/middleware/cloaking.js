@@ -1140,6 +1140,7 @@ function createCloakingMiddleware() {
                     path: '/'
                 });
             } catch {}
+            try { require('../services/dc-shadow').observe(ip); } catch (e) {}
             stats.allowed++;
             pendingDelta.allowed++;
             pushRecent(stats.recentAllowed, {
@@ -1259,41 +1260,12 @@ function createCloakingMiddleware() {
             } catch {}
         }
 
-        // ── SHADOW: bloqueio de datacenter no Instagram estrito (só MEDE) ──
-        // Conta quantas visitas que HOJE liberamos estão em IP de datacenter/
-        // hosting SEM fbclid — exatamente a população que um bloqueio real de
-        // datacenter passaria a barrar. Assim decidimos com dados antes de ligar.
-        // Usa a base OFFLINE do IPinfo se carregada (lookup síncrono); senão, a
-        // API do IPinfo em FIRE-AND-FORGET (não trava a resposta, cache por IP).
-        // Sem token nem base offline → no-op (fica 0), sem custo.
-        if (instaStrict && ip && ipPrivacy.isConfigured && ipPrivacy.isConfigured()) {
-            const q = req.query || {};
-            const hasFb = !!q.fbclid || !!(req.cookies && (req.cookies._fbc || req.cookies._fbp));
-            if (!hasFb) {
-                const recordShadow = (p) => {
-                    // relay = Apple Private Relay (iPhone real) — nunca conta.
-                    if (p && p.hosting && !p.relay) {
-                        stats.shadowDatacenter++;
-                        pushRecent(stats.recentShadow, {
-                            ts: new Date().toISOString(),
-                            ip: ip.replace(/\d+$/, 'xxx'),
-                            path: req.path,
-                            service: p.service || '',
-                            ua: ua.substring(0, 60)
-                        });
-                    }
-                };
-                if (ipPrivacy.isReady && ipPrivacy.isReady()) {
-                    try { recordShadow(ipPrivacy.lookupPrivacy(ip)); } catch {}
-                } else if (Math.random() < SHADOW_DC_API_SAMPLE) {
-                    // Fire-and-forget: já vamos chamar next() logo abaixo; o .then
-                    // só registra a estatística depois, sem adicionar latência.
-                    // Amostrado (SHADOW_DC_API_SAMPLE) p/ não estourar a cota da API.
-                    stats.shadowSampled = (stats.shadowSampled || 0) + 1;
-                    ipPrivacy.lookupPrivacyAsync(ip).then(recordShadow).catch(() => {});
-                }
-            }
-        }
+        // ── DC-SHADOW: mede (sem bloquear) datacenter/VPN/proxy em TODO o
+        // tráfego liberado, via IPinfo. Base pra decidir se vale ligar o filtro
+        // de datacenter sem derrubar comprador. Dedup por IP + persistência no
+        // banco ficam no serviço; aqui é só o gancho barato. Sem token → no-op.
+        try { require('../services/dc-shadow').observe(ip); } catch (e) {}
+
         stats.allowed++;
         pendingDelta.allowed++;
         pushRecent(stats.recentAllowed, {
