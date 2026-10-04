@@ -154,6 +154,9 @@ async function sendViaAc({ email, funnel, lang, name, phone }) {
 async function sendDeliveryEmail({ email, funnelType, language, productType, name = '', phone = '', saleCode = '' }) {
   try {
     if (!email) return { sent: false, reason: 'no_email' };
+    // Corrige typo óbvio (gmail.co/.con, gmial, yaho…) antes de QUALQUER coisa —
+    // o acesso de um comprador que errou o e-mail no checkout nunca chegaria.
+    try { email = require('../lib/email-typo').fixEmailTypo(email) || email; } catch (_e) {}
     if (productType && productType !== 'front') return { sent: false, reason: 'not_front' };
 
     // Blocklist global: não entrega e-mail de acesso a usuário bloqueado.

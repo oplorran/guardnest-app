@@ -30,6 +30,7 @@
 
 const pool = require('../database');
 const zapi = require('./zapi-sender');
+const { fixEmailTypo } = require('../lib/email-typo');
 
 // Mensagem de acesso por WhatsApp (2º canal) — curta, com o link de 1 clique.
 function waMensagem(lang, url) {
@@ -208,7 +209,11 @@ async function roda() {
     const motivos = {};
     for (const l of linhas) {
         if (enviados >= teto) { pulados++; continue; } // teto de 24h: resto espera o próximo tick
-        const r = await resendAccess(l.email, l.lang || 'en');
+        // Corrige typo óbvio no e-mail (gmail.co, .con, gmial…) ANTES de enviar:
+        // comprador que errou o e-mail no checkout nunca recebeu o acesso. Só
+        // correção segura de provedor grande; na dúvida, mantém o original.
+        const sendEmail = fixEmailTypo(l.email) || l.email;
+        const r = await resendAccess(sendEmail, l.lang || 'en');
         const emailOk = !!(r && (r.ok || r.sent));
 
         // 2º canal: WhatsApp pro número do PRÓPRIO comprador (leads.whatsapp), com

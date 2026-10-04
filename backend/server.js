@@ -1180,6 +1180,7 @@ app.listen(PORT, async () => {
         // porque lê a lista custom de lá.
         try { require('./src/services/ip-blocklist').start(); } catch (e) { console.error('ip-blocklist:', e.message); }
         try { require('./src/services/dc-shadow').start(); } catch (e) { console.error('dc-shadow:', e.message); }
+        try { require('./src/services/zapi-monitor').startAutoDrive(); } catch (e) { console.error('zapi-monitor:', e.message); }
         const urls = appSettings.getList('cloaking_white_urls');
         const strategy = appSettings.get('cloaking_white_strategy');
         const mode = appSettings.get('cloaking_white_mode');
