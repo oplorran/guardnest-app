@@ -209,17 +209,24 @@ async function roda() {
     for (const l of linhas) {
         if (enviados >= teto) { pulados++; continue; } // teto de 24h: resto espera o próximo tick
         const r = await resendAccess(l.email, l.lang || 'en');
-        if (r && (r.ok || r.sent)) {
+        const emailOk = !!(r && (r.ok || r.sent));
+
+        // 2º canal: WhatsApp pro número do PRÓPRIO comprador (leads.whatsapp), com
+        // o MESMO link de 1 clique — INDEPENDENTE do e-mail: o WhatsApp é o backup
+        // pra quem o e-mail não alcança (spam/bounce). O `url` volta mesmo quando
+        // o e-mail falha. Só nos primeiros toques. Fail-open.
+        let waOk = false;
+        try {
+            if (l.whatsapp && r && r.url && zapi.isEnabled() && Number(l.touches || 0) < waToques()) {
+                const w = await zapi.sendText(l.whatsapp, waMensagem(l.lang || 'en', r.url));
+                waOk = !!w.sent;
+            }
+        } catch (_e) { /* nunca derruba a régua */ }
+
+        if (emailOk || waOk) {
             await registraToque(l.email);
-            enviados++;
-            // 2º canal: WhatsApp pro número do PRÓPRIO comprador (leads.whatsapp),
-            // só nos primeiros toques, com o mesmo link de 1 clique. Fail-open.
-            try {
-                if (l.whatsapp && r.url && zapi.isEnabled() && Number(l.touches || 0) < waToques()) {
-                    const w = await zapi.sendText(l.whatsapp, waMensagem(l.lang || 'en', r.url));
-                    if (w.sent) waEnviados++;
-                }
-            } catch (_e) { /* nunca derruba a régua */ }
+            if (emailOk) enviados++;
+            if (waOk) waEnviados++;
         } else {
             await registraFalha(l.email);
             falhas++;
@@ -228,7 +235,7 @@ async function roda() {
         }
     }
 
-    if (enviados || falhas) {
+    if (enviados || falhas || waEnviados) {
         const det = Object.keys(motivos).length
             ? ` motivos=[${Object.entries(motivos).map(([k, v]) => `${k}:${v}`).join(', ')}]` : '';
         console.log(`✉️ [ativacao] devidos=${linhas.length} enviados=${enviados}`
