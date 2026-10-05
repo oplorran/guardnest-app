@@ -15,6 +15,7 @@ const mapa = require('../services/afiliados-mapa');
 const { desempenho, placar, vendasCsv } = require('../services/afiliados-desempenho');
 const { baseLinks } = require('../lib/link-base');
 const { usdBrl } = require('../services/cotacao');
+const dominio = require('../services/afiliado-dominio');
 
 // Token de anúncio (UPSELL_AD_TOKEN), num lugar só: vai nos parâmetros de URL do
 // Meta e marca a venda como tráfego pago. Sai do /links E do /desempenho — o
@@ -53,8 +54,10 @@ async function links(req, res) {
         // já tem o antigo continuaria copiando o domínio queimado.
         //
         // Sai de baseLinks() pra ter UM lugar pra girar quando o próximo for
-        // listado, o mesmo que os e-mails já usam.
-        out.base = baseLinks();
+        // listado, o mesmo que os e-mails já usam. O piloto com domínio próprio
+        // ativo substitui só a base dos links dele; o resto continua aqui.
+        const propria = out.ok ? await dominio.baseDe(email) : null;
+        out.base = propria || baseLinks();
         out.atk = adToken();
         // Câmbio em toda resposta que a página pinta com dinheiro: a que chegar
         // primeiro já desenha em R$, sem piscar em dólar.
@@ -160,13 +163,39 @@ router.post('/api/confere-link', async (req, res) => {
     const base = new URL(baseLinks());
     const prefixos = Object.values(mapa.PREFIXO_LINK).flatMap((p) => Object.values(p));
     const conhecido = prefixos.some((p) => u.pathname === p + '/' || u.pathname.startsWith(p + '/'));
-    if (u.host !== base.host || u.protocol !== 'https:' || !conhecido) return res.json({ ok: false, motivo: 'url' });
+    const hostOk = u.host === base.host || dominio.permiteHost(u.host);
+    if (!hostOk || u.protocol !== 'https:' || !conhecido) return res.json({ ok: false, motivo: 'url' });
     const t0 = Date.now();
     try {
         const r = await fetch(u.toString(), { redirect: 'follow', signal: AbortSignal.timeout(8000) });
         res.json({ ok: r.status === 200, status: r.status, ms: Date.now() - t0 });
     } catch (e) {
         res.json({ ok: false, motivo: 'fora_do_ar', ms: Date.now() - t0 });
+    }
+});
+
+/**
+ * POST /api/dominio { code, email, host? , verificar?, remover? }
+ *
+ * Cadastro do domínio raiz do piloto. O par código+e-mail é conferido como nos
+ * links. Outro e-mail recebe nao_liberado mesmo com o par certo.
+ */
+router.post('/api/dominio', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+        const { code, email } = par(req);
+        const dono = await mapa.resolve(code, email);
+        if (!dono.ok) return res.json(dono);
+        if (!dominio.liberado(email)) return res.json({ ok: false, motivo: 'nao_liberado' });
+        const body = req.body || {};
+        if (body.remover) return res.json(await dominio.remover(email));
+        if (body.verificar || !body.host) {
+            return res.json(body.verificar ? await dominio.verificar(email) : await dominio.consultar(email));
+        }
+        res.json(await dominio.salvar(email, body.host));
+    } catch (e) {
+        console.error('[afiliados] /api/dominio falhou:', e.message);
+        res.status(500).json({ ok: false, motivo: 'indisponivel' });
     }
 });
 

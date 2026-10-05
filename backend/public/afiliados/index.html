@@ -175,6 +175,9 @@
   .abas button:hover{color:var(--txt);background:var(--panel2)}
   .abas button.on{color:var(--txt);background:var(--panel2);border-color:var(--line)}
   .abas button .n{color:var(--muted2);font-weight:500}
+  .abas button .beta,.secao .beta{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;
+    letter-spacing:.4px;text-transform:uppercase;color:var(--warn-txt);background:var(--warn-bg);
+    border:1px solid var(--warn-line);border-radius:20px;padding:1px 6px;vertical-align:1px}
   .fora-da-aba{display:none!important}
   .qb .lb .sub-camp{display:block;font-size:11.5px;color:var(--muted2);margin-top:1px}
   #topoAfl .card{margin-bottom:10px}
@@ -377,7 +380,7 @@
   <!-- Abas: a página inteira passava de 9.000px no celular, e os números dele
        só começavam depois das 12 ofertas. -->
   <nav class="abas hidden" id="abas" aria-label="Seções do painel">
-    <button data-aba="links">Meus links</button><button data-aba="numeros">Meus números</button><button data-aba="campanhas">Campanhas</button><button data-aba="oportunidades">Oportunidades</button>
+    <button data-aba="links">Meus links</button><button data-aba="numeros">Meus números</button><button data-aba="campanhas">Campanhas</button><button data-aba="oportunidades">Oportunidades</button><button data-aba="dominio" id="abaDominio" class="hidden" type="button">Seu domínio <span class="beta">beta</span></button>
   </nav>
 
   <div id="result" class="hidden"></div>
@@ -396,6 +399,20 @@
     <h3 class="secao">Seus números</h3>
     <div id="placarMsg" class="warnbox hidden"></div>
     <div id="placarOut" class="hidden"></div>
+  </div>
+
+  <!-- Domínio próprio. A aba só aparece para a conta piloto; a API recusa o resto. -->
+  <div class="card hidden" id="dominioCard">
+    <h3 class="secao">Seu domínio <span class="beta">beta</span></h3>
+    <div class="warnbox">Versão beta, em teste. Só esta conta vê esta aba. Pode falhar enquanto a prova não termina.</div>
+    <p class="sub" id="dominioTxt" style="margin:12px 0"></p>
+    <label for="dominioHost">Domínio raiz, sem www</label>
+    <input id="dominioHost" type="text" placeholder="exemplo.com" autocomplete="off" spellcheck="false" autocapitalize="off">
+    <button class="btn block" id="dominioSalvar" type="button">Salvar domínio</button>
+    <button class="btn sec block hidden" id="dominioVerificar" type="button">Já apontei, verificar</button>
+    <button class="btn sec block hidden" id="dominioRemover" type="button">Remover domínio</button>
+    <div class="note" id="dominioNota"></div>
+    <div class="erro hidden" id="dominioErro"></div>
   </div>
 
   <!-- Tudo daqui pra baixo ocupa o espaço que antes era preto e vazio: quanto
@@ -799,6 +816,81 @@
     .catch(function(){ /* silencioso de propósito: é enfeite, não função */ });
 
   function el(tag, cls, txt){ var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
+
+  var EMAIL_DOMINIO = "pedroitalodev@gmail.com";
+
+  function postaDominio(extra){
+    return fetch("/afiliados/api/dominio", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({
+        code: ($code.value || "").trim(),
+        email: ($mail.value || "").trim(),
+      }, extra || {})),
+    }).then(function(r){ return r.json(); });
+  }
+  function pintaDominioForm(d){
+    var card = document.getElementById("dominioCard");
+    var txt = document.getElementById("dominioTxt");
+    var nota = document.getElementById("dominioNota");
+    var erro = document.getElementById("dominioErro");
+    var ver = document.getElementById("dominioVerificar");
+    var rem = document.getElementById("dominioRemover");
+    erro.classList.add("hidden");
+    erro.textContent = "";
+    if (!d || d.motivo === "nao_liberado"){
+      document.getElementById("abaDominio").classList.add("hidden");
+      card.classList.add("hidden");
+      if (ABA === "dominio") mostraAba("links");
+      return;
+    }
+    if (d.ok === false){
+      var msg = {
+        formato: "Use o domínio raiz, sem www e sem https. Exemplo: exemplo.com.",
+        reservado: "Esse domínio não pode ser usado.",
+        vazio: "Salve um domínio antes de verificar.",
+        indisponivel: "Não consegui consultar agora. Tente de novo em instantes.",
+      };
+      erro.textContent = msg[d.motivo] || "Não consegui salvar esse domínio.";
+      erro.classList.remove("hidden");
+      return;
+    }
+    if (d.host) document.getElementById("dominioHost").value = d.host;
+    ver.classList.toggle("hidden", d.status !== "pendente");
+    rem.classList.toggle("hidden", !d.host);
+    if (d.status === "ativo"){
+      txt.textContent = "Seus links já saem em " + d.base + ". O certificado é criado na primeira visita a esse endereço.";
+      nota.textContent = "";
+      if (d.base){
+        ORIGIN = String(d.base).replace(/\/+$/, "");
+        BASE_OK = true;
+        if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
+      }
+      return;
+    }
+    if (d.status === "pendente"){
+      txt.textContent = "O domínio está salvo, mas ainda não aponta para o proxy. Os links continuam em tryfidelo.com até a verificação passar.";
+      nota.textContent = "No DNS, crie um registro A no @ apontando para " + d.ip
+        + ". Apague registros AAAA. Se o DNS for Cloudflare, deixe em DNS only. Depois clique em verificar.";
+      return;
+    }
+    txt.textContent = "Quando este domínio apontar para o proxy, os seus links passam a usar o endereço dele no lugar de tryfidelo.com.";
+    nota.textContent = "É o domínio raiz, não um subdomínio. Exemplo: exemplo.com.";
+  }
+  function mostraDominio(){
+    var mail = ($mail.value || "").trim().toLowerCase();
+    var btn = document.getElementById("abaDominio");
+    var card = document.getElementById("dominioCard");
+    if (mail !== EMAIL_DOMINIO){
+      btn.classList.add("hidden");
+      card.classList.add("hidden");
+      if (ABA === "dominio") mostraAba("links");
+      return;
+    }
+    btn.classList.remove("hidden");
+    card.classList.remove("hidden");
+    postaDominio({}).then(pintaDominioForm).catch(function(){});
+  }
 
   function consulta(rota, code, mail){
     // POST e não GET: na query o e-mail ficava no log de acesso e no histórico.
@@ -1209,7 +1301,7 @@
   // não briga com o display que cada bloco controla sozinho (placar carregando,
   // ranking sem dados). A última aba aberta fica lembrada no aparelho.
   var MEM_ABA = "afl_aba";
-  var ABAS = { links: "result", numeros: "placarCard", campanhas: "campCard", oportunidades: "cardRank" };
+  var ABAS = { links: "result", numeros: "placarCard", campanhas: "campCard", oportunidades: "cardRank", dominio: "dominioCard" };
   var ABA = null;
   function mostraAba(k){
     if (!ABAS[k]) k = "links";
@@ -1997,6 +2089,8 @@
     $result.innerHTML = ""; $result.classList.add("hidden");
     $manual.classList.add("hidden");
     desligaAbas();
+    document.getElementById("dominioCard").classList.add("hidden");
+    document.getElementById("abaDominio").classList.add("hidden");
     $ajuda.style.display = "";
     document.getElementById("entrada").classList.remove("hidden");
     document.getElementById("formCard").classList.remove("hidden");
@@ -2040,6 +2134,7 @@
           // os campos que já tinha preenchido. O "Sair" traz de volta.
           document.getElementById("entrada").classList.add("hidden");
           document.getElementById("formCard").classList.add("hidden");
+          mostraDominio();
           buscaPlacar(code, mail);
           return;
         }
@@ -2079,6 +2174,19 @@
     });
   }
 
+  document.getElementById("dominioSalvar").addEventListener("click", function(){
+    var host = (document.getElementById("dominioHost").value || "").trim();
+    postaDominio({ host: host }).then(pintaDominioForm).catch(function(){});
+  });
+  document.getElementById("dominioVerificar").addEventListener("click", function(){
+    postaDominio({ verificar: true }).then(pintaDominioForm).catch(function(){});
+  });
+  document.getElementById("dominioRemover").addEventListener("click", function(){
+    postaDominio({ remover: true }).then(function(d){
+      document.getElementById("dominioHost").value = "";
+      pintaDominioForm(d);
+    }).catch(function(){});
+  });
   $go.addEventListener("click", generate);
   document.getElementById("goManual").addEventListener("click", generateManual);
   $code.addEventListener("keydown", function(e){ if(e.key==="Enter") generate(); });

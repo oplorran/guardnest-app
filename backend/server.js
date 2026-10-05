@@ -20,6 +20,7 @@ const { adminLimiter } = require('./src/middleware');
 const { initDatabase } = require('./src/init-database');
 const appSettings = require('./src/services/app-settings');
 const gestorDomains = require('./src/services/gestor-domains');
+const afiliadoDominio = require('./src/services/afiliado-dominio');
 const blastGuard = require('./src/services/blast-guard');
 const resendBlast = require('./src/services/resend-blast');
 const adminResendBlastRoutes = require('./src/routes/admin-resend-blast');
@@ -566,10 +567,25 @@ function isAllowedFrontHost(host) {
     if (!host) return false;
     if (FRONT_DOMAINS.has(host)) return true;
     if (gestorDomains.isGestorHost(host)) return true;
+    if (afiliadoDominio.permiteHost(host)) return true;
     return appSettings.getList('front_domains').includes(host);
 }
 app.locals.isAllowedFrontHost = isAllowedFrontHost;
 app.locals.frontDomainDefaults = [...FRONT_DOMAINS];
+
+// O proxy pergunta isto antes de emitir o certificado do domínio do afiliado.
+// Fica fora do portão de /afiliados: o Caddy não tem o cookie. Só responde
+// 200 ou 403, e 200 só para o domínio raiz ativo da conta piloto.
+app.get('/api/afiliado-dominio-permitido', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+        const ok = await afiliadoDominio.certificadoPermitido(req.query.domain);
+        res.status(ok ? 200 : 403).end();
+    } catch (e) {
+        console.error('[afiliado-dominio] permitido:', e.message);
+        res.status(403).end();
+    }
+});
 
 // Domain validation middleware for public API routes
 // Blocks requests from unauthorized websites even if they bypass CORS (e.g. via proxy)
