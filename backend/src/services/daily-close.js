@@ -105,6 +105,18 @@ async function computeClose(dateStr) {
         count(*) FILTER (WHERE status='FAILED')::int falhas
         FROM zapi_sends WHERE (sent_at AT TIME ZONE '${TZ}')::date=$1`, d);
 
+    // I) Otimizações — acompanhamento dos experimentos (antes × depois no histórico):
+    //  · primeiras recargas = efeito do +50% visível na vitrine
+    //  · recovery_v4 bônus = conversões da cauda (cada grant = 1 venda do front vinda do recovery_v4)
+    //  · recusa t1/t2 = 1º toque (instantâneo) vs 2º toque (follow-up novo)
+    const rec1 = await q1(`WITH f AS (SELECT lower(email) email, min(approved_at) fa
+        FROM zapspy_recharges WHERE status='approved' AND email IS NOT NULL AND email<>'' GROUP BY 1)
+        SELECT count(*) FILTER (WHERE (fa AT TIME ZONE '${TZ}')::date=$1)::int primeiras FROM f`, d);
+    const recv4 = await q1(`SELECT count(*)::int grants, COALESCE(sum(credits),0)::int creditos
+        FROM zapspy_owed_credits WHERE package_id LIKE 'recovery_v4%' AND (created_at AT TIME ZONE '${TZ}')::date=$1`, d);
+    const refup = await q1(`SELECT count(*) FILTER (WHERE email_num=1)::int t1, count(*) FILTER (WHERE email_num=2)::int t2
+        FROM email_dispatch_log WHERE category IN ('credit_refusal','upsell_refusal') AND status='sent' AND (sent_at AT TIME ZONE '${TZ}')::date=$1`, d);
+
     const total = num(rev.total), credito = num(rev.credito);
     return {
         receita: { total, credito, front: total - credito, vendas: num(rev.n), ticket: num(rev.ticket), meta: target(), pct_meta: pct(total, target()), por_funil: porFunil },
@@ -115,6 +127,13 @@ async function computeClose(dateStr) {
         suporte: { tickets: num(sup.novos), com_ia: num(sup.com_ia), pct_ia: pct(num(sup.com_ia), num(sup.novos)), resp_mediana_min: num(fr.mediana), csat_respondidos: num(csat.respondidos), csat_media: csat.media != null ? Number(csat.media) : null },
         disparos: { total: num(dispTot.n), categorias: dispCat },
         whatsapp: { enviados: num(wa.enviados), entregues: num(wa.entregues), lidos: num(wa.lidos), falhas: num(wa.falhas), pct_entregue: pct(num(wa.entregues), num(wa.enviados)), pct_lido: pct(num(wa.lidos), num(wa.enviados)) },
+        otimizacoes: {
+            recarga_primeiras: num(rec1.primeiras),
+            recovery_bonus: num(recv4.grants),
+            recovery_creditos: num(recv4.creditos),
+            recusa_t1: num(refup.t1),
+            recusa_t2: num(refup.t2),
+        },
     };
 }
 

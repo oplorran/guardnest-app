@@ -1363,6 +1363,13 @@ function loadClose(days){
       card('✅ WhatsApp entregue', (wa.pct_entregue||0)+'%', (wa.entregues||0)+'/'+(wa.enviados||0)+' entregues'),
       card('👁️ WhatsApp lido', (wa.pct_lido||0)+'%', (wa.lidos||0)+' lidos'+(wa.falhas?(' · '+wa.falhas+' falhas'):'')),
     ]);
+    var ot=t.otimizacoes||{};
+    h+='<h3 class="hsec">🧪 Otimizações (acompanhamento · antes × depois no histórico)</h3>';
+    h+=grid([
+      card('💳 1ªs recargas', (ot.recarga_primeiras||0), 'efeito do bônus +50% na vitrine'),
+      card('🎯 Recovery v4 → venda', (ot.recovery_bonus||0), (ot.recovery_creditos||0)+' créditos de bônus dados (cauda 4-6)'),
+      card('↩️ Recusa: 2º toque', (ot.recusa_t2||0)+' / '+(ot.recusa_t1||0), '2º toque (novo) / 1º toque hoje'),
+    ]);
     var ty='border-bottom:1px solid rgba(255,255,255,.08);padding:5px 8px;text-align:left;';
     if(r.por_funil&&r.por_funil.length){
       h+='<h3 class="hsec">Por funil (hoje)</h3><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr><th style="'+ty+'">Funil</th><th style="'+ty+'">Idioma</th><th style="'+ty+'">Vendas</th><th style="'+ty+'">Receita</th></tr>';
@@ -1371,9 +1378,9 @@ function loadClose(days){
     }
     var hi=d.historico||[];
     if(hi.length){
-      h+='<h3 class="hsec">Histórico (fechamentos)</h3><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr><th style="'+ty+'">Dia</th><th style="'+ty+'">Receita</th><th style="'+ty+'">%meta</th><th style="'+ty+'">Crédito</th><th style="'+ty+'">Leads</th><th style="'+ty+'">WPP%</th><th style="'+ty+'">Ativ%</th><th style="'+ty+'">WA entr%</th><th style="'+ty+'">CB%</th><th style="'+ty+'">CSAT</th></tr>';
-      hi.forEach(function(row){ var x=row.data||{}, rr=x.receita||{}, ll=x.leads||{}, cc=x.chargeback||{}, ss=x.suporte||{}, aa=x.ativacao||{}, wh=x.whatsapp||{};
-        h+='<tr><td style="'+ty+'">'+row.d+'</td><td style="'+ty+'">'+brl(rr.total)+'</td><td style="'+ty+'">'+(rr.pct_meta||0)+'%</td><td style="'+ty+'">'+brl(rr.credito)+'</td><td style="'+ty+'">'+(ll.total||0)+'</td><td style="'+ty+'">'+(ll.pct_whatsapp||0)+'%</td><td style="'+ty+'">'+(aa.pct||0)+'%</td><td style="'+ty+'">'+(wh.enviados?((wh.pct_entregue||0)+'%'):'—')+'</td><td style="'+ty+'">'+(cc.pct||0)+'%</td><td style="'+ty+'">'+(ss.csat_media!=null?ss.csat_media:'—')+'</td></tr>';
+      h+='<h3 class="hsec">Histórico (fechamentos)</h3><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr><th style="'+ty+'">Dia</th><th style="'+ty+'">Receita</th><th style="'+ty+'">%meta</th><th style="'+ty+'">Crédito</th><th style="'+ty+'">Leads</th><th style="'+ty+'">WPP%</th><th style="'+ty+'">Ativ%</th><th style="'+ty+'">WA entr%</th><th style="'+ty+'">1ªRec</th><th style="'+ty+'">Rv4</th><th style="'+ty+'">Rec.T2</th><th style="'+ty+'">CB%</th><th style="'+ty+'">CSAT</th></tr>';
+      hi.forEach(function(row){ var x=row.data||{}, rr=x.receita||{}, ll=x.leads||{}, cc=x.chargeback||{}, ss=x.suporte||{}, aa=x.ativacao||{}, wh=x.whatsapp||{}, oo=x.otimizacoes||{};
+        h+='<tr><td style="'+ty+'">'+row.d+'</td><td style="'+ty+'">'+brl(rr.total)+'</td><td style="'+ty+'">'+(rr.pct_meta||0)+'%</td><td style="'+ty+'">'+brl(rr.credito)+'</td><td style="'+ty+'">'+(ll.total||0)+'</td><td style="'+ty+'">'+(ll.pct_whatsapp||0)+'%</td><td style="'+ty+'">'+(aa.pct||0)+'%</td><td style="'+ty+'">'+(wh.enviados?((wh.pct_entregue||0)+'%'):'—')+'</td><td style="'+ty+'">'+(oo.recarga_primeiras!=null?oo.recarga_primeiras:'—')+'</td><td style="'+ty+'">'+(oo.recovery_bonus!=null?oo.recovery_bonus:'—')+'</td><td style="'+ty+'">'+(oo.recusa_t2!=null?oo.recusa_t2:'—')+'</td><td style="'+ty+'">'+(cc.pct||0)+'%</td><td style="'+ty+'">'+(ss.csat_media!=null?ss.csat_media:'—')+'</td></tr>';
       });
       h+='</table>';
     } else { h+='<p class="empty" style="margin-top:12px;">Sem histórico ainda — o 1º fechamento grava hoje às 23:59 BRT.</p>'; }
