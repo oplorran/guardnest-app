@@ -94,12 +94,19 @@ function permiteHost(host) {
     return ativos.has(normHost(host));
 }
 
-async function aponta(host) {
+async function checar(host) {
     try {
-        const ips = await dns.resolve4(host);
-        return ips.includes(PROXY_IP);
-    } catch {
-        return false;
+        const ips = [...new Set(await dns.resolve4(host))];
+        if (ips.includes(PROXY_IP)) return { resultado: 'ok', ips };
+        return { resultado: 'ip_errado', ips };
+    } catch (e) {
+        const codigo = String((e && e.code) || '');
+        if (codigo === 'ENOTFOUND') return { resultado: 'nao_propagou', ips: [] };
+        if (codigo === 'ENODATA') return { resultado: 'sem_a', ips: [] };
+        if (codigo === 'ETIMEOUT' || codigo === 'ETIME' || codigo === 'ETIMEDOUT' || codigo === 'EAI_AGAIN') {
+            return { resultado: 'timeout', ips: [] };
+        }
+        return { resultado: 'erro_dns', ips: [], codigo: codigo.slice(0, 40) || 'desconhecido' };
     }
 }
 
@@ -112,9 +119,9 @@ async function ler(email) {
     return rows[0] || null;
 }
 
-function vista(row) {
+function vista(row, checagem) {
     const ativo = row && row.status === 'ativo';
-    return {
+    const out = {
         ok: true,
         liberado: true,
         host: row ? row.host : null,
@@ -122,6 +129,8 @@ function vista(row) {
         ip: PROXY_IP,
         base: ativo ? `https://${row.host}` : null,
     };
+    if (checagem) out.checagem = checagem;
+    return out;
 }
 
 async function consultar(email) {
@@ -136,7 +145,8 @@ async function salvar(email, hostBruto) {
     if (!ehRaiz(host)) return { ok: false, motivo: 'formato' };
     if (reservado(host)) return { ok: false, motivo: 'reservado' };
     await garanteTabela();
-    const status = (await aponta(host)) ? 'ativo' : 'pendente';
+    const checagem = await checar(host);
+    const status = checagem.resultado === 'ok' ? 'ativo' : 'pendente';
     await pool.query(
         `INSERT INTO afiliado_dominio (email, host, status, atualizado_em)
          VALUES ($1, $2, $3, NOW())
@@ -147,7 +157,7 @@ async function salvar(email, hostBruto) {
         [emailN, host, status]
     );
     await sincroniza();
-    return vista({ host, status });
+    return vista({ host, status }, checagem);
 }
 
 async function verificar(email) {
