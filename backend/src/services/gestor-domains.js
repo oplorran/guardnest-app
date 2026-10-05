@@ -59,7 +59,17 @@ function sanitize(list) {
             if (!CODE_RE.test(a) || !CODE_RE.test(b)) throw new Error(`item ${i} (${gestor}): código inválido ${de} -> ${para}`);
             codes[a] = b;
         }
-        return { gestor, nome: String(e.nome || gestor), hosts, rotas, codes };
+        // Pixel próprio do domínio (opcional). Troca o pixel do funil (navegador +
+        // CAPI) pelo do gestor — usado pra rodar o mesmo funil num domínio novo
+        // com pixel novo (fugir de bloqueio do Meta). `id` numérico; `token` é o
+        // access token do CAPI (opcional — sem ele, CAPI reusa o token padrão).
+        let pixel = null;
+        if (e.pixel && (e.pixel.id || e.pixel.token)) {
+            const pid = String(e.pixel.id || '').trim();
+            if (pid && !/^\d{10,20}$/.test(pid)) throw new Error(`item ${i} (${gestor}): pixel.id inválido`);
+            pixel = { id: pid, token: String(e.pixel.token || '').trim() };
+        }
+        return { gestor, nome: String(e.nome || gestor), hosts, rotas, codes, pixel };
     });
     // Dois gestores no mesmo domínio + mesma rota = checkout ambíguo.
     const dono = new Map();
@@ -123,8 +133,13 @@ function gestorForRequest(host, pathname) {
     return best;
 }
 
-function gestorForPlanCode(code) {
-    const c = String(code || '').trim().toUpperCase();
+// Pixel próprio do host+rota (ou null). Reusa a resolução de rota mais específica.
+function pixelForRequest(host, pathname) {
+    const e = gestorForRequest(host, pathname);
+    return (e && e.pixel && e.pixel.id) ? e.pixel : null;
+}
+
+function gestorForPlanCode(code) {    const c = String(code || '').trim().toUpperCase();
     if (!c) return null;
     return list().find((e) => Object.values(e.codes).includes(c)) || null;
 }
@@ -169,4 +184,4 @@ function swapConfigByLang(host, funil, cfg) {
     return changed;
 }
 
-module.exports = { KEY, list, save, gestorForRequest, isGestorHost, gestorForPlanCode, swapCodes, swapConfigByLang, normHost };
+module.exports = { KEY, list, save, gestorForRequest, isGestorHost, gestorForPlanCode, pixelForRequest, swapCodes, swapConfigByLang, normHost };

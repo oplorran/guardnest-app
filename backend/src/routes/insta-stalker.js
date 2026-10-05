@@ -2332,6 +2332,15 @@ router.get('/config', (req, res) => {
     if (gestorDomains.swapConfigByLang(req.hostname, 'instagram', cfg)) {
         res.set('Cache-Control', 'no-store');
     }
+    // Pixel próprio do domínio (navegador): resolve o idioma do funil pelo Referer
+    // (ex.: /instagram/en) e troca o pixel_id daquele idioma pelo do gestor.
+    try {
+        let lang = 'en';
+        const ref = req.get('referer') || '';
+        if (ref) { const m = new URL(ref).pathname.match(/\/instagram\/([a-z]{2})\b/); if (m) lang = m[1]; }
+        const px = gestorDomains.pixelForRequest(req.hostname, '/instagram/' + lang);
+        if (px && px.id) { cfg['pixel_id_' + lang] = px.id; res.set('Cache-Control', 'no-store'); }
+    } catch (_e) { /* fail-open: mantém pixel padrão */ }
     res.json(cfg);
 });
 

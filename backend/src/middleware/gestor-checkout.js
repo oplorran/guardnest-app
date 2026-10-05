@@ -25,6 +25,11 @@
 
 const gestorDomains = require('../services/gestor-domains');
 
+// Pixel do navegador do funil Zap vem HARDCODED no HTML (fbq('init', ...)).
+// Pra rodar num domínio novo com pixel novo, trocamos esse id na entrega quando
+// o host do gestor tem pixel próprio. Override por env se o default do HTML mudar.
+const DEFAULT_WA_PIXEL = (process.env.WA_DEFAULT_BROWSER_PIXEL || '726299943423075').trim();
+
 function isTarget(req) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
     const p = req.path || '';
@@ -38,7 +43,8 @@ function gestorCheckout(req, res, next) {
     // req.path aqui ainda é o caminho completo (os mounts de static ainda não
     // tiraram o prefixo), então a rota do gestor (/instagram/en...) é visível.
     const entry = gestorDomains.gestorForRequest(req.hostname, req.path);
-    if (!entry || !Object.keys(entry.codes).length) return next();
+    const temPixel = !!(entry && entry.pixel && entry.pixel.id);
+    if (!entry || (!Object.keys(entry.codes).length && !temPixel)) return next();
 
     delete req.headers['if-none-match'];
     delete req.headers['if-modified-since'];
@@ -66,7 +72,11 @@ function gestorCheckout(req, res, next) {
                 const ct = String(res.getHeader('Content-Type') || '');
                 if (buf.length && (ct.includes('text/html') || ct.includes('javascript'))) {
                     const before = buf.toString('utf8');
-                    const after = gestorDomains.swapCodes(entry, before);
+                    let after = gestorDomains.swapCodes(entry, before);
+                    // Troca o pixel do navegador (Zap: hardcoded no HTML) pelo do host.
+                    if (temPixel && entry.pixel.id !== DEFAULT_WA_PIXEL) {
+                        after = after.split(DEFAULT_WA_PIXEL).join(entry.pixel.id);
+                    }
                     if (after !== before) {
                         buf = Buffer.from(after, 'utf8');
                         res.removeHeader('Content-Length');
