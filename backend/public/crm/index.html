@@ -1340,12 +1340,12 @@ function loadClose(days){
     function card(l,v,hh){ return '<div class="stat"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="h">'+(hh||'')+'</div></div>'; }
     function grid(c){ return '<div class="stats">'+c.join('')+'</div>'; }
     function brl(n){ return 'R$ '+(Number(n||0)).toLocaleString('pt-BR'); }
-    var t=d.hoje||{}, r=t.receita||{}, cr=(t.credito||{}).ia||{}, le=t.leads||{}, at=t.ativacao||{}, cb=t.chargeback||{}, su=t.suporte||{}, di=t.disparos||{};
+    var t=d.hoje||{}, r=t.receita||{}, cr=(t.credito||{}).ia||{}, ps=cr.por_sentimento||{}, le=t.leads||{}, at=t.ativacao||{}, cb=t.chargeback||{}, su=t.suporte||{}, di=t.disparos||{};
     var h='<h3 class="hsec">📅 Hoje ('+(t.d||'')+' · BRT, parcial)</h3>';
     h+=grid([
       card('💰 Receita', brl(r.total), (r.pct_meta||0)+'% da meta ('+brl(r.meta)+')'),
       card('🧩 Crédito / Front', brl(r.credito)+' / '+brl(r.front), (r.vendas||0)+' vendas · ticket '+brl(r.ticket)),
-      card('🗣️ IA: ofertas→recarga', (cr.ofertas||0)+' → '+(cr.converteram||0), (cr.pct||0)+'% conversão'),
+      card('🗣️ IA: ofertas→recarga', (cr.ofertas||0)+' → '+(cr.converteram||0), (cr.pct||0)+'% conv · 😌'+(ps.calmo||0)+' 😕'+(ps.frustrado||0)+' 😠'+(ps.irritado||0)),
     ]);
     h+=grid([
       card('📥 Leads', (le.total||0), (le.pct_whatsapp||0)+'% c/ WhatsApp · '+(le.insta_contatos||0)+' insta'),

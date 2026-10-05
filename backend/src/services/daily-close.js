@@ -61,6 +61,14 @@ async function computeClose(dateStr) {
                count(*)::int ofertados,
                count(*) FILTER (WHERE EXISTS (SELECT 1 FROM transactions tx WHERE lower(tx.email)=o.email AND tx.status='approved' AND tx.product ILIKE '%Spy App Credits%' AND tx.created_at>o.fo))::int converteram
         FROM offers o`, d);
+    // Corte de ofertas por sentimento do ticket (valida o novo gatilho:
+    // irritado deve tender a zero; calmo/frustrado concentram as ofertas).
+    const offerSent = await q1(`
+        SELECT count(*) FILTER (WHERE t.ai_sentiment='calmo' OR t.ai_sentiment IS NULL)::int calmo,
+               count(*) FILTER (WHERE t.ai_sentiment='frustrado')::int frustrado,
+               count(*) FILTER (WHERE t.ai_sentiment='irritado')::int irritado
+        FROM support_events se JOIN zapspy_tickets t ON t.id=se.ticket_id
+        WHERE se.action='credit_offer' AND (se.created_at AT TIME ZONE '${TZ}')::date=$1`, d);
 
     // C) Captura de leads
     const leads = await q1(`SELECT count(*)::int n, count(*) FILTER (WHERE whatsapp IS NOT NULL AND whatsapp<>'')::int wpp FROM leads WHERE ${DAY}`, d);
@@ -100,7 +108,7 @@ async function computeClose(dateStr) {
     const total = num(rev.total), credito = num(rev.credito);
     return {
         receita: { total, credito, front: total - credito, vendas: num(rev.n), ticket: num(rev.ticket), meta: target(), pct_meta: pct(total, target()), por_funil: porFunil },
-        credito: { receita: credito, vendas: num(credN.n), ia: { ofertas: num(offer.ofertas), ofertados: num(offer.ofertados), converteram: num(offer.converteram), pct: pct(num(offer.converteram), num(offer.ofertados)) } },
+        credito: { receita: credito, vendas: num(credN.n), ia: { ofertas: num(offer.ofertas), ofertados: num(offer.ofertados), converteram: num(offer.converteram), pct: pct(num(offer.converteram), num(offer.ofertados)), por_sentimento: { calmo: num(offerSent.calmo), frustrado: num(offerSent.frustrado), irritado: num(offerSent.irritado) } } },
         leads: { total: num(leads.n), com_whatsapp: num(leads.wpp), pct_whatsapp: pct(num(leads.wpp), num(leads.n)), insta_contatos: num(insta.contatos), email_invalido_pct: pct(num(inval.inv), num(inval.n)) },
         ativacao: { compradores: num(act.compradores), acessaram: num(act.acessaram), pct: pct(num(act.acessaram), num(act.compradores)) },
         chargeback: { chargebacks: num(cb.cbs), refunds: num(cb.refs), aprovados: num(cb.apr), pct: pct(num(cb.cbs), num(cb.apr) + num(cb.cbs)), retencao_aceitas: num(ret.aceitas), retencao_ofertas: num(ret.ofertas) },
