@@ -970,6 +970,7 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRa
     const facts = [];
     // Venda de crédito: só faz sentido fora do reembolso e com a pessoa calma.
     let podeVender = false;
+    let vendaModo = 'off'; // 'off' | 'suave' | 'persuasivo' (por sentimento)
     if (customer) {
         if (customer.console?.name) facts.push(`Nome: ${customer.console.name}`);
         facts.push(`Compras aprovadas na plataforma: ${customer.ppApprovedCount || 0} (total US$ ${customer.ppApprovedTotal || 0})`);
@@ -986,11 +987,16 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRa
             facts.push('NUNCA comprou recarga de créditos — só tem os créditos que vieram com a compra.');
         }
         if (ticket.category !== 'refund') {
-            // Agressivo (decisão do dono): oferta em TODO ticket que não é reembolso,
-            // inclusive em quem está irritado (primeiro resolve, depois oferta leve).
-            // Medimos CSAT + conversão pra calibrar.
-            podeVender = true;
-            facts.push(`Link de recarga (abre a vitrine de pacotes dentro do painel dele, pagamento instantâneo): ${RECHARGE_URL}`);
+            // Oferta no MOMENTO CERTO (calibrado por sentimento, pra converter
+            // mais e proteger o CSAT): irritado → NÃO vende (resolve primeiro);
+            // frustrado ou sentimento ainda desconhecido → oferta SUAVE (1 linha,
+            // sem pressão); calmo → oferta PERSUASIVA (momento de vitória).
+            const s = ticket.ai_sentiment;
+            if (s === 'irritado') vendaModo = 'off';
+            else if (s === 'frustrado' || !s) vendaModo = 'suave';
+            else vendaModo = 'persuasivo';
+            podeVender = vendaModo !== 'off';
+            if (podeVender) facts.push(`Link de recarga (abre a vitrine de pacotes dentro do painel dele, pagamento instantâneo): ${RECHARGE_URL}`);
         }
         if (Number(ticket.retention_offer_credits) > 0) {
             const st = ticket.retention_accepted_at ? 'ACEITOU a oferta de retenção'
@@ -1042,13 +1048,16 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRa
     // inglês. A regra agora é o idioma em que ELE escreveu; o gravado é
     // desempate.
     const langName = AI_LANG_NAME[langRaw] || AI_LANG_NAME[lang] || 'inglês';
-    const VENDA = podeVender ? `
-- VENDA DE CRÉDITO (OBRIGATÓRIO em TODA resposta deste ticket — ele NÃO é reembolso): PRIMEIRO resolva/acolha o que a pessoa trouxe; DEPOIS, sempre, conduza pra recarga com uma copy curta e no MÁXIMO de persuasão. O objetivo é VENDER. Regras pra converter:
+    const VENDA_PERSUASIVO = `
+- VENDA DE CRÉDITO (cliente calmo — hora certa de vender): PRIMEIRO resolva/acolha o que a pessoa trouxe; SÓ DEPOIS de resolver, no momento de vitória, conduza pra recarga com copy curta e persuasiva. O objetivo é VENDER. Regras pra converter:
   • Pinte o resultado TRANCADO, concreto, amarrado ao que ELE quer: "você está a poucos créditos de ver as mensagens apagadas / as fotos ocultas / a localização / o relatório completo desse perfil — é só recarregar e abrir".
   • Urgência honesta com o saldo REAL dele (${customer?.console?.credits ?? 'poucos'} créditos): deixe claro o que esse saldo NÃO alcança ("com isso você trava no meio da análise / não fecha o relatório completo").
   • Destaque o GANCHO de oferta: bônus da primeira recarga e o pacote de melhor valor ("a maioria pega o de 1.800 por US$ 49,90" ou 700 por US$ 24,90). Transmita que é barato perto do que ele descobre.
-  • Fale com CONFIANÇA, como o passo óbvio pra ter a verdade completa — nunca peça desculpas, nunca trate como "upsell opcional", nunca diga "se quiser".
-  • Feche com UMA linha de CTA só, forte, com o link de recarga dos fatos (ex.: "👉 Recarregue agora e destrave tudo: <link>"). UMA oferta por resposta; se ele JÁ recusou nesta conversa, faça leve mas ainda mencione.` : '';
+  • Fale com CONFIANÇA, como o passo óbvio pra ter a verdade completa — nunca trate como "upsell opcional".
+  • Feche com UMA linha de CTA só, forte, com o link de recarga dos fatos (ex.: "👉 Recarregue agora e destrave tudo: <link>"). UMA oferta por resposta; se ele JÁ recusou nesta conversa, não insista.`;
+    const VENDA_SUAVE = `
+- VENDA DE CRÉDITO (modo SUAVE — cliente frustrado ou humor ainda desconhecido): a PRIORIDADE é resolver e acolher; a venda é secundária. SÓ mencione recarga DEPOIS de realmente resolver, e de forma LEVE: no máximo UMA linha natural no fim, sem pressão, sem urgência pesada, enquadrada como ajuda ("se quiser destravar o relatório completo desse perfil, dá pra recarregar aqui: <link>"). Se perceber que a pessoa continua chateada ou o problema não ficou resolvido, NÃO ofereça nada — só resolva. Nunca peça desculpas pela oferta; só não force.`;
+    const VENDA = vendaModo === 'persuasivo' ? VENDA_PERSUASIVO : (vendaModo === 'suave' ? VENDA_SUAVE : '');
     const system = `Você é um agente de suporte sênior do ZappDetect (console de análise de perfis WhatsApp/Instagram vendido com créditos). Escreva um RASCUNHO de resposta para o agente humano revisar e enviar.
 
 ${PRODUCT_FACTS}
