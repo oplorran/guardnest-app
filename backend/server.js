@@ -1318,7 +1318,18 @@ app.listen(PORT, async () => {
         }
     }, 30 * 60 * 1000); // Every 30 minutes
 
-    // Cron: Cleanup completed contacts every 30 minutes
+    // Cron: 2º toque da recuperação de recusa de crédito/upsell (a cada 60 min).
+    // Pega o recusado de 24-72h que ainda não comprou e manda UM lembrete pra
+    // vitrine de recarga. Gated por CREDIT_REFUSAL_FOLLOWUP_ENABLED (default OFF).
+    setInterval(async () => {
+        try {
+            const r = await require('./src/services/credit-refusal-followup').tick(require('./src/database'));
+            if (r && r.sent > 0) console.log(`💳↩️2 Cron: ${r.sent} follow-ups de recusa enviados`);
+        } catch (e) {
+            console.error('⚠️ Cron credit-refusal-followup error:', e.message);
+        }
+    }, 60 * 60 * 1000); // Every 60 minutes
+
     setInterval(async () => {
         try {
             const result = await dispatchService.cleanupCompletedContacts();
