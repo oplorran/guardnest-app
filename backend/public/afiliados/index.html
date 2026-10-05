@@ -491,9 +491,11 @@
    * está na Spamhaus DBL como phishing. */
   var ORIGIN = window.location.origin;
   var BASE_OK = false;       // o domínio já veio do backend
+  var BASE_PUBLICA = null;   // tryfidelo.com, o de todo mundo
+  var BASE_PESSOAL = false;  // /api/links já definiu a base desta conta
   var MEM = "afl_code";      // onde o código fica lembrado entre visitas
   var MEM_MAIL = "afl_mail"; // e o e-mail do placar, pra não pedir toda vez
-  var MEM_BASE = "afl_base"; // o domínio dos links que ele já viu
+  var MEM_BASE = "afl_base"; // legado: era uma chave só, misturava as contas
   var MEM_EXTRA = "afl_extra"; // produtos que ele acrescentou à mão, por e-mail
 
   // Os fronts que existem, na ordem do seletor. Espelha FRONT_POR_PRODUTO do
@@ -823,7 +825,13 @@
     .then(function(d){
       // O domínio é lido mesmo quando a estatística falha: ela é enfeite, o
       // domínio do link não é.
-      if (d && d.base){ ORIGIN = String(d.base).replace(/\/+$/, ""); BASE_OK = true; }
+      if (d && d.base){
+        BASE_PUBLICA = String(d.base).replace(/\/+$/, "");
+        // /api/links pode já ter posto o domínio próprio desta conta. O
+        // desempenho devolve sempre o domínio geral e, se passasse por cima,
+        // o aviso dizia que os links voltaram para tryfidelo.com.
+        if (!BASE_PESSOAL){ ORIGIN = BASE_PUBLICA; BASE_OK = true; }
+      }
       if (d && d.atk) ATK = d.atk;
       if (d) guardaCotacao(d.cotacao);
       if (!d || !d.ok || !d.fronts) return;
@@ -931,6 +939,7 @@
       if (d.base){
         ORIGIN = String(d.base).replace(/\/+$/, "");
         BASE_OK = true;
+        BASE_PESSOAL = true;
         if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
       }
       return;
@@ -974,7 +983,7 @@
       var done = function(){ btn.textContent="Copiado"; btn.classList.add("done");
         setTimeout(function(){ btn.textContent=normal; btn.classList.remove("done"); },1600); };
       // Copiou o link novo: o aviso de domínio já cumpriu o papel.
-      if (BASE_OK) lsSet(MEM_BASE, ORIGIN);
+      gravaBaseVista();
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(value).then(done, function(){ fallbackCopy(value); done(); });
@@ -1220,10 +1229,23 @@
   // apontando pro antigo, e a página nunca avisava: quem não reparasse na troca
   // seguia anunciando no endereço listado. Aqui o painel compara com o domínio
   // que ele viu da última vez.
+  function chaveBase(){
+    var mail = ($mail.value || "").trim().toLowerCase();
+    return mail ? (MEM_BASE + ":" + mail) : null;
+  }
+  function gravaBaseVista(){
+    var chave = chaveBase();
+    if (chave && BASE_OK) lsSet(chave, ORIGIN);
+  }
   function avisoDominio(){
     if (!BASE_OK) return null;
-    var visto = lsGet(MEM_BASE);
-    if (!visto){ lsSet(MEM_BASE, ORIGIN); return null; }
+    var chave = chaveBase();
+    if (!chave) return null;
+    // A chave antiga era do navegador inteiro. O domínio próprio de uma conta
+    // gravado ali fazia o aviso aparecer para todo afiliado que usasse o aparelho.
+    lsDel(MEM_BASE);
+    var visto = lsGet(chave);
+    if (!visto){ lsSet(chave, ORIGIN); return null; }
     if (visto === ORIGIN) return null;
     var box = el("div","warnbox dom");
     var p = el("div");
@@ -1235,7 +1257,7 @@
       + "ser barrado: troque pelos links abaixo."));
     box.appendChild(p);
     var ok = el("button","btn sec mini","Já troquei nos anúncios");
-    ok.addEventListener("click", function(){ lsSet(MEM_BASE, ORIGIN); box.parentNode.removeChild(box); });
+    ok.addEventListener("click", function(){ lsSet(chave, ORIGIN); box.parentNode.removeChild(box); });
     box.appendChild(ok);
     return box;
   }
@@ -2151,6 +2173,8 @@
     if (mail) gravaExtras(mail, []);
     $code.value = ""; $mail.value = "";
     NOME = null; ULTIMA = null;
+    BASE_PESSOAL = false;
+    if (BASE_PUBLICA){ ORIGIN = BASE_PUBLICA; BASE_OK = true; }
     limpaPlacar();
     $result.innerHTML = ""; $result.classList.add("hidden");
     $manual.classList.add("hidden");
@@ -2174,6 +2198,9 @@
     limpaPlacar();
     if (!code){ $code.focus(); return; }
     if (!mail){ $mail.focus(); return; }
+    // A busca anterior pode ter sido de outra conta, com outro domínio.
+    BASE_PESSOAL = false;
+    if (BASE_PUBLICA){ ORIGIN = BASE_PUBLICA; BASE_OK = true; }
     $go.disabled = true; $go.textContent = "Buscando…";
     var solta = function(){ $go.disabled = false; $go.textContent = "Ver meus links"; };
     consulta("links", code, mail)
@@ -2186,7 +2213,7 @@
           // Antes de montar qualquer link: o domínio vem do backend. Tem que ser
           // aqui, antes do renderFronts, senão a primeira leva de links sairia
           // com o endereço da janela.
-          if (d.base){ ORIGIN = String(d.base).replace(/\/+$/, ""); BASE_OK = true; }
+          if (d.base){ ORIGIN = String(d.base).replace(/\/+$/, ""); BASE_OK = true; BASE_PESSOAL = true; }
           if (d.atk) ATK = d.atk; // o /links já traz o atk: o bloco nasce certo
           guardaCotacao(d.cotacao);
           // O slug do /vw é FNV-1a do próprio código (FR com sal), calculado aqui.
