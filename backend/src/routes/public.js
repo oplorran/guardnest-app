@@ -204,13 +204,38 @@ async function _downloadAndCacheAvatar(phone, url) {
             } catch (_e) { return false; }
             contentType = mime;
         } else {
-            const ac = new AbortController();
-            const timer = setTimeout(() => ac.abort(), 10000);
-            const r = await fetch(url, { signal: ac.signal });
-            clearTimeout(timer);
-            if (!r.ok) return false;
-            buffer = Buffer.from(await r.arrayBuffer());
-            contentType = r.headers.get('content-type') || 'image/jpeg';
+            // Alguns CDNs de foto (fbcdn/whatsapp/akamai) devolvem 403/429 pra
+            // requisição "crua" sem User-Agent, e a URL assinada é efêmera —
+            // por isso ~8% das fotos que a Rapid achava não chegavam ao cliente.
+            // Tentamos até 3x (backoff curto) com cara de navegador; só desiste
+            // em erro definitivo (404/410) ou depois das tentativas.
+            const headers = {
+                'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+                'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+                'Referer': 'https://www.whatsapp.com/'
+            };
+            let lastStatus = 0;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                if (attempt > 0) await new Promise(r => setTimeout(r, 300 * attempt));
+                try {
+                    const ac = new AbortController();
+                    const timer = setTimeout(() => ac.abort(), 6000);
+                    const r = await fetch(url, { signal: ac.signal, headers });
+                    clearTimeout(timer);
+                    lastStatus = r.status;
+                    if (r.ok) {
+                        buffer = Buffer.from(await r.arrayBuffer());
+                        contentType = r.headers.get('content-type') || 'image/jpeg';
+                        break;
+                    }
+                    // 404/410 = foto não existe mais: não adianta retentar.
+                    if (r.status === 404 || r.status === 410) return false;
+                } catch (_e) { /* rede/timeout: cai no retry */ }
+            }
+            if (!buffer) {
+                console.log(`📸 Avatar download falhou p/ ${phone} após 3x (último status ${lastStatus})`);
+                return false;
+            }
         }
 
         if (!buffer || buffer.length < 100) return false;
