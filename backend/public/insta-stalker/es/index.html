@@ -16,7 +16,7 @@
     <!-- Meta Pixel (public config) -->
     <script src="js/pixel-loader.js?v=28"></script>
     <!-- Instagram data API (backend proxy) -->
-    <script src="js/instagram-api.js?v=25"></script>
+    <script src="js/instagram-api.js?v=26"></script>
 
     <style>
         .hero-visual {
@@ -393,7 +393,7 @@
                 el('loadTitle').textContent = 'Perfil no encontrado';
                 el('loadSub').textContent = 'Revisa el @ e inténtalo de nuevo.';
             }
-            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Conectando con Instagram…'; el('loadSub').textContent = 'Localizando el perfil'; }, busy ? 2800 : 2200);
+            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Conectando con Instagram…'; el('loadSub').textContent = 'Localizando el perfil'; }, busy ? 2800 : 4000);
         }
     }
 

@@ -509,17 +509,26 @@ async function fetchProfileByUsername(username) {
         // not found" para um perfil que existe. Tentamos ate 3x com backoff
         // curto; cada tentativa passa por toda a cadeia de failover do backend
         // (userinfo-username -> userid+userinfo).
+        // Retry so vale pra erro transitorio (rede/5xx/limite). Se os DOIS
+        // caminhos responderem "not found", o perfil nao existe: repetir so
+        // deixava o cliente ~30s em "Locating the profile" antes do erro.
+        const isNotFound = function (e) { return /not found/i.test(String(e && e.message || '')); };
         let userData = null, lastErr = null;
         for (let attempt = 0; attempt < 3 && !userData; attempt++) {
             if (attempt > 0) await new Promise(function (r) { setTimeout(r, 500 * attempt); });
+            let e1 = null;
             try {
                 try {
                     userData = await proSocialInfoByUsername(cleanUsername, false);
-                } catch (e1) {
+                } catch (err1) {
+                    e1 = err1;
                     const id0 = await proSocialUserId(cleanUsername);
                     userData = await proSocialInfo(id0);
                 }
-            } catch (e2) { lastErr = e2; userData = null; }
+            } catch (e2) {
+                lastErr = e2; userData = null;
+                if (isNotFound(e1) && isNotFound(e2)) break;
+            }
         }
         if (!userData) throw (lastErr || new Error('Profile not found'));
         const id = userData?.pk || userData?.id || (await proSocialUserId(cleanUsername));
