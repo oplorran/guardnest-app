@@ -1336,6 +1336,19 @@ router.all('/api/postback/monetizze', async (req, res) => {
             });
         }
 
+        // ==================== BÔNUS DE CRÉDITO RECOVERY_V4 (front) ====================
+        // Comprou o front e veio da sequência de recuperação recovery_v4? Concede
+        // o bônus de créditos prometido na cauda (e-mails 4-6), entregue via
+        // owed_credits (creditado no cadastro). Fire-and-forget, fail-open,
+        // idempotente por sale_code. Gated por RECOVERY_V4_BONUS_ENABLED.
+        if (finalEmail && mappedStatus === 'approved' && productType === 'front') {
+            setImmediate(() => {
+                require('../services/recovery-front-bonus')
+                    .grantIfEligible(finalEmail, chave_unica)
+                    .catch(() => {});
+            });
+        }
+
         // ==================== CANCEL RECOVERY EMAIL FUNNEL ON PURCHASE ====================
         if (finalEmail && mappedStatus === 'approved') {
             setImmediate(async () => {

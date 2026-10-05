@@ -417,7 +417,25 @@ function buildEmailHtml(language, emailNum = 1) {
     };
 
     const t = (copy[language] || copy.en)[emailNum] || copy.en[1];
-    const paragraphsHtml = t.paragraphs.map(s => `<p>${s}</p>`).join('\n');
+    // Bônus de créditos da cauda (recovery_v4): injeta uma linha extra nos
+    // e-mails 4-6 quando ligado. A MESMA fonte (recovery-front-bonus) decide o
+    // valor, então o que o e-mail promete é exatamente o que o postback credita.
+    let paras = t.paragraphs;
+    try {
+        const rb = require('../services/recovery-front-bonus');
+        const n = rb.bonusForEmail(emailNum);
+        if (n > 0) {
+            const lang = (language === 'es') ? 'es' : 'en';
+            const nFmt = n.toLocaleString(lang === 'es' ? 'es-ES' : 'en-US');
+            const BONUS_LINE = {
+                en: `🎁 <strong>Plus ${nFmt} free credits</strong> added to your account when you unlock now — enough to run deeper checks on that number (reveal more activity, linked profiles and photos) at no extra cost. They're yours the moment you open your report.`,
+                es: `🎁 <strong>Además ${nFmt} créditos gratis</strong> en tu cuenta al desbloquear ahora — suficientes para análisis más profundos de ese número (más actividad, perfiles vinculados y fotos) sin costo extra. Son tuyos en cuanto abras tu reporte.`,
+            };
+            // Insere antes do último parágrafo (fecho/garantia), no corpo da copy.
+            paras = [...t.paragraphs.slice(0, -1), BONUS_LINE[lang], t.paragraphs[t.paragraphs.length - 1]];
+        }
+    } catch (_e) { /* fail-open: sem bônus, copy normal */ }
+    const paragraphsHtml = paras.map(s => `<p>${s}</p>`).join('\n');
     const supportEmail = 'suportwhatsdetect@gmail.com';
     const helpLabel = language === 'en' ? 'Need Help?' : '¿Necesitas ayuda?';
     const helpText = language === 'en'
