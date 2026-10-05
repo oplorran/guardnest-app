@@ -386,6 +386,19 @@ async function addTagToContact(contactId, tagId) {
 }
 
 /**
+ * Define o valor de um campo personalizado no contato (api/3 fieldValues).
+ * Usado pra passar o link de acesso dinâmico que a automação de SMS do AC usa
+ * (%ACCESS_LINK%). fieldId = id do campo criado no painel do AC.
+ */
+async function setFieldValue(contactId, fieldId, value) {
+    if (!contactId || !fieldId) return false;
+    const data = await apiRequest('POST', 'fieldValues', {
+        fieldValue: { contact: String(contactId), field: String(fieldId), value: String(value == null ? '' : value) }
+    });
+    return !!data;
+}
+
+/**
  * Remove a tag from a contact
  */
 async function removeTagFromContact(contactId, tagName) {
@@ -1192,6 +1205,7 @@ module.exports = {
     syncContact,
     addTagToContact,
     removeTagFromContact,
+    setFieldValue,
     subscribeToList,
     unsubscribeFromList,
     releaseAfterSend,

@@ -45,6 +45,7 @@ function waMensagem(lang, url) {
     return L[lang] || L.en;
 }
 function waToques() { const n = parseInt(process.env.ACCESS_ACTIVATION_WA_TOUCHES || '2', 10); return Number.isFinite(n) && n >= 0 ? n : 2; }
+function smsToques() { const n = parseInt(process.env.ACCESS_ACTIVATION_SMS_TOUCHES || '1', 10); return Number.isFinite(n) && n >= 0 ? n : 1; }
 
 // Produtos de ENTRADA (os mesmos do delivery-watchdog). Só comprador de front
 // recebe link de acesso; crédito/boost/upsell têm entrega própria e vão pra
@@ -209,7 +210,7 @@ async function roda() {
     const linhas = (await candidatos()).filter((r) => naHora(r, G));
     if (!linhas.length) return { devidos: 0 };
 
-    let enviados = 0, falhas = 0, pulados = 0, waEnviados = 0;
+    let enviados = 0, falhas = 0, pulados = 0, waEnviados = 0, smsEnviados = 0;
     const motivos = {};
     for (const l of linhas) {
         if (enviados >= teto) { pulados++; continue; } // teto de 24h: resto espera o próximo tick
@@ -226,14 +227,26 @@ async function roda() {
         // o e-mail falha. Só nos primeiros toques. Fail-open.
         let waOk = false;
         try {
-                if (l.whatsapp && r && r.url && zapi.isEnabled() && Number(l.touches || 0) < waToques()) {
-                    const w = await zapi.sendText(l.whatsapp, waMensagem(l.lang || 'en', r.url));
-                    waOk = !!w.sent;
-                    if (w.sent) {
-                        try { require('./zapi-log').recordSend({ messageId: w.id, phone: l.whatsapp, email: l.email, kind: 'access' }); } catch (_e) {}
-                    }
+            if (l.whatsapp && r && r.url && zapi.isEnabled() && Number(l.touches || 0) < waToques()) {
+                const w = await zapi.sendText(l.whatsapp, waMensagem(l.lang || 'en', r.url));
+                waOk = !!w.sent;
+                if (w.sent) {
+                    try { require('./zapi-log').recordSend({ messageId: w.id, phone: l.whatsapp, email: l.email, kind: 'access' }); } catch (_e) {}
                 }
+            }
         } catch (_e) { /* nunca derruba a régua */ }
+
+        // SMS de acesso via AC (sem risco de ban) — só pra NÃO-acessor com número,
+        // nos primeiros toques (controla custo). Fire dentro do mesmo toque.
+        try {
+            if (l.whatsapp && r && r.url && Number(l.touches || 0) < smsToques()) {
+                const smsSvc = require('./access-sms-ac');
+                if (smsSvc.enabled()) {
+                    const sres = await smsSvc.sendAccessSms({ email: l.email, phone: l.whatsapp, link: r.url });
+                    if (sres.sent) smsEnviados++;
+                }
+            }
+        } catch (_e) { /* idem */ }
 
         if (emailOk || waOk) {
             await registraToque(l.email);
@@ -247,13 +260,13 @@ async function roda() {
         }
     }
 
-    if (enviados || falhas || waEnviados) {
+    if (enviados || falhas || waEnviados || smsEnviados) {
         const det = Object.keys(motivos).length
             ? ` motivos=[${Object.entries(motivos).map(([k, v]) => `${k}:${v}`).join(', ')}]` : '';
         console.log(`✉️ [ativacao] devidos=${linhas.length} enviados=${enviados}`
-            + ` wa=${waEnviados} falhas=${falhas} pulados_teto=${pulados}${det}`);
+            + ` wa=${waEnviados} sms=${smsEnviados} falhas=${falhas} pulados_teto=${pulados}${det}`);
     }
-    return { devidos: linhas.length, enviados, wa: waEnviados, falhas, pulados };
+    return { devidos: linhas.length, enviados, wa: waEnviados, sms: smsEnviados, falhas, pulados };
 }
 
 let rodando = false;
