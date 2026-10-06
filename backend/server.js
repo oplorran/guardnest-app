@@ -13,6 +13,7 @@ const helmet = require('helmet');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const path = require('path');
+const fs = require('fs');
 
 const pool = require('./src/database');
 const { ALLOWED_ORIGINS } = require('./src/config');
@@ -950,9 +951,20 @@ Object.entries(WHATSAPP_LANG_MAP).forEach(([lang, folder]) => {
     // tem index.html próprio que manda pro phone.html NÃO-light, e a versão
     // light é a que está atualizada (GENDER_FIRST_V2). Preserva a query inteira
     // (UTMs, fbclid, token de cloaking).
+    // URL curta responde 200 com a própria phone.html. O 302 antigo para /light/
+    // e o replace do index viravam dois saltos — o Meta conta isso como
+    // redirecionamento. O <base> mantém os assets relativos na pasta light/.
     app.get([`/whatsapp/${lang}`, `/whatsapp/${lang}/`], (req, res) => {
-        const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
-        res.redirect(302, `/whatsapp/${lang}/light/${qs}`);
+        try {
+            const file = path.join(funnelPath, folder, 'light', 'phone.html');
+            let html = fs.readFileSync(file, 'utf8');
+            const base = `/whatsapp/${lang}/light/`;
+            if (!/<base\s/i.test(html)) html = html.replace('<head>', `<head>\n    <base href="${base}">`);
+            res.set('Cache-Control', 'no-cache');
+            res.type('html').send(html);
+        } catch (e) {
+            res.redirect(302, `/whatsapp/${lang}/light/phone.html`);
+        }
     });
     app.use(`/whatsapp/${lang}`, express.static(path.join(funnelPath, folder), staticOpts));
 });
