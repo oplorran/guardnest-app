@@ -74,6 +74,24 @@ function extractDesc(html) {
     return m ? m[1].trim() : '';
 }
 
+// Data de modificação REAL do arquivo da página (mtime). Usada como
+// dateModified no JSON-LD + <meta cs-updated> (sinal de "site vivo"/frescor).
+// Cacheada por caminho pra não bater no disco a cada request.
+const _mtimeCache = new Map();
+function fileMtimeISO(pathname) {
+    try {
+        const key = String(pathname || '');
+        if (_mtimeCache.has(key)) return _mtimeCache.get(key);
+        let rel = key.replace(/^\/cybershield\/?/, '').split('?')[0].split('#')[0];
+        if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+        const fp = path.join(CS_ROOT, rel);
+        if (!fp.startsWith(CS_ROOT)) return null;
+        const iso = fs.statSync(fp).mtime.toISOString().slice(0, 10);
+        _mtimeCache.set(key, iso);
+        return iso;
+    } catch (_) { return null; }
+}
+
 function buildHead(html, { host, pathname, lang }) {
     host = sanitizeHost(host) || host;
     const canonical = `https://${host}${cleanBlogPath(pathname)}`;
@@ -128,6 +146,7 @@ function buildHead(html, { host, pathname, lang }) {
         out += `\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${ga}');</script>`;
     }
     if (isArticle) {
+        const updated = fileMtimeISO(pathname);
         const article = {
             '@context': 'https://schema.org',
             '@type': 'Article',
@@ -137,7 +156,10 @@ function buildHead(html, { host, pathname, lang }) {
             publisher: org,
             mainEntityOfPage: canonical
         };
+        if (updated) { article.datePublished = updated; article.dateModified = updated; }
         out += `\n<script type="application/ld+json">${JSON.stringify(article)}</script>`;
+        // Sinal legível pro page-script mostrar "última atualização" sem editar os 70 artigos.
+        if (updated) out += `\n<meta name="cs-updated" content="${updated}">`;
     }
     return out;
 }
@@ -153,7 +175,15 @@ function injectCsSeo(html, opts) {
             .replace(/\s*<meta[^>]+property=["']og:(image|url|title|description|type|site_name)["'][^>]*>/gi, '')
             .replace(/\s*<meta[^>]+name=["']twitter:(card|image|title|description)["'][^>]*>/gi, '');
         const head = buildHead(html, opts);
-        return html.replace(/<\/head>/i, `<meta data-cs-seo="1">${head}\n</head>`);
+        html = html.replace(/<\/head>/i, `<meta data-cs-seo="1">${head}\n</head>`);
+        // ── Honeypot (link-armadilha) ──
+        // Link invisível com rel="nofollow": navegador de gente nunca busca (é um
+        // <a>, não carrega sozinho; está fora da tela) e crawler bem-educado
+        // respeita o nofollow. Robô malvado que varre todos os links o segue e cai
+        // em /api/cs/hp, que manda o IP pro blocklist. Zero impacto no usuário real.
+        const hp = '<a href="/api/cs/hp" rel="nofollow" aria-hidden="true" tabindex="-1" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;">Members area</a>';
+        html = html.replace(/<body[^>]*>/i, (m) => m + hp);
+        return html;
     } catch (_) {
         return html;
     }

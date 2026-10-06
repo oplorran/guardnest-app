@@ -144,6 +144,8 @@ const stats = {
     // mede; se headless na oferta for quase tudo robô, dá pra ligar o bloqueio.
     fpOffer: { headless: 0, clean: 0 },
     recentFpOffer: [],   // last 50 (amostras de headless na oferta)
+    honeypot: 0,         // IPs pegos no link-armadilha (bloqueados)
+    recentHoneypot: [],  // last 50
     byBypass: { ip: 0, token: 0 },
     byDomain: {},        // { host: { allowed, blocked } } — sessão
     byFunnel: {},        // { whatsapp|instagram|blog|outro: { allowed, blocked } }
@@ -1638,6 +1640,8 @@ function createCloakingMiddleware() {
         stats.recentLost = [];
         stats.fpOffer = { headless: 0, clean: 0 };
         stats.recentFpOffer = [];
+        stats.honeypot = 0;
+        stats.recentHoneypot = [];
         stats.byBypass = { ip: 0, token: 0 };
         stats.byDomain = {};
         stats.byFunnel = {};
@@ -1652,6 +1656,25 @@ function createCloakingMiddleware() {
         rateLimitCache.clear();
     };
     middleware.flushNow = flushPendingToDb;
+    // Honeypot: alguém seguiu o link-armadilha da white. Robô → blocklist. Nunca
+    // bloqueia quem traz sinal de anúncio real (fbclid/UA app/PPA/cookie de passe),
+    // pra zero risco de pegar comprador cujo navegador pré-buscou o link.
+    middleware.recordHoneypot = (req) => {
+        try {
+            if (hasGoodTrafficSignal(req)) return { blocked: false, reason: 'signal' };
+            const ip = getClientIP(req);
+            if (!ip) return { blocked: false };
+            ipBlocklist.add(ip);
+            stats.honeypot = (stats.honeypot || 0) + 1;
+            pushRecent(stats.recentHoneypot, {
+                ts: new Date().toISOString(),
+                ip: ip.replace(/\d+$/, 'xxx'),
+                ua: String(req.headers['user-agent'] || '').substring(0, 80),
+                host: cloakHostOf(req)
+            });
+            return { blocked: true };
+        } catch (_) { return { blocked: false }; }
+    };
     // Beacon do cloak-fp.js (anti-headless na oferta, modo sombra). Só registra;
     // nunca bloqueia aqui — o bloqueio real continua no caminho do cookie cloak_fp.
     middleware.recordFp = (obs) => {

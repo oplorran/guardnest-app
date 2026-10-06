@@ -56,7 +56,11 @@ var PS_T = {
         fr: 'Questions sur ces conditions :',
         it: 'Domande su questi termini:',
         de: 'Fragen zu diesen Bedingungen:'
-    }
+    },
+    cookieMsg:    { pt: 'Usamos cookies para melhorar sua experiência e analisar o tráfego.', en: 'We use cookies to improve your experience and analyze traffic.', es: 'Usamos cookies para mejorar tu experiencia y analizar el tráfico.', fr: 'Nous utilisons des cookies pour améliorer votre expérience et analyser le trafic.', it: 'Usiamo i cookie per migliorare la tua esperienza e analizzare il traffico.', de: 'Wir verwenden Cookies, um Ihr Erlebnis zu verbessern und den Datenverkehr zu analysieren.' },
+    cookieAccept: { pt: 'Aceitar', en: 'Accept', es: 'Aceptar', fr: 'Accepter', it: 'Accetta', de: 'Akzeptieren' },
+    cookiePrivacy:{ pt: 'Política de Privacidade', en: 'Privacy Policy', es: 'Política de Privacidad', fr: 'Politique de confidentialité', it: 'Informativa sulla privacy', de: 'Datenschutzerklärung' },
+    updatedOn:    { pt: 'Última atualização:', en: 'Last updated:', es: 'Última actualización:', fr: 'Dernière mise à jour :', it: 'Ultimo aggiornamento:', de: 'Zuletzt aktualisiert:' }
 };
 function psT(k) { return (PS_T[k] && (PS_T[k][PS_LANG] || PS_T[k].en)) || k; }
 
@@ -106,9 +110,52 @@ function initCsExtras() {
     } catch (e) {}
 }
 
+// Banner de consentimento de cookies (uma vez; grava cookie no aceite).
+function initCookieConsent() {
+    try {
+        if (document.cookie.indexOf('cs_consent=1') !== -1) return;
+        if (document.getElementById('cs-consent')) return;
+        var bar = document.createElement('div');
+        bar.id = 'cs-consent';
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#0f172a;color:#e2e8f0;padding:14px 18px;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;box-shadow:0 -2px 14px rgba(0,0,0,.3);font-size:.9rem;line-height:1.5';
+        bar.innerHTML = '<span style="max-width:720px">' + psT('cookieMsg') +
+            ' <a href="/privacy" style="color:#60a5fa;text-decoration:underline">' + psT('cookiePrivacy') + '</a></span>' +
+            '<button type="button" style="background:#2563eb;color:#fff;border:0;border-radius:8px;padding:9px 20px;font-weight:700;cursor:pointer;white-space:nowrap">' + psT('cookieAccept') + '</button>';
+        bar.querySelector('button').addEventListener('click', function () {
+            try { document.cookie = 'cs_consent=1; path=/; max-age=' + (365 * 24 * 3600) + '; samesite=lax'; } catch (e) {}
+            bar.remove();
+        });
+        document.body.appendChild(bar);
+    } catch (e) {}
+}
+
+// "Última atualização" visível nos artigos — lê o <meta name="cs-updated"> que o
+// servidor injeta (data real do arquivo). Sem editar os 70 artigos.
+function initLastUpdated() {
+    try {
+        var meta = document.querySelector('meta[name="cs-updated"]');
+        if (!meta || document.querySelector('.cs-updated')) return;
+        var iso = meta.getAttribute('content'); if (!iso) return;
+        var d = new Date(iso + 'T00:00:00');
+        if (isNaN(d.getTime())) return;
+        var loc = PS_LANG === 'pt' ? 'pt-BR' : PS_LANG;
+        var txt = psT('updatedOn') + ' ' + d.toLocaleDateString(loc, { year: 'numeric', month: 'long', day: 'numeric' });
+        var h1 = document.querySelector('.article-body h1') || document.querySelector('.page-content h1') ||
+                 document.querySelector('article h1') || document.querySelector('h1');
+        if (!h1 || !h1.parentNode) return;
+        var el = document.createElement('div');
+        el.className = 'cs-updated';
+        el.style.cssText = 'font-size:.82rem;color:var(--text-muted,#94a3b8);margin:6px 0 18px';
+        el.innerHTML = '<i class="far fa-clock"></i> ' + txt;
+        h1.parentNode.insertBefore(el, h1.nextSibling);
+    } catch (e) {}
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initCsIdentity();
     initCsExtras();
+    initCookieConsent();
+    initLastUpdated();
     initAccordion();
     initSmoothScroll();
     initQuickNavHighlight();

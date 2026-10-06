@@ -106,4 +106,22 @@ function start() {
     setInterval(() => { rebuild(); refreshRemote().catch(() => {}); }, 6 * 60 * 60 * 1000).unref?.();
 }
 
-module.exports = { contains, start, rebuild, size: () => ranges.length };
+// Adiciona um IP /32 em runtime (ex.: honeypot). Efeito imediato em memória e
+// persiste na lista custom (app_settings) pra sobreviver a restart.
+async function add(ip) {
+    const r = parseCidr(ip);
+    if (!r) return false;
+    if (contains(ip)) return true; // já bloqueado
+    ranges.push(r);
+    try {
+        const cur = String(appSettings.get('cloak_ip_blocklist', '') || '');
+        const set = new Set(cur.split(/[\s,]+/).filter(Boolean));
+        if (!set.has(ip)) {
+            set.add(ip);
+            if (typeof appSettings.set === 'function') await appSettings.set('cloak_ip_blocklist', [...set].join('\n'));
+        }
+    } catch (_) { /* persistência best-effort; já valeu em memória */ }
+    return true;
+}
+
+module.exports = { contains, start, rebuild, add, size: () => ranges.length };

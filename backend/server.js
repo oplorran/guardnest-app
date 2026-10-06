@@ -775,6 +775,14 @@ app.post('/api/cloak/fp', express.json({ limit: '4kb' }), (req, res) => {
     res.status(204).end();
 });
 
+// Honeypot: link-armadilha escondido na white. Só robô que varre links chega
+// aqui → o IP vai pro blocklist (passa a cair sempre na white). Resposta
+// inócua pra não dar erro pro crawler. /api não passa pelo cloaking (skip).
+app.get('/api/cs/hp', (req, res) => {
+    try { cloakingMiddleware.recordHoneypot(req); } catch (_) {}
+    res.status(200).type('text/plain').send('ok');
+});
+
 if (cloakingMiddleware.isEnabled()) {
     console.log('🛡️ Cloaking middleware ACTIVE');
 } else {
