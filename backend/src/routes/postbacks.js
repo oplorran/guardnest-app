@@ -1094,6 +1094,33 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 }
             }
             applyTinderCapiPixel(capiOptions, productName, productCode);
+
+            // Pixel próprio do DOMÍNIO de origem (gestor com pixel — ex.: zapstalker,
+            // onde o produtor tem produtos próprios). O postback não traz o host, então
+            // resolvemos pelo visitor_id (sck/src) → funnel_events.page_url. Se o host
+            // tem pixel próprio, o Purchase/Refund vai pra ele (senão fica no padrão).
+            try {
+                const _vid = (typeof postbackVid !== 'undefined' && postbackVid) || (typeof resolvedVid !== 'undefined' && resolvedVid) || null;
+                if (_vid) {
+                    const gd = require('../services/gestor-domains');
+                    const ev = await pool.query(
+                        `SELECT page_url FROM funnel_events
+                          WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%'
+                          ORDER BY created_at DESC LIMIT 1`, [_vid]).catch(() => ({ rows: [] }));
+                    const pu = ev.rows[0] && ev.rows[0].page_url;
+                    if (pu) {
+                        const u = new URL(pu);
+                        const lang = String(funnelLanguage || 'en').toLowerCase();
+                        const rota = (u.pathname.includes('/instagram/')) ? `/instagram/${lang}` : `/whatsapp/${lang}`;
+                        const px = gd.pixelForRequest(u.hostname, rota);
+                        if (px && px.id && px.token) {
+                            capiOptions.pixelIds = [px.id];
+                            capiOptions.accessToken = px.token;
+                            console.log(`📸 Domínio ${u.hostname} -> CAPI no pixel próprio ${px.id}`);
+                        }
+                    }
+                }
+            } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
             
             // Status 7 and 1: InitiateCheckout is already sent by the frontend (Browser Pixel + CAPI)
             // with proper event_id deduplication. Sending it again here from the postback would create
@@ -2361,6 +2388,33 @@ async function perfectpayWebhookHandler(req, res) {
                 }
             }
             applyTinderCapiPixel(capiOptions, productName, productCode);
+
+            // Pixel próprio do DOMÍNIO de origem (gestor com pixel — ex.: zapstalker,
+            // onde o produtor tem produtos próprios). O postback não traz o host, então
+            // resolvemos pelo visitor_id (sck/src) → funnel_events.page_url. Se o host
+            // tem pixel próprio, o Purchase/Refund vai pra ele (senão fica no padrão).
+            try {
+                const _vid = (typeof postbackVid !== 'undefined' && postbackVid) || (typeof resolvedVid !== 'undefined' && resolvedVid) || null;
+                if (_vid) {
+                    const gd = require('../services/gestor-domains');
+                    const ev = await pool.query(
+                        `SELECT page_url FROM funnel_events
+                          WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%'
+                          ORDER BY created_at DESC LIMIT 1`, [_vid]).catch(() => ({ rows: [] }));
+                    const pu = ev.rows[0] && ev.rows[0].page_url;
+                    if (pu) {
+                        const u = new URL(pu);
+                        const lang = String(funnelLanguage || 'en').toLowerCase();
+                        const rota = (u.pathname.includes('/instagram/')) ? `/instagram/${lang}` : `/whatsapp/${lang}`;
+                        const px = gd.pixelForRequest(u.hostname, rota);
+                        if (px && px.id && px.token) {
+                            capiOptions.pixelIds = [px.id];
+                            capiOptions.accessToken = px.token;
+                            console.log(`📸 Domínio ${u.hostname} -> CAPI no pixel próprio ${px.id}`);
+                        }
+                    }
+                }
+            } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
             
             // Status 12 and 1: InitiateCheckout already sent by frontend (Browser Pixel + CAPI)
             // Sending again here would create DUPLICATE events in Ads Manager
