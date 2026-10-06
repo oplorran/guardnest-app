@@ -511,6 +511,36 @@ router.post('/api/cs/contact', apiLimiter, async (req, res) => {
     }
 });
 
+// Analytics proprio do blog (pageview). Leve, sem terceiros; da pra medir o
+// trafego da white. GA4 oficial entra via env CS_GA4_ID (injetado no <head>).
+let _csPvReady = false;
+async function ensureCsPvTable() {
+    if (_csPvReady) return;
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS cs_pageviews (
+            id BIGSERIAL PRIMARY KEY,
+            host TEXT, path TEXT, lang TEXT, ref TEXT, ip TEXT, ua TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+    `);
+    _csPvReady = true;
+}
+router.post('/api/cs/hit', async (req, res) => {
+    // responde rapido; grava best-effort
+    res.status(204).end();
+    try {
+        const b = req.body || {};
+        await ensureCsPvTable();
+        const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip || null;
+        await pool.query(
+            `INSERT INTO cs_pageviews (host, path, lang, ref, ip, ua) VALUES ($1,$2,$3,$4,$5,$6)`,
+            [String(req.headers.host || '').slice(0, 120), String(b.path || '').slice(0, 300),
+             String(b.lang || '').slice(0, 5), String(b.ref || '').slice(0, 300),
+             ip, String(req.headers['user-agent'] || '').slice(0, 300)]
+        );
+    } catch (_) { /* best-effort */ }
+});
+
 router.get('/api/health', (req, res) => {
     res.json({
         status: 'ok',

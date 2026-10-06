@@ -24,12 +24,67 @@ var PS_T = {
     rUseful:      { pt: 'Útil', en: 'Useful', es: 'Útil', fr: 'Utile', it: 'Utile', de: 'Nützlich' },
     rLove:        { pt: 'Amei', en: 'Loved it', es: 'Me encantó', fr: 'J\u2019adore', it: 'Adorato', de: 'Super' },
     rInteresting: { pt: 'Interessante', en: 'Interesting', es: 'Interesante', fr: 'Intéressant', it: 'Interessante', de: 'Interessant' },
-    rImportant:   { pt: 'Importante', en: 'Important', es: 'Importante', fr: 'Important', it: 'Importante', de: 'Wichtig' }
+    rImportant:   { pt: 'Importante', en: 'Important', es: 'Importante', fr: 'Important', it: 'Importante', de: 'Wichtig' },
+    statsSources: {
+        pt: 'Fontes e metodologia: os números são estimativas agregadas a partir de relatórios públicos (FTC, Kaspersky, Verizon DBIR e agências nacionais de cibersegurança). São indicativos e podem variar por região e ano.',
+        en: 'Sources & methodology: figures are aggregated estimates compiled from public reports (FTC, Kaspersky, Verizon DBIR and national cybersecurity agencies). They are indicative and may vary by region and year.',
+        es: 'Fuentes y metodología: las cifras son estimaciones agregadas a partir de informes públicos (FTC, Kaspersky, Verizon DBIR y agencias nacionales de ciberseguridad). Son indicativas y pueden variar por región y año.',
+        fr: 'Sources et méthodologie : les chiffres sont des estimations agrégées à partir de rapports publics (FTC, Kaspersky, Verizon DBIR et agences nationales de cybersécurité). Ils sont indicatifs et peuvent varier selon la région et l’année.',
+        it: 'Fonti e metodologia: i dati sono stime aggregate da report pubblici (FTC, Kaspersky, Verizon DBIR e agenzie nazionali di cybersicurezza). Sono indicativi e possono variare per regione e anno.',
+        de: 'Quellen und Methodik: Die Zahlen sind aggregierte Schätzungen aus öffentlichen Berichten (FTC, Kaspersky, Verizon DBIR und nationale Cybersicherheitsbehörden). Sie sind Richtwerte und können je nach Region und Jahr variieren.'
+    },
+    legalOperator: {
+        pt: 'Este site é mantido pela equipe editorial do CyberShield, dedicada à educação em segurança digital. Dúvidas sobre estes termos:',
+        en: 'This site is operated by the CyberShield editorial team, dedicated to digital-security education. Questions about these terms:',
+        es: 'Este sitio es gestionado por el equipo editorial de CyberShield, dedicado a la educación en seguridad digital. Dudas sobre estos términos:',
+        fr: 'Ce site est géré par l’équipe éditoriale de CyberShield, dédiée à l’éducation à la sécurité numérique. Questions sur ces conditions :',
+        it: 'Questo sito è gestito dal team editoriale di CyberShield, dedicato all’educazione alla sicurezza digitale. Domande su questi termini:',
+        de: 'Diese Website wird vom Redaktionsteam von CyberShield betrieben, das sich der Aufklärung über digitale Sicherheit widmet. Fragen zu diesen Bedingungen:'
+    }
 };
 function psT(k) { return (PS_T[k] && (PS_T[k][PS_LANG] || PS_T[k].en)) || k; }
 
+// Analytics proprio (pageview) + fontes nas estatisticas + operador nas legais.
+function initCsExtras() {
+    try {
+        // 1) Pageview beacon (sem terceiros). GA4 oficial, se houver, e injetado no <head>.
+        var payload = JSON.stringify({ path: location.pathname, lang: PS_LANG, ref: document.referrer || '' });
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon('/api/cs/hit', new Blob([payload], { type: 'application/json' }));
+        } else {
+            fetch('/api/cs/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function () {});
+        }
+
+        var p = location.pathname.toLowerCase();
+        var container = document.querySelector('main .container') ||
+            document.querySelector('.page-content .container') ||
+            document.querySelector('.container');
+
+        // 2) Estatisticas: nota de fontes/metodologia.
+        if (/statistic|estatistic|estadistic/.test(p) && container && !document.querySelector('.cs-sources')) {
+            var s = document.createElement('p');
+            s.className = 'cs-sources';
+            s.style.cssText = 'margin:40px auto 0;max-width:820px;font-size:.82rem;line-height:1.6;color:var(--text-muted);text-align:center';
+            s.textContent = psT('statsSources');
+            container.appendChild(s);
+        }
+
+        // 3) Legais: operador + contato coerente com o dominio.
+        if (/(terms|termos|terminos|privacy|privacid|disclaimer)/.test(p) && container && !document.querySelector('.cs-legal-operator')) {
+            var host = (location.hostname || '').replace(/^www\./, '');
+            var email = 'support@' + host;
+            var op = document.createElement('p');
+            op.className = 'cs-legal-operator';
+            op.style.cssText = 'margin:40px 0 0;padding-top:20px;border-top:1px solid var(--border);font-size:.9rem;color:var(--text-secondary)';
+            op.innerHTML = psT('legalOperator') + ' <a href="mailto:' + email + '" style="color:var(--primary)">' + email + '</a>';
+            container.appendChild(op);
+        }
+    } catch (e) {}
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initCsIdentity();
+    initCsExtras();
     initAccordion();
     initSmoothScroll();
     initQuickNavHighlight();

@@ -79,7 +79,9 @@ function buildHead(html, { host, pathname, lang }) {
     const canonical = `https://${host}${cleanBlogPath(pathname)}`;
     const title = extractTitle(html);
     const desc = extractDesc(html);
-    const ogImg = `https://${host}/cybershield/og.svg`;
+    // OG em PNG/JPG (previews do WhatsApp/Facebook/Twitter NÃO renderizam SVG).
+    const ogLang = ['pt', 'en', 'es', 'fr', 'it', 'de'].includes(lang) ? lang : 'en';
+    const ogImg = `https://${host}/cybershield/og/og-${ogLang}.jpg`;
     const isArticle = /\/(articles|artigos|articulos)\//.test(pathname);
     const alts = alternatesFor(pathname, host);
 
@@ -116,6 +118,15 @@ function buildHead(html, { host, pathname, lang }) {
     };
     out += `\n<script type="application/ld+json">${JSON.stringify(org)}</script>`;
     out += `\n<script type="application/ld+json">${JSON.stringify(site)}</script>`;
+
+    // GA4 oficial (opcional): basta definir CS_GA4_ID no ambiente que o tag
+    // aparece em todas as páginas do blog (direto e white inline). Sem o ID,
+    // nada é injetado (e o beacon próprio continua medindo).
+    const ga = String(process.env.CS_GA4_ID || '').trim();
+    if (/^G-[A-Z0-9]{6,}$/.test(ga)) {
+        out += `\n<script async src="https://www.googletagmanager.com/gtag/js?id=${ga}"></script>`;
+        out += `\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${ga}');</script>`;
+    }
     if (isArticle) {
         const article = {
             '@context': 'https://schema.org',
@@ -132,10 +143,15 @@ function buildHead(html, { host, pathname, lang }) {
 }
 
 // Injeta o bloco SEO antes de </head>, sem duplicar se já houver canonical nosso.
+// Remove og:image/og:url/canonical antigos (ex.: og.svg) para não duplicar.
 function injectCsSeo(html, opts) {
     try {
         if (!html || html.indexOf('</head>') === -1) return html;
         if (html.indexOf('data-cs-seo="1"') !== -1) return html;
+        html = html
+            .replace(/\s*<link[^>]+rel=["']canonical["'][^>]*>/gi, '')
+            .replace(/\s*<meta[^>]+property=["']og:(image|url|title|description|type|site_name)["'][^>]*>/gi, '')
+            .replace(/\s*<meta[^>]+name=["']twitter:(card|image|title|description)["'][^>]*>/gi, '');
         const head = buildHead(html, opts);
         return html.replace(/<\/head>/i, `<meta data-cs-seo="1">${head}\n</head>`);
     } catch (_) {
@@ -153,6 +169,7 @@ let _urlCache = null;
 function listBlogUrls() {
     if (_urlCache) return _urlCache;
     const urls = [];
+    const seen = new Set();
     function walk(dir, rel) {
         let entries;
         try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return; }
@@ -160,14 +177,17 @@ function listBlogUrls() {
             if (e.isDirectory()) {
                 walk(path.join(dir, e.name), rel + e.name + '/');
             } else if (e.name.endsWith('.html') && e.name !== '404.html') {
-                let p = '/cybershield/' + rel + e.name;
-                p = p.replace(/index\.html$/i, '');
-                urls.push(p);
+                let p = ('/cybershield/' + rel + e.name).replace(/index\.html$/i, '');
+                if (seen.has(p)) continue;
+                seen.add(p);
+                let lastmod = null;
+                try { lastmod = fs.statSync(path.join(dir, e.name)).mtime.toISOString().slice(0, 10); } catch (_) {}
+                urls.push({ loc: p, lastmod });
             }
         }
     }
     walk(CS_ROOT, '');
-    _urlCache = Array.from(new Set(urls)).sort();
+    _urlCache = urls.sort((a, b) => a.loc.localeCompare(b.loc));
     return _urlCache;
 }
 
@@ -175,10 +195,14 @@ function buildSitemap(host) {
     const h = sanitizeHost(host) || host;
     const urls = listBlogUrls();
     let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
-    xml += '<urlset xmlns="http://www.sitemap.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'.replace('www.sitemap.org', 'www.sitemaps.org');
-    for (const p of urls) {
+    xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
+    for (const u of urls) {
+        const p = u.loc;
         xml += '  <url>\n';
         xml += `    <loc>https://${h}${p}</loc>\n`;
+        if (u.lastmod) xml += `    <lastmod>${u.lastmod}</lastmod>\n`;
+        xml += `    <changefreq>weekly</changefreq>\n`;
+        xml += `    <priority>${/\/cybershield\/(|en\/|es\/|fr\/|it\/|de\/)$/.test(p) ? '1.0' : '0.7'}</priority>\n`;
         const alts = alternatesFor(p, h);
         for (const [l, href] of alts) {
             xml += `    <xhtml:link rel="alternate" hreflang="${l}" href="${esc(href)}"/>\n`;

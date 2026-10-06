@@ -818,8 +818,12 @@ function createCloakingMiddleware() {
     let filterAdSpy = true;      // Block AdSpy tools (ZERO risk - always on by default)
     let filterReferrer = true;   // Block suspicious referrers (ZERO risk - always on by default)
     let filterRateLimit = true;  // Block rate-limited IPs (LOW risk - on by default)
-    let filterDatacenter = false; // Block datacenter IPs (HIGH risk - OFF - can block Meta servers!)
-    let filterVPN = false;        // Block VPN/Proxy (HIGH risk - OFF - blocks many real users!)
+    // Datacenter/hosting IPs → white. Comprador real está em 4G/Wi-Fi residencial,
+    // nunca saindo de um datacenter; sondas/varreduras (inclusive as furtivas do
+    // Meta com UA de celular) saem de hosting. Servir a white a esses IPs é ganho
+    // de segurança com risco ~zero. Requer IPINFO (privacy DB) para classificar.
+    let filterDatacenter = (process.env.CLOAKING_FILTER_DATACENTER || 'false').toLowerCase() === 'true';
+    let filterVPN = (process.env.CLOAKING_FILTER_VPN || 'false').toLowerCase() === 'true'; // (ainda OFF por padrão: bloqueia muitos usuários reais)
     // Allowlist gate: only show the offer to traffic that carries an ad/campaign
     // signal (fbclid/gclid/paid utm/secret token), persisted via a cookie so
     // deeper funnel pages stay reachable. MEDIUM risk: organic/direct visits and
