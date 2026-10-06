@@ -88,6 +88,12 @@ function readInternalWhiteHtml(target) {
         const baseHref = target.endsWith('/') ? target : target.replace(/[^/]+$/, '');
         html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="${baseHref}">`);
     }
+    const lang = (String(target).match(/\/cybershield\/(en|es|fr|it|de)(\/|$)/) || [])[1] || 'pt';
+    html = html.replace(/<html([^>]*)>/i, (m, attrs) => {
+        let a = attrs.replace(/\sdata-cs-lang="[^"]*"/i, '');
+        if (!/\slang=/i.test(a)) a += ` lang="${lang}"`;
+        return `<html${a} data-cs-lang="${lang}">`;
+    });
 
     // Fingerprint de automação: detecta headless/emulador e marca cookie. Como a
     // página usa <base>, o src absoluto garante que o script resolva mesmo

@@ -2,7 +2,10 @@
     const LANGS = {
         pt: { code: 'pt', label: 'Português', flag: '🇧🇷', prefix: '' },
         en: { code: 'en', label: 'English', flag: '🇺🇸', prefix: 'en/' },
-        es: { code: 'es', label: 'Español', flag: '🇪🇸', prefix: 'es/' }
+        es: { code: 'es', label: 'Español', flag: '🇪🇸', prefix: 'es/' },
+        fr: { code: 'fr', label: 'Français', flag: '🇫🇷', prefix: 'fr/' },
+        it: { code: 'it', label: 'Italiano', flag: '🇮🇹', prefix: 'it/' },
+        de: { code: 'de', label: 'Deutsch', flag: '🇩🇪', prefix: 'de/' }
     };
 
     const PAGE_MAP = {
@@ -80,9 +83,18 @@
     }
 
     function getCurrentLang() {
+        var marked = document.documentElement.getAttribute('data-cs-lang');
+        if (marked && LANGS[marked]) return marked;
         var path = window.location.pathname;
-        if (path.includes('/en/')) return 'en';
-        if (path.includes('/es/')) return 'es';
+        var folder = path.match(/\/cybershield\/(en|es|fr|it|de)(\/|$)/);
+        if (folder) return folder[1];
+        var htmlLang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+        if (htmlLang.startsWith('en')) return 'en';
+        if (htmlLang.startsWith('es')) return 'es';
+        if (htmlLang.startsWith('fr')) return 'fr';
+        if (htmlLang.startsWith('it')) return 'it';
+        if (htmlLang.startsWith('de')) return 'de';
+        if (htmlLang.startsWith('pt')) return 'pt';
         return 'pt';
     }
 
@@ -164,9 +176,12 @@
 
     function detectBrowserLang() {
         var lang = (navigator.language || navigator.userLanguage || 'pt').toLowerCase();
-        if (lang.startsWith('es')) return 'es';
-        if (lang.startsWith('en')) return 'en';
         if (lang.startsWith('pt')) return 'pt';
+        if (lang.startsWith('es')) return 'es';
+        if (lang.startsWith('fr')) return 'fr';
+        if (lang.startsWith('it')) return 'it';
+        if (lang.startsWith('de')) return 'de';
+        if (lang.startsWith('en')) return 'en';
         return 'en';
     }
 
@@ -192,7 +207,10 @@
         var messages = {
             en: 'We detected your language is English. Switch to English?',
             es: 'Detectamos que tu idioma es español. ¿Cambiar a español?',
-            pt: 'Detectamos que seu idioma é português. Mudar para português?'
+            pt: 'Detectamos que seu idioma é português. Mudar para português?',
+            fr: 'Nous avons détecté que votre langue est le français. Passer au français ?',
+            it: 'Abbiamo rilevato che la tua lingua è l\'italiano. Passare all\'italiano?',
+            de: 'Wir haben erkannt, dass Ihre Sprache Deutsch ist. Zu Deutsch wechseln?'
         };
 
         var banner = document.createElement('div');
@@ -202,8 +220,8 @@
                 '<span class="lang-suggestion-flag">' + langInfo.flag + '</span>' +
                 '<p>' + messages[suggestedLang] + '</p>' +
                 '<div class="lang-suggestion-actions">' +
-                    '<button class="lang-suggestion-yes">' + (suggestedLang === 'en' ? 'Yes' : suggestedLang === 'es' ? 'Sí' : 'Sim') + '</button>' +
-                    '<button class="lang-suggestion-no">' + (suggestedLang === 'en' ? 'No, thanks' : suggestedLang === 'es' ? 'No, gracias' : 'Não, obrigado') + '</button>' +
+                    '<button class="lang-suggestion-yes">' + ({ en: 'Yes', es: 'Sí', pt: 'Sim', fr: 'Oui', it: 'Sì', de: 'Ja' }[suggestedLang] || 'Yes') + '</button>' +
+                    '<button class="lang-suggestion-no">' + ({ en: 'No, thanks', es: 'No, gracias', pt: 'Não, obrigado', fr: 'Non, merci', it: 'No, grazie', de: 'Nein, danke' }[suggestedLang] || 'No') + '</button>' +
                 '</div>' +
             '</div>';
         document.body.appendChild(banner);
@@ -255,7 +273,7 @@
             '</button>';
 
         var dropdownHTML = '<div class="lang-dropdown" role="menu">';
-        var langKeys = ['pt', 'en', 'es'];
+        var langKeys = ['pt', 'en', 'es', 'fr', 'it', 'de'];
         for (var i = 0; i < langKeys.length; i++) {
             var lang = LANGS[langKeys[i]];
             var isActive = langKeys[i] === currentLang;

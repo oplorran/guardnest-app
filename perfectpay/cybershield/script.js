@@ -469,13 +469,36 @@ function initCookieBanner() {
     var acceptLabel = 'Aceitar';
     var rejectLabel = 'Recusar';
     var path = window.location.pathname;
-    if (path.includes('/en/')) {
+    var htmlLang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+    var marked = document.documentElement.getAttribute('data-cs-lang') || '';
+    function inFolder(code) {
+        return marked === code || new RegExp('/cybershield/' + code + '(/|$)').test(path);
+    }
+    if (inFolder('en') || (!marked && !inFolder('es') && !inFolder('fr') && !inFolder('it') && !inFolder('de') && htmlLang.startsWith('en') && path.indexOf('/cybershield') === -1 && path.indexOf('/whatsapp/') === -1 && path.indexOf('/instagram/') === -1)) {
         privacyLink = 'privacy.html';
         cookieMsg = 'This site uses cookies to improve your experience. By continuing to browse, you agree to our';
         privacyLabel = 'Privacy Policy';
         acceptLabel = 'Accept';
         rejectLabel = 'Decline';
-    } else if (path.includes('/es/')) {
+    } else if (inFolder('fr') || htmlLang.startsWith('fr')) {
+        privacyLink = 'privacy.html';
+        cookieMsg = 'Ce site utilise des cookies pour améliorer votre expérience. En continuant, vous acceptez notre';
+        privacyLabel = 'politique de confidentialité';
+        acceptLabel = 'Accepter';
+        rejectLabel = 'Refuser';
+    } else if (inFolder('it') || htmlLang.startsWith('it')) {
+        privacyLink = 'privacy.html';
+        cookieMsg = 'Questo sito usa i cookie per migliorare la tua esperienza. Continuando, accetti la nostra';
+        privacyLabel = 'informativa sulla privacy';
+        acceptLabel = 'Accetta';
+        rejectLabel = 'Rifiuta';
+    } else if (inFolder('de') || htmlLang.startsWith('de')) {
+        privacyLink = 'privacy.html';
+        cookieMsg = 'Diese Website verwendet Cookies. Wenn Sie weiter surfen, akzeptieren Sie unsere';
+        privacyLabel = 'Datenschutzrichtlinie';
+        acceptLabel = 'Akzeptieren';
+        rejectLabel = 'Ablehnen';
+    } else if (inFolder('es') || htmlLang.startsWith('es')) {
         privacyLink = 'privacidad.html';
         cookieMsg = 'Este sitio utiliza cookies para mejorar su experiencia. Al continuar navegando, usted acepta nuestra';
         privacyLabel = 'Política de Privacidad';
