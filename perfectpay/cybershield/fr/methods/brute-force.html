@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr" data-cs-lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attaques par force brute : cassage automatisé de mots de passe | CyberShield</title>
+    <meta name="description" content="Comprenez le fonctionnement des attaques par force brute, ce qu'est le cassage de mots de passe, et comment les mots de passe forts vous protègent des devinettes automatisées.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Accueil</a></li>
+                <li><a href="../index.html#articles">Articles</a></li>
+                <li><a href="../index.html#platforms">Plateformes</a></li>
+                <li><a href="../index.html#tools">Outils</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Espace VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(234, 179, 8, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Accueil</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Méthodes</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Force brute</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308;">
+                <i class="fas fa-key"></i>
+            </div>
+            <h1>Force brute automatisée : <span class="gradient-text">cassage de mots de passe</span></h1>
+            <p>Les attaques par force brute tentent de découvrir des mots de passe en testant automatiquement des milliers ou des millions de combinaisons. Des mots de passe faibles comme « 123456 » ou « password123 » sont cassés en quelques secondes. Comprenez comment cela fonctionne et protégez-vous avec des mots de passe forts et des mesures de sécurité adaptées.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-calculator"></i> Des millions de tentatives</span>
+                <span class="stat"><i class="fas fa-shield-alt"></i> Les mots de passe forts protègent</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#what-is-it" class="quick-nav-item"><i class="fas fa-info-circle"></i> Qu'est-ce que c'est</a>
+                <a href="#how-it-works" class="quick-nav-item"><i class="fas fa-cogs"></i> Comment ça marche</a>
+                <a href="#weak-passwords" class="quick-nav-item"><i class="fas fa-times-circle"></i> Mots de passe faibles</a>
+                <a href="#protection" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Protection</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section" id="what-is-it">
+                    <h2><i class="fas fa-key"></i> Qu'est-ce qu'une attaque par force brute ?</h2>
+                    <p>Une attaque par force brute est une technique où l'attaquant tente de deviner un mot de passe ou une clé de chiffrement en testant systématiquement toutes les combinaisons possibles — ou les plus probables — jusqu'à trouver la bonne. Il n'y a pas de « piratage ingénieux » : c'est un essai-erreur massif, automatisé par un logiciel spécialisé.</p>
+                    <p>Avec les ordinateurs modernes et les grappes de GPU, un attaquant peut tester des milliards de combinaisons par seconde. Les listes de mots de passe courants (comme « password », « 123456 », « qwerty » et « iloveyou ») accélèrent encore le processus. Les mots de passe courts et simples sont cassés en quelques minutes, voire moins. La bonne nouvelle : des mots de passe longs, aléatoires et uniques sont pratiquement impossibles à casser par force brute dans un délai raisonnable.</p>
+                    <p>Les mathématiques de la force brute sont simples : un mot de passe de 6 caractères utilisant seulement des lettres minuscules (26 caractères) compte 308 millions de combinaisons possibles. Ajoutez les majuscules, les chiffres et les symboles (95 caractères au total), et un mot de passe de 12 caractères dépasse 540 trilliards de combinaisons — ce qui rend la force brute irréalisable, même avec le matériel le plus puissant disponible aujourd'hui.</p>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Cassage de mots de passe :</strong> Lorsque des criminels obtiennent une base de mots de passe divulgués (en général au format hash), ils utilisent des outils spécialisés pour tester des combinaisons jusqu'à trouver des correspondances. C'est le « cassage de mots de passe », une forme de force brute hors ligne. Des outils comme Hashcat et John the Ripper peuvent traiter des milliards de comparaisons de hash par seconde.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="how-it-works">
+                    <h2><i class="fas fa-cogs"></i> Comment cela fonctionne en pratique</h2>
+                    <p>Il existe plusieurs variantes d'attaques par force brute, chacune avec une stratégie et une efficacité différentes :</p>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">1</span> Force brute pure</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Elle teste toutes les combinaisons possibles de caractères (a-z, A-Z, 0-9, symboles). Pour un mot de passe de 8 caractères, cela peut représenter des milliers de milliards de tentatives. La plupart des sites et des systèmes limitent les tentatives de connexion ou bloquent après des échecs, ce qui rend la force brute pure moins efficace en ligne. Elle reste toutefois très efficace contre les bases de hash hors ligne.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">2</span> Attaque par dictionnaire</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Elle utilise des listes de mots de passe courants (des dictionnaires) comme « password123 », « admin », « iloveyou » et des millions d'autres. Bien plus rapide que la force brute pure, car la plupart des gens choisissent des mots de passe prévisibles. Les attaques avancées testent aussi des variantes : remplacer « a » par « @ », « e » par « 3 », ajouter des chiffres à la fin, et d'autres substitutions courantes.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">3</span> Bourrage d'identifiants</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Il réutilise des identifiants divulgués lors d'une fuite pour tenter de se connecter à d'autres services. Comme beaucoup de personnes réutilisent leurs mots de passe, une combinaison e-mail + mot de passe issue d'une fuite peut fonctionner sur des dizaines d'autres sites. Des outils automatisés peuvent tester des millions de paires volées sur des centaines de services en même temps.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">4</span> Attaque par table arc-en-ciel</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Elle utilise des tables précalculées qui relient des valeurs de hash à leurs mots de passe d'origine. Au lieu de calculer chaque hash pendant l'attaque, l'attaquant cherche le hash dans la table, ce qui réduit fortement le temps de cassage. Le stockage moderne des mots de passe utilise le « salage » (ajout de données aléatoires avant le hachage) pour déjouer les tables arc-en-ciel.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="weak-passwords">
+                    <h2><i class="fas fa-times-circle"></i> Pourquoi les mots de passe faibles sont dangereux</h2>
+                    <p>Des mots de passe comme « 123456 », « password », « qwerty » ou « nom+année » figurent sur toutes les listes des mots de passe les plus utilisés. Les outils de cassage les testent en premier et les brisent en quelques secondes. Voici des durées estimées dans un scénario d'attaque automatisée :</p>
+
+                    <div class="info-cards">
+                        <div class="info-card">
+                            <div class="info-icon danger"><i class="fas fa-times"></i></div>
+                            <h3>123456</h3>
+                            <p>Cassé en moins d'1 seconde</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-icon warning"><i class="fas fa-exclamation"></i></div>
+                            <h3>Password1!</h3>
+                            <p>De quelques minutes à quelques heures</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-icon success"><i class="fas fa-check"></i></div>
+                            <h3>Xk9#mP2$vL7@qR4</h3>
+                            <p>Des siècles à des millénaires</p>
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Formule d'un mot de passe fort :</strong> Au minimum 12 caractères, en mélangeant majuscules, minuscules, chiffres et symboles. Encore mieux : une longue phrase de passe facile à retenir (« CoffeeWithMilkEveryDay#2026 ») ou un gestionnaire de mots de passe pour générer des mots de passe vraiment aléatoires. La longueur compte plus que la complexité : une phrase de passe de 20 caractères est plus forte qu'une chaîne aléatoire de 8 caractères.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="protection">
+                    <h2><i class="fas fa-shield-alt"></i> Comment vous protéger</h2>
+                    <p>La protection contre la force brute repose sur des mots de passe forts et des couches de sécurité supplémentaires :</p>
+
+                    <ul>
+                        <li><strong>Utilisez des mots de passe longs et uniques :</strong> Chaque compte doit avoir un mot de passe différent. Un gestionnaire de mots de passe aide à les créer et à les conserver en sécurité.</li>
+                        <li><strong>Activez l'authentification à deux facteurs (2FA) :</strong> Même s'ils découvrent votre mot de passe, il leur faudra le second facteur (application d'authentification, SMS ou clé physique) pour accéder au compte.</li>
+                        <li><strong>Évitez les mots de passe évidents :</strong> Pas de dates de naissance, de noms de famille, de noms d'animaux ni de suites comme « abc123 » ou « qwerty ».</li>
+                        <li><strong>Vérifiez les fuites :</strong> Utilisez des outils comme Have I Been Pwned pour savoir si votre e-mail ou votre mot de passe est apparu dans des fuites de données.</li>
+                        <li><strong>Ne réutilisez jamais les mots de passe :</strong> Si un site divulgue vos identifiants, les criminels les essaieront ailleurs. Un mot de passe unique par service limite l'ampleur des dégâts.</li>
+                        <li><strong>Envisagez une phrase de passe :</strong> Quatre mots aléatoires ou plus mis bout à bout (« correct-horse-battery-staple ») sont plus faciles à retenir et plus difficiles à casser que de courts mots de passe complexes.</li>
+                    </ul>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Résumé :</strong> Les attaques par force brute sont efficaces contre les mots de passe faibles, mais pratiquement inutiles contre les mots de passe forts. Des mots de passe forts + la 2FA rendent l'accès non autorisé pratiquement impossible. Consacrez quelques minutes à cette mise en place : l'effort en vaut la peine.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

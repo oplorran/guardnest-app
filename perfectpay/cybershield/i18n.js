@@ -142,48 +142,29 @@
         return '../../';
     }
 
+    var HOME_FOR_LANG = {
+        pt: '/cybershield/',
+        en: '/cybershield/en/',
+        es: '/cybershield/es/',
+        fr: '/cybershield/fr/',
+        it: '/cybershield/it/',
+        de: '/cybershield/de/'
+    };
+
+    // Cada idioma tem a sua árvore estática. Trocar de idioma:
+    // 1) Se estamos numa página interna cujo arquivo existe no mesmo lugar da
+    //    árvore de destino (en/fr/it/de compartilham os nomes), vai para a
+    //    MESMA página no idioma escolhido.
+    // 2) Caso contrário, vai para a home do idioma escolhido.
     function getUrlForLang(targetLang) {
-        var abs = {
-            pt: '/cybershield/',
-            en: '/cybershield/en/',
-            es: '/cybershield/es/',
-            fr: '/cybershield/fr/',
-            it: '/cybershield/it/',
-            de: '/cybershield/de/'
-        };
-        var path = window.location.pathname;
-        if (path.indexOf('/cybershield/') !== -1 || path.indexOf('/whatsapp/') !== -1 || path.indexOf('/instagram/') !== -1 || /^\/(de|fr|it|es|en)\//.test(path)) {
-            return abs[targetLang] || abs.pt;
+        var home = HOME_FOR_LANG[targetLang] || HOME_FOR_LANG.en;
+        var p = window.location.pathname;
+        var m = p.match(/^\/cybershield\/(en|fr|it|de)\/(.+)$/);
+        var mirror = { en: 1, fr: 1, it: 1, de: 1 };
+        if (m && mirror[targetLang]) {
+            return '/cybershield/' + targetLang + '/' + m[2];
         }
-        var currentLang = getCurrentLang();
-        var basePage = getBaseFromCurrent();
-        var root = getRootPath();
-
-        if (currentLang !== 'pt') {
-            root = root || '../';
-        }
-
-        if (!basePage || !PAGE_MAP[basePage] || !PAGE_MAP[basePage][targetLang]) {
-            if (targetLang === 'pt') return root + 'index.html';
-            return root + LANGS[targetLang].prefix + 'index.html';
-        }
-
-        var targetPath = PAGE_MAP[basePage][targetLang];
-
-        if (targetLang === currentLang) {
-            return targetPath.replace(LANGS[targetLang].prefix, '');
-        }
-
-        if (currentLang === 'pt') {
-            if (targetLang === 'pt') return basePage;
-            return targetPath;
-        }
-
-        if (targetLang === 'pt') {
-            return root + targetPath;
-        }
-
-        return root + targetPath;
+        return home;
     }
 
     function detectBrowserLang() {
@@ -214,6 +195,7 @@
         if (!LANGS[lang]) return false;
         localStorage.setItem('cyberShieldLang', lang);
         localStorage.setItem('cyberShieldLangChosen', '1');
+        document.cookie = 'cyberShieldLang=' + encodeURIComponent(lang) + ';path=/;max-age=31536000;SameSite=Lax';
         document.documentElement.setAttribute('data-cs-lang', lang);
         document.documentElement.lang = lang;
         window.csApplyLang(lang);
@@ -334,33 +316,16 @@
 
         selector.querySelector('.lang-dropdown').querySelectorAll('.lang-option').forEach(function(opt) {
             opt.addEventListener('click', function(e) {
-                var lang = opt.getAttribute('data-lang');
-                if (!applyInPlace(lang)) {
-                    // Página interna (artigo, plataforma): não tem o dicionário
-                    // completo. Recarrega a MESMA página no idioma escolhido, em
-                    // vez de jogar o leitor para a home.
-                    e.preventDefault();
-                    try {
-                        localStorage.setItem('cyberShieldLang', lang);
-                        localStorage.setItem('cyberShieldLangChosen', '1');
-                    } catch (err) {}
-                    window.location.reload();
-                    return;
-                }
+                // Cada idioma é uma página estática já traduzida: grava a escolha
+                // e navega direto para a árvore do idioma (sem tradução no cliente).
                 e.preventDefault();
-                var codeEl = selector.querySelector('.lang-code');
-                if (codeEl) codeEl.textContent = LANGS[lang].code.toUpperCase();
-                var flagEl = selector.querySelector('.lang-selector-btn .lang-flag');
-                if (flagEl) flagEl.textContent = LANGS[lang].flag;
-                selector.querySelectorAll('.lang-option').forEach(function(o) {
-                    var on = o.getAttribute('data-lang') === lang;
-                    o.classList.toggle('active', on);
-                    var check = o.querySelector('.fa-check');
-                    if (on && !check) o.insertAdjacentHTML('beforeend', '<i class="fas fa-check"></i>');
-                    else if (!on && check) check.remove();
-                });
-                selector.classList.remove('open');
-                btn.setAttribute('aria-expanded', 'false');
+                var lang = opt.getAttribute('data-lang');
+                try {
+                    localStorage.setItem('cyberShieldLang', lang);
+                    localStorage.setItem('cyberShieldLangChosen', '1');
+                    document.cookie = 'cyberShieldLang=' + encodeURIComponent(lang) + ';path=/;max-age=31536000;SameSite=Lax';
+                } catch (err) {}
+                window.location.href = getUrlForLang(lang);
             });
         });
 

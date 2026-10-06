@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="it" data-cs-lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attacchi di forza bruta: violazione automatizzata delle password | CyberShield</title>
+    <meta name="description" content="Capisci come funzionano gli attacchi di forza bruta, che cos'è la violazione delle password e come le password robuste ti proteggono dai tentativi di indovinare automatizzati.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="../index.html#articles">Articoli</a></li>
+                <li><a href="../index.html#platforms">Piattaforme</a></li>
+                <li><a href="../index.html#tools">Strumenti</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Area VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(234, 179, 8, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Metodi</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Forza bruta</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308;">
+                <i class="fas fa-key"></i>
+            </div>
+            <h1>Forza bruta: automatizzata <span class="gradient-text">Violazione delle password</span></h1>
+            <p>Gli attacchi di forza bruta cercano di scoprire le password provando in automatico migliaia o milioni di combinazioni. Password deboli come "123456" o "password123" vengono scoperte in pochi secondi. Capisci come funziona e proteggiti con password robuste e misure di sicurezza adeguate.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-calculator"></i> Milioni di tentativi</span>
+                <span class="stat"><i class="fas fa-shield-alt"></i> Le password robuste proteggono</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#what-is-it" class="quick-nav-item"><i class="fas fa-info-circle"></i> Che cos'è</a>
+                <a href="#how-it-works" class="quick-nav-item"><i class="fas fa-cogs"></i> Come funziona</a>
+                <a href="#weak-passwords" class="quick-nav-item"><i class="fas fa-times-circle"></i> Password deboli</a>
+                <a href="#protection" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Protezione</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section" id="what-is-it">
+                    <h2><i class="fas fa-key"></i> Che cos'è un attacco di forza bruta?</h2>
+                    <p>Un attacco di forza bruta è una tecnica in cui l'aggressore cerca di indovinare una password o una chiave di cifratura provando in modo sistematico tutte le combinazioni possibili — o le più probabili — finché non trova quella giusta. Non c'è un "hacking geniale": è un tentativo di massa, automatizzato da software specializzati.</p>
+                    <p>Con i computer moderni e le batterie di GPU, un aggressore può provare miliardi di combinazioni al secondo. Elenchi di password con scelte comuni (come "password", "123456", "qwerty" e "iloveyou") rendono il processo ancora più veloce. Le password corte e semplici cadono in pochi minuti o meno. La buona notizia: password lunghe, casuali e uniche sono praticamente impossibili da violare con la forza bruta in tempi ragionevoli.</p>
+                    <p>La matematica della forza bruta è semplice: una password di sole lettere minuscole (26 caratteri) e di 6 caratteri ha 308 milioni di combinazioni possibili. Aggiungendo maiuscole, numeri e simboli (95 caratteri in totale), una password di 12 caratteri ha oltre 540 triliardi di combinazioni: la forza bruta diventa irrealizzabile anche con l'hardware più potente disponibile oggi.</p>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Violazione delle password:</strong> Quando i criminali ottengono un database di password trapelate (di solito in formato hash), usano strumenti specializzati per provare combinazioni finché non trovano corrispondenze. Questo è il "password cracking", una forma di forza bruta offline. Strumenti come Hashcat e John the Ripper possono elaborare miliardi di confronti di hash al secondo.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="how-it-works">
+                    <h2><i class="fas fa-cogs"></i> Come funziona nella pratica</h2>
+                    <p>Esistono diverse varianti degli attacchi di forza bruta, ognuna con strategie ed efficacia diverse:</p>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">1</span> Forza bruta pura</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Prova tutte le combinazioni possibili di caratteri (a-z, A-Z, 0-9, simboli). Per una password di 8 caratteri, possono essere bilioni di tentativi. La maggior parte dei siti e dei sistemi limita i tentativi di accesso o blocca dopo i fallimenti, rendendo la forza bruta pura meno efficace negli attacchi online. Resta però molto efficace contro i database di hash offline.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">2</span> Attacco a dizionario</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Usa elenchi di password comuni (dizionari) come "password123", "admin", "iloveyou" e milioni di altre. È molto più veloce della forza bruta pura perché la maggior parte delle persone usa password prevedibili. Gli attacchi a dizionario avanzati provano anche varianti: sostituire 'a' con '@', 'e' con '3', aggiungere numeri alla fine e altri schemi di sostituzione comuni.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">3</span> Credential stuffing</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Usa credenziali trapelate da una violazione per tentare l'accesso ad altri servizi. Poiché molte persone riutilizzano le password, una combinazione email + password di una fuga può funzionare su decine di altri siti. Strumenti automatizzati possono provare milioni di coppie di credenziali rubate su centinaia di servizi contemporaneamente.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">4</span> Attacco con rainbow table</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Usa tabelle precalcolate che associano i valori hash alle password originali. Invece di calcolare ogni hash durante l'attacco, l'aggressore cerca l'hash nella tabella, riducendo drasticamente i tempi. L'archiviazione moderna delle password usa il "salting" (aggiunta di dati casuali prima dell'hash) per vanificare le rainbow table.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="weak-passwords">
+                    <h2><i class="fas fa-times-circle"></i> Perché le password deboli sono pericolose</h2>
+                    <p>Password come "123456", "password", "qwerty" o "nome+anno" compaiono in ogni elenco delle password più usate. Gli strumenti di violazione le provano per prime e le scoprono in pochi secondi. Ecco i tempi stimati in uno scenario di attacco automatizzato:</p>
+
+                    <div class="info-cards">
+                        <div class="info-card">
+                            <div class="info-icon danger"><i class="fas fa-times"></i></div>
+                            <h3>123456</h3>
+                            <p>Violata in meno di 1 secondo</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-icon warning"><i class="fas fa-exclamation"></i></div>
+                            <h3>Password1!</h3>
+                            <p>Da minuti a ore</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-icon success"><i class="fas fa-check"></i></div>
+                            <h3>Xk9#mP2$vL7@qR4</h3>
+                            <p>Da secoli a millenni</p>
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Formula per una password robusta:</strong> Almeno 12 caratteri, mescolando maiuscole e minuscole, numeri e simboli. Ancora meglio: usa una passphrase lunga e memorabile ("CoffeeWithMilkEveryDay#2026") o un gestore di password per generare password davvero casuali. La lunghezza conta più della complessità: una passphrase di 20 caratteri è più robusta di una stringa casuale di 8.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="protection">
+                    <h2><i class="fas fa-shield-alt"></i> Come proteggerti</h2>
+                    <p>La protezione dalla forza bruta si basa su password robuste e su livelli di sicurezza aggiuntivi:</p>
+
+                    <ul>
+                        <li><strong>Usa password lunghe e uniche:</strong> Ogni account dovrebbe avere una password diversa. Un gestore di password aiuta a crearle e conservarle in modo sicuro.</li>
+                        <li><strong>Attiva l'autenticazione a due fattori (2FA):</strong> Anche se scoprono la password, avranno bisogno del secondo fattore (app di autenticazione, SMS o chiave fisica) per accedere.</li>
+                        <li><strong>Evita password ovvie:</strong> Niente date di nascita, cognomi, nomi di animali o sequenze come "abc123" o "qwerty".</li>
+                        <li><strong>Controlla le violazioni:</strong> Usa strumenti come Have I Been Pwned per scoprire se la tua email o la tua password è comparsa in fughe di dati.</li>
+                        <li><strong>Non riutilizzare mai le password:</strong> Se un sito fa trapelare le tue credenziali, i criminali le proveranno altrove. Una password unica per ogni servizio limita il raggio dei danni.</li>
+                        <li><strong>Valuta una passphrase:</strong> Quattro o più parole casuali messe in fila ("correct-horse-battery-staple") sono più facili da ricordare e più difficili da violare delle password corte e complesse.</li>
+                    </ul>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Riepilogo:</strong> Gli attacchi di forza bruta sono efficaci contro le password deboli, ma quasi inutili contro quelle robuste. Password robuste + 2FA rendono l'accesso non autorizzato praticamente impossibile. Dedica qualche minuto a configurarlo: ne vale la pena.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Tutti i diritti riservati.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

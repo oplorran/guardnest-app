@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="it" data-cs-lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wi-Fi pubblico: pericoli nascosti e protezione | CyberShield</title>
+    <meta name="description" content="Wi-Fi in caffè, aeroporti o hotel? Capisci gli attacchi Man-in-the-Middle, l'Evil Twin, il packet sniffing e come proteggerti con VPN e HTTPS.">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css"><link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar"><div class="nav-container"><a href="../index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a><ul class="nav-links"><li><a href="../index.html">Home</a></li><li><a href="../index.html#articles" class="active">Articoli</a></li><li><a href="../index.html#platforms">Piattaforme</a></li><li><a href="../index.html#tools">Strumenti</a></li><li><a href="../index.html#newsletter">Newsletter</a></li></ul><div class="nav-actions"><button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button><button class="btn-primary"><i class="fas fa-lock"></i> Area VIP</button></div><button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button></div></nav>
+
+    <header class="article-hero">
+        <div class="article-hero-bg"></div>
+        <div class="container">
+            <div class="breadcrumb"><a href="../index.html">Home</a><i class="fas fa-chevron-right"></i><a href="../index.html#articles">Articoli</a><i class="fas fa-chevron-right"></i><span>Wi-Fi pubblico</span></div>
+            <div class="article-meta-top">
+                <span class="article-category security">Protezione</span>
+                <span class="article-date"><i class="far fa-calendar"></i> febbraio 2026</span>
+                <span class="article-read-time"><i class="far fa-clock"></i> 8 min di lettura</span>
+            </div>
+            <h1>Wi-Fi pubblico: i pericoli nascosti che non vedi</h1>
+            <p class="lead">Caffè, aeroporti, hotel, centri commerciali: le reti Wi-Fi gratuite sono ovunque. Quella che sembra una comodità può essere una trappola. Comprendi gli attacchi più comuni e come navigare in sicurezza quando sei fuori casa.</p>
+        </div>
+    </header>
+
+    <main class="article-body">
+        <div class="container">
+            <article class="article-content">
+                <div class="alert-box danger"><i class="fas fa-exclamation-circle"></i><div><strong>Rischio reale:</strong> Il 24% delle persone è stato vittima di attacchi sulle reti Wi-Fi pubbliche, secondo una ricerca del 2025. I criminali creano reti false identiche a quelle legittime e intercettano password, dati bancari e messaggi. La buona notizia: con la conoscenza puoi proteggerti in modo efficace.</div></div>
+
+                <p>Sei in aeroporto, in un caffè o in hotel. Devi controllare l'e-mail, accedere alla banca o fare un acquisto online. La rete Wi-Fi c'è, gratuita e senza password. Sembra innocua, ma è potenzialmente una delle cose più pericolose che puoi fare con il tuo dispositivo.</p>
+
+                <p>Le reti Wi-Fi pubbliche sono bersagli preferiti dei criminali informatici. Permettono a chiunque sulla stessa rete di intercettare potenzialmente il traffico dati degli altri utenti. In questo articolo capirai esattamente come funzionano questi attacchi e cosa fare per non diventare la prossima vittima.</p>
+
+                <h2>Che cos'è una rete Wi-Fi pubblica e perché è pericolosa</h2>
+
+                <p>Una rete Wi-Fi pubblica è qualsiasi rete wireless aperta all'uso di più persone: in esercizi commerciali, nei trasporti, nei parchi o durante gli eventi. Il problema centrale: <strong>non controlli chi altro è sulla stessa rete</strong>. A casa conosci i dispositivi connessi. Su una rete pubblica possono esserci decine o centinaia di sconosciuti. Tra loro potrebbe esserci un aggressore con strumenti che catturano il traffico dati che passa dal router.</p>
+
+                <div class="info-cards">
+                    <div class="info-card"><div class="info-icon danger"><i class="fas fa-shield-halved"></i></div><h3>Man-in-the-Middle</h3><p>L'aggressore si posiziona tra te e internet, intercettando e persino alterando i dati in tempo reale.</p></div>
+                    <div class="info-card"><div class="info-icon warning"><i class="fas fa-wifi"></i></div><h3>Evil Twin</h3><p>Rete falsa con un nome identico a quella legittima. Ti connetti pensando che sia sicura, ma tutto il traffico passa dall'aggressore.</p></div>
+                    <div class="info-card"><div class="info-icon warning"><i class="fas fa-search"></i></div><h3>Packet sniffing</h3><p>Cattura dei pacchetti di dati che viaggiano nella rete, comprese le password trasmesse in chiaro.</p></div>
+                </div>
+
+                <h2>Gli attacchi Man-in-the-Middle spiegati</h2>
+
+                <p>Immagina una conversazione tra te e un amico. Ora immagina una terza persona in mezzo, che ascolta tutto e ripete i messaggi, a volte alterando ciò che è stato detto. Nel mondo digitale, questo è un <strong>attacco Man-in-the-Middle (MITM)</strong>. L'aggressore si posiziona tra il tuo dispositivo e il server con cui comunichi (per esempio, il sito della tua banca). Tutto il traffico passa da lui. Può leggere, modificare, reindirizzare e rubare password, cookie e token di sessione.</p>
+
+                <p>Sulle reti Wi-Fi pubbliche il MITM è più facile perché l'aggressore è sulla tua stessa rete. Con software gratuito e conoscenze di base, un criminale può intercettare il traffico di tutti i dispositivi collegati allo stesso router senza che nessuno se ne accorga.</p>
+
+                <h2>Evil Twin: la rete falsa che sembra vera</h2>
+
+                <p>Uno degli attacchi più ingegnosi sul Wi-Fi pubblico è l' <strong>Evil Twin</strong>. L'aggressore crea un punto di accesso Wi-Fi con lo stesso nome (SSID) della rete legittima, per esempio "Airport_WiFi_Free" o "Starbucks_Guest". Quando cerchi le reti disponibili, ne vedi due con lo stesso nome. Una è vera; l'altra è controllata dal criminale. Se ti connetti a quella sbagliata, tutto il tuo traffico passa dal suo dispositivo.</p>
+
+                <div class="example-box">
+                    <span class="example-label"><i class="fas fa-wifi"></i> Come riconoscere un Evil Twin:</span>
+                    <ul>
+                        <li>Due reti con lo stesso nome (o nomi molto simili)</li>
+                        <li>Una delle due può avere un segnale più forte: l'aggressore resta vicino per attirare le vittime</li>
+                        <li>Rete senza password quando quella legittima di solito la richiede</li>
+                        <li>Nei locali, conferma con il personale qual è la rete ufficiale</li>
+                    </ul>
+                </div>
+
+                <h2>Packet sniffing: come vengono catturati i tuoi dati</h2>
+
+                <p><strong>Il packet sniffing</strong> è la tecnica con cui si catturano i "pacchetti" di dati che viaggiano nella rete. Ogni volta che apri un sito, invii un messaggio o accedi, il tuo dispositivo invia e riceve migliaia di questi pacchetti. Se la connessione non è cifrata (HTTPS), questi pacchetti possono contenere informazioni leggibili, comprese le password. La buona notizia: la maggior parte dei siti moderni usa <strong>HTTPS</strong>, che cifra i dati tra il browser e il server.</p>
+
+                <h2>Cosa non fare MAI sul Wi-Fi pubblico</h2>
+
+                <p>Alcune attività sono particolarmente pericolose sulle reti aperte. Evitale a tutti i costi:</p>
+                <ul>
+                    <li><strong>Accedere alle app della banca</strong> o fare bonifici, pagamenti e consultazioni del saldo</li>
+                    <li><strong>Accedere a</strong> social network, e-mail o qualsiasi servizio con credenziali sensibili</li>
+                    <li><strong>Fare acquisti online</strong> con carta di credito o dati bancari</li>
+                    <li><strong>Inviare documenti</strong> o informazioni riservate via e-mail</li>
+                    <li><strong>Accedere al lavoro da remoto</strong> senza usare la VPN aziendale</li>
+                    <li><strong>Lasciare attiva la "connessione automatica"</strong> — il telefono potrebbe collegarsi a reti false senza che tu te ne accorga</li>
+                </ul>
+
+                <div class="alert-box danger"><i class="fas fa-exclamation-circle"></i><div><strong>Regola d'oro:</strong> Se non è urgente, aspetta di essere a casa o usa i dati mobili. Un gigabyte di dati mobili costa molto meno di un conto bancario compromesso.</div></div>
+
+                <h2>Come proteggerti: VPN, HTTPS e dati mobili</h2>
+
+                <h3>Usa una VPN</h3>
+                <p>A <strong>VPN (rete privata virtuale)</strong> crea un tunnel cifrato tra il tuo dispositivo e un server remoto. Tutto il tuo traffico passa da questo tunnel: anche se qualcuno sulla rete Wi-Fi prova a intercettarlo, vedrà solo dati cifrati e illeggibili. Le VPN sono la protezione più efficace contro gli attacchi sul Wi-Fi pubblico.</p>
+
+                <h3>Dai priorità a HTTPS</h3>
+                <p>I siti con HTTPS cifrano la comunicazione. Evita i siti che usano solo HTTP (senza la "S"). Estensioni come "HTTPS Everywhere" forzano la versione sicura quando è disponibile. Controlla sempre l'icona del lucchetto nella barra degli indirizzi prima di inserire informazioni sensibili.</p>
+
+                <h3>Usa i dati mobili per le attività sensibili</h3>
+                <p>Quando devi accedere alla banca, fare acquisti o entrare in servizi importanti, disattiva il Wi-Fi e usa la connessione mobile del telefono (4G/5G). La connessione passa dall'operatore, non dalla rete pubblica, ed è molto più sicura e più difficile da intercettare.</p>
+
+                <div class="alert-box success"><i class="fas fa-check-circle"></i><div><strong>Combinazione vincente:</strong> VPN + HTTPS + evita le attività sensibili sul Wi-Fi pubblico. Se devi fare qualcosa di critico, usa i dati mobili con la VPN attiva per la massima protezione.</div></div>
+
+                <h2>Checklist di sicurezza per il Wi-Fi pubblico</h2>
+                <ul>
+                    <li>✅ Conferma con il locale qual è la rete ufficiale</li>
+                    <li>✅ Disattiva la "connessione automatica" alle reti Wi-Fi</li>
+                    <li>✅ Attiva una VPN prima di navigare</li>
+                    <li>✅ Verifica che i siti usino HTTPS (lucchetto nella barra)</li>
+                    <li>✅ Evita di accedere a banca, e-mail e social network senza VPN</li>
+                    <li>✅ Per le attività sensibili, preferisci i dati mobili</li>
+                    <li>✅ Disconnettiti dalla rete quando hai finito</li>
+                    <li>✅ Tieni aggiornati firewall e antivirus</li>
+                </ul>
+
+                <p>Il Wi-Fi pubblico è comodo, ma richiede cautela. Con le pratiche giuste puoi usarlo senza mettere a rischio i tuoi dati.</p>
+
+                <div class="author-box"><div class="author-box-avatar"><i class="fas fa-shield-halved"></i></div><div class="author-box-info"><h4>Redazione CyberShield</h4><p>Siamo specialisti di sicurezza digitale con oltre 10 anni di esperienza. La nostra missione è democratizzare la conoscenza sulla protezione online e aiutare le persone comuni a difendersi dalle minacce digitali.</p></div></div>
+                <div class="share-buttons"><span>Condividi:</span><a href="#" class="share-btn" data-share="twitter" title="Twitter"><i class="fab fa-twitter"></i></a><a href="#" class="share-btn" data-share="facebook" title="Facebook"><i class="fab fa-facebook-f"></i></a><a href="#" class="share-btn" data-share="whatsapp" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><a href="#" class="share-btn" data-share="linkedin" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a><a href="#" class="share-btn" data-share="copy" title="Copia link"><i class="fas fa-link"></i></a></div>
+            </article>
+        </div>
+    </main>
+
+    <section class="related-section"><div class="container"><h2>Articoli correlati</h2><div class="related-grid">
+        <a href="secure-passwords.html" class="related-card"><div class="related-card-image security-bg"><i class="fas fa-key"></i></div><div class="related-card-content"><span class="category security">Protezione</span><h3>Come creare password inviolabili</h3><span class="meta">10 min di lettura</span></div></a>
+        <a href="2fa-guide.html" class="related-card"><div class="related-card-image security-bg"><i class="fas fa-shield-alt"></i></div><div class="related-card-content"><span class="category security">Protezione</span><h3>Guida all'autenticazione a due fattori</h3><span class="meta">12 min di lettura</span></div></a>
+        <a href="deepfakes.html" class="related-card"><div class="related-card-image security-bg"><i class="fas fa-video"></i></div><div class="related-card-content"><span class="category security">Protezione</span><h3>Deepfake: la minaccia invisibile dell'IA</h3><span class="meta">10 min di lettura</span></div></a>
+    </div></div></section>
+
+    <section class="newsletter-cta"><div class="container"><div class="newsletter-cta-content"><i class="fas fa-bell"></i><div><h3>Ricevi avvisi sulle nuove truffe</h3><p>Sii il primo a sapere delle nuove minacce e di come proteggerti.</p></div><a href="../index.html#newsletter" class="btn-primary"><i class="fas fa-envelope"></i> Iscriviti gratis</a></div></div></section>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p class="copyright">&amp;copy; 2026 CyberShield. Tutti i diritti riservati.</p></div></div></footer>
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+    <script src="../../script.js"></script><script src="../../page-script.js?v=2"></script><script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

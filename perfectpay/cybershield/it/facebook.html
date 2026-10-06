@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="it" data-cs-lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sicurezza di Facebook | CyberShield</title>
+    <meta name="description" content="Guida completa alla protezione di Facebook. Impara a evitare profili clonati, truffe sul Marketplace e phishing.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="index.html#articles">Articoli</a></li>
+                <li><a href="index.html#platforms" class="active">Piattaforme</a></li>
+                <li><a href="tools.html">Strumenti</a></li>
+                <li><a href="alerts.html">Avvisi</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Cambia tema"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> Area VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <!-- Page Hero -->
+    <section class="page-hero facebook-hero">
+        <div class="page-hero-bg">
+            <div class="grid-overlay"></div>
+        </div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="index.html#platforms">Piattaforme</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Facebook</span>
+            </div>
+            <div class="platform-badge facebook">
+                <i class="fab fa-facebook"></i>
+            </div>
+            <h1>Sicurezza su <span class="gradient-text-facebook">Facebook</span></h1>
+            <p>Facebook riunisce miliardi di utenti e dati di valore. Profili clonati, truffe sul Marketplace e phishing sono minacce costanti. Imposta gli avvisi di accesso, i contatti fidati e rivedi le app collegate per restare protetto.</p>
+            <div class="page-stats">
+                <div class="stat">
+                    <i class="fas fa-users"></i>
+                    <span><strong>3B+</strong> utenti</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-store"></i>
+                    <span><strong>Marketplace</strong> bersaglio di truffe</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-shield-halved"></i>
+                    <span><strong>Profilo</strong> clonazione</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Navigation -->
+    <section class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#scams" class="quick-nav-item">
+                    <i class="fas fa-mask"></i>
+                    <span>Truffe comuni</span>
+                </a>
+                <a href="#protection" class="quick-nav-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Protezione</span>
+                </a>
+                <a href="#recovery" class="quick-nav-item">
+                    <i class="fas fa-undo"></i>
+                    <span>Recupero</span>
+                </a>
+                <a href="#trusted-contacts" class="quick-nav-item">
+                    <i class="fas fa-user-friends"></i>
+                    <span>Contatti fidati</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="page-content">
+        <div class="container">
+            <div class="content-grid">
+                <!-- Main Column -->
+                <div class="main-column">
+                    
+                    <!-- Intro Section -->
+                    <section class="content-section">
+                        <div class="alert-box danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <div>
+                                <strong>Avviso di sicurezza:</strong> Se hai ricevuto una richiesta di amicizia da qualcuno che è già tuo amico, potrebbe trattarsi di un profilo clonato. Non accettare mai senza confermare via WhatsApp o con una telefonata.
+                            </div>
+                        </div>
+
+                        <h2>Perché Facebook è così preso di mira?</h2>
+                        <p>Facebook concentra <strong>profili falsi</strong>, un <strong>Marketplace</strong> con transazioni dirette e <strong>dati personali</strong> che rendono possibile l'ingegneria sociale. I truffatori clonano i profili per frodare gli amici delle vittime, usano il Marketplace per vendere prodotti inesistenti e inviano link di phishing che sembrano ufficiali.</p>
+                        
+                        <div class="info-cards">
+                            <div class="info-card">
+                                <div class="info-icon danger">
+                                    <i class="fas fa-clone"></i>
+                                </div>
+                                <h3>Clonazione del profilo</h3>
+                                <p>I truffatori copiano la tua foto e il tuo nome per ingannare i tuoi amici</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon warning">
+                                    <i class="fas fa-shopping-cart"></i>
+                                </div>
+                                <h3>Marketplace falso</h3>
+                                <p>Annunci di prodotti che non vengono mai consegnati</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon success">
+                                    <i class="fas fa-bell"></i>
+                                </div>
+                                <h3>Avvisi di accesso</h3>
+                                <p>Notifiche quando qualcuno accede al tuo account</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Scams Section -->
+                    <section class="content-section" id="scams">
+                        <span class="section-tag"><i class="fas fa-mask"></i> Minacce</span>
+                        <h2>Le 5 truffe più comuni su Facebook</h2>
+                        <p>Scopri i metodi più usati dai criminali sulla piattaforma:</p>
+
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">01</span>
+                                        <span>Clonazione del profilo</span>
+                                    </div>
+                                    <span class="danger-badge">Molto comune</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>I truffatori creano un profilo falso usando la tua foto profilo e il tuo nome. Aggiungono i tuoi amici e fingono di essere te. Poi chiedono bonifici urgenti, sostenendo di aver "cambiato numero" o di essere "nei guai".</p>
+                                    
+                                    <h4>Come proteggerti:</h4>
+                                    <ul>
+                                        <li>Imposta la privacy in modo che solo gli amici vedano l'elenco dei tuoi amici</li>
+                                        <li>Avvisa i tuoi contatti di questa truffa</li>
+                                        <li>Crea una "parola in codice" con i familiari per confermare l'identità</li>
+                                        <li>Segnala i profili clonati a Facebook</li>
+                                    </ul>
+                                    
+                                    <div class="example-box">
+                                        <span class="example-label"><i class="fas fa-comments"></i> Esempio di messaggio del truffatore:</span>
+                                        <p class="example-text">"Ehi! Sono io, [il tuo nome]. Ho cambiato telefono e ho perso i contatti. Ho bisogno di un favore urgente: puoi mandarmi $500? Te li restituisco domani, promesso!"</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">02</span>
+                                        <span>Truffa sul Marketplace</span>
+                                    </div>
+                                    <span class="danger-badge">Molto comune</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>Annunci di prodotti a prezzi sotto il mercato (telefoni, laptop, veicoli). Il venditore chiede il pagamento anticipato e sparisce senza spedire il prodotto. Oppure invia un pacco vuoto.</p>
+                                    
+                                    <h4>Come proteggerti:</h4>
+                                    <ul>
+                                        <li>Preferisci il pagamento alla consegna o usa piattaforme con tutela dell'acquirente</li>
+                                        <li>Diffida dei prezzi "troppo belli per essere veri"</li>
+                                        <li>Controlla da quanto tempo esiste il profilo del venditore</li>
+                                        <li>Cerca il nome e le foto del venditore su Google</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">03</span>
+                                        <span>Phishing e link falsi</span>
+                                    </div>
+                                    <span class="warning-badge">Comune</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>Messaggi o post con link che sembrano provenire da Facebook: "Il tuo account verrà bloccato", "Sei stato taggato in una foto", "Verifica la tua identità". Cliccare porta a pagine false che rubano le credenziali di accesso.</p>
+                                    
+                                    <h4>Ricorda:</h4>
+                                    <ul>
+                                        <li>Facebook <strong>mai</strong> chiede la password tramite messaggio</li>
+                                        <li>Controlla l'URL prima di inserire le credenziali</li>
+                                        <li>Il sito ufficiale è facebook.com</li>
+                                        <li>Attiva gli avvisi di accesso per individuare accessi sospetti</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">04</span>
+                                        <span>Truffa romantica</span>
+                                    </div>
+                                    <span class="warning-badge">Comune</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>Profili falsi di persone attraenti avviano relazioni virtuali. Dopo settimane o mesi di conversazione, chiedono denaro per un'"emergenza medica", per "venire a trovarti", per un "investimento" o per una "tassa di sblocco".</p>
+                                    
+                                    <h4>Come riconoscerla:</h4>
+                                    <ul>
+                                        <li>Non inviare mai denaro a qualcuno che non hai incontrato di persona</li>
+                                        <li>Diffida di chi evita le videochiamate</li>
+                                        <li>Cerca le loro foto su Google (ricerca inversa delle immagini)</li>
+                                        <li>Le richieste di denaro sono un segnale d'allarme</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">05</span>
+                                        <span>Finti concorsi e promozioni</span>
+                                    </div>
+                                    <span class="info-badge">Emergente</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>Pagine false che si spacciano per marchi famosi promettono premi (iPhone, viaggi, denaro) se condividi, tagghi gli amici e clicchi sui link. I link rubano dati o installano malware.</p>
+                                    
+                                    <h4>Protezione:</h4>
+                                    <ul>
+                                        <li>I marchi ufficiali non fanno concorsi tramite la posta in arrivo</li>
+                                        <li>Non condividere mai dati bancari o password</li>
+                                        <li>Controlla se la pagina è verificata (spunta blu)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Protection Section -->
+                    <section class="content-section" id="protection">
+                        <span class="section-tag"><i class="fas fa-shield-alt"></i> Protezione</span>
+                        <h2>Checklist di protezione per Facebook</h2>
+                        <p>Segui questa guida per mettere al sicuro il tuo account:</p>
+
+                        <div class="protection-checklist">
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Priorità alta</div>
+                                    <h3><i class="fas fa-bell"></i> Attiva gli avvisi di accesso</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Ricevi notifiche via email o nell'app quando qualcuno accede al tuo account da un dispositivo o da un luogo sconosciuto. Così puoi individuare le intrusioni in fretta.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Percorso:</strong> Impostazioni → Sicurezza e accesso → Avvisi di accesso → Ricevi notifiche</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Priorità alta</div>
+                                    <h3><i class="fas fa-user-friends"></i> Configura i contatti di fiducia</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Scegli da 3 a 5 amici di fiducia. Se perdi l'accesso al tuo account, possono aiutarti a recuperarlo con codici di sicurezza.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Percorso:</strong> Impostazioni → Sicurezza e accesso → Configura i contatti di fiducia</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Priorità alta</div>
+                                    <h3><i class="fas fa-mobile-alt"></i> Attiva l'autenticazione a due fattori (2FA)</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Richiedi un codice dal telefono o da un'app di autenticazione, oltre alla password, per accedere. Così gli aggressori non possono entrare nel tuo account anche se hanno la password.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Percorso:</strong> Impostazioni → Sicurezza e accesso → Autenticazione a due fattori</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Priorità media</div>
+                                    <h3><i class="fas fa-puzzle-piece"></i> Controlla app e siti collegati</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Rimuovi app e siti che non usi più. Ognuno potrebbe avere accesso ai dati del tuo account.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Percorso:</strong> Impostazioni → App e siti web → Visualizza tutte le app e i siti web</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Priorità media</div>
+                                    <h3><i class="fas fa-lock"></i> Regola la privacy del profilo</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Limita chi può vedere le tue foto, gli amici, i post e le informazioni. Meno sei esposto, più è difficile clonare il tuo profilo.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Percorso:</strong> Impostazioni → Privacy</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Trusted Contacts Section -->
+                    <section class="content-section" id="trusted-contacts">
+                        <span class="section-tag"><i class="fas fa-user-friends"></i> Recupero</span>
+                        <h2>Contatti di fiducia: la tua rete di sicurezza</h2>
+                        <p>I contatti di fiducia sono amici che possono aiutarti a recuperare l'account se perdi l'accesso. Scegli persone che conosci bene e che usano Facebook.</p>
+
+                        <div class="tip-box">
+                            <i class="fas fa-lightbulb"></i>
+                            <span><strong>Consiglio:</strong> Avvisa gli amici scelti che sono i tuoi contatti di fiducia. Se perdi l'account, dovrai chiedere a ciascuno un codice che Facebook invierà. Con 3 codici puoi recuperare l'accesso.</span>
+                        </div>
+                    </section>
+
+                    <!-- Recovery Section -->
+                    <section class="content-section" id="recovery">
+                        <span class="section-tag"><i class="fas fa-undo"></i> Recupero</span>
+                        <h2>Account violato? Recuperalo subito!</h2>
+                        <p>Se hai perso l'accesso al tuo account Facebook:</p>
+
+                        <div class="emergency-steps">
+                            <div class="emergency-step">
+                                <div class="step-number">1</div>
+                                <div class="step-content">
+                                    <h3>Prova a reimpostare la password</h3>
+                                    <p>Nella schermata di accesso, clicca su "Password dimenticata?" e segui la procedura. Usa l'email o il numero di telefono collegato all'account. Se hai la 2FA attiva, usa i codici di recupero.</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">2</div>
+                                <div class="step-content">
+                                    <h3>Usa i contatti di fiducia</h3>
+                                    <p>Se hai configurato i contatti di fiducia, chiedi a 3 di loro i codici inviati da Facebook. Con questi codici puoi reimpostare la password.</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">3</div>
+                                <div class="step-content">
+                                    <h3>Segnala l'account compromesso</h3>
+                                    <p>Vai su facebook.com/hacked da un altro dispositivo o browser. Segui l'assistente per recuperare l'account e rimuovere gli accessi non autorizzati.</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">4</div>
+                                <div class="step-content">
+                                    <h3>Avvisa i tuoi amici</h3>
+                                    <p>Tramite WhatsApp, Instagram o telefono, fai sapere che il tuo account è stato violato. Il truffatore potrebbe commettere frodi a tuo nome (chiedere bonifici, ecc.).</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">5</div>
+                                <div class="step-content">
+                                    <h3>Sporgi denuncia</h3>
+                                    <p>Se c'è stato un danno economico, sporgi denuncia online o di persona presso la polizia locale.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="sidebar-widget sticky">
+                        <h3><i class="fas fa-fire"></i> Articoli correlati</h3>
+                        <div class="related-articles">
+                            <a href="whatsapp.html" class="related-article">
+                                <div class="related-thumb whatsapp">
+                                    <i class="fab fa-whatsapp"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Sicurezza di WhatsApp</span>
+                                    <span class="related-meta">10 min di lettura</span>
+                                </div>
+                            </a>
+                            <a href="articles/whatsapp-cloning.html" class="related-article">
+                                <div class="related-thumb whatsapp">
+                                    <i class="fas fa-clone"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Come gli hacker clonano gli account</span>
+                                    <span class="related-meta">5 min di lettura</span>
+                                </div>
+                            </a>
+                            <a href="articles/2fa-guide.html" class="related-article">
+                                <div class="related-thumb security">
+                                    <i class="fas fa-shield-alt"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Guida completa alla 2FA</span>
+                                    <span class="related-meta">12 min di lettura</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-widget cta-widget">
+                        <div class="cta-icon">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <h3>Avvisi di sicurezza</h3>
+                        <p>Ricevi per primo gli avvisi sulle nuove truffe.</p>
+                        <a href="index.html#newsletter" class="btn-primary btn-block">
+                            <i class="fas fa-envelope"></i>
+                            Iscriviti
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Tutti i diritti riservati.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to Top -->
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../i18n.js?v=6" defer></script>
+</body>
+</html>

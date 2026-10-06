@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="it" data-cs-lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guida completa all'autenticazione a due fattori | CyberShield</title>
+    <meta name="description" content="Guida completa al 2FA: che cos'è, i tipi (SMS, app, chiave fisica), come attivarlo su WhatsApp, Instagram, TikTok, Facebook e il confronto tra i metodi.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="../index.html#articles" class="active">Articoli</a></li>
+                <li><a href="../index.html#platforms">Piattaforme</a></li>
+                <li><a href="../index.html#tools">Strumenti</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Area VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="article-hero" style="background: linear-gradient(180deg, rgba(124, 58, 237, 0.1) 0%, var(--bg-dark) 100%);">
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Home</a><i class="fas fa-chevron-right"></i>
+                <a href="../index.html#articles">Articoli</a><i class="fas fa-chevron-right"></i>
+                <span>2FA</span>
+            </div>
+            <div class="article-meta-top">
+                <span class="article-category" style="background: rgba(124, 58, 237, 0.15); color: #7c3aed;">Protezione</span>
+                <span class="article-date"><i class="far fa-calendar"></i> marzo 2026</span>
+                <span class="article-read-time"><i class="far fa-clock"></i> 12 min di lettura</span>
+            </div>
+            <h1>Guida completa all'autenticazione a due fattori per tutte le piattaforme</h1>
+            <p class="lead">Il 2FA è la protezione più efficace contro le prese di controllo degli account. Scopri che cos'è, i diversi tipi disponibili e le istruzioni passo per passo per attivarlo su WhatsApp, Instagram, TikTok, Facebook e altre piattaforme essenziali.</p>
+        </div>
+    </header>
+
+    <main class="article-body">
+        <div class="container">
+            <article class="article-content">
+
+                <div class="alert-box info">
+                    <i class="fas fa-info-circle"></i>
+                    <div>
+                        <strong>Perché il 2FA?</strong> Gli account con autenticazione a due fattori hanno il 99.9% di probabilità in meno di essere compromessi. È il singolo livello di protezione più importante che puoi aggiungere a qualsiasi account online.
+                    </div>
+                </div>
+
+                <p>L'autenticazione a due fattori (2FA), chiamata anche verifica in due passaggi, aggiunge un livello di sicurezza in più ai tuoi account. Invece di affidarti solo a una password — che può trapelare nelle violazioni dei dati — ti serve un secondo fattore per accedere al tuo account: qualcosa che hai (il telefono) o qualcosa che sei (l'impronta digitale). Questo riduce in modo drastico la possibilità di accessi non autorizzati.</p>
+
+                <p>In questa guida completa capirai i diversi tipi di 2FA, i loro vantaggi e svantaggi, e come attivarlo su tutti i principali social network e servizi che usi. Alla fine avrai un piano d'azione chiaro per proteggere ogni account importante.</p>
+
+                <h2>Che cos'è l'autenticazione a due fattori?</h2>
+
+                <p>Il 2FA si basa sul principio di "qualcosa che sai" + "qualcosa che hai" (oppure "qualcosa che sei"). Una password da sola può essere rubata tramite phishing, violazioni dei dati o attacchi a forza bruta. Ma è molto più difficile per un aggressore avere allo stesso tempo accesso alla tua password E al tuo telefono o alla tua chiave di sicurezza. Questa combinazione rende l'accesso non autorizzato esponenzialmente più difficile.</p>
+
+                <h3>I tre principali tipi di 2FA</h3>
+
+                <h4>1. SMS (codice via messaggio di testo)</h4>
+
+                <p>Il metodo più comune e meno sicuro. Ricevi un codice di 6 cifre via SMS quando provi ad accedere. Pur essendo meglio di nessun 2FA, la verifica basata su SMS ha vulnerabilità significative che aggressori più sofisticati possono sfruttare.</p>
+
+                <ul>
+                    <li><strong>Vantaggio:</strong> Facile da configurare, non serve un'app in più, funziona su qualsiasi telefono</li>
+                    <li><strong>Svantaggio:</strong> Vulnerabile agli attacchi di SIM swap (i truffatori possono trasferire il tuo numero sulla loro scheda SIM)</li>
+                </ul>
+
+                <div class="alert-box warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <div>
+                        <strong>Attenzione:</strong> Il NIST (National Institute of Standards and Technology degli Stati Uniti) sconsiglia gli SMS come metodo di 2FA dal 2016. Usalo solo quando non è disponibile un'alternativa migliore. Le app di autenticazione sono sempre la scelta preferibile.
+                    </div>
+                </div>
+
+                <h4>2. App di autenticazione (TOTP)</h4>
+
+                <p>App come Google Authenticator, Microsoft Authenticator, Authy o 1Password generano codici di 6 cifre che cambiano ogni 30 secondi. Il codice viene generato in locale sul telefono, senza dipendere da alcuna connessione di rete. Questo le rende immuni agli attacchi di SIM swap e all'intercettazione di rete.</p>
+
+                <ul>
+                    <li><strong>Vantaggio:</strong> Molto più sicuro degli SMS, funziona offline, immune al SIM swap</li>
+                    <li><strong>Svantaggio:</strong> Se perdi il telefono senza un backup, potresti perdere l'accesso ai tuoi account</li>
+                </ul>
+
+                <div class="tip-box">
+                    <i class="fas fa-lightbulb"></i>
+                    <span><strong>Consiglio:</strong> Quando attivi il 2FA basato su app, la maggior parte dei servizi fornisce codici di recupero. CONSERVALI in un luogo sicuro (un gestore di password o un foglio in cassaforte). Sono l'unico modo per rientrare se perdi il telefono. Trattali come una chiave di riserva di casa.</span>
+                </div>
+
+                <h4>3. Chiave fisica (chiave di sicurezza)</h4>
+
+                <p>Dispositivi come YubiKey o chiavi Google Titan che si collegano via USB o NFC. È il metodo più sicuro disponibile oggi ed è usato da professionisti della sicurezza, giornalisti e da chiunque abbia bisogno del massimo livello di protezione dell'account.</p>
+
+                <ul>
+                    <li><strong>Vantaggio:</strong> Immune al phishing, non può essere intercettata da remoto, nessun codice da digitare</li>
+                    <li><strong>Svantaggio:</strong> Costo ($25-70), bisogna portare con sé il dispositivo, non è supportata da tutti i servizi</li>
+                </ul>
+
+                <h2>Come attivare il 2FA su ogni piattaforma</h2>
+
+                <h3>WhatsApp</h3>
+
+                <ol>
+                    <li>Apri WhatsApp → <strong>Impostazioni</strong> (icona dell'ingranaggio)</li>
+                    <li>Tocca <strong>Account</strong> → <strong>Verifica in due passaggi</strong></li>
+                    <li>Tocca <strong>Attiva</strong></li>
+                    <li>Crea un <strong>PIN di 6 cifre</strong> (non usare la data di nascita!)</li>
+                    <li>Conferma il PIN e aggiungi un indirizzo email di recupero</li>
+                </ol>
+
+                <div class="example-box">
+                    <span class="example-label"><i class="fas fa-info-circle"></i> Importante:</span>
+                    <p class="example-text">WhatsApp usa un proprio sistema di PIN, non un'app di autenticazione. Il PIN è richiesto quando reinstalli l'app o cambi telefono. L'email serve per il recupero se dimentichi il PIN. Scegli un PIN robusto, non facilmente indovinabile.</p>
+                </div>
+
+                <h3>Instagram</h3>
+
+                <ol>
+                    <li>Apri Instagram → <strong>Profilo</strong> → menu (tre linee)</li>
+                    <li>Vai a <strong>Impostazioni</strong> → <strong>Sicurezza</strong></li>
+                    <li>Tocca <strong>Autenticazione a due fattori</strong></li>
+                    <li>Scegli <strong>App di autenticazione</strong> (consigliato) o WhatsApp</li>
+                    <li>Scansiona il codice QR con la tua app di autenticazione (Google Authenticator, ecc.)</li>
+                    <li>Salva i codici di recupero in un luogo sicuro</li>
+                </ol>
+
+                <div class="alert-box danger">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <div>
+                        <strong>Evita gli SMS su Instagram:</strong> Instagram offre gli SMS come opzione, ma sono vulnerabili al SIM swap. Preferisci sempre un'app di autenticazione o WhatsApp come secondo fattore.
+                    </div>
+                </div>
+
+                <h3>TikTok</h3>
+
+                <ol>
+                    <li>Apri TikTok → <strong>Profilo</strong> → menu (tre linee)</li>
+                    <li>Vai a <strong>Impostazioni e privacy</strong> → <strong>Sicurezza</strong></li>
+                    <li>Tocca <strong>Verifica in 2 passaggi</strong></li>
+                    <li>Scegli <strong>SMS</strong> o <strong>App di autenticazione</strong></li>
+                    <li>Per l'app: scansiona il codice QR e salva i codici di backup</li>
+                </ol>
+
+                <h3>Facebook</h3>
+
+                <ol>
+                    <li>Apri Facebook → menu (tre linee) → <strong>Impostazioni e privacy</strong></li>
+                    <li>Vai a <strong>Impostazioni</strong> → <strong>Sicurezza e accesso</strong></li>
+                    <li>Sotto "Autenticazione a due fattori", tocca <strong>Usa l'autenticazione a due fattori</strong></li>
+                    <li>Scegli <strong>App di autenticazione</strong> (consigliato)</li>
+                    <li>Scansiona il codice QR e salva i codici di recupero</li>
+                </ol>
+
+                <h2>Confronto tra i metodi di 2FA</h2>
+
+                <p>Una sintesi rapida per aiutarti a scegliere il metodo migliore per le tue esigenze:</p>
+
+                <ul>
+                    <li><strong>SMS:</strong> ⭐⭐ Sicurezza bassa. Usalo solo se è l'unica opzione disponibile.</li>
+                    <li><strong>App di autenticazione:</strong> ⭐⭐⭐⭐ Sicurezza alta. Consigliata per la maggior parte delle persone e degli account.</li>
+                    <li><strong>Chiave fisica:</strong> ⭐⭐⭐⭐⭐ Sicurezza massima. Ideale per gli account critici (email, banca, criptovalute).</li>
+                </ul>
+
+                <h2>Consigli finali di sicurezza</h2>
+
+                <ol>
+                    <li><strong>Attiva il 2FA su TUTTI gli account</strong> che lo offrono: email, social media, banca, acquisti, archiviazione cloud.</li>
+                    <li><strong>Usa un'app di autenticazione</strong> al posto degli SMS ogni volta che è possibile — richiede lo stesso impegno, ma offre una protezione molto migliore.</li>
+                    <li><strong>Salva i codici di recupero</strong> in un luogo sicuro — sono la tua rete di emergenza se perdi il dispositivo.</li>
+                    <li><strong>Non usare la stessa app</strong> su tutti i dispositivi senza backup; preferisci Authy (con backup sul cloud) se hai più dispositivi.</li>
+                    <li><strong>Controlla le impostazioni del 2FA</strong> periodicamente, per assicurarti che tutto sia aggiornato e funzionante.</li>
+                </ol>
+
+                <div class="alert-box success">
+                    <i class="fas fa-check-circle"></i>
+                    <div>
+                        <strong>Lista di controllo:</strong> WhatsApp ✓ Instagram ✓ TikTok ✓ Facebook ✓ Gmail ✓ Banca ✓ Se uno di questi account non ha ancora il 2FA, attivalo oggi. Richiede meno di 5 minuti per account e può salvarti da devastanti prese di controllo degli account.
+                    </div>
+                </div>
+
+                <p>La protezione a livelli è la chiave della sicurezza digitale. Il 2FA non rende il tuo account invincibile, ma rende il lavoro del truffatore esponenzialmente più difficile. Ogni minuto di configurazione vale la pena se pensi all'alternativa — perdere l'accesso ai tuoi account, al denaro o all'identità.</p>
+
+                <div class="author-box">
+                    <div class="author-box-avatar"><i class="fas fa-shield-halved"></i></div>
+                    <div class="author-box-info">
+                        <h4>Redazione CyberShield</h4>
+                        <p>Siamo specialisti di sicurezza digitale con oltre 10 anni di esperienza. La nostra missione è democratizzare la conoscenza sulla protezione online e aiutare le persone comuni a difendersi dalle minacce digitali.</p>
+                    </div>
+                </div>
+
+                <div class="share-buttons">
+                    <span>Condividi:</span>
+                    <a href="#" class="share-btn" data-share="twitter" title="Twitter"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="share-btn" data-share="facebook" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#" class="share-btn" data-share="whatsapp" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                    <a href="#" class="share-btn" data-share="linkedin" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                    <a href="#" class="share-btn" data-share="copy" title="Copia link"><i class="fas fa-link"></i></a>
+                </div>
+
+            </article>
+        </div>
+    </main>
+
+    <section class="related-section">
+        <div class="container">
+            <h2>Articoli correlati</h2>
+            <div class="related-grid">
+                <a href="whatsapp-cloning.html" class="related-card">
+                    <div class="related-card-image whatsapp-bg"><i class="fab fa-whatsapp"></i></div>
+                    <div class="related-card-content">
+                        <span class="category whatsapp">WhatsApp</span>
+                        <h3>Come gli hacker clonano WhatsApp nel 2026</h3>
+                        <span class="meta">8 min di lettura</span>
+                    </div>
+                </a>
+                <a href="pix-scam.html" class="related-card">
+                    <div class="related-card-image whatsapp-bg"><i class="fas fa-money-bill-wave"></i></div>
+                    <div class="related-card-content">
+                        <span class="category whatsapp">WhatsApp</span>
+                        <h3>Truffa PIX: come riconoscerla ed evitarla</h3>
+                        <span class="meta">6 min di lettura</span>
+                    </div>
+                </a>
+                <a href="instagram-phishing.html" class="related-card">
+                    <div class="related-card-image instagram-bg"><i class="fab fa-instagram"></i></div>
+                    <div class="related-card-content">
+                        <span class="category instagram">Instagram</span>
+                        <h3>Phishing su Instagram: pagine false</h3>
+                        <span class="meta">5 min di lettura</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="newsletter-cta">
+        <div class="container">
+            <div class="newsletter-cta-content">
+                <i class="fas fa-bell"></i>
+                <div>
+                    <h3>Ricevi avvisi sulle nuove truffe</h3>
+                    <p>Sii il primo a sapere delle nuove minacce e di come proteggerti.</p>
+                </div>
+                <a href="../index.html#newsletter" class="btn-primary"><i class="fas fa-envelope"></i> Iscriviti gratis</a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">&amp;copy; 2026 CyberShield. Tutti i diritti riservati.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

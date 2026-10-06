@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr" data-cs-lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vérificateurs de fuites de données | CyberShield</title>
+    <meta name="description" content="Découvrez si vos données ont été exposées dans des fuites. Have I Been Pwned, Firefox Monitor, et comment vérifier votre sécurité.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Accueil</a></li>
+                <li><a href="../index.html#articles">Articles</a></li>
+                <li><a href="../index.html#platforms">Plateformes</a></li>
+                <li><a href="../tools.html">Outils</a></li>
+                <li><a href="../alerts.html">Alertes</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Changer le thème"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> Espace VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(249, 115, 22, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Accueil</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../tools.html">Outils</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Vérificateurs de fuites de données</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(249, 115, 22, 0.15); color: #f97316;">
+                <i class="fas fa-search"></i>
+            </div>
+            <h1>Fuites de données <span class="gradient-text">Vérificateurs</span></h1>
+            <p>Les fuites de données exposent les e-mails, les mots de passe et les informations personnelles de millions d'utilisateurs. Des outils comme Have I Been Pwned et Firefox Monitor permettent de vérifier si votre e-mail ou votre mot de passe figure dans des fuites connues — pour agir avant que des criminels n'utilisent ces informations contre vous.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section">
+                    <h2><i class="fas fa-database"></i> Que sont les fuites de données ?</h2>
+                    <p>Lorsqu'un site ou un service est piraté, les données des utilisateurs — e-mails, mots de passe (en général hachés), noms, numéros de téléphone, adresses et parfois informations financières — peuvent être volées et divulguées sur Internet. Ces bases volées s'échangent sur des forums du dark web et servent aux criminels pour divers types d'attaques.</p>
+                    <p>Les criminels s'en servent pour le bourrage d'identifiants (essayer automatiquement la même combinaison e-mail/mot de passe sur des centaines d'autres sites), le hameçonnage ciblé (rédiger des e-mails convaincants à partir de vos vraies informations), l'usurpation d'identité et la fraude financière. Comme la plupart des gens réutilisent leurs mots de passe, une seule fuite chez un service peut donner aux attaquants l'accès à des dizaines de vos autres comptes.</p>
+                    <p>L'ampleur des fuites est stupéfiante. Des milliards d'enregistrements ont été exposés dans les seules fuites connues, et beaucoup d'autres passent inaperçues ou ne sont pas signalées. De grandes entreprises comme Yahoo (3 milliards de comptes), LinkedIn (700 millions d'enregistrements), Facebook (533 millions d'enregistrements) et d'innombrables services plus petits ont tous subi des fuites importantes.</p>
+                    <p>Vérifier si vous êtes concerné permet de changer les mots de passe compromis et d'activer la 2FA avant que quelqu'un n'utilise vos identifiants. C'est un contrôle rapide et gratuit, qui peut éviter de graves problèmes plus tard.</p>
+
+                    <div class="alert-box danger">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <strong>Le vrai danger des fuites :</strong> Même si un mot de passe divulgué a été haché, un mot de passe faible peut être cassé à l'aide de tables arc-en-ciel ou d'attaques par force brute. Si vous avez utilisé « password123 » sur un site compromis et le même mot de passe pour votre e-mail, les attaquants peuvent casser le hachage et accéder à votre messagerie en quelques minutes — puis se servir de la réinitialisation pour prendre le contrôle de vos autres comptes.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-tools"></i> Outils pour vérifier votre exposition</h2>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Have I Been Pwned (HIBP)
+                                </span>
+                                <span class="info-badge">Recommandé</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Créé par le chercheur en sécurité Troy Hunt, Have I Been Pwned (haveibeenpwned.com) est la référence pour vérifier les fuites. Saisissez votre e-mail : il indique dans quelles fuites votre adresse apparaît, avec le détail des données exposées et la date de la fuite.</p>
+                                <h4>Fonctions</h4>
+                                <ul>
+                                    <li>Vérification gratuite de l'e-mail dans une base de plus de 13 milliards de comptes compromis</li>
+                                    <li>Vérification du mot de passe par k-anonymat — votre mot de passe complet n'est jamais envoyé au serveur, seulement un préfixe du hachage, ce qui empêche le service de connaître votre vrai mot de passe</li>
+                                    <li>Surveillance continue : créez un compte gratuit pour recevoir une alerte e-mail automatique lorsque votre adresse apparaît dans une nouvelle fuite</li>
+                                    <li>Recherche par domaine, pour que les organisations vérifient tous les e-mails de leur domaine</li>
+                                    <li>API disponible pour les développeurs et les gestionnaires de mots de passe, afin d'intégrer la vérification des fuites</li>
+                                    <li>Informations détaillées sur chaque fuite : date, type de données exposées, nombre de comptes touchés</li>
+                                </ul>
+                                <p><strong>Comment l'utiliser :</strong> Allez sur haveibeenpwned.com, saisissez votre adresse e-mail dans le champ de recherche et consultez les résultats. Pour les mots de passe, ouvrez l'onglet « Passwords » : saisissez le mot de passe à vérifier, et le site contrôle s'il figure dans des fuites connues sans l'exposer entièrement. Le vert signifie que vous êtes en sécurité ; le rouge signifie que vos données ont été trouvées dans une ou plusieurs fuites.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    Firefox Monitor
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Firefox Monitor (monitor.firefox.com) s'appuie sur la base de Have I Been Pwned, avec l'interface de Mozilla et des fonctions de confidentialité en plus. C'est une excellente alternative pour qui préfère l'écosystème Firefox ou veut un parcours plus guidé.</p>
+                                <h4>Fonctions</h4>
+                                <ul>
+                                    <li>Vérification gratuite des fuites d'e-mail, alimentée par la base complète de HIBP</li>
+                                    <li>Intégration aux comptes Firefox pour une surveillance continue et automatique</li>
+                                    <li>Alertes automatiques lorsque votre e-mail apparaît dans une fuite nouvellement découverte</li>
+                                    <li>Recommandations claires et concrètes pour chaque fuite (changer le mot de passe, activer la 2FA, etc.)</li>
+                                    <li>Tableau de bord de votre exposition globale pour toutes les adresses e-mail surveillées</li>
+                                    <li>Surveillez plusieurs adresses e-mail depuis un seul compte</li>
+                                </ul>
+                                <p><strong>Comment l'utiliser :</strong> Allez sur monitor.firefox.com, saisissez votre e-mail et cliquez sur « Vérifier les fuites ». Créez un compte Firefox gratuit pour recevoir des alertes automatiques et surveiller plusieurs adresses. Le tableau de bord donne une vue claire de votre exposition et indique les fuites que vous avez déjà traitées.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    Contrôle des mots de passe Google
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Si vous utilisez Google Chrome pour enregistrer vos mots de passe, le contrôle intégré de Google vérifie automatiquement vos mots de passe enregistrés par rapport aux fuites connues. Il repère les mots de passe compromis, réutilisés et faibles à mettre à jour.</p>
+                                <h4>Fonctions</h4>
+                                <ul>
+                                    <li>Vérification automatique de tous les mots de passe enregistrés dans votre compte Google</li>
+                                    <li>Repère en un seul examen les mots de passe compromis, réutilisés et faibles</li>
+                                    <li>Liens directs pour changer les mots de passe concernés sur chaque site</li>
+                                    <li>Surveillance continue — vous alerte lorsque des mots de passe enregistrés apparaissent dans de nouvelles fuites</li>
+                                </ul>
+                                <p><strong>Comment l'utiliser :</strong> Allez sur passwords.google.com et cliquez sur « Accéder au contrôle des mots de passe », ou saisissez directement « passwords.google.com/checkup ». Vous pouvez aussi y accéder via Paramètres de Chrome &amp;gt; Mots de passe &amp;gt; Vérifier les mots de passe.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Garantie de confidentialité :</strong> Have I Been Pwned et Firefox Monitor sont conçus pour préserver votre vie privée. HIBP utilise le k-anonymat pour vérifier les mots de passe : seul un préfixe du hachage est envoyé au serveur, ce qui rend impossible d'identifier le mot de passe exact. Les recherches d'e-mail sont faites dans la base des fuites sans conserver vos requêtes de façon abusive. Ces outils ont la confiance des professionnels de la sécurité dans le monde entier.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-check-double"></i> Que faire si vos données ont fuité</h2>
+                    <p>Découvrir que votre e-mail ou votre mot de passe figure dans une fuite peut inquiéter, mais ne paniquez pas. Suivez ces étapes avec méthode pour limiter les dégâts et renforcer votre sécurité :</p>
+                    <ul>
+                        <li><strong>Changez le mot de passe immédiatement</strong> sur le compte concerné et sur tout autre compte où vous avez utilisé le même mot de passe. Ne vous contentez pas de modifier l'ancien — créez un mot de passe entièrement nouveau, robuste et unique pour chaque compte.</li>
+                        <li><strong>Activez l'authentification à deux facteurs (2FA)</strong> sur tous les comptes importants, en particulier la messagerie, la banque, les réseaux sociaux et le stockage en ligne. Préférez une application d'authentification au SMS pour la protection la plus forte.</li>
+                        <li><strong>Utilisez un gestionnaire de mots de passe</strong> pour créer des mots de passe uniques et robustes pour chaque service. Cela supprime le risque de réutilisation — la vulnérabilité n° 1 exploitée après une fuite.</li>
+                        <li><strong>Méfiez-vous du hameçonnage ciblé :</strong> Les criminels peuvent utiliser les données divulguées (votre nom, votre e-mail, les détails du compte) pour rédiger des messages de hameçonnage très personnalisés. Soyez particulièrement vigilant face aux e-mails inattendus, surtout ceux qui vous demandent de « vérifier » ou de « mettre à jour » votre compte.</li>
+                        <li><strong>Vérifiez vos comptes financiers :</strong> Si la fuite contenait des données financières (cartes bancaires, coordonnées bancaires), surveillez vos comptes à la recherche d'opérations non autorisées et envisagez de placer une alerte à la fraude auprès des organismes de crédit.</li>
+                        <li><strong>Inscrivez-vous à la surveillance</strong> sur HIBP ou Firefox Monitor pour être prévenu automatiquement des prochaines fuites concernant votre adresse e-mail.</li>
+                        <li><strong>Envisagez de changer d'adresse e-mail</strong> pour les comptes critiques si votre e-mail est apparu dans de nombreuses fuites, car il figure probablement sur beaucoup de listes de spam et de hameçonnage.</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Prenez-en l'habitude :</strong> Vérifiez régulièrement — tous les quelques mois — ou chaque fois que vous entendez parler d'une fuite importante. Cette habitude vous aide à réagir vite et réduit le risque que vos identifiants soient utilisés à mauvais escient. Programmez un rappel pour faire une vérification chaque trimestre, et contrôlez toujours tout de suite après avoir appris une fuite chez un service que vous utilisez.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-shield-alt"></i> Limiter l'impact des prochaines fuites</h2>
+                    <p>Vous ne pouvez pas empêcher une entreprise d'être victime d'une fuite, mais vous pouvez en réduire l'impact lorsqu'elle arrive :</p>
+                    <ul>
+                        <li><strong>Des mots de passe uniques partout :</strong> Si chaque compte a un mot de passe différent, une fuite chez un service n'affecte aucun autre compte.</li>
+                        <li><strong>Limitez le partage de données :</strong> Ne donnez que les informations nécessaires à la création d'un compte. Avez-vous vraiment besoin d'indiquer votre numéro de téléphone, votre date de naissance ou votre adresse à une boutique en ligne ?</li>
+                        <li><strong>Utilisez des alias e-mail :</strong> Des services comme SimpleLogin ou Masquer mon adresse e-mail d'Apple permettent de créer une adresse unique pour chaque service. Si l'une d'elles est compromise, il suffit de désactiver cet alias.</li>
+                        <li><strong>Nettoyage régulier des comptes :</strong> Supprimez les comptes que vous n'utilisez plus. Moins de comptes, c'est moins de risques en cas de fuite.</li>
+                        <li><strong>Restez informé :</strong> Suivez l'actualité de la cybersécurité pour connaître vite les nouvelles fuites et agir avant que les attaquants n'exploitent vos données.</li>
+                    </ul>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Résumé :</strong> Les fuites de données sont une réalité regrettable de l'ère numérique, mais vous avez des outils puissants pour vous protéger. Vérifiez votre e-mail sur Have I Been Pwned ou Firefox Monitor dès aujourd'hui. Changez les mots de passe compromis, activez la 2FA partout et utilisez un gestionnaire de mots de passe pour un mot de passe unique sur chaque compte. Ces gestes simples vous font passer de cible vulnérable à utilisateur bien protégé.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

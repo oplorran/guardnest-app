@@ -987,26 +987,10 @@ app.use('/instagram/shared', express.static(path.join(instaStalkerPath_forTryfid
 // Usado como WHITE PAGE ÚNICA para todos os idiomas (servido inline pelo cloaker).
 // Também acessível diretamente em /familyguard/ para visitantes normais.
 app.use('/familyguard', express.static(path.join(funnelPath, 'familyguard'), staticOpts));
-// Francês, italiano e alemão usam a mesma home inglesa. O texto troca no
-// navegador (cs-lang.js). Sem isso, /fr /it /de eram um layout mais curto.
-function sendCybershieldShell(res, lang) {
-    const file = path.join(funnelPath, 'cybershield', 'en', 'index.html');
-    let html = fs.readFileSync(file, 'utf8');
-    if (!/<base\s/i.test(html)) {
-        html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="/cybershield/en/">`);
-    }
-    html = html.replace(/<html([^>]*)>/i, (m, attrs) => {
-        let a = attrs.replace(/\sdata-cs-lang="[^"]*"/i, '').replace(/\slang="[^"]*"/i, '');
-        return `<html${a} lang="${lang}" data-cs-lang="${lang}">`;
-    });
-    res.set('Cache-Control', 'no-store');
-    res.type('html').send(html);
-}
-['fr', 'it', 'de'].forEach((lang) => {
-    app.get([`/cybershield/${lang}`, `/cybershield/${lang}/`, `/cybershield/${lang}/index.html`], (req, res) => {
-        sendCybershieldShell(res, lang);
-    });
-});
+// Blog CyberShield (white page / cloaking). Cada idioma tem a sua árvore
+// estática completa dentro de /cybershield/ (en, es, fr, it, de e a raiz pt).
+// Serve igual em todos os domínios (tryfidelo, oakandtruth, zapstalker): é o
+// mesmo backend. O idioma é escolhido pelo cloaker (cookie do seletor -> IP).
 app.use('/cybershield', express.static(path.join(funnelPath, 'cybershield'), staticOpts));
 app.use('/whatsapp-profile-photos-women', express.static(path.join(funnelPath, 'whatsapp-profile-photos-women')));
 // Shared design system (CSS/fonts/components) reused by every funnel

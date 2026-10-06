@@ -764,22 +764,35 @@ function createCloakingMiddleware() {
         return 'en';
     }
     function cybershieldPath(req) {
+        // 1) Escolha explícita do visitante (cookie do seletor) manda.
         let lang = null;
         try {
-            const cc = require('../services/geolocation').getCountryLocal(getClientIP(req));
-            lang = langFromCountry(cc);
+            const ck = String((req.cookies && req.cookies.cyberShieldLang) || '').toLowerCase();
+            if (['pt', 'es', 'en', 'fr', 'it', 'de'].includes(ck)) lang = ck;
         } catch (_) {}
+        // 2) Senão, idioma pelo país do IP.
+        if (!lang) {
+            try {
+                const cc = require('../services/geolocation').getCountryLocal(getClientIP(req));
+                lang = langFromCountry(cc);
+            } catch (_) {}
+        }
         if (!lang) {
             const al = String(req.headers['accept-language'] || '').toLowerCase();
             const m = al.match(/\b(pt|es|fr|it|de|en)\b/);
             if (m) lang = m[1];
         }
         if (!lang) lang = detectFunnelLocale(req);
-        // Um único visual: a home inglesa (a de tryfidelo.com). Francês, italiano
-        // e alemão trocam o texto nessa mesma página, sem /fr /it /de.
-        if (lang === 'pt') return { target: '/cybershield/', lang };
-        if (lang === 'es') return { target: '/cybershield/es/', lang };
-        return { target: '/cybershield/en/', lang };
+        // Cada idioma tem sua árvore completa (mesmo blog em todos os domínios).
+        const HOMES = {
+            pt: '/cybershield/',
+            es: '/cybershield/es/',
+            en: '/cybershield/en/',
+            fr: '/cybershield/fr/',
+            it: '/cybershield/it/',
+            de: '/cybershield/de/'
+        };
+        return { target: HOMES[lang] || HOMES.en, lang };
     }
     const blockedCountries = (process.env.CLOAKING_BLOCKED_COUNTRIES || 'BR')
         .split(',').map(c => c.trim().toUpperCase()).filter(Boolean);

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr" data-cs-lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparatif des applications d'authentification | CyberShield</title>
+    <meta name="description" content="Comparez Google Authenticator, Authy et Microsoft Authenticator. Guide complet des applications d'authentification à deux facteurs.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Accueil</a></li>
+                <li><a href="../index.html#articles">Articles</a></li>
+                <li><a href="../index.html#platforms">Plateformes</a></li>
+                <li><a href="../tools.html">Outils</a></li>
+                <li><a href="../alerts.html">Alertes</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Changer le thème"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> Espace VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(124, 58, 237, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Accueil</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../tools.html">Outils</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Applications d'authentification</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(124, 58, 237, 0.15); color: var(--secondary);">
+                <i class="fas fa-mobile-alt"></i>
+            </div>
+            <h1>Applications d'authentification : <span class="gradient-text">Guide complet</span></h1>
+            <p>Les applications d'authentification génèrent des codes à 6 chiffres qui changent toutes les 30 secondes. Elles sont plus sûres que le SMS pour l'authentification à deux facteurs (2FA), et essentielles contre l'échange de SIM et le hameçonnage. Comparez Google Authenticator, Authy et Microsoft Authenticator pour trouver l'option qui vous convient.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section">
+                    <h2><i class="fas fa-shield-alt"></i> Pourquoi une application plutôt que le SMS ?</h2>
+                    <p>L'authentification à deux facteurs par SMS a longtemps été jugée sûre, mais elle a des failles importantes qui rendent les applications d'authentification bien préférables. Le SMS peut être intercepté lors d'un échange de SIM — un attaquant convainc votre opérateur de transférer votre numéro vers sa carte SIM — ou via des failles du protocole téléphonique SS7, que les opérateurs utilisent pour acheminer les messages.</p>
+                    <p>Avec le SMS, le code de vérification est produit par le service et transmis par le réseau de l'opérateur, ce qui crée plusieurs points où il peut être intercepté. Avec une application d'authentification, le code est généré localement sur votre appareil à partir d'une clé secrète partagée lors de la configuration initiale. Le code ne transite par aucun réseau, ce qui rend son interception à distance pratiquement impossible. Un attaquant aurait besoin d'un accès physique à votre téléphone déverrouillé pour l'obtenir.</p>
+                    <p>De plus, les codes SMS peuvent arriver en retard ou ne pas arriver, surtout en déplacement à l'étranger. Les applications d'authentification fonctionnent hors ligne, sans réseau mobile : les codes sont calculés à partir de l'heure et du secret partagé, pas de la connexion.</p>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Norme TOTP :</strong> La plupart des applications utilisent la norme TOTP (mot de passe à usage unique basé sur le temps). Le code est calculé à partir de l'heure actuelle et d'une clé secrète partagée à la configuration. C'est pourquoi l'application fonctionne même hors ligne : elle n'a besoin que d'une horloge exacte. L'algorithme est une norme ouverte (RFC 6238) : les codes produits par une application TOTP peuvent être vérifiés par tout service qui applique cette norme.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-mobile-alt"></i> Comparatif : Google, Authy et Microsoft</h2>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Google Authenticator
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <h4>Avantages</h4>
+                                <ul>
+                                    <li>Simple, légère et prise en charge par presque tous les services qui proposent la 2FA</li>
+                                    <li>Intégration native aux comptes Google pour une configuration fluide</li>
+                                    <li>Aucune création de compte obligatoire — fonctionne de façon autonome</li>
+                                    <li>Sauvegarde par synchronisation cloud dans les versions récentes (liée au compte Google)</li>
+                                    <li>Interface claire et épurée, conçue pour bien faire une seule chose</li>
+                                </ul>
+                                <h4>Inconvénients</h4>
+                                <ul>
+                                    <li>Si vous perdez votre téléphone sans synchronisation cloud, vous pouvez perdre l'accès à vos comptes</li>
+                                    <li>Interface basique, avec peu d'outils d'organisation (pas de dossiers, recherche limitée)</li>
+                                    <li>Pas d'application pour ordinateur — mobile uniquement (Android et iOS)</li>
+                                    <li>La synchronisation cloud a été ajoutée tardivement et a d'abord soulevé des doutes sur la mise en œuvre du chiffrement</li>
+                                </ul>
+                                <p><strong>Idéal pour :</strong> Les personnes qui veulent de la simplicité et utilisent déjà l'écosystème Google. Google Authenticator est un choix solide pour qui préfère une 2FA sans fioritures.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    Authy
+                                </span>
+                                <span class="info-badge">Recommandé</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <h4>Avantages</h4>
+                                <ul>
+                                    <li>Sauvegarde cloud chiffrée — récupérez tous vos comptes si vous perdez votre téléphone</li>
+                                    <li>Fonctionne sur plusieurs appareils en même temps (téléphone, tablette, application pour ordinateur)</li>
+                                    <li>Protection supplémentaire par PIN ou biométrie avant d'afficher les codes</li>
+                                    <li>Entièrement gratuit, sans formule premium nécessaire</li>
+                                    <li>Application pour ordinateur disponible sur Windows, macOS et Linux</li>
+                                    <li>Possibilité de verrouiller des appareils et d'empêcher l'ajout de nouveaux appareils</li>
+                                </ul>
+                                <h4>Inconvénients</h4>
+                                <ul>
+                                    <li>Exige la création d'un compte avec e-mail et numéro de téléphone pour l'activer</li>
+                                    <li>Dépend du service d'Authy pour la sauvegarde (si Authy ferme, les sauvegardes peuvent être perdues)</li>
+                                    <li>La fonction multi-appareils, bien que pratique, élargit un peu la surface d'attaque</li>
+                                    <li>Twilio (la société mère d'Authy) a subi une fuite de données en 2022</li>
+                                </ul>
+                                <p><strong>Idéal pour :</strong> Les personnes qui veulent une sauvegarde cloud et la 2FA sur plusieurs appareils. Authy est l'option la plus polyvalente, et le meilleur choix pour la plupart de ceux qui veulent de la fiabilité et une récupération possible.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    Microsoft Authenticator
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <h4>Avantages</h4>
+                                <ul>
+                                    <li>Sauvegarde cloud liée à votre compte Microsoft, pour une récupération simple</li>
+                                    <li>Intégration poussée avec les comptes Microsoft, Azure AD et Microsoft 365</li>
+                                    <li>Connexion sans mot de passe (validation par notification) pour les comptes Microsoft — aucune saisie</li>
+                                    <li>Interface claire et soignée, avec une gestion simple des comptes</li>
+                                    <li>Prend en charge les codes TOTP et les notifications push propres à Microsoft</li>
+                                    <li>Gestionnaire de mots de passe intégré et remplissage automatique</li>
+                                </ul>
+                                <h4>Inconvénients</h4>
+                                <ul>
+                                    <li>Exige un compte Microsoft pour toutes les fonctions et la sauvegarde</li>
+                                    <li>Application plus lourde que Google Authenticator — plus gourmande en ressources</li>
+                                    <li>Certains trouvent l'interface chargée par des fonctions propres à Microsoft</li>
+                                    <li>Pas d'application pour ordinateur — mobile uniquement</li>
+                                </ul>
+                                <p><strong>Idéal pour :</strong> Les utilisateurs de l'écosystème Microsoft (Outlook, Xbox, Azure, Microsoft 365), ou toute personne qui veut une alternative solide avec sauvegarde cloud et connexion sans mot de passe.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-key"></i> Clés de sécurité matérielles : la référence</h2>
+                    <p>Pour une sécurité maximale, envisagez des clés de sécurité matérielles comme YubiKey ou Google Titan. Ces appareils physiques offrent une authentification résistante au hameçonnage, que même les attaquants les plus avancés ne peuvent pas contourner à distance. Lorsque vous appuyez sur le bouton de la clé, elle réalise une poignée de main cryptographique avec le service, en vérifiant à la fois l'utilisateur et l'authenticité du site.</p>
+                    <p>Les clés matérielles prennent en charge la norme FIDO2/WebAuthn, qui rend le hameçonnage pratiquement impossible : la clé ne s'authentifie qu'avec le vrai site, pas avec une imitation. Elles coûtent $25-70, mais offrent une protection inégalée pour vos comptes les plus importants, comme la messagerie, la banque et le stockage en ligne.</p>
+                    <p>Le principal inconvénient est qu'il faut avoir la clé physique sur soi. Il est recommandé d'en garder une de secours en lieu sûr, au cas où vous perdriez la principale. De grands services comme Google, Microsoft, GitHub et de nombreuses banques acceptent désormais les clés de sécurité matérielles.</p>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-cog"></i> Configurer la 2FA : étape par étape</h2>
+                    <p>Prendre en main une application d'authentification est simple, et la plupart des services donnent des instructions claires. Voici le déroulement général :</p>
+                    <ul>
+                        <li><strong>Étape 1 :</strong> Installez l'application d'authentification choisie depuis la boutique officielle (Google Play ou l'App Store d'Apple).</li>
+                        <li><strong>Étape 2 :</strong> Allez dans les paramètres de sécurité du compte à protéger (par exemple Google, Facebook ou votre banque).</li>
+                        <li><strong>Étape 3 :</strong> Cherchez « Authentification à deux facteurs » ou « Vérification en 2 étapes » et choisissez « Application d'authentification » comme méthode.</li>
+                        <li><strong>Étape 4 :</strong> Scannez le code QR affiché à l'écran avec votre application d'authentification. Cela partage la clé secrète entre le service et votre application.</li>
+                        <li><strong>Étape 5 :</strong> Saisissez le code à 6 chiffres de votre application pour vérifier que la configuration fonctionne.</li>
+                        <li><strong>Étape 6 :</strong> Conservez les codes de récupération en lieu sûr — ils sont votre secours si vous perdez l'accès à l'application.</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Conseil essentiel :</strong> Lors de la configuration de la 2FA, enregistrez toujours les codes de récupération en lieu sûr (gestionnaire de mots de passe ou feuille imprimée dans un coffre). Si vous perdez votre téléphone et l'application, ces codes sont votre seul moyen de revenir. Sans eux, vous pouvez rester définitivement bloqué hors de vos comptes. Envisagez de les garder dans votre gestionnaire de mots de passe et sur une copie imprimée.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

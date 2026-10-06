@@ -1,3 +1,31 @@
+// ── i18n dos widgets de artigo (índice, salvar, reações, toasts) ──
+// A página já é estática no idioma certo; estes textos são injetados por JS,
+// então precisam seguir o mesmo idioma (data-cs-lang / <html lang>).
+var PS_LANG = (function () {
+    var el = document.documentElement;
+    var l = (el.getAttribute('data-cs-lang') || el.getAttribute('lang') || 'pt').toLowerCase().slice(0, 2);
+    return ['pt', 'en', 'es', 'fr', 'it', 'de'].indexOf(l) >= 0 ? l : 'pt';
+})();
+var PS_T = {
+    sending:      { pt: 'Enviando...', en: 'Sending...', es: 'Enviando...', fr: 'Envoi...', it: 'Invio...', de: 'Senden...' },
+    sent:         { pt: 'Mensagem enviada!', en: 'Message sent!', es: '¡Mensaje enviado!', fr: 'Message envoyé !', it: 'Messaggio inviato!', de: 'Nachricht gesendet!' },
+    copied:       { pt: 'Copiado!', en: 'Copied!', es: '¡Copiado!', fr: 'Copié !', it: 'Copiato!', de: 'Kopiert!' },
+    inThisArticle:{ pt: 'Neste Artigo', en: 'In This Article', es: 'En Este Artículo', fr: 'Dans cet article', it: 'In questo articolo', de: 'In diesem Artikel' },
+    openIndex:    { pt: 'Abrir índice', en: 'Open index', es: 'Abrir índice', fr: 'Ouvrir le sommaire', it: 'Apri indice', de: 'Inhalt öffnen' },
+    saveArticle:  { pt: 'Salvar artigo', en: 'Save article', es: 'Guardar artículo', fr: 'Enregistrer l\u2019article', it: 'Salva articolo', de: 'Artikel speichern' },
+    saved:        { pt: 'Salvo', en: 'Saved', es: 'Guardado', fr: 'Enregistré', it: 'Salvato', de: 'Gespeichert' },
+    saveForLater: { pt: 'Salvar para depois', en: 'Save for later', es: 'Guardar para después', fr: 'Enregistrer pour plus tard', it: 'Salva per dopo', de: 'Für später speichern' },
+    removed:      { pt: 'Artigo removido', en: 'Article removed', es: 'Artículo eliminado', fr: 'Article retiré', it: 'Articolo rimosso', de: 'Artikel entfernt' },
+    savedToast:   { pt: 'Artigo salvo!', en: 'Article saved!', es: '¡Artículo guardado!', fr: 'Article enregistré !', it: 'Articolo salvato!', de: 'Artikel gespeichert!' },
+    readTime:     { pt: 'min de leitura', en: 'min read', es: 'min de lectura', fr: 'min de lecture', it: 'min di lettura', de: 'Min. Lesezeit' },
+    rateQ:        { pt: 'O que achou deste artigo?', en: 'What did you think of this article?', es: '¿Qué te pareció este artículo?', fr: 'Qu\u2019avez-vous pensé de cet article ?', it: 'Cosa ne pensi di questo articolo?', de: 'Wie fanden Sie diesen Artikel?' },
+    rUseful:      { pt: 'Útil', en: 'Useful', es: 'Útil', fr: 'Utile', it: 'Utile', de: 'Nützlich' },
+    rLove:        { pt: 'Amei', en: 'Loved it', es: 'Me encantó', fr: 'J\u2019adore', it: 'Adorato', de: 'Super' },
+    rInteresting: { pt: 'Interessante', en: 'Interesting', es: 'Interesante', fr: 'Intéressant', it: 'Interessante', de: 'Interessant' },
+    rImportant:   { pt: 'Importante', en: 'Important', es: 'Importante', fr: 'Important', it: 'Importante', de: 'Wichtig' }
+};
+function psT(k) { return (PS_T[k] && (PS_T[k][PS_LANG] || PS_T[k].en)) || k; }
+
 document.addEventListener('DOMContentLoaded', () => {
     initAccordion();
     initSmoothScroll();
@@ -26,11 +54,11 @@ function initContactForm() {
         e.preventDefault();
         const button = form.querySelector('button[type="submit"]');
         const originalText = button.innerHTML;
-        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + psT('sending');
         button.disabled = true;
 
         setTimeout(() => {
-            button.innerHTML = '<i class="fas fa-check"></i> Mensagem enviada!';
+            button.innerHTML = '<i class="fas fa-check"></i> ' + psT('sent');
             button.style.background = '#10b981';
             form.reset();
 
@@ -122,7 +150,7 @@ function initQuickNavHighlight() {
 function copyToClipboard(text, button) {
     navigator.clipboard.writeText(text).then(() => {
         const originalText = button.innerHTML;
-        button.innerHTML = '<i class="fas fa-check"></i> Copiado!';
+        button.innerHTML = '<i class="fas fa-check"></i> ' + psT('copied');
         button.classList.add('copied');
         
         setTimeout(() => {
@@ -163,7 +191,7 @@ function initTableOfContents() {
     const toc = document.createElement('div');
     toc.className = 'article-toc';
     toc.innerHTML = `
-        <h4><i class="fas fa-bookmark"></i> Neste Artigo</h4>
+        <h4><i class="fas fa-bookmark"></i> ${psT('inThisArticle')}</h4>
         <ul class="toc-list"></ul>
     `;
 
@@ -192,8 +220,8 @@ function initTableOfContents() {
 
     const tocToggle = document.createElement('button');
     tocToggle.className = 'article-toc-toggle';
-    tocToggle.setAttribute('aria-label', 'Abrir índice');
-    tocToggle.innerHTML = '<i class="fas fa-list"></i> Neste Artigo';
+    tocToggle.setAttribute('aria-label', psT('openIndex'));
+    tocToggle.innerHTML = '<i class="fas fa-list"></i> ' + psT('inThisArticle');
     toc.insertBefore(tocToggle, toc.firstChild);
     tocToggle.style.display = 'none';
 
@@ -266,22 +294,22 @@ function initBookmarks() {
 
     const bookmarkBtn = document.createElement('button');
     bookmarkBtn.className = 'bookmark-btn' + (isArticleSaved(url) ? ' saved' : '');
-    bookmarkBtn.setAttribute('aria-label', 'Salvar artigo');
+    bookmarkBtn.setAttribute('aria-label', psT('saveArticle'));
     bookmarkBtn.innerHTML = isArticleSaved(url)
-        ? '<i class="fas fa-bookmark"></i> Salvo'
-        : '<i class="far fa-bookmark"></i> Salvar para depois';
+        ? '<i class="fas fa-bookmark"></i> ' + psT('saved')
+        : '<i class="far fa-bookmark"></i> ' + psT('saveForLater');
 
     bookmarkBtn.addEventListener('click', () => {
         if (isArticleSaved(url)) {
             removeArticle(url);
             bookmarkBtn.classList.remove('saved');
-            bookmarkBtn.innerHTML = '<i class="far fa-bookmark"></i> Salvar para depois';
-            showToast('Artigo removido');
+            bookmarkBtn.innerHTML = '<i class="far fa-bookmark"></i> ' + psT('saveForLater');
+            showToast(psT('removed'));
         } else {
             saveArticle(url, title);
             bookmarkBtn.classList.add('saved');
-            bookmarkBtn.innerHTML = '<i class="fas fa-bookmark"></i> Salvo';
-            showToast('Artigo salvo!');
+            bookmarkBtn.innerHTML = '<i class="fas fa-bookmark"></i> ' + psT('saved');
+            showToast(psT('savedToast'));
         }
     });
 
@@ -310,13 +338,13 @@ function initReadingTime() {
 
     const readTimeEl = document.querySelector('.article-read-time');
     if (readTimeEl) {
-        readTimeEl.innerHTML = `<i class="far fa-clock"></i> ${minutes} min de leitura`;
+        readTimeEl.innerHTML = `<i class="far fa-clock"></i> ${minutes} ${psT('readTime')}`;
     } else {
         const metaTop = document.querySelector('.article-meta-top');
         if (metaTop) {
             const badge = document.createElement('span');
             badge.className = 'article-read-time';
-            badge.innerHTML = `<i class="far fa-clock"></i> ${minutes} min de leitura`;
+            badge.innerHTML = `<i class="far fa-clock"></i> ${minutes} ${psT('readTime')}`;
             metaTop.appendChild(badge);
         } else {
             const articleHero = document.querySelector('.article-hero .container');
@@ -324,7 +352,7 @@ function initReadingTime() {
                 const badge = document.createElement('span');
                 badge.className = 'article-read-time';
                 badge.style.cssText = 'display:inline-block;margin-top:12px;font-size:0.9rem;color:var(--text-secondary);';
-                badge.innerHTML = `<i class="far fa-clock"></i> ${minutes} min de leitura`;
+                badge.innerHTML = `<i class="far fa-clock"></i> ${minutes} ${psT('readTime')}`;
                 articleHero.appendChild(badge);
             }
         }
@@ -355,10 +383,10 @@ function initReactions() {
     const votedKey = 'voted_' + window.location.pathname;
 
     const reactions = [
-        { emoji: '👍', label: 'Útil', key: 'useful' },
-        { emoji: '❤️', label: 'Amei', key: 'love' },
-        { emoji: '🤔', label: 'Interessante', key: 'interesting' },
-        { emoji: '🔥', label: 'Importante', key: 'important' }
+        { emoji: '👍', label: psT('rUseful'), key: 'useful' },
+        { emoji: '❤️', label: psT('rLove'), key: 'love' },
+        { emoji: '🤔', label: psT('rInteresting'), key: 'interesting' },
+        { emoji: '🔥', label: psT('rImportant'), key: 'important' }
     ];
 
     function getCounts() {
@@ -373,7 +401,7 @@ function initReactions() {
 
     const bar = document.createElement('div');
     bar.className = 'reactions-bar';
-    bar.innerHTML = '<h4>O que achou deste artigo?</h4>';
+    bar.innerHTML = '<h4>' + psT('rateQ') + '</h4>';
 
     const counts = getCounts();
     const voted = getVoted();

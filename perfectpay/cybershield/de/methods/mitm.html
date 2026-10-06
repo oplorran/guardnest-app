@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="de" data-cs-lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Man-in-the-Middle: Wi-Fi-Abhörangriffe | CyberShield</title>
+    <meta name="description" content="Verstehen Sie Man-in-the-Middle-Angriffe, die Risiken öffentlicher Wi-Fi-Netze und wie VPNs Ihre Kommunikation vor dem Abfangen schützen.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Startseite</a></li>
+                <li><a href="../index.html#articles">Artikel</a></li>
+                <li><a href="../index.html#platforms">Plattformen</a></li>
+                <li><a href="../tools.html">Tools</a></li>
+                <li><a href="../alerts.html">Warnungen</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Thema umschalten"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> VIP-Bereich</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menü"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(124, 58, 237, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Startseite</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Methoden</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Man-in-the-Middle</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(124, 58, 237, 0.15); color: var(--secondary);">
+                <i class="fas fa-wifi"></i>
+            </div>
+            <h1>Man-in-the-Middle: Wi-Fi <span class="gradient-text">Abhörung</span> Angriffe</h1>
+            <p>Bei einem Man-in-the-Middle-Angriff (MITM) positioniert sich ein Krimineller zwischen Ihnen und dem Dienst, auf den Sie zugreifen — und fängt die Kommunikation ab, liest oder verändert sie. Öffentliche Wi-Fi-Netze (Cafés, Flughäfen, Hotels) sind häufige Szenarien für diese Angriffe. Lernen Sie, sich vor dieser unsichtbaren Bedrohung zu schützen.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-wifi"></i> Risiko öffentlicher Wi-Fi-Netze</span>
+                <span class="stat"><i class="fas fa-shield-alt"></i> VPN-Schutz</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#what-is" class="quick-nav-item"><i class="fas fa-info-circle"></i> Was ist das</a>
+                <a href="#how-it-works" class="quick-nav-item"><i class="fas fa-cogs"></i> So funktioniert es</a>
+                <a href="#public-wifi" class="quick-nav-item"><i class="fas fa-wifi"></i> Öffentliches Wi-Fi</a>
+                <a href="#protection" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Schutz</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section" id="what-is">
+                    <h2><i class="fas fa-shield-halved"></i> Was ist ein Man-in-the-Middle-Angriff?</h2>
+                    <p>Ein Man-in-the-Middle-Angriff (MITM) liegt vor, wenn ein Angreifer die Kommunikation zwischen zwei Parteien abfängt — zum Beispiel zwischen Ihrem Telefon und einer Website — ohne dass eine der Parteien es bemerkt. Der Angreifer kann die Daten, die durch ihn laufen, lesen, verändern oder umleiten und erhält so in Echtzeit Zugriff auf sensible Informationen.</p>
+                    <p>Stellen Sie sich ein Gespräch zwischen zwei Personen vor, bei dem jemand in der Mitte die Nachrichten wiederholt und verändert. In der digitalen Welt geschieht das, wenn der Netzwerkverkehr einen vom Angreifer kontrollierten Punkt durchläuft — etwa einen kompromittierten Wi-Fi-Router oder einen gefälschten Zugangspunkt. Das Opfer merkt in der Regel nicht, dass seine Daten abgefangen werden. Das macht MITM-Angriffe besonders gefährlich.</p>
+                    <p>Diese Angriffe gibt es seit den Anfängen der Vernetzung, und sie sind heute noch hochwirksam. Mit der Verbreitung öffentlicher Wi-Fi-Hotspots und der wachsenden Menge sensibler Daten, die wir online übertragen — von Bankzugangsdaten bis zu persönlichen Nachrichten — war der mögliche Schaden eines erfolgreichen MITM-Angriffs noch nie so groß.</p>
+
+                    <div class="alert-box danger">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <strong>Was abgefangen werden kann:</strong> Passwörter, Bankdaten, Nachrichten, Fotos und alle Informationen, die ohne ordnungsgemäße Verschlüsselung unterwegs sind. In unsicheren Netzen können selbst Verbindungen, die sicher wirken, für ausgefeilte Abhörtechniken anfällig sein.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="how-it-works">
+                    <h2><i class="fas fa-cogs"></i> Wie der Angriff funktioniert</h2>
+                    <p>Der Angreifer muss sich in die Mitte des Kommunikationswegs setzen. Dafür gibt es mehrere gängige Techniken, die jeweils andere Schwachstellen im Betrieb von Netzwerken ausnutzen. Diese Methoden zu verstehen ist der erste Schritt, um sich zu schützen.</p>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Evil Twin (gefälschtes Wi-Fi)
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Der Angreifer erstellt einen Zugangspunkt mit einem Namen, der dem echten ähnelt („Cafe_WiFi“ gegenüber „Cafe_WiFi_Free“). Wenn Sie sich verbinden, läuft Ihr gesamter Verkehr über das Gerät des Angreifers. Das ist eine der häufigsten und am einfachsten umsetzbaren MITM-Techniken. Der Angreifer kann sogar Internetzugang über sein Gerät bereitstellen, damit dem Opfer nichts Ungewöhnliches auffällt, während er still alle übertragenen Daten mitschneidet, einschließlich Anmeldedaten, E-Mail-Inhalten und Finanzinformationen.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    ARP-Spoofing
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>In lokalen Netzen sendet der Angreifer gefälschte ARP-Pakete (Address Resolution Protocol), damit Geräte glauben, er sei der Router. Der Verkehr wird über den Angreifer umgeleitet, bevor er das Internet erreicht. Diese Technik ist besonders wirksam in gemeinsam genutzten Netzen wie in Büros, Coworking-Spaces und auf dem Campus. Der Angreifer vergiftet im Wesentlichen den ARP-Cache des Zielgeräts, sodass es den gesamten ausgehenden Verkehr an den Rechner des Angreifers sendet statt an das legitime Gateway.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    SSL-Stripping
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Der Angreifer fängt die HTTPS-Anfrage ab und wandelt sie in HTTP (unverschlüsselt) um, sodass er die Daten im Klartext sehen kann. Deshalb ist es entscheidend zu prüfen, ob die Website HTTPS nutzt (achten Sie auf das Schloss-Symbol in der Adressleiste Ihres Browsers). Moderne Browser warnen vor unsicheren Verbindungen, aber Nutzer ignorieren diese Warnungen oft. SSL-Stripping funktioniert, indem die erste HTTP-Anfrage abgefangen wird, bevor sie auf HTTPS angehoben wird. So wird die Sicherheit der Verbindung ohne Wissen des Nutzers herabgestuft.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">4</span>
+                                    DNS-Spoofing
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Auch als DNS-Cache-Poisoning bekannt. Bei dieser Technik wird der Cache des DNS-Resolvers verfälscht, sodass Abfragen von Domainnamen die falsche IP-Adresse zurückgeben. Wenn Sie „bank.com“ im Browser eingeben, werden Sie nicht zum echten Server der Bank geleitet, sondern zu einem gefälschten Server unter Kontrolle des Angreifers. Die gefälschte Seite sieht der echten zum Verwechseln ähnlich und verleitet Sie zur Eingabe Ihrer Zugangsdaten. Dieser Angriff ist besonders gefährlich, weil die URL im Browser weiterhin korrekt aussehen kann.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Beispiel aus der Praxis:</strong> Im Jahr 2024 entdeckten Forschende, dass Angreifer an großen Flughäfen weltweit gefälschte Wi-Fi-Hotspots einrichteten und innerhalb von Stunden die Zugangsdaten Tausender Reisender erbeuteten. Die gefälschten Netze trugen Namen, die dem offiziellen Flughafen-Wi-Fi nahezu glichen, und waren für durchschnittliche Nutzer praktisch nicht zu unterscheiden.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="public-wifi">
+                    <h2><i class="fas fa-wifi"></i> Risiken öffentlicher Wi-Fi-Netze</h2>
+                    <p>Wi-Fi-Netze in Cafés, an Flughäfen, in Einkaufszentren und Hotels sind leichte Ziele für MITM-Angriffe. Viele haben kein Passwort oder nutzen gemeinsame, schwache Passwörter. Jede Person im selben Netz kann mit einfachen Werkzeugen versuchen, den Verkehr anderer Geräte abzufangen. Der Komfort von kostenlosem Wi-Fi hat einen erheblichen Sicherheitspreis, den die meisten Nutzer nicht bedenken.</p>
+                    <p>Greifen Sie ohne zusätzlichen Schutz nicht auf Banken zu, melden Sie sich nicht in sozialen Medien an und geben Sie keine Passwörter in öffentlichem Wi-Fi ein. Wenn Sie öffentliches Wi-Fi nutzen müssen, bevorzugen Sie Ihre mobilen Daten oder ein vertrauenswürdiges VPN. Selbst scheinbar vertrauenswürdige Netze — etwa in bekannten Hotelketten oder Flughafenlounges — können kompromittiert oder von Angreifern nachgeahmt sein.</p>
+                    <p>Das Risiko ist in Netzen ohne jede Authentifizierung größer, weil Angreifer demselben Netz leicht beitreten und den Verkehr überwachen können. Selbst Netze mit Captive Portals (den Anmeldeseiten in Hotels und an Flughäfen) bieten nur minimale Sicherheit, weil die Authentifizierung nur den Netzzugang steuert, nicht die Verschlüsselung Ihrer Daten darin.</p>
+
+                    <div class="alert-box warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div>
+                            <strong>Häufige Ziele in öffentlichem Wi-Fi:</strong> E-Mail-Zugangsdaten, Anmeldungen in sozialen Medien, Banking-Apps, Online-Einkaufssitzungen und jedes Formular mit persönlichen Angaben. Angreifer können auch schädliche Inhalte in unverschlüsselte Webseiten einschleusen, die Sie besuchen, und so möglicherweise Malware auf Ihrem Gerät installieren.
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Tipp:</strong> Websites mit HTTPS (grünes Schloss in der Adressleiste) verschlüsseln die Kommunikation zwischen Ihnen und dem Server. Das erschwert das Abfangen erheblich. In kompromittierten Netzen kann ein erfahrener Angreifer jedoch SSL-Stripping versuchen. Ein VPN fügt eine zusätzliche Schutzschicht hinzu, indem es Ihren gesamten Verkehr verschlüsselt, unabhängig von der Sicherheit der Website.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="protection">
+                    <h2><i class="fas fa-shield-alt"></i> So schützen Sie sich</h2>
+                    <p>Der Schutz vor MITM-Angriffen umfasst Verschlüsselung, Wachsamkeit und vorsichtiges Verhalten in unbekannten Netzen. Mit diesen wesentlichen Sicherheitspraktiken können Sie das Risiko, Opfer von Abhörangriffen zu werden, deutlich senken.</p>
+
+                    <div class="protection-checklist">
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge">Wesentlich</span>
+                                <h3><i class="fas fa-lock"></i> VPN in öffentlichem Wi-Fi nutzen</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Ein VPN (Virtual Private Network) erzeugt einen verschlüsselten Tunnel zwischen Ihrem Gerät und dem Internet. Selbst wenn jemand den Verkehr im lokalen Netz abfängt, kann er den Inhalt nicht lesen. Nutzen Sie vertrauenswürdige VPNs wie NordVPN, ExpressVPN oder ProtonVPN. Meiden Sie kostenlose VPNs unbekannter Anbieter, denn manche gefährden Ihre Privatsphäre, statt sie zu schützen. Ein gutes VPN verschlüsselt Ihren gesamten Verkehr mit Verschlüsselung auf Militärniveau und macht es einem Angreifer praktisch unmöglich, ihn zu entziffern.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge medium">Wichtig</span>
+                                <h3><i class="fas fa-check-circle"></i> HTTPS immer prüfen</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Greifen Sie nach Möglichkeit nur auf Websites mit HTTPS zu (Schloss im Browser). Meiden Sie Seiten mit Warnungen zu ungültigen Zertifikaten — das können gefälschte Seiten bei einem MITM-Angriff sein. Browser-Erweiterungen wie HTTPS Everywhere können Verbindungen automatisch auf HTTPS anheben, wenn das möglich ist. Achten Sie auf die vollständige URL, nicht nur auf das Schloss-Symbol, denn Angreifer nutzen ähnlich aussehende Domainnamen.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge medium">Wichtig</span>
+                                <h3><i class="fas fa-mobile-alt"></i> Mobile Daten bevorzugen</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Für den Zugriff auf Banken oder sensible Informationen an öffentlichen Orten nutzen Sie Ihre mobilen Daten (4G/5G) statt Wi-Fi. Die Mobilfunkverbindung ist viel schwerer abzufangen, weil sie eine starke Verschlüsselung zwischen Ihrem Gerät und dem Funkmast nutzt. Wenn Sie unterwegs eine Finanztransaktion ausführen müssen, ist der Wechsel auf mobile Daten für diese wenigen Minuten eine einfache, aber sehr wirksame Schutzmaßnahme.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge low">Empfohlen</span>
+                                <h3><i class="fas fa-wifi"></i> Netze nach der Nutzung vergessen</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Gehen Sie nach der Nutzung eines öffentlichen Wi-Fi-Netzes in die Wi-Fi-Einstellungen Ihres Geräts und „vergessen“ Sie dieses Netz. So verbindet sich Ihr Gerät künftig nicht automatisch wieder damit — oder mit einem schädlichen Netz desselben Namens. Viele Geräte sind so eingestellt, dass sie bekannten Netzen automatisch beitreten. Angreifer können das ausnutzen, indem sie Evil-Twin-Netze mit Namen beliebter Hotspots erstellen.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge low">Empfohlen</span>
+                                <h3><i class="fas fa-shield-alt"></i> Zwei-Faktor-Authentifizierung aktivieren</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Selbst wenn ein Angreifer Ihr Passwort über einen MITM-Angriff erbeutet, bietet die Zwei-Faktor-Authentifizierung (2FA) eine zusätzliche Barriere. Nutzen Sie für Ihre wichtigsten Konten eine Authenticator-App (nicht SMS, die ebenfalls abgefangen werden kann). So reicht ein gestohlenes Passwort allein nicht aus, um Ihr Konto zu kompromittieren.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Zusammenfassung:</strong> Nutzen Sie in öffentlichem Wi-Fi immer ein VPN. Prüfen Sie HTTPS auf Websites. Für sensible Vorgänge bevorzugen Sie mobile Daten. Vergessen Sie öffentliche Netze nach der Nutzung und aktivieren Sie 2FA für alle wichtigen Konten. Diese Praktiken senken das Risiko von Man-in-the-Middle-Angriffen drastisch und halten Ihre Daten auch in feindlichen Netzumgebungen sicher.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Alle Rechte vorbehalten.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr" data-cs-lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Échange de SIM : comment les pirates clonent votre numéro de téléphone | CyberShield</title>
+    <meta name="description" content="Comprenez le fonctionnement de l'échange de SIM, qui est exposé, et comment vous protéger de cette attaque qui transfère votre numéro à des criminels.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Accueil</a></li>
+                <li><a href="../index.html#articles">Articles</a></li>
+                <li><a href="../index.html#platforms">Plateformes</a></li>
+                <li><a href="../index.html#tools">Outils</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Espace VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(59, 130, 246, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Accueil</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Méthodes</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Échange de carte SIM</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6;">
+                <i class="fas fa-sim-card"></i>
+            </div>
+            <h1>Échange de SIM : comment les pirates clonent votre <span class="gradient-text">numéro de téléphone</span></h1>
+            <p>Lors d'un échange de SIM, des criminels transfèrent votre numéro vers une carte SIM en leur possession. Ils reçoivent alors tous vos SMS, y compris les codes de vérification, et peuvent prendre le contrôle de vos comptes. C'est l'une des attaques les plus graves pour quiconque utilise le SMS comme second facteur d'authentification.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-mobile-alt"></i> Intercepte les SMS</span>
+                <span class="stat"><i class="fas fa-skull-crossbones"></i> Risque critique</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#how-it-works" class="quick-nav-item"><i class="fas fa-cogs"></i> Comment ça marche</a>
+                <a href="#who-is-at-risk" class="quick-nav-item"><i class="fas fa-users"></i> Qui est exposé</a>
+                <a href="#signs" class="quick-nav-item"><i class="fas fa-exclamation-circle"></i> Signes d'alerte</a>
+                <a href="#protection" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Protection</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section" id="how-it-works">
+                    <h2><i class="fas fa-sim-card"></i> Comment fonctionne l'échange de SIM ?</h2>
+                    <p>L'échange de SIM (aussi appelé détournement de SIM ou fraude de portage) a lieu lorsque quelqu'un convainc un opérateur de transférer votre numéro vers une nouvelle carte SIM sans votre autorisation. Le criminel reçoit alors tous les appels et SMS qui vous sont destinés, y compris les codes de vérification de WhatsApp, des banques, des réseaux sociaux et des messageries.</p>
+                    <p>Cette attaque est particulièrement insidieuse : la victime ne s'en rend souvent compte que trop tard. L'ensemble peut prendre aussi peu que 15 minutes. Pendant ce temps, l'attaquant peut vider des comptes, prendre des profils sociaux et accéder à la messagerie, grâce aux codes SMS interceptés.</p>
+
+                    <p><strong>Étapes typiques de l'attaque :</strong></p>
+                    <ol>
+                        <li>L'attaquant rassemble vos informations personnelles (nom complet, date de naissance, adresse, numéro de sécurité sociale, PIN du compte), souvent via des fuites de données, les réseaux sociaux ou l'ingénierie sociale</li>
+                        <li>Il contacte l'opérateur en boutique avec une fausse pièce d'identité, par téléphone auprès du service client, ou via le chat en ligne</li>
+                        <li>Il se fait passer pour vous et demande un remplacement de carte SIM ou un portage de numéro, en donnant les informations volées comme « vérification »</li>
+                        <li>Dans certains cas, il soudoie un employé de l'opérateur ou exploite une vérification d'identité trop faible</li>
+                        <li>Votre numéro est transféré vers une carte SIM que le criminel contrôle</li>
+                        <li>Votre téléphone perd le réseau ; le criminel reçoit tous les SMS et les appels</li>
+                        <li>Avec les codes interceptés, il accède aux comptes qui reposent sur une 2FA par SMS</li>
+                    </ol>
+
+                    <div class="alert-box danger">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <strong>Pourquoi c'est si dangereux :</strong> Si vous utilisez le SMS pour récupérer un compte ou comme second facteur, l'attaquant obtient un contrôle total. Il peut accéder à WhatsApp, aux applications bancaires, à la messagerie et aux réseaux sociaux, souvent quelques minutes après l'échange.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="who-is-at-risk">
+                    <h2><i class="fas fa-users"></i> Qui est exposé ?</h2>
+                    <p>Toute personne qui a un numéro de mobile peut être visée, mais certains profils le sont plus souvent :</p>
+
+                    <ul>
+                        <li><strong>Influenceurs et créateurs de contenu :</strong> Leurs comptes ont de la valeur pour la revente, une rançon ou une extorsion. Un seul compte compromis peut valoir des milliers de dollars au marché noir.</li>
+                        <li><strong>Chefs d'entreprise et professionnels qui ont accès à des données sensibles :</strong> Intérêt pour les informations de l'entreprise, les systèmes financiers ou les bases de clients.</li>
+                        <li><strong>Détenteurs de cryptomonnaies :</strong> L'échange de SIM a servi à voler des millions en cryptomonnaies, car beaucoup de comptes de plateformes d'échange reposent sur une 2FA par SMS.</li>
+                        <li><strong>Personnes à patrimoine élevé :</strong> Accès direct aux comptes bancaires, aux portefeuilles d'investissement et aux services financiers.</li>
+                        <li><strong>Toute personne qui utilise le SMS comme 2FA :</strong> La faille vient de la dépendance au SMS, pas seulement du profil de la victime. Même des comptes modestes peuvent être visés dans des attaques de masse.</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Important :</strong> Vous n'avez pas besoin d'être célèbre ou fortuné pour être visé. Les criminels mènent des attaques de masse à partir de données issues de fuites. Si vos informations sont apparues dans une fuite, vous pouvez être une cible.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="signs">
+                    <h2><i class="fas fa-exclamation-circle"></i> Signes que vous avez été visé</h2>
+                    <p>Reconnaître vite les signes permet d'agir avant que les dégâts ne s'aggravent :</p>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">1</span> Perte soudaine de réseau</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Votre téléphone cesse soudain de recevoir des appels et des messages, sans raison apparente (vous n'êtes pas dans une zone sans couverture). Vous pouvez voir « Aucun service », « SIM non enregistrée » ou « Appels d'urgence uniquement ». C'est souvent le premier signe, et le plus critique, qu'un échange de SIM a eu lieu.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">2</span> Tentatives de connexion sur les comptes</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Vous recevez des notifications de « nouvelle connexion » ou de « code de vérification demandé » sur des comptes que vous n'avez pas ouverts. Quelqu'un tente peut-être déjà d'y accéder avec les codes SMS interceptés, ou y est déjà entré.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">3</span> Des contacts reçoivent des messages étranges</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Des proches disent avoir reçu de votre part des messages qui demandent de l'argent ou des codes. Votre WhatsApp ou d'autres comptes ont peut-être déjà été pris, et servent à arnaquer vos contacts.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">4</span> E-mails de l'opérateur</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Vous recevez des e-mails de votre opérateur qui confirment un changement de SIM ou un portage de numéro que vous n'avez pas demandé. Agissez tout de suite : un échange de SIM est en cours, ou déjà fait.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-box warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div>
+                            <strong>Si vous soupçonnez un échange de SIM :</strong> Contactez tout de suite votre opérateur, bloquez l'ancienne SIM et demandez-en une nouvelle. Changez ensuite les mots de passe et vérifiez les sessions actives sur tous vos comptes. Déposez une plainte et prévenez votre banque. Le temps est critique : chaque minute compte.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="protection">
+                    <h2><i class="fas fa-shield-alt"></i> Comment vous protéger</h2>
+                    <p>La protection contre l'échange de SIM consiste à moins dépendre du SMS et à renforcer les autres facteurs d'authentification :</p>
+
+                    <div class="protection-checklist">
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge">Critique</span>
+                                <h3><i class="fas fa-mobile-alt"></i> Utilisez une application d'authentification plutôt que le SMS</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Passez d'une 2FA par SMS à une application d'authentification (Google Authenticator, Authy, Microsoft Authenticator) lorsque c'est possible. Le code reste sur votre appareil, pas sur la SIM : l'attaquant n'y a donc pas accès, même après un échange de SIM réussi. Pour une sécurité maximale, envisagez une clé matérielle comme YubiKey.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge">Critique</span>
+                                <h3><i class="fas fa-key"></i> Définissez un PIN ou un code auprès de l'opérateur</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Contactez votre opérateur et définissez un PIN ou un code exigé pour toute modification du compte, y compris le remplacement de SIM et le portage de numéro. L'attaquant ne l'aura pas. La plupart des grands opérateurs le proposent : AT&amp;T, T-Mobile, Verizon et d'autres gèrent tous des PIN de compte.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge medium">Important</span>
+                                <h3><i class="fas fa-lock"></i> Utilisez l'e-mail pour récupérer le compte</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Configurez l'e-mail comme méthode de récupération des comptes importants, plutôt que le numéro de téléphone. Protégez cet e-mail avec un mot de passe fort et une 2FA par application. Même si votre SIM est échangée, la récupération ne pourra pas servir à l'attaquant.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Résumé :</strong> L'échange de SIM n'est dévastateur que lorsque le SMS est la seule méthode de vérification, ou la principale. Passez aux applications d'authentification, définissez un PIN opérateur et sécurisez vos comptes avec une récupération qui ne passe pas par le SMS. Ces mesures rendent les attaques par échange de SIM bien moins efficaces.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr" data-cs-lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hameçonnage : comment les fausses pages volent vos données | CyberShield</title>
+    <meta name="description" content="Comprenez le fonctionnement du hameçonnage, reconnaissez les fausses pages et les faux e-mails, et apprenez à protéger vos identifiants contre le vol.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Accueil</a></li>
+                <li><a href="../index.html#articles">Articles</a></li>
+                <li><a href="../index.html#platforms">Plateformes</a></li>
+                <li><a href="../index.html#tools">Outils</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Espace VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(239, 68, 68, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Accueil</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Méthodes</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Hameçonnage</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">
+                <i class="fas fa-fish"></i>
+            </div>
+            <h1>Hameçonnage : comment les fausses pages <span class="gradient-text">volent vos données</span></h1>
+            <p>Le hameçonnage est la cyberattaque la plus courante au monde. Comprenez comment les criminels créent de fausses pages identiques aux pages légitimes pour voler vos identifiants et vos données sensibles, et apprenez à vous protéger efficacement.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-chart-line"></i> ~95 % des attaques</span>
+                <span class="stat"><i class="fas fa-exclamation-triangle"></i> Risque élevé</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#what-is-it" class="quick-nav-item"><i class="fas fa-info-circle"></i> Qu'est-ce que c'est</a>
+                <a href="#examples" class="quick-nav-item"><i class="fas fa-link"></i> Exemples</a>
+                <a href="#identify" class="quick-nav-item"><i class="fas fa-search"></i> Comment les reconnaître</a>
+                <a href="#protection" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Protection</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="content-grid">
+                <div class="main-column">
+                    <section class="content-section" id="what-is-it">
+                        <h2><i class="fas fa-fish"></i> Qu'est-ce que le hameçonnage ?</h2>
+                        <p>Le hameçonnage (terme issu de l'anglais « fishing », la pêche) est une fraude dans laquelle des criminels créent de fausses pages web, des e-mails ou des messages qui imitent des institutions légitimes — banques, réseaux sociaux, services de streaming, administrations — pour amener les victimes à révéler des mots de passe, des informations bancaires ou des données personnelles.</p>
+                        <p>L'attaquant « pêche » des identifiants avec un appât convaincant : l'urgence (« votre compte sera bloqué »), une offre (« vous avez gagné un prix ») ou la peur (« quelqu'un a tenté d'accéder à votre compte »). Selon les rapports de sécurité, plus de 3,4 milliards d'e-mails de hameçonnage sont envoyés chaque jour dans le monde. L'Internet Crime Complaint Center du FBI classe régulièrement le hameçonnage comme la cybercriminalité la plus signalée.</p>
+                        <p>Ce qui rend le hameçonnage si efficace, c'est sa simplicité. Contrairement aux techniques de piratage sophistiquées, qui exigent de solides connaissances techniques, il repose entièrement sur la psychologie humaine. Un e-mail bien conçu peut tromper même des professionnels expérimentés. L'attaquant n'a pas besoin de franchir un pare-feu ni d'exploiter une faille : il suffit qu'une personne clique sur un lien et saisisse ses identifiants.</p>
+
+                        <div class="alert-box danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <div>
+                                <strong>Attention :</strong> Le hameçonnage ne repose pas sur des failles techniques. Il exploite la confiance et la distraction. Tout le monde peut en être victime, quel que soit son niveau technique. Même des professionnels de la cybersécurité ont été piégés.
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="examples">
+                        <h2><i class="fas fa-link"></i> Exemples courants de hameçonnage</h2>
+                        <p>Ces attaques s'adaptent au contexte et au pays. Les types les plus courants :</p>
+
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">1</span> Hameçonnage bancaire</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>De faux e-mails ou SMS annoncent une suspension de compte, une mise à jour d'informations ou une confirmation d'opérations. Le lien mène à une page identique au site de banque en ligne, où la victime saisit son identifiant et son mot de passe. Ces pages reproduisent souvent tout le parcours de connexion, y compris les questions de sécurité et les demandes de mot de passe à usage unique, ce qui les rend très convaincantes.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">2</span> Hameçonnage sur les réseaux sociaux</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Des liens dans des messages privés ou des commentaires mènent à de fausses pages de connexion pour Instagram, Facebook ou WhatsApp. Après la « connexion », le criminel récupère les identifiants et peut prendre le contrôle du compte. Ces attaques partent souvent de comptes déjà compromis d'amis ou de proches, ce qui les rend plus crédibles au premier regard.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">3</span> Arnaques de paiement et arnaques financières</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Des messages urgents demandent un paiement immédiat pour « débloquer » quelque chose, de fausses offres d'emploi ou de fausses demandes d'assistance technique. Le but est d'obtenir un virement ou des identifiants financiers. Le hameçonnage lié aux cryptomonnaies a fortement augmenté : fausses pages de connexion de plateformes d'échange et arnaques de connexion de portefeuille sont de plus en plus courantes.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">4</span> Harponnage</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Contrairement au hameçonnage de masse, le harponnage vise des personnes précises, avec des informations recueillies sur les réseaux sociaux, dans des fuites ou sur des sites d'entreprise. L'e-mail peut citer votre vrai nom, votre poste, des achats récents ou des collègues. Cette personnalisation augmente fortement les chances de réussite. C'est le principal vecteur contre les entreprises et les cibles de grande valeur.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="identify">
+                        <h2><i class="fas fa-search"></i> Comment reconnaître le hameçonnage</h2>
+                        <p>Des signes clairs aident à distinguer une communication légitime d'une tentative de hameçonnage :</p>
+
+                        <ul>
+                            <li><strong>URL suspecte :</strong> Examinez l'adresse avec attention. Les banques et les entreprises légitimes utilisent des domaines officiels (par exemple bankofamerica.com). Le hameçonnage utilise des variantes comme bankofamerica-secure.com, b4nkofamerica.com ou bankofamerica.xyz. Cherchez les fautes, les caractères en trop et les extensions de domaine inhabituelles.</li>
+                            <li><strong>Urgence excessive :</strong> « Votre compte sera bloqué dans 24 heures » ou « Confirmez maintenant ou perdez l'accès » sont des tactiques faites pour vous empêcher de réfléchir et de vérifier la source.</li>
+                            <li><strong>Fautes de grammaire et d'orthographe :</strong> Beaucoup d'arnaques contiennent des fautes, une mise en forme inhabituelle ou des tournures maladroites, qui n'apparaîtraient pas dans une communication professionnelle.</li>
+                            <li><strong>Expéditeur étrange :</strong> Des e-mails de « votre banque » qui viennent d'adresses @gmail.com ou de domaines inconnus. Vérifiez l'adresse réelle, pas seulement le nom affiché.</li>
+                            <li><strong>Demande de données sensibles :</strong> Aucune institution légitime ne demande votre mot de passe complet, un code de vérification ou votre numéro de sécurité sociale par e-mail ou par SMS. Jamais.</li>
+                            <li><strong>Formules d'appel génériques :</strong> « Cher client » ou « Cher utilisateur », à la place de votre vrai nom, indique souvent une campagne de masse.</li>
+                        </ul>
+
+                        <div class="tip-box">
+                            <i class="fas fa-lightbulb"></i>
+                            <div>
+                                <strong>Conseil :</strong> Saisissez toujours l'adresse du site vous-même, ou utilisez un favori enregistré. Ne cliquez jamais sur un lien reçu par e-mail ou par message pour accéder à une banque ou à un réseau social. Survolez le lien pour voir l'URL réelle avant de cliquer.
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="protection">
+                        <h2><i class="fas fa-shield-alt"></i> Mesures de protection</h2>
+                        <p>Se protéger du hameçonnage demande des habitudes conscientes et les bons outils :</p>
+
+                        <div class="protection-checklist">
+                            <div class="checklist-item">
+                                <div class="checklist-header">
+                                    <span class="priority-badge">Essentiel</span>
+                                    <h3><i class="fas fa-key"></i> L'authentification à deux facteurs (2FA)</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Activez la 2FA sur tous les comptes importants. Même si quelqu'un obtient votre mot de passe par hameçonnage, il ne pourra pas se connecter sans le second facteur (application d'authentification ou clé physique). Préférez Google Authenticator, Authy ou Microsoft Authenticator à une 2FA par SMS lorsque c'est possible.</p>
+                                </div>
+                            </div>
+                            <div class="checklist-item">
+                                <div class="checklist-header">
+                                    <span class="priority-badge medium">Important</span>
+                                    <h3><i class="fas fa-lock"></i> Gestionnaire de mots de passe</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Utilisez un gestionnaire de mots de passe. Il ne remplit pas les identifiants sur un faux site, car le domaine est différent du site légitime : c'est un signal d'alerte précieux. S'il ne propose pas de remplir vos identifiants, le site n'est probablement pas celui qu'il prétend être.</p>
+                                </div>
+                            </div>
+                            <div class="checklist-item">
+                                <div class="checklist-header">
+                                    <span class="priority-badge medium">Important</span>
+                                    <h3><i class="fas fa-check-double"></i> Vérifiez avant de cliquer</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Survolez le lien pour voir la destination réelle avant de cliquer. Sur mobile, appuyez longuement pour prévisualiser l'URL avant de l'ouvrir. Vérifiez HTTPS et que le domaine correspond au site attendu.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert-box success">
+                            <i class="fas fa-check-circle"></i>
+                            <div>
+                                <strong>Règle d'or :</strong> WhatsApp, les banques et les réseaux sociaux ne demandent JAMAIS de codes de vérification par message. Si quelqu'un le demande, c'est une arnaque. Sans exception. En cas de doute, contactez l'entreprise directement via son site officiel ou son numéro de téléphone.
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

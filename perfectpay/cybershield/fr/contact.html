@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr" data-cs-lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact | CyberShield</title>
+    <meta name="description" content="Contactez CyberShield. Envoyez des suggestions, signalez des bugs ou proposez des partenariats.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="index.html">Accueil</a></li>
+                <li><a href="index.html#articles">Articles</a></li>
+                <li><a href="index.html#platforms">Plateformes</a></li>
+                <li><a href="tools.html">Outils</a></li>
+                <li><a href="alerts.html">Alertes</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Changer le thème"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Espace VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <section class="page-hero page-hero-default">
+        <div class="page-hero-bg"><div class="grid-overlay"></div></div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Accueil</a><i class="fas fa-chevron-right"></i><span>Contact</span>
+            </div>
+            <h1>Prenons <span class="gradient-text">contact</span></h1>
+            <p>Envoyez des suggestions, signalez des problèmes ou proposez des partenariats. Nous sommes là pour vous aider dans votre parcours de sécurité numérique.</p>
+        </div>
+    </section>
+
+    <section class="page-content">
+        <div class="container">
+            <div class="content-grid" style="grid-template-columns: 1fr 1fr; max-width: 1000px; margin: 0 auto;">
+                <div class="main-column">
+                    <div class="content-section">
+                        <h2><i class="fas fa-envelope" style="margin-right: 12px; color: var(--primary);"></i>Formulaire de contact</h2>
+                        <form class="newsletter-form contact-form" id="contactForm">
+                            <div class="form-group form-group-vertical">
+                                <input type="text" name="name" placeholder="Votre nom" required>
+                                <input type="email" name="email" placeholder="Votre e-mail" required>
+                                <select name="subject" required>
+                                    <option value="">Choisissez un sujet</option>
+                                    <option value="suggestion">Suggestion</option>
+                                    <option value="bug">Bogue</option>
+                                    <option value="partnership">Partenariat</option>
+                                    <option value="other">Autre</option>
+                                </select>
+                                <textarea name="message" placeholder="Votre message" rows="6" required></textarea>
+                                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">
+                                    <i class="fas fa-paper-plane"></i>
+                                    Envoyer le message
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="content-section">
+                        <h2><i class="fas fa-share-alt" style="margin-right: 12px; color: var(--primary);"></i>Réseaux sociaux</h2>
+                        <p>Suivez-nous pour des conseils de sécurité, des alertes d'arnaque et des actualités en temps réel.</p>
+                        <div class="social-links" style="margin-top: 24px;">
+                            <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                            <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                            <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                            <a href="#" aria-label="Discord"><i class="fab fa-discord"></i></a>
+                            <a href="#" aria-label="GitHub"><i class="fab fa-github"></i></a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="main-column">
+                    <div class="content-section">
+                        <h2><i class="fas fa-question-circle" style="margin-right: 12px; color: var(--primary);"></i>Questions fréquentes</h2>
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">1</span><strong>CyberShield est-il gratuit ?</strong></span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Oui ! Tout le contenu éducatif de CyberShield est 100% gratuit. Notre mission est de démocratiser la connaissance en sécurité numérique. Nous proposons aussi un Espace VIP avec du contenu exclusif pour celles et ceux qui veulent aller plus loin.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">2</span><strong>À quelle fréquence de nouveaux articles sont-ils publiés ?</strong></span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Nous publions de nouveaux articles chaque semaine, plus des mises à jour lorsque de nouvelles arnaques ou vulnérabilités apparaissent. Abonnez-vous à notre newsletter pour recevoir les nouveautés directement dans votre boîte mail.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">3</span><strong>Puis-je suggérer des sujets d'articles ?</strong></span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Absolument ! Nous adorons recevoir les suggestions de notre communauté. Utilisez le formulaire de contact en choisissant « Suggestion » comme sujet. Toutes les idées sont examinées par notre équipe.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">4</span><strong>J'ai trouvé une erreur sur le site. Comment la signaler ?</strong></span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Si vous avez trouvé un bug, un lien cassé ou une information incorrecte, utilisez le formulaire de contact avec « Bogue » comme sujet et décrivez le problème en détail. Merci de nous aider à garder CyberShield exact !</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">5</span><strong>CyberShield accepte-t-il des partenariats ?</strong></span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Oui, nous sommes ouverts aux partenariats avec des entreprises de sécurité, des éducateurs et d'autres organisations alignées avec notre mission. Envoyez une proposition via le formulaire en choisissant « Partenariat » et notre équipe vous contactera.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../i18n.js?v=6" defer></script>
+</body>
+</html>

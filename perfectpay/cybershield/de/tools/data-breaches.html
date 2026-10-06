@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="de" data-cs-lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Datenleck-Prüfer | CyberShield</title>
+    <meta name="description" content="Finden Sie heraus, ob Ihre Daten in Lecks offengelegt wurden. Have I Been Pwned, Firefox Monitor und wie Sie Ihre Sicherheit prüfen.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Startseite</a></li>
+                <li><a href="../index.html#articles">Artikel</a></li>
+                <li><a href="../index.html#platforms">Plattformen</a></li>
+                <li><a href="../tools.html">Tools</a></li>
+                <li><a href="../alerts.html">Warnungen</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Thema umschalten"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> VIP-Bereich</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menü"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(249, 115, 22, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Startseite</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../tools.html">Tools</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Datenleck-Prüfer</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(249, 115, 22, 0.15); color: #f97316;">
+                <i class="fas fa-search"></i>
+            </div>
+            <h1>Datenleck <span class="gradient-text">Prüfer</span></h1>
+            <p>Datenlecks legen E-Mails, Passwörter und persönliche Daten von Millionen Nutzern offen. Werkzeuge wie Have I Been Pwned und Firefox Monitor zeigen, ob Ihre E-Mail oder Ihr Passwort in bekannten Lecks aufgetaucht ist — damit Sie handeln können, bevor Kriminelle diese Informationen gegen Sie verwenden.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section">
+                    <h2><i class="fas fa-database"></i> Was sind Datenlecks?</h2>
+                    <p>Wird eine Website oder ein Dienst gehackt, können Nutzerdaten — E-Mails, Passwörter (meist gehasht), Namen, Telefonnummern, Adressen und manchmal Finanzdaten — gestohlen und im Internet veröffentlicht werden. Diese gestohlenen Datenbanken werden in Darknet-Foren gehandelt und von Kriminellen für verschiedenste Angriffe genutzt.</p>
+                    <p>Kriminelle nutzen diese Informationen für Credential Stuffing (automatisches Ausprobieren derselben E-Mail-Passwort-Kombination auf Hunderten anderer Seiten), gezieltes Phishing (überzeugende E-Mails mit Ihren echten persönlichen Angaben), Identitätsdiebstahl und Finanzbetrug. Weil die meisten Menschen Passwörter wiederverwenden, kann ein einziges Leck bei einem Dienst Angreifern Zugriff auf Dutzende Ihrer anderen Konten verschaffen.</p>
+                    <p>Das Ausmaß von Datenlecks ist enorm. Allein in bekannten Lecks wurden Milliarden Datensätze offengelegt, und viele weitere Lecks bleiben unentdeckt oder ungemeldet. Große Unternehmen wie Yahoo (3 Milliarden Konten), LinkedIn (700 Millionen Datensätze), Facebook (533 Millionen Datensätze) und zahllose kleinere Dienste haben erhebliche Lecks erlitten.</p>
+                    <p>Wenn Sie prüfen, ob Sie betroffen sind, können Sie kompromittierte Passwörter ändern und 2FA aktivieren, bevor jemand Ihre Zugangsdaten nutzt. Es ist eine schnelle, kostenlose Prüfung, die ernsthafte Probleme verhindern kann.</p>
+
+                    <div class="alert-box danger">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <strong>Die echte Gefahr von Datenlecks:</strong> Selbst wenn ein geleaktes Passwort gehasht war, lassen sich schwache Passwörter über Rainbow-Tabellen oder Brute-Force-Angriffe knacken. Wenn Sie auf einer geleakten Seite „password123“ und dasselbe Passwort für Ihre E-Mail verwendet haben, können Angreifer den Hash in Minuten knacken und auf Ihre E-Mail zugreifen — und dann über das Zurücksetzen des Passworts alle anderen Konten übernehmen.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-tools"></i> Werkzeuge, um Ihre Betroffenheit zu prüfen</h2>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Have I Been Pwned (HIBP)
+                                </span>
+                                <span class="info-badge">Empfohlen</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Have I Been Pwned (haveibeenpwned.com), erstellt vom Sicherheitsforscher Troy Hunt, ist der Maßstab für die Prüfung auf Datenlecks. Geben Sie Ihre E-Mail ein, und der Dienst zeigt, in welchen Lecks Ihre Adresse vorkommt, einschließlich der offengelegten Daten und des Zeitpunkts des Lecks.</p>
+                                <h4>Funktionen</h4>
+                                <ul>
+                                    <li>Kostenlose E-Mail-Prüfung gegen eine Datenbank mit über 13 Milliarden kompromittierten Konten</li>
+                                    <li>Passwortprüfung mit k-Anonymität — Ihr vollständiges Passwort wird nie an den Server gesendet, nur ein Teil des Hash-Präfixes, sodass der Dienst Ihr tatsächliches Passwort nicht kennen kann</li>
+                                    <li>Fortlaufende Überwachung: Erstellen Sie ein kostenloses Konto, um automatische E-Mail-Hinweise zu erhalten, wenn Ihre Adresse in neuen Lecks auftaucht</li>
+                                    <li>Domainsuche für Organisationen, um alle E-Mails unter ihrer Domain zu prüfen</li>
+                                    <li>API für Entwickler und Passwort-Manager, um die Leckprüfung einzubinden</li>
+                                    <li>Ausführliche Angaben zu jedem Leck: Datum, Art der offengelegten Daten, Zahl der betroffenen Konten</li>
+                                </ul>
+                                <p><strong>So nutzen Sie es:</strong> Besuchen Sie haveibeenpwned.com, geben Sie Ihre E-Mail-Adresse ins Suchfeld ein und sehen Sie sich die Ergebnisse an. Für Passwörter nutzen Sie den Reiter „Passwörter“ — geben Sie das zu prüfende Passwort ein, und die Seite prüft, ob es in bekannten Lecks vorkommt, ohne es vollständig offenzulegen. Grün bedeutet, Sie sind sicher; Rot bedeutet, Ihre Daten wurden in einem oder mehreren Lecks gefunden.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    Firefox Monitor
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Firefox Monitor (monitor.firefox.com) nutzt die Datenbank von Have I Been Pwned mit der eigenen Oberfläche von Mozilla und zusätzlichen Datenschutzfunktionen. Es ist eine sehr gute Alternative für Nutzer, die das Firefox-Umfeld bevorzugen oder eine stärker geführte Erfahrung wollen.</p>
+                                <h4>Funktionen</h4>
+                                <ul>
+                                    <li>Kostenlose E-Mail-Prüfung auf Datenlecks, gestützt auf die umfassende Datenbank von HIBP</li>
+                                    <li>Einbindung in Firefox-Konten für fortlaufende, automatische Überwachung</li>
+                                    <li>Automatische Hinweise, wenn Ihre E-Mail in neu entdeckten Lecks auftaucht</li>
+                                    <li>Klare, umsetzbare Empfehlungen zu jedem Leck (Passwort ändern, 2FA aktivieren usw.)</li>
+                                    <li>Übersicht Ihrer gesamten Betroffenheit über alle überwachten E-Mail-Adressen</li>
+                                    <li>Mehrere E-Mail-Adressen von einem Konto aus überwachen</li>
+                                </ul>
+                                <p><strong>So nutzen Sie es:</strong> Besuchen Sie monitor.firefox.com, geben Sie Ihre E-Mail ein und klicken Sie auf „Auf Datenlecks prüfen“. Erstellen Sie ein kostenloses Firefox-Konto, um automatische Hinweise zu erhalten und mehrere E-Mail-Adressen zu überwachen. Die Übersicht zeigt Ihre Betroffenheit klar und hält fest, welche Lecks Sie bereits bearbeitet haben.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    Google Passwort-Checkup
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Wenn Sie Passwörter in Google Chrome speichern, prüft die eingebaute Funktion Passwort-Checkup von Google Ihre gespeicherten Passwörter automatisch gegen bekannte Lecks. Sie erkennt kompromittierte, wiederverwendete und schwache Passwörter, die aktualisiert werden sollten.</p>
+                                <h4>Funktionen</h4>
+                                <ul>
+                                    <li>Automatische Prüfung aller in Ihrem Google-Konto gespeicherten Passwörter</li>
+                                    <li>Erkennt kompromittierte, wiederverwendete und schwache Passwörter in einem Durchlauf</li>
+                                    <li>Direkte Links, um betroffene Passwörter auf jeder Website zu ändern</li>
+                                    <li>Fortlaufende Überwachung — Sie werden benachrichtigt, wenn gespeicherte Passwörter in neuen Lecks auftauchen</li>
+                                </ul>
+                                <p><strong>So nutzen Sie es:</strong> Besuchen Sie passwords.google.com und klicken Sie auf „Zum Passwort-Checkup“ oder geben Sie „passwords.google.com/checkup“ direkt ein. Sie erreichen die Funktion auch über die Chrome-Einstellungen &amp;gt; Passwörter &amp;gt; Passwörter prüfen.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Datenschutzhinweis:</strong> Have I Been Pwned und Firefox Monitor sind so gestaltet, dass sie Ihre Privatsphäre wahren. HIBP nutzt k-Anonymität für die Passwortprüfung — nur ein Präfix des Passwort-Hashs wird an den Server gesendet, sodass das genaue Passwort nicht ermittelt werden kann. E-Mail-Suchen laufen gegen die Leck-Datenbank, ohne Ihre Abfragen unzulässig zu speichern. Diese Werkzeuge genießen weltweit das Vertrauen von Sicherheitsexperten.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-check-double"></i> Was tun, wenn Ihre Daten geleakt wurden</h2>
+                    <p>Zu entdecken, dass Ihre E-Mail oder Ihr Passwort in einem Leck aufgetaucht ist, kann beunruhigen, aber geraten Sie nicht in Panik. Gehen Sie diese Schritte geordnet durch, um den Schaden zu begrenzen und Ihre Sicherheit danach zu stärken:</p>
+                    <ul>
+                        <li><strong>Ändern Sie das Passwort sofort</strong> auf dem betroffenen Konto und auf jedem anderen Konto, auf dem Sie dasselbe Passwort verwendet haben. Ändern Sie das alte Passwort nicht nur ab — erstellen Sie für jedes Konto ein völlig neues, starkes und einzigartiges Passwort.</li>
+                        <li><strong>Zwei-Faktor-Authentifizierung (2FA) aktivieren</strong> auf allen wichtigen Konten, besonders E-Mail, Banking, sozialen Medien und Cloud-Speicher. Nutzen Sie für den stärksten Schutz eine Authenticator-App statt SMS.</li>
+                        <li><strong>Einen Passwort-Manager nutzen</strong> um für jeden Dienst einzigartige, starke Passwörter zu erstellen. Das beseitigt das Risiko der Passwort-Wiederverwendung — die Schwachstelle Nr. 1, die nach Datenlecks ausgenutzt wird.</li>
+                        <li><strong>Achten Sie auf gezieltes Phishing:</strong> Kriminelle können geleakte Daten (Ihren Namen, Ihre E-Mail, Kontodaten) nutzen, um sehr persönliche Phishing-Nachrichten zu formulieren. Seien Sie bei unerwarteten E-Mails besonders wachsam, vor allem wenn sie Sie auffordern, Ihr Konto zu „bestätigen“ oder zu „aktualisieren“.</li>
+                        <li><strong>Prüfen Sie Ihre Finanzkonten:</strong> Wenn das Leck Finanzdaten enthielt (Kreditkarten, Bankdaten), beobachten Sie Ihre Konten auf unbefugte Transaktionen und erwägen Sie eine Betrugswarnung bei Auskunfteien.</li>
+                        <li><strong>Überwachung einrichten</strong> bei HIBP oder Firefox Monitor, damit Sie automatisch über künftige Lecks mit Ihrer E-Mail-Adresse informiert werden.</li>
+                        <li><strong>Einen Wechsel der E-Mail-Adresse erwägen</strong> für wichtige Konten, wenn Ihre E-Mail in zahlreichen Lecks aufgetaucht ist, denn dann steht sie vermutlich auf vielen Spam- und Phishing-Listen.</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Machen Sie es zur Gewohnheit:</strong> Prüfen Sie regelmäßig — alle paar Monate — oder wann immer Sie von einem großen Leck hören. Diese Gewohnheit hilft Ihnen, schnell zu reagieren, und senkt das Risiko, dass Ihre Zugangsdaten missbraucht werden. Legen Sie eine Kalendererinnerung für eine vierteljährliche Leckprüfung an und prüfen Sie sofort, wenn Sie von einem Leck bei einem Dienst erfahren, den Sie nutzen.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-shield-alt"></i> Künftige Auswirkungen von Datenlecks begrenzen</h2>
+                    <p>Sie können nicht verhindern, dass ein Unternehmen ein Datenleck erleidet, aber Sie können die Auswirkungen verringern, wenn es geschieht:</p>
+                    <ul>
+                        <li><strong>Überall einzigartige Passwörter:</strong> Wenn jedes Konto ein anderes Passwort hat, betrifft ein Leck bei einem Dienst kein anderes Konto.</li>
+                        <li><strong>Datenweitergabe minimieren:</strong> Geben Sie beim Erstellen von Konten nur nötige Angaben an. Müssen Sie einem Onlineshop wirklich Telefonnummer, Geburtstag oder Wohnadresse nennen?</li>
+                        <li><strong>E-Mail-Aliasse nutzen:</strong> Dienste wie SimpleLogin oder Apples „E-Mail-Adresse verbergen“ lassen Sie für jeden Dienst eine eigene E-Mail-Adresse anlegen. Wird eine kompromittiert, können Sie diesen Alias einfach deaktivieren.</li>
+                        <li><strong>Konten regelmäßig aufräumen:</strong> Löschen Sie Konten, die Sie nicht mehr nutzen. Weniger Konten bedeuten weniger mögliche Betroffenheit durch Lecks.</li>
+                        <li><strong>Informiert bleiben:</strong> Verfolgen Sie Nachrichten zur Cybersicherheit, um neue Lecks schnell zu erfahren und zu handeln, bevor Angreifer Ihre Daten ausnutzen können.</li>
+                    </ul>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Zusammenfassung:</strong> Datenlecks sind eine unerfreuliche Realität des digitalen Zeitalters, aber Sie haben wirksame Werkzeuge, um sich zu schützen. Prüfen Sie Ihre E-Mail noch heute bei Have I Been Pwned oder Firefox Monitor. Ändern Sie kompromittierte Passwörter, aktivieren Sie überall 2FA und nutzen Sie einen Passwort-Manager für einzigartige Passwörter auf jedem Konto. Diese einfachen Schritte machen aus einem leicht angreifbaren Ziel einen gut geschützten Nutzer.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Alle Rechte vorbehalten.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

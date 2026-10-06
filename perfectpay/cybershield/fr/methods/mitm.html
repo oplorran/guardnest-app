@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr" data-cs-lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homme du milieu : attaques d'interception Wi-Fi | CyberShield</title>
+    <meta name="description" content="Comprenez les attaques de l'homme du milieu, les risques du Wi-Fi public, et comment les VPN protègent votre communication contre l'interception.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Accueil</a></li>
+                <li><a href="../index.html#articles">Articles</a></li>
+                <li><a href="../index.html#platforms">Plateformes</a></li>
+                <li><a href="../tools.html">Outils</a></li>
+                <li><a href="../alerts.html">Alertes</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Changer le thème"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> Espace VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(124, 58, 237, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Accueil</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Méthodes</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Man-in-the-Middle</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(124, 58, 237, 0.15); color: var(--secondary);">
+                <i class="fas fa-wifi"></i>
+            </div>
+            <h1>Homme du milieu : Wi-Fi, <span class="gradient-text">interception</span> et attaques</h1>
+            <p>Dans une attaque de l'homme du milieu (MITM), un criminel se place entre vous et le service que vous utilisez : il intercepte, lit ou modifie la communication. Les réseaux Wi-Fi publics (cafés, aéroports, hôtels) sont des scénarios courants. Apprenez à vous protéger de cette menace invisible.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-wifi"></i> Risque du Wi-Fi public</span>
+                <span class="stat"><i class="fas fa-shield-alt"></i> Protection VPN</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#what-is" class="quick-nav-item"><i class="fas fa-info-circle"></i> Qu'est-ce que c'est</a>
+                <a href="#how-it-works" class="quick-nav-item"><i class="fas fa-cogs"></i> Comment ça marche</a>
+                <a href="#public-wifi" class="quick-nav-item"><i class="fas fa-wifi"></i> Wi-Fi public</a>
+                <a href="#protection" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Protection</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section" id="what-is">
+                    <h2><i class="fas fa-shield-halved"></i> Qu'est-ce qu'une attaque de l'homme du milieu ?</h2>
+                    <p>Une attaque de l'homme du milieu (MITM) se produit lorsqu'un attaquant intercepte la communication entre deux parties — par exemple votre téléphone et un site web — sans que l'une ou l'autre s'en rende compte. Il peut lire, modifier ou rediriger les données qui passent par lui, et accéder à des informations sensibles en temps réel.</p>
+                    <p>Imaginez une conversation entre deux personnes, avec quelqu'un au milieu qui répète et modifie les messages. Dans le monde numérique, cela arrive lorsque le trafic passe par un point contrôlé par l'attaquant, comme un routeur Wi-Fi compromis ou un faux point d'accès. La victime ne sait en général pas que ses données sont interceptées, ce qui rend ces attaques particulièrement dangereuses.</p>
+                    <p>Ces attaques existent depuis les débuts des réseaux, mais elles restent très efficaces. Avec la multiplication des hotspots Wi-Fi publics et la quantité de données sensibles envoyées en ligne — des identifiants bancaires aux messages personnels — les dégâts possibles d'une attaque MITM réussie n'ont jamais été aussi grands.</p>
+
+                    <div class="alert-box danger">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <strong>Ce qui peut être intercepté :</strong> Mots de passe, données bancaires, messages, photos et toute information qui circule sans chiffrement adapté. Sur un réseau non sécurisé, même une connexion qui semble sûre peut rester vulnérable à des techniques d'interception sophistiquées.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="how-it-works">
+                    <h2><i class="fas fa-cogs"></i> Comment l'attaque fonctionne</h2>
+                    <p>L'attaquant doit se placer au milieu du chemin de communication. Plusieurs techniques courantes permettent d'y arriver, chacune exploitant une faiblesse différente des réseaux. Les comprendre est le premier pas pour vous protéger.</p>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Jumeau malveillant (faux Wi-Fi)
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>L'attaquant crée un point d'accès dont le nom ressemble au nom légitime (« Cafe_WiFi » contre « Cafe_WiFi_Free »). Quand vous vous connectez, tout votre trafic passe par son appareil. C'est l'une des techniques MITM les plus courantes et les plus simples. Il peut même fournir un accès à Internet pour que rien ne paraisse inhabituel, tout en capturant en silence les données transmises : identifiants, contenu des e-mails et informations financières.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    Usurpation ARP
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Sur un réseau local, l'attaquant envoie de faux paquets ARP (protocole de résolution d'adresse) pour faire croire aux appareils qu'il est le routeur. Le trafic est redirigé par lui avant d'atteindre Internet. Cette technique est particulièrement efficace sur les réseaux partagés : bureaux, espaces de coworking, campus. Il empoisonne le cache ARP de l'appareil cible, qui envoie alors tout son trafic sortant vers la machine de l'attaquant au lieu de la passerelle légitime.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    Dégradation SSL
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>L'attaquant intercepte la requête HTTPS et la convertit en HTTP (non chiffré), ce qui lui permet de lire les données en clair. Il est donc essentiel de vérifier que le site utilise HTTPS (le cadenas dans la barre d'adresse). Les navigateurs modernes avertissent des connexions non sécurisées, mais ces avertissements sont souvent ignorés. La dégradation SSL intercepte la requête HTTP initiale avant son passage en HTTPS, et abaisse ainsi la sécurité de la connexion à l'insu de la personne.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">4</span>
+                                    Usurpation DNS
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Aussi appelée empoisonnement du cache DNS, cette technique corrompt le cache du résolveur DNS pour que les requêtes de noms de domaine renvoient une mauvaise adresse IP. Quand vous tapez « bank.com », au lieu du vrai serveur de la banque, vous arrivez sur un faux serveur contrôlé par l'attaquant. Le faux site est identique au vrai et vous incite à saisir vos identifiants. L'attaque est particulièrement dangereuse, car l'URL affichée peut encore sembler correcte.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Exemple réel :</strong> En 2024, des chercheurs ont découvert que des attaquants installaient de faux hotspots Wi-Fi dans de grands aéroports du monde entier et capturaient les identifiants de milliers de voyageurs en quelques heures. Les faux réseaux portaient des noms presque identiques au Wi-Fi officiel de l'aéroport, au point d'être presque impossibles à distinguer.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="public-wifi">
+                    <h2><i class="fas fa-wifi"></i> Risques du Wi-Fi public</h2>
+                    <p>Les réseaux Wi-Fi des cafés, aéroports, centres commerciaux et hôtels sont des cibles faciles pour les attaques MITM. Beaucoup n'ont pas de mot de passe, ou un mot de passe partagé et faible. Toute personne sur le même réseau peut, avec des outils simples, tenter d'intercepter le trafic des autres appareils. Le Wi-Fi gratuit a un coût de sécurité important, que la plupart des gens ne mesurent pas.</p>
+                    <p>Évitez d'accéder à votre banque, de vous connecter aux réseaux sociaux ou de saisir des mots de passe sur un Wi-Fi public sans protection supplémentaire. Si vous devez utiliser un Wi-Fi public, préférez vos données mobiles ou un VPN de confiance. Même un réseau qui paraît fiable — grande chaîne hôtelière, salon d'aéroport — peut être compromis ou imité.</p>
+                    <p>Le risque est plus fort sur les réseaux qui n'exigent aucune authentification : un attaquant peut les rejoindre facilement et surveiller le trafic. Même un portail captif (la page de connexion des hôtels et des aéroports) n'offre qu'une sécurité minimale. L'authentification contrôle l'accès au réseau, pas le chiffrement de vos données à l'intérieur.</p>
+
+                    <div class="alert-box warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div>
+                            <strong>Cibles courantes sur le Wi-Fi public :</strong> Identifiants de messagerie, connexions aux réseaux sociaux, applications bancaires, sessions d'achat en ligne et tout formulaire contenant des informations personnelles. Les attaquants peuvent aussi injecter du contenu malveillant dans les pages non chiffrées que vous visitez, et installer un logiciel malveillant sur votre appareil.
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Conseil :</strong> Les sites en HTTPS (cadenas vert dans la barre d'adresse) chiffrent la communication entre vous et le serveur. L'interception devient beaucoup plus difficile, mais sur un réseau compromis un attaquant expérimenté peut tenter une dégradation SSL. Un VPN ajoute une couche de protection en chiffrant tout votre trafic, quelle que soit la sécurité du site.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="protection">
+                    <h2><i class="fas fa-shield-alt"></i> Comment vous protéger</h2>
+                    <p>La protection contre les attaques MITM repose sur le chiffrement, la vigilance et un comportement prudent sur les réseaux inconnus. Ces pratiques essentielles réduisent nettement le risque d'être intercepté.</p>
+
+                    <div class="protection-checklist">
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge">Essentiel</span>
+                                <h3><i class="fas fa-lock"></i> Utilisez un VPN sur le Wi-Fi public</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Un VPN (réseau privé virtuel) crée un tunnel chiffré entre votre appareil et Internet. Même si quelqu'un intercepte le trafic sur le réseau local, il ne peut pas en lire le contenu. Utilisez des VPN de confiance comme NordVPN, ExpressVPN ou ProtonVPN. Évitez les VPN gratuits de fournisseurs inconnus : certains compromettent la vie privée au lieu de la protéger. Un bon VPN chiffre tout le trafic avec un chiffrement de niveau militaire, pratiquement impossible à déchiffrer.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge medium">Important</span>
+                                <h3><i class="fas fa-check-circle"></i> Vérifiez toujours HTTPS</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Dans la mesure du possible, n'ouvrez que des sites en HTTPS (cadenas dans le navigateur). Évitez les sites qui affichent un avertissement de certificat invalide : il peut s'agir de fausses pages dans une attaque MITM. Des extensions comme HTTPS Everywhere font passer automatiquement la connexion en HTTPS lorsqu'elle est disponible. Regardez l'URL complète, pas seulement le cadenas : des noms de domaine très proches servent aussi à tromper.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge medium">Important</span>
+                                <h3><i class="fas fa-mobile-alt"></i> Préférez les données mobiles</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Pour la banque ou des informations sensibles dans un lieu public, utilisez vos données mobiles (4G/5G) plutôt que le Wi-Fi. La connexion cellulaire est bien plus difficile à intercepter : elle chiffre fortement l'échange entre l'appareil et l'antenne. Pour une opération financière loin de chez vous, passer aux données mobiles pendant ces quelques minutes est une mesure simple et très efficace.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge low">Recommandé</span>
+                                <h3><i class="fas fa-wifi"></i> Oubliez les réseaux après usage</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Après un Wi-Fi public, ouvrez les réglages Wi-Fi de l'appareil et « oubliez » ce réseau. L'appareil ne s'y reconnectera pas tout seul — ni à un réseau malveillant du même nom. Beaucoup d'appareils rejoignent automatiquement les réseaux connus, ce que les attaquants exploitent en créant des jumeaux malveillants aux noms de hotspots connus.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge low">Recommandé</span>
+                                <h3><i class="fas fa-shield-alt"></i> Activez l'authentification à deux facteurs</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Même si un attaquant capture votre mot de passe lors d'une attaque MITM, l'authentification à deux facteurs (2FA) ajoute une barrière. Utilisez une application d'authentification (pas le SMS, qui peut aussi être intercepté) pour vos comptes les plus importants. Un mot de passe volé ne suffit alors plus à compromettre le compte.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Résumé :</strong> Sur un Wi-Fi public, utilisez toujours un VPN. Vérifiez HTTPS sur les sites. Pour les opérations sensibles, préférez les données mobiles. Oubliez les réseaux publics après usage et activez la 2FA sur tous les comptes importants. Ces pratiques réduisent fortement le risque d'attaque de l'homme du milieu et protègent vos données, même sur un réseau hostile.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

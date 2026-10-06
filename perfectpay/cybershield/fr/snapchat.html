@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fr" data-cs-lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sécurité Snapchat | CyberShield</title>
+    <meta name="description" content="Guide complet de protection pour Snapchat. Apprenez à protéger votre vie privée, à éviter les arnaques et à utiliser Snap Map en toute sécurité.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="index.html">Accueil</a></li>
+                <li><a href="index.html#articles">Articles</a></li>
+                <li><a href="index.html#platforms" class="active">Plateformes</a></li>
+                <li><a href="tools.html">Outils</a></li>
+                <li><a href="alerts.html">Alertes</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Changer le thème"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Espace VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <section class="page-hero snapchat-hero">
+        <div class="page-hero-bg"><div class="grid-overlay"></div></div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Accueil</a><i class="fas fa-chevron-right"></i>
+                <a href="index.html#platforms">Plateformes</a><i class="fas fa-chevron-right"></i>
+                <span>Snapchat</span>
+            </div>
+            <div class="platform-badge snapchat"><i class="fab fa-snapchat"></i></div>
+            <h1>Sécurité sur <span class="gradient-text-snapchat">Snapchat</span></h1>
+            <p>Snapchat attire des millions de jeunes avec des messages éphémères et des filtres ludiques. Mais l'impression que le contenu « disparaît » peut créer un faux sentiment de sécurité. Les arnaqueurs exploitent Snap Map, les faux comptes et l'ingénierie sociale.</p>
+            <div class="page-stats">
+                <div class="stat"><i class="fas fa-users"></i><span><strong>750M+</strong> utilisateurs</span></div>
+                <div class="stat"><i class="fas fa-map-marker-alt"></i><span><strong>Snap Map</strong> expose la localisation</span></div>
+                <div class="stat"><i class="fas fa-clock"></i><span><strong>Messages</strong> éphémères</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#scams" class="quick-nav-item"><i class="fas fa-mask"></i><span>Arnaques courantes</span></a>
+                <a href="#privacy" class="quick-nav-item"><i class="fas fa-eye-slash"></i><span>Confidentialité</span></a>
+                <a href="#protection" class="quick-nav-item"><i class="fas fa-shield-alt"></i><span>Protection</span></a>
+                <a href="#recovery" class="quick-nav-item"><i class="fas fa-undo"></i><span>Récupération</span></a>
+            </div>
+        </div>
+    </section>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="content-grid">
+                <div class="main-column">
+                    
+                    <section class="content-section">
+                        <div class="alert-box danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <div><strong>Alerte de sécurité :</strong> Snap Map peut montrer votre position en temps réel à tous vos contacts. Désactivez-la ou utilisez le mode Fantôme si vous ne voulez pas être suivi.</div>
+                        </div>
+
+                        <h2>Risques propres à Snapchat</h2>
+                        <p>Snapchat a des caractéristiques uniques qui créent des vulnérabilités. <strong>Messages éphémères</strong> donnent un faux sentiment de confidentialité, mais n'importe qui peut faire une capture d'écran à votre insu (l'application prévient toutefois dans certains cas). <strong>Snap Map</strong> expose votre position en temps réel. Et la culture d'ajout d'inconnus facilite <strong>l'usurpation de profil</strong> et les arnaques.</p>
+                        
+                        <div class="info-cards">
+                            <div class="info-card">
+                                <div class="info-icon danger"><i class="fas fa-camera"></i></div>
+                                <h3>Captures d'écran secrètes</h3>
+                                <p>Des applications tierces capturent les snaps sans notification</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon warning"><i class="fas fa-map-marked-alt"></i></div>
+                                <h3>Snap Map</h3>
+                                <p>Localisation visible par toute personne que vous ajoutez</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon success"><i class="fas fa-user-lock"></i></div>
+                                <h3>Compte privé</h3>
+                                <p>Protection essentielle contre les inconnus</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="scams">
+                        <span class="section-tag"><i class="fas fa-mask"></i> Menaces</span>
+                        <h2>Les 5 arnaques Snapchat les plus courantes</h2>
+                        <p>Découvrez les méthodes les plus utilisées par les criminels sur la plateforme :</p>
+
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title"><span class="number">01</span><span>Faux compte / catfish</span></div>
+                                    <span class="danger-badge">Très courant</span><i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Comment ça marche :</h4>
+                                    <p>Les arnaqueurs créent de faux profils avec des photos de personnes séduisantes, en général volées sur Internet. Ils gagnent votre confiance pendant des semaines ou des mois, puis demandent de l'argent, des photos intimes ou des informations personnelles.</p>
+                                    <h4>Comment vous protéger :</h4>
+                                    <ul>
+                                        <li>N'envoyez jamais d'argent à quelqu'un que vous n'avez pas rencontré en personne</li>
+                                        <li>Faites une recherche d'image inversée sur Google</li>
+                                        <li>Demandez un appel vidéo : les personnes qui usurpent un profil refusent en général</li>
+                                        <li>Méfiez-vous des profils qui semblent « trop parfaits »</li>
+                                    </ul>
+                                    <div class="example-box">
+                                        <span class="example-label"><i class="fas fa-comments"></i> Exemple de message d'arnaqueur :</span>
+                                        <p class="example-text">« Salut ! Je t'ai vu dans Ajout rapide. J'adore ton profil ! On discute ? Je traverse une période difficile et j'ai besoin d'aide pour une facture... »</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title"><span class="number">02</span><span>Liens malveillants</span></div>
+                                    <span class="danger-badge">Très courant</span><i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Comment ça marche :</h4>
+                                    <p>Des liens envoyés par des contacts (parfois depuis un compte piraté) ou par des inconnus. Ils promettent des lots, des réductions ou du contenu exclusif. Cliquer peut installer un logiciel malveillant ou mener à une page de hameçonnage qui vole les mots de passe.</p>
+                                    <h4>Signes d'alerte :</h4>
+                                    <ul>
+                                        <li>URL raccourcies (bit.ly, etc.)</li>
+                                        <li>Promesses du type « Gagnez un iPhone gratuit »</li>
+                                        <li>Liens dans des snaps de personnes que vous ne connaissez pas</li>
+                                        <li>Demandes de « vérifier votre compte »</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title"><span class="number">03</span><span>Arnaque à la sextorsion</span></div>
+                                    <span class="warning-badge">Fréquent</span><i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Comment ça marche :</h4>
+                                    <p>L'arnaqueur convainc la victime d'envoyer des photos ou des vidéos intimes. Puis il menace de les diffuser si elle ne paie pas. Snapchat n'empêche pas les captures d'écran dans tous les cas, et des applications tierces peuvent capturer sans prévenir.</p>
+                                    <h4>Comment vous protéger :</h4>
+                                    <ul>
+                                        <li><strong>JAMAIS</strong> envoyer des photos intimes à des inconnus</li>
+                                        <li>Même avec des connaissances, mesurez les risques</li>
+                                        <li>Si vous êtes victime, ne payez pas : signalez-le à la police</li>
+                                        <li>La sextorsion est une infraction pénale</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title"><span class="number">04</span><span>Fausse demande de connexion</span></div>
+                                    <span class="warning-badge">Fréquent</span><i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Comment ça marche :</h4>
+                                    <p>Des messages ou des snaps se font passer pour le support Snapchat et demandent votre nom d'utilisateur et votre mot de passe pour « vérifier votre compte » ou « débloquer des fonctionnalités ». Ce sont des pages de hameçonnage qui volent vos identifiants.</p>
+                                    <h4>À retenir :</h4>
+                                    <ul>
+                                        <li>Snapchat <strong>jamais</strong> ne demande votre mot de passe par message</li>
+                                        <li>Méfiez-vous des liens dans des snaps de profils inconnus</li>
+                                        <li>Accédez toujours au site officiel en saisissant l'adresse vous-même</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title"><span class="number">05</span><span>Arnaque à l'urgence d'un « ami »</span></div>
+                                    <span class="info-badge">Émergent</span><i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Comment ça marche :</h4>
+                                    <p>Un compte piraté de quelqu'un que vous connaissez demande de l'argent en urgence : « J'ai besoin d'argent pour le médecin », « mon téléphone est cassé ». La victime transfère en croyant aider un ami.</p>
+                                    <h4>Protection :</h4>
+                                    <ul>
+                                        <li>Toujours <strong>appelez</strong> la personne avant de transférer de l'argent</li>
+                                        <li>Créez un mot de code avec vos amis proches</li>
+                                        <li>Méfiez-vous des demandes d'argent urgentes</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="privacy">
+                        <span class="section-tag"><i class="fas fa-eye-slash"></i> Confidentialité</span>
+                        <h2>Snap Map, captures d'écran et messages éphémères</h2>
+                        <p>Comprenez les risques de confidentialité de Snapchat et comment les réduire :</p>
+
+                        <div class="method-explain">
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">1</span>
+                                    <h3>Snap Map — votre position en temps réel</h3>
+                                    <span class="difficulty easy">Risque élevé</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>Snap Map montre votre position exacte à vos amis (ou à tout le monde, selon les réglages). Des arnaqueurs et des personnes mal intentionnées peuvent s'en servir pour vous suivre, savoir quand votre domicile est vide ou savoir où vous êtes.</p>
+                                    <div class="tip-box">
+                                        <i class="fas fa-lightbulb"></i>
+                                        <span><strong>Solution :</strong> Appuyez longuement sur la carte → mode Fantôme pour masquer complètement votre position.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">2</span>
+                                    <h3>Captures d'écran secrètes</h3>
+                                    <span class="difficulty medium">Risque moyen</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>Snapchat prévient lorsqu'une personne fait une capture d'un snap... mais seulement dans l'application native. Une application tierce, un enregistrement d'écran ou un autre téléphone qui filme l'écran peuvent capturer vos photos à votre insu.</p>
+                                    <div class="alert-box warning small">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <span>Partez du principe que tout ce que vous envoyez peut être conservé. N'envoyez rien que vous ne voudriez pas voir fuiter.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">3</span>
+                                    <h3>Messages éphémères</h3>
+                                    <span class="difficulty medium">Fausse sécurité</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>Les snaps et les discussions qui disparaissent donnent un sentiment de confidentialité, mais ils ne sont pas sûrs à 100 %. Au-delà des captures d'écran, le destinataire peut avoir le temps de lire et de retenir des informations sensibles avant qu'elles ne disparaissent.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="protection">
+                        <span class="section-tag"><i class="fas fa-shield-alt"></i> Protection</span>
+                        <h2>Liste de protection Snapchat</h2>
+                        <p>Suivez ce guide pour sécuriser votre compte et votre vie privée :</p>
+
+                        <div class="protection-checklist">
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Priorité élevée</div>
+                                    <h3><i class="fas fa-map"></i> Désactivez ou limitez Snap Map</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Activez le mode Fantôme pour que personne ne voie votre position. Si vous voulez le garder actif, utilisez « Uniquement ces amis » et ne choisissez que des personnes de confiance.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Chemin :</strong> Appuyez sur la carte de l'écran d'accueil → icône d'engrenage → mode Fantôme</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Priorité élevée</div>
+                                    <h3><i class="fas fa-user-lock"></i> Configurez un compte privé</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Avec un compte privé, seules les personnes que vous ajoutez peuvent envoyer des snaps et voir vos Stories. Les inconnus ne peuvent plus vous contacter.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Chemin :</strong> Profil → icône d'engrenage → Qui peut... → Me contacter → Mes amis</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Priorité élevée</div>
+                                    <h3><i class="fas fa-mobile-alt"></i> Activez l'authentification à deux facteurs (2FA)</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Protégez votre compte avec la 2FA. Même si quelqu'un découvre votre mot de passe, il lui faudra le code de votre téléphone pour y accéder.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Chemin :</strong> Profil → icône d'engrenage → Authentification à deux facteurs → Activer</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Priorité moyenne</div>
+                                    <h3><i class="fas fa-user-slash"></i> Bloquez les inconnus</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>N'acceptez pas les demandes de personnes que vous ne connaissez pas personnellement. Désactivez « Ajout rapide » si vous recevez trop de demandes suspectes.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Chemin :</strong> Paramètres → Qui peut... → M'ajouter comme ami → Mes amis</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="recovery">
+                        <span class="section-tag"><i class="fas fa-undo"></i> Récupération</span>
+                        <h2>Compte piraté ? Récupérez-le maintenant !</h2>
+                        <p>Si vous avez perdu l'accès à votre compte Snapchat :</p>
+
+                        <div class="emergency-steps">
+                            <div class="emergency-step">
+                                <div class="step-number">1</div>
+                                <div class="step-content">
+                                    <h3>Essayez de récupérer le compte via l'application</h3>
+                                    <p>Sur l'écran de connexion, appuyez sur « Mot de passe oublié ? » et suivez la récupération par e-mail ou par SMS associé au compte.</p>
+                                </div>
+                            </div>
+                            <div class="emergency-step">
+                                <div class="step-number">2</div>
+                                <div class="step-content">
+                                    <h3>Contacter l'assistance</h3>
+                                    <p>Si vous ne parvenez pas à récupérer le compte, allez sur le site officiel de Snapchat et ouvrez une demande sous « Mon compte a été compromis ».</p>
+                                    <div class="email-template">
+                                        <strong>Site :</strong> support.snapchat.com<br>
+                                        <strong>Section :</strong> Mon compte a été compromis
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="emergency-step">
+                                <div class="step-number">3</div>
+                                <div class="step-content">
+                                    <h3>Changez les mots de passe des autres comptes</h3>
+                                    <p>Si vous avez utilisé le même mot de passe sur d'autres services, changez-les tout de suite. L'arnaqueur peut avoir accès à votre e-mail, à vos réseaux sociaux, etc.</p>
+                                </div>
+                            </div>
+                            <div class="emergency-step">
+                                <div class="step-number">4</div>
+                                <div class="step-content">
+                                    <h3>Prévenez vos contacts</h3>
+                                    <p>Par d'autres moyens (WhatsApp, Instagram), prévenez vos amis que votre Snapchat a été piraté. L'arnaqueur peut tenter de mener des arnaques en votre nom.</p>
+                                </div>
+                            </div>
+                            <div class="emergency-step">
+                                <div class="step-number">5</div>
+                                <div class="step-content">
+                                    <h3>Déposez une plainte</h3>
+                                    <p>En cas de perte financière ou si un contenu intime a été partagé, déposez une plainte.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <aside class="sidebar">
+                    <div class="sidebar-widget sticky">
+                        <h3><i class="fas fa-fire"></i> Articles similaires</h3>
+                        <div class="related-articles">
+                            <a href="instagram.html" class="related-article">
+                                <div class="related-thumb instagram"><i class="fab fa-instagram"></i></div>
+                                <div class="related-info">
+                                    <span class="related-title">Sécurité Instagram</span>
+                                    <span class="related-meta">8 min de lecture</span>
+                                </div>
+                            </a>
+                            <a href="articles/2fa-guide.html" class="related-article">
+                                <div class="related-thumb security"><i class="fas fa-shield-alt"></i></div>
+                                <div class="related-info">
+                                    <span class="related-title">Guide complet de la 2FA</span>
+                                    <span class="related-meta">12 min de lecture</span>
+                                </div>
+                            </a>
+                            <a href="articles/money-scam.html" class="related-article">
+                                <div class="related-thumb whatsapp"><i class="fas fa-money-bill-wave"></i></div>
+                                <div class="related-info">
+                                    <span class="related-title">Arnaques financières : comment ne jamais tomber dans le piège</span>
+                                    <span class="related-meta">6 min de lecture</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="sidebar-widget cta-widget">
+                        <div class="cta-icon"><i class="fas fa-bell"></i></div>
+                        <h3>Alertes de sécurité</h3>
+                        <p>Soyez prévenu en premier des nouvelles arnaques.</p>
+                        <a href="index.html#newsletter" class="btn-primary btn-block"><i class="fas fa-envelope"></i> S'abonner</a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Tous droits réservés.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../i18n.js?v=6" defer></script>
+</body>
+</html>

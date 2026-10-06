@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="it" data-cs-lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confronto tra app di autenticazione | CyberShield</title>
+    <meta name="description" content="Confronta Google Authenticator, Authy e Microsoft Authenticator. Guida completa alle app di autenticazione a due fattori.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="../index.html#articles">Articoli</a></li>
+                <li><a href="../index.html#platforms">Piattaforme</a></li>
+                <li><a href="../tools.html">Strumenti</a></li>
+                <li><a href="../alerts.html">Avvisi</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Cambia tema"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> Area VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(124, 58, 237, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../tools.html">Strumenti</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>App di autenticazione</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(124, 58, 237, 0.15); color: var(--secondary);">
+                <i class="fas fa-mobile-alt"></i>
+            </div>
+            <h1>App di autenticazione: <span class="gradient-text">Guida completa</span></h1>
+            <p>Le app di autenticazione generano codici di 6 cifre che cambiano ogni 30 secondi. Sono più sicure degli SMS per l'autenticazione a due fattori (2FA) e sono essenziali contro gli attacchi di SIM swap e il phishing. Confronta Google Authenticator, Authy e Microsoft Authenticator per trovare l'opzione più adatta a te.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section">
+                    <h2><i class="fas fa-shield-alt"></i> Perché usare un'app invece degli SMS?</h2>
+                    <p>L'autenticazione a due fattori basata su SMS era un tempo considerata sicura, ma ha vulnerabilità importanti che rendono le app di autenticazione una scelta nettamente migliore. Gli SMS possono essere intercettati con attacchi di SIM swap — in cui un aggressore convince il tuo operatore a trasferire il numero sulla propria scheda SIM — oppure tramite vulnerabilità del protocollo telefonico SS7, che gli operatori usano per instradare i messaggi.</p>
+                    <p>Con gli SMS, il codice di verifica è generato dal fornitore del servizio e trasmesso attraverso la rete dell'operatore, con più punti in cui può essere intercettato. Con un'app di autenticazione, il codice viene generato in locale sul dispositivo, usando una chiave segreta condivisa definita durante la configurazione iniziale. Il codice non viaggia mai su alcuna rete, quindi è praticamente impossibile intercettarlo da remoto. Per ottenerlo, un aggressore avrebbe bisogno dell'accesso fisico al telefono sbloccato.</p>
+                    <p>Inoltre, i codici SMS possono arrivare in ritardo o non arrivare affatto, soprattutto nei viaggi all'estero. Le app di autenticazione funzionano offline e non dipendono dalla rete cellulare: i codici si generano in base all'ora e al segreto condiviso, non alla connessione.</p>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Standard TOTP:</strong> La maggior parte delle app usa lo standard TOTP (Time-based One-Time Password). Il codice si calcola in base all'ora corrente e a una chiave segreta condivisa in fase di configurazione. Per questo l'app funziona anche offline: le basta un orologio preciso. L'algoritmo è uno standard aperto (RFC 6238): i codici generati da un'app TOTP possono essere verificati da qualsiasi servizio che adotta lo standard.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-mobile-alt"></i> Confronto: Google, Authy e Microsoft</h2>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Google Authenticator
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <h4>Pro</h4>
+                                <ul>
+                                    <li>Semplice, leggero e supportato da praticamente ogni servizio che offre la 2FA</li>
+                                    <li>Integrazione nativa con gli account Google, per una configurazione immediata</li>
+                                    <li>Nessun account obbligatorio: funziona in modo autonomo</li>
+                                    <li>Backup con sincronizzazione cloud disponibile nelle versioni recenti (collegato all'account Google)</li>
+                                    <li>Interfaccia pulita e minimale, pensata per fare bene una cosa sola</li>
+                                </ul>
+                                <h4>Contro</h4>
+                                <ul>
+                                    <li>Se perdi il telefono senza aver attivato la sincronizzazione cloud, puoi perdere l'accesso ai tuoi account</li>
+                                    <li>Interfaccia essenziale, con poche funzioni di organizzazione (niente cartelle, ricerca limitata)</li>
+                                    <li>Nessuna app desktop: solo mobile (Android e iOS)</li>
+                                    <li>La sincronizzazione cloud è arrivata tardi e, all'inizio, ha sollevato dubbi sull'implementazione della crittografia</li>
+                                </ul>
+                                <p><strong>Ideale per:</strong> Chi vuole semplicità e usa già l'ecosistema Google. Google Authenticator è una scelta solida per chi preferisce un approccio essenziale alla 2FA.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    Authy
+                                </span>
+                                <span class="info-badge">Consigliato</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <h4>Pro</h4>
+                                <ul>
+                                    <li>Backup cloud crittografato: recuperi tutti gli account se perdi il telefono</li>
+                                    <li>Funziona su più dispositivi contemporaneamente (telefono, tablet, app desktop)</li>
+                                    <li>Protezione aggiuntiva con PIN o biometria prima di mostrare i codici</li>
+                                    <li>Completamente gratuito, senza un piano premium necessario</li>
+                                    <li>App desktop disponibile per Windows, macOS e Linux</li>
+                                    <li>Possibilità di bloccare i dispositivi e impedire l'aggiunta di nuovi dispositivi, per sicurezza</li>
+                                </ul>
+                                <h4>Contro</h4>
+                                <ul>
+                                    <li>Per l'attivazione richiede la creazione di un account con email e numero di telefono</li>
+                                    <li>Dipendenza dal servizio di Authy per il backup (se Authy chiude, i backup possono andare persi)</li>
+                                    <li>La funzione multi-dispositivo, pur comoda, aumenta leggermente la superficie di attacco</li>
+                                    <li>Twilio (la società madre di Authy) ha subito una violazione dei dati nel 2022</li>
+                                </ul>
+                                <p><strong>Ideale per:</strong> Chi vuole il backup cloud e la flessibilità di usare la 2FA su più dispositivi. Authy è l'opzione più versatile e la scelta migliore per la maggior parte delle persone che cercano affidabilità e possibilità di recupero.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    Microsoft Authenticator
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <h4>Pro</h4>
+                                <ul>
+                                    <li>Backup cloud collegato al tuo account Microsoft, per un recupero semplice</li>
+                                    <li>Integrazione profonda con gli account Microsoft, Azure AD e Microsoft 365</li>
+                                    <li>Accesso senza password (approvazione push) per gli account Microsoft: non serve digitare nulla</li>
+                                    <li>Interfaccia pulita e curata, con una gestione semplice degli account</li>
+                                    <li>Supporta sia i codici TOTP sia le notifiche push proprietarie di Microsoft</li>
+                                    <li>Gestore di password integrato e compilazione automatica</li>
+                                </ul>
+                                <h4>Contro</h4>
+                                <ul>
+                                    <li>Richiede un account Microsoft per tutte le funzioni e per il backup</li>
+                                    <li>App più pesante rispetto a Google Authenticator: consuma più risorse</li>
+                                    <li>Alcuni utenti trovano l'interfaccia affollata dalle funzioni specifiche di Microsoft</li>
+                                    <li>Nessuna app desktop: solo mobile</li>
+                                </ul>
+                                <p><strong>Ideale per:</strong> Chi è nell'ecosistema Microsoft (Outlook, Xbox, Azure, Microsoft 365) o chi cerca un'alternativa solida, con backup cloud e autenticazione senza password.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-key"></i> Chiavi di sicurezza hardware: lo standard di riferimento</h2>
+                    <p>Per la massima sicurezza, valuta le chiavi di sicurezza hardware come YubiKey o Google Titan. Questi dispositivi fisici offrono un'autenticazione resistente al phishing, che nemmeno gli aggressori più sofisticati possono aggirare da remoto. Quando premi il pulsante sulla chiave, questa esegue un handshake crittografico con il servizio e verifica sia l'utente sia l'autenticità del sito.</p>
+                    <p>Le chiavi hardware supportano lo standard FIDO2/WebAuthn, che rende il phishing praticamente impossibile: la chiave si autentica solo con il sito legittimo, non con una copia. Pur costando $25-70, offrono una protezione senza pari per gli account più importanti, come email, banca e archiviazione cloud.</p>
+                    <p>Lo svantaggio principale è che devi portare con te la chiave fisica. È consigliabile conservare una chiave di riserva in un luogo sicuro, nel caso in cui perda quella principale. I grandi servizi, come Google, Microsoft, GitHub e molte banche, supportano ormai le chiavi di sicurezza hardware.</p>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-cog"></i> Configurare la 2FA: passo dopo passo</h2>
+                    <p>Iniziare con un'app di autenticazione è semplice e la maggior parte dei servizi fornisce istruzioni chiare. Ecco il procedimento generale:</p>
+                    <ul>
+                        <li><strong>Passo 1:</strong> Installa l'app di autenticazione scelta dallo store ufficiale (Google Play o Apple App Store).</li>
+                        <li><strong>Passo 2:</strong> Vai alle impostazioni di sicurezza dell'account che vuoi proteggere (per esempio Google, Facebook o la tua banca).</li>
+                        <li><strong>Passo 3:</strong> Cerca "Autenticazione a due fattori" o "Verifica in 2 passaggi" e seleziona "App di autenticazione" come metodo.</li>
+                        <li><strong>Passo 4:</strong> Scansiona il codice QR mostrato sullo schermo con l'app di autenticazione. In questo modo la chiave segreta viene condivisa tra il servizio e l'app.</li>
+                        <li><strong>Passo 5:</strong> Inserisci il codice di 6 cifre dell'app per verificare che la configurazione funzioni correttamente.</li>
+                        <li><strong>Passo 6:</strong> Salva i codici di recupero in un luogo sicuro: sono il tuo backup di emergenza se perdi l'accesso all'app.</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Consiglio importante:</strong> Quando configuri la 2FA, salva sempre i codici di recupero in un luogo sicuro (gestore di password oppure foglio stampato in una cassaforte). Se perdi il telefono e l'app, i codici di recupero sono l'unico modo per rientrare. Senza, puoi restare escluso in modo permanente dai tuoi account. Valuta di conservarli nel gestore di password e anche in una copia stampata.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Tutti i diritti riservati.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

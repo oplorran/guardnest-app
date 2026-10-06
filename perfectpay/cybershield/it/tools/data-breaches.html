@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="it" data-cs-lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificatori di violazioni di dati | CyberShield</title>
+    <meta name="description" content="Scopri se i tuoi dati sono stati esposti in violazioni. Have I Been Pwned, Firefox Monitor e come controllare la tua sicurezza.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="../index.html#articles">Articoli</a></li>
+                <li><a href="../index.html#platforms">Piattaforme</a></li>
+                <li><a href="../tools.html">Strumenti</a></li>
+                <li><a href="../alerts.html">Avvisi</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Cambia tema"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> Area VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(249, 115, 22, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../tools.html">Strumenti</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Verificatori di violazioni di dati</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(249, 115, 22, 0.15); color: #f97316;">
+                <i class="fas fa-search"></i>
+            </div>
+            <h1>Violazione dei dati <span class="gradient-text">Verificatori</span></h1>
+            <p>Le violazioni di dati espongono email, password e informazioni personali di milioni di utenti. Strumenti come Have I Been Pwned e Firefox Monitor ti permettono di verificare se la tua email o la tua password è comparsa in violazioni note, così puoi agire prima che i criminali usino quelle informazioni contro di te.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section">
+                    <h2><i class="fas fa-database"></i> Che cosa sono le violazioni di dati?</h2>
+                    <p>Quando un sito o un servizio viene violato, i dati degli utenti — email, password (di solito sotto forma di hash), nomi, numeri di telefono, indirizzi e a volte informazioni finanziarie — possono essere rubati e diffusi su internet. Questi database rubati circolano nei forum del dark web e i criminali li usano per vari tipi di attacchi.</p>
+                    <p>I criminali usano queste informazioni per il credential stuffing (provare in automatico la stessa combinazione di email e password su centinaia di altri siti), il phishing mirato (comporre email convincenti con i tuoi veri dati personali), il furto d'identità e le frodi finanziarie. Poiché la maggior parte delle persone riutilizza le password, una sola violazione su un servizio può dare agli aggressori l'accesso a decine di altri account.</p>
+                    <p>La portata delle violazioni di dati è enorme. Miliardi di record sono stati esposti solo nelle violazioni note, e molte altre restano inosservate o non vengono segnalate. Grandi aziende come Yahoo (3 miliardi di account), LinkedIn (700 milioni di record), Facebook (533 milioni di record) e innumerevoli servizi più piccoli hanno subito violazioni gravi.</p>
+                    <p>Verificare se sei stato coinvolto ti permette di cambiare le password compromesse e di attivare la 2FA prima che qualcuno usi le tue credenziali. È un controllo rapido e gratuito, che può evitare problemi seri in seguito.</p>
+
+                    <div class="alert-box danger">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <strong>Il vero pericolo delle violazioni:</strong> Anche se una password finita in una violazione era sotto forma di hash, le password deboli si possono ricostruire con rainbow table o attacchi brute-force. Se hai usato "password123" su un sito violato e la stessa password sull'email, gli aggressori possono ricostruire l'hash e accedere all'email in pochi minuti, poi usare il recupero della password per prendere il controllo di tutti gli altri account.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-tools"></i> Strumenti per verificare la tua esposizione</h2>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Have I Been Pwned (HIBP)
+                                </span>
+                                <span class="info-badge">Consigliato</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Creato dal ricercatore di sicurezza Troy Hunt, Have I Been Pwned (haveibeenpwned.com) è il punto di riferimento per il controllo delle violazioni. Inserisci la tua email e ti indica in quali violazioni è comparso il tuo indirizzo, con i dettagli sui dati esposti e sulla data della violazione.</p>
+                                <h4>Funzioni</h4>
+                                <ul>
+                                    <li>Verifica gratuita dell'email su un database di oltre 13 miliardi di account violati</li>
+                                    <li>Controllo della password con la tecnica della k-anonymity: la password completa non viene mai inviata al server, solo un prefisso parziale dell'hash, così il servizio non può conoscere la tua password reale</li>
+                                    <li>Monitoraggio continuo: crea un account gratuito per ricevere avvisi email automatici quando il tuo indirizzo compare in nuove violazioni</li>
+                                    <li>Ricerca per dominio, così le organizzazioni possono controllare tutte le email del proprio dominio</li>
+                                    <li>API disponibile per sviluppatori e gestori di password, per integrare il controllo delle violazioni</li>
+                                    <li>Informazioni dettagliate su ogni violazione: data, tipo di dati esposti, numero di account coinvolti</li>
+                                </ul>
+                                <p><strong>Come usarlo:</strong> Visita haveibeenpwned.com, inserisci il tuo indirizzo email nella casella di ricerca e consulta i risultati. Per le password, usa la scheda "Passwords": inserisci la password da controllare e il sito verifica se compare in violazioni note, senza esporla per intero. Il verde significa che sei al sicuro; il rosso significa che i tuoi dati sono stati trovati in una o più violazioni.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    Firefox Monitor
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Firefox Monitor (monitor.firefox.com) usa il database di Have I Been Pwned con l'interfaccia di Mozilla e funzioni aggiuntive per la privacy. È un'ottima alternativa per chi preferisce l'ecosistema Firefox o vuole un percorso più guidato.</p>
+                                <h4>Funzioni</h4>
+                                <ul>
+                                    <li>Controllo gratuito delle violazioni dell'email, basato sul database completo di HIBP</li>
+                                    <li>Integrazione con gli account Firefox per un monitoraggio continuo e automatico</li>
+                                    <li>Avvisi automatici quando la tua email compare in violazioni appena scoperte</li>
+                                    <li>Indicazioni chiare e concrete per ogni violazione (cambiare la password, attivare la 2FA, ecc.)</li>
+                                    <li>Pannello che mostra l'esposizione complessiva di tutti gli indirizzi email monitorati</li>
+                                    <li>Monitora più indirizzi email da un solo account</li>
+                                </ul>
+                                <p><strong>Come usarlo:</strong> Visita monitor.firefox.com, inserisci la tua email e clicca su "Controlla le violazioni". Crea un account Firefox gratuito per ricevere avvisi automatici e monitorare più indirizzi email. Il pannello offre una visione chiara della tua esposizione e tiene traccia delle violazioni che hai già affrontato.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    Controllo password di Google
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Se usi Google Chrome per salvare le password, la funzione integrata Controllo password di Google confronta in automatico le password salvate con le violazioni note. Individua password compromesse, riutilizzate e deboli da aggiornare.</p>
+                                <h4>Funzioni</h4>
+                                <ul>
+                                    <li>Controllo automatico di tutte le password salvate nel tuo account Google</li>
+                                    <li>Individua in un'unica scansione password compromesse, riutilizzate e deboli</li>
+                                    <li>Link diretti per cambiare le password coinvolte su ogni sito</li>
+                                    <li>Monitoraggio continuo: ti avvisa quando le password salvate compaiono in nuove violazioni</li>
+                                </ul>
+                                <p><strong>Come usarlo:</strong> Visita passwords.google.com e clicca su "Vai al Controllo password", oppure digita direttamente "passwords.google.com/checkup". Puoi accedervi anche da Impostazioni di Chrome &amp;gt; Password &amp;gt; Controlla le password.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Garanzia sulla privacy:</strong> Have I Been Pwned e Firefox Monitor sono progettati per tutelare la tua privacy. HIBP usa la k-anonymity per verificare le password: al server viene inviato solo un prefisso dell'hash della password, quindi è impossibile risalire alla password esatta. Le ricerche per email vengono eseguite sul database delle violazioni senza conservare in modo improprio le tue richieste. Questi strumenti godono della fiducia dei professionisti della sicurezza in tutto il mondo.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-check-double"></i> Che cosa fare se i tuoi dati sono stati violati</h2>
+                    <p>Scoprire che la tua email o la tua password è comparsa in una violazione può spaventare, ma non farti prendere dal panico. Segui questi passaggi con ordine, per limitare i danni e rafforzare la sicurezza da qui in avanti:</p>
+                    <ul>
+                        <li><strong>Cambia subito la password</strong> sull'account coinvolto e su ogni altro account in cui hai usato la stessa password. Non limitarti a modificare la vecchia password: crea una password completamente nuova, robusta e diversa per ogni account.</li>
+                        <li><strong>Attiva l'autenticazione a due fattori (2FA)</strong> su tutti gli account importanti, in particolare email, banca, social e archiviazione cloud. Per la protezione più solida usa un'app di autenticazione, non gli SMS.</li>
+                        <li><strong>Usa un gestore di password</strong> per creare password diverse e robuste per ogni servizio. Così elimini il rischio di riutilizzare le password, la vulnerabilità n. 1 sfruttata dopo le violazioni.</li>
+                        <li><strong>Attenzione al phishing mirato:</strong> I criminali possono usare i dati della violazione (nome, email, dettagli dell'account) per scrivere messaggi di phishing molto personalizzati. Fai particolare attenzione alle email inattese, soprattutto a quelle che ti chiedono di "verificare" o "aggiornare" l'account.</li>
+                        <li><strong>Controlla i tuoi conti:</strong> Se la violazione includeva dati finanziari (carte di credito, coordinate bancarie), controlla i conti per operazioni non autorizzate e valuta di inserire un avviso di frode presso le società di informazioni creditizie.</li>
+                        <li><strong>Iscriviti al monitoraggio</strong> su HIBP o Firefox Monitor, per ricevere in automatico avvisi sulle future violazioni che riguardano il tuo indirizzo email.</li>
+                        <li><strong>Valuta di cambiare l'indirizzo email</strong> per gli account critici, se la tua email è comparsa in numerose violazioni: è probabile che sia finita in molte liste di spam e di phishing.</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Rendilo un'abitudine:</strong> Controlla con regolarità, ogni pochi mesi, oppure ogni volta che senti parlare di una violazione importante. Questa abitudine ti aiuta a reagire in fretta e riduce il rischio che le tue credenziali vengano usate in modo improprio. Imposta un promemoria nel calendario per un controllo ogni tre mesi e verifica sempre subito, dopo aver saputo di una violazione in un servizio che usi.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-shield-alt"></i> Limitare l'impatto delle violazioni future</h2>
+                    <p>Non puoi impedire che un'azienda subisca una violazione, ma puoi ridurne l'impatto quando accade:</p>
+                    <ul>
+                        <li><strong>Password diverse ovunque:</strong> Se ogni account ha una password diversa, una violazione su un servizio non tocca nessun altro account.</li>
+                        <li><strong>Riduci al minimo i dati che condividi:</strong> Quando crei un account, fornisci solo le informazioni necessarie. Serve davvero dare numero di telefono, data di nascita o indirizzo di casa a un negozio online?</li>
+                        <li><strong>Usa alias email:</strong> Servizi come SimpleLogin o Hide My Email di Apple ti permettono di creare un indirizzo email diverso per ogni servizio. Se uno viene violato, puoi semplicemente disattivare quell'alias.</li>
+                        <li><strong>Pulizia periodica degli account:</strong> Elimina gli account che non usi più. Meno account significano meno possibilità di finire in una violazione.</li>
+                        <li><strong>Resta informato:</strong> Segui le notizie di cybersicurezza per sapere subito delle nuove violazioni e agire prima che gli aggressori possano sfruttare i tuoi dati.</li>
+                    </ul>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Riepilogo:</strong> Le violazioni di dati sono una realtà spiacevole dell'era digitale, ma hai strumenti efficaci per proteggerti. Controlla oggi la tua email su Have I Been Pwned o Firefox Monitor. Cambia le password compromesse, attiva la 2FA ovunque e usa un gestore di password per avere una password diversa su ogni account. Questi semplici passaggi ti fanno passare da bersaglio esposto a utente ben protetto.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Tutti i diritti riservati.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

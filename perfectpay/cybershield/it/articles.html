@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="it" data-cs-lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutti gli articoli | CyberShield</title>
+    <meta name="description" content="Esplora tutti gli articoli di CyberShield su sicurezza digitale, protezione dei social media e difesa dalle truffe.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="index.html#articles" class="active">Articoli</a></li>
+                <li><a href="index.html#platforms">Piattaforme</a></li>
+                <li><a href="tools.html">Strumenti</a></li>
+                <li><a href="alerts.html">Avvisi</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Cambia tema"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Area VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <section class="page-hero page-hero-default">
+        <div class="page-hero-bg"><div class="grid-overlay"></div></div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Home</a><i class="fas fa-chevron-right"></i><span>Articoli</span>
+            </div>
+            <h1>Tutti <span class="gradient-text">Articoli</span></h1>
+            <p>Contenuti aggiornati su sicurezza digitale, protezione dei social media e difesa dalle truffe. Impara a mettere al sicuro i tuoi account.</p>
+        </div>
+    </section>
+
+    <section class="articles page-content">
+        <div class="container">
+            <div class="articles-filter">
+                <button class="filter-btn active" data-filter="all">Tutti</button>
+                <button class="filter-btn" data-filter="whatsapp">WhatsApp</button>
+                <button class="filter-btn" data-filter="instagram">Instagram</button>
+                <button class="filter-btn" data-filter="tiktok">TikTok</button>
+                <button class="filter-btn" data-filter="protecao">Protezione</button>
+            </div>
+
+            <div class="articles-grid">
+                <article class="article-card" data-category="whatsapp">
+                    <div class="article-image">
+                        <div class="article-placeholder whatsapp-bg"><i class="fab fa-whatsapp"></i></div>
+                        <span class="article-badge hot"><i class="fas fa-fire"></i> Popolare</span>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category whatsapp">WhatsApp</span>
+                            <span class="date"><i class="far fa-clock"></i> 5 min di lettura</span>
+                        </div>
+                        <h3>Come gli hacker clonano WhatsApp nel 2026: metodi e protezione completa</h3>
+                        <p>Scopri le 7 tecniche più usate per clonare WhatsApp, come funziona la truffa del codice di verifica e la guida passo passo per mettere al sicuro il tuo account.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/whatsapp-cloning.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="instagram">
+                    <div class="article-image">
+                        <div class="article-placeholder instagram-bg"><i class="fab fa-instagram"></i></div>
+                        <span class="article-badge new">Nuovo</span>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category instagram">Instagram</span>
+                            <span class="date"><i class="far fa-clock"></i> 8 min di lettura</span>
+                        </div>
+                        <h3>Account Instagram violato? La guida definitiva al recupero</h3>
+                        <p>Guida passo passo completa per recuperare il tuo account, anche quando l'email è stata cambiata. Include il contatto diretto con l'assistenza.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/instagram-recovery.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="protecao">
+                    <div class="article-image">
+                        <div class="article-placeholder security-bg"><i class="fas fa-shield-alt"></i></div>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category security">Protezione</span>
+                            <span class="date"><i class="far fa-clock"></i> 12 min di lettura</span>
+                        </div>
+                        <h3>Autenticazione a due fattori: la guida completa per tutte le reti</h3>
+                        <p>Configura correttamente la 2FA su tutti i tuoi account. SMS, app di autenticazione o chiave fisica? Scopri quale usare.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/2fa-guide.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="whatsapp">
+                    <div class="article-image">
+                        <div class="article-placeholder whatsapp-bg"><i class="fas fa-mask"></i></div>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category whatsapp">WhatsApp</span>
+                            <span class="date"><i class="far fa-clock"></i> 6 min di lettura</span>
+                        </div>
+                        <h3>Truffe di denaro su WhatsApp: come riconoscerle e non cascarci</h3>
+                        <p>Analisi completa delle tattiche di ingegneria sociale utilizzate. Esempi di conversazioni reali e segnali d'allarme.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/money-scam.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="tiktok">
+                    <div class="article-image">
+                        <div class="article-placeholder tiktok-bg"><i class="fab fa-tiktok"></i></div>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category tiktok">TikTok</span>
+                            <span class="date"><i class="far fa-clock"></i> 7 min di lettura</span>
+                        </div>
+                        <h3>Privacy di TikTok: i tuoi dati sono più esposti di quanto pensi</h3>
+                        <p>Cosa raccoglie TikTok su di te, dove finiscono quei dati e come ridurre al minimo la tua esposizione sulla piattaforma.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/tiktok-privacy.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="instagram">
+                    <div class="article-image">
+                        <div class="article-placeholder instagram-bg"><i class="fas fa-fish"></i></div>
+                        <span class="article-badge danger">Avviso</span>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category instagram">Instagram</span>
+                            <span class="date"><i class="far fa-clock"></i> 5 min di lettura</span>
+                        </div>
+                        <h3>Phishing su Instagram: le pagine false che rubano migliaia di account</h3>
+                        <p>Come riconoscere i link di phishing nei DM, nelle storie e nelle bio. Esempi reali di pagine false smascherate.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/instagram-phishing.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="protecao">
+                    <div class="article-image">
+                        <div class="article-placeholder security-bg"><i class="fas fa-child"></i></div>
+                        <span class="article-badge new">Nuovo</span>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category security">Protezione</span>
+                            <span class="date"><i class="far fa-clock"></i> 15 min di lettura</span>
+                        </div>
+                        <h3>Sicurezza digitale per i bambini: guida per i genitori</h3>
+                        <p>Proteggi i tuoi figli online. Consigli pratici per i genitori su controlli parentali, privacy ed educazione digitale.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/child-protection.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="protecao">
+                    <div class="article-image">
+                        <div class="article-placeholder security-bg"><i class="fas fa-key"></i></div>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category security">Protezione</span>
+                            <span class="date"><i class="far fa-clock"></i> 10 min di lettura</span>
+                        </div>
+                        <h3>Come creare password indistruttibili: la guida definitiva</h3>
+                        <p>Regole d'oro per creare password robuste, gestori di password e come non dimenticare più una password.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/secure-passwords.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="protecao">
+                    <div class="article-image">
+                        <div class="article-placeholder security-bg"><i class="fas fa-wifi"></i></div>
+                        <span class="article-badge danger">Avviso</span>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category security">Protezione</span>
+                            <span class="date"><i class="far fa-clock"></i> 8 min di lettura</span>
+                        </div>
+                        <h3>Wi-Fi pubblico: i pericoli che non vedi</h3>
+                        <p>Rischi della connessione alle reti pubbliche, attacchi Man-in-the-Middle e come restare al sicuro in aeroporti e caffè.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/public-wifi.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="whatsapp">
+                    <div class="article-image">
+                        <div class="article-placeholder whatsapp-bg"><i class="fas fa-qrcode"></i></div>
+                        <span class="article-badge danger">Nuovo</span>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category whatsapp">WhatsApp</span>
+                            <span class="date"><i class="far fa-clock"></i> 7 min di lettura</span>
+                        </div>
+                        <h3>Truffa di pagamento con codice QR: una nuova minaccia digitale</h3>
+                        <p>Come i criminali usano codici QR falsi per dirottare i pagamenti e come proteggerti.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/qrcode-scam.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="protecao">
+                    <div class="article-image">
+                        <div class="article-placeholder security-bg"><i class="fas fa-masks-theater"></i></div>
+                        <span class="article-badge danger">Nuovo</span>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category security">Protezione</span>
+                            <span class="date"><i class="far fa-clock"></i> 10 min di lettura</span>
+                        </div>
+                        <h3>Deepfake: la minaccia invisibile dell'IA</h3>
+                        <p>Video e audio falsificati dall'IA, usati nelle truffe di identità, e come riconoscerli.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/deepfakes.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="protecao">
+                    <div class="article-image">
+                        <div class="article-placeholder security-bg"><i class="fas fa-gamepad"></i></div>
+                        <span class="article-badge">Nuovo</span>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category security">Protezione</span>
+                            <span class="date"><i class="far fa-clock"></i> 8 min di lettura</span>
+                        </div>
+                        <h3>Sicurezza nei giochi online: proteggi i tuoi account</h3>
+                        <p>Furto di account, truffe negli scambi, malware nelle mod e protezione su Steam, PlayStation e Xbox.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/online-gaming.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="article-card" data-category="protecao">
+                    <div class="article-image">
+                        <div class="article-placeholder security-bg"><i class="fab fa-bitcoin"></i></div>
+                        <span class="article-badge danger">Nuovo</span>
+                    </div>
+                    <div class="article-content">
+                        <div class="article-meta">
+                            <span class="category security">Protezione</span>
+                            <span class="date"><i class="far fa-clock"></i> 9 min di lettura</span>
+                        </div>
+                        <h3>Truffe sulle criptovalute: come non cascarci</h3>
+                        <p>Pump and dump, exchange falsi, rug pull e phishing dei wallet di criptovalute.</p>
+                        <div class="article-footer">
+                            <div class="author"><div class="author-avatar"><i class="fas fa-shield-halved"></i></div><span>Dal team di CyberShield</span></div>
+                            <a href="articles/cryptocurrency.html" class="read-more">Leggi l'articolo <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. Tutti i diritti riservati.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../i18n.js?v=6" defer></script>
+</body>
+</html>

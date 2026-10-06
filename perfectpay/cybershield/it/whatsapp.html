@@ -1,23 +1,616 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-cs-lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WhatsApp: il codice di verifica · CyberShield</title>
-<meta name="description" content="Guide pratiche per proteggere WhatsApp, Instagram e gli altri account.">
-<meta property="og:title" content="WhatsApp: il codice di verifica · CyberShield">
-<meta property="og:description" content="Guide pratiche per proteggere WhatsApp, Instagram e gli altri account.">
-<meta property="og:image" content="/cybershield/og.svg">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sicurezza di WhatsApp | CyberShield</title>
+    <meta name="description" content="Guida completa alla protezione su WhatsApp. Scopri come evitare clonazioni, truffe e violazioni.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
 </head>
 <body>
-<nav class="navbar"><div class="nav-container">
-<a href="index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
-<ul class="nav-links"><li><a href="index.html">Home</a></li><li><a href="whatsapp.html">WhatsApp</a></li><li><a href="instagram.html">Instagram</a></li></ul>
-</div></nav>
-<main class="container" style="padding:120px 20px 60px;max-width:760px;margin:0 auto"><h1>WhatsApp: il codice di verifica</h1><p>Quasi tutte le prese di controllo non rompono la crittografia. Qualcuno si finge banca, negozio o WhatsApp e chiede il codice a 6 cifre arrivato via SMS.</p><p>Appena quel codice viene inoltrato, l'account passa a un altro telefono. Avvisa i contatti prima che ricevano una richiesta di bonifico.</p><p>Attiva la verifica in due passaggi da Impostazioni, Account. Non inviare mai quel codice, nemmeno a chi pronuncia il tuo nome.</p><p><a href="index.html">← CyberShield</a></p></main>
-<footer class="footer"><div class="container"><p>CyberShield · Privacy · <a href="privacy.html">Privacy</a> · <a href="terms.html">Condizioni</a></p></div></footer>
-</body></html>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="index.html#articles">Articoli</a></li>
+                <li><a href="index.html#platforms" class="active">Piattaforme</a></li>
+                <li><a href="index.html#tools">Strumenti</a></li>
+                <li><a href="index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary">
+                    <i class="fas fa-lock"></i>
+                    Area VIP
+                </button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Page Hero -->
+    <section class="page-hero whatsapp-hero">
+        <div class="page-hero-bg">
+            <div class="grid-overlay"></div>
+        </div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="index.html#platforms">Piattaforme</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>WhatsApp</span>
+            </div>
+            <div class="platform-badge whatsapp">
+                <i class="fab fa-whatsapp"></i>
+            </div>
+            <h1>Sicurezza su <span class="gradient-text-whatsapp">WhatsApp</span></h1>
+            <p>WhatsApp è il bersaglio n. 1 dei truffatori nel mondo. Ogni anno vengono clonati milioni di account. Non essere la prossima vittima.</p>
+            <div class="page-stats">
+                <div class="stat">
+                    <i class="fas fa-users"></i>
+                    <span><strong>2B+</strong> utenti</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span><strong>Milioni</strong> di truffe/anno</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-shield-alt"></i>
+                    <span><strong>E2E</strong> crittografato</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Navigation -->
+    <section class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#scams" class="quick-nav-item">
+                    <i class="fas fa-mask"></i>
+                    <span>Truffe comuni</span>
+                </a>
+                <a href="#cloning" class="quick-nav-item">
+                    <i class="fas fa-clone"></i>
+                    <span>Clonazione</span>
+                </a>
+                <a href="#protection" class="quick-nav-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Protezione</span>
+                </a>
+                <a href="#recovery" class="quick-nav-item">
+                    <i class="fas fa-undo"></i>
+                    <span>Recupero</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="page-content">
+        <div class="container">
+            <div class="content-grid">
+                <!-- Main Column -->
+                <div class="main-column">
+                    
+                    <!-- Intro Section -->
+                    <section class="content-section">
+                        <div class="alert-box danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <div>
+                                <strong>Avviso di sicurezza:</strong> Se hai ricevuto un messaggio che chiede un codice di 6 cifre, NON INVIARLO! È un tentativo di clonazione.
+                            </div>
+                        </div>
+
+                        <h2>Perché WhatsApp è così preso di mira?</h2>
+                        <p>WhatsApp è l'app di messaggistica più usata al mondo, con oltre 2 miliardi di utenti. Per questo è un bersaglio estremamente redditizio per i truffatori. La combinazione di <strong>fiducia tra i contatti</strong>, <strong>comunicazione rapida</strong> e <strong>trasferimenti di denaro facili</strong> ha creato lo scenario perfetto per la frode.</p>
+                        
+                        <div class="info-cards">
+                            <div class="info-card">
+                                <div class="info-icon danger">
+                                    <i class="fas fa-skull-crossbones"></i>
+                                </div>
+                                <h3>$Miliardi</h3>
+                                <p>Perdite annue dovute alle truffe su WhatsApp nel mondo</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon warning">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <h3>Ogni pochi secondi</h3>
+                                <p>Da qualche parte avviene un tentativo di truffa</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon success">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <h3>95% prevenibili</h3>
+                                <p>Le truffe si possono evitare se le conosci</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Scams Section -->
+                    <section class="content-section" id="scams">
+                        <span class="section-tag"><i class="fas fa-mask"></i> Minacce</span>
+                        <h2>Le 7 truffe più comuni su WhatsApp</h2>
+                        <p>Conoscere le truffe è il primo passo per non cascarci. Ecco i metodi più usati dai criminali:</p>
+
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">01</span>
+                                        <span>Truffa del codice di verifica</span>
+                                    </div>
+                                    <span class="danger-badge">Molto comune</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>Il truffatore prova a registrare il tuo numero su un altro telefono. WhatsApp invia il codice di 6 cifre A TE via SMS. Poi il criminale ti chiama o ti scrive, fingendosi WhatsApp, una banca o un'azienda, e ti chiede quel codice.</p>
+                                    
+                                    <h4>Come proteggerti:</h4>
+                                    <ul>
+                                        <li><strong>MAI</strong> condividere i codici ricevuti via SMS</li>
+                                        <li>WhatsApp <strong>mai</strong> chiede i codici in un messaggio</li>
+                                        <li>Attiva la verifica in due passaggi (spiegata sotto)</li>
+                                    </ul>
+                                    
+                                    <div class="example-box">
+                                        <span class="example-label"><i class="fas fa-comments"></i> Esempio di messaggio del truffatore:</span>
+                                        <p class="example-text">"Ciao! Sono dell'assistenza WhatsApp. Abbiamo rilevato un'attività sospetta sul tuo account. Per confermare la tua identità, fornisci il codice di 6 cifre che hai ricevuto via SMS."</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">02</span>
+                                        <span>Richiesta di denaro - "Sono io"</span>
+                                    </div>
+                                    <span class="danger-badge">Molto comune</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>Con il tuo account clonato, oppure usando la tua foto su un altro numero, il truffatore scrive alla tua famiglia e dice di aver "cambiato numero" e di aver bisogno urgente di denaro.</p>
+                                    
+                                    <h4>Come proteggerti:</h4>
+                                    <ul>
+                                        <li>Sempre <strong>chiama</strong> per confermare prima di trasferire</li>
+                                        <li>Create una "parola in codice" segreta in famiglia</li>
+                                        <li>Diffida delle richieste urgenti di denaro</li>
+                                        <li>Avvisa la tua famiglia di questa truffa</li>
+                                    </ul>
+                                    
+                                    <div class="example-box">
+                                        <span class="example-label"><i class="fas fa-comments"></i> Esempio di messaggio del truffatore:</span>
+                                        <p class="example-text">"Ciao mamma! Ho cambiato numero. Salva questo. Devo fare un pagamento urgente, ma l'app della banca non funziona. Puoi mandarmi $500? Te li restituisco domani."</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">03</span>
+                                        <span>Truffa della promozione falsa</span>
+                                    </div>
+                                    <span class="warning-badge">Comune</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>Messaggi che promettono premi, sconti o regali di marchi famosi. Il link porta a pagine false, che chiedono dati personali o installano malware.</p>
+                                    
+                                    <h4>Segnali d'allarme:</h4>
+                                    <ul>
+                                        <li>Link abbreviati o sospetti</li>
+                                        <li>Promozioni "troppo belle per essere vere"</li>
+                                        <li>Richiesta di inoltrare il messaggio agli amici</li>
+                                        <li>Errori di grammatica o di ortografia</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">04</span>
+                                        <span>Truffa dell'offerta di lavoro falsa</span>
+                                    </div>
+                                    <span class="warning-badge">Comune</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>Offerte di lavoro con stipendi alti e da remoto. Chiedono una quota di iscrizione, corsi obbligatori a pagamento oppure i dati bancari per "registrare lo stipendio".</p>
+                                    
+                                    <h4>Come riconoscerla:</h4>
+                                    <ul>
+                                        <li>Le aziende legittime <strong>mai</strong> fanno pagare per assumere</li>
+                                        <li>Diffida di stipendi molto sopra la media</li>
+                                        <li>Informati sull'azienda prima di inviare dati</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">05</span>
+                                        <span>Truffa del supporto tecnico</span>
+                                    </div>
+                                    <span class="warning-badge">Comune</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>I truffatori si spacciano per l'assistenza della banca, di un operatore o di WhatsApp. Creano urgenza intorno a un problema dell'account e chiedono accesso remoto oppure dati.</p>
+                                    
+                                    <h4>Ricorda:</h4>
+                                    <ul>
+                                        <li>Le banche <strong>non</strong> chiamano per chiedere le password</li>
+                                        <li>WhatsApp <strong>non</strong> ha assistenza telefonica</li>
+                                        <li>Non installare mai app di "accesso remoto" su richiesta di altri</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">06</span>
+                                        <span>Truffa del link malevolo</span>
+                                    </div>
+                                    <span class="warning-badge">Comune</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>Link inviati da conoscenti (con account violati) o dai gruppi. Cliccare può installare malware oppure portare a pagine di phishing.</p>
+                                    
+                                    <h4>Consigli di sicurezza:</h4>
+                                    <ul>
+                                        <li>Controlla l'URL prima di cliccare</li>
+                                        <li>Diffida dei link che arrivano dai gruppi</li>
+                                        <li>Tieni aggiornato l'antivirus</li>
+                                        <li>Usa l'anteprima del link</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">07</span>
+                                        <span>Truffa con codice QR</span>
+                                    </div>
+                                    <span class="info-badge">Emergente</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Come funziona:</h4>
+                                    <p>I truffatori convincono le vittime a scansionare codici QR che danno accesso a WhatsApp Web. Così possono leggere tutte le conversazioni e inviare messaggi.</p>
+                                    
+                                    <h4>Protezione:</h4>
+                                    <ul>
+                                        <li>Scansiona i codici QR solo sul <strong>tuo</strong> computer</li>
+                                        <li>Controlla spesso i dispositivi connessi</li>
+                                        <li>Disconnetti subito le sessioni sospette</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Cloning Section -->
+                    <section class="content-section" id="cloning">
+                        <span class="section-tag"><i class="fas fa-clone"></i> Segnali d'allarme</span>
+                        <h2>Come ti raggiungono questi furti di account</h2>
+                        <p>Riconoscere ogni tentativo è ciò che ti tiene al sicuro. Queste sono le <strong>3 situazioni</strong> da tenere d'occhio:</p>
+
+                        <div class="method-explain">
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">1</span>
+                                    <h3>Codice di verifica (SMS)</h3>
+                                    <span class="difficulty easy">Facile da realizzare</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>Ricevi via SMS un codice di verifica che non hai chiesto e, subito dopo, qualcuno ti mette fretta perché glielo legga, spacciandosi per l'"assistenza", una banca o un negozio. La regola d'oro: quel codice è solo tuo e nessuna persona o servizio legittimo te lo chiede.</p>
+                                </div>
+                            </div>
+
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">2</span>
+                                    <h3>SIM swap (chip clonato)</h3>
+                                    <span class="difficulty hard">Difficile da realizzare</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>Il tuo numero finisce attivo su un chip che non è il tuo, quindi chiamate e messaggi (compresi i codici di verifica) smettono all'improvviso di arrivare. Perdere il segnale senza un motivo è il segnale d'allarme principale.</p>
+                                    <div class="alert-box warning small">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <span>Questo metodo si usa in attacchi mirati contro persone precise, di solito profili molto esposti.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">3</span>
+                                    <h3>WhatsApp Web (codice QR)</h3>
+                                    <span class="difficulty medium">Medio</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>Qui il segnale d'allarme è un dispositivo in più collegato al tuo account, che non riconosci. Una sessione collegata resta attiva finché non la togli, quindi controlla spesso quell'elenco.</p>
+                                    <div class="tip-box">
+                                        <i class="fas fa-lightbulb"></i>
+                                        <span><strong>Consiglio:</strong> Vai su WhatsApp → Impostazioni → Dispositivi collegati e controlla se ci sono sessioni che non riconosci.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Protection Section -->
+                    <section class="content-section" id="protection">
+                        <span class="section-tag"><i class="fas fa-shield-alt"></i> Protezione</span>
+                        <h2>La guida definitiva alla protezione</h2>
+                        <p>Segui questa lista completa per mettere l'account al riparo dagli attacchi:</p>
+
+                        <div class="protection-checklist">
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Priorità alta</div>
+                                    <h3><i class="fas fa-lock"></i> Attiva la verifica in due passaggi</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>È la protezione più importante. Anche se qualcuno ottiene il tuo codice SMS, gli servirà anche il tuo PIN segreto.</p>
+                                    
+                                    <div class="steps-guide">
+                                        <h4>Passo dopo passo:</h4>
+                                        <ol>
+                                            <li>Apri WhatsApp</li>
+                                            <li>Tocca <strong>⋮ (Menu)</strong> → <strong>Impostazioni</strong></li>
+                                            <li>Vai a <strong>Account</strong> → <strong>Verifica in due passaggi</strong></li>
+                                            <li>Tocca <strong>Attiva</strong></li>
+                                            <li>Crea un <strong>PIN di 6 cifre</strong> (NON usare date ovvie!)</li>
+                                            <li>Aggiungi una <strong>e-mail di recupero</strong></li>
+                                        </ol>
+                                    </div>
+                                    
+                                    <div class="alert-box warning small">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <span><strong>Importante:</strong> Memorizza il PIN! Se lo dimentichi e perdi anche l'accesso all'email, dovrai aspettare 7 giorni per recuperare l'account.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Priorità alta</div>
+                                    <h3><i class="fas fa-eye-slash"></i> Imposta la privacy del profilo</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Limita chi può vedere le tue informazioni personali:</p>
+                                    
+                                    <div class="privacy-settings">
+                                        <div class="setting-item">
+                                            <span class="setting-name">Foto del profilo</span>
+                                            <span class="setting-value recommended">I miei contatti</span>
+                                        </div>
+                                        <div class="setting-item">
+                                            <span class="setting-name">Ultimo accesso</span>
+                                            <span class="setting-value recommended">I miei contatti</span>
+                                        </div>
+                                        <div class="setting-item">
+                                            <span class="setting-name">Stato</span>
+                                            <span class="setting-value recommended">I miei contatti</span>
+                                        </div>
+                                        <div class="setting-item">
+                                            <span class="setting-name">Informazioni</span>
+                                            <span class="setting-value recommended">I miei contatti</span>
+                                        </div>
+                                        <div class="setting-item">
+                                            <span class="setting-name">Gruppi</span>
+                                            <span class="setting-value recommended">I miei contatti</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Percorso:</strong> Impostazioni → Privacy</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Priorità media</div>
+                                    <h3><i class="fas fa-desktop"></i> Controlla i dispositivi collegati</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Controlla spesso se ci sono sessioni di WhatsApp Web che non riconosci:</p>
+                                    
+                                    <div class="steps-guide">
+                                        <ol>
+                                            <li>Apri <strong>Impostazioni</strong> → <strong>Dispositivi collegati</strong></li>
+                                            <li>Guarda l'elenco dei dispositivi</li>
+                                            <li>Se non ne riconosci uno, toccalo e seleziona <strong>Esci</strong></li>
+                                        </ol>
+                                    </div>
+                                    
+                                    <div class="tip-box">
+                                        <i class="fas fa-lightbulb"></i>
+                                        <span>Fai questo controllo almeno una volta a settimana.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Priorità media</div>
+                                    <h3><i class="fas fa-fingerprint"></i> Attiva il blocco biometrico</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Proteggi l'accesso all'app con l'impronta o con Face ID:</p>
+                                    
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Percorso:</strong> Impostazioni → Privacy → Blocco app</p>
+                                    
+                                    <p>Così, chi ha il telefono in mano non può aprire WhatsApp.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Recovery Section -->
+                    <section class="content-section" id="recovery">
+                        <span class="section-tag"><i class="fas fa-undo"></i> Recupero</span>
+                        <h2>WhatsApp clonato? Recuperalo subito!</h2>
+                        <p>Se hai perso l'accesso all'account, segui questa guida di emergenza:</p>
+
+                        <div class="emergency-steps">
+                            <div class="emergency-step">
+                                <div class="step-number">1</div>
+                                <div class="step-content">
+                                    <h3>Reinstalla subito WhatsApp</h3>
+                                    <p>Disinstalla l'app e reinstallala. Registra di nuovo il tuo numero. Il codice di verifica arriverà sul TUO telefono.</p>
+                                    <div class="alert-box info small">
+                                        <i class="fas fa-info-circle"></i>
+                                        <span>Quando lo attivi sul tuo telefono, il truffatore viene disconnesso in automatico.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">2</div>
+                                <div class="step-content">
+                                    <h3>Attiva la verifica in due passaggi</h3>
+                                    <p>Appena rientri nell'account, attiva subito la verifica in due passaggi, così non può succedere di nuovo.</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">3</div>
+                                <div class="step-content">
+                                    <h3>Avvisa i tuoi contatti</h3>
+                                    <p>Pubblica uno stato e manda messaggi per avvisare che l'account è stato clonato. Chiedi di non fare bonifici e di non cliccare sui link.</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">4</div>
+                                <div class="step-content">
+                                    <h3>Scrivi all'assistenza di WhatsApp</h3>
+                                    <p>Se non riesci a recuperarlo dall'app, invia un'email:</p>
+                                    <div class="email-template">
+                                        <strong>A:</strong> support@whatsapp.com<br>
+                                        <strong>Oggetto:</strong> Account violato/clonato - +1 (il tuo prefisso) (il tuo numero)<br>
+                                        <strong>Corpo:</strong> "Il mio account è stato rubato. Vi chiedo di disattivarlo, così posso riattivarlo. Il mio numero: +1..."
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">5</div>
+                                <div class="step-content">
+                                    <h3>Sporgi denuncia</h3>
+                                    <p>Sporgi denuncia online o di persona. È importante se il truffatore ha usato il tuo account per una frode economica.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="sidebar-widget sticky">
+                        <h3><i class="fas fa-fire"></i> Articoli correlati</h3>
+                        <div class="related-articles">
+                            <a href="articles/whatsapp-cloning.html" class="related-article">
+                                <div class="related-thumb whatsapp">
+                                    <i class="fab fa-whatsapp"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Come gli hacker clonano WhatsApp nel 2026</span>
+                                    <span class="related-meta">5 min di lettura</span>
+                                </div>
+                            </a>
+                            <a href="articles/money-scam.html" class="related-article">
+                                <div class="related-thumb whatsapp">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Truffe di denaro: come non cascarci mai</span>
+                                    <span class="related-meta">6 min di lettura</span>
+                                </div>
+                            </a>
+                            <a href="articles/2fa-guide.html" class="related-article">
+                                <div class="related-thumb security">
+                                    <i class="fas fa-shield-alt"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Guida completa alla 2FA</span>
+                                    <span class="related-meta">12 min di lettura</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-widget cta-widget">
+                        <div class="cta-icon">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <h3>Avvisi di sicurezza</h3>
+                        <p>Ricevi per primo gli avvisi sulle nuove truffe.</p>
+                        <a href="index.html#newsletter" class="btn-primary btn-block">
+                            <i class="fas fa-envelope"></i>
+                            Iscriviti
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Tutti i diritti riservati.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to Top -->
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../i18n.js?v=6" defer></script>
+</body>
+</html>

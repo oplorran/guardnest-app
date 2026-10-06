@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="de" data-cs-lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok-Sicherheit | CyberShield</title>
+    <meta name="description" content="Schützen Sie Ihre Privatsphäre auf TikTok. Vollständiger Leitfaden zu Datenerfassung, Kontosicherheit und Kinderschutz.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Startseite</a></li>
+                <li><a href="index.html#articles">Artikel</a></li>
+                <li><a href="index.html#platforms" class="active">Plattformen</a></li>
+                <li><a href="index.html#tools">Tools</a></li>
+                <li><a href="index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary">
+                    <i class="fas fa-lock"></i>
+                    VIP-Bereich
+                </button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Page Hero -->
+    <section class="page-hero tiktok-hero">
+        <div class="page-hero-bg">
+            <div class="grid-overlay"></div>
+        </div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Startseite</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="index.html#platforms">Plattformen</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>TikTok</span>
+            </div>
+            <div class="platform-badge tiktok">
+                <i class="fab fa-tiktok"></i>
+            </div>
+            <h1>Sicherheit auf <span class="gradient-text-tiktok">TikTok</span></h1>
+            <p>TikTok sammelt mehr Daten als jedes andere soziale Netzwerk. Verstehen Sie, was geteilt wird und wie Sie Ihre Privatsphäre schützen.</p>
+            <div class="page-stats">
+                <div class="stat">
+                    <i class="fas fa-users"></i>
+                    <span><strong>1B+</strong> Nutzer</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-database"></i>
+                    <span><strong>100+</strong> erfasste Datenpunkte</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-child"></i>
+                    <span><strong>40%</strong> Nutzer unter 18</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Navigation -->
+    <section class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#privacy" class="quick-nav-item">
+                    <i class="fas fa-eye-slash"></i>
+                    <span>Datenschutz</span>
+                </a>
+                <a href="#data" class="quick-nav-item">
+                    <i class="fas fa-database"></i>
+                    <span>Erfasste Daten</span>
+                </a>
+                <a href="#protection" class="quick-nav-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Schutz</span>
+                </a>
+                <a href="#children" class="quick-nav-item">
+                    <i class="fas fa-child"></i>
+                    <span>Für Kinder</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="page-content">
+        <div class="container">
+            <div class="content-grid">
+                <div class="main-column">
+                    
+                    <!-- Intro -->
+                    <section class="content-section">
+                        <div class="alert-box warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <div>
+                                <strong>Privatsphäre in Gefahr:</strong> TikTok kann auf Ihre Zwischenablage, den genauen Standort, Kontakte und vieles mehr zugreifen – auch wenn Sie die App nicht nutzen.
+                            </div>
+                        </div>
+
+                        <h2>Das TikTok-Dilemma</h2>
+                        <p>TikTok ist eine der süchtig machendsten und beliebtesten Apps der Welt, sammelt aber auch besonders viele Daten. <strong>Regierungen mehrerer Länder</strong> haben die Nutzung auf dienstlichen Geräten bereits verboten. Das bedeutet nicht, dass Sie aufhören müssen, sie zu nutzen, aber Sie sollten die Risiken verstehen und Ihre Einstellungen anpassen.</p>
+                    </section>
+
+                    <!-- Data Section -->
+                    <section class="content-section" id="data">
+                        <span class="section-tag"><i class="fas fa-database"></i> Datenerfassung</span>
+                        <h2>Was TikTok über Sie weiß</h2>
+                        <p>Laut der eigenen Datenschutzrichtlinie von TikTok werden diese Daten erfasst:</p>
+
+                        <div class="data-categories">
+                            <div class="data-category">
+                                <div class="data-header">
+                                    <i class="fas fa-user"></i>
+                                    <h3>Persönliche Angaben</h3>
+                                </div>
+                                <ul>
+                                    <li>Name, Alter, E-Mail, Telefon</li>
+                                    <li>Profilfoto und Biografie</li>
+                                    <li>Inhalt privater Nachrichten</li>
+                                    <li>Kontaktliste des Telefons</li>
+                                </ul>
+                            </div>
+
+                            <div class="data-category">
+                                <div class="data-header">
+                                    <i class="fas fa-mobile-alt"></i>
+                                    <h3>Gerätedaten</h3>
+                                </div>
+                                <ul>
+                                    <li>Modell, Betriebssystem, eindeutige ID</li>
+                                    <li>Tipp- und Berührungsmuster</li>
+                                    <li>Akku, verfügbarer Speicher</li>
+                                    <li>Installierte Apps</li>
+                                    <li>Inhalt der Zwischenablage</li>
+                                </ul>
+                            </div>
+
+                            <div class="data-category">
+                                <div class="data-header">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <h3>Standort</h3>
+                                </div>
+                                <ul>
+                                    <li>Genaues GPS (falls erlaubt)</li>
+                                    <li>IP-Adresse</li>
+                                    <li>Verbundenes Wi-Fi-Netzwerk</li>
+                                    <li>SIM-Karteninformationen</li>
+                                </ul>
+                            </div>
+
+                            <div class="data-category">
+                                <div class="data-header">
+                                    <i class="fas fa-eye"></i>
+                                    <h3>Verhalten</h3>
+                                </div>
+                                <ul>
+                                    <li>Angesehene Videos und Wiedergabezeit</li>
+                                    <li>Interaktionen (Gefällt mir, Kommentare, Teilen)</li>
+                                    <li>Durchgeführte Suchen</li>
+                                    <li>Inhalte, die Sie erstellen, und wie Sie interagieren</li>
+                                </ul>
+                            </div>
+
+                            <div class="data-category">
+                                <div class="data-header">
+                                    <i class="fas fa-microphone"></i>
+                                    <h3>Biometrie</h3>
+                                </div>
+                                <ul>
+                                    <li>Stimm- und Audio-Fingerabdrücke</li>
+                                    <li>Gesichtsmerkmale (Faceprints)</li>
+                                    <li>Bewegungsmuster</li>
+                                </ul>
+                            </div>
+
+                            <div class="data-category">
+                                <div class="data-header">
+                                    <i class="fas fa-shopping-cart"></i>
+                                    <h3>Finanzdaten</h3>
+                                </div>
+                                <ul>
+                                    <li>Zahlungsinformationen</li>
+                                    <li>Verlauf von In-App-Käufen</li>
+                                    <li>Transaktionen mit virtueller Währung</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="alert-box info" style="margin-top: 32px;">
+                            <i class="fas fa-info-circle"></i>
+                            <div>
+                                <strong>Wohin gelangen Ihre Daten?</strong> TikTok gehört ByteDance, einem chinesischen Unternehmen. Mitarbeiter in China können auf die Daten zugreifen, auch wenn das Unternehmen angibt, sie in anderen Ländern zu speichern.
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Privacy Section -->
+                    <section class="content-section" id="privacy">
+                        <span class="section-tag"><i class="fas fa-eye-slash"></i> Datenschutz</span>
+                        <h2>Echte Datenschutzrisiken</h2>
+                        
+                        <div class="risk-cards">
+                            <div class="risk-card high">
+                                <div class="risk-level">Hohes Risiko</div>
+                                <h3><i class="fas fa-clipboard"></i> Zugriff auf die Zwischenablage</h3>
+                                <p>TikTok wurde dabei ertappt, die Zwischenablage ständig auszulesen. Dadurch können Passwörter, Texte und Links, die Sie kopieren, erfasst werden.</p>
+                            </div>
+
+                            <div class="risk-card high">
+                                <div class="risk-level">Hohes Risiko</div>
+                                <h3><i class="fas fa-id-card"></i> Detailliertes Profil</h3>
+                                <p>Mit allen erfassten Daten kann TikTok ein äußerst detailliertes Profil über Sie erstellen: Vorlieben, Persönlichkeit, politische Ausrichtung, finanzielle Lage usw.</p>
+                            </div>
+
+                            <div class="risk-card medium">
+                                <div class="risk-level">Mittleres Risiko</div>
+                                <h3><i class="fas fa-users"></i> Gefährdung von Kindern</h3>
+                                <p>Kinder und Jugendliche können unangemessenen Inhalten und Kontakt mit Fremden ausgesetzt sein. Täter nutzen die Plattform, um sich Minderjährigen zu nähern.</p>
+                            </div>
+
+                            <div class="risk-card medium">
+                                <div class="risk-level">Mittleres Risiko</div>
+                                <h3><i class="fas fa-broadcast-tower"></i> Livestreams und Betrug</h3>
+                                <p>Während Livestreams nutzen Betrüger Social-Engineering-Taktiken, um betrügerische Spenden oder persönliche Angaben zu erhalten.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Protection Section -->
+                    <section class="content-section" id="protection">
+                        <span class="section-tag"><i class="fas fa-shield-alt"></i> Schutz</span>
+                        <h2>So mindern Sie die Risiken</h2>
+                        <p>Sie können TikTok sicherer weiter nutzen, wenn Sie diese Einstellungen beachten:</p>
+
+                        <div class="protection-checklist">
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Hohe Priorität</div>
+                                    <h3><i class="fas fa-lock"></i> Konto privat stellen</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Ein privates Konto bedeutet, dass nur freigegebene Follower Ihre Inhalte sehen können.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Pfad:</strong> Profil → Menü (≡) → Einstellungen → Datenschutz → Privates Konto</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Hohe Priorität</div>
+                                    <h3><i class="fas fa-map-marker-alt"></i> Standort deaktivieren</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Entziehen Sie TikTok in den Telefoneinstellungen die Standortberechtigung.</p>
+                                    <div class="steps-guide">
+                                        <h4>Auf dem iPhone:</h4>
+                                        <ol>
+                                            <li>Einstellungen → TikTok → Standort → Nie</li>
+                                        </ol>
+                                        <h4>Auf Android:</h4>
+                                        <ol>
+                                            <li>Einstellungen → Apps → TikTok → Berechtigungen → Standort → Ablehnen</li>
+                                        </ol>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Hohe Priorität</div>
+                                    <h3><i class="fas fa-address-book"></i> Kontakte nicht synchronisieren</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Geben Sie TikTok keine Berechtigung für Ihre Kontakte. Wenn Sie das bereits getan haben, widerrufen Sie sie.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Pfad:</strong> Einstellungen → Datenschutz → Kontakte synchronisieren → Deaktivieren</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Mittlere Priorität</div>
+                                    <h3><i class="fas fa-ad"></i> Personalisierte Werbung einschränken</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Pfad:</strong> Einstellungen → Datenschutz → Personalisierung und Daten → Optionen deaktivieren</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Children Section -->
+                    <section class="content-section" id="children">
+                        <span class="section-tag"><i class="fas fa-child"></i> Kinderschutz</span>
+                        <h2>Sicherheit für Kinder und Jugendliche</h2>
+                        <p>Wenn Sie Elternteil sind oder Kinder haben, die TikTok nutzen, sind diese Einstellungen wichtig:</p>
+
+                        <div class="parent-guide">
+                            <div class="parent-feature">
+                                <div class="feature-icon">
+                                    <i class="fas fa-user-shield"></i>
+                                </div>
+                                <div class="feature-content">
+                                    <h3>Family Pairing</h3>
+                                    <p>Verknüpfen Sie das Konto Ihres Kindes mit Ihrem, um Einstellungen aus der Ferne zu verwalten.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> Einstellungen → Family Pairing</p>
+                                </div>
+                            </div>
+
+                            <div class="parent-feature">
+                                <div class="feature-icon">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <div class="feature-content">
+                                    <h3>Bildschirmzeit</h3>
+                                    <p>Legen Sie fest, wie viel Zeit pro Tag das Kind die App nutzen darf.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> Einstellungen → Digitales Wohlbefinden → Verwaltung der Bildschirmzeit</p>
+                                </div>
+                            </div>
+
+                            <div class="parent-feature">
+                                <div class="feature-icon">
+                                    <i class="fas fa-filter"></i>
+                                </div>
+                                <div class="feature-content">
+                                    <h3>Eingeschränkter Modus</h3>
+                                    <p>Filtert potenziell unangemessene Inhalte für Minderjährige.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> Einstellungen → Digitales Wohlbefinden → Eingeschränkter Modus</p>
+                                </div>
+                            </div>
+
+                            <div class="parent-feature">
+                                <div class="feature-icon">
+                                    <i class="fas fa-comment-slash"></i>
+                                </div>
+                                <div class="feature-content">
+                                    <h3>Direktnachrichten deaktivieren</h3>
+                                    <p>Für Nutzer unter 16 sind Direktnachrichten standardmäßig deaktiviert. Lassen Sie das so.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert-box danger" style="margin-top: 32px;">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <div>
+                                <strong>Hinweis für Eltern:</strong> TikTok verlangt offiziell ein Mindestalter von 13 Jahren. Beim Registrieren lässt sich das Alter aber leicht falsch angeben. Sprechen Sie mit Ihren Kindern über die Risiken.
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="sidebar-widget sticky">
+                        <h3><i class="fas fa-fire"></i> Verwandte Artikel</h3>
+                        <div class="related-articles">
+                            <a href="articles/tiktok-privacy.html" class="related-article">
+                                <div class="related-thumb" style="background: rgba(0, 242, 234, 0.15); color: #00f2ea;">
+                                    <i class="fab fa-tiktok"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Ihre TikTok-Daten: Was Sie nicht wissen</span>
+                                    <span class="related-meta">7 Min. Lesezeit</span>
+                                </div>
+                            </a>
+                            <a href="articles/child-protection.html" class="related-article">
+                                <div class="related-thumb security">
+                                    <i class="fas fa-child"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Sicherheitsleitfaden für Eltern</span>
+                                    <span class="related-meta">10 Min. Lesezeit</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-widget cta-widget">
+                        <div class="cta-icon">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <h3>Sicherheitswarnungen</h3>
+                        <p>Erfahren Sie als Erstes von neuen Betrugsmaschen.</p>
+                        <a href="index.html#newsletter" class="btn-primary btn-block">
+                            <i class="fas fa-envelope"></i>
+                            Abonnieren
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Alle Rechte vorbehalten.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../i18n.js?v=6" defer></script>
+</body>
+</html>

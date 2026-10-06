@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de" data-cs-lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brute-Force-Angriffe: automatisiertes Knacken von Passwörtern | CyberShield</title>
+    <meta name="description" content="Verstehen Sie, wie Brute-Force-Angriffe funktionieren, was Passwort-Knacken ist und wie starke Passwörter Sie vor automatisiertem Erraten schützen.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Startseite</a></li>
+                <li><a href="../index.html#articles">Artikel</a></li>
+                <li><a href="../index.html#platforms">Plattformen</a></li>
+                <li><a href="../index.html#tools">Tools</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> VIP-Bereich</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(234, 179, 8, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Startseite</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Methoden</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Brute Force</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308;">
+                <i class="fas fa-key"></i>
+            </div>
+            <h1>Brute-Force: automatisiertes <span class="gradient-text">Passwort-Knacken</span></h1>
+            <p>Brute-Force-Angriffe versuchen, Passwörter zu ermitteln, indem sie automatisch Tausende oder Millionen von Kombinationen testen. Schwache Passwörter wie „123456“ oder „password123“ werden in Sekunden geknackt. Verstehen Sie, wie das funktioniert, und schützen Sie sich mit starken Passwörtern und geeigneten Sicherheitsmaßnahmen.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-calculator"></i> Millionen von Versuchen</span>
+                <span class="stat"><i class="fas fa-shield-alt"></i> Starke Passwörter schützen</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#what-is-it" class="quick-nav-item"><i class="fas fa-info-circle"></i> Was ist das</a>
+                <a href="#how-it-works" class="quick-nav-item"><i class="fas fa-cogs"></i> So funktioniert es</a>
+                <a href="#weak-passwords" class="quick-nav-item"><i class="fas fa-times-circle"></i> Schwache Passwörter</a>
+                <a href="#protection" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Schutz</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section" id="what-is-it">
+                    <h2><i class="fas fa-key"></i> Was ist ein Brute-Force-Angriff?</h2>
+                    <p>Ein Brute-Force-Angriff ist eine Technik, bei der der Angreifer ein Passwort oder einen Verschlüsselungsschlüssel errät, indem er systematisch alle möglichen Kombinationen — oder die wahrscheinlichsten — ausprobiert, bis die richtige gefunden ist. Es steckt kein „cleveres Hacking“ dahinter: Es ist massenhaftes Ausprobieren, automatisiert durch spezialisierte Software.</p>
+                    <p>Mit modernen Computern und GPU-Verbünden kann ein Angreifer Milliarden von Kombinationen pro Sekunde testen. Passwortlisten mit gängigen Wahlmöglichkeiten (wie „password“, „123456“, „qwerty“ und „iloveyou“) beschleunigen den Vorgang zusätzlich. Kurze, einfache Passwörter werden in Minuten oder schneller geknackt. Die gute Nachricht: Lange, zufällige und einzigartige Passwörter sind innerhalb eines realistischen Zeitraums praktisch nicht per Brute-Force zu knacken.</p>
+                    <p>Die Mathematik hinter Brute-Force ist einfach: Ein Passwort nur aus Kleinbuchstaben (26 Zeichen) mit 6 Zeichen hat 308 Millionen mögliche Kombinationen. Kommen Großbuchstaben, Zahlen und Symbole hinzu (insgesamt 95 Zeichen), hat ein Passwort mit 12 Zeichen über 540 Trilliarden Kombinationen — dadurch wird Brute-Force selbst mit der heute leistungsstärksten Hardware rechnerisch undurchführbar.</p>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Passwort-Knacken:</strong> Wenn Kriminelle eine Datenbank mit geleakten Passwörtern erlangen (meist im Hash-Format), nutzen sie spezialisierte Werkzeuge, um Kombinationen zu testen, bis sie Treffer finden. Das ist Passwort-Knacken — eine Offline-Form von Brute-Force. Werkzeuge wie Hashcat und John the Ripper können Milliarden von Hash-Vergleichen pro Sekunde verarbeiten.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="how-it-works">
+                    <h2><i class="fas fa-cogs"></i> So funktioniert es in der Praxis</h2>
+                    <p>Es gibt mehrere Varianten von Brute-Force-Angriffen, jede mit anderer Strategie und Wirksamkeit:</p>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">1</span> Reiner Brute-Force</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Testet alle möglichen Zeichenkombinationen (a-z, A-Z, 0-9, Symbole). Bei einem Passwort mit 8 Zeichen können das Billionen von Versuchen sein. Die meisten Websites und Systeme begrenzen Anmeldeversuche oder sperren nach Fehlversuchen, wodurch reiner Brute-Force bei Online-Angriffen weniger wirksam ist. Gegen Offline-Hash-Datenbanken bleibt er jedoch hochwirksam.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">2</span> Wörterbuchangriff</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Nutzt Listen gängiger Passwörter (Wörterbücher) wie „password123“, „admin“, „iloveyou“ und Millionen weitere. Deutlich schneller als reiner Brute-Force, weil die meisten Menschen vorhersehbare Passwörter verwenden. Fortgeschrittene Wörterbuchangriffe testen auch Varianten: „a“ durch „@“ ersetzen, „e“ durch „3“, Zahlen am Ende anhängen und andere übliche Ersetzungsmuster.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">3</span> Credential Stuffing</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Nutzt geleakte Zugangsdaten aus einem Datenleck, um sich bei anderen Diensten anzumelden. Da viele Menschen Passwörter wiederverwenden, kann eine Kombination aus E-Mail und Passwort aus einem Leck auf Dutzenden anderer Websites funktionieren. Automatisierte Werkzeuge können Millionen gestohlener Zugangsdatenpaare gleichzeitig bei Hunderten von Diensten testen.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">4</span> Rainbow-Table-Angriff</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Nutzt vorberechnete Tabellen, die Hash-Werte ihren ursprünglichen Passwörtern zuordnen. Statt jeden Hash während des Angriffs zu berechnen, schlägt der Angreifer den Hash in der Tabelle nach — und verkürzt die Knackzeit drastisch. Moderne Passwortspeicherung nutzt Salting (zufällige Daten vor dem Hashen), um Rainbow Tables zu vereiteln.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="weak-passwords">
+                    <h2><i class="fas fa-times-circle"></i> Warum schwache Passwörter gefährlich sind</h2>
+                    <p>Passwörter wie „123456“, „password“, „qwerty“ oder „Name+Jahr“ stehen auf jeder Liste der am häufigsten verwendeten Passwörter. Knackwerkzeuge testen diese zuerst — und brechen sie in Sekunden. Hier geschätzte Knackzeiten in einem automatisierten Angriffsszenario:</p>
+
+                    <div class="info-cards">
+                        <div class="info-card">
+                            <div class="info-icon danger"><i class="fas fa-times"></i></div>
+                            <h3>123456</h3>
+                            <p>In weniger als 1 Sekunde geknackt</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-icon warning"><i class="fas fa-exclamation"></i></div>
+                            <h3>Password1!</h3>
+                            <p>Minuten bis Stunden</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-icon success"><i class="fas fa-check"></i></div>
+                            <h3>Xk9#mP2$vL7@qR4</h3>
+                            <p>Jahrhunderte bis Jahrtausende</p>
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Formel für ein starkes Passwort:</strong> Mindestens 12 Zeichen, mit Groß- und Kleinbuchstaben, Zahlen und Symbolen. Noch besser: eine lange, merkfähige Passphrase („CoffeeWithMilkEveryDay#2026“) oder ein Passwort-Manager, der wirklich zufällige Passwörter erzeugt. Die Länge ist wichtiger als die Komplexität — eine Passphrase mit 20 Zeichen ist stärker als eine zufällige Zeichenkette mit 8 Zeichen.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="protection">
+                    <h2><i class="fas fa-shield-alt"></i> So schützen Sie sich</h2>
+                    <p>Der Schutz vor Brute-Force umfasst starke Passwörter und zusätzliche Sicherheitsebenen:</p>
+
+                    <ul>
+                        <li><strong>Lange, einzigartige Passwörter verwenden:</strong> Jedes Konto sollte ein anderes Passwort haben. Ein Passwort-Manager hilft, sie sicher zu erstellen und zu speichern.</li>
+                        <li><strong>Zwei-Faktor-Authentifizierung (2FA) aktivieren:</strong> Selbst wenn Ihr Passwort bekannt wird, brauchen Angreifer den zweiten Faktor (Authenticator-App, SMS oder physischer Schlüssel), um Zugriff zu erhalten.</li>
+                        <li><strong>Offensichtliche Passwörter vermeiden:</strong> Keine Geburtsdaten, Familiennamen, Namen von Haustieren oder Folgen wie „abc123“ oder „qwerty“.</li>
+                        <li><strong>Auf Datenlecks prüfen:</strong> Nutzen Sie Werkzeuge wie Have I Been Pwned, um herauszufinden, ob Ihre E-Mail oder Ihr Passwort in Datenlecks aufgetaucht ist.</li>
+                        <li><strong>Passwörter niemals wiederverwenden:</strong> Wenn eine Website Ihre Zugangsdaten preisgibt, probieren Kriminelle sie bei anderen aus. Ein eigenes Passwort pro Dienst begrenzt den Schaden.</li>
+                        <li><strong>Eine Passphrase in Betracht ziehen:</strong> Vier oder mehr zufällige Wörter aneinandergereiht („correct-horse-battery-staple“) sind leichter zu merken und schwerer zu knacken als kurze, komplexe Passwörter.</li>
+                    </ul>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Zusammenfassung:</strong> Brute-Force-Angriffe sind gegen schwache Passwörter wirksam, gegen starke jedoch praktisch nutzlos. Starke Passwörter plus 2FA machen unbefugten Zugriff praktisch unmöglich. Nehmen Sie sich ein paar Minuten für die Einrichtung — es lohnt sich.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&amp;copy; 2026 CyberShield. Alle Rechte vorbehalten.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../../i18n.js?v=6" defer></script>
+</body>
+</html>

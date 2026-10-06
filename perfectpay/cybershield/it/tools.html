@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="it" data-cs-lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strumenti di protezione digitale | CyberShield</title>
+    <meta name="description" content="Gestori di password, autenticatori, VPN e verificatori di violazioni. I migliori strumenti per proteggere account e dati.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="index.html#articles">Articoli</a></li>
+                <li><a href="index.html#platforms">Piattaforme</a></li>
+                <li><a href="tools.html" class="active">Strumenti</a></li>
+                <li><a href="alerts.html">Avvisi</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Cambia tema"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Area VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(0, 255, 136, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="index.html">Home</a><i class="fas fa-chevron-right"></i><span>Strumenti di protezione</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(0, 255, 136, 0.15); color: var(--primary);"><i class="fas fa-tools"></i></div>
+            <h1>Digitale <span class="gradient-text">Strumenti di protezione</span></h1>
+            <p>Scopri gli strumenti essenziali per proteggere account, password e dati. Ognuno risolve un problema di sicurezza preciso e, usati insieme, formano uno scudo solido contro gli attacchi.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="tools-grid" style="margin-top: 40px;">
+                <article class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon password"><i class="fas fa-key"></i></div>
+                        <span class="tool-type">Gestore</span>
+                    </div>
+                    <h3>Gestori di password</h3>
+                    <p>Conserva tutte le password in forma crittografata e genera in automatico password robuste. Evita di riutilizzare le password e proteggiti dal phishing: il gestore non compila i dati sui siti falsi.</p>
+                    <div class="tool-recommendations">
+                        <span class="tool-tag">Bitwarden</span>
+                        <span class="tool-tag">1Password</span>
+                        <span class="tool-tag">LastPass</span>
+                    </div>
+                    <a href="tools/password-managers.html" class="tool-link">Vedi il confronto <i class="fas fa-arrow-right"></i></a>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon auth"><i class="fas fa-mobile-alt"></i></div>
+                        <span class="tool-type">Autenticazione</span>
+                    </div>
+                    <h3>App di autenticazione</h3>
+                    <p>Codici di verifica più sicuri degli SMS. Essenziali per proteggere l'account dal SIM swap e dal phishing. Confronta Google Authenticator, Authy e Microsoft Authenticator.</p>
+                    <div class="tool-recommendations">
+                        <span class="tool-tag">Google Auth</span>
+                        <span class="tool-tag">Authy</span>
+                        <span class="tool-tag">Microsoft Auth</span>
+                    </div>
+                    <a href="tools/authenticators.html" class="tool-link">Vedi la guida completa <i class="fas fa-arrow-right"></i></a>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon vpn"><i class="fas fa-shield-alt"></i></div>
+                        <span class="tool-type">Privacy</span>
+                    </div>
+                    <h3>VPN affidabili</h3>
+                    <p>Naviga in privato e proteggi i dati sulle reti Wi-Fi pubbliche. Una VPN crittografa il traffico e riduce il rischio di attacchi man-in-the-middle in bar, aeroporti e hotel.</p>
+                    <div class="tool-recommendations">
+                        <span class="tool-tag">NordVPN</span>
+                        <span class="tool-tag">ExpressVPN</span>
+                        <span class="tool-tag">ProtonVPN</span>
+                    </div>
+                    <a href="tools/vpns.html" class="tool-link">Vedi il confronto <i class="fas fa-arrow-right"></i></a>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon scanner"><i class="fas fa-search"></i></div>
+                        <span class="tool-type">Verifica</span>
+                    </div>
+                    <h3>Verificatori di violazioni</h3>
+                    <p>Scopri se i tuoi dati sono stati esposti in qualche violazione. Have I Been Pwned e Firefox Monitor ti permettono di controllare email e password e di ricevere un avviso quando viene rilevata una nuova violazione.</p>
+                    <div class="tool-recommendations">
+                        <span class="tool-tag">Have I Been Pwned</span>
+                        <span class="tool-tag">Firefox Monitor</span>
+                    </div>
+                    <a href="tools/breach-checkers.html" class="tool-link">Verifica ora <i class="fas fa-arrow-right"></i></a>
+                </article>
+            </div>
+
+            <section class="content-section" style="margin-top: 80px;">
+                <h2><i class="fas fa-lightbulb"></i> Come usarli insieme</h2>
+                <p>Per la massima protezione, combina gli strumenti:</p>
+                <ul>
+                    <li><strong>Gestore di password</strong> — conserva password diverse e robuste per ogni account</li>
+                    <li><strong>App di autenticazione</strong> — attiva la 2FA su tutti gli account importanti (evita gli SMS quando puoi)</li>
+                    <li><strong>VPN</strong> — usala sul Wi-Fi pubblico, per proteggerti dall'intercettazione</li>
+                    <li><strong>Verificatore di violazioni</strong> — controlla periodicamente e cambia le password compromesse</li>
+                </ul>
+                <div class="tip-box">
+                    <i class="fas fa-check-circle"></i>
+                    <div>
+                        <strong>Inizia da qui:</strong> Se ancora non usi un gestore di password e la 2FA, parti da questi due. Sono quelli che aumentano di più la sicurezza, con il minimo impegno.
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. Tutti i diritti riservati.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js?v=2"></script>
+    <script src="/cybershield/cs-lang.js?v=6"></script>
+    <script src="../i18n.js?v=6" defer></script>
+</body>
+</html>

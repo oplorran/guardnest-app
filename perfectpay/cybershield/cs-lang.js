@@ -441,9 +441,9 @@
             var trail = raw.match(/\s*$/)[0];
             n.nodeValue = lead + T[norm][lang] + trail;
         }
-        if (TITLES[lang]) document.title = TITLES[lang];
+        if (isShell && TITLES[lang]) document.title = TITLES[lang];
         var meta = document.querySelector('meta[name="description"]');
-        if (meta && DESCS[lang]) meta.setAttribute('content', DESCS[lang]);
+        if (isShell && meta && DESCS[lang]) meta.setAttribute('content', DESCS[lang]);
         for (var j = 0; j < blocks.length; j++) {
             var id = blocks[j].getAttribute('data-cs-block');
             if (lang !== 'en' && BLOCKS[id] && BLOCKS[id][lang]) blocks[j].innerHTML = BLOCKS[id][lang];
@@ -452,30 +452,15 @@
 
     window.csApplyLang = apply;
 
-    // Idioma efetivo:
-    // - Home (servida inline): o servidor marca data-cs-lang pelo país do IP.
-    //   Guardamos esse idioma para as páginas internas herdarem.
-    // - Páginas internas (artigos, plataformas): não têm data-cs-lang, então
-    //   lêem o idioma guardado e traduzem o "miolo" (menu, rodapé, cookie, CTAs).
-    // - Escolha manual no seletor tem prioridade.
+    // Cada idioma tem a sua página estática completa (já traduzida). Aqui só
+    // mantemos o cookie em dia com o idioma da página servida, para que a
+    // próxima visita pela URL do anúncio caia no mesmo idioma. NÃO traduzimos
+    // nada no cliente (evita texto pela metade).
     var el = document.documentElement;
-    var serverLang = el.getAttribute('data-cs-lang');
-    var lang = 'en';
+    var lang = (el.getAttribute('data-cs-lang') || el.getAttribute('lang') || 'en').toLowerCase().slice(0, 2);
+    if (!TITLES[lang]) lang = 'en';
     try {
-        var chosen = localStorage.getItem('cyberShieldLangChosen') === '1';
-        var saved = localStorage.getItem('cyberShieldLang');
-        if (serverLang && TITLES[serverLang]) {
-            lang = serverLang;
-            if (!chosen) { try { localStorage.setItem('cyberShieldLang', serverLang); } catch (e2) {} }
-            else if (saved && TITLES[saved]) { lang = saved; }
-        } else if (saved && TITLES[saved]) {
-            lang = saved;
-        }
+        document.cookie = 'cyberShieldLang=' + encodeURIComponent(lang) + ';path=/;max-age=31536000;SameSite=Lax';
+        localStorage.setItem('cyberShieldLang', lang);
     } catch (e) {}
-    if (lang !== 'en') {
-        el.setAttribute('data-cs-lang', lang);
-        el.lang = lang;
-        if (document.body) apply(lang);
-        else document.addEventListener('DOMContentLoaded', function () { apply(lang); });
-    }
 })();
