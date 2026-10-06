@@ -349,7 +349,18 @@
             it: 'Tutti i contenuti sono solo educativi. L’uso improprio delle tecniche descritte può essere illegale. Sii responsabile.',
             de: 'Alle Inhalte dienen nur der Bildung. Missbrauch der beschriebenen Techniken kann illegal sein. Handeln Sie verantwortungsvoll.'
         },
-        '© 2026 CyberShield. All rights reserved.': { pt: '© 2026 CyberShield. Todos os direitos reservados.', es: '© 2026 CyberShield. Todos los derechos reservados.', fr: '© 2026 CyberShield. Tous droits réservés.', it: '© 2026 CyberShield. Tutti i diritti riservati.', de: '© 2026 CyberShield. Alle Rechte vorbehalten.' }
+        '© 2026 CyberShield. All rights reserved.': { pt: '© 2026 CyberShield. Todos os direitos reservados.', es: '© 2026 CyberShield. Todos los derechos reservados.', fr: '© 2026 CyberShield. Tous droits réservés.', it: '© 2026 CyberShield. Tutti i diritti riservati.', de: '© 2026 CyberShield. Alle Rechte vorbehalten.' },
+        // Rótulos de páginas internas (artigos / plataformas)
+        'Newsletter': { pt: 'Novidades', es: 'Boletín', fr: 'Newsletter', it: 'Newsletter', de: 'Newsletter' },
+        'Common Scams': { pt: 'Golpes comuns', es: 'Estafas comunes', fr: 'Arnaques courantes', it: 'Truffe comuni', de: 'Häufige Betrugsmaschen' },
+        'Cloning': { pt: 'Clonagem', es: 'Clonación', fr: 'Clonage', it: 'Clonazione', de: 'Klonen' },
+        'Recovery': { pt: 'Recuperação', es: 'Recuperación', fr: 'Récupération', it: 'Recupero', de: 'Wiederherstellung' },
+        'Related Articles': { pt: 'Artigos relacionados', es: 'Artículos relacionados', fr: 'Articles liés', it: 'Articoli correlati', de: 'Ähnliche Artikel' },
+        'Security Alerts': { pt: 'Alertas de segurança', es: 'Alertas de seguridad', fr: 'Alertes de sécurité', it: 'Avvisi di sicurezza', de: 'Sicherheitswarnungen' },
+        'Get notified about new scams first.': { pt: 'Saiba primeiro sobre novos golpes.', es: 'Entérate primero de las nuevas estafas.', fr: 'Soyez informé en premier des nouvelles arnaques.', it: 'Scopri per primo le nuove truffe.', de: 'Erfahren Sie als Erster von neuen Betrugsmaschen.' },
+        'Subscribe': { pt: 'Inscrever-se', es: 'Suscribirse', fr: 'S’abonner', it: 'Iscriviti', de: 'Abonnieren' },
+        'Share:': { pt: 'Compartilhar:', es: 'Compartir:', fr: 'Partager :', it: 'Condividi:', de: 'Teilen:' },
+        'Read more': { pt: 'Ler mais', es: 'Leer más', fr: 'Lire la suite', it: 'Leggi di più', de: 'Weiterlesen' }
     };
 
     var TITLES = {
@@ -398,14 +409,23 @@
 
     function apply(lang) {
         if (!document.body) return;
+        var isShell = document.documentElement.getAttribute('data-cs-shell') === 'en';
         var blocks = document.querySelectorAll('[data-cs-block]');
         for (var b = 0; b < blocks.length; b++) {
             if (!blocks[b].__csHtml) blocks[b].__csHtml = blocks[b].innerHTML;
             else blocks[b].innerHTML = blocks[b].__csHtml;
         }
-        var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+        // Na home (shell completo) traduzimos a página inteira. Nas páginas
+        // internas (artigos/plataformas) só traduzimos o "chrome" (menu,
+        // breadcrumb, rodapé, barra lateral) para não misturar idiomas no
+        // meio do texto do artigo.
+        var roots = isShell ? [document.body]
+            : Array.prototype.slice.call(document.querySelectorAll('nav, header, footer, aside, .breadcrumb, .breadcrumbs, .nav-actions'));
         var nodes = [];
-        while (walker.nextNode()) nodes.push(walker.currentNode);
+        for (var r = 0; r < roots.length; r++) {
+            var walker = document.createTreeWalker(roots[r], NodeFilter.SHOW_TEXT, null);
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+        }
         for (var i = 0; i < nodes.length; i++) {
             var n = nodes[i];
             if (skipped(n)) continue;
@@ -432,16 +452,30 @@
 
     window.csApplyLang = apply;
 
-    var lang = document.documentElement.getAttribute('data-cs-lang') || 'en';
+    // Idioma efetivo:
+    // - Home (servida inline): o servidor marca data-cs-lang pelo país do IP.
+    //   Guardamos esse idioma para as páginas internas herdarem.
+    // - Páginas internas (artigos, plataformas): não têm data-cs-lang, então
+    //   lêem o idioma guardado e traduzem o "miolo" (menu, rodapé, cookie, CTAs).
+    // - Escolha manual no seletor tem prioridade.
+    var el = document.documentElement;
+    var serverLang = el.getAttribute('data-cs-lang');
+    var lang = 'en';
     try {
-        if (localStorage.getItem('cyberShieldLangChosen') === '1') {
-            var saved = localStorage.getItem('cyberShieldLang');
-            if (saved && TITLES[saved]) lang = saved;
+        var chosen = localStorage.getItem('cyberShieldLangChosen') === '1';
+        var saved = localStorage.getItem('cyberShieldLang');
+        if (serverLang && TITLES[serverLang]) {
+            lang = serverLang;
+            if (!chosen) { try { localStorage.setItem('cyberShieldLang', serverLang); } catch (e2) {} }
+            else if (saved && TITLES[saved]) { lang = saved; }
+        } else if (saved && TITLES[saved]) {
+            lang = saved;
         }
     } catch (e) {}
     if (lang !== 'en') {
-        document.documentElement.setAttribute('data-cs-lang', lang);
-        document.documentElement.lang = lang;
-        apply(lang);
+        el.setAttribute('data-cs-lang', lang);
+        el.lang = lang;
+        if (document.body) apply(lang);
+        else document.addEventListener('DOMContentLoaded', function () { apply(lang); });
     }
 })();

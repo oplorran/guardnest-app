@@ -198,18 +198,15 @@
     }
 
     function handleAutoDetect() {
-        var saved = localStorage.getItem('cyberShieldLang');
-        if (saved) return;
-
-        var detected = detectBrowserLang();
-        var current = getCurrentLang();
-
-        if (detected !== current) {
-            localStorage.setItem('cyberShieldLang', detected);
-            showLangSuggestion(detected);
-        } else {
-            localStorage.setItem('cyberShieldLang', current);
-        }
+        // O idioma da página já é escolhido pelo PAÍS do IP (no servidor).
+        // Não sugerimos trocar com base no idioma do navegador — isso fazia
+        // aparecer um aviso em português numa página alemã, por exemplo.
+        // Só registramos o idioma atual para as páginas internas herdarem.
+        try {
+            if (localStorage.getItem('cyberShieldLangChosen') !== '1') {
+                localStorage.setItem('cyberShieldLang', getCurrentLang());
+            }
+        } catch (e) {}
     }
 
     function applyInPlace(lang) {
@@ -339,7 +336,15 @@
             opt.addEventListener('click', function(e) {
                 var lang = opt.getAttribute('data-lang');
                 if (!applyInPlace(lang)) {
-                    localStorage.setItem('cyberShieldLang', lang);
+                    // Página interna (artigo, plataforma): não tem o dicionário
+                    // completo. Recarrega a MESMA página no idioma escolhido, em
+                    // vez de jogar o leitor para a home.
+                    e.preventDefault();
+                    try {
+                        localStorage.setItem('cyberShieldLang', lang);
+                        localStorage.setItem('cyberShieldLangChosen', '1');
+                    } catch (err) {}
+                    window.location.reload();
                     return;
                 }
                 e.preventDefault();

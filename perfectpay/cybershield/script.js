@@ -469,7 +469,10 @@ function initCookieBanner() {
     var htmlLang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
     var marked = document.documentElement.getAttribute('data-cs-lang') || '';
     function inFolder(code) {
-        return marked === code || new RegExp('/cybershield/' + code + '(/|$)').test(path);
+        // O idioma efetivo (data-cs-lang, definido pelo país do IP / escolha)
+        // manda. Sem ele, cai para o caminho da pasta.
+        if (marked) return marked === code;
+        return new RegExp('/cybershield/' + code + '(/|$)').test(path);
     }
     if (inFolder('en') || (!marked && !inFolder('es') && !inFolder('fr') && !inFolder('it') && !inFolder('de') && htmlLang.startsWith('en') && path.indexOf('/cybershield') === -1 && path.indexOf('/whatsapp/') === -1 && path.indexOf('/instagram/') === -1)) {
         privacyLink = 'privacy.html';
