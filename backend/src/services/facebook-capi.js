@@ -890,7 +890,8 @@ async function sendMissingCAPIPurchases() {
                             if (px && px.id && px.token) {
                                 capiOptions.pixelIds = [px.id];
                                 capiOptions.accessToken = px.token;
-                                console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} -> pixel próprio ${px.id}`);
+                                capiOptions.pixelName = px.name || null;
+                                console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} -> pixel próprio ${px.id}${px.name ? ' (' + px.name + ')' : ''}`);
                                 break;
                             }
                         }
@@ -906,11 +907,12 @@ async function sendMissingCAPIPurchases() {
                 const capiSuccess = firstResult.success === true;
                 const fbEventsReceived = firstResult.result?.events_received || 0;
                 const pixelId = firstResult.pixel || '';
-                const pixelName = tinderProduct
+                const pixelName = capiOptions.pixelName
+                    || (tinderProduct
                     ? (TINDER_PIXELS.en?.name || 'TINDER SPY - INGLES')
                     : instaProduct
                     ? (process.env['INSTA_PIXEL_ID_' + instaLang] ? `GRAM SPY ${instaLang}` : (INSTA_PIXELS.en?.name || 'GRAM SPY - 2026'))
-                    : (funnelLanguage === 'es' ? 'PIXEL SPY ESPANHOL' : '[PABLO NOVO] - [SPY INGLES]');
+                    : (funnelLanguage === 'es' ? 'PIXEL SPY ESPANHOL' : '[PABLO NOVO] - [SPY INGLES]'));
                 
                 // Attribution data
                 const purchaseAttrData = {

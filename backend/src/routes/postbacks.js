@@ -1119,7 +1119,8 @@ router.all('/api/postback/monetizze', async (req, res) => {
                         if (px && px.id && px.token) {
                             capiOptions.pixelIds = [px.id];
                             capiOptions.accessToken = px.token;
-                            console.log(`📸 Domínio ${u.hostname} -> CAPI no pixel próprio ${px.id}`);
+                            capiOptions.pixelName = px.name || null;
+                            console.log(`📸 Domínio ${u.hostname} -> CAPI no pixel próprio ${px.id}${px.name ? ' (' + px.name + ')' : ''}`);
                             break;
                         }
                     }
@@ -1201,7 +1202,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                             const capiSuccess = firstResult.success === true;
                             const fbEventsReceived = firstResult.result?.events_received || 0;
                             const pixelId = firstResult.pixel || '';
-                            const pixelName = funnelLanguage === 'es' ? 'PIXEL SPY ESPANHOL' : '[PABLO NOVO] - [SPY INGLES]';
+                            const pixelName = capiOptions.pixelName || (funnelLanguage === 'es' ? 'PIXEL SPY ESPANHOL' : '[PABLO NOVO] - [SPY INGLES]');
 
                             console.log(`⚡ CAPI: Immediate Purchase result for ${delayedEmail}: ${capiSuccess ? '✅ SUCCESS' : '❌ FAILED'} (events_received: ${fbEventsReceived})`);
 
@@ -2417,7 +2418,8 @@ async function perfectpayWebhookHandler(req, res) {
                         if (px && px.id && px.token) {
                             capiOptions.pixelIds = [px.id];
                             capiOptions.accessToken = px.token;
-                            console.log(`📸 Domínio ${u.hostname} -> CAPI no pixel próprio ${px.id}`);
+                            capiOptions.pixelName = px.name || null;
+                            console.log(`📸 Domínio ${u.hostname} -> CAPI no pixel próprio ${px.id}${px.name ? ' (' + px.name + ')' : ''}`);
                             break;
                         }
                     }
