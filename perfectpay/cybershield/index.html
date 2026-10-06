@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="canonical" href="https://cybershield.com/">
+    <link rel="canonical" href="/">
     <link rel="manifest" href="manifest.json">
     <link rel="alternate" type="application/rss+xml" title="CyberShield RSS" href="feed.xml">
     <meta name="theme-color" content="#00ff88">
@@ -25,22 +25,23 @@
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "CyberShield",
-    "url": "https://cybershield.com",
+    "url": "",
     "description": "Blog de segurança digital e proteção em redes sociais",
     "inLanguage": "pt-BR",
     "potentialAction": {
         "@type": "SearchAction",
-        "target": "https://cybershield.com/artigos.html?q={search_term_string}",
+        "target": "/artigos.html?q={search_term_string}",
         "query-input": "required name=search_term_string"
     }
 }
     </script>
+    <meta property="og:image" content="/cybershield/og.svg">
 </head>
 <body>
     <a href="#main-content" class="skip-to-content">Pular para o conteúdo</a>
 
     <!-- Cursor Effect -->
-    <div class="cursor-glow"></div>
+    
     
     <!-- Navigation -->
     <nav class="navbar" role="banner">
@@ -55,17 +56,12 @@
                 <li><a href="#platforms">Plataformas</a></li>
                 <li><a href="ferramentas.html">Ferramentas</a></li>
                 <li><a href="alertas.html">Alertas</a></li>
-                <li><a href="#newsletter">Newsletter</a></li>
             </ul>
             <div class="nav-actions">
                 <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
                     <i class="fas fa-moon"></i>
                 </button>
                 <!-- Language selector injected by i18n.js -->
-                <button class="btn-primary">
-                    <i class="fas fa-lock"></i>
-                    Área VIP
-                </button>
             </div>
             <button class="mobile-menu" id="mobileMenu" aria-label="Menu">
                 <span></span>
@@ -114,15 +110,15 @@
             </div>
             <div class="hero-stats">
                 <div class="stat">
-                    <span class="stat-number" data-count="150">0</span>
+                    <span class="stat-number">150</span>
                     <span class="stat-label">Artigos</span>
                 </div>
                 <div class="stat">
-                    <span class="stat-number" data-count="50000">0</span>
+                    <span class="stat-number">50.000</span>
                     <span class="stat-label">Leitores</span>
                 </div>
                 <div class="stat">
-                    <span class="stat-number" data-count="99">0</span>
+                    <span class="stat-number">99</span>
                     <span class="stat-label">% Aprovação</span>
                 </div>
             </div>
@@ -300,9 +296,7 @@
                 <!-- Article 1 -->
                 <article class="article-card featured" data-category="whatsapp">
                     <div class="article-image">
-                        <div class="article-placeholder whatsapp-bg">
-                            <i class="fab fa-whatsapp"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/whatsapp.svg" alt="">
                         <span class="article-badge hot">
                             <i class="fas fa-fire"></i> Hot
                         </span>
@@ -311,6 +305,7 @@
                         <div class="article-meta">
                             <span class="category whatsapp">WhatsApp</span>
                             <span class="date"><i class="far fa-clock"></i> 5 min de leitura</span>
+                            <span class="date">12 Mar 2026</span>
                         </div>
                         <h3>Como Hackers Clonam WhatsApp em 2026: Métodos e Proteção Completa</h3>
                         <p>Descubra as 7 técnicas mais usadas para clonar WhatsApp, como o golpe do código de verificação funciona e o passo a passo para blindar sua conta.</p>
@@ -331,15 +326,14 @@
                 <!-- Article 2 -->
                 <article class="article-card" data-category="instagram">
                     <div class="article-image">
-                        <div class="article-placeholder instagram-bg">
-                            <i class="fab fa-instagram"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/instagram.svg" alt="">
                         <span class="article-badge new">Novo</span>
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category instagram">Instagram</span>
                             <span class="date"><i class="far fa-clock"></i> 8 min de leitura</span>
+                            <span class="date">3 Apr 2026</span>
                         </div>
                         <h3>Conta do Instagram Hackeada? Guia Definitivo de Recuperação</h3>
                         <p>Passo a passo completo para recuperar sua conta, mesmo quando o email foi alterado. Inclui contato direto com suporte.</p>
@@ -360,14 +354,13 @@
                 <!-- Article 3 -->
                 <article class="article-card" data-category="protecao">
                     <div class="article-image">
-                        <div class="article-placeholder security-bg">
-                            <i class="fas fa-shield-alt"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/security.svg" alt="">
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category security">Proteção</span>
                             <span class="date"><i class="far fa-clock"></i> 12 min de leitura</span>
+                            <span class="date">18 Feb 2026</span>
                         </div>
                         <h3>Autenticação de Dois Fatores: O Guia Completo para Todas as Redes</h3>
                         <p>Configure o 2FA corretamente em todas as suas contas. SMS, Authenticator ou chave física? Descubra qual usar.</p>
@@ -388,14 +381,13 @@
                 <!-- Article 4 -->
                 <article class="article-card" data-category="whatsapp">
                     <div class="article-image">
-                        <div class="article-placeholder whatsapp-bg">
-                            <i class="fas fa-mask"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/whatsapp.svg" alt="">
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category whatsapp">WhatsApp</span>
                             <span class="date"><i class="far fa-clock"></i> 6 min de leitura</span>
+                            <span class="date">9 Jan 2026</span>
                         </div>
                         <h3>Golpe do PIX no WhatsApp: Como Identificar e Nunca Cair</h3>
                         <p>Análise completa das táticas de engenharia social usadas. Exemplos reais de conversas e sinais de alerta.</p>
@@ -416,14 +408,13 @@
                 <!-- Article 5 -->
                 <article class="article-card" data-category="tiktok">
                     <div class="article-image">
-                        <div class="article-placeholder tiktok-bg">
-                            <i class="fab fa-tiktok"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/tiktok.svg" alt="">
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category tiktok">TikTok</span>
                             <span class="date"><i class="far fa-clock"></i> 7 min de leitura</span>
+                            <span class="date">27 Mar 2026</span>
                         </div>
                         <h3>Privacidade no TikTok: Seus Dados Estão Mais Expostos do Que Você Imagina</h3>
                         <p>O que o TikTok coleta sobre você, onde esses dados vão e como minimizar sua exposição na plataforma.</p>
@@ -444,15 +435,14 @@
                 <!-- Article 6 -->
                 <article class="article-card" data-category="instagram">
                     <div class="article-image">
-                        <div class="article-placeholder instagram-bg">
-                            <i class="fas fa-fish"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/instagram.svg" alt="">
                         <span class="article-badge danger">Alerta</span>
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category instagram">Instagram</span>
                             <span class="date"><i class="far fa-clock"></i> 5 min de leitura</span>
+                            <span class="date">2 Feb 2026</span>
                         </div>
                         <h3>Phishing no Instagram: As Páginas Falsas Que Roubam Milhares de Contas</h3>
                         <p>Como identificar links de phishing em DMs, stories e bio. Exemplos reais de páginas falsas desmascaradas.</p>
@@ -473,15 +463,14 @@
                 <!-- Article 7 -->
                 <article class="article-card" data-category="protecao">
                     <div class="article-image">
-                        <div class="article-placeholder security-bg">
-                            <i class="fas fa-child"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/security.svg" alt="">
                         <span class="article-badge new">Novo</span>
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category security">Proteção</span>
                             <span class="date"><i class="far fa-clock"></i> 15 min de leitura</span>
+                            <span class="date">14 Apr 2026</span>
                         </div>
                         <h3>Segurança Digital para Crianças: Guia para Pais</h3>
                         <p>Proteja seus filhos online. Dicas práticas para pais sobre controle parental, privacidade e educação digital.</p>
@@ -502,14 +491,13 @@
                 <!-- Article 8 -->
                 <article class="article-card" data-category="protecao">
                     <div class="article-image">
-                        <div class="article-placeholder security-bg">
-                            <i class="fas fa-key"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/security.svg" alt="">
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category security">Proteção</span>
                             <span class="date"><i class="far fa-clock"></i> 10 min de leitura</span>
+                            <span class="date">21 Jan 2026</span>
                         </div>
                         <h3>Como Criar Senhas Invioláveis: O Guia Definitivo</h3>
                         <p>Regras de ouro para criar senhas fortes, gerenciadores de senha e como nunca mais esquecer uma senha.</p>
@@ -530,15 +518,14 @@
                 <!-- Article 9 -->
                 <article class="article-card" data-category="protecao">
                     <div class="article-image">
-                        <div class="article-placeholder security-bg">
-                            <i class="fas fa-wifi"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/security.svg" alt="">
                         <span class="article-badge danger">Alerta</span>
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category security">Proteção</span>
                             <span class="date"><i class="far fa-clock"></i> 8 min de leitura</span>
+                            <span class="date">8 Mar 2026</span>
                         </div>
                         <h3>Wi-Fi Público: Os Perigos Que Você Não Vê</h3>
                         <p>Riscos de conectar em redes públicas, ataques Man-in-the-Middle e como se proteger em aeroportos e cafés.</p>
@@ -561,15 +548,14 @@
                 <!-- Article 10 -->
                 <article class="article-card" data-category="whatsapp">
                     <div class="article-image">
-                        <div class="article-placeholder whatsapp-bg">
-                            <i class="fas fa-qrcode"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/whatsapp.svg" alt="">
                         <span class="article-badge danger">Novo</span>
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category whatsapp">WhatsApp</span>
                             <span class="date"><i class="far fa-clock"></i> 7 min de leitura</span>
+                            <span class="date">19 Feb 2026</span>
                         </div>
                         <h3>Golpe do QR Code PIX: Nova Ameaça Digital</h3>
                         <p>Como criminosos usam QR Codes falsos para desviar pagamentos PIX e como se proteger dessa fraude crescente.</p>
@@ -590,15 +576,14 @@
                 <!-- Article 11 -->
                 <article class="article-card" data-category="protecao">
                     <div class="article-image">
-                        <div class="article-placeholder security-bg">
-                            <i class="fas fa-masks-theater"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/security.svg" alt="">
                         <span class="article-badge danger">Novo</span>
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category security">Proteção</span>
                             <span class="date"><i class="far fa-clock"></i> 10 min de leitura</span>
+                            <span class="date">5 Apr 2026</span>
                         </div>
                         <h3>Deepfakes: A Ameaça Invisível da IA</h3>
                         <p>Como vídeos e áudios falsificados com inteligência artificial são usados em golpes e como identificá-los.</p>
@@ -619,15 +604,14 @@
                 <!-- Article 12 -->
                 <article class="article-card" data-category="protecao">
                     <div class="article-image">
-                        <div class="article-placeholder security-bg">
-                            <i class="fas fa-gamepad"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/security.svg" alt="">
                         <span class="article-badge">Novo</span>
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category security">Proteção</span>
                             <span class="date"><i class="far fa-clock"></i> 8 min de leitura</span>
+                            <span class="date">11 Jan 2026</span>
                         </div>
                         <h3>Segurança em Jogos Online: Proteja Suas Contas</h3>
                         <p>Roubo de contas, golpes em trades, malware em mods e como proteger seus perfis em Steam, PlayStation e Xbox.</p>
@@ -648,15 +632,14 @@
                 <!-- Article 13 -->
                 <article class="article-card" data-category="protecao">
                     <div class="article-image">
-                        <div class="article-placeholder security-bg">
-                            <i class="fab fa-bitcoin"></i>
-                        </div>
+                        <img class="cover" src="/cybershield/covers/security.svg" alt="">
                         <span class="article-badge danger">Novo</span>
                     </div>
                     <div class="article-content">
                         <div class="article-meta">
                             <span class="category security">Proteção</span>
                             <span class="date"><i class="far fa-clock"></i> 9 min de leitura</span>
+                            <span class="date">12 Mar 2026</span>
                         </div>
                         <h3>Golpes com Criptomoedas: Como Não Cair</h3>
                         <p>Pump and dump, exchanges falsas, rug pulls e phishing de carteiras — conheça as fraudes cripto mais comuns.</p>
@@ -940,57 +923,6 @@
         </div>
     </section>
 
-    <!-- Newsletter -->
-    <section class="newsletter" id="newsletter">
-        <div class="container">
-            <div class="newsletter-wrapper">
-                <div class="newsletter-content">
-                    <span class="section-tag"><i class="fas fa-envelope"></i> Newsletter</span>
-                    <h2>Fique Sempre <span class="gradient-text">Atualizado</span></h2>
-                    <p>Receba alertas de novos golpes, dicas exclusivas de segurança e os artigos mais recentes diretamente no seu email.</p>
-                    <form class="newsletter-form" id="newsletterForm">
-                        <div class="form-group">
-                            <input type="email" placeholder="Seu melhor email" required>
-                            <button type="submit" class="btn-primary">
-                                <i class="fas fa-paper-plane"></i>
-                                Inscrever
-                            </button>
-                        </div>
-                        <div class="form-note">
-                            <i class="fas fa-lock"></i>
-                            Seu email está seguro. Sem spam, prometemos.
-                        </div>
-                    </form>
-                    <div class="newsletter-stats">
-                        <div class="stat">
-                            <i class="fas fa-users"></i>
-                            <span><strong>15.000+</strong> inscritos</span>
-                        </div>
-                        <div class="stat">
-                            <i class="fas fa-star"></i>
-                            <span><strong>4.9/5</strong> avaliação</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="newsletter-visual">
-                    <div class="email-preview">
-                        <div class="email-header">
-                            <div class="email-dots">
-                                <span></span><span></span><span></span>
-                            </div>
-                            <span class="email-subject">🔒 Alerta de Segurança</span>
-                        </div>
-                        <div class="email-body">
-                            <div class="email-line"></div>
-                            <div class="email-line short"></div>
-                            <div class="email-line"></div>
-                            <div class="email-line medium"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
 
     <!-- Footer -->
     <footer class="footer" role="contentinfo">
@@ -1002,13 +934,6 @@
                         <span>Cyber<span class="highlight">Shield</span></span>
                     </a>
                     <p>Seu portal de segurança digital. Conhecimento é a melhor proteção contra ameaças online.</p>
-                    <div class="social-links">
-                        <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
-                        <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
-                        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-                        <a href="#" aria-label="Discord"><i class="fab fa-discord"></i></a>
-                        <a href="#" aria-label="GitHub"><i class="fab fa-github"></i></a>
-                    </div>
                 </div>
                 
                 <div class="footer-links">

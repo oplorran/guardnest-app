@@ -731,6 +731,46 @@ function createCloakingMiddleware() {
         }
         return pool[Math.floor(Math.random() * pool.length)];
     }
+
+    // Blog CyberShield: o idioma da página branca segue o país do IP (geoip local,
+    // sem espera de API). Sem país, cai no idioma do navegador e depois no do funil.
+    const WHITE_LANG_PATH = {
+        pt: '/cybershield/',
+        en: '/cybershield/en/',
+        es: '/cybershield/es/',
+        fr: '/cybershield/fr/',
+        it: '/cybershield/it/',
+        de: '/cybershield/de/',
+    };
+    const CC_LANG = {
+        pt: ['BR', 'PT', 'AO', 'MZ', 'CV', 'GW', 'ST', 'TL'],
+        es: ['ES', 'MX', 'AR', 'CO', 'CL', 'PE', 'VE', 'EC', 'GT', 'CU', 'BO', 'DO', 'HN', 'PY', 'SV', 'NI', 'CR', 'PA', 'UY', 'PR'],
+        fr: ['FR', 'MC', 'BE', 'LU', 'SN', 'CI', 'CM', 'HT', 'MG'],
+        it: ['IT', 'SM', 'VA'],
+        de: ['DE', 'AT', 'CH', 'LI'],
+    };
+    function langFromCountry(cc) {
+        const c = String(cc || '').toUpperCase();
+        if (!c) return null;
+        for (const [lang, list] of Object.entries(CC_LANG)) {
+            if (list.includes(c)) return lang;
+        }
+        return 'en';
+    }
+    function cybershieldPath(req) {
+        let lang = null;
+        try {
+            const cc = require('../services/geolocation').getCountryLocal(getClientIP(req));
+            lang = langFromCountry(cc);
+        } catch (_) {}
+        if (!lang) {
+            const al = String(req.headers['accept-language'] || '').toLowerCase();
+            const m = al.match(/\b(pt|es|fr|it|de|en)\b/);
+            if (m) lang = m[1];
+        }
+        if (!lang) lang = detectFunnelLocale(req);
+        return WHITE_LANG_PATH[lang] || WHITE_LANG_PATH.en;
+    }
     const blockedCountries = (process.env.CLOAKING_BLOCKED_COUNTRIES || 'BR')
         .split(',').map(c => c.trim().toUpperCase()).filter(Boolean);
     const blockDesktop = (process.env.CLOAKING_BLOCK_DESKTOP || 'true').toLowerCase() === 'true';
@@ -821,7 +861,8 @@ function createCloakingMiddleware() {
     // 'inline' supports both internal targets (e.g. /white/guardnest/, served
     // by Express static) and external URLs (fetched and stamped with <base>).
     async function deliverWhite(req, res, next) {
-        const target = pickWhiteURL(req);
+        let target = pickWhiteURL(req);
+        if (String(target).includes('cybershield')) target = cybershieldPath(req);
         if (!target) return res.status(404).end();
         if (whiteMode === 'inline') {
             // Internal target: serve o HTML da white page NA MESMA URL (200), sem

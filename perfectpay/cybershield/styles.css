@@ -830,6 +830,7 @@ body {
 .article-placeholder.instagram-bg { background: linear-gradient(135deg, #833AB4 0%, #E1306C 50%, #F77737 100%); }
 .article-placeholder.tiktok-bg { background: linear-gradient(135deg, #000 0%, #00f2ea 100%); }
 .article-placeholder.security-bg { background: linear-gradient(135deg, #7c3aed 0%, #00ff88 100%); }
+.article-image img.cover { width: 100%; height: 200px; object-fit: cover; display: block; }
 
 .article-badge {
     position: absolute;
