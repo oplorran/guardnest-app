@@ -143,6 +143,18 @@
     }
 
     function getUrlForLang(targetLang) {
+        var abs = {
+            pt: '/cybershield/',
+            en: '/cybershield/en/',
+            es: '/cybershield/es/',
+            fr: '/cybershield/fr/',
+            it: '/cybershield/it/',
+            de: '/cybershield/de/'
+        };
+        var path = window.location.pathname;
+        if (path.indexOf('/cybershield/') !== -1 || path.indexOf('/whatsapp/') !== -1 || path.indexOf('/instagram/') !== -1 || /^\/(de|fr|it|es|en)\//.test(path)) {
+            return abs[targetLang] || abs.pt;
+        }
         var currentLang = getCurrentLang();
         var basePage = getBaseFromCurrent();
         var root = getRootPath();

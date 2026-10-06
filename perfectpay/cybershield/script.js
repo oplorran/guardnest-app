@@ -235,28 +235,25 @@ function initSearch() {
 }
 
 function initThemeToggle() {
+    const themeCycle = ['dark', 'light', 'high-contrast'];
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+
     const themeToggle = document.getElementById('themeToggle');
     if (!themeToggle) return;
-
     const icon = themeToggle.querySelector('i');
     if (!icon) return;
-
-    const themeCycle = ['dark', 'light', 'high-contrast'];
-    
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', savedTheme);
     updateThemeIcon(savedTheme);
-    
+
     themeToggle.addEventListener('click', () => {
         const currentTheme = document.documentElement.getAttribute('data-theme');
         const currentIndex = themeCycle.indexOf(currentTheme);
         const newTheme = themeCycle[(currentIndex + 1) % themeCycle.length];
-        
         document.documentElement.setAttribute('data-theme', newTheme);
         localStorage.setItem('theme', newTheme);
         updateThemeIcon(newTheme);
     });
-    
+
     function updateThemeIcon(theme) {
         const icons = { dark: 'fas fa-moon', light: 'fas fa-sun', 'high-contrast': 'fas fa-eye' };
         icon.className = icons[theme] || 'fas fa-moon';
