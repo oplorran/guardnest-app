@@ -33,13 +33,29 @@ var PS_T = {
         it: 'Fonti e metodologia: i dati sono stime aggregate da report pubblici (FTC, Kaspersky, Verizon DBIR e agenzie nazionali di cybersicurezza). Sono indicativi e possono variare per regione e anno.',
         de: 'Quellen und Methodik: Die Zahlen sind aggregierte Schätzungen aus öffentlichen Berichten (FTC, Kaspersky, Verizon DBIR und nationale Cybersicherheitsbehörden). Sie sind Richtwerte und können je nach Region und Jahr variieren.'
     },
-    legalOperator: {
-        pt: 'Este site é mantido pela equipe editorial do CyberShield, dedicada à educação em segurança digital. Dúvidas sobre estes termos:',
-        en: 'This site is operated by the CyberShield editorial team, dedicated to digital-security education. Questions about these terms:',
-        es: 'Este sitio es gestionado por el equipo editorial de CyberShield, dedicado a la educación en seguridad digital. Dudas sobre estos términos:',
-        fr: 'Ce site est géré par l’équipe éditoriale de CyberShield, dédiée à l’éducation à la sécurité numérique. Questions sur ces conditions :',
-        it: 'Questo sito è gestito dal team editoriale di CyberShield, dedicato all’educazione alla sicurezza digitale. Domande su questi termini:',
-        de: 'Diese Website wird vom Redaktionsteam von CyberShield betrieben, das sich der Aufklärung über digitale Sicherheit widmet. Fragen zu diesen Bedingungen:'
+    legalPublishedBy: {
+        pt: 'Este site é publicado por <strong>Logus Empreendimentos Digitais LLC</strong>, uma sociedade de responsabilidade limitada constituída em Wyoming (EUA), no âmbito do seu projeto de educação em segurança digital CyberShield.',
+        en: 'This site is published by <strong>Logus Empreendimentos Digitais LLC</strong>, a limited liability company organized in Wyoming (USA), as part of its CyberShield digital-security education project.',
+        es: 'Este sitio es publicado por <strong>Logus Empreendimentos Digitais LLC</strong>, una sociedad de responsabilidad limitada constituida en Wyoming (EE. UU.), dentro de su proyecto de educación en seguridad digital CyberShield.',
+        fr: 'Ce site est publié par <strong>Logus Empreendimentos Digitais LLC</strong>, une société à responsabilité limitée constituée au Wyoming (États-Unis), dans le cadre de son projet d’éducation à la sécurité numérique CyberShield.',
+        it: 'Questo sito è pubblicato da <strong>Logus Empreendimentos Digitais LLC</strong>, una società a responsabilità limitata costituita nel Wyoming (USA), nell’ambito del suo progetto di educazione alla sicurezza digitale CyberShield.',
+        de: 'Diese Website wird von <strong>Logus Empreendimentos Digitais LLC</strong> herausgegeben, einer in Wyoming (USA) gegründeten Gesellschaft mit beschränkter Haftung, im Rahmen ihres CyberShield-Projekts zur Aufklärung über digitale Sicherheit.'
+    },
+    legalAddress: {
+        pt: 'Endereço do escritório principal:',
+        en: 'Principal office address:',
+        es: 'Dirección de la oficina principal:',
+        fr: 'Adresse du siège principal :',
+        it: 'Indirizzo della sede principale:',
+        de: 'Anschrift des Hauptsitzes:'
+    },
+    legalQuestions: {
+        pt: 'Dúvidas sobre estes termos:',
+        en: 'Questions about these terms:',
+        es: 'Dudas sobre estos términos:',
+        fr: 'Questions sur ces conditions :',
+        it: 'Domande su questi termini:',
+        de: 'Fragen zu diesen Bedingungen:'
     }
 };
 function psT(k) { return (PS_T[k] && (PS_T[k][PS_LANG] || PS_T[k].en)) || k; }
@@ -69,16 +85,24 @@ function initCsExtras() {
             container.appendChild(s);
         }
 
-        // 3) Legais: operador + contato coerente com o dominio.
+        // 3) Legais: identidade da empresa (LLC) + endereço + contato por domínio.
         if (/(terms|termos|terminos|privacy|privacid|disclaimer)/.test(p) && container && !document.querySelector('.cs-legal-operator')) {
             var host = (location.hostname || '').replace(/^www\./, '');
             var email = 'support@' + host;
-            var op = document.createElement('p');
+            var op = document.createElement('div');
             op.className = 'cs-legal-operator';
-            op.style.cssText = 'margin:40px 0 0;padding-top:20px;border-top:1px solid var(--border);font-size:.9rem;color:var(--text-secondary)';
-            op.innerHTML = psT('legalOperator') + ' <a href="mailto:' + email + '" style="color:var(--primary)">' + email + '</a>';
+            op.style.cssText = 'margin:40px 0 0;padding-top:20px;border-top:1px solid var(--border);font-size:.9rem;line-height:1.7;color:var(--text-secondary)';
+            op.innerHTML = '<p style="margin:0 0 8px">' + psT('legalPublishedBy') + '</p>' +
+                '<p style="margin:0 0 8px">' + psT('legalAddress') + ' 2335 E. Atlantic Blvd, Ste 200, Pompano Beach, FL 33062, USA.</p>' +
+                '<p style="margin:0">' + psT('legalQuestions') + ' <a href="mailto:' + email + '" style="color:var(--primary)">' + email + '</a></p>';
             container.appendChild(op);
         }
+        // 4) Rodape: menciona a empresa (coerencia legal) uma vez.
+        document.querySelectorAll('.copyright, .footer-bottom .copyright, footer .copyright').forEach(function (c) {
+            if (c && c.textContent.indexOf('Logus') === -1) {
+                c.textContent = c.textContent.replace(/\s*$/, '') + ' · Logus Empreendimentos Digitais LLC';
+            }
+        });
     } catch (e) {}
 }
 
