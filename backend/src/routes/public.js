@@ -456,6 +456,61 @@ router.get('/health', (req, res) => {
     });
 });
 
+// ── Blog CyberShield: contato + newsletter (envio REAL) ──
+// Grava a mensagem/inscrição no banco (tabela criada sob demanda). Deixa o
+// formulário de verdade — nada de sucesso "fake" no cliente. Também vira um
+// canal de captação (dá pra puxar depois). Aberto (sem auth), com rate limit.
+let _csContactTableReady = false;
+async function ensureCsContactTable() {
+    if (_csContactTableReady) return;
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS cs_contacts (
+            id SERIAL PRIMARY KEY,
+            type TEXT NOT NULL DEFAULT 'contact',
+            name TEXT,
+            email TEXT,
+            subject TEXT,
+            message TEXT,
+            host TEXT,
+            lang TEXT,
+            ip TEXT,
+            user_agent TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+    `);
+    _csContactTableReady = true;
+}
+
+router.post('/api/cs/contact', apiLimiter, async (req, res) => {
+    try {
+        const b = req.body || {};
+        const type = String(b.type || 'contact').slice(0, 20);
+        const email = String(b.email || '').trim().slice(0, 180);
+        const name = String(b.name || '').trim().slice(0, 120);
+        const subject = String(b.subject || '').trim().slice(0, 120);
+        const message = String(b.message || '').trim().slice(0, 4000);
+        if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+            return res.status(400).json({ ok: false, error: 'invalid_email' });
+        }
+        if (type === 'contact' && !message) {
+            return res.status(400).json({ ok: false, error: 'empty_message' });
+        }
+        await ensureCsContactTable();
+        const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip || null;
+        await pool.query(
+            `INSERT INTO cs_contacts (type, name, email, subject, message, host, lang, ip, user_agent)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+            [type, name, email, subject, message,
+             String(req.headers.host || '').slice(0, 120),
+             String(b.lang || '').slice(0, 5),
+             ip, String(req.headers['user-agent'] || '').slice(0, 300)]
+        );
+        return res.json({ ok: true });
+    } catch (e) {
+        return res.status(500).json({ ok: false, error: 'server_error' });
+    }
+});
+
 router.get('/api/health', (req, res) => {
     res.json({
         status: 'ok',

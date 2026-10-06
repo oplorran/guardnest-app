@@ -9,6 +9,8 @@ var PS_LANG = (function () {
 var PS_T = {
     sending:      { pt: 'Enviando...', en: 'Sending...', es: 'Enviando...', fr: 'Envoi...', it: 'Invio...', de: 'Senden...' },
     sent:         { pt: 'Mensagem enviada!', en: 'Message sent!', es: '¡Mensaje enviado!', fr: 'Message envoyé !', it: 'Messaggio inviato!', de: 'Nachricht gesendet!' },
+    sendError:    { pt: 'Tente novamente', en: 'Please try again', es: 'Inténtalo de nuevo', fr: 'Réessayez', it: 'Riprova', de: 'Bitte erneut versuchen' },
+    subscribed:   { pt: 'Inscrito!', en: 'Subscribed!', es: '¡Suscrito!', fr: 'Inscrit !', it: 'Iscritto!', de: 'Angemeldet!' },
     copied:       { pt: 'Copiado!', en: 'Copied!', es: '¡Copiado!', fr: 'Copié !', it: 'Copiato!', de: 'Kopiert!' },
     inThisArticle:{ pt: 'Neste Artigo', en: 'In This Article', es: 'En Este Artículo', fr: 'Dans cet article', it: 'In questo articolo', de: 'In diesem Artikel' },
     openIndex:    { pt: 'Abrir índice', en: 'Open index', es: 'Abrir índice', fr: 'Ouvrir le sommaire', it: 'Apri indice', de: 'Inhalt öffnen' },
@@ -27,6 +29,7 @@ var PS_T = {
 function psT(k) { return (PS_T[k] && (PS_T[k][PS_LANG] || PS_T[k].en)) || k; }
 
 document.addEventListener('DOMContentLoaded', () => {
+    initCsIdentity();
     initAccordion();
     initSmoothScroll();
     initQuickNavHighlight();
@@ -46,28 +49,128 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// Identidade coerente por domínio + remoção de "tells" (VIP/redes falsas).
+function initCsIdentity() {
+    try {
+        var host = (location.hostname || '').replace(/^www\./, '');
+        var email = 'support@' + host;
+
+        // 1) Botão "VIP Area" (recurso inexistente) — remove em qualquer idioma.
+        document.querySelectorAll('.nav-actions .btn-primary, .nav-actions a.btn-primary, .nav-actions button').forEach(function (el) {
+            var t = (el.textContent || '').toLowerCase();
+            if (t.indexOf('vip') !== -1) el.remove();
+        });
+
+        // 2) Redes sociais falsas (links para "#"): remove a secao inteira.
+        document.querySelectorAll('.social-links').forEach(function (box) {
+            var links = box.querySelectorAll('a');
+            var dead = Array.prototype.filter.call(links, function (a) {
+                var h = a.getAttribute('href') || '';
+                return h === '' || h === '#';
+            });
+            if (links.length && dead.length === links.length) {
+                var section = box.closest('.content-section') || box;
+                section.remove();
+            }
+        });
+
+        // 2b) Remove menções ao "VIP" em textos (FAQ etc.) — recurso inexistente.
+        document.querySelectorAll('.accordion-content p, .faq-answer, p').forEach(function (el) {
+            if (!el.children.length && /VIP/.test(el.textContent)) {
+                // tira só a frase que fala de VIP, mantém o resto
+                el.textContent = el.textContent.replace(/(^|\s)[^.!?]*VIP[^.!?]*[.!?]/g, '').replace(/\s{2,}/g, ' ').trim();
+            }
+        });
+
+        // 3) E-mail de suporte coerente com o domínio atual.
+        document.querySelectorAll('[data-cs-email]').forEach(function (el) {
+            el.textContent = email;
+            if (el.tagName === 'A') el.setAttribute('href', 'mailto:' + email);
+        });
+        // Na página de contato, mostra o e-mail acima do formulário.
+        var form = document.getElementById('contactForm');
+        if (form && !document.querySelector('.cs-contact-email')) {
+            var p = document.createElement('p');
+            p.className = 'cs-contact-email';
+            p.style.cssText = 'margin:0 0 16px;font-size:.95rem;color:var(--text-secondary)';
+            p.innerHTML = '<i class="fas fa-envelope" style="color:var(--primary);margin-right:8px"></i>' +
+                '<a href="mailto:' + email + '" style="color:inherit">' + email + '</a>';
+            form.parentNode.insertBefore(p, form);
+        }
+    } catch (e) {}
+}
+
+function csPostContact(payload) {
+    return fetch('/api/cs/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    }).then(r => r.ok ? r.json() : Promise.reject(r.status));
+}
+
 function initContactForm() {
+    // Formulário de contato completo (nome/email/assunto/mensagem) — envio REAL.
     const form = document.getElementById('contactForm');
-    if (!form) return;
+    if (form && !form.__csWired) {
+        form.__csWired = true;
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const button = form.querySelector('button[type="submit"]');
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + psT('sending');
+            button.disabled = true;
+            const data = {
+                type: 'contact',
+                name: (form.querySelector('[name="name"]') || {}).value || '',
+                email: (form.querySelector('[name="email"]') || {}).value || '',
+                subject: (form.querySelector('[name="subject"]') || {}).value || '',
+                message: (form.querySelector('[name="message"]') || {}).value || '',
+                lang: PS_LANG
+            };
+            csPostContact(data).then(() => {
+                button.innerHTML = '<i class="fas fa-check"></i> ' + psT('sent');
+                button.style.background = '#10b981';
+                form.reset();
+            }).catch(() => {
+                button.innerHTML = '<i class="fas fa-exclamation-triangle"></i> ' + psT('sendError');
+                button.style.background = '#ef4444';
+            }).finally(() => {
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.style.background = '';
+                    button.disabled = false;
+                }, 3000);
+            });
+        });
+    }
 
-    form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const button = form.querySelector('button[type="submit"]');
-        const originalText = button.innerHTML;
-        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + psT('sending');
-        button.disabled = true;
-
-        setTimeout(() => {
-            button.innerHTML = '<i class="fas fa-check"></i> ' + psT('sent');
-            button.style.background = '#10b981';
-            form.reset();
-
-            setTimeout(() => {
-                button.innerHTML = originalText;
-                button.style.background = '';
-                button.disabled = false;
-            }, 3000);
-        }, 1000);
+    // Formulários de newsletter (só e-mail) — inscrição REAL.
+    document.querySelectorAll('.newsletter-form:not(.contact-form)').forEach((nf) => {
+        if (nf.__csWired) return;
+        nf.__csWired = true;
+        nf.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const emailEl = nf.querySelector('input[type="email"], input[name="email"]');
+            const button = nf.querySelector('button[type="submit"], button');
+            if (!emailEl || !button) return;
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + psT('sending');
+            button.disabled = true;
+            csPostContact({ type: 'newsletter', email: emailEl.value || '', lang: PS_LANG }).then(() => {
+                button.innerHTML = '<i class="fas fa-check"></i> ' + psT('subscribed');
+                button.style.background = '#10b981';
+                nf.reset();
+            }).catch(() => {
+                button.innerHTML = '<i class="fas fa-exclamation-triangle"></i> ' + psT('sendError');
+                button.style.background = '#ef4444';
+            }).finally(() => {
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.style.background = '';
+                    button.disabled = false;
+                }, 3000);
+            });
+        });
     });
 }
 
