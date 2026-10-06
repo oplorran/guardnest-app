@@ -185,7 +185,7 @@ let _lostColReady = false;
 // `lost_signal` é o canário de lead perdido: não é motivo de bloqueio (o
 // request já conta no seu motivo real), então fica fora do by_reason e tem
 // coluna própria — senão a soma dos motivos não fecharia com `blocked`.
-const DELTA_NAO_MOTIVO = new Set(['allowed', 'blocked', 'lost_signal']);
+const DELTA_NAO_MOTIVO = new Set(['allowed', 'blocked', 'lost_signal', 'fp_offer_headless', 'fp_offer_clean']);
 
 // Um bloqueio é contado num ÚNICO lugar, sempre pelo nome real do motivo. Antes
 // cada um dos três pontos de bloqueio contava do seu jeito e só bot/desktop/
@@ -234,7 +234,12 @@ function cloakTally(req, outcome, cc) {
 async function ensureLostColumn() {
     if (_lostColReady) return;
     try {
-        await pool.query(`ALTER TABLE cloaking_daily_stats ADD COLUMN IF NOT EXISTS lost_signal integer NOT NULL DEFAULT 0`);
+        await pool.query(`
+            ALTER TABLE cloaking_daily_stats
+                ADD COLUMN IF NOT EXISTS lost_signal integer NOT NULL DEFAULT 0,
+                ADD COLUMN IF NOT EXISTS fp_offer_headless integer NOT NULL DEFAULT 0,
+                ADD COLUMN IF NOT EXISTS fp_offer_clean integer NOT NULL DEFAULT 0
+        `);
         _lostColReady = true;
     } catch (_) { /* tenta de novo no próximo flush */ }
 }
@@ -245,7 +250,8 @@ async function flushPendingToDb() {
     // referenciando uma coluna que ainda não existe.
     await ensureLostColumn();
     const d = { ...pendingDelta };
-    if (d.allowed === 0 && d.blocked === 0) return; // nothing to do
+    const fpPend = (d.fp_offer_headless || 0) + (d.fp_offer_clean || 0);
+    if (d.allowed === 0 && d.blocked === 0 && fpPend === 0) return; // nothing to do
     // Reset the buffer immediately so concurrent requests start a new accumulator.
     // Zera TODAS as chaves, não só as cinco de coluna própria: os motivos extra
     // eram somados aqui, nunca gravados e nunca resetados — cresciam na memória
@@ -269,8 +275,8 @@ async function flushPendingToDb() {
         // coluna de desktop, mas continua separado em by_reason.
         const legadoDesktop = (d.desktop || 0) + (d.desktop_emulated || 0);
         await pool.query(`
-            INSERT INTO cloaking_daily_stats (date, allowed, blocked, bot_count, desktop_count, country_count, lost_signal, by_reason, updated_at)
-            VALUES ((now() AT TIME ZONE 'America/Sao_Paulo')::date, $1, $2, $3, $4, $5, $7, $6::jsonb, NOW())
+            INSERT INTO cloaking_daily_stats (date, allowed, blocked, bot_count, desktop_count, country_count, lost_signal, fp_offer_headless, fp_offer_clean, by_reason, updated_at)
+            VALUES ((now() AT TIME ZONE 'America/Sao_Paulo')::date, $1, $2, $3, $4, $5, $7, $8, $9, $6::jsonb, NOW())
             ON CONFLICT (date) DO UPDATE SET
                 allowed = cloaking_daily_stats.allowed + EXCLUDED.allowed,
                 blocked = cloaking_daily_stats.blocked + EXCLUDED.blocked,
@@ -278,6 +284,8 @@ async function flushPendingToDb() {
                 desktop_count = cloaking_daily_stats.desktop_count + EXCLUDED.desktop_count,
                 country_count = cloaking_daily_stats.country_count + EXCLUDED.country_count,
                 lost_signal = cloaking_daily_stats.lost_signal + EXCLUDED.lost_signal,
+                fp_offer_headless = cloaking_daily_stats.fp_offer_headless + EXCLUDED.fp_offer_headless,
+                fp_offer_clean = cloaking_daily_stats.fp_offer_clean + EXCLUDED.fp_offer_clean,
                 by_reason = COALESCE((
                     SELECT jsonb_object_agg(k, soma)
                       FROM (
@@ -291,7 +299,7 @@ async function flushPendingToDb() {
                       ) s
                 ), '{}'::jsonb),
                 updated_at = NOW()
-        `, [d.allowed, d.blocked, d.bot || 0, legadoDesktop, d.country || 0, JSON.stringify(byReason), d.lost_signal || 0]);
+        `, [d.allowed, d.blocked, d.bot || 0, legadoDesktop, d.country || 0, JSON.stringify(byReason), d.lost_signal || 0, d.fp_offer_headless || 0, d.fp_offer_clean || 0]);
     } catch (err) {
         // Re-add deltas to buffer so we don't lose them
         for (const [k, v] of Object.entries(d)) pendingDelta[k] = (pendingDelta[k] || 0) + v;
@@ -1627,6 +1635,7 @@ function createCloakingMiddleware() {
             if (!obs || obs.where !== 'offer') return;
             if (obs.h) {
                 stats.fpOffer.headless = (stats.fpOffer.headless || 0) + 1;
+                pendingDelta.fp_offer_headless = (pendingDelta.fp_offer_headless || 0) + 1;
                 pushRecent(stats.recentFpOffer, {
                     ts: new Date().toISOString(),
                     signals: Number(obs.s) || 0,
@@ -1635,6 +1644,7 @@ function createCloakingMiddleware() {
                 });
             } else {
                 stats.fpOffer.clean = (stats.fpOffer.clean || 0) + 1;
+                pendingDelta.fp_offer_clean = (pendingDelta.fp_offer_clean || 0) + 1;
             }
         } catch (_) {}
     };

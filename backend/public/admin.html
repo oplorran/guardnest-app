@@ -15520,7 +15520,11 @@ s0.parentNode.insertBefore(s1,s0);
             const lostSignal = data.lostSignal || 0;
             const recentLost = data.recentLost || [];
             // ── Anti-headless na oferta (blindagem #2, modo sombra) ──
-            const fpOffer = data.fpOffer || { headless: 0, clean: 0 };
+            // Prefere o ACUMULADO do dia (persistido, sobrevive a deploy); cai
+            // pra sessão se hoje ainda não tiver dados.
+            const fpToday = (data.today && data.today.fpOffer) || null;
+            const fpSession = data.fpOffer || { headless: 0, clean: 0 };
+            const fpOffer = (fpToday && ((fpToday.headless || 0) + (fpToday.clean || 0)) > 0) ? fpToday : fpSession;
             const fpTotal = (fpOffer.headless || 0) + (fpOffer.clean || 0);
             const fpShare = fpTotal > 0 ? ((fpOffer.headless || 0) / fpTotal * 100) : 0;
             const recentFpOffer = data.recentFpOffer || [];
@@ -15594,7 +15598,7 @@ s0.parentNode.insertBefore(s1,s0);
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <div>
                             <h4 style="margin:0 0 2px 0;">🧪 Anti-headless na oferta <span style="font-size:11px; color:#a78bfa;">(sombra — só mede)</span></h4>
-                            <div style="font-size:12px; color:var(--text-muted);">Scanners que renderizam JS e chegam na oferta. <strong style="color:#ef4444;">${_cloakFmt(fpOffer.headless || 0)}</strong> headless · <strong style="color:#10b981;">${_cloakFmt(fpOffer.clean || 0)}</strong> navegadores reais ${fpTotal > 0 ? `· ${fpShare.toFixed(1)}% headless` : '· aguardando dados'}. Quando confirmar que só robô cai aqui, ligo o bloqueio (<code>CLOAKING_FP_MODE=block</code>).</div>
+                            <div style="font-size:12px; color:var(--text-muted);">Scanners que renderizam JS e chegam na oferta <span style="color:#a78bfa;">(hoje, acumulado)</span>. <strong style="color:#ef4444;">${_cloakFmt(fpOffer.headless || 0)}</strong> headless · <strong style="color:#10b981;">${_cloakFmt(fpOffer.clean || 0)}</strong> navegadores reais ${fpTotal > 0 ? `· ${fpShare.toFixed(1)}% headless` : '· aguardando dados'}. Quando confirmar que só robô cai aqui, ligo o bloqueio (<code>CLOAKING_FP_MODE=block</code>).</div>
                         </div>
                     </div>
                     ${recentFpOffer.length ? `

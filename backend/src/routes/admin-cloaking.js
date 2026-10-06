@@ -42,12 +42,14 @@ router.get('/', authenticateToken, requireAdmin, async (req, res) => {
                 COALESCE(desktop_count, 0)::int  AS desktop_count,
                 COALESCE(country_count, 0)::int  AS country_count,
                 COALESCE(lost_signal, 0)::int    AS lost_signal,
+                COALESCE(fp_offer_headless, 0)::int AS fp_offer_headless,
+                COALESCE(fp_offer_clean, 0)::int    AS fp_offer_clean,
                 COALESCE(by_reason, '{}'::jsonb) AS by_reason,
                 updated_at
             FROM cloaking_daily_stats
             WHERE date = (now() AT TIME ZONE 'America/Sao_Paulo')::date
         `);
-        const row = r.rows[0] || { allowed: 0, blocked: 0, bot_count: 0, desktop_count: 0, country_count: 0, lost_signal: 0, by_reason: {}, updated_at: null };
+        const row = r.rows[0] || { allowed: 0, blocked: 0, bot_count: 0, desktop_count: 0, country_count: 0, lost_signal: 0, fp_offer_headless: 0, fp_offer_clean: 0, by_reason: {}, updated_at: null };
         // by_reason tem o mapa completo desde 4/set. Antes disso só existiam as
         // três colunas, então dias antigos caem no fallback e ficam incompletos —
         // é isso que fazia "blocked" não fechar com a soma dos motivos.
@@ -58,6 +60,8 @@ router.get('/', authenticateToken, requireAdmin, async (req, res) => {
         today = {
             allowed: row.allowed,
             blocked: row.blocked,
+            lostSignal: row.lost_signal,
+            fpOffer: { headless: row.fp_offer_headless, clean: row.fp_offer_clean },
             byReason: mapa,
             // Quanto do bloqueio do dia ainda está sem motivo atribuído.
             semMotivo: Math.max(0, row.blocked - somaMotivos),
