@@ -15533,6 +15533,10 @@ s0.parentNode.insertBefore(s1,s0);
             // ── Canário de lead perdido ──
             const lostSignal = T ? (T.lostSignal || 0) : (data.lostSignal || 0);
             const recentLost = data.recentLost || [];
+            const lostByReason = (T && T.lostByReason) || data.byReasonLost || {};
+            const _lostReasonLabel = { datacenter: '🏢 Datacenter/VPN', desktop: '🖥️ Desktop', fingerprint: '🤖 Headless/JS', vpn: '🔐 VPN', country: '🌎 País', headers: '📋 Headers', ratelimit: '⏱️ Rate limit', referrer: '🔗 Referrer', adspy: '🔍 AdSpy', noclickid: '🚫 Sem click id', no_meta_signal: '🚫 Sem sinal Meta' };
+            const lostChips = Object.entries(lostByReason).filter(([,v]) => v > 0).sort((a,b) => b[1]-a[1])
+                .map(([k,v]) => `<span style="display:inline-block; margin:3px 6px 3px 0; padding:4px 10px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); border-radius:6px; font-size:12px;">${_lostReasonLabel[k] || _cloakEscape(k)}: <b>${_cloakFmt(v)}</b></span>`).join('');
             // ── Anti-headless na oferta (blindagem #2, modo sombra) ──
             // Prefere o ACUMULADO do dia (persistido, sobrevive a deploy); cai
             // pra sessão se hoje ainda não tiver dados.
@@ -15596,6 +15600,7 @@ s0.parentNode.insertBefore(s1,s0);
                             <div style="font-size:12px; color:var(--text-muted);">Cliques de anúncio real (com <code>fbclid</code>/UA do app/PPA) que foram pra white mesmo assim. <strong>Tem que ficar em 0.</strong> ${lostSignal > 0 ? 'Se subiu, algum filtro está pegando lead real — veja abaixo.' : 'Nenhum lead real está sendo barrado.'}</div>
                         </div>
                     </div>
+                    ${lostChips ? `<div style="margin-top:10px;"><div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Composição de hoje por motivo (datacenter/VPN e desktop = bloqueio correto; fingerprint = bot):</div>${lostChips}</div>` : ''}
                     ${lostSignal > 0 && recentLost.length ? `
                         <div style="margin-top:10px; max-height:160px; overflow:auto; font-size:11px;">
                             <table style="width:100%; border-collapse:collapse;">

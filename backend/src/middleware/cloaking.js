@@ -178,6 +178,8 @@ function pushDimDelta(dim, key, outcome) {
 }
 let _dimsTableReady = false;
 let _lostColReady = false;
+// Canário por motivo (persistido em lost_by_reason jsonb). { reason: n }
+const pendingLostDelta = {};
 
 // Chaves de pendingDelta que têm coluna própria e não são motivo de bloqueio.
 // Todo o resto (bot, desktop, country, adspy, referrer, noclickid, vpn,
@@ -238,7 +240,8 @@ async function ensureLostColumn() {
             ALTER TABLE cloaking_daily_stats
                 ADD COLUMN IF NOT EXISTS lost_signal integer NOT NULL DEFAULT 0,
                 ADD COLUMN IF NOT EXISTS fp_offer_headless integer NOT NULL DEFAULT 0,
-                ADD COLUMN IF NOT EXISTS fp_offer_clean integer NOT NULL DEFAULT 0
+                ADD COLUMN IF NOT EXISTS fp_offer_clean integer NOT NULL DEFAULT 0,
+                ADD COLUMN IF NOT EXISTS lost_by_reason jsonb NOT NULL DEFAULT '{}'::jsonb
         `);
         _lostColReady = true;
     } catch (_) { /* tenta de novo no próximo flush */ }
@@ -266,6 +269,9 @@ async function flushPendingToDb() {
     for (const [k, v] of Object.entries(d)) {
         if (!DELTA_NAO_MOTIVO.has(k) && v > 0) byReason[k] = v;
     }
+    // Snapshot + reset do canário por motivo (grava em lost_by_reason).
+    const lostByReason = { ...pendingLostDelta };
+    for (const k of Object.keys(pendingLostDelta)) delete pendingLostDelta[k];
     try {
         // by_reason soma chave a chave. jsonb_object_agg sobre zero linhas devolve
         // NULL, daí o COALESCE — a coluna é NOT NULL.
@@ -275,8 +281,8 @@ async function flushPendingToDb() {
         // coluna de desktop, mas continua separado em by_reason.
         const legadoDesktop = (d.desktop || 0) + (d.desktop_emulated || 0);
         await pool.query(`
-            INSERT INTO cloaking_daily_stats (date, allowed, blocked, bot_count, desktop_count, country_count, lost_signal, fp_offer_headless, fp_offer_clean, by_reason, updated_at)
-            VALUES ((now() AT TIME ZONE 'America/Sao_Paulo')::date, $1, $2, $3, $4, $5, $7, $8, $9, $6::jsonb, NOW())
+            INSERT INTO cloaking_daily_stats (date, allowed, blocked, bot_count, desktop_count, country_count, lost_signal, fp_offer_headless, fp_offer_clean, by_reason, lost_by_reason, updated_at)
+            VALUES ((now() AT TIME ZONE 'America/Sao_Paulo')::date, $1, $2, $3, $4, $5, $7, $8, $9, $6::jsonb, $10::jsonb, NOW())
             ON CONFLICT (date) DO UPDATE SET
                 allowed = cloaking_daily_stats.allowed + EXCLUDED.allowed,
                 blocked = cloaking_daily_stats.blocked + EXCLUDED.blocked,
@@ -298,11 +304,24 @@ async function flushPendingToDb() {
                         ) u GROUP BY k
                       ) s
                 ), '{}'::jsonb),
+                lost_by_reason = COALESCE((
+                    SELECT jsonb_object_agg(k, soma)
+                      FROM (
+                        SELECT k, SUM(v)::bigint AS soma FROM (
+                            SELECT key AS k, value::bigint AS v
+                              FROM jsonb_each_text(cloaking_daily_stats.lost_by_reason)
+                            UNION ALL
+                            SELECT key AS k, value::bigint AS v
+                              FROM jsonb_each_text(EXCLUDED.lost_by_reason)
+                        ) u GROUP BY k
+                      ) s
+                ), '{}'::jsonb),
                 updated_at = NOW()
-        `, [d.allowed, d.blocked, d.bot || 0, legadoDesktop, d.country || 0, JSON.stringify(byReason), d.lost_signal || 0, d.fp_offer_headless || 0, d.fp_offer_clean || 0]);
+        `, [d.allowed, d.blocked, d.bot || 0, legadoDesktop, d.country || 0, JSON.stringify(byReason), d.lost_signal || 0, d.fp_offer_headless || 0, d.fp_offer_clean || 0, JSON.stringify(lostByReason)]);
     } catch (err) {
         // Re-add deltas to buffer so we don't lose them
         for (const [k, v] of Object.entries(d)) pendingDelta[k] = (pendingDelta[k] || 0) + v;
+        for (const [k, v] of Object.entries(lostByReason)) pendingLostDelta[k] = (pendingLostDelta[k] || 0) + v;
         console.error('⚠️ Cloaking flush failed (will retry next interval):', err.message);
     }
 
@@ -1054,6 +1073,7 @@ function createCloakingMiddleware() {
             stats.lostSignal = (stats.lostSignal || 0) + 1;
             stats.byReasonLost[reason] = (stats.byReasonLost[reason] || 0) + 1;
             pendingDelta.lost_signal = (pendingDelta.lost_signal || 0) + 1;
+            pendingLostDelta[reason] = (pendingLostDelta[reason] || 0) + 1;
             pushRecent(stats.recentLost, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
