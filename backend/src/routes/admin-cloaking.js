@@ -44,7 +44,7 @@ router.get('/', authenticateToken, requireAdmin, async (req, res) => {
                 COALESCE(by_reason, '{}'::jsonb) AS by_reason,
                 updated_at
             FROM cloaking_daily_stats
-            WHERE date = CURRENT_DATE
+            WHERE date = (now() AT TIME ZONE 'America/Sao_Paulo')::date
         `);
         const row = r.rows[0] || { allowed: 0, blocked: 0, bot_count: 0, desktop_count: 0, country_count: 0, by_reason: {}, updated_at: null };
         // by_reason tem o mapa completo desde 4/set. Antes disso só existiam as
@@ -231,17 +231,18 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
                 country_count::int AS country_count,
                 COALESCE(by_reason, '{}'::jsonb) AS by_reason
             FROM cloaking_daily_stats
-            WHERE date >= CURRENT_DATE - ($1::int - 1)
+            WHERE date >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ($1::int - 1)
             ORDER BY date ASC
         `, [days]);
 
-        // Fill missing days with zeros so chart is contiguous
+        // Fill missing days with zeros so chart is contiguous (datas em fuso BRT)
         const map = new Map(r.rows.map(row => [row.date, row]));
         const out = [];
-        const today = new Date();
+        const spTodayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+        const base = new Date(spTodayIso + 'T00:00:00Z');
         for (let i = days - 1; i >= 0; i--) {
-            const d = new Date(today);
-            d.setDate(today.getDate() - i);
+            const d = new Date(base);
+            d.setUTCDate(base.getUTCDate() - i);
             const iso = d.toISOString().slice(0, 10);
             out.push(map.get(iso) || {
                 date: iso,

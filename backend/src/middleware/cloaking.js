@@ -221,7 +221,7 @@ async function flushPendingToDb() {
         const legadoDesktop = (d.desktop || 0) + (d.desktop_emulated || 0);
         await pool.query(`
             INSERT INTO cloaking_daily_stats (date, allowed, blocked, bot_count, desktop_count, country_count, by_reason, updated_at)
-            VALUES (CURRENT_DATE, $1, $2, $3, $4, $5, $6::jsonb, NOW())
+            VALUES ((now() AT TIME ZONE 'America/Sao_Paulo')::date, $1, $2, $3, $4, $5, $6::jsonb, NOW())
             ON CONFLICT (date) DO UPDATE SET
                 allowed = cloaking_daily_stats.allowed + EXCLUDED.allowed,
                 blocked = cloaking_daily_stats.blocked + EXCLUDED.blocked,
