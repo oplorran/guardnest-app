@@ -1427,6 +1427,20 @@ const capiHandler = async (req, res) => {
                 options.accessToken = tinderToken;
             }
         }
+
+        // Pixel próprio do DOMÍNIO (gestor com pixel): força pixel+token do host,
+        // server-side — vale pro Zap e pro Insta, e sobrepõe o que a página mandou
+        // (mantém o token fora do browser e garante a atribuição ao pixel novo).
+        try {
+            const gd = require('../services/gestor-domains');
+            const fn = String(funnel || '').toLowerCase();
+            const lang = String(funnelLanguage || 'en').toLowerCase();
+            const rota = (fn === 'instagram') ? `/instagram/${lang}` : `/whatsapp/${lang}`;
+            let host = req.hostname;
+            try { if (eventSourceUrl) host = new URL(eventSourceUrl).hostname; } catch (_e) {}
+            const px = gd.pixelForRequest(host, rota);
+            if (px && px.id && px.token) { options.pixelIds = [px.id]; options.accessToken = px.token; }
+        } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
         
         // Send to Facebook CAPI with eventId for deduplication
         const results = await sendToFacebookCAPI(eventName, userData, customData, eventSourceUrl, eventId, options);
