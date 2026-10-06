@@ -15519,6 +15519,11 @@ s0.parentNode.insertBefore(s1,s0);
             // ── Canário de lead perdido ──
             const lostSignal = data.lostSignal || 0;
             const recentLost = data.recentLost || [];
+            // ── Anti-headless na oferta (blindagem #2, modo sombra) ──
+            const fpOffer = data.fpOffer || { headless: 0, clean: 0 };
+            const fpTotal = (fpOffer.headless || 0) + (fpOffer.clean || 0);
+            const fpShare = fpTotal > 0 ? ((fpOffer.headless || 0) / fpTotal * 100) : 0;
+            const recentFpOffer = data.recentFpOffer || [];
             const startedAt = data.startedAt ? new Date(data.startedAt) : null;
             const startedStr = startedAt ? startedAt.toLocaleString('pt-BR') : '-';
             const currentDays = window.__cloakingHistoryDays || 30;
@@ -15579,6 +15584,25 @@ s0.parentNode.insertBefore(s1,s0);
                                 <thead><tr style="color:var(--text-muted); text-align:left;"><th style="padding:3px 6px;">Hora</th><th style="padding:3px 6px;">Motivo</th><th style="padding:3px 6px;">Domínio</th><th style="padding:3px 6px;">IP</th><th style="padding:3px 6px;">Path</th></tr></thead>
                                 <tbody>
                                     ${recentLost.slice(0, 20).map(r => `<tr style="border-top:1px solid rgba(148,163,184,0.12);"><td style="padding:3px 6px; color:var(--text-muted);">${new Date(r.ts).toLocaleTimeString('pt-BR')}</td><td style="padding:3px 6px; color:#ef4444; font-weight:600;">${_cloakEscape(r.reason)}</td><td style="padding:3px 6px;">${_cloakEscape(r.host || '')}</td><td style="padding:3px 6px; color:var(--text-muted);">${_cloakEscape(r.ip || '')}</td><td style="padding:3px 6px; color:var(--text-muted);">${_cloakEscape(r.path || '')}</td></tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <div class="config-box" style="margin-bottom:20px; border-left:4px solid #8b5cf6;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <h4 style="margin:0 0 2px 0;">🧪 Anti-headless na oferta <span style="font-size:11px; color:#a78bfa;">(sombra — só mede)</span></h4>
+                            <div style="font-size:12px; color:var(--text-muted);">Scanners que renderizam JS e chegam na oferta. <strong style="color:#ef4444;">${_cloakFmt(fpOffer.headless || 0)}</strong> headless · <strong style="color:#10b981;">${_cloakFmt(fpOffer.clean || 0)}</strong> navegadores reais ${fpTotal > 0 ? `· ${fpShare.toFixed(1)}% headless` : '· aguardando dados'}. Quando confirmar que só robô cai aqui, ligo o bloqueio (<code>CLOAKING_FP_MODE=block</code>).</div>
+                        </div>
+                    </div>
+                    ${recentFpOffer.length ? `
+                        <div style="margin-top:10px; max-height:140px; overflow:auto; font-size:11px;">
+                            <table style="width:100%; border-collapse:collapse;">
+                                <thead><tr style="color:var(--text-muted); text-align:left;"><th style="padding:3px 6px;">Hora</th><th style="padding:3px 6px;">Sinais</th><th style="padding:3px 6px;">Tells</th><th style="padding:3px 6px;">Path</th></tr></thead>
+                                <tbody>
+                                    ${recentFpOffer.slice(0, 15).map(r => `<tr style="border-top:1px solid rgba(148,163,184,0.12);"><td style="padding:3px 6px; color:var(--text-muted);">${new Date(r.ts).toLocaleTimeString('pt-BR')}</td><td style="padding:3px 6px; color:#a78bfa; font-weight:600;">${r.signals}</td><td style="padding:3px 6px; color:var(--text-muted);">${_cloakEscape(r.tells || '')}</td><td style="padding:3px 6px; color:var(--text-muted);">${_cloakEscape(r.path || '')}</td></tr>`).join('')}
                                 </tbody>
                             </table>
                         </div>

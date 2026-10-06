@@ -767,6 +767,14 @@ const cloakingMiddleware = createCloakingMiddleware();
 setCloakingMiddleware(cloakingMiddleware);
 app.use(cloakingMiddleware);
 
+// Beacon do anti-headless (blindagem #2). cloak-fp.js roda na oferta e manda
+// aqui {h,s,where,path,tells}. Só registra na sessão (modo sombra). Público e
+// leve; /api/ não passa pelo cloaking (skip), então não vira white.
+app.post('/api/cloak/fp', express.json({ limit: '4kb' }), (req, res) => {
+    try { cloakingMiddleware.recordFp(req.body || {}); } catch (_) {}
+    res.status(204).end();
+});
+
 if (cloakingMiddleware.isEnabled()) {
     console.log('🛡️ Cloaking middleware ACTIVE');
 } else {
@@ -889,6 +897,13 @@ app.use(upsellInboxBar);
 // código de plano na entrega). Mesmo requisito de posição do upsellInboxBar.
 const { gestorCheckout } = require('./src/middleware/gestor-checkout');
 app.use(gestorCheckout);
+
+// Anti-headless (blindagem #2): injeta o cloak-fp.js nas páginas de oferta pra
+// pegar scanner que renderiza JS e passa pelos filtros de header/IP. Modo vem de
+// CLOAKING_FP_MODE (shadow por padrão = só mede). Depois do compression, antes
+// dos statics. Kill switch: CLOAKING_FP_INJECT=false.
+const { cloakFpInject } = require('./src/middleware/cloak-fp-inject');
+app.use(cloakFpInject);
 
 // Admin panel served from backend/public/
 app.use(express.static('public'));

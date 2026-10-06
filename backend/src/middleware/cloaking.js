@@ -99,7 +99,10 @@ function readInternalWhiteHtml(target, langOverride) {
     // página usa <base>, o src absoluto garante que o script resolva mesmo
     // servido inline em outra URL.
     if (/<head[^>]*>/i.test(html) && !html.includes('/shared/js/cloak-fp.js')) {
-        html = html.replace(/<head[^>]*>/i, (m) => `${m}<script src="/shared/js/cloak-fp.js"></script>`);
+        // where="white" não dá reload nem beacon de oferta; mode="block" mantém o
+        // comportamento antigo (headless detectado na white marca cookie e fica
+        // preso na white). É seguro aqui: a pessoa já está na white.
+        html = html.replace(/<head[^>]*>/i, (m) => `${m}<script src="/shared/js/cloak-fp.js" data-cf-mode="block" data-cf-where="white"></script>`);
     }
 
     whiteHtmlCache.set(cacheKey, html);
@@ -135,6 +138,12 @@ const stats = {
     lostSignal: 0,
     byReasonLost: {},    // { reason: n } — por motivo
     recentLost: [],      // last 50 (amostras de lead perdido)
+    // ── Anti-headless (blindagem #2) na oferta, modo sombra ──
+    // Beacon do cloak-fp.js rodando na OFERTA: headless = cara de scanner que
+    // renderiza JS e passou pelos filtros; clean = navegador real. Em sombra só
+    // mede; se headless na oferta for quase tudo robô, dá pra ligar o bloqueio.
+    fpOffer: { headless: 0, clean: 0 },
+    recentFpOffer: [],   // last 50 (amostras de headless na oferta)
     byBypass: { ip: 0, token: 0 },
     byDomain: {},        // { host: { allowed, blocked } } — sessão
     byFunnel: {},        // { whatsapp|instagram|blog|outro: { allowed, blocked } }
@@ -1275,10 +1284,12 @@ function createCloakingMiddleware() {
         if (sticky === 'w') return deliverWhite(req, res, next);
         if (sticky === 'ok') { stats.allowed++; pendingDelta.allowed++; cloakTally(req, 'allowed'); return next(); }
 
-        // Fingerprint de automação marcado pelo JS da white page: navegador
-        // headless/emulador confirmado no cliente cai na white.
+        // Fingerprint de automação marcado pelo JS (white OU oferta): navegador
+        // headless/emulador confirmado no cliente cai na white. Passa pelo
+        // canário: se um clique real (com fbclid) foi parar aqui, vira alarme.
         if (req.cookies && req.cookies.cloak_fp === '1') {
             contaBloqueio('fingerprint');
+            contaLeadPerdido(req, 'fingerprint', ip, ua);
             setSticky('w');
             return deliverWhite(req, res, next);
         }
@@ -1593,6 +1604,8 @@ function createCloakingMiddleware() {
         stats.lostSignal = 0;
         stats.byReasonLost = {};
         stats.recentLost = [];
+        stats.fpOffer = { headless: 0, clean: 0 };
+        stats.recentFpOffer = [];
         stats.byBypass = { ip: 0, token: 0 };
         stats.byDomain = {};
         stats.byFunnel = {};
@@ -1607,6 +1620,24 @@ function createCloakingMiddleware() {
         rateLimitCache.clear();
     };
     middleware.flushNow = flushPendingToDb;
+    // Beacon do cloak-fp.js (anti-headless na oferta, modo sombra). Só registra;
+    // nunca bloqueia aqui — o bloqueio real continua no caminho do cookie cloak_fp.
+    middleware.recordFp = (obs) => {
+        try {
+            if (!obs || obs.where !== 'offer') return;
+            if (obs.h) {
+                stats.fpOffer.headless = (stats.fpOffer.headless || 0) + 1;
+                pushRecent(stats.recentFpOffer, {
+                    ts: new Date().toISOString(),
+                    signals: Number(obs.s) || 0,
+                    tells: Array.isArray(obs.tells) ? obs.tells.slice(0, 6).join(',') : '',
+                    path: String(obs.path || '').substring(0, 80)
+                });
+            } else {
+                stats.fpOffer.clean = (stats.fpOffer.clean || 0) + 1;
+            }
+        } catch (_) {}
+    };
     
     // ── Advanced filter controls ──
     middleware.getFilters = () => ({
