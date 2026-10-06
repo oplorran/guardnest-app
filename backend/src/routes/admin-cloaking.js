@@ -41,12 +41,13 @@ router.get('/', authenticateToken, requireAdmin, async (req, res) => {
                 COALESCE(bot_count, 0)::int      AS bot_count,
                 COALESCE(desktop_count, 0)::int  AS desktop_count,
                 COALESCE(country_count, 0)::int  AS country_count,
+                COALESCE(lost_signal, 0)::int    AS lost_signal,
                 COALESCE(by_reason, '{}'::jsonb) AS by_reason,
                 updated_at
             FROM cloaking_daily_stats
             WHERE date = (now() AT TIME ZONE 'America/Sao_Paulo')::date
         `);
-        const row = r.rows[0] || { allowed: 0, blocked: 0, bot_count: 0, desktop_count: 0, country_count: 0, by_reason: {}, updated_at: null };
+        const row = r.rows[0] || { allowed: 0, blocked: 0, bot_count: 0, desktop_count: 0, country_count: 0, lost_signal: 0, by_reason: {}, updated_at: null };
         // by_reason tem o mapa completo desde 4/set. Antes disso só existiam as
         // três colunas, então dias antigos caem no fallback e ficam incompletos —
         // é isso que fazia "blocked" não fechar com a soma dos motivos.
@@ -66,6 +67,35 @@ router.get('/', authenticateToken, requireAdmin, async (req, res) => {
         console.error('cloaking/today error:', err.message);
     }
     res.json({ ...base, today });
+});
+
+// GET /api/admin/cloaking/dims?days=30 — breakdown por domínio/funil/país
+// agregado no período (datas em fuso BRT). Persistido em cloaking_daily_dims.
+router.get('/dims', authenticateToken, requireAdmin, async (req, res) => {
+    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 1), 365);
+    try {
+        if (cloakingMiddleware && typeof cloakingMiddleware.flushNow === 'function') {
+            try { await cloakingMiddleware.flushNow(); } catch {}
+        }
+        const r = await pool.query(`
+            SELECT dim, dim_key,
+                   SUM(allowed)::bigint AS allowed,
+                   SUM(blocked)::bigint AS blocked
+              FROM cloaking_daily_dims
+             WHERE date >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ($1::int - 1)
+             GROUP BY dim, dim_key
+        `, [days]);
+        const out = { domain: [], funnel: [], country: [] };
+        for (const row of r.rows) {
+            if (!out[row.dim]) continue;
+            out[row.dim].push({ key: row.dim_key, allowed: Number(row.allowed), blocked: Number(row.blocked) });
+        }
+        for (const k of Object.keys(out)) out[k].sort((a, b) => (b.allowed + b.blocked) - (a.allowed + a.blocked));
+        res.json({ days, dims: out });
+    } catch (err) {
+        // tabela ainda não existe (sem tráfego pós-deploy) → devolve vazio
+        res.json({ days, dims: { domain: [], funnel: [], country: [] } });
+    }
 });
 
 // GET /api/admin/cloaking/health-check — bate em cada domínio de anúncio como o
@@ -229,6 +259,7 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
                 bot_count::int AS bot_count,
                 desktop_count::int AS desktop_count,
                 country_count::int AS country_count,
+                COALESCE(lost_signal, 0)::int AS lost_signal,
                 COALESCE(by_reason, '{}'::jsonb) AS by_reason
             FROM cloaking_daily_stats
             WHERE date >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ($1::int - 1)
@@ -251,7 +282,8 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
                 by_reason: {},
                 bot_count: 0,
                 desktop_count: 0,
-                country_count: 0
+                country_count: 0,
+                lost_signal: 0
             });
         }
 
@@ -261,8 +293,11 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
             acc.bot += row.bot_count;
             acc.desktop += row.desktop_count;
             acc.country += row.country_count;
+            acc.lost += (row.lost_signal || 0);
+            // robô do Meta: fica fora da aprovação "real" (não é visitante)
+            acc.meta += Number((row.by_reason && row.by_reason.meta_ip) || 0);
             return acc;
-        }, { allowed: 0, blocked: 0, bot: 0, desktop: 0, country: 0 });
+        }, { allowed: 0, blocked: 0, bot: 0, desktop: 0, country: 0, lost: 0, meta: 0 });
 
         res.json({ days, history: out, totals });
     } catch (err) {

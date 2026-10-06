@@ -15509,6 +15509,16 @@ s0.parentNode.insertBefore(s1,s0);
             const blockRate = total > 0 ? ((data.blocked / total) * 100) : 0;
             const allowRate = total > 0 ? ((data.allowed / total) * 100) : 0;
             const reasons = data.byReason || { country: 0, desktop: 0, bot: 0 };
+            // ── Aprovação REAL: tira o robô do Meta (facebookexternalhit) da conta ──
+            // Ele bate no link milhares de vezes/dia e sempre vai pra white; contá-lo
+            // afunda a % sem significar que perdemos visitante real.
+            const metaBot = reasons.meta_ip || 0;
+            const realBlocked = Math.max(0, (data.blocked || 0) - metaBot);
+            const realTotal = (data.allowed || 0) + realBlocked;
+            const realApproval = realTotal > 0 ? ((data.allowed / realTotal) * 100) : 0;
+            // ── Canário de lead perdido ──
+            const lostSignal = data.lostSignal || 0;
+            const recentLost = data.recentLost || [];
             const startedAt = data.startedAt ? new Date(data.startedAt) : null;
             const startedStr = startedAt ? startedAt.toLocaleString('pt-BR') : '-';
             const currentDays = window.__cloakingHistoryDays || 30;
@@ -15547,13 +15557,32 @@ s0.parentNode.insertBefore(s1,s0);
                     <div class="stat-card" style="border-left:4px solid #f59e0b;">
                         <div class="stat-header"><span class="stat-label">🚫 Viram a SAFE PAGE</span></div>
                         <div class="stat-value" style="color:#f59e0b;">${_cloakFmt(data.blocked || 0)}</div>
-                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">${blockRate.toFixed(1)}% redirecionados (BR/desktop/bots)</div>
+                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">${blockRate.toFixed(1)}% · <strong>${_cloakFmt(metaBot)}</strong> são o robô do Meta (ignorar)</div>
                     </div>
                     <div class="stat-card" style="border-left:4px solid #06b6d4;">
-                        <div class="stat-header"><span class="stat-label">Taxa de aprovação</span></div>
-                        <div class="stat-value" style="color:#06b6d4;">${allowRate.toFixed(1)}%</div>
-                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">visitantes que passam o filtro</div>
+                        <div class="stat-header"><span class="stat-label">Taxa de aprovação <span style="font-size:10px; color:#10b981;">(real)</span></span></div>
+                        <div class="stat-value" style="color:#06b6d4;">${realApproval.toFixed(1)}%</div>
+                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">sem o robô do Meta · bruta ${allowRate.toFixed(1)}%</div>
                     </div>
+                </div>
+
+                <div class="config-box" style="margin-bottom:20px; border-left:4px solid ${lostSignal > 0 ? '#ef4444' : '#10b981'}; background:${lostSignal > 0 ? 'rgba(239,68,68,0.06)' : 'rgba(16,185,129,0.05)'};">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <h4 style="margin:0 0 2px 0;">${lostSignal > 0 ? '🚨' : '✅'} Canário de lead perdido: <span style="color:${lostSignal > 0 ? '#ef4444' : '#10b981'};">${_cloakFmt(lostSignal)}</span></h4>
+                            <div style="font-size:12px; color:var(--text-muted);">Cliques de anúncio real (com <code>fbclid</code>/UA do app/PPA) que foram pra white mesmo assim. <strong>Tem que ficar em 0.</strong> ${lostSignal > 0 ? 'Se subiu, algum filtro está pegando lead real — veja abaixo.' : 'Nenhum lead real está sendo barrado.'}</div>
+                        </div>
+                    </div>
+                    ${lostSignal > 0 && recentLost.length ? `
+                        <div style="margin-top:10px; max-height:160px; overflow:auto; font-size:11px;">
+                            <table style="width:100%; border-collapse:collapse;">
+                                <thead><tr style="color:var(--text-muted); text-align:left;"><th style="padding:3px 6px;">Hora</th><th style="padding:3px 6px;">Motivo</th><th style="padding:3px 6px;">Domínio</th><th style="padding:3px 6px;">IP</th><th style="padding:3px 6px;">Path</th></tr></thead>
+                                <tbody>
+                                    ${recentLost.slice(0, 20).map(r => `<tr style="border-top:1px solid rgba(148,163,184,0.12);"><td style="padding:3px 6px; color:var(--text-muted);">${new Date(r.ts).toLocaleTimeString('pt-BR')}</td><td style="padding:3px 6px; color:#ef4444; font-weight:600;">${_cloakEscape(r.reason)}</td><td style="padding:3px 6px;">${_cloakEscape(r.host || '')}</td><td style="padding:3px 6px; color:var(--text-muted);">${_cloakEscape(r.ip || '')}</td><td style="padding:3px 6px; color:var(--text-muted);">${_cloakEscape(r.path || '')}</td></tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    ` : ''}
                 </div>
 
                 <div class="chart-card" style="margin-bottom:20px;">
@@ -15570,8 +15599,9 @@ s0.parentNode.insertBefore(s1,s0);
                             <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:14px; font-size:12px;">
                                 <div><span style="color:var(--text-muted);">Período total:</span> <strong style="color:#6366f1;">${_cloakFmt(histTotals.allowed + histTotals.blocked)}</strong> visitas</div>
                                 <div><span style="color:#10b981;">●</span> Offer: <strong>${_cloakFmt(histTotals.allowed)}</strong></div>
-                                <div><span style="color:#f59e0b;">●</span> Safe: <strong>${_cloakFmt(histTotals.blocked)}</strong></div>
-                                <div><span style="color:var(--text-muted);">Aprovação média:</span> <strong>${(histTotals.allowed + histTotals.blocked) > 0 ? ((histTotals.allowed / (histTotals.allowed + histTotals.blocked)) * 100).toFixed(1) : '0.0'}%</strong></div>
+                                <div><span style="color:#f59e0b;">●</span> Safe: <strong>${_cloakFmt(histTotals.blocked)}</strong> <span style="color:var(--text-muted);">(${_cloakFmt(histTotals.meta || 0)} robô do Meta)</span></div>
+                                <div><span style="color:var(--text-muted);">Aprovação real:</span> <strong style="color:#10b981;">${(() => { const rb = Math.max(0, histTotals.blocked - (histTotals.meta || 0)); const rt = histTotals.allowed + rb; return rt > 0 ? ((histTotals.allowed / rt) * 100).toFixed(1) : '0.0'; })()}%</strong> <span style="color:var(--text-muted);">(bruta ${(histTotals.allowed + histTotals.blocked) > 0 ? ((histTotals.allowed / (histTotals.allowed + histTotals.blocked)) * 100).toFixed(1) : '0.0'}%)</span></div>
+                                <div><span style="color:${(histTotals.lost || 0) > 0 ? '#ef4444' : '#10b981'};">●</span> Leads perdidos: <strong style="color:${(histTotals.lost || 0) > 0 ? '#ef4444' : '#10b981'};">${_cloakFmt(histTotals.lost || 0)}</strong></div>
                             </div>
                         ` : `<div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Histórico ainda sendo carregado…</div>`}
                         <div style="position:relative; height:280px;">
@@ -15708,7 +15738,7 @@ s0.parentNode.insertBefore(s1,s0);
                     </div>
                 </div>
 
-                ${renderCloakBreakdowns(data)}
+                <div id="cloakBreakdowns">${renderCloakBreakdowns(data, window.__cloakDimsCache)}</div>
 
                 <div class="chart-card" style="margin-bottom:20px;">
                     <div class="chart-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">

@@ -127,6 +127,14 @@ const stats = {
     allowed: 0,
     bypassed: 0,
     byReason: { country: 0, desktop: 0, bot: 0 },
+    // ── Canário de lead perdido ──
+    // Bloqueio que MESMO ASSIM trazia sinal forte de clique de anúncio real
+    // (fbclid/UA in-app do Meta/PPA de afiliado/utm pago). Tem que ficar ~0.
+    // Exclui robô do Meta e bots declarados (re-buscam o link do anúncio e
+    // carregam fbclid à toa). Se subir, é alarme de lead real indo pra white.
+    lostSignal: 0,
+    byReasonLost: {},    // { reason: n } — por motivo
+    recentLost: [],      // last 50 (amostras de lead perdido)
     byBypass: { ip: 0, token: 0 },
     byDomain: {},        // { host: { allowed, blocked } } — sessão
     byFunnel: {},        // { whatsapp|instagram|blog|outro: { allowed, blocked } }
@@ -150,10 +158,25 @@ const pendingDelta = {
 };
 const FLUSH_INTERVAL_MS = 30 * 1000; // 30s
 
+// Deltas por dimensão (domínio/funil/país) p/ persistir no banco e ter histórico
+// por dia (fuso BRT). { domain: { host: {allowed,blocked} }, funnel:{}, country:{} }
+const pendingDimDelta = { domain: {}, funnel: {}, country: {} };
+function pushDimDelta(dim, key, outcome) {
+    const m = pendingDimDelta[dim];
+    if (!m) return;
+    if (!m[key]) m[key] = { allowed: 0, blocked: 0 };
+    m[key][outcome] = (m[key][outcome] || 0) + 1;
+}
+let _dimsTableReady = false;
+let _lostColReady = false;
+
 // Chaves de pendingDelta que têm coluna própria e não são motivo de bloqueio.
 // Todo o resto (bot, desktop, country, adspy, referrer, noclickid, vpn,
 // datacenter, headers, ratelimit, meta_ip, no_meta_signal…) entra em by_reason.
-const DELTA_NAO_MOTIVO = new Set(['allowed', 'blocked']);
+// `lost_signal` é o canário de lead perdido: não é motivo de bloqueio (o
+// request já conta no seu motivo real), então fica fora do by_reason e tem
+// coluna própria — senão a soma dos motivos não fecharia com `blocked`.
+const DELTA_NAO_MOTIVO = new Set(['allowed', 'blocked', 'lost_signal']);
 
 // Um bloqueio é contado num ÚNICO lugar, sempre pelo nome real do motivo. Antes
 // cada um dos três pontos de bloqueio contava do seu jeito e só bot/desktop/
@@ -190,15 +213,28 @@ function cloakTally(req, outcome, cc) {
             try { country = require('../services/geolocation').getCountryLocal(getClientIP(req)); } catch (_) {}
         }
         country = country || '?';
-        const buckets = [[stats.byDomain, host], [stats.byFunnel, funnel], [stats.byCountry, country]];
-        for (const [map, key] of buckets) {
+        const buckets = [['domain', stats.byDomain, host], ['funnel', stats.byFunnel, funnel], ['country', stats.byCountry, country]];
+        for (const [dim, map, key] of buckets) {
             if (!map[key]) map[key] = { allowed: 0, blocked: 0 };
             map[key][outcome] = (map[key][outcome] || 0) + 1;
+            pushDimDelta(dim, key, outcome); // acumula p/ flush no banco
         }
     } catch (_) {}
 }
 
+async function ensureLostColumn() {
+    if (_lostColReady) return;
+    try {
+        await pool.query(`ALTER TABLE cloaking_daily_stats ADD COLUMN IF NOT EXISTS lost_signal integer NOT NULL DEFAULT 0`);
+        _lostColReady = true;
+    } catch (_) { /* tenta de novo no próximo flush */ }
+}
+
 async function flushPendingToDb() {
+    // Garante a coluna do canário mesmo sem tráfego pendente — senão os
+    // endpoints /history e /today (que fazem flushNow antes do SELECT) quebram
+    // referenciando uma coluna que ainda não existe.
+    await ensureLostColumn();
     const d = { ...pendingDelta };
     if (d.allowed === 0 && d.blocked === 0) return; // nothing to do
     // Reset the buffer immediately so concurrent requests start a new accumulator.
@@ -206,6 +242,10 @@ async function flushPendingToDb() {
     // eram somados aqui, nunca gravados e nunca resetados — cresciam na memória
     // pra sempre e o banco só sabia de 3 dos ~11 motivos.
     for (const k of Object.keys(pendingDelta)) pendingDelta[k] = 0;
+
+    // Snapshot + reset dos deltas por dimensão (grava logo abaixo).
+    const dimSnap = { domain: pendingDimDelta.domain, funnel: pendingDimDelta.funnel, country: pendingDimDelta.country };
+    pendingDimDelta.domain = {}; pendingDimDelta.funnel = {}; pendingDimDelta.country = {};
 
     const byReason = {};
     for (const [k, v] of Object.entries(d)) {
@@ -220,14 +260,15 @@ async function flushPendingToDb() {
         // coluna de desktop, mas continua separado em by_reason.
         const legadoDesktop = (d.desktop || 0) + (d.desktop_emulated || 0);
         await pool.query(`
-            INSERT INTO cloaking_daily_stats (date, allowed, blocked, bot_count, desktop_count, country_count, by_reason, updated_at)
-            VALUES ((now() AT TIME ZONE 'America/Sao_Paulo')::date, $1, $2, $3, $4, $5, $6::jsonb, NOW())
+            INSERT INTO cloaking_daily_stats (date, allowed, blocked, bot_count, desktop_count, country_count, lost_signal, by_reason, updated_at)
+            VALUES ((now() AT TIME ZONE 'America/Sao_Paulo')::date, $1, $2, $3, $4, $5, $7, $6::jsonb, NOW())
             ON CONFLICT (date) DO UPDATE SET
                 allowed = cloaking_daily_stats.allowed + EXCLUDED.allowed,
                 blocked = cloaking_daily_stats.blocked + EXCLUDED.blocked,
                 bot_count = cloaking_daily_stats.bot_count + EXCLUDED.bot_count,
                 desktop_count = cloaking_daily_stats.desktop_count + EXCLUDED.desktop_count,
                 country_count = cloaking_daily_stats.country_count + EXCLUDED.country_count,
+                lost_signal = cloaking_daily_stats.lost_signal + EXCLUDED.lost_signal,
                 by_reason = COALESCE((
                     SELECT jsonb_object_agg(k, soma)
                       FROM (
@@ -241,11 +282,62 @@ async function flushPendingToDb() {
                       ) s
                 ), '{}'::jsonb),
                 updated_at = NOW()
-        `, [d.allowed, d.blocked, d.bot || 0, legadoDesktop, d.country || 0, JSON.stringify(byReason)]);
+        `, [d.allowed, d.blocked, d.bot || 0, legadoDesktop, d.country || 0, JSON.stringify(byReason), d.lost_signal || 0]);
     } catch (err) {
         // Re-add deltas to buffer so we don't lose them
         for (const [k, v] of Object.entries(d)) pendingDelta[k] = (pendingDelta[k] || 0) + v;
         console.error('⚠️ Cloaking flush failed (will retry next interval):', err.message);
+    }
+
+    // Flush das dimensões (domínio/funil/país) — por dia, fuso BRT. Falha aqui
+    // não derruba o flush principal; os deltas voltam pro buffer.
+    try {
+        await flushDimsToDb(dimSnap);
+    } catch (err) {
+        // Devolve os deltas ao buffer para não perder.
+        for (const dim of ['domain', 'funnel', 'country']) {
+            for (const [key, o] of Object.entries(dimSnap[dim] || {})) {
+                if (!pendingDimDelta[dim][key]) pendingDimDelta[dim][key] = { allowed: 0, blocked: 0 };
+                pendingDimDelta[dim][key].allowed += (o.allowed || 0);
+                pendingDimDelta[dim][key].blocked += (o.blocked || 0);
+            }
+        }
+        console.error('⚠️ Cloaking dims flush failed:', err.message);
+    }
+}
+
+async function flushDimsToDb(dimSnap) {
+    const rows = [];
+    for (const dim of ['domain', 'funnel', 'country']) {
+        for (const [key, o] of Object.entries(dimSnap[dim] || {})) {
+            if ((o.allowed || 0) === 0 && (o.blocked || 0) === 0) continue;
+            rows.push([dim, String(key).slice(0, 120), o.allowed || 0, o.blocked || 0]);
+        }
+    }
+    if (!rows.length) return;
+    if (!_dimsTableReady) {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS cloaking_daily_dims (
+                date date NOT NULL,
+                dim text NOT NULL,
+                dim_key text NOT NULL,
+                allowed bigint NOT NULL DEFAULT 0,
+                blocked bigint NOT NULL DEFAULT 0,
+                updated_at timestamptz NOT NULL DEFAULT now(),
+                PRIMARY KEY (date, dim, dim_key)
+            )
+        `);
+        _dimsTableReady = true;
+    }
+    for (const [dim, key, allowed, blocked] of rows) {
+        await pool.query(`
+            INSERT INTO cloaking_daily_dims (date, dim, dim_key, allowed, blocked, updated_at)
+            VALUES ((now() AT TIME ZONE 'America/Sao_Paulo')::date, $1, $2, $3, $4, now())
+            ON CONFLICT (date, dim, dim_key) DO UPDATE SET
+                allowed = cloaking_daily_dims.allowed + EXCLUDED.allowed,
+                blocked = cloaking_daily_dims.blocked + EXCLUDED.blocked,
+                updated_at = now()
+        `, [dim, key, allowed, blocked]);
     }
 }
 
@@ -931,6 +1023,32 @@ function createCloakingMiddleware() {
         return !al && !ac;
     }
 
+    // ── Canário de lead perdido ──
+    // Chamado em todo bloqueio. Se o request MESMO ASSIM trazia sinal forte de
+    // clique de anúncio real (fbclid/UA in-app do Meta/PPA/utm pago/cookie de
+    // passe) e o motivo NÃO é robô do Meta/bot/prefetch, registra como "lead
+    // perdido". Esse número tem que ficar ~0 — é o alarme de lead real indo pra
+    // white. Barato (só roda no caminho de bloqueio, não no de aprovação).
+    const NAO_CONTA_LOST = new Set(['meta_ip', 'bot', 'prefetch']);
+    function contaLeadPerdido(req, reason, ip, ua) {
+        try {
+            if (NAO_CONTA_LOST.has(reason)) return;
+            if (!hasGoodTrafficSignal(req)) return;
+            stats.lostSignal = (stats.lostSignal || 0) + 1;
+            stats.byReasonLost[reason] = (stats.byReasonLost[reason] || 0) + 1;
+            pendingDelta.lost_signal = (pendingDelta.lost_signal || 0) + 1;
+            pushRecent(stats.recentLost, {
+                ts: new Date().toISOString(),
+                ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
+                reason,
+                host: cloakHostOf(req),
+                ua: (ua || '').substring(0, 80),
+                path: req.path,
+                fbclid: !!(req.query && req.query.fbclid),
+            });
+        } catch (_) { /* nunca derruba o request */ }
+    }
+
     // Serve the white page either as a 302 redirect or inline (200, no redirect).
     // 'inline' supports both internal targets (e.g. /white/guardnest/, served
     // by Express static) and external URLs (fetched and stamped with <base>).
@@ -1253,6 +1371,7 @@ function createCloakingMiddleware() {
             // If blocked, serve white page and return early
             if (blockReason) {
                 contaBloqueio(blockReason);
+                contaLeadPerdido(req, blockReason, ip, ua);
                 pushRecent(stats.recentBlocked, {
                     ts: new Date().toISOString(),
                     ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
@@ -1373,6 +1492,7 @@ function createCloakingMiddleware() {
 
         if (blockReason) {
             contaBloqueio(blockReason);
+            contaLeadPerdido(req, blockReason, ip, ua);
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
@@ -1470,6 +1590,9 @@ function createCloakingMiddleware() {
         stats.allowed = 0;
         stats.bypassed = 0;
         stats.byReason = { country: 0, desktop: 0, bot: 0, adspy: 0, referrer: 0, ratelimit: 0, vpn: 0, datacenter: 0, noclickid: 0, headers: 0, meta_ip: 0 };
+        stats.lostSignal = 0;
+        stats.byReasonLost = {};
+        stats.recentLost = [];
         stats.byBypass = { ip: 0, token: 0 };
         stats.byDomain = {};
         stats.byFunnel = {};
