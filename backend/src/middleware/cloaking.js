@@ -431,6 +431,20 @@ function isMobile(ua) {
     return MOBILE_PATTERNS.some(p => p.test(ua));
 }
 
+// Detecta prefetch / link-preview (Meta, Messenger, Slack, iMessage, navegadores
+// com prerender). Headers padronizados: Sec-Purpose: prefetch;prerender,
+// Purpose/X-Purpose: prefetch|preview, X-Moz: prefetch, Next-Router-Prefetch.
+// Nenhum é enviado quando o usuário realmente NAVEGA para a página, então marcar
+// como white é seguro (não bloqueia comprador real).
+function isPreviewFetch(req) {
+    const h = req.headers || {};
+    const vals = [h['sec-purpose'], h['purpose'], h['x-purpose'], h['x-moz'], h['x-prefetch']];
+    for (const v of vals) {
+        if (v && /prefetch|prerender|preview/i.test(String(v))) return true;
+    }
+    return false;
+}
+
 function getClientIP(req) {
     const forwarded = req.headers['x-forwarded-for'];
     if (forwarded) {
@@ -899,7 +913,20 @@ function createCloakingMiddleware() {
             // de cloaking — servir inline elimina esse rastro.
             if (target.startsWith('/')) {
                 try {
-                    const html = readInternalWhiteHtml(target, langOverride);
+                    let html = readInternalWhiteHtml(target, langOverride);
+                    // Coerência domínio<->white: canonical/hreflang/OG/JSON-LD com
+                    // o HOST real do anúncio. O crawler vê um blog consistente,
+                    // sem apontar para outro domínio.
+                    if (String(target).includes('cybershield')) {
+                        try {
+                            const csSeo = require('../lib/cs-seo');
+                            html = csSeo.injectCsSeo(html, {
+                                host: req.headers.host,
+                                pathname: target,
+                                lang: langOverride || csSeo.langFromPath(target)
+                            });
+                        } catch (_) {}
+                    }
                     res.set('Content-Type', 'text/html; charset=utf-8');
                     res.set('Cache-Control', 'no-store');
                     return res.status(200).send(html);
@@ -1231,6 +1258,14 @@ function createCloakingMiddleware() {
         // 1b) Header anomaly (no Accept-Language AND no Accept on an HTML GET)
         if (!blockReason && filterHeaders && hasHeaderAnomaly(req)) {
             blockReason = 'headers';
+        }
+
+        // 1c) Prefetch / link preview (Meta, Messenger, navegadores, Slack, etc.).
+        //     Estas requisições NUNCA são um comprador real abrindo a página — são
+        //     o preview do link. Servir white é risco zero e deixa o crawler
+        //     sempre com a mesma página (sem "flicker" entre white e funil).
+        if (!blockReason && isPreviewFetch(req)) {
+            blockReason = 'prefetch';
         }
 
         // 2) AdSpy tool detection (ZERO risk - these are spy tool UAs)

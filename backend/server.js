@@ -743,6 +743,21 @@ app.get('/r/:code', async (req, res) => {
 
 // ==================== CLOAKING ====================
 
+// robots.txt e sitemap.xml do blog (white page), por HOST real da requisição.
+// Ficam ANTES do cloaking para sempre responderem (como o health check) e para
+// que o blog pareça um site de verdade e coerente em qualquer domínio.
+const csSeo = require('./src/lib/cs-seo');
+app.get('/robots.txt', (req, res) => {
+    res.set('Content-Type', 'text/plain; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.send(csSeo.buildRobots(req.headers.host));
+});
+app.get(['/sitemap.xml', '/cybershield/sitemap.xml'], (req, res) => {
+    res.set('Content-Type', 'application/xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.send(csSeo.buildSitemap(req.headers.host));
+});
+
 // Load IPinfo privacy DB in the background (for VPN/datacenter cloaking filters).
 // No-op unless IPINFO_TOKEN or IPINFO_MMDB_PATH is configured.
 try { require('./src/services/ip-privacy').init(); } catch (e) { /* optional */ }
@@ -991,7 +1006,48 @@ app.use('/familyguard', express.static(path.join(funnelPath, 'familyguard'), sta
 // estática completa dentro de /cybershield/ (en, es, fr, it, de e a raiz pt).
 // Serve igual em todos os domínios (tryfidelo, oakandtruth, zapstalker): é o
 // mesmo backend. O idioma é escolhido pelo cloaker (cookie do seletor -> IP).
-app.use('/cybershield', express.static(path.join(funnelPath, 'cybershield'), staticOpts));
+//
+// Handler de HTML: injeta SEO (canonical/hreflang/OG/JSON-LD) com o HOST real e
+// manda revalidar (sem servir versão velha de cache de borda). Assets (css/js/
+// imagens) caem no express.static logo abaixo, com cache longo.
+const csBlogRoot = path.join(funnelPath, 'cybershield');
+app.get(/^\/cybershield(\/.*)?$/, (req, res, next) => {
+    try {
+        let rel = decodeURIComponent((req.path || '').replace(/^\/cybershield\/?/, ''));
+        if (rel.includes('..') || rel.includes('\0')) return res.status(400).end();
+        if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+        let file = path.join(csBlogRoot, rel);
+        // extensão .html implícita (ex.: /cybershield/en/whatsapp)
+        if (!path.extname(file)) {
+            if (fs.existsSync(file + '.html')) file += '.html';
+            else if (fs.existsSync(path.join(file, 'index.html'))) file = path.join(file, 'index.html');
+        }
+        if (!file.startsWith(csBlogRoot)) return res.status(400).end();
+        if (!file.toLowerCase().endsWith('.html') || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+            return next(); // assets e 404 vão para o static
+        }
+        let html = fs.readFileSync(file, 'utf8');
+        const lang = csSeo.langFromPath(req.path);
+        html = csSeo.injectCsSeo(html, { host: req.headers.host, pathname: req.path, lang });
+        res.set('Content-Type', 'text/html; charset=utf-8');
+        res.set('Cache-Control', 'public, max-age=0, must-revalidate');
+        res.set('Vary', 'Cookie');
+        return res.send(html);
+    } catch (e) {
+        return next();
+    }
+});
+app.use('/cybershield', express.static(path.join(funnelPath, 'cybershield'), {
+    index: 'index.html',
+    extensions: ['html'],
+    setHeaders: (res, filePath) => {
+        if (filePath.toLowerCase().endsWith('.html')) {
+            res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+        } else {
+            res.setHeader('Cache-Control', 'public, max-age=604800');
+        }
+    }
+}));
 app.use('/whatsapp-profile-photos-women', express.static(path.join(funnelPath, 'whatsapp-profile-photos-women')));
 // Shared design system (CSS/fonts/components) reused by every funnel
 app.use('/shared', express.static(path.join(funnelPath, 'shared'), { maxAge: '7d' }));
