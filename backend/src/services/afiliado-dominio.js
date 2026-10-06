@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Domínio próprio de afiliado, piloto de uma conta só.
+ * Domínio próprio de afiliado, liberado para qualquer conta identificada.
  *
  * O afiliado aponta o domínio raiz (registro A) para o proxy. O proxy pergunta
  * a /api/afiliado-dominio-permitido antes de emitir certificado, e os links do
@@ -9,15 +9,14 @@
  * Enquanto aponta para outro lugar, o status fica pendente e os links continuam
  * em tryfidelo.com.
  *
- * A trava do e-mail é de propósito: o restante dos afiliados não vê a função
- * nem consegue gravar um host chamando a API direto.
+ * Quem chama a API ainda precisa do par código+e-mail da própria conta. A
+ * função em si não fica mais restrita a um e-mail piloto.
  */
 
 const dns = require('dns').promises;
 const pool = require('../database');
 const { estaQueimado } = require('../lib/link-base');
 
-const EMAIL_PILOTO = 'pedroitalodev@gmail.com';
 const PROXY_IP = process.env.AFILIADO_PROXY_IP || '137.184.104.63';
 
 // Sufixos de dois níveis em que o domínio raiz tem três rótulos (exemplo.com.br).
@@ -34,7 +33,7 @@ let _criando = null;
 let ativos = new Set();
 
 function liberado(email) {
-    return String(email || '').trim().toLowerCase() === EMAIL_PILOTO;
+    return !!String(email || '').trim();
 }
 
 function normHost(bruto) {
@@ -189,8 +188,8 @@ async function certificadoPermitido(domain) {
     if (!ehRaiz(host)) return false;
     await garanteTabela();
     const { rows } = await pool.query(
-        `SELECT 1 FROM afiliado_dominio WHERE host = $1 AND status = 'ativo' AND email = $2`,
-        [host, EMAIL_PILOTO]
+        `SELECT 1 FROM afiliado_dominio WHERE host = $1 AND status = 'ativo'`,
+        [host]
     );
     if (rows.length) await sincroniza();
     return rows.length > 0;
@@ -203,7 +202,6 @@ setInterval(() => {
 }, 30000).unref();
 
 module.exports = {
-    EMAIL_PILOTO,
     PROXY_IP,
     liberado,
     permiteHost,

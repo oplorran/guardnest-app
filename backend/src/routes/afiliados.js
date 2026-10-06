@@ -177,8 +177,8 @@ router.post('/api/confere-link', async (req, res) => {
 /**
  * POST /api/dominio { code, email, host? , verificar?, remover? }
  *
- * Cadastro do domínio raiz do piloto. O par código+e-mail é conferido como nos
- * links. Outro e-mail recebe nao_liberado mesmo com o par certo.
+ * Cadastro do domínio raiz. O par código+e-mail é conferido como nos links.
+ * Qualquer conta identificada pode salvar o próprio host.
  */
 router.post('/api/dominio', async (req, res) => {
     res.set('Cache-Control', 'no-store');

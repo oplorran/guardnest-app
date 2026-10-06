@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Programa de Afiliados — ZappDetect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
 // Tema decidido ANTES da primeira pintura, e por isso aqui no <head> e não junto
 // do resto do script: se esperasse o fim da página, quem usa tema claro veria a
@@ -34,36 +37,32 @@
    * O tema é atributo no <html>, decidido antes da primeira pintura pelo script
    * no <head>, pra não haver piscada de branco pra escuro. */
   :root{
-    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a323d;
-    --txt:#e6edf3; --muted:#9aa7b4; --muted2:#7d8894;
-    --accent:#3b82f6; --accent2:#2563eb; --ok:#22c55e; --warn:#f59e0b;
-    --insta:#d6249f; --wa:#25d366; --tinder:#fd5068;
-    --hover:#232c37; --btn-txt:#fff;
-    --marca1:#1d4ed8; --marca2:#3b82f6; --marca-sombra:rgba(59,130,246,.3);
-    /* verde: dinheiro e "está indo bem" */
-    --ok-bg:rgba(34,197,94,.10); --ok-bg2:rgba(34,197,94,.03);
-    --ok-line:rgba(34,197,94,.25); --ok-line2:rgba(34,197,94,.45);
-    --ok-forte:#4ade80; --ok-suave:#86efac; --ok-txt:#bbf7d0; --ok-txt2:#dcfce7;
-    /* azul: informação neutra */
-    --info-bg:rgba(59,130,246,.15); --info-line:rgba(59,130,246,.3); --info-txt:#93c5fd;
-    /* cinza: rótulo sem carga */
-    --neutro-bg:rgba(148,163,184,.14); --neutro-line:rgba(148,163,184,.22); --neutro-txt:#cbd5e1;
-    /* roxo: oportunidade (pouca concorrência) */
-    --roxo-bg:rgba(167,139,250,.14); --roxo-line:rgba(167,139,250,.32); --roxo-txt:#c4b5fd;
-    /* âmbar: atenção */
-    --warn-bg:rgba(245,158,11,.08); --warn-line:rgba(245,158,11,.25); --warn-txt:#fcd34d;
-    /* rede: cor de marca no ponto, texto legivel na etiqueta */
-    --insta-bg:rgba(214,36,159,.15); --insta-line:rgba(214,36,159,.32); --insta-txt:#f0abfc;
-    --wa-bg:rgba(37,211,102,.13); --wa-line:rgba(37,211,102,.3); --wa-txt:#86efac;
-    --tinder-bg:rgba(253,80,104,.14); --tinder-line:rgba(253,80,104,.32); --tinder-txt:#fda4af;
-    /* Faz select, cursor de texto e barra de rolagem nativos acompanharem. */
+    --bg:#0D1E37; --bg-2:#0D1E37; --panel:#132540; --panel2:#1A314B; --elev:#132540;
+    --field:#1A314B; --track:#0B182C;
+    --line:#223651; --line-hover:#2C4664;
+    --txt:#F9FAFB; --muted:#94A3B8; --muted2:#94A3B8;
+    --accent:#79C7C5; --accent2:#62b5b2; --ok:#20D890; --warn:#F5B82E;
+    --insta:#E83EBA; --wa:#20D890; --tinder:#F05268;
+    --hover:#1A314B; --btn-txt:#0D1E37;
+    --marca1:#2878F0; --marca2:#3D8BFF; --marca-sombra:rgba(40,120,240,.28);
+    --ok-bg:rgba(32,216,144,.10); --ok-bg2:rgba(32,216,144,.04);
+    --ok-line:rgba(32,216,144,.28); --ok-line2:rgba(32,216,144,.45);
+    --ok-forte:#20D890; --ok-suave:#8ee8c6; --ok-txt:#b7f3df; --ok-txt2:#e7fff6;
+    --info-bg:rgba(40,120,240,.14); --info-line:rgba(40,120,240,.32); --info-txt:#9ec2ff;
+    --neutro-bg:rgba(167,180,196,.10); --neutro-line:rgba(167,180,196,.20); --neutro-txt:#C5D0DC;
+    --roxo-bg:rgba(139,92,246,.12); --roxo-line:rgba(139,92,246,.32); --roxo-txt:#c4b5fd;
+    --warn-bg:rgba(245,184,46,.10); --warn-line:rgba(245,184,46,.28); --warn-txt:#f6d48a;
+    --insta-bg:rgba(232,62,186,.12); --insta-line:rgba(232,62,186,.32); --insta-txt:#f3a4dc;
+    --wa-bg:rgba(32,216,144,.12); --wa-line:rgba(32,216,144,.30); --wa-txt:#8ee8c6;
+    --tinder-bg:rgba(240,82,104,.12); --tinder-line:rgba(240,82,104,.32); --tinder-txt:#f7a8b3;
     color-scheme:dark;
   }
   [data-tema="claro"]{
-    --bg:#f4f6f9; --panel:#ffffff; --panel2:#f2f5f9; --line:#dbe1e8;
-    --txt:#1b2027; --muted:#5a6672; --muted2:#6b7280;
-    --accent:#2563eb; --accent2:#1d4ed8; --ok:#16a34a; --warn:#d97706;
-    --hover:#e8edf3;
+    --bg:#F2F4F8; --panel:#ffffff; --panel2:#F9FAFB; --elev:#ffffff; --line:#DDE5EC;
+    --field:#F2F4F8; --track:#E9EEF3;
+    --txt:#132540; --muted:#526070; --muted2:#5A6878;
+    --accent:#79C7C5; --accent2:#62b5b2; --ok:#16a34a; --warn:#d97706;
+    --hover:#F9FAFB; --line-hover:#CBD5E1; --bg-2:#0D1E37; --btn-txt:#0D1E37;
     --marca-sombra:rgba(37,99,235,.22);
     --ok-bg:rgba(22,163,74,.10); --ok-bg2:rgba(22,163,74,.04);
     --ok-line:rgba(22,163,74,.28); --ok-line2:rgba(22,163,74,.45);
@@ -81,20 +80,15 @@
     color-scheme:light;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  body{margin:0;background:var(--bg);color:var(--txt);overflow-x:clip;
+    font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
     line-height:1.5;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 64px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 0 64px}
 
-  /* Marca. Não existe arquivo de logo no projeto, então o símbolo é SVG inline:
-     um radar, que é o que os dois funis fazem. Trocar por um PNG depois é só
-     substituir o <svg>. */
-  .brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
-  .brand .mark{flex:0 0 auto;width:38px;height:38px;border-radius:11px;
-    background:linear-gradient(145deg,var(--marca1),var(--marca2));display:flex;
-    align-items:center;justify-content:center;box-shadow:0 2px 10px var(--marca-sombra)}
-  .brand .nm{font-size:15.5px;font-weight:700;letter-spacing:-.2px;line-height:1.2}
-  .brand .tag{font-size:12.5px;color:var(--muted);line-height:1.3}
+  .brand{position:relative;display:flex;align-items:center;gap:11px;margin-bottom:26px}
+  .brand-ico{display:none;height:44px;width:auto}
+  .brand-lockup{display:block;height:64px;width:auto;max-width:100%}
+  .brand .tag{font-size:12.5px;color:var(--muted);line-height:1.3;margin-top:2px}
   /* Botao de tema: icone so, sem rotulo, porque o rotulo teria que dizer o
      tema de destino e isso confunde ("claro" e o atual ou o proximo?). */
   .brand .tema{margin-left:auto;flex:0 0 auto;width:36px;height:36px;border-radius:10px;
@@ -102,30 +96,35 @@
     display:flex;align-items:center;justify-content:center;transition:color .15s,background .15s}
   .brand .tema:hover{background:var(--hover);color:var(--txt)}
 
-  h1{font-size:21px;margin:0 0 5px;letter-spacing:-.3px}
-  .sub{color:var(--muted);font-size:14px;margin:0 0 20px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}
+  h1{font-size:34px;margin:0 0 8px;letter-spacing:-.6px;font-weight:700;line-height:1.15}
+  .sub{color:var(--muted);font-size:15px;margin:0 0 24px;line-height:1.55}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:28px;margin-bottom:32px;
+    box-shadow:0 8px 30px rgba(13,30,55,.06);transition:border-color .18s ease-out,box-shadow .18s ease-out}
   label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
   input[type=text],select{
-    width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
-    border-radius:10px;padding:13px 14px;font-size:16px;outline:none}
-  input[type=text]:focus,select:focus{border-color:var(--accent)}
+    width:100%;background:var(--field);border:1px solid var(--line);color:var(--txt);
+    border-radius:12px;padding:13px 14px;font-size:16px;outline:none;transition:border-color .18s ease-out}
+  input[type=text]:focus,select:focus{border-color:#79C7C5}
+  input::placeholder,textarea::placeholder{color:var(--muted2);opacity:1}
   #code{letter-spacing:.5px;text-transform:uppercase}
   /* O text-transform pegava o placeholder também e ele saía "EX.: PPA25AB7",
      com cara de erro de digitação. */
   #code::placeholder{text-transform:none}
-  .btn{display:inline-block;border:0;border-radius:10px;padding:13px 18px;font-size:15px;
-    font-weight:600;cursor:pointer;background:var(--accent);color:var(--btn-txt);transition:background .15s}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;
+    padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--btn-txt);
+    transition:background .18s ease-out,border-color .18s ease-out}
   .btn:hover{background:var(--accent2)}
+  .btn:active{background:#579e9c}
   .btn.block{width:100%;margin-top:14px}
-  .btn.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
-  .btn.sec:hover{background:var(--hover)}
+  .btn.sec{background:transparent;color:var(--txt);border:1px solid var(--line)}
+  .btn.sec:hover{background:var(--hover);border-color:var(--line-hover)}
   .hidden{display:none}
 
   /* Faixa dos 70%: é o número que o afiliado mais quer saber e não estava em
      lugar nenhum da página. Medido, não prometido. */
-  .paga{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--ok-bg),var(--ok-bg2));
-    border:1px solid var(--ok-line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+  .paga{display:flex;align-items:center;gap:16px;background:var(--panel);
+    border:1px solid var(--line);border-radius:20px;padding:20px 24px;margin-bottom:20px;
+    box-shadow:0 8px 30px rgba(13,30,55,.06)}
   .paga .big{font-size:30px;font-weight:800;color:var(--ok-forte);letter-spacing:-1px;line-height:1}
   .paga .txt{font-size:13.5px;color:var(--ok-txt)}
   .paga .txt b{color:var(--ok-txt2)}
@@ -133,8 +132,8 @@
   .paga .paga-sub{display:inline-block;margin-top:5px;font-size:12.5px;opacity:.85}
 
   .info{font-size:13.5px;color:var(--muted)}
-  .info h3{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
-    color:var(--muted);margin:0 0 10px}
+  .info h3{font-size:22px;font-weight:700;text-transform:none;letter-spacing:-.3px;
+    color:var(--txt);margin:0 0 16px}
   .info ol{margin:0;padding-left:19px} .info ol li{margin-bottom:5px}
   .info code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;
     padding:1px 5px;font-size:12.5px}
@@ -161,20 +160,29 @@
   .sobe{color:var(--ok-suave)} .desce{color:var(--warn-txt)}
   /* O dia dele logo embaixo do "Olá": é o que ele abre o painel pra ver, e
      ficava 2.300px abaixo, depois das 12 ofertas. */
-  .hojebar{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:10px 0 2px;
-    padding:11px 13px;border-radius:11px;background:linear-gradient(135deg,var(--ok-bg),var(--ok-bg2));
-    border:1px solid var(--ok-line);font-size:13.5px;color:var(--muted)}
+  .hojebar{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 20px;
+    padding:14px 18px;border-radius:16px;background:var(--panel);
+    border:1px solid var(--line);font-size:14px;color:var(--muted);
+    box-shadow:0 8px 30px rgba(13,30,55,.05)}
   .hojebar b{color:var(--txt)} .hojebar .money{color:var(--ok-forte);font-size:16px}
   .hojebar a{margin-left:auto;color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
   .hojebar:empty{display:none}
-  /* Abas grudadas no topo. */
-  .abas{position:sticky;top:0;z-index:20;display:flex;gap:4px;overflow-x:auto;white-space:nowrap;
-    margin:0 -4px 12px;padding:8px 4px;background:var(--bg);border-bottom:1px solid var(--line)}
-  .abas button{flex:1 0 auto;background:transparent;border:1px solid transparent;color:var(--muted);font-weight:600;
-    font-size:13.5px;padding:8px 12px;border-radius:9px;cursor:pointer;font-family:inherit}
-  .abas button:hover{color:var(--txt);background:var(--panel2)}
-  .abas button.on{color:var(--txt);background:var(--panel2);border-color:var(--line)}
-  .abas button .n{color:var(--muted2);font-weight:500}
+  /* Abas em pílula, como na faixa de cima do painel. O menu da esquerda usa as
+     mesmas ações; os dois ficam escondidos até o afiliado entrar. */
+  #abas{display:none !important}
+  .abas.hidden,.menu.hidden{display:none}
+  .abas button,.menu button{font-family:inherit;font-weight:600;cursor:pointer}
+  .abas button{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;
+    background:transparent;border:0;color:var(--muted);
+    font-size:14px;padding:8px 14px;border-radius:10px}
+  .abas button:hover{color:var(--txt);background:transparent}
+  .abas button{transition:background .18s ease-out,color .18s ease-out}
+  .abas button.on{color:var(--txt);background:var(--panel);box-shadow:0 1px 2px rgba(13,30,55,.06)}
+  .abas button .n,.menu button .n{font-weight:650;font-size:12px;min-width:1.4em;text-align:center;
+    background:rgba(148,163,184,.16);border-radius:999px;padding:0 7px}
+  .abas button.on .n{background:#C7EEEA;color:#0D1E37}
+  .menu button.on .n{background:rgba(121,199,197,.28);color:#fff}
+  .abas button .n:empty,.menu button .n:empty{display:none}
   .abas button .beta,.secao .beta{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;
     letter-spacing:.4px;text-transform:uppercase;color:var(--warn-txt);background:var(--warn-bg);
     border:1px solid var(--warn-line);border-radius:20px;padding:1px 6px;vertical-align:1px}
@@ -188,18 +196,36 @@
   .metabox .meta-b i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--ok),var(--ok-forte))}
   .metabox .note{margin-top:8px}
 
-  .section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
-    text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:20px 0 10px}
+  .section-title{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;
+    letter-spacing:-.3px;color:var(--txt);margin:8px 0 16px}
   .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
   .dot.i{background:var(--insta)} .dot.w{background:var(--wa)} .dot.t{background:var(--tinder)}
-  .item{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:13px 14px;margin-bottom:10px}
-  .item.top{border-color:var(--ok-line2);background:linear-gradient(180deg,var(--ok-bg2),var(--panel2))}
+  .item{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:16px;row-gap:12px;align-items:center;
+    border:1px solid var(--line);background:var(--panel);border-radius:24px;
+    padding:24px 28px;margin-bottom:16px;position:relative;overflow:hidden;
+    box-shadow:0 8px 30px rgba(13,30,55,.06);
+    transition:box-shadow .18s ease-out,border-color .18s ease-out}
+  .item::after{content:"";position:absolute;right:-30px;bottom:-46px;width:200px;height:120px;
+    background:radial-gradient(ellipse at center,rgba(121,199,197,.16),transparent 68%);pointer-events:none}
+  .item:hover{box-shadow:0 12px 35px rgba(13,30,55,.1);border-color:var(--line-hover)}
+  .item>*{grid-column:1 / -1;min-width:0;position:relative;z-index:1}
+  .item>.rede-ico{grid-column:1;grid-row:1;align-self:center}
+  .item>.item-top{grid-column:2;grid-row:1;margin:0;padding-right:8px}
+  .item>.ganho{grid-column:2;grid-row:2;margin:0;font-size:18px;font-weight:600;color:var(--txt);letter-spacing:-.2px}
+  .item>.linkbox{margin-top:4px}
+  .item.filtrado,.naovende.filtrado{display:none !important}
+  .rede-ico{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+  .rede-ico svg{width:32px;height:32px}
+  .item.rede-w .rede-ico{background:#22c55e}
+  .item.rede-i .rede-ico{background:linear-gradient(145deg,#f56040,#833ab4)}
+  .item.rede-t .rede-ico{background:#fd5068}
+  .item.top{border-color:#C7EEEA}
   .item-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px}
-  .badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;
-    background:var(--neutro-bg);color:var(--neutro-txt);border:1px solid var(--neutro-line)}
-  .badge.prod{background:var(--info-bg);color:var(--info-txt);border-color:var(--info-line)}
-  .badge.self{background:var(--ok-bg);color:var(--ok-suave);border-color:var(--ok-line)}
-  .badge.hot{background:var(--ok-bg);color:var(--ok-suave);border-color:var(--ok-line2)}
+  .badge{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;
+    background:#E6F3FB;color:#306779;border:0}
+  .badge.prod{background:#E6F3FB;color:#306779}
+  .badge.self{background:#C7EEEA;color:#214158}
+  .badge.hot{background:#C7EEEA;color:#214158}
   /* Mercado com pouca gente anunciando. Roxo e não âmbar de propósito: não é
      alerta, é oportunidade — e o selo âmbar de antes ("Vende pouco") mandava o
      afiliado fugir do que só não tinha concorrência. */
@@ -214,13 +240,23 @@
   .badge.rede.w::before{background:var(--wa)}
   .badge.rede.t{background:var(--tinder-bg);color:var(--tinder-txt);border-color:var(--tinder-line)}
   .badge.rede.t::before{background:var(--tinder)}
+  .item-top .badge.rede{background:transparent;color:var(--txt);border:0;font-size:18px;font-weight:700;
+    padding:0 2px 0 0;letter-spacing:-.2px}
+  .item-top .badge.rede::before{display:none}
   .badge.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-  .ganho{font-size:12.5px;color:var(--ok-suave);margin-bottom:8px}
-  .linkbox{display:flex;gap:8px;align-items:stretch}
-  .linkbox input{flex:1;font-size:13.5px;background:var(--panel);border:1px solid var(--line);
-    color:var(--txt);border-radius:9px;padding:10px 12px;outline:none;min-width:0}
-  .copybtn{white-space:nowrap;padding:10px 14px;font-size:14px}
+  .ganho{font-size:15px;color:var(--txt);margin-bottom:8px;line-height:1.45}
+  .ganho b{font-size:18px;letter-spacing:-.2px}
+  .linkbox{display:flex;gap:10px;align-items:stretch}
+  .linkbox input{flex:1;font-size:13.5px;background:var(--field);border:1px solid var(--line);
+    color:var(--txt);border-radius:12px;padding:12px 14px;outline:none;min-width:0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .copybtn{white-space:nowrap;padding:10px 14px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
   .copybtn.done{background:var(--ok)}
+  .btn.linha{background:transparent;color:var(--txt);border:1px solid var(--line)}
+  .btn.linha:hover{background:var(--hover);border-color:var(--line-hover)}
+  .copybtn::before,.btn.linha::before{content:"";width:14px;height:14px;flex:0 0 auto;background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z'/%3E%3C/svg%3E") center/contain no-repeat}
   .note{font-size:12.5px;color:var(--muted2);margin-top:8px}
   .row{display:flex;gap:12px;flex-wrap:wrap}
   .row>div{flex:1;min-width:150px}
@@ -240,13 +276,13 @@
   .checagem.ok{color:var(--ok-suave);background:var(--ok-bg);border:1px solid var(--ok-line)}
   .checagem.espera{color:var(--warn-txt);background:var(--warn-bg);border:1px solid var(--warn-line)}
   .foot{color:var(--muted2);font-size:12px;margin-top:26px;text-align:center}
-  .secao{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
-    color:var(--muted);margin:0 0 12px}
+  .secao{font-size:22px;font-weight:700;letter-spacing:-.3px;text-transform:none;
+    color:var(--txt);margin:0 0 16px}
   /* Placar: os dois números que ele quer (7 e 30 dias) grandes, o resto miúdo. */
   .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-  .stat{flex:1;min-width:132px;background:var(--panel2);border:1px solid var(--line);
-    border-radius:12px;padding:13px 14px}
-  .stat .v{font-size:22px;font-weight:700;letter-spacing:-.5px;line-height:1.15}
+  .stat{flex:1;min-width:148px;background:var(--panel);border:1px solid var(--line);
+    border-radius:18px;padding:16px 18px;box-shadow:0 8px 30px rgba(13,30,55,.05)}
+  .stat .v{font-size:26px;font-weight:700;letter-spacing:-.5px;line-height:1.15}
   .stat .v.money{color:var(--ok-forte)}
   .stat .k{font-size:12px;color:var(--muted);margin-top:2px}
   .stat .k b{color:var(--txt);font-weight:600}
@@ -266,7 +302,9 @@
   .meu{font-size:12.5px;color:var(--txt);margin:-3px 0 8px}
   /* Detalhes da oferta, recolhidos embaixo do link. */
   .item details.mais{margin-top:8px}
-  .item details.mais>summary{cursor:pointer;list-style:none;font-size:12px;font-weight:600;color:var(--muted2);display:inline-block}
+  .item details.mais>summary{cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--muted);display:inline-block;
+    transition:color .18s ease-out}
+  .item details.mais>summary:hover{color:var(--txt)}
   .item details.mais>summary::-webkit-details-marker{display:none}
   .item details.mais>summary::after{content:" ▾"}
   .item details.mais[open]>summary::after{content:" ▴"}
@@ -278,11 +316,12 @@
     border-radius:8px;padding:9px 10px;font-size:12px;word-break:break-all;
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .kit .btn{margin-top:7px}
-  .params{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0 4px;background:var(--panel2)}
-  .params b{font-size:13.5px}
-  .params code{display:block;margin-top:8px;background:var(--panel);border:1px solid var(--line);
-    border-radius:8px;padding:9px 10px;font-size:12px;word-break:break-all;
-    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .params{border:1px solid var(--line);border-radius:24px;padding:28px 32px;margin:0 0 32px;
+    background:var(--panel);box-shadow:0 8px 30px rgba(13,30,55,.06)}
+  .params b{font-size:20px;font-weight:700;letter-spacing:-.2px}
+  .params code{display:block;margin-top:16px;background:#0D1E37;border:0;
+    border-radius:12px;padding:16px 18px;font-size:13px;line-height:1.6;overflow-wrap:anywhere;word-break:normal;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#E6F3FB}
   .params .note{margin-top:7px}
   /* Seletor de ordenação das campanhas (mais rendem / mais estorno). */
   .campseg{display:inline-flex;gap:0;margin:0 0 10px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
@@ -291,11 +330,12 @@
   .campseg button.on{background:var(--info-bg);color:var(--info-txt)}
   /* Ofertas que ele ainda não vende, recolhidas. */
   /* Ofertas que ele ainda não vende: aberto, com borda de destaque. */
-  .naovende{border:1px solid var(--accent);border-radius:14px;margin:14px 0 10px;padding:14px 14px 4px;
-    background:linear-gradient(160deg,rgba(59,130,246,.10),rgba(59,130,246,.02));box-shadow:0 0 0 3px rgba(59,130,246,.07)}
-  .naovende .nv-cab{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:15px}
-  .naovende .nv-selo{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#fff;
-    background:var(--accent);border-radius:20px;padding:3px 9px}
+  .naovende{border:1px solid #223651;border-radius:24px;margin:24px 0 16px;padding:20px 20px 8px;
+    background:#132540}
+  [data-tema="claro"] .naovende{background:#F4FBFA;border-color:#C7EEEA}
+  .naovende .nv-cab{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:16px}
+  .naovende .nv-selo{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#0D1E37;
+    background:#79C7C5;border-radius:999px;padding:4px 10px}
   .naovende .nv-sub{font-size:13px;color:var(--muted);margin:6px 0 12px}
   .naovende .dentro{padding:0}
   .naovende .item{background:var(--panel)}
@@ -324,28 +364,194 @@
   .g-bar.hoje{fill:var(--ok-forte)} .g-bar.zero{fill:var(--line)}
   .g-eixo{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted2);margin-top:3px}
   .g-lida{font-size:12.5px;color:var(--muted);min-height:19px;margin-top:4px}
+  .app{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh;
+    transition:grid-template-columns .42s cubic-bezier(.22,1,.36,1)}
+  .side{position:sticky;top:0;height:100vh;overflow:hidden;padding:28px 16px 20px;
+    border-right:1px solid #1A314B;color:#E6F3FB;display:flex;flex-direction:column;
+    background:#0d1e37 url("/afiliados/meu-fundo.png") center top / cover no-repeat}
+  .side .nm{color:#fff}
+  .side .tag{color:#94A3B8}
+  .side-toggle{margin-left:auto;flex:0 0 auto;width:32px;height:32px;border-radius:10px;
+    background:transparent;border:1px solid rgba(255,255,255,.16);color:#C7EEEA;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:background .18s ease-out,color .18s ease-out}
+  .side-toggle:hover{background:rgba(255,255,255,.06);color:#fff}
+  .side-toggle .ico-recolher{transition:transform .42s cubic-bezier(.22,1,.36,1)}
+  .side-toggle .ico-burger,.side-toggle .ico-fechar{display:none}
+  .app.side-fechado .side-toggle .ico-recolher{transform:rotate(180deg)}
+  @media (min-width:981px){
+    .side{overflow:hidden}
+    .app.side-fechado{grid-template-columns:104px minmax(0,1fr)}
+    .side .brand{transition:gap .42s cubic-bezier(.22,1,.36,1)}
+    .app.side-fechado .brand{flex-direction:column;align-items:center;gap:12px}
+    .app.side-fechado .brand-ico{display:block}
+    .app.side-fechado .side-toggle{order:-1;margin-left:0}
+    .app.side-fechado .menu button{justify-content:center;gap:0;padding-left:0;padding-right:0}
+    .app.side-fechado .side-cta{display:flex;justify-content:center;align-items:center}
+    .app.side-fechado .side-cta b,
+    .app.side-fechado .side-cta p{position:absolute;width:0;overflow:hidden}
+    .app.side-fechado .side-cta button.btn{flex:0 0 42px}
+    .app.side-fechado .brand-txt{position:absolute;width:0;height:0;overflow:hidden}
+    .brand-txt,.menu button > span:not(.ico),.side-cta button span{
+      overflow:hidden;white-space:nowrap;min-width:0;max-width:220px;
+      transition:max-width .42s cubic-bezier(.22,1,.36,1),opacity .24s ease,margin .42s cubic-bezier(.22,1,.36,1),padding .42s cubic-bezier(.22,1,.36,1)}
+    .side-cta b,.side-cta p{overflow:hidden;max-height:80px;
+      transition:max-height .42s cubic-bezier(.22,1,.36,1),opacity .2s ease,margin .42s cubic-bezier(.22,1,.36,1)}
+    .app.side-fechado .brand-txt,
+    .app.side-fechado .menu button > span:not(.ico),
+    .app.side-fechado .side-cta button span{max-width:0;opacity:0;margin:0;padding:0}
+    .app.side-fechado .side-cta b,
+    .app.side-fechado .side-cta p{max-height:0;opacity:0;margin:0}
+    .side-cta{transition:padding .42s cubic-bezier(.22,1,.36,1),background .3s,border-color .3s}
+    .side-cta button{transition:width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1),padding .42s cubic-bezier(.22,1,.36,1),gap .42s}
+    .app.side-fechado .side-cta{padding:0;background:transparent;border-color:transparent}
+    .app.side-fechado .side-cta button{width:42px;height:42px;padding:0;gap:0}
+  }
+  .side .brand{margin-bottom:28px}
+  .main{min-width:0;padding:28px 40px 48px}
+  .topo-app{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+  .topo-acoes{display:flex;align-items:center;gap:8px;margin-left:auto;flex:0 0 auto}
+  .boas{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin:20px 0 28px}
+  .periodo{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--muted);
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+  .ola{font-size:36px;font-weight:700;letter-spacing:-.7px;line-height:1.1;color:var(--txt)}
+  .ola-sub{color:var(--muted);font-size:15px;font-weight:450;margin-top:6px}
+  .busca{display:flex;align-items:center;gap:8px;flex:1;max-width:520px;height:44px;
+    background:var(--field);border:1px solid var(--line);border-radius:12px;padding:0 12px 0 14px;color:var(--muted2);
+    transition:border-color .18s ease-out}
+  .busca:focus-within{border-color:var(--accent)}
+  .busca input{border:0;background:transparent;color:var(--txt);font:inherit;font-size:14px;padding:0;width:100%;outline:none}
+  .busca input::placeholder{color:var(--muted2)}
+  .busca kbd{flex:0 0 auto;font-family:inherit;font-size:11px;font-weight:600;color:var(--muted2);
+    border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:var(--bg)}
+  .tema{width:36px;height:36px;border-radius:10px;background:var(--panel);border:1px solid var(--line);
+    color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:background .18s,color .18s,border-color .18s}
+  .tema:hover{background:var(--hover);color:var(--txt);border-color:var(--line-hover)}
+  .avatar{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    background:var(--info-bg);color:var(--info-txt);border:1px solid var(--info-line);font-weight:700;font-size:14px}
+  .saida{display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:8px 12px}
+  #btnSair.hidden,#olaBloco.hidden,#buscaWrap.hidden,#avatar.hidden,#sideCta.hidden{display:none}
+  .menu{display:flex;flex-direction:column;gap:4px}
+  .menu button{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:transparent;border:0;color:#C5D4E4;font-size:14px;font-weight:550;padding:12px 12px 12px 14px;
+    border-radius:12px;transition:background .18s ease-out,color .18s ease-out}
+  .menu button:hover{background:rgba(255,255,255,.06);color:#fff}
+  .menu button.on{background:rgba(121,199,197,.14);color:#fff}
+  .menu button.on::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#79C7C5}
+  .menu button .n{margin-left:auto;background:rgba(255,255,255,.08);color:#C7EEEA}
+  .menu button.on .n{background:rgba(121,199,197,.28);color:#fff}
+  .side-cta{margin-top:auto;padding:16px;border-radius:18px;background:#132540;border:1px solid #223651;color:#fff}
+  .side-cta b{display:block;font-size:14px;margin-bottom:4px;color:#fff}
+  .side-cta p{margin:0 0 12px;font-size:13px;color:#94A3B8;line-height:1.45}
+  .side-cta button.btn{width:100%;background:#79C7C5;color:#0D1E37;border:0}
+  .side-cta button.btn:hover{background:#8ED5D0;color:#0D1E37}
+  .menu .ico,.abas .ico{display:inline-flex;flex:0 0 auto}
+  .ofertas-tit{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;letter-spacing:-.3px}
+  .mini-ico{width:36px;height:36px;border-radius:12px;background:#79C7C5;color:#0D1E37;
+    display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .params .topbar b{display:inline-flex;align-items:center;gap:8px}
+  .drawer{display:contents}
+  @media (max-width:980px){
+    .app{grid-template-columns:1fr}
+    .side{position:sticky;top:0;z-index:40;height:auto;border-right:0;border-bottom:1px solid var(--line);
+      padding:12px 14px}
+    .side .brand{margin-bottom:0}
+    .side-toggle{display:none}
+    .app.logado .side-toggle{display:flex}
+    .side-toggle{position:relative}
+    .side-toggle .ico-recolher{display:none}
+    .side-toggle .ico-burger,.side-toggle .ico-fechar{display:block;position:absolute;left:50%;top:50%;
+      margin:-9px 0 0 -9px;transition:opacity .28s ease,transform .36s cubic-bezier(.22,1,.36,1)}
+    .side-toggle .ico-fechar{opacity:0;transform:rotate(-90deg) scale(.7)}
+    .app.menu-aberto .side-toggle .ico-burger{opacity:0;transform:rotate(90deg) scale(.7)}
+    .app.menu-aberto .side-toggle .ico-fechar{opacity:1;transform:none}
+    .drawer{display:flex;flex-direction:column;position:fixed;top:var(--barra,64px);left:0;right:0;bottom:0;
+      z-index:30;background:#0D1E37 url("/afiliados/meu-fundo.png") center top / cover no-repeat;padding:8px 14px 20px;overflow:auto;
+      transform:translateY(-100%);opacity:0;visibility:hidden;pointer-events:none;
+      transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .32s ease,visibility 0s linear .42s}
+    .app.menu-aberto .drawer{transform:none;opacity:1;visibility:visible;pointer-events:auto;
+      transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .28s ease,visibility 0s}
+    .app.menu-aberto .menu:not(.hidden){display:flex;flex-direction:column}
+    .app.menu-aberto .side-cta{margin-top:16px}
+    .abas{width:100%}
+    .main{padding:16px 16px 32px}
+    .topo-app{flex-wrap:wrap;align-items:flex-start}
+    .boas{flex-direction:column;align-items:flex-start;gap:12px;margin:16px 0 20px}
+    .busca{order:3;flex:1 1 100%;max-width:none}
+    .ola{font-size:30px}
+    .item{grid-template-columns:1fr;padding:20px}
+    .item>.rede-ico,.item>.item-top,.item>.ganho{grid-column:1;grid-row:auto}
+    .linkbox{flex-direction:column}
+    .copybtn{width:100%}
+  }
   @media (max-width:520px){
     .paga{gap:11px;padding:14px} .paga .big{font-size:25px}
     .rk .lb{flex-basis:150px} .rk .n{min-width:64px}
+    .busca kbd{display:none}
+  }
+  .menu button.hidden,.abas button.hidden{display:none !important}
+  [data-tema="claro"] .drawer{background:#0D1E37 url("/afiliados/meu-fundo.png") center top / cover no-repeat}
+  @media (prefers-reduced-motion:reduce){
+    .app,.drawer,.side .brand,.brand-txt,.menu button > span:not(.ico),.side-cta,.side-cta button,
+    .side-toggle .ico-recolher,.side-toggle .ico-burger,.side-toggle .ico-fechar{transition:none}
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-
+<div class="app" id="app">
+<script>try{ if(localStorage.getItem("afl_side")==="fechado") document.getElementById("app").classList.add("side-fechado"); }catch(e){}</script>
+<aside class="side">
   <div class="brand">
-    <div class="mark">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
-           stroke-linecap="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"></circle><path d="M11 7.5v3.5l2.5 1.6"></path><path d="M16.2 16.2 21 21"></path>
-      </svg>
-    </div>
-    <div>
-      <div class="nm">ZappDetect</div>
+    <img class="brand-ico" src="/afiliados/logo.png" alt="ZappDetect">
+    <div class="brand-txt">
+      <img class="brand-lockup" src="/afiliados/logo+nome.png" alt="ZappDetect">
       <div class="tag">Programa de Afiliados</div>
     </div>
-    <button class="tema" id="btnTema" type="button" aria-label="Alternar tema claro e escuro"></button>
+    <button class="side-toggle" id="sideToggle" type="button" aria-label="Recolher menu" aria-expanded="true" aria-controls="menu" title="Recolher menu">
+      <svg class="ico-recolher" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      <svg class="ico-burger" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg class="ico-fechar" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
   </div>
+  <div class="drawer" id="drawer">
+  <nav class="menu hidden" id="menu" aria-label="Seções do painel">
+    <button data-aba="links" type="button" title="Meus links"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span>Meus links</span><span class="n"></span></button>
+    <button data-aba="numeros" type="button" title="Meus números"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-3"/></svg></span><span>Meus números</span></button>
+    <button data-aba="campanhas" type="button" title="Campanhas"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 3V7L7 10H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/></svg></span><span>Campanhas</span></button>
+    <button data-aba="oportunidades" type="button" title="Oportunidades"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a12 12 0 0 1 0 16M12 4a12 12 0 0 0 0 16"/></svg></span><span>Oportunidades</span></button>
+    <button data-aba="dominio" class="aba-dominio hidden" type="button" title="Seu domínio"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 1l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7-1l-2 2a5 5 0 0 0 7 7l1-1"/></svg></span><span>Seu domínio</span><span class="beta">beta</span></button>
+  </nav>
+  <div class="side-cta hidden" id="sideCta">
+    <b>Parâmetros do anúncio</b>
+    <p>Cole no Meta junto com o link. É o que separa cada venda por campanha.</p>
+    <button class="btn sec mini" id="sideCtaBtn" type="button" title="Ver parâmetros"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg><span>Ver parâmetros</span></button>
+  </div>
+  </div>
+</aside>
+<div class="main">
+  <header class="topo-app">
+    <label class="busca hidden" id="buscaWrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="buscaOferta" type="text" placeholder="Pesquisar campanhas, links ou relatórios..." autocomplete="off" spellcheck="false">
+      <kbd>Ctrl K</kbd>
+    </label>
+    <div class="topo-acoes">
+      <button class="tema" id="btnTema" type="button" aria-label="Alternar tema claro e escuro" title="Alternar tema"></button>
+      <div class="avatar hidden" id="avatar" title="Sua conta"></div>
+      <button class="btn sec mini saida hidden" id="btnSair" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 7V5a2 2 0 0 1 2-2h7v18h-7a2 2 0 0 1-2-2v-2"/><path d="M15 12H3m0 0 3-3m-3 3 3 3"/></svg>
+        Sair
+      </button>
+    </div>
+  </header>
+  <div id="olaBloco" class="boas hidden">
+    <div>
+      <div class="ola" id="olaTitulo">Olá</div>
+      <div class="ola-sub">Gerencie seus links e acompanhe suas ofertas.</div>
+    </div>
+    <div class="periodo">Últimos 30 dias</div>
+  </div>
+<div class="wrap">
 
   <div id="entrada">
   <h1>Seus links de afiliado</h1>
@@ -389,7 +595,11 @@
   <!-- Abas: a página inteira passava de 9.000px no celular, e os números dele
        só começavam depois das 12 ofertas. -->
   <nav class="abas hidden" id="abas" aria-label="Seções do painel">
-    <button data-aba="links">Meus links</button><button data-aba="numeros">Meus números</button><button data-aba="campanhas">Campanhas</button><button data-aba="oportunidades">Oportunidades</button><button data-aba="dominio" id="abaDominio" class="hidden" type="button">Seu domínio <span class="beta">beta</span></button>
+    <button data-aba="links" type="button"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>Meus links <span class="n"></span></button>
+    <button data-aba="numeros" type="button"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-3"/></svg></span>Meus números</button>
+    <button data-aba="campanhas" type="button"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 3V7L7 10H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/></svg></span>Campanhas</button>
+    <button data-aba="oportunidades" type="button"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a12 12 0 0 1 0 16M12 4a12 12 0 0 0 0 16"/></svg></span>Oportunidades</button>
+    <button data-aba="dominio" id="abaDominio" class="aba-dominio hidden" type="button"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 1l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7-1l-2 2a5 5 0 0 0 7 7l1-1"/></svg></span>Seu domínio <span class="beta">beta</span></button>
   </nav>
 
   <div id="result" class="hidden"></div>
@@ -410,10 +620,10 @@
     <div id="placarOut" class="hidden"></div>
   </div>
 
-  <!-- Domínio próprio. A aba só aparece para a conta piloto; a API recusa o resto. -->
+  <!-- Domínio próprio. A aba aparece para qualquer conta identificada. -->
   <div class="card hidden" id="dominioCard">
     <h3 class="secao">Seu domínio <span class="beta">beta</span></h3>
-    <div class="warnbox">Versão beta, em teste. Só esta conta vê esta aba. Pode falhar enquanto a prova não termina.</div>
+    <div class="warnbox">Versão beta, em teste. Pode falhar enquanto a prova não termina.</div>
     <div class="dnsbox" id="dominioPassos">
       <b>Registro A</b>
       <ol>
@@ -462,6 +672,8 @@
   </div>
 
   <p class="foot">Uso interno para afiliados. Cada link é exclusivo do seu código — a comissão continua sendo atribuída a você pela PerfectPay. Order bumps/upsells são vendidos dentro do funil automaticamente (não precisam de link).</p>
+</div>
+</div>
 </div>
 
 <script>
@@ -845,8 +1057,6 @@
 
   function el(tag, cls, txt){ var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
 
-  var EMAIL_DOMINIO = "pedroitalodev@gmail.com";
-
   function postaDominio(extra){
     return fetch("/afiliados/api/dominio", {
       method: "POST", credentials: "same-origin",
@@ -911,7 +1121,7 @@
     erro.classList.add("hidden");
     erro.textContent = "";
     if (!d || d.motivo === "nao_liberado"){
-      document.getElementById("abaDominio").classList.add("hidden");
+      botoesDominio(false);
       card.classList.add("hidden");
       if (ABA === "dominio") mostraAba("links");
       return;
@@ -952,17 +1162,21 @@
     txt.textContent = "Salve o domínio raiz, sem www. Os links só trocam de endereço depois que a verificação encontrar o registro A.";
     nota.textContent = "Exemplo: exemplo.com. Não use subdomínio.";
   }
+  function botoesDominio(mostrar){
+    document.querySelectorAll(".aba-dominio").forEach(function(b){
+      b.classList.toggle("hidden", !mostrar);
+    });
+  }
   function mostraDominio(){
     var mail = ($mail.value || "").trim().toLowerCase();
-    var btn = document.getElementById("abaDominio");
     var card = document.getElementById("dominioCard");
-    if (mail !== EMAIL_DOMINIO){
-      btn.classList.add("hidden");
+    if (!mail){
+      botoesDominio(false);
       card.classList.add("hidden");
       if (ABA === "dominio") mostraAba("links");
       return;
     }
-    btn.classList.remove("hidden");
+    botoesDominio(true);
     card.classList.remove("hidden");
     postaDominio({}).then(pintaDominioForm).catch(function(){});
   }
@@ -979,9 +1193,11 @@
   function attachCopy(btn, value, rotulo){
     btn.setAttribute("aria-live", "polite");
     btn.addEventListener("click", function(){
-      var normal = rotulo || "Copiar";
-      var done = function(){ btn.textContent="Copiado"; btn.classList.add("done");
-        setTimeout(function(){ btn.textContent=normal; btn.classList.remove("done"); },1600); };
+      var rot = btn.querySelector("[data-rot]");
+      var normal = rotulo || (rot ? rot.textContent : btn.textContent) || "Copiar";
+      var escreve = function(txt){ if (rot) rot.textContent = txt; else btn.textContent = txt; };
+      var done = function(){ escreve("Copiado"); btn.classList.add("done");
+        setTimeout(function(){ escreve(normal); btn.classList.remove("done"); },1600); };
       // Copiou o link novo: o aviso de domínio já cumpriu o papel.
       gravaBaseVista();
       try {
@@ -1009,7 +1225,14 @@
     // "Pouca concorrência" pra quem é a própria concorrência não diz nada: se
     // o único afiliado com venda ali é ele, o selo certo é outro.
     var soVoce = poucos && meu && meu.vendas > 0 && st.afiliados === 1;
-    var item = el("div", "item" + (destaque ? " top" : "") + (entry.c===pasted ? " self" : ""));
+    var item = el("div", "item rede-" + entry.f + (destaque ? " top" : "") + (entry.c===pasted ? " self" : ""));
+    var ico = el("div","rede-ico");
+    ico.innerHTML = entry.f === "i"
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg>'
+      : entry.f === "t"
+      ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.6-7 10-7 10z"/></svg>'
+      : '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 3.2A8.7 8.7 0 0 0 4.6 16.3L3.4 20.6l4.4-1.1A8.7 8.7 0 1 0 12 3.2zm4.8 11.8c-.2.6-1.1 1-1.5 1.1-.4.1-.9.2-2.5-.5-2.1-.9-3.5-3-3.6-3.2-.1-.2-1-1.3-1-2.4s.6-1.7.8-2c.2-.2.5-.3.6-.3h.5c.1 0 .4 0 .6.4.2.6.7 1.9.7 2s0 .3-.1.5l-.3.4c-.1.1-.2.2 0 .4.1.2.6 1 1.3 1.6.9.8 1.6 1 1.8 1.1.2.1.3 0 .4-.1l.6-.7c.1-.2.3-.1.5-.1l1.5.7c.2.1.3.2.4.3 0 .3-.1.7-.3 1z"/></svg>';
+    item.appendChild(ico);
     var top = el("div","item-top");
     // A rede vem ESCRITA, não só na cor da bolinha. O nome do produto não diz de
     // qual funil ele é — "Gram Detect" e "ZapSpy.ai" são a mesma coisa em redes
@@ -1107,7 +1330,8 @@
     var lb = el("div","linkbox");
     var inp = el("input"); inp.type="text"; inp.readOnly=true; inp.value=linkForEntry(entry);
     inp.setAttribute("aria-label", "Link " + (prod || FUNNEL_LABEL[entry.f]) + " " + LANG_LABEL[entry.l]);
-    var btn = el("button","btn copybtn","Copiar");
+    var btn = el("button","btn copybtn");
+    btn.innerHTML = "<span data-rot>Copiar</span>";
     attachCopy(btn, inp.value);
     if (troca) btn.addEventListener("click", function(){ marcaTroca(entry); });
     lb.appendChild(inp); lb.appendChild(btn);
@@ -1277,22 +1501,19 @@
       ord.sort(function(a,b){ return ganhoDe(statDe(b)) - ganhoDe(statDe(a)); });
     }
 
-    var topoCard = el("div","card");
     var head = el("div","card");
-    var cab = el("div","topbar"); cab.style.marginBottom = "2px";
-    var ola = el("div"); ola.style.fontSize = "15.5px"; ola.style.fontWeight = "700";
-    // Ver o próprio nome é a confirmação de que os links são dele. A página
-    // nunca dizia quem havia reconhecido, e ele só podia confiar.
+    // Ver o próprio nome é a confirmação de que os links são dele.
     var nome = saudacao(NOME);
-    ola.textContent = nome ? "Olá, " + nome : "Olá!";
-    cab.appendChild(ola);
-    // Sair: código e e-mail ficam lembrados neste aparelho, e num aparelho
-    // emprestado não havia como tirar.
-    var sai = el("button","btn sec mini","Sair");
-    sai.title = "Esquecer código e e-mail neste aparelho";
-    sai.addEventListener("click", sair);
-    cab.appendChild(sai);
-    topoCard.appendChild(cab);
+    document.getElementById("olaTitulo").textContent = nome ? "Olá, " + nome + " \uD83D\uDC4B" : "Olá";
+    document.getElementById("olaBloco").classList.remove("hidden");
+    document.getElementById("btnSair").classList.remove("hidden");
+    document.getElementById("buscaWrap").classList.remove("hidden");
+    document.getElementById("sideCta").classList.remove("hidden");
+    var avatar = document.getElementById("avatar");
+    avatar.textContent = (nome || "A").charAt(0).toUpperCase();
+    avatar.title = nome || "Sua conta";
+    avatar.classList.remove("hidden");
+    var topoCard = el("div","topo-extra");
     topoCard.appendChild(barraHoje(PLACAR));
 
     var dom = avisoDominio();
@@ -1301,10 +1522,14 @@
     $topo.innerHTML = ""; $topo.appendChild(topoCard);
 
     var bar = el("div","topbar");
-    var h = el("div"); h.style.fontWeight="600"; h.style.fontSize="15px";
+    var esq = el("div","ofertas-tit");
+    esq.innerHTML = '<span class="mini-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 1l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7-1l-2 2a5 5 0 0 0 7 7l1-1"/></svg></span>';
+    var h = el("div");
     h.textContent = "Suas ofertas (" + ord.length + ")";
-    bar.appendChild(h);
-    var todos = el("button","btn sec mini","Copiar todos");
+    esq.appendChild(h);
+    bar.appendChild(esq);
+    var todos = el("button","btn sec mini linha");
+    todos.innerHTML = "<span data-rot>Copiar todos</span>";
     // Um link por linha, com o nome do produto na frente: colado no bloco de
     // notas ou no grupo, ele consegue saber qual é qual.
     attachCopy(todos, ord.map(function(e){
@@ -1323,7 +1548,9 @@
     head.appendChild(p);
     head.appendChild(blocoParametros());
 
-    var t1 = el("div","section-title"); t1.appendChild(el("span",null,"Seus links, é só copiar e anunciar"));
+    var t1 = el("div","section-title");
+    t1.innerHTML = '<span class="mini-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 1l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7-1l-2 2a5 5 0 0 0 7 7l1-1"/></svg></span>';
+    t1.appendChild(el("span",null,"Seus links, é só copiar e anunciar"));
     head.appendChild(t1);
     // "Melhor média" só em front com 3+ afiliados vendendo e 10+ vendas: com um
     // afiliado só, a média é a dele, e o selo afirmaria mais do que o dado diz.
@@ -1398,17 +1625,29 @@
       var e = document.getElementById(ABAS[x]);
       if (e) e.classList.toggle("fora-da-aba", x !== k);
     });
-    document.querySelectorAll("#abas button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-aba") === k); });
+    document.querySelectorAll("#abas button, #menu button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-aba") === k); });
   }
   function ligaAbas(nLinks){
-    var abas = document.getElementById("abas");
-    abas.classList.remove("hidden");
-    var b = abas.querySelector("[data-aba=links]");
-    b.innerHTML = "Meus links <span class='n'>" + nLinks + "</span>";
+    document.getElementById("app").classList.add("logado");
+    document.getElementById("abas").classList.remove("hidden");
+    document.getElementById("menu").classList.remove("hidden");
+    document.getElementById("sideCta").classList.remove("hidden");
+    document.querySelectorAll('[data-aba="links"] .n').forEach(function(s){ s.textContent = String(nLinks); });
     mostraAba(ABA || lsGet(MEM_ABA) || "links");
   }
   function desligaAbas(){
+    document.getElementById("app").classList.remove("logado");
+    document.getElementById("app").classList.remove("menu-aberto");
+    document.body.style.overflow = "";
     document.getElementById("abas").classList.add("hidden");
+    document.getElementById("menu").classList.add("hidden");
+    document.getElementById("olaBloco").classList.add("hidden");
+    document.getElementById("btnSair").classList.add("hidden");
+    document.getElementById("buscaWrap").classList.add("hidden");
+    document.getElementById("avatar").classList.add("hidden");
+    document.getElementById("sideCta").classList.add("hidden");
+    var busca = document.getElementById("buscaOferta");
+    if (busca) busca.value = "";
     Object.keys(ABAS).forEach(function(x){
       var e = document.getElementById(ABAS[x]); if (e) e.classList.remove("fora-da-aba");
     });
@@ -1416,9 +1655,10 @@
     document.getElementById("campCard").style.display = "none";
     ABA = null;
   }
-  document.querySelectorAll("#abas button").forEach(function(b){
+  document.querySelectorAll("#abas button, #menu button").forEach(function(b){
     b.addEventListener("click", function(){
       mostraAba(b.getAttribute("data-aba"));
+      if (b.closest("#menu")) fechaDrawer();
       var abas = document.getElementById("abas");
       if (abas.getBoundingClientRect().top < 0 || window.scrollY > abas.offsetTop) window.scrollTo(0, abas.offsetTop - 4);
     });
@@ -1529,8 +1769,11 @@
   function blocoParametros(){
     var box = el("div","params");
     var top = el("div","topbar");
-    top.appendChild(el("b", null, "Parâmetros de URL do anúncio (Meta)"));
-    var b = el("button","btn sec mini","Copiar parâmetros");
+    var tit = el("b");
+    tit.innerHTML = '<span class="mini-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M8 8h8v8H8z"/><path d="M9 4h6M9 20h6M4 9v6M20 9v6"/></svg></span> Parâmetros de URL do anúncio (Meta)';
+    top.appendChild(tit);
+    var b = el("button","btn sec mini linha");
+    b.innerHTML = "<span data-rot>Copiar parâmetros</span>";
     top.appendChild(b);
     box.appendChild(top);
     var u = utmMeta();
@@ -2180,13 +2423,76 @@
     $manual.classList.add("hidden");
     desligaAbas();
     document.getElementById("dominioCard").classList.add("hidden");
-    document.getElementById("abaDominio").classList.add("hidden");
+    botoesDominio(false);
     $ajuda.style.display = "";
     document.getElementById("entrada").classList.remove("hidden");
     document.getElementById("formCard").classList.remove("hidden");
     window.scrollTo(0, 0);
     $code.focus();
   }
+  document.getElementById("btnSair").addEventListener("click", sair);
+  var MEM_SIDE = "afl_side";
+  function ehMobile(){ return window.matchMedia("(max-width: 980px)").matches; }
+  function atualizaToggle(){
+    var app = document.getElementById("app");
+    var btn = document.getElementById("sideToggle");
+    var mobile = ehMobile();
+    var aberto = mobile ? app.classList.contains("menu-aberto") : !app.classList.contains("side-fechado");
+    btn.setAttribute("aria-expanded", aberto ? "true" : "false");
+    var rotulo = mobile ? (aberto ? "Fechar menu" : "Abrir menu") : (aberto ? "Recolher menu" : "Abrir menu");
+    btn.setAttribute("aria-label", rotulo);
+    btn.title = rotulo;
+  }
+  function fechaDrawer(){
+    document.getElementById("app").classList.remove("menu-aberto");
+    document.body.style.overflow = "";
+    atualizaToggle();
+  }
+  function aplicaMenu(fechado){
+    document.getElementById("app").classList.toggle("side-fechado", fechado);
+    atualizaToggle();
+  }
+  aplicaMenu(lsGet(MEM_SIDE) === "fechado");
+  document.getElementById("sideToggle").addEventListener("click", function(){
+    var app = document.getElementById("app");
+    if (ehMobile()){
+      var abrir = !app.classList.contains("menu-aberto");
+      if (abrir) app.style.setProperty("--barra", document.querySelector(".side").offsetHeight + "px");
+      app.classList.toggle("menu-aberto", abrir);
+      document.body.style.overflow = abrir ? "hidden" : "";
+      atualizaToggle();
+      return;
+    }
+    var fechado = !app.classList.contains("side-fechado");
+    aplicaMenu(fechado);
+    lsSet(MEM_SIDE, fechado ? "fechado" : "aberto");
+  });
+  window.addEventListener("resize", function(){ if (!ehMobile()) fechaDrawer(); else atualizaToggle(); });
+  document.getElementById("sideCtaBtn").addEventListener("click", function(){
+    fechaDrawer();
+    mostraAba("links");
+    var alvo = document.querySelector("#result .params");
+    if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.getElementById("buscaOferta").addEventListener("input", function(){
+    var q = this.value.trim().toLowerCase();
+    document.querySelectorAll("#result .item").forEach(function(it){
+      it.classList.toggle("filtrado", !!q && (it.textContent || "").toLowerCase().indexOf(q) === -1);
+    });
+    document.querySelectorAll("#result .naovende").forEach(function(box){
+      box.classList.toggle("filtrado", !box.querySelector(".item:not(.filtrado)"));
+    });
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") fechaDrawer();
+    if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")){
+      var campo = document.getElementById("buscaOferta");
+      if (!campo || document.getElementById("buscaWrap").classList.contains("hidden")) return;
+      e.preventDefault();
+      campo.focus();
+      campo.select();
+    }
+  });
 
   function generate(){
     var code = ($code.value || "").trim().toUpperCase();

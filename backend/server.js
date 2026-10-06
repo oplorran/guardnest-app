@@ -575,7 +575,7 @@ app.locals.frontDomainDefaults = [...FRONT_DOMAINS];
 
 // O proxy pergunta isto antes de emitir o certificado do domínio do afiliado.
 // Fica fora do portão de /afiliados: o Caddy não tem o cookie. Só responde
-// 200 ou 403, e 200 só para o domínio raiz ativo da conta piloto.
+// 200 ou 403, e 200 só para um domínio raiz já verificado e ativo.
 app.get('/api/afiliado-dominio-permitido', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     try {
