@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Segurança Digital | CyberShield</title>
+    <meta name="description" content="Descubra seu nível de segurança nas redes sociais. Teste gratuito e anônimo com recomendações personalizadas.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="page-styles.css">
+    <style>
+        /* Quiz Styles */
+        .quiz-hero {
+            padding: 140px 24px 60px;
+            text-align: center;
+            background: linear-gradient(180deg, rgba(0, 255, 136, 0.08) 0%, var(--bg-dark) 100%);
+        }
+        
+        .quiz-hero h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 800;
+            margin-bottom: 16px;
+        }
+        
+        .quiz-hero p {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto 32px;
+        }
+        
+        .quiz-features {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+        }
+        
+        .quiz-features span {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .quiz-features i {
+            color: var(--primary);
+        }
+        
+        /* Quiz Container */
+        .quiz-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 60px 24px 100px;
+        }
+        
+        .quiz-progress {
+            margin-bottom: 40px;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: var(--bg-card);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        
+        /* Question Card */
+        .question-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px;
+            display: none;
+        }
+        
+        .question-card.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .question-number {
+            display: inline-block;
+            padding: 6px 14px;
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--primary);
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+        
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .option-btn {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 18px 24px;
+            background: var(--bg-elevated);
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+        
+        .option-btn:hover {
+            border-color: var(--primary);
+            background: rgba(0, 255, 136, 0.05);
+        }
+        
+        .option-btn.selected {
+            border-color: var(--primary);
+            background: rgba(0, 255, 136, 0.1);
+        }
+        
+        .option-letter {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            background: var(--bg-card);
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        
+        .option-btn.selected .option-letter {
+            background: var(--primary);
+            color: var(--bg-dark);
+        }
+        
+        .quiz-nav {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+        
+        .quiz-nav .btn-secondary {
+            opacity: 0.5;
+        }
+        
+        .quiz-nav .btn-secondary.visible {
+            opacity: 1;
+        }
+        
+        /* Results */
+        .results-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 48px;
+            text-align: center;
+            display: none;
+        }
+        
+        .results-card.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .score-circle {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 32px;
+            position: relative;
+        }
+        
+        .score-circle svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+        
+        .score-bg {
+            fill: none;
+            stroke: var(--bg-elevated);
+            stroke-width: 12;
+        }
+        
+        .score-fill {
+            fill: none;
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-dasharray: 565;
+            stroke-dashoffset: 565;
+            transition: stroke-dashoffset 2s ease, stroke 0.5s ease;
+        }
+        
+        .score-fill.danger { stroke: #ef4444; }
+        .score-fill.warning { stroke: #f97316; }
+        .score-fill.good { stroke: #eab308; }
+        .score-fill.great { stroke: var(--primary); }
+        
+        .score-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        
+        .score-number {
+            font-size: 3.5rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            line-height: 1;
+        }
+        
+        .score-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        
+        .results-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin-bottom: 16px;
+        }
+        
+        .results-description {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 500px;
+            margin: 0 auto 40px;
+            line-height: 1.7;
+        }
+        
+        /* Recommendations */
+        .recommendations {
+            text-align: left;
+            margin-top: 40px;
+            padding-top: 32px;
+            border-top: 1px solid var(--border);
+        }
+        
+        .recommendations h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .recommendations h3 i {
+            color: var(--primary);
+        }
+        
+        .recommendation-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .recommendation-item {
+            display: flex;
+            gap: 16px;
+            padding: 20px;
+            background: var(--bg-elevated);
+            border-radius: 14px;
+        }
+        
+        .recommendation-item.critical {
+            border-left: 3px solid #ef4444;
+        }
+        
+        .recommendation-item.important {
+            border-left: 3px solid #f97316;
+        }
+        
+        .recommendation-item.suggested {
+            border-left: 3px solid var(--primary);
+        }
+        
+        .recommendation-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        
+        .recommendation-item.critical .recommendation-icon {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+        }
+        
+        .recommendation-item.important .recommendation-icon {
+            background: rgba(249, 115, 22, 0.15);
+            color: #f97316;
+        }
+        
+        .recommendation-item.suggested .recommendation-icon {
+            background: rgba(0, 255, 136, 0.15);
+            color: var(--primary);
+        }
+        
+        .recommendation-content h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .recommendation-content p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin: 0;
+        }
+        
+        .results-actions {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 40px;
+        }
+        
+        @media (max-width: 768px) {
+            .question-card,
+            .results-card {
+                padding: 28px;
+            }
+            
+            .question-text {
+                font-size: 1.25rem;
+            }
+            
+            .results-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Início</a></li>
+                <li><a href="index.html#articles">Artigos</a></li>
+                <li><a href="index.html#platforms">Plataformas</a></li>
+                <li><a href="index.html#tools">Ferramentas</a></li>
+                <li><a href="index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <!-- Language selector injected by i18n.js -->
+            </div>
+            <button class="mobile-menu" id="mobileMenu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Quiz Hero -->
+    <section class="quiz-hero">
+        <div class="container">
+            <span class="section-tag"><i class="fas fa-clipboard-check"></i> Teste Gratuito</span>
+            <h1>Teste de Segurança <span class="gradient-text">Digital</span></h1>
+            <p>Descubra seu nível de proteção nas redes sociais e receba recomendações personalizadas para blindar suas contas.</p>
+            <div class="quiz-features">
+                <span><i class="fas fa-check-circle"></i> 10 perguntas</span>
+                <span><i class="fas fa-clock"></i> 2 minutos</span>
+                <span><i class="fas fa-user-secret"></i> 100% anônimo</span>
+                <span><i class="fas fa-gift"></i> Resultado instantâneo</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quiz Container -->
+    <main class="quiz-container">
+        <div class="quiz-progress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <div class="progress-text">
+                <span id="currentQuestion">Pergunta 0 de 10</span>
+                <span id="progressPercent">0%</span>
+            </div>
+        </div>
+
+        <!-- Questions -->
+        <div id="quizQuestions">
+            <!-- Question 1 -->
+            <div class="question-card active" data-question="1">
+                <span class="question-number">Pergunta 1 de 10</span>
+                <h2 class="question-text">Você usa a verificação em duas etapas (2FA) no WhatsApp?</h2>
+                <div class="options-list">
+                    <button class="option-btn" data-value="3">
+                        <span class="option-letter">A</span>
+                        <span>Sim, está ativada há muito tempo</span>
+                    </button>
+                    <button class="option-btn" data-value="2">
+                        <span class="option-letter">B</span>
+                        <span>Sim, ativei recentemente</span>
+                    </button>
+                    <button class="option-btn" data-value="1">
+                        <span class="option-letter">C</span>
+                        <span>Não sei o que é isso</span>
+                    </button>
+                    <button class="option-btn" data-value="0">
+                        <span class="option-letter">D</span>
+                        <span>Não, acho desnecessário</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question 2 -->
+            <div class="question-card" data-question="2">
+                <span class="question-number">Pergunta 2 de 10</span>
+                <h2 class="question-text">Suas senhas são únicas para cada rede social ou você repete a mesma?</h2>
+                <div class="options-list">
+                    <button class="option-btn" data-value="3">
+                        <span class="option-letter">A</span>
+                        <span>Cada conta tem senha diferente, uso gerenciador</span>
+                    </button>
+                    <button class="option-btn" data-value="2">
+                        <span class="option-letter">B</span>
+                        <span>Tento variar, mas algumas são parecidas</span>
+                    </button>
+                    <button class="option-btn" data-value="1">
+                        <span class="option-letter">C</span>
+                        <span>Uso 2-3 senhas diferentes para tudo</span>
+                    </button>
+                    <button class="option-btn" data-value="0">
+                        <span class="option-letter">D</span>
+                        <span>Uso a mesma senha em quase tudo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question 3 -->
+            <div class="question-card" data-question="3">
+                <span class="question-number">Pergunta 3 de 10</span>
+                <h2 class="question-text">Você já compartilhou código de verificação (SMS) com alguém que pediu?</h2>
+                <div class="options-list">
+                    <button class="option-btn" data-value="3">
+                        <span class="option-letter">A</span>
+                        <span>Nunca! Sei que é golpe</span>
+                    </button>
+                    <button class="option-btn" data-value="1">
+                        <span class="option-letter">B</span>
+                        <span>Quase compartilhei, mas desconfiei a tempo</span>
+                    </button>
+                    <button class="option-btn" data-value="0">
+                        <span class="option-letter">C</span>
+                        <span>Sim, já compartilhei uma vez</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question 4 -->
+            <div class="question-card" data-question="4">
+                <span class="question-number">Pergunta 4 de 10</span>
+                <h2 class="question-text">Com que frequência você verifica os dispositivos conectados às suas contas?</h2>
+                <div class="options-list">
+                    <button class="option-btn" data-value="3">
+                        <span class="option-letter">A</span>
+                        <span>Semanalmente ou mais</span>
+                    </button>
+                    <button class="option-btn" data-value="2">
+                        <span class="option-letter">B</span>
+                        <span>Mensalmente</span>
+                    </button>
+                    <button class="option-btn" data-value="1">
+                        <span class="option-letter">C</span>
+                        <span>Raramente</span>
+                    </button>
+                    <button class="option-btn" data-value="0">
+                        <span class="option-letter">D</span>
+                        <span>Nunca verifiquei isso</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question 5 -->
+            <div class="question-card" data-question="5">
+                <span class="question-number">Pergunta 5 de 10</span>
+                <h2 class="question-text">Se um amigo pedisse dinheiro urgente por WhatsApp, o que você faria?</h2>
+                <div class="options-list">
+                    <button class="option-btn" data-value="3">
+                        <span class="option-letter">A</span>
+                        <span>Ligaria para confirmar antes de qualquer coisa</span>
+                    </button>
+                    <button class="option-btn" data-value="2">
+                        <span class="option-letter">B</span>
+                        <span>Faria perguntas pessoais para verificar</span>
+                    </button>
+                    <button class="option-btn" data-value="1">
+                        <span class="option-letter">C</span>
+                        <span>Dependeria do valor e da situação</span>
+                    </button>
+                    <button class="option-btn" data-value="0">
+                        <span class="option-letter">D</span>
+                        <span>Transferiria se fosse um amigo próximo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question 6 -->
+            <div class="question-card" data-question="6">
+                <span class="question-number">Pergunta 6 de 10</span>
+                <h2 class="question-text">Você tem a autenticação de dois fatores ativada no Instagram?</h2>
+                <div class="options-list">
+                    <button class="option-btn" data-value="3">
+                        <span class="option-letter">A</span>
+                        <span>Sim, uso app autenticador (Google Auth, Authy)</span>
+                    </button>
+                    <button class="option-btn" data-value="2">
+                        <span class="option-letter">B</span>
+                        <span>Sim, uso verificação por SMS</span>
+                    </button>
+                    <button class="option-btn" data-value="1">
+                        <span class="option-letter">C</span>
+                        <span>Não tenho certeza se está ativada</span>
+                    </button>
+                    <button class="option-btn" data-value="0">
+                        <span class="option-letter">D</span>
+                        <span>Não, nunca ativei</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question 7 -->
+            <div class="question-card" data-question="7">
+                <span class="question-number">Pergunta 7 de 10</span>
+                <h2 class="question-text">Você clica em links de promoções ou sorteios recebidos por DM ou grupos?</h2>
+                <div class="options-list">
+                    <button class="option-btn" data-value="3">
+                        <span class="option-letter">A</span>
+                        <span>Nunca, sempre desconfio de links</span>
+                    </button>
+                    <button class="option-btn" data-value="2">
+                        <span class="option-letter">B</span>
+                        <span>Só se for de uma marca que eu sigo oficialmente</span>
+                    </button>
+                    <button class="option-btn" data-value="1">
+                        <span class="option-letter">C</span>
+                        <span>Às vezes, se parecer legítimo</span>
+                    </button>
+                    <button class="option-btn" data-value="0">
+                        <span class="option-letter">D</span>
+                        <span>Sim, costumo participar de promoções</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question 8 -->
+            <div class="question-card" data-question="8">
+                <span class="question-number">Pergunta 8 de 10</span>
+                <h2 class="question-text">Qual tipo de informação você compartilha nos stories e posts?</h2>
+                <div class="options-list">
+                    <button class="option-btn" data-value="3">
+                        <span class="option-letter">A</span>
+                        <span>Sou muito cuidadoso, nunca mostro localização ou rotina</span>
+                    </button>
+                    <button class="option-btn" data-value="2">
+                        <span class="option-letter">B</span>
+                        <span>Evito informações sensíveis, mas posto viagens depois</span>
+                    </button>
+                    <button class="option-btn" data-value="1">
+                        <span class="option-letter">C</span>
+                        <span>Posto o que estou fazendo sem pensar muito</span>
+                    </button>
+                    <button class="option-btn" data-value="0">
+                        <span class="option-letter">D</span>
+                        <span>Compartilho tudo em tempo real, inclusive localização</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question 9 -->
+            <div class="question-card" data-question="9">
+                <span class="question-number">Pergunta 9 de 10</span>
+                <h2 class="question-text">Você já usou apps de terceiros para "ver quem visitou seu perfil" ou "ganhar seguidores"?</h2>
+                <div class="options-list">
+                    <button class="option-btn" data-value="3">
+                        <span class="option-letter">A</span>
+                        <span>Nunca, sei que são golpes</span>
+                    </button>
+                    <button class="option-btn" data-value="2">
+                        <span class="option-letter">B</span>
+                        <span>Não, mas já fiquei curioso</span>
+                    </button>
+                    <button class="option-btn" data-value="1">
+                        <span class="option-letter">C</span>
+                        <span>Sim, mas parei de usar</span>
+                    </button>
+                    <button class="option-btn" data-value="0">
+                        <span class="option-letter">D</span>
+                        <span>Sim, uso até hoje</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question 10 -->
+            <div class="question-card" data-question="10">
+                <span class="question-number">Pergunta 10 de 10</span>
+                <h2 class="question-text">Sua família sabe identificar golpes de WhatsApp e redes sociais?</h2>
+                <div class="options-list">
+                    <button class="option-btn" data-value="3">
+                        <span class="option-letter">A</span>
+                        <span>Sim, já conversamos e todos estão preparados</span>
+                    </button>
+                    <button class="option-btn" data-value="2">
+                        <span class="option-letter">B</span>
+                        <span>Alguns sabem, outros são mais vulneráveis</span>
+                    </button>
+                    <button class="option-btn" data-value="1">
+                        <span class="option-letter">C</span>
+                        <span>Acho que não, nunca conversamos sobre isso</span>
+                    </button>
+                    <button class="option-btn" data-value="0">
+                        <span class="option-letter">D</span>
+                        <span>Já tiveram problemas com golpes</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="results-card" id="resultsCard">
+            <div class="score-circle">
+                <svg viewBox="0 0 200 200">
+                    <circle cx="100" cy="100" r="90" class="score-bg"/>
+                    <circle cx="100" cy="100" r="90" class="score-fill" id="scoreFill"/>
+                </svg>
+                <div class="score-value">
+                    <span class="score-number" id="scoreNumber">0</span>
+                    <span class="score-label">pontos</span>
+                </div>
+            </div>
+            
+            <h2 class="results-title" id="resultsTitle">Calculando...</h2>
+            <p class="results-description" id="resultsDescription"></p>
+            
+            <div class="recommendations" id="recommendations">
+                <h3><i class="fas fa-lightbulb"></i> Recomendações Personalizadas</h3>
+                <div class="recommendation-list" id="recommendationList"></div>
+            </div>
+            
+            <div class="results-actions">
+                <button class="btn-secondary" onclick="restartQuiz()">
+                    <i class="fas fa-redo"></i>
+                    Refazer Teste
+                </button>
+                <a href="index.html#articles" class="btn-primary">
+                    <i class="fas fa-book"></i>
+                    Ver Artigos de Proteção
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+        // Quiz Logic
+        const questions = document.querySelectorAll('.question-card');
+        const progressFill = document.getElementById('progressFill');
+        const currentQuestionText = document.getElementById('currentQuestion');
+        const progressPercent = document.getElementById('progressPercent');
+        const resultsCard = document.getElementById('resultsCard');
+        
+        let currentQuestion = 0;
+        let answers = [];
+        const totalQuestions = questions.length;
+        
+        // Handle option clicks
+        document.querySelectorAll('.option-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const questionCard = this.closest('.question-card');
+                const questionIndex = parseInt(questionCard.dataset.question) - 1;
+                
+                // Remove selected from other options
+                questionCard.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+                
+                // Select this option
+                this.classList.add('selected');
+                
+                // Store answer
+                answers[questionIndex] = parseInt(this.dataset.value);
+                
+                // Auto-advance after a short delay
+                setTimeout(() => {
+                    if (currentQuestion < totalQuestions - 1) {
+                        nextQuestion();
+                    } else {
+                        showResults();
+                    }
+                }, 500);
+            });
+        });
+        
+        function nextQuestion() {
+            if (currentQuestion < totalQuestions - 1) {
+                questions[currentQuestion].classList.remove('active');
+                currentQuestion++;
+                questions[currentQuestion].classList.add('active');
+                updateProgress();
+            }
+        }
+        
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                questions[currentQuestion].classList.remove('active');
+                currentQuestion--;
+                questions[currentQuestion].classList.add('active');
+                updateProgress();
+            }
+        }
+        
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / totalQuestions) * 100;
+            progressFill.style.width = progress + '%';
+            currentQuestionText.textContent = `Pergunta ${currentQuestion + 1} de ${totalQuestions}`;
+            progressPercent.textContent = Math.round(progress) + '%';
+        }
+        
+        function showResults() {
+            // Hide questions
+            questions.forEach(q => q.classList.remove('active'));
+            document.querySelector('.quiz-progress').style.display = 'none';
+            
+            // Calculate score
+            const maxScore = totalQuestions * 3;
+            const score = answers.reduce((a, b) => a + b, 0);
+            const percentage = Math.round((score / maxScore) * 100);
+            
+            // Show results
+            resultsCard.classList.add('active');
+            
+            // Animate score
+            const scoreNumber = document.getElementById('scoreNumber');
+            const scoreFill = document.getElementById('scoreFill');
+            const resultsTitle = document.getElementById('resultsTitle');
+            const resultsDescription = document.getElementById('resultsDescription');
+            
+            // Set score color and fill
+            let colorClass = 'danger';
+            if (percentage >= 80) colorClass = 'great';
+            else if (percentage >= 60) colorClass = 'good';
+            else if (percentage >= 40) colorClass = 'warning';
+            
+            scoreFill.classList.add(colorClass);
+            
+            // Animate score number
+            let current = 0;
+            const increment = percentage / 50;
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= percentage) {
+                    current = percentage;
+                    clearInterval(timer);
+                }
+                scoreNumber.textContent = Math.round(current);
+            }, 30);
+            
+            // Animate circle
+            setTimeout(() => {
+                const offset = 565 - (565 * percentage / 100);
+                scoreFill.style.strokeDashoffset = offset;
+            }, 100);
+            
+            // Set results text
+            if (percentage >= 80) {
+                resultsTitle.textContent = 'Excelente! Você é um Expert em Segurança!';
+                resultsDescription.textContent = 'Suas práticas de segurança estão muito acima da média. Continue assim e compartilhe seu conhecimento com familiares e amigos.';
+            } else if (percentage >= 60) {
+                resultsTitle.textContent = 'Bom! Você está no caminho certo.';
+                resultsDescription.textContent = 'Você tem boas práticas de segurança, mas ainda há pontos importantes para melhorar. Veja nossas recomendações abaixo.';
+            } else if (percentage >= 40) {
+                resultsTitle.textContent = 'Atenção! Suas contas estão vulneráveis.';
+                resultsDescription.textContent = 'Você precisa implementar melhorias urgentes na sua segurança digital. Siga as recomendações abaixo o mais rápido possível.';
+            } else {
+                resultsTitle.textContent = 'Alerta Vermelho! Alto risco de invasão.';
+                resultsDescription.textContent = 'Suas contas estão extremamente vulneráveis a ataques. Aja imediatamente seguindo nossas recomendações críticas.';
+            }
+            
+            // Generate recommendations
+            generateRecommendations();
+        }
+        
+        function generateRecommendations() {
+            const list = document.getElementById('recommendationList');
+            list.innerHTML = '';
+            
+            const recommendations = [];
+            
+            // Based on answers, add recommendations
+            if (answers[0] < 3) {
+                recommendations.push({
+                    priority: 'critical',
+                    icon: 'fa-lock',
+                    title: 'Ative a Verificação em Duas Etapas no WhatsApp',
+                    description: 'Esta é sua proteção mais importante contra clonagem.'
+                });
+            }
+            
+            if (answers[1] < 2) {
+                recommendations.push({
+                    priority: 'critical',
+                    icon: 'fa-key',
+                    title: 'Use um Gerenciador de Senhas',
+                    description: 'Crie senhas únicas e fortes para cada conta. Recomendamos Bitwarden (gratuito).'
+                });
+            }
+            
+            if (answers[5] < 2) {
+                recommendations.push({
+                    priority: 'critical',
+                    icon: 'fa-mobile-alt',
+                    title: 'Ative 2FA no Instagram com App Autenticador',
+                    description: 'Use Google Authenticator ou Authy em vez de SMS.'
+                });
+            }
+            
+            if (answers[3] < 2) {
+                recommendations.push({
+                    priority: 'important',
+                    icon: 'fa-desktop',
+                    title: 'Verifique Dispositivos Conectados Semanalmente',
+                    description: 'Acesse Configurações → Segurança → Atividade de login regularmente.'
+                });
+            }
+            
+            if (answers[9] < 2) {
+                recommendations.push({
+                    priority: 'important',
+                    icon: 'fa-users',
+                    title: 'Eduque Sua Família Sobre Golpes',
+                    description: 'Compartilhe nossos artigos e crie uma "palavra-código" familiar.'
+                });
+            }
+            
+            if (answers[7] < 2) {
+                recommendations.push({
+                    priority: 'suggested',
+                    icon: 'fa-eye-slash',
+                    title: 'Revise Suas Configurações de Privacidade',
+                    description: 'Limite quem pode ver suas informações e localização.'
+                });
+            }
+            
+            // Add default if few recommendations
+            if (recommendations.length < 3) {
+                recommendations.push({
+                    priority: 'suggested',
+                    icon: 'fa-shield-alt',
+                    title: 'Continue se Atualizando',
+                    description: 'Inscreva-se em nossa newsletter para receber alertas de novos golpes.'
+                });
+            }
+            
+            // Render recommendations
+            recommendations.forEach(rec => {
+                const item = document.createElement('div');
+                item.className = `recommendation-item ${rec.priority}`;
+                item.innerHTML = `
+                    <div class="recommendation-icon">
+                        <i class="fas ${rec.icon}"></i>
+                    </div>
+                    <div class="recommendation-content">
+                        <h4>${rec.title}</h4>
+                        <p>${rec.description}</p>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+        
+        function restartQuiz() {
+            currentQuestion = 0;
+            answers = [];
+            
+            resultsCard.classList.remove('active');
+            document.querySelector('.quiz-progress').style.display = 'block';
+            
+            questions.forEach((q, i) => {
+                q.classList.remove('active');
+                q.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('selected'));
+            });
+            
+            questions[0].classList.add('active');
+            updateProgress();
+            
+            // Reset score circle
+            document.getElementById('scoreFill').style.strokeDashoffset = 565;
+            document.getElementById('scoreFill').className = 'score-fill';
+        }
+        
+        // Initialize
+        updateProgress();
+    </script>
+    <script src="i18n.js" defer></script>
+</body>
+</html>

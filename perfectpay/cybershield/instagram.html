@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Segurança no Instagram | CyberShield</title>
+    <meta name="description" content="Proteja sua conta do Instagram contra hackers, phishing e invasões. Guia completo de segurança.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="page-styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Início</a></li>
+                <li><a href="index.html#articles">Artigos</a></li>
+                <li><a href="index.html#platforms" class="active">Plataformas</a></li>
+                <li><a href="index.html#tools">Ferramentas</a></li>
+                <li><a href="index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary">
+                    <i class="fas fa-lock"></i>
+                    Área VIP
+                </button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Page Hero -->
+    <section class="page-hero instagram-hero">
+        <div class="page-hero-bg">
+            <div class="grid-overlay"></div>
+        </div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="index.html#platforms">Plataformas</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Instagram</span>
+            </div>
+            <div class="platform-badge instagram">
+                <i class="fab fa-instagram"></i>
+            </div>
+            <h1>Segurança no <span class="gradient-text-instagram">Instagram</span></h1>
+            <p>Sua conta vale dinheiro para hackers. Perfis com seguidores são vendidos no mercado negro. Aprenda a proteger sua identidade digital.</p>
+            <div class="page-stats">
+                <div class="stat">
+                    <i class="fas fa-users"></i>
+                    <span><strong>2B+</strong> usuários</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span><strong>1M+</strong> contas hackeadas/mês</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-dollar-sign"></i>
+                    <span><strong>$5-500</strong> valor no mercado negro</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Navigation -->
+    <section class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#ameacas" class="quick-nav-item">
+                    <i class="fas fa-skull-crossbones"></i>
+                    <span>Ameaças</span>
+                </a>
+                <a href="#phishing" class="quick-nav-item">
+                    <i class="fas fa-fish"></i>
+                    <span>Phishing</span>
+                </a>
+                <a href="#protecao" class="quick-nav-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Proteção</span>
+                </a>
+                <a href="#recuperacao" class="quick-nav-item">
+                    <i class="fas fa-undo"></i>
+                    <span>Recuperação</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="page-content">
+        <div class="container">
+            <div class="content-grid">
+                <!-- Main Column -->
+                <div class="main-column">
+                    
+                    <!-- Intro Section -->
+                    <section class="content-section">
+                        <div class="alert-box danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <div>
+                                <strong>Phishing em Alta:</strong> 70% dos ataques ao Instagram começam com mensagens falsas de "verificação" ou "violação de direitos autorais".
+                            </div>
+                        </div>
+
+                        <h2>Por Que Hackers Querem Sua Conta?</h2>
+                        <p>Sua conta do Instagram tem valor real. Hackers roubam contas para <strong>vender seguidores</strong>, <strong>aplicar golpes nos seus contatos</strong>, <strong>extorquir dinheiro para devolução</strong> ou <strong>usar para spam e fraudes</strong>. Quanto mais seguidores você tem, mais valiosa é sua conta.</p>
+                        
+                        <div class="info-cards">
+                            <div class="info-card">
+                                <div class="info-icon danger">
+                                    <i class="fas fa-shopping-cart"></i>
+                                </div>
+                                <h3>$5 - $500</h3>
+                                <p>Valor de venda de contas roubadas</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon warning">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <h3>24-48h</h3>
+                                <p>Tempo médio para perder acesso total</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon success">
+                                    <i class="fas fa-undo"></i>
+                                </div>
+                                <h3>30 dias</h3>
+                                <p>Janela para recuperar conta deletada</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Ameaças Section -->
+                    <section class="content-section" id="ameacas">
+                        <span class="section-tag"><i class="fas fa-skull-crossbones"></i> Ameaças</span>
+                        <h2>Principais Ameaças ao Seu Perfil</h2>
+                        <p>Conheça os métodos mais utilizados por hackers para invadir contas do Instagram:</p>
+
+                        <div class="threat-cards">
+                            <div class="threat-card">
+                                <div class="threat-icon phishing">
+                                    <i class="fas fa-fish"></i>
+                                </div>
+                                <div class="threat-content">
+                                    <h3>Phishing via DM e Email</h3>
+                                    <p>Mensagens falsas fingindo ser do Instagram pedindo para "verificar" sua conta ou alegando violação de direitos autorais. O link leva a uma página falsa que rouba sua senha.</p>
+                                    <span class="threat-frequency">Frequência: Muito Alta</span>
+                                </div>
+                            </div>
+
+                            <div class="threat-card">
+                                <div class="threat-icon social">
+                                    <i class="fas fa-user-secret"></i>
+                                </div>
+                                <div class="threat-content">
+                                    <h3>Engenharia Social</h3>
+                                    <p>Hackers se passam por amigos, marcas ou suporte técnico para manipular você a entregar informações sensíveis ou clicar em links maliciosos.</p>
+                                    <span class="threat-frequency">Frequência: Alta</span>
+                                </div>
+                            </div>
+
+                            <div class="threat-card">
+                                <div class="threat-icon password">
+                                    <i class="fas fa-key"></i>
+                                </div>
+                                <div class="threat-content">
+                                    <h3>Senhas Vazadas</h3>
+                                    <p>Se você usa a mesma senha em vários sites, um vazamento em qualquer um deles pode comprometer seu Instagram. Hackers testam credenciais vazadas automaticamente.</p>
+                                    <span class="threat-frequency">Frequência: Alta</span>
+                                </div>
+                            </div>
+
+                            <div class="threat-card">
+                                <div class="threat-icon apps">
+                                    <i class="fas fa-puzzle-piece"></i>
+                                </div>
+                                <div class="threat-content">
+                                    <h3>Apps de Terceiros Maliciosos</h3>
+                                    <p>Aplicativos que prometem "ver quem visitou seu perfil", "ganhar seguidores" ou "agendar posts" podem roubar suas credenciais.</p>
+                                    <span class="threat-frequency">Frequência: Média</span>
+                                </div>
+                            </div>
+
+                            <div class="threat-card">
+                                <div class="threat-icon sim">
+                                    <i class="fas fa-sim-card"></i>
+                                </div>
+                                <div class="threat-content">
+                                    <h3>SIM Swapping</h3>
+                                    <p>Criminosos clonam seu chip de celular para receber os códigos de verificação por SMS. Usado em ataques direcionados contra influenciadores.</p>
+                                    <span class="threat-frequency">Frequência: Baixa (Alvos Específicos)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Phishing Section -->
+                    <section class="content-section" id="phishing">
+                        <span class="section-tag"><i class="fas fa-fish"></i> Phishing</span>
+                        <h2>Como Identificar Phishing no Instagram</h2>
+                        <p>O phishing é responsável por mais de 70% das invasões. Aprenda a identificar mensagens e emails falsos:</p>
+
+                        <div class="phishing-examples">
+                            <div class="phishing-example fake">
+                                <div class="example-header">
+                                    <span class="example-badge fake"><i class="fas fa-times"></i> FALSO</span>
+                                    <h4>Email de Phishing Típico</h4>
+                                </div>
+                                <div class="example-content">
+                                    <div class="email-mock">
+                                        <div class="email-from">
+                                            <strong>De:</strong> security@instagram-support.com <span class="red-flag">← Domínio falso!</span>
+                                        </div>
+                                        <div class="email-subject">
+                                            <strong>Assunto:</strong> ⚠️ Sua conta será desativada em 24 horas
+                                        </div>
+                                        <div class="email-body-mock">
+                                            <p>Detectamos atividade suspeita em sua conta. Clique no botão abaixo para verificar sua identidade ou sua conta será permanentemente desativada.</p>
+                                            <div class="fake-button">Verificar Agora</div>
+                                            <p class="email-link">Link real: instagram-verify.suspicious-domain.com <span class="red-flag">← URL falsa!</span></p>
+                                        </div>
+                                    </div>
+                                    <div class="red-flags">
+                                        <h5><i class="fas fa-flag"></i> Sinais de Alerta:</h5>
+                                        <ul>
+                                            <li>Domínio de email não é @instagram.com ou @mail.instagram.com</li>
+                                            <li>Senso de urgência artificial ("24 horas")</li>
+                                            <li>Link não leva para instagram.com</li>
+                                            <li>Erros de gramática ou formatação estranha</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="phishing-example real">
+                                <div class="example-header">
+                                    <span class="example-badge real"><i class="fas fa-check"></i> LEGÍTIMO</span>
+                                    <h4>Email Oficial do Instagram</h4>
+                                </div>
+                                <div class="example-content">
+                                    <div class="email-mock">
+                                        <div class="email-from">
+                                            <strong>De:</strong> security@mail.instagram.com <span class="green-flag">← Domínio oficial</span>
+                                        </div>
+                                        <div class="email-subject">
+                                            <strong>Assunto:</strong> Novo login detectado
+                                        </div>
+                                        <div class="email-body-mock">
+                                            <p>Detectamos um novo login em sua conta de São Paulo, Brasil. Se foi você, pode ignorar este email.</p>
+                                        </div>
+                                    </div>
+                                    <div class="tip-box">
+                                        <i class="fas fa-lightbulb"></i>
+                                        <span><strong>Dica:</strong> Verifique em Configurações → Segurança → Emails do Instagram para ver todos os emails legítimos que o Instagram enviou.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h3 style="margin-top: 40px;">Golpes Comuns em DMs</h3>
+                        <div class="dm-scams">
+                            <div class="dm-scam">
+                                <div class="dm-avatar fake-avatar">
+                                    <i class="fab fa-instagram"></i>
+                                </div>
+                                <div class="dm-content">
+                                    <span class="dm-sender">Instagram_Support_Official</span>
+                                    <p class="dm-message">"Parabéns! Sua conta foi selecionada para verificação. Clique no link para receber o selo azul gratuitamente."</p>
+                                    <span class="scam-type">Golpe do Selo de Verificação</span>
+                                </div>
+                            </div>
+
+                            <div class="dm-scam">
+                                <div class="dm-avatar fake-avatar">
+                                    <i class="fas fa-gavel"></i>
+                                </div>
+                                <div class="dm-content">
+                                    <span class="dm-sender">Copyright_Report_IG</span>
+                                    <p class="dm-message">"Sua conta violou nossos termos de direitos autorais. Verifique sua identidade em 24h ou será banido permanentemente."</p>
+                                    <span class="scam-type">Golpe de Direitos Autorais</span>
+                                </div>
+                            </div>
+
+                            <div class="dm-scam">
+                                <div class="dm-avatar fake-avatar">
+                                    <i class="fas fa-gift"></i>
+                                </div>
+                                <div class="dm-content">
+                                    <span class="dm-sender">Brand_Collab_Official</span>
+                                    <p class="dm-message">"Representamos uma grande marca e queremos você como embaixador! Acesse nosso portal para se cadastrar."</p>
+                                    <span class="scam-type">Golpe de Parceria Falsa</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert-box info" style="margin-top: 24px;">
+                            <i class="fas fa-info-circle"></i>
+                            <div>
+                                <strong>Lembre-se:</strong> O Instagram NUNCA entra em contato por DM para assuntos de segurança. Todas as comunicações oficiais vêm por email ou aparecem em Configurações → Segurança.
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Proteção Section -->
+                    <section class="content-section" id="protecao">
+                        <span class="section-tag"><i class="fas fa-shield-alt"></i> Proteção</span>
+                        <h2>Blindagem Completa do Instagram</h2>
+                        <p>Siga este checklist para tornar sua conta praticamente impenetrável:</p>
+
+                        <div class="protection-checklist">
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Prioridade Alta</div>
+                                    <h3><i class="fas fa-mobile-alt"></i> Ative Autenticação de Dois Fatores</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>A proteção mais importante. Use um app autenticador, NÃO SMS (vulnerável a SIM swap).</p>
+                                    
+                                    <div class="steps-guide">
+                                        <h4>Passo a Passo:</h4>
+                                        <ol>
+                                            <li>Vá em <strong>Configurações</strong> → <strong>Segurança</strong></li>
+                                            <li>Toque em <strong>Autenticação de dois fatores</strong></li>
+                                            <li>Escolha <strong>App de autenticação</strong> (recomendado)</li>
+                                            <li>Siga as instruções para vincular seu app (Google Authenticator, Authy, etc.)</li>
+                                            <li><strong>Salve os códigos de backup</strong> em local seguro!</li>
+                                        </ol>
+                                    </div>
+                                    
+                                    <div class="alert-box warning small">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <span><strong>Evite SMS:</strong> A verificação por SMS é vulnerável a ataques de SIM swap. Prefira sempre um app autenticador.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Prioridade Alta</div>
+                                    <h3><i class="fas fa-key"></i> Use Senha Forte e Única</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Sua senha deve ter pelo menos 12 caracteres, com letras, números e símbolos. E deve ser ÚNICA - não use em nenhum outro site.</p>
+                                    
+                                    <div class="password-examples">
+                                        <div class="password-example bad">
+                                            <span class="badge bad"><i class="fas fa-times"></i> Fraca</span>
+                                            <code>instagram123</code>
+                                        </div>
+                                        <div class="password-example bad">
+                                            <span class="badge bad"><i class="fas fa-times"></i> Fraca</span>
+                                            <code>Maria1990</code>
+                                        </div>
+                                        <div class="password-example good">
+                                            <span class="badge good"><i class="fas fa-check"></i> Forte</span>
+                                            <code>K9$mP2@xNvL7#qR!</code>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="tip-box">
+                                        <i class="fas fa-lightbulb"></i>
+                                        <span>Use um gerenciador de senhas como <strong>Bitwarden</strong> (gratuito) ou <strong>1Password</strong> para criar e armazenar senhas fortes.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Prioridade Alta</div>
+                                    <h3><i class="fas fa-envelope"></i> Proteja Seu Email</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Se o hacker acessar seu email, pode resetar a senha do Instagram. Seu email precisa de proteção igual ou maior.</p>
+                                    
+                                    <ul class="protection-list">
+                                        <li><i class="fas fa-check"></i> Ative 2FA no seu email</li>
+                                        <li><i class="fas fa-check"></i> Use senha diferente do Instagram</li>
+                                        <li><i class="fas fa-check"></i> Adicione número de telefone de recuperação</li>
+                                        <li><i class="fas fa-check"></i> Verifique atividade suspeita regularmente</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Prioridade Média</div>
+                                    <h3><i class="fas fa-unlink"></i> Revogue Apps de Terceiros</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Apps conectados à sua conta podem ser vetores de ataque. Revogue acesso de apps que você não usa ou não reconhece.</p>
+                                    
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Caminho:</strong> Configurações → Segurança → Apps e sites → Ativos</p>
+                                    
+                                    <div class="alert-box warning small">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <span>Desconfie especialmente de apps que prometem "ver quem visitou seu perfil" - o Instagram não oferece essa função!</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Prioridade Média</div>
+                                    <h3><i class="fas fa-desktop"></i> Monitore Atividade de Login</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Verifique regularmente onde sua conta está logada e desconecte dispositivos suspeitos.</p>
+                                    
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Caminho:</strong> Configurações → Segurança → Atividade de login</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Recuperação Section -->
+                    <section class="content-section" id="recuperacao">
+                        <span class="section-tag"><i class="fas fa-undo"></i> Recuperação</span>
+                        <h2>Conta Hackeada? Aja Rápido!</h2>
+                        <p>Se você perdeu acesso à sua conta, o tempo é essencial. Siga estes passos imediatamente:</p>
+
+                        <div class="emergency-steps">
+                            <div class="emergency-step">
+                                <div class="step-number">1</div>
+                                <div class="step-content">
+                                    <h3>Tente Recuperar Pelo App</h3>
+                                    <p>Na tela de login, toque em "Esqueceu a senha?" e siga o processo de recuperação por email ou telefone.</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">2</div>
+                                <div class="step-content">
+                                    <h3>Use "Obter Ajuda para Entrar"</h3>
+                                    <p>Se o hacker mudou email e telefone, na tela de login toque em "Obter ajuda para entrar" → "Não consigo acessar este email ou número de telefone".</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">3</div>
+                                <div class="step-content">
+                                    <h3>Verificação por Vídeo Selfie</h3>
+                                    <p>O Instagram pode pedir um vídeo selfie para confirmar sua identidade. Grave seguindo as instruções exatas.</p>
+                                    <div class="tip-box">
+                                        <i class="fas fa-lightbulb"></i>
+                                        <span>Essa opção é mais rápida se você tem fotos suas no perfil.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">4</div>
+                                <div class="step-content">
+                                    <h3>Denuncie a Conta como Hackeada</h3>
+                                    <p>Acesse pelo navegador: <strong>instagram.com/hacked</strong></p>
+                                    <a href="https://www.instagram.com/hacked" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+                                        <i class="fas fa-external-link-alt"></i>
+                                        Acessar Página de Recuperação
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">5</div>
+                                <div class="step-content">
+                                    <h3>Avise Seus Seguidores</h3>
+                                    <p>Use outras redes sociais para avisar que sua conta foi hackeada. Peça para não clicarem em links ou fazerem transferências.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert-box info" style="margin-top: 32px;">
+                            <i class="fas fa-info-circle"></i>
+                            <div>
+                                <strong>Tempo Médio de Recuperação:</strong> Pode levar de 1 a 7 dias para o Instagram responder. Tenha paciência e não crie novas solicitações (isso atrasa o processo).
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="sidebar-widget sticky">
+                        <h3><i class="fas fa-fire"></i> Artigos Relacionados</h3>
+                        <div class="related-articles">
+                            <a href="artigos/instagram-recuperacao.html" class="related-article">
+                                <div class="related-thumb instagram">
+                                    <i class="fab fa-instagram"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Guia Definitivo de Recuperação</span>
+                                    <span class="related-meta">8 min de leitura</span>
+                                </div>
+                            </a>
+                            <a href="artigos/instagram-phishing.html" class="related-article">
+                                <div class="related-thumb instagram">
+                                    <i class="fas fa-fish"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Phishing no Instagram Desmascarado</span>
+                                    <span class="related-meta">5 min de leitura</span>
+                                </div>
+                            </a>
+                            <a href="artigos/2fa-guia.html" class="related-article">
+                                <div class="related-thumb security">
+                                    <i class="fas fa-shield-alt"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Guia Completo de 2FA</span>
+                                    <span class="related-meta">12 min de leitura</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-widget cta-widget">
+                        <div class="cta-icon">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <h3>Alertas de Segurança</h3>
+                        <p>Receba notificações sobre novos golpes em primeira mão.</p>
+                        <a href="index.html#newsletter" class="btn-primary btn-block">
+                            <i class="fas fa-envelope"></i>
+                            Inscrever-se
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="script.js"></script>
+    <script src="page-script.js"></script>
+    <script src="i18n.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Wi-Fi: Hidden Dangers and Protection | CyberShield</title>
+    <meta name="description" content="Wi-Fi at cafes, airports, or hotels? Understand Man-in-the-Middle attacks, Evil Twin, packet sniffing, and how to protect yourself with VPN and HTTPS.">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css"><link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar"><div class="nav-container"><a href="../index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a><ul class="nav-links"><li><a href="../index.html">Home</a></li><li><a href="../index.html#articles" class="active">Articles</a></li><li><a href="../index.html#platforms">Platforms</a></li><li><a href="../index.html#tools">Tools</a></li><li><a href="../index.html#newsletter">Newsletter</a></li></ul><div class="nav-actions"><button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button><button class="btn-primary"><i class="fas fa-lock"></i> VIP Area</button></div><button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button></div></nav>
+
+    <header class="article-hero">
+        <div class="article-hero-bg"></div>
+        <div class="container">
+            <div class="breadcrumb"><a href="../index.html">Home</a><i class="fas fa-chevron-right"></i><a href="../index.html#articles">Articles</a><i class="fas fa-chevron-right"></i><span>Public Wi-Fi</span></div>
+            <div class="article-meta-top">
+                <span class="article-category security">Protection</span>
+                <span class="article-date"><i class="far fa-calendar"></i> February 2026</span>
+                <span class="article-read-time"><i class="far fa-clock"></i> 8 min read</span>
+            </div>
+            <h1>Public Wi-Fi: The Hidden Dangers You Don't See</h1>
+            <p class="lead">Cafes, airports, hotels, malls — free Wi-Fi networks are everywhere. What seems like a convenience can be a trap. Understand the most common attacks and how to browse safely when you're away from home.</p>
+        </div>
+    </header>
+
+    <main class="article-body">
+        <div class="container">
+            <article class="article-content">
+                <div class="alert-box danger"><i class="fas fa-exclamation-circle"></i><div><strong>Real risk:</strong> 24% of people have been victims of attacks on public Wi-Fi networks, according to 2025 research. Criminals create fake networks identical to legitimate ones and intercept passwords, banking data, and messages. The good news: with knowledge, you can protect yourself effectively.</div></div>
+
+                <p>You're at the airport, coffee shop, or hotel. You need to check email, access your bank, or make an online purchase. The Wi-Fi network is there, free and without a password. Seems harmless — but it's potentially one of the most dangerous things you can do with your device.</p>
+
+                <p>Public Wi-Fi networks are preferred targets for cybercriminals. They allow anyone on the same network to potentially intercept other users' data traffic. In this article, you'll understand exactly how these attacks work and what to do to avoid becoming the next victim.</p>
+
+                <h2>What Is a Public Wi-Fi Network and Why Is It Dangerous</h2>
+
+                <p>A public Wi-Fi network is any wireless network open for use by multiple people — in commercial establishments, transport, parks, or events. The central problem: <strong>you don't control who else is on the same network</strong>. At home, you know the connected devices. On a public network, there can be dozens or hundreds of strangers. Among them could be an attacker with tools that capture data traffic passing through the router.</p>
+
+                <div class="info-cards">
+                    <div class="info-card"><div class="info-icon danger"><i class="fas fa-user-secret"></i></div><h3>Man-in-the-Middle</h3><p>The attacker positions themselves between you and the internet, intercepting and even altering data in real time.</p></div>
+                    <div class="info-card"><div class="info-icon warning"><i class="fas fa-wifi"></i></div><h3>Evil Twin</h3><p>Fake network with a name identical to the legitimate one. You connect thinking it's safe, but all traffic goes through the attacker.</p></div>
+                    <div class="info-card"><div class="info-icon warning"><i class="fas fa-search"></i></div><h3>Packet Sniffing</h3><p>Capture of data packets traveling through the network — including passwords transmitted in plain text.</p></div>
+                </div>
+
+                <h2>Man-in-the-Middle Attacks Explained</h2>
+
+                <p>Imagine a conversation between you and a friend. Now imagine a third person in the middle, listening to everything and repeating the messages — sometimes altering what was said. In the digital world, this is a <strong>Man-in-the-Middle (MITM) attack</strong>. The attacker positions themselves between your device and the server you're communicating with (for example, your bank's website). All traffic passes through them. They can read, modify, redirect, and steal passwords, cookies, and session tokens.</p>
+
+                <p>On public Wi-Fi networks, MITM is easier because the attacker is on the same network as you. With free software and basic knowledge, a criminal can intercept the traffic of all devices connected to the same router without any of them knowing.</p>
+
+                <h2>Evil Twin: The Fake Network That Looks Real</h2>
+
+                <p>One of the most ingenious attacks on public Wi-Fi is the <strong>Evil Twin</strong>. The attacker creates a Wi-Fi access point with the same name (SSID) as the legitimate network — for example, "Airport_WiFi_Free" or "Starbucks_Guest." When you search for available networks, you see two with the same name. One is real; the other is controlled by the criminal. If you connect to the wrong one, all your traffic passes through their device.</p>
+
+                <div class="example-box">
+                    <span class="example-label"><i class="fas fa-wifi"></i> How to identify an Evil Twin:</span>
+                    <ul>
+                        <li>Two networks with the same name (or very similar names)</li>
+                        <li>One of them may have a stronger signal — the attacker stays close to attract victims</li>
+                        <li>Network without a password when the legitimate one normally requires one</li>
+                        <li>In establishments, confirm with staff which is the official network</li>
+                    </ul>
+                </div>
+
+                <h2>Packet Sniffing: How Your Data Gets Captured</h2>
+
+                <p><strong>Packet sniffing</strong> is the technique of capturing the "packets" of data traveling through the network. Every time you access a website, send a message, or log in, your device sends and receives thousands of these packets. If the connection isn't encrypted (HTTPS), these packets can contain readable information — including passwords. The good news: most modern sites use <strong>HTTPS</strong>, which encrypts data between your browser and the server.</p>
+
+                <h2>What NEVER to Do on Public Wi-Fi</h2>
+
+                <p>Some activities are especially dangerous on open networks. Avoid at all costs:</p>
+                <ul>
+                    <li><strong>Accessing banking apps</strong> or making transfers, payments, and balance inquiries</li>
+                    <li><strong>Logging into</strong> social networks, email, or any service with sensitive credentials</li>
+                    <li><strong>Shopping online</strong> with credit card or banking data</li>
+                    <li><strong>Sending documents</strong> or confidential information via email</li>
+                    <li><strong>Accessing remote work</strong> without using the company's VPN</li>
+                    <li><strong>Leaving "auto-connect" enabled</strong> — your phone may connect to fake networks without you noticing</li>
+                </ul>
+
+                <div class="alert-box danger"><i class="fas fa-exclamation-circle"></i><div><strong>Golden rule:</strong> If it's not urgent, wait until you're home or use your mobile data. A gigabyte of mobile data costs far less than a compromised bank account.</div></div>
+
+                <h2>How to Protect Yourself: VPN, HTTPS, and Mobile Data</h2>
+
+                <h3>Use a VPN</h3>
+                <p>A <strong>VPN (Virtual Private Network)</strong> creates an encrypted tunnel between your device and a remote server. All your traffic passes through this tunnel — even if someone on the Wi-Fi network tries to intercept, they'll see only encrypted, unreadable data. VPNs are the most effective protection against attacks on public Wi-Fi.</p>
+
+                <h3>Prioritize HTTPS</h3>
+                <p>Sites with HTTPS encrypt the communication. Avoid sites that use only HTTP (without the "S"). Extensions like "HTTPS Everywhere" force the secure version when available. Always check for the padlock icon in the address bar before entering sensitive information.</p>
+
+                <h3>Use Mobile Data for Sensitive Activities</h3>
+                <p>When you need to access your bank, make purchases, or log into important services, turn off Wi-Fi and use your phone's mobile internet (4G/5G). The connection goes through the carrier, not the public network — making it much more secure and harder to intercept.</p>
+
+                <div class="alert-box success"><i class="fas fa-check-circle"></i><div><strong>Winning combo:</strong> VPN + HTTPS + avoid sensitive activities on public Wi-Fi. If you must do something critical, use mobile data with VPN activated for maximum protection.</div></div>
+
+                <h2>Security Checklist for Public Wi-Fi</h2>
+                <ul>
+                    <li>✅ Confirm with the establishment which is the official network</li>
+                    <li>✅ Disable "auto-connect" to Wi-Fi networks</li>
+                    <li>✅ Activate a VPN before browsing</li>
+                    <li>✅ Verify sites use HTTPS (padlock in the bar)</li>
+                    <li>✅ Avoid accessing bank, email, and social networks without VPN</li>
+                    <li>✅ For sensitive activities, prefer mobile data</li>
+                    <li>✅ Disconnect from the network when you're done</li>
+                    <li>✅ Keep your firewall and antivirus updated</li>
+                </ul>
+
+                <p>Public Wi-Fi is convenient, but requires caution. With the right practices, you can use it without putting your data at risk.</p>
+
+                <div class="author-box"><div class="author-box-avatar"><i class="fas fa-user-secret"></i></div><div class="author-box-info"><h4>CyberShield Team</h4><p>We are digital security specialists with over 10 years of experience. Our mission is to democratize knowledge about online protection and help regular people defend themselves from digital threats.</p></div></div>
+                <div class="share-buttons"><span>Share:</span><a href="#" class="share-btn" data-share="twitter" title="Twitter"><i class="fab fa-twitter"></i></a><a href="#" class="share-btn" data-share="facebook" title="Facebook"><i class="fab fa-facebook-f"></i></a><a href="#" class="share-btn" data-share="whatsapp" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><a href="#" class="share-btn" data-share="linkedin" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a><a href="#" class="share-btn" data-share="copy" title="Copy Link"><i class="fas fa-link"></i></a></div>
+            </article>
+        </div>
+    </main>
+
+    <section class="related-section"><div class="container"><h2>Related Articles</h2><div class="related-grid">
+        <a href="secure-passwords.html" class="related-card"><div class="related-card-image security-bg"><i class="fas fa-key"></i></div><div class="related-card-content"><span class="category security">Protection</span><h3>How to Create Unbreakable Passwords</h3><span class="meta">10 min read</span></div></a>
+        <a href="2fa-guide.html" class="related-card"><div class="related-card-image security-bg"><i class="fas fa-shield-alt"></i></div><div class="related-card-content"><span class="category security">Protection</span><h3>Two-Factor Authentication Guide</h3><span class="meta">12 min read</span></div></a>
+        <a href="deepfakes.html" class="related-card"><div class="related-card-image security-bg"><i class="fas fa-video"></i></div><div class="related-card-content"><span class="category security">Protection</span><h3>Deepfakes: The Invisible AI Threat</h3><span class="meta">10 min read</span></div></a>
+    </div></div></section>
+
+    <section class="newsletter-cta"><div class="container"><div class="newsletter-cta-content"><i class="fas fa-bell"></i><div><h3>Get New Scam Alerts</h3><p>Be the first to know about new threats and how to protect yourself.</p></div><a href="../index.html#newsletter" class="btn-primary"><i class="fas fa-envelope"></i> Subscribe Free</a></div></div></section>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p class="copyright">&copy; 2026 CyberShield. All rights reserved.</p></div></div></footer>
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+    <script src="../../script.js"></script><script src="../../page-script.js"></script><script src="../../i18n.js" defer></script>
+</body>
+</html>

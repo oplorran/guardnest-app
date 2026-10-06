@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Breach Checkers | CyberShield</title>
+    <meta name="description" content="Find out if your data has been exposed in breaches. Have I Been Pwned, Firefox Monitor, and how to check your security.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="../index.html#articles">Articles</a></li>
+                <li><a href="../index.html#platforms">Platforms</a></li>
+                <li><a href="../tools.html">Tools</a></li>
+                <li><a href="../alerts.html">Alerts</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> VIP Area</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(249, 115, 22, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../tools.html">Tools</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Data Breach Checkers</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(249, 115, 22, 0.15); color: #f97316;">
+                <i class="fas fa-search"></i>
+            </div>
+            <h1>Data Breach <span class="gradient-text">Checkers</span></h1>
+            <p>Data breaches expose emails, passwords, and personal information of millions of users. Tools like Have I Been Pwned and Firefox Monitor allow you to check if your email or password has appeared in known breaches — so you can act before criminals use that information against you.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section">
+                    <h2><i class="fas fa-database"></i> What Are Data Breaches?</h2>
+                    <p>When a website or service is hacked, user data — emails, passwords (usually hashed), names, phone numbers, addresses, and sometimes financial information — can be stolen and leaked on the internet. These stolen databases are traded on dark web forums and used by criminals for a variety of attacks.</p>
+                    <p>Criminals use this information for credential stuffing (automatically trying the same email/password combination on hundreds of other sites), targeted phishing (crafting convincing emails using your real personal details), identity theft, and financial fraud. Because most people reuse passwords, a single breach at one service can give attackers access to dozens of your other accounts.</p>
+                    <p>The scale of data breaches is staggering. Billions of records have been exposed in known breaches alone, and many more breaches go undetected or unreported. Major companies like Yahoo (3 billion accounts), LinkedIn (700 million records), Facebook (533 million records), and countless smaller services have all suffered significant breaches.</p>
+                    <p>Checking whether you've been affected allows you to change compromised passwords and enable 2FA before someone uses your credentials. It's a quick, free check that can prevent serious problems down the line.</p>
+
+                    <div class="alert-box danger">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <strong>The real danger of breaches:</strong> Even if a breached password was hashed, weak passwords can be cracked through rainbow tables or brute-force attacks. If you used "password123" on a breached site and the same password on your email, attackers can crack the hash and access your email within minutes — then use password reset to take over all your other accounts.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-tools"></i> Tools to Check Your Exposure</h2>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Have I Been Pwned (HIBP)
+                                </span>
+                                <span class="info-badge">Recommended</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Created by security researcher Troy Hunt, Have I Been Pwned (haveibeenpwned.com) is the gold standard for breach checking. Enter your email and it tells you which breaches your address has appeared in, including details about what data was exposed and when the breach occurred.</p>
+                                <h4>Features</h4>
+                                <ul>
+                                    <li>Free email verification against a database of over 13 billion breached accounts</li>
+                                    <li>Password checking using k-anonymity technique — your full password is never sent to the server, only a partial hash prefix, making it impossible for the service to know your actual password</li>
+                                    <li>Continuous monitoring: create a free account to receive automatic email alerts when your address appears in new breaches</li>
+                                    <li>Domain search for organizations to check all emails under their domain</li>
+                                    <li>API available for developers and password managers to integrate breach checking</li>
+                                    <li>Detailed information about each breach: date, type of data exposed, number of affected accounts</li>
+                                </ul>
+                                <p><strong>How to use it:</strong> Visit haveibeenpwned.com, enter your email address in the search box, and view the results. For passwords, use the "Passwords" tab — enter the password you want to check and the site verifies if it appears in known breaches without fully exposing it. Green means you're safe; red means your data was found in one or more breaches.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    Firefox Monitor
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Firefox Monitor (monitor.firefox.com) uses Have I Been Pwned's database with Mozilla's own interface and additional privacy features. It's an excellent alternative for users who prefer the Firefox ecosystem or want a more guided experience.</p>
+                                <h4>Features</h4>
+                                <ul>
+                                    <li>Free email breach checking powered by HIBP's comprehensive database</li>
+                                    <li>Integration with Firefox accounts for ongoing, automatic monitoring</li>
+                                    <li>Automatic alerts when your email appears in newly discovered breaches</li>
+                                    <li>Clear, actionable recommendations for each breach (change password, enable 2FA, etc.)</li>
+                                    <li>Dashboard showing your overall exposure across all monitored email addresses</li>
+                                    <li>Monitor multiple email addresses from a single account</li>
+                                </ul>
+                                <p><strong>How to use it:</strong> Visit monitor.firefox.com, enter your email, and click "Check for Breaches." Create a free Firefox account to receive automatic alerts and monitor multiple email addresses. The dashboard provides a clear overview of your exposure and tracks which breaches you've already addressed.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    Google Password Checkup
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>If you use Google Chrome to save passwords, Google's built-in Password Checkup feature automatically checks your saved passwords against known breaches. It identifies compromised passwords, reused passwords, and weak passwords that need updating.</p>
+                                <h4>Features</h4>
+                                <ul>
+                                    <li>Automatic checking of all passwords saved in your Google account</li>
+                                    <li>Identifies compromised, reused, and weak passwords in one scan</li>
+                                    <li>Direct links to change affected passwords on each website</li>
+                                    <li>Continuous monitoring — alerts you when saved passwords appear in new breaches</li>
+                                </ul>
+                                <p><strong>How to use it:</strong> Visit passwords.google.com and click "Go to Password Checkup" or type "passwords.google.com/checkup" directly. You can also access it through Chrome Settings &gt; Passwords &gt; Check passwords.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Privacy assurance:</strong> Have I Been Pwned and Firefox Monitor are designed to preserve your privacy. HIBP uses k-anonymity for password verification — only a prefix of the password's hash is sent to the server, making it impossible to identify the exact password. Email searches are performed against the breach database without improperly storing your queries. These tools are trusted by security professionals worldwide.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-check-double"></i> What to Do If Your Data Was Breached</h2>
+                    <p>Discovering that your email or password appeared in a breach can be alarming, but don't panic. Follow these steps systematically to minimize the damage and strengthen your security going forward:</p>
+                    <ul>
+                        <li><strong>Change the password immediately</strong> on the affected account and on any other account where you used the same password. Don't just modify the old password — create a completely new, strong, unique password for each account.</li>
+                        <li><strong>Enable two-factor authentication (2FA)</strong> on all important accounts, especially email, banking, social media, and cloud storage. Use an authenticator app rather than SMS for the strongest protection.</li>
+                        <li><strong>Use a password manager</strong> to create unique, strong passwords for every service. This eliminates the risk of password reuse — the #1 vulnerability exploited after breaches.</li>
+                        <li><strong>Watch out for targeted phishing:</strong> Criminals can use breached data (your name, email, account details) to craft highly personalized phishing messages. Be extra vigilant about unexpected emails, especially those asking you to "verify" or "update" your account.</li>
+                        <li><strong>Check your financial accounts:</strong> If the breach included financial data (credit cards, bank details), monitor your accounts for unauthorized transactions and consider placing a fraud alert with credit bureaus.</li>
+                        <li><strong>Sign up for monitoring</strong> on HIBP or Firefox Monitor to be automatically notified of future breaches involving your email address.</li>
+                        <li><strong>Consider changing your email address</strong> for critical accounts if your email has appeared in numerous breaches, as it's likely on many spam and phishing lists.</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Make it a habit:</strong> Check periodically — every few months — or whenever you hear about a major breach. Maintaining this habit helps you react quickly and reduces the risk of your credentials being misused. Set a calendar reminder to run a breach check quarterly, and always check immediately after hearing about a breach at a service you use.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-shield-alt"></i> Preventing Future Breach Impact</h2>
+                    <p>While you can't prevent a company from being breached, you can minimize the impact when it inevitably happens:</p>
+                    <ul>
+                        <li><strong>Unique passwords everywhere:</strong> If every account has a different password, a breach at one service doesn't affect any other account.</li>
+                        <li><strong>Minimize data sharing:</strong> Only provide necessary information when creating accounts. Do you really need to give your phone number, birthday, or home address to an online store?</li>
+                        <li><strong>Use email aliases:</strong> Services like SimpleLogin or Apple's Hide My Email let you create unique email addresses for each service. If one gets breached, you can simply disable that alias.</li>
+                        <li><strong>Regular account cleanup:</strong> Delete accounts you no longer use. Fewer accounts mean fewer potential breach exposures.</li>
+                        <li><strong>Stay informed:</strong> Follow cybersecurity news to learn about new breaches quickly and take action before attackers can exploit your data.</li>
+                    </ul>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Summary:</strong> Data breaches are an unfortunate reality of the digital age, but you have powerful tools to protect yourself. Check your email on Have I Been Pwned or Firefox Monitor today. Change any compromised passwords, enable 2FA everywhere, and use a password manager for unique passwords on every account. These simple steps transform you from a vulnerable target into a well-defended user.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&copy; 2026 CyberShield. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js"></script>
+    <script src="../../i18n.js" defer></script>
+</body>
+</html>

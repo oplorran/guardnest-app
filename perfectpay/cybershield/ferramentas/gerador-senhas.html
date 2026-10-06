@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Senhas Seguras | CyberShield</title>
+    <meta name="description" content="Gere senhas fortes e seguras gratuitamente. Verifique a força da sua senha e aprenda boas práticas de segurança digital.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+    <style>
+        /* Gerador de Senhas - Tool Styles */
+        .password-hero {
+            background: linear-gradient(180deg, rgba(0, 255, 136, 0.12) 0%, rgba(124, 58, 237, 0.08) 50%, var(--bg-dark) 100%);
+        }
+        
+        .password-tool-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px;
+            margin-bottom: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .password-tool-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            padding: 2px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+        
+        .password-display-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+        
+        .password-display {
+            flex: 1;
+            min-width: 200px;
+            padding: 20px 24px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(1rem, 2.5vw, 1.5rem);
+            color: var(--text-primary);
+            letter-spacing: 0.05em;
+            word-break: break-all;
+        }
+        
+        .password-display-wrapper .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-password {
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+        }
+        
+        .btn-copy {
+            background: var(--primary);
+            color: var(--bg-dark);
+        }
+        
+        .btn-copy:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+        
+        .btn-copy.copied {
+            background: #10b981;
+        }
+        
+        .btn-regenerate {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+        
+        .btn-regenerate:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        
+        .password-settings {
+            display: grid;
+            gap: 24px;
+        }
+        
+        .setting-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .setting-group label {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+        
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .length-slider {
+            flex: 1;
+            min-width: 200px;
+            height: 8px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: var(--bg-elevated);
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        .length-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            background: var(--primary);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 0 4px var(--primary-glow);
+            transition: var(--transition-fast);
+        }
+        
+        .length-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        
+        .length-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            min-width: 48px;
+        }
+        
+        .checkboxes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            padding: 12px 16px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: var(--transition-fast);
+        }
+        
+        .checkbox-item:hover {
+            border-color: var(--border-hover);
+        }
+        
+        .checkbox-item input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+        
+        .checkbox-item span {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        
+        .toggle-row {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+        
+        .toggle-item input {
+            width: 44px;
+            height: 24px;
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            appearance: none;
+            cursor: pointer;
+            position: relative;
+            border: 1px solid var(--border);
+            transition: var(--transition-fast);
+        }
+        
+        .toggle-item input:checked {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+        
+        .toggle-item input::before {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: var(--transition-fast);
+        }
+        
+        .toggle-item input:checked::before {
+            left: 22px;
+        }
+        
+        /* Strength Meter */
+        .strength-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px;
+            margin-bottom: 48px;
+        }
+        
+        .strength-section h3 {
+            font-size: 1.35rem;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .strength-section h3 i {
+            color: var(--primary);
+        }
+        
+        .password-input-check {
+            width: 100%;
+            padding: 16px 20px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            margin-bottom: 24px;
+            transition: var(--transition-fast);
+        }
+        
+        .password-input-check:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+        
+        .password-input-check::placeholder {
+            color: var(--text-muted);
+        }
+        
+        .strength-bar {
+            height: 12px;
+            background: var(--bg-elevated);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+        
+        .strength-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 6px;
+            transition: width 0.5s ease;
+        }
+        
+        .strength-bar-fill.very-weak { background: #ef4444; }
+        .strength-bar-fill.weak { background: #f97316; }
+        .strength-bar-fill.fair { background: #eab308; }
+        .strength-bar-fill.strong { background: #22c55e; }
+        .strength-bar-fill.very-strong { background: var(--primary); }
+        
+        .strength-label {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+        }
+        
+        .strength-stats {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+        
+        .strength-stat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        
+        .strength-stat i {
+            color: var(--primary);
+        }
+        
+        .strength-checklist {
+            display: grid;
+            gap: 10px;
+        }
+        
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+        
+        .check-item i {
+            width: 20px;
+            text-align: center;
+        }
+        
+        .check-item.pass i {
+            color: var(--primary);
+        }
+        
+        .check-item.fail i {
+            color: var(--text-muted);
+        }
+        
+        /* Educational Section */
+        .edu-section {
+            margin-bottom: 48px;
+        }
+        
+        .edu-section h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .edu-section h2 i {
+            color: var(--primary);
+        }
+        
+        .edu-section p {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-bottom: 16px;
+        }
+        
+        .edu-section ul {
+            margin-left: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .edu-section li {
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+        
+        .edu-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 16px;
+            transition: var(--transition-fast);
+        }
+        
+        .edu-link:hover {
+            gap: 12px;
+        }
+        
+        @media (max-width: 768px) {
+            .password-tool-card,
+            .strength-section {
+                padding: 24px;
+            }
+            
+            .password-display-wrapper {
+                flex-direction: column;
+            }
+            
+            .password-display-wrapper .btn-group {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Início</a></li>
+                <li><a href="../index.html#articles">Artigos</a></li>
+                <li><a href="../index.html#platforms">Plataformas</a></li>
+                <li><a href="../ferramentas.html">Ferramentas</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero password-hero">
+        <div class="page-hero-bg"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../ferramentas.html">Ferramentas</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Gerador de Senhas</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(0, 255, 136, 0.15); color: var(--primary);">
+                <i class="fas fa-key"></i>
+            </div>
+            <h1>Gerador de <span class="gradient-text">Senhas Seguras</span></h1>
+            <p>Gere senhas fortes e aleatórias com nosso gerador criptográfico. Verifique a força da sua senha em tempo real e aprenda boas práticas de segurança digital.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container">
+            <!-- Password Generator -->
+            <section class="password-tool-card">
+                <h2 style="margin-bottom: 24px; font-size: 1.5rem;"><i class="fas fa-wand-magic-sparkles" style="color: var(--primary);"></i> Gerador de Senhas</h2>
+                
+                <div class="password-display-wrapper">
+                    <div class="password-display" id="passwordDisplay" aria-live="polite">Clique em gerar ou ajuste as configurações</div>
+                    <div class="btn-group">
+                        <button class="btn-password btn-copy" id="copyBtn" title="Copiar senha">
+                            <i class="fas fa-copy"></i>
+                            <span>Copiar</span>
+                        </button>
+                        <button class="btn-password btn-regenerate" id="regenerateBtn" title="Gerar nova senha">
+                            <i class="fas fa-arrows-rotate"></i>
+                            <span>Gerar</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="password-settings">
+                    <div class="setting-group">
+                        <label>Comprimento da senha</label>
+                        <div class="slider-group">
+                            <input type="range" class="length-slider" id="lengthSlider" min="8" max="64" value="16">
+                            <span class="length-value" id="lengthValue">16</span>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label>Caracteres incluídos</label>
+                        <div class="checkboxes-grid">
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="optUppercase" checked>
+                                <span>Maiúsculas (A-Z)</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="optLowercase" checked>
+                                <span>Minúsculas (a-z)</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="optNumbers" checked>
+                                <span>Números (0-9)</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="optSymbols" checked>
+                                <span>Símbolos (!@#$%^&*)</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label>Opções adicionais</label>
+                        <div class="toggle-row">
+                            <label class="toggle-item">
+                                <input type="checkbox" id="optAvoidAmbiguous">
+                                <span>Evitar caracteres ambíguos (0/O, 1/l/I)</span>
+                            </label>
+                            <label class="toggle-item">
+                                <input type="checkbox" id="optSpaces">
+                                <span>Incluir espaços</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Password Strength Meter -->
+            <section class="strength-section">
+                <h3><i class="fas fa-gauge-high"></i> Analisador de Força</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 20px;">Digite abaixo para verificar a força da sua senha ou use a gerada acima.</p>
+                
+                <input type="text" class="password-input-check" id="passwordInput" placeholder="Digite ou cole sua senha para analisar..." autocomplete="off">
+                
+                <div class="strength-bar">
+                    <div class="strength-bar-fill" id="strengthBarFill"></div>
+                </div>
+                <div class="strength-label" id="strengthLabel">Digite uma senha para analisar</div>
+                
+                <div class="strength-stats">
+                    <span class="strength-stat"><i class="fas fa-hashtag"></i> <span id="charCount">0</span> caracteres</span>
+                    <span class="strength-stat"><i class="fas fa-clock"></i> Tempo estimado: <span id="crackTime">—</span></span>
+                </div>
+                
+                <div class="strength-checklist">
+                    <div class="check-item" id="checkLength"><i class="fas fa-minus"></i> Pelo menos 12 caracteres</div>
+                    <div class="check-item" id="checkUppercase"><i class="fas fa-minus"></i> Contém maiúsculas</div>
+                    <div class="check-item" id="checkLowercase"><i class="fas fa-minus"></i> Contém minúsculas</div>
+                    <div class="check-item" id="checkNumbers"><i class="fas fa-minus"></i> Contém números</div>
+                    <div class="check-item" id="checkSymbols"><i class="fas fa-minus"></i> Contém símbolos</div>
+                </div>
+            </section>
+
+            <!-- Educational Section -->
+            <section class="content-section edu-section">
+                <h2><i class="fas fa-question-circle"></i> Por que senhas fortes importam?</h2>
+                <p>Senhas fracas são a principal porta de entrada para hackers. Ataques de força bruta testam milhões de combinações por segundo. Uma senha como "123456" ou "admin" pode ser quebrada em segundos. Com senhas longas, aleatórias e diversificadas, o tempo para crackear pode chegar a milhões de anos.</p>
+                <p>Além disso, vazamentos de dados expõem senhas em texto claro ou hashes. Se você reutiliza senhas, um único vazamento pode comprometer todas as suas contas.</p>
+            </section>
+
+            <section class="content-section edu-section">
+                <h2><i class="fas fa-lightbulb"></i> Dicas para senhas seguras</h2>
+                <ul>
+                    <li><strong>Use pelo menos 12 caracteres</strong> — quanto mais longa, melhor.</li>
+                    <li><strong>Misture tipos</strong> — maiúsculas, minúsculas, números e símbolos.</li>
+                    <li><strong>Nunca reutilize senhas</strong> — cada conta deve ter uma senha única.</li>
+                    <li><strong>Use um gerenciador de senhas</strong> — armazene senhas de forma criptografada.</li>
+                    <li><strong>Ative autenticação em dois fatores (2FA)</strong> — camada extra de proteção.</li>
+                    <li><strong>Evite informações pessoais</strong> — nomes, datas de nascimento, times.</li>
+                </ul>
+            </section>
+
+            <section class="content-section edu-section">
+                <h2><i class="fas fa-ban"></i> Nunca faça isso</h2>
+                <ul>
+                    <li>Usar senhas óbvias como "senha123", "qwerty" ou "admin".</li>
+                    <li>Compartilhar senhas por mensagem, e-mail ou telefone.</li>
+                    <li>Salvar senhas em arquivos de texto ou planilhas.</li>
+                    <li>Usar a mesma senha em vários sites.</li>
+                    <li>Trocar apenas um caractere ao "atualizar" uma senha antiga.</li>
+                    <li>Anotar senhas em post-its ou cadernos.</li>
+                </ul>
+            </section>
+
+            <section class="content-section edu-section">
+                <h2><i class="fas fa-vault"></i> Armazene senhas com segurança</h2>
+                <p>Um gerenciador de senhas criptografa e armazena suas credenciais de forma segura. Você só precisa lembrar uma senha mestra. Confira nossa comparação dos melhores gerenciadores de senha para escolher o ideal para você.</p>
+                <a href="gerenciadores-senha.html" class="edu-link">
+                    <i class="fas fa-arrow-right"></i> Comparativo: Gerenciadores de Senha
+                </a>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Segurança digital para todos.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js"></script>
+    <script>
+        (function() {
+            'use strict';
+
+            const UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const LOWERCASE = 'abcdefghijklmnopqrstuvwxyz';
+            const NUMBERS = '0123456789';
+            const SYMBOLS = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+            const AMBIGUOUS = '0O1lI';
+            const SPACE = ' ';
+
+            const elements = {
+                passwordDisplay: document.getElementById('passwordDisplay'),
+                copyBtn: document.getElementById('copyBtn'),
+                regenerateBtn: document.getElementById('regenerateBtn'),
+                lengthSlider: document.getElementById('lengthSlider'),
+                lengthValue: document.getElementById('lengthValue'),
+                optUppercase: document.getElementById('optUppercase'),
+                optLowercase: document.getElementById('optLowercase'),
+                optNumbers: document.getElementById('optNumbers'),
+                optSymbols: document.getElementById('optSymbols'),
+                optAvoidAmbiguous: document.getElementById('optAvoidAmbiguous'),
+                optSpaces: document.getElementById('optSpaces'),
+                passwordInput: document.getElementById('passwordInput'),
+                strengthBarFill: document.getElementById('strengthBarFill'),
+                strengthLabel: document.getElementById('strengthLabel'),
+                charCount: document.getElementById('charCount'),
+                crackTime: document.getElementById('crackTime'),
+                checkLength: document.getElementById('checkLength'),
+                checkUppercase: document.getElementById('checkUppercase'),
+                checkLowercase: document.getElementById('checkLowercase'),
+                checkNumbers: document.getElementById('checkNumbers'),
+                checkSymbols: document.getElementById('checkSymbols')
+            };
+
+            const STRENGTH_LABELS = {
+                0: 'Muito Fraca',
+                1: 'Fraca',
+                2: 'Razoável',
+                3: 'Forte',
+                4: 'Muito Forte'
+            };
+
+            const STRENGTH_CLASSES = ['very-weak', 'weak', 'fair', 'strong', 'very-strong'];
+
+            function getCharset() {
+                let charset = '';
+                if (elements.optUppercase.checked) {
+                    charset += elements.optAvoidAmbiguous.checked ? UPPERCASE.replace(/[OI]/g, '') : UPPERCASE;
+                }
+                if (elements.optLowercase.checked) {
+                    charset += elements.optAvoidAmbiguous.checked ? LOWERCASE.replace(/[l]/g, '') : LOWERCASE;
+                }
+                if (elements.optNumbers.checked) {
+                    charset += elements.optAvoidAmbiguous.checked ? NUMBERS.replace(/[01]/g, '') : NUMBERS;
+                }
+                if (elements.optSymbols.checked) charset += SYMBOLS;
+                if (elements.optSpaces.checked) charset += SPACE;
+                return charset || LOWERCASE;
+            }
+
+            function secureRandom(max) {
+                const array = new Uint32Array(1);
+                if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+                    crypto.getRandomValues(array);
+                    return array[0] % max;
+                }
+                return Math.floor(Math.random() * max);
+            }
+
+            function generatePassword() {
+                const length = parseInt(elements.lengthSlider.value, 10);
+                let charset = getCharset();
+                let password = '';
+                for (let i = 0; i < length; i++) {
+                    password += charset[secureRandom(charset.length)];
+                }
+                return password;
+            }
+
+            function updateDisplay() {
+                const pwd = generatePassword();
+                elements.passwordDisplay.textContent = pwd;
+                elements.passwordInput.value = pwd;
+                updateStrength(pwd);
+            }
+
+            function estimateCrackTime(password) {
+                const len = password.length;
+                let charsetSize = 0;
+                if (/[a-z]/.test(password)) charsetSize += 26;
+                if (/[A-Z]/.test(password)) charsetSize += 26;
+                if (/[0-9]/.test(password)) charsetSize += 10;
+                if (/[^a-zA-Z0-9]/.test(password)) charsetSize += 33;
+                charsetSize = charsetSize || 26;
+                const combinations = Math.pow(charsetSize, len);
+                const attemptsPerSecond = 1e9;
+                const seconds = combinations / attemptsPerSecond;
+                if (seconds < 1) return 'menos de 1 segundo';
+                if (seconds < 60) return Math.round(seconds) + ' segundos';
+                if (seconds < 3600) return Math.round(seconds / 60) + ' minutos';
+                if (seconds < 86400) return Math.round(seconds / 3600) + ' horas';
+                if (seconds < 31536000) return Math.round(seconds / 86400) + ' dias';
+                if (seconds < 31536000 * 1000) return Math.round(seconds / 31536000) + ' anos';
+                if (seconds < 31536000 * 1e6) return Math.round(seconds / (31536000 * 1000)) + ' mil anos';
+                return Math.round(seconds / (31536000 * 1e6)) + ' milhões de anos';
+            }
+
+            function getStrengthScore(password) {
+                if (!password) return { score: 0, percent: 0 };
+                let score = 0;
+                if (password.length >= 12) score += 1;
+                if (password.length >= 16) score += 1;
+                if (/[a-z]/.test(password)) score += 1;
+                if (/[A-Z]/.test(password)) score += 1;
+                if (/[0-9]/.test(password)) score += 1;
+                if (/[^a-zA-Z0-9]/.test(password)) score += 1;
+                if (password.length >= 20) score += 1;
+                const percent = Math.min(100, (score / 7) * 100);
+                const level = Math.min(4, Math.floor(score / 2));
+                return { score: level, percent };
+            }
+
+            function updateStrength(password) {
+                const { score, percent } = getStrengthScore(password);
+                elements.strengthBarFill.style.width = percent + '%';
+                elements.strengthBarFill.className = 'strength-bar-fill ' + (STRENGTH_CLASSES[score] || 'very-weak');
+                elements.strengthLabel.textContent = password ? STRENGTH_LABELS[score] : 'Digite uma senha para analisar';
+                elements.charCount.textContent = password.length;
+                elements.crackTime.textContent = password ? estimateCrackTime(password) : '—';
+
+                const checks = [
+                    { el: elements.checkLength, pass: password.length >= 12 },
+                    { el: elements.checkUppercase, pass: /[A-Z]/.test(password) },
+                    { el: elements.checkLowercase, pass: /[a-z]/.test(password) },
+                    { el: elements.checkNumbers, pass: /[0-9]/.test(password) },
+                    { el: elements.checkSymbols, pass: /[^a-zA-Z0-9]/.test(password) }
+                ];
+                checks.forEach(({ el, pass }) => {
+                    el.classList.toggle('pass', pass);
+                    el.classList.toggle('fail', !pass);
+                    el.querySelector('i').className = 'fas ' + (pass ? 'fa-check' : 'fa-minus');
+                });
+            }
+
+            function copyToClipboard() {
+                const pwd = elements.passwordDisplay.textContent;
+                if (!pwd || pwd.length < 8) return;
+                navigator.clipboard.writeText(pwd).then(() => {
+                    const icon = elements.copyBtn.querySelector('i');
+                    const text = elements.copyBtn.querySelector('span');
+                    const origIcon = icon.className;
+                    const origText = text.textContent;
+                    icon.className = 'fas fa-check';
+                    text.textContent = 'Copiado!';
+                    elements.copyBtn.classList.add('copied');
+                    setTimeout(() => {
+                        icon.className = origIcon;
+                        text.textContent = origText;
+                        elements.copyBtn.classList.remove('copied');
+                    }, 2000);
+                });
+            }
+
+            elements.lengthSlider.addEventListener('input', () => {
+                elements.lengthValue.textContent = elements.lengthSlider.value;
+                updateDisplay();
+            });
+
+            [elements.optUppercase, elements.optLowercase, elements.optNumbers, elements.optSymbols, elements.optAvoidAmbiguous, elements.optSpaces].forEach(el => {
+                el.addEventListener('change', updateDisplay);
+            });
+
+            elements.copyBtn.addEventListener('click', copyToClipboard);
+            elements.regenerateBtn.addEventListener('click', updateDisplay);
+
+            elements.passwordInput.addEventListener('input', () => {
+                updateStrength(elements.passwordInput.value);
+            });
+
+            updateDisplay();
+        })();
+    </script>
+    <script src="../i18n.js" defer></script>
+</body>
+</html>

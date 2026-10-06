@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>CyberShield</title>
+    <link>https://cybershield.com</link>
+    <description>Blog de segurança digital e proteção em redes sociais. Aprenda técnicas avançadas de proteção, entenda como hackers pensam e blinde suas contas contra invasões.</description>
+    <language>pt-BR</language>
+    <lastBuildDate>Sat, 15 Mar 2026 12:00:00 GMT</lastBuildDate>
+    <atom:link href="https://cybershield.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Como Hackers Clonam WhatsApp em 2026: Métodos e Proteção Completa</title>
+      <link>https://cybershield.com/artigos/whatsapp-clonagem.html</link>
+      <description>Descubra as 7 técnicas mais usadas para clonar WhatsApp, como o golpe do código de verificação funciona e o passo a passo para blindar sua conta.</description>
+      <pubDate>Sat, 15 Mar 2026 12:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://cybershield.com/artigos/whatsapp-clonagem.html</guid>
+    </item>
+    <item>
+      <title>Conta do Instagram Hackeada? Guia Definitivo de Recuperação</title>
+      <link>https://cybershield.com/artigos/instagram-recuperacao.html</link>
+      <description>Passo a passo completo para recuperar sua conta, mesmo quando o email foi alterado. Inclui contato direto com suporte.</description>
+      <pubDate>Wed, 10 Mar 2026 10:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://cybershield.com/artigos/instagram-recuperacao.html</guid>
+    </item>
+    <item>
+      <title>Autenticação de Dois Fatores: O Guia Completo para Todas as Redes</title>
+      <link>https://cybershield.com/artigos/2fa-guia.html</link>
+      <description>Configure o 2FA corretamente em todas as suas contas. SMS, Authenticator ou chave física? Descubra qual usar.</description>
+      <pubDate>Fri, 05 Mar 2026 14:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://cybershield.com/artigos/2fa-guia.html</guid>
+    </item>
+    <item>
+      <title>Golpe do PIX no WhatsApp: Como Identificar e Nunca Cair</title>
+      <link>https://cybershield.com/artigos/golpe-pix.html</link>
+      <description>Análise completa das táticas de engenharia social usadas. Exemplos reais de conversas e sinais de alerta.</description>
+      <pubDate>Fri, 28 Feb 2026 09:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://cybershield.com/artigos/golpe-pix.html</guid>
+    </item>
+    <item>
+      <title>Privacidade no TikTok: Seus Dados Estão Mais Expostos do Que Você Imagina</title>
+      <link>https://cybershield.com/artigos/tiktok-privacidade.html</link>
+      <description>O que o TikTok coleta sobre você, onde esses dados vão e como minimizar sua exposição na plataforma.</description>
+      <pubDate>Thu, 20 Feb 2026 11:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://cybershield.com/artigos/tiktok-privacidade.html</guid>
+    </item>
+    <item>
+      <title>Phishing no Instagram: As Páginas Falsas Que Roubam Milhares de Contas</title>
+      <link>https://cybershield.com/artigos/instagram-phishing.html</link>
+      <description>Como identificar links de phishing em DMs, stories e bio. Exemplos reais de páginas falsas desmascaradas.</description>
+      <pubDate>Mon, 10 Feb 2026 16:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://cybershield.com/artigos/instagram-phishing.html</guid>
+    </item>
+    <item>
+      <title>Segurança Digital para Crianças: Guia para Pais</title>
+      <link>https://cybershield.com/artigos/protecao-menores.html</link>
+      <description>Proteja seus filhos online. Dicas práticas para pais sobre controle parental, privacidade e educação digital.</description>
+      <pubDate>Tue, 28 Jan 2026 08:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://cybershield.com/artigos/protecao-menores.html</guid>
+    </item>
+    <item>
+      <title>Como Criar Senhas Invioláveis: O Guia Definitivo</title>
+      <link>https://cybershield.com/artigos/senhas-seguras.html</link>
+      <description>Regras de ouro para criar senhas fortes, gerenciadores de senha e como nunca mais esquecer uma senha.</description>
+      <pubDate>Wed, 15 Jan 2026 13:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://cybershield.com/artigos/senhas-seguras.html</guid>
+    </item>
+    <item>
+      <title>Wi-Fi Público: Os Perigos Que Você Não Vê</title>
+      <link>https://cybershield.com/artigos/wifi-publico.html</link>
+      <description>Riscos de conectar em redes públicas, ataques Man-in-the-Middle e como se proteger em aeroportos e cafés.</description>
+      <pubDate>Mon, 05 Jan 2026 10:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://cybershield.com/artigos/wifi-publico.html</guid>
+    </item>
+  </channel>
+</rss>

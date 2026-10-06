@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brute Force Attacks: Automated Password Cracking | CyberShield</title>
+    <meta name="description" content="Understand how brute force attacks work, what password cracking is, and how strong passwords protect you from automated guessing attacks.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="../index.html#articles">Articles</a></li>
+                <li><a href="../index.html#platforms">Platforms</a></li>
+                <li><a href="../index.html#tools">Tools</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> VIP Area</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(234, 179, 8, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Methods</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Brute Force</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308;">
+                <i class="fas fa-key"></i>
+            </div>
+            <h1>Brute Force: Automated <span class="gradient-text">Password Cracking</span></h1>
+            <p>Brute force attacks try to discover passwords by automatically testing thousands or millions of combinations. Weak passwords like "123456" or "password123" are cracked in seconds. Understand how it works and protect yourself with strong passwords and proper security measures.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-calculator"></i> Millions of attempts</span>
+                <span class="stat"><i class="fas fa-shield-alt"></i> Strong passwords protect</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#what-is-it" class="quick-nav-item"><i class="fas fa-info-circle"></i> What is it</a>
+                <a href="#how-it-works" class="quick-nav-item"><i class="fas fa-cogs"></i> How it works</a>
+                <a href="#weak-passwords" class="quick-nav-item"><i class="fas fa-times-circle"></i> Weak passwords</a>
+                <a href="#protection" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Protection</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section" id="what-is-it">
+                    <h2><i class="fas fa-key"></i> What is a Brute Force Attack?</h2>
+                    <p>A brute force attack is a technique where the attacker tries to guess a password or encryption key by systematically testing all possible combinations — or the most likely ones — until finding the correct one. There's no "clever hacking" involved: it's mass trial and error, automated by specialized software.</p>
+                    <p>With modern computers and GPU arrays, an attacker can test billions of combinations per second. Password lists containing common choices (like "password," "123456," "qwerty," and "iloveyou") make the process even faster. Short, simple passwords are cracked in minutes or less. The good news: long, random, and unique passwords are practically impossible to crack by brute force within any reasonable timeframe.</p>
+                    <p>The mathematics behind brute force is straightforward: a password using only lowercase letters (26 characters) with 6 characters has 308 million possible combinations. Add uppercase letters, numbers, and symbols (95 characters total), and a 12-character password has over 540 sextillion combinations — making brute force computationally infeasible even with the most powerful hardware available today.</p>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Password cracking:</strong> When criminals obtain a database with leaked passwords (usually in hash format), they use specialized tools to test combinations until finding matches. This is "password cracking" — an offline form of brute force. Tools like Hashcat and John the Ripper can process billions of hash comparisons per second.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="how-it-works">
+                    <h2><i class="fas fa-cogs"></i> How It Works in Practice</h2>
+                    <p>There are several variations of brute force attacks, each with different strategies and effectiveness:</p>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">1</span> Pure brute force</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Tests all possible combinations of characters (a-z, A-Z, 0-9, symbols). For an 8-character password, this can mean trillions of attempts. Most websites and systems limit login attempts or block after failures, making pure brute force less effective for online attacks. However, it remains highly effective against offline hash databases.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">2</span> Dictionary attack</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Uses lists of common passwords (dictionaries) like "password123," "admin," "iloveyou," and millions of others. Much faster than pure brute force because most people use predictable passwords. Advanced dictionary attacks also test variations: replacing 'a' with '@', 'e' with '3', adding numbers at the end, and other common substitution patterns.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">3</span> Credential stuffing</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Uses leaked credentials from one breach to try logging into other services. Since many people reuse passwords, an email + password combination from one leak can work on dozens of other websites. Automated tools can test millions of stolen credential pairs across hundreds of services simultaneously.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">4</span> Rainbow table attack</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Uses precomputed tables that map hash values back to their original passwords. Instead of calculating each hash during the attack, the attacker looks up the hash in the table — dramatically reducing cracking time. Modern password storage uses "salting" (adding random data before hashing) to defeat rainbow tables.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="weak-passwords">
+                    <h2><i class="fas fa-times-circle"></i> Why Weak Passwords Are Dangerous</h2>
+                    <p>Passwords like "123456," "password," "qwerty," or "name+year" appear on every list of most commonly used passwords. Cracking tools test these first — and break them in seconds. Here are estimated cracking times in an automated attack scenario:</p>
+
+                    <div class="info-cards">
+                        <div class="info-card">
+                            <div class="info-icon danger"><i class="fas fa-times"></i></div>
+                            <h3>123456</h3>
+                            <p>Cracked in less than 1 second</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-icon warning"><i class="fas fa-exclamation"></i></div>
+                            <h3>Password1!</h3>
+                            <p>Minutes to hours</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-icon success"><i class="fas fa-check"></i></div>
+                            <h3>Xk9#mP2$vL7@qR4</h3>
+                            <p>Centuries to millennia</p>
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Strong password formula:</strong> Minimum 12 characters, mixing uppercase and lowercase letters, numbers, and symbols. Even better: use a long, memorable passphrase ("CoffeeWithMilkEveryDay#2026") or a password manager to generate truly random passwords. Length is more important than complexity — a 20-character passphrase is stronger than an 8-character random string.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="protection">
+                    <h2><i class="fas fa-shield-alt"></i> How to Protect Yourself</h2>
+                    <p>Protection against brute force involves strong passwords and extra security layers:</p>
+
+                    <ul>
+                        <li><strong>Use long, unique passwords:</strong> Each account should have a different password. A password manager helps create and store them securely.</li>
+                        <li><strong>Enable two-factor authentication (2FA):</strong> Even if they discover your password, they'll need the second factor (authenticator app, SMS, or physical key) to gain access.</li>
+                        <li><strong>Avoid obvious passwords:</strong> No birthdates, family names, pet names, or sequences like "abc123" or "qwerty."</li>
+                        <li><strong>Check for breaches:</strong> Use tools like Have I Been Pwned to find out if your email or password has appeared in data leaks.</li>
+                        <li><strong>Never reuse passwords:</strong> If one site leaks your credentials, criminals will try them on others. A unique password per service limits the blast radius.</li>
+                        <li><strong>Consider a passphrase:</strong> Four or more random words strung together ("correct-horse-battery-staple") are easier to remember and harder to crack than short complex passwords.</li>
+                    </ul>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Summary:</strong> Brute force attacks are effective against weak passwords but virtually useless against strong ones. Strong passwords + 2FA make unauthorized access practically impossible. Invest a few minutes setting this up — it's worth the effort.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&copy; 2026 CyberShield. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js"></script>
+    <script src="../../i18n.js" defer></script>
+</body>
+</html>

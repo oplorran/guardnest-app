@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Herramientas de Protección Digital | CyberShield</title>
+    <meta name="description" content="Gestores de contraseñas, autenticadores, VPNs y verificadores de filtraciones. Las mejores herramientas para proteger tus cuentas y datos.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="index.html#articles">Artículos</a></li>
+                <li><a href="index.html#platforms">Plataformas</a></li>
+                <li><a href="herramientas.html" class="active">Herramientas</a></li>
+                <li><a href="alertas.html">Alertas</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Cambiar tema"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menú"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <!-- Page Hero -->
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(0, 255, 136, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="index.html">Inicio</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Herramientas de Protección</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(0, 255, 136, 0.15); color: var(--primary);">
+                <i class="fas fa-tools"></i>
+            </div>
+            <h1>Herramientas de <span class="gradient-text">Protección Digital</span></h1>
+            <p>Conoce las herramientas esenciales para proteger tus cuentas, contraseñas y datos. Cada una resuelve un problema específico de seguridad — y usadas en conjunto, forman un blindaje robusto contra ataques.</p>
+        </div>
+    </header>
+
+    <!-- Tools Overview -->
+    <main class="page-content">
+        <div class="container">
+            <div class="tools-grid" style="margin-top: 40px;">
+                <!-- Gestores de Contraseñas -->
+                <article class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon password">
+                            <i class="fas fa-key"></i>
+                        </div>
+                        <span class="tool-type">Gestor</span>
+                    </div>
+                    <h3>Gestores de Contraseñas</h3>
+                    <p>Almacena todas tus contraseñas de forma cifrada y genera contraseñas seguras automáticamente. Evita reutilizar contraseñas y protégete contra phishing — el gestor no completa en sitios falsos.</p>
+                    <div class="tool-recommendations">
+                        <span class="tool-tag">Bitwarden</span>
+                        <span class="tool-tag">1Password</span>
+                        <span class="tool-tag">LastPass</span>
+                    </div>
+                    <a href="../ferramentas/gerenciadores-senha.html" class="tool-link">Ver Comparativa <i class="fas fa-arrow-right"></i></a>
+                </article>
+
+                <!-- Autenticadores -->
+                <article class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon auth">
+                            <i class="fas fa-mobile-alt"></i>
+                        </div>
+                        <span class="tool-type">Autenticación</span>
+                    </div>
+                    <h3>Apps Autenticadoras</h3>
+                    <p>Códigos de verificación más seguros que SMS. Esencial para la protección de cuentas contra SIM swap y phishing. Compara Google Authenticator, Authy y Microsoft Authenticator.</p>
+                    <div class="tool-recommendations">
+                        <span class="tool-tag">Google Auth</span>
+                        <span class="tool-tag">Authy</span>
+                        <span class="tool-tag">Microsoft Auth</span>
+                    </div>
+                    <a href="../ferramentas/autenticadores.html" class="tool-link">Ver Guía Completa <i class="fas fa-arrow-right"></i></a>
+                </article>
+
+                <!-- VPNs -->
+                <article class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon vpn">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <span class="tool-type">Privacidad</span>
+                    </div>
+                    <h3>VPNs Confiables</h3>
+                    <p>Navega con privacidad y protege tus datos en redes Wi-Fi públicas. Una VPN cifra tu tráfico y reduce el riesgo de ataques Man-in-the-Middle en cafés, aeropuertos y hoteles.</p>
+                    <div class="tool-recommendations">
+                        <span class="tool-tag">NordVPN</span>
+                        <span class="tool-tag">ExpressVPN</span>
+                        <span class="tool-tag">ProtonVPN</span>
+                    </div>
+                    <a href="../ferramentas/vpns.html" class="tool-link">Ver Comparativa <i class="fas fa-arrow-right"></i></a>
+                </article>
+
+                <!-- Verificadores de Filtraciones -->
+                <article class="tool-card">
+                    <div class="tool-header">
+                        <div class="tool-icon scanner">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <span class="tool-type">Verificación</span>
+                    </div>
+                    <h3>Verificadores de Filtraciones</h3>
+                    <p>Descubre si tus datos ya fueron expuestos en filtraciones. Have I Been Pwned y Firefox Monitor permiten verificar email y contraseña y recibir alertas cuando se detecten nuevas filtraciones.</p>
+                    <div class="tool-recommendations">
+                        <span class="tool-tag">Have I Been Pwned</span>
+                        <span class="tool-tag">Firefox Monitor</span>
+                    </div>
+                    <a href="../ferramentas/vazamentos.html" class="tool-link">Verificar Ahora <i class="fas fa-arrow-right"></i></a>
+                </article>
+            </div>
+
+            <section class="content-section" style="margin-top: 80px;">
+                <h2><i class="fas fa-lightbulb"></i> Recomendación de Uso</h2>
+                <p>Para máxima protección, combina las herramientas:</p>
+                <ul>
+                    <li><strong>Gestor de contraseñas</strong> — almacena contraseñas únicas y seguras para cada cuenta</li>
+                    <li><strong>App autenticadora</strong> — activa 2FA en todas las cuentas importantes (no uses SMS cuando sea posible)</li>
+                    <li><strong>VPN</strong> — úsala en Wi-Fi público para protegerte contra interceptación</li>
+                    <li><strong>Verificador de filtraciones</strong> — revisa periódicamente y cambia contraseñas comprometidas</li>
+                </ul>
+                <div class="tip-box">
+                    <i class="fas fa-check-circle"></i>
+                    <div>
+                        <strong>Empieza por aquí:</strong> Si aún no usas gestor de contraseñas ni 2FA, prioriza estos dos. Ofrecen el mayor impacto en la seguridad con menos esfuerzo.
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js" defer></script>
+    <script src="../page-script.js" defer></script>
+    <script src="../i18n.js" defer></script>
+</body>
+</html>

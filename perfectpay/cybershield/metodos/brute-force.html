@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brute Force: Ataques de Força Bruta | CyberShield</title>
+    <meta name="description" content="Entenda como funcionam os ataques de força bruta, o que é password cracking e como senhas fortes protegem você.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Início</a></li>
+                <li><a href="../index.html#articles">Artigos</a></li>
+                <li><a href="../index.html#platforms">Plataformas</a></li>
+                <li><a href="../ferramentas.html">Ferramentas</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(234, 179, 8, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Métodos</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Brute Force</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308;">
+                <i class="fas fa-key"></i>
+            </div>
+            <h1>Brute Force: Ataques de <span class="gradient-text">Força Bruta</span></h1>
+            <p>Ataques de força bruta tentam descobrir senhas testando milhares ou milhões de combinações automaticamente. Senhas fracas como "123456" ou "senha123" são quebradas em segundos. Entenda como isso funciona e proteja-se com senhas fortes.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-calculator"></i> Milhares de tentativas</span>
+                <span class="stat"><i class="fas fa-shield-alt"></i> Senhas fortes protegem</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#o-que-e" class="quick-nav-item"><i class="fas fa-info-circle"></i> O que é</a>
+                <a href="#como-funciona" class="quick-nav-item"><i class="fas fa-cogs"></i> Como funciona</a>
+                <a href="#senhas-fracas" class="quick-nav-item"><i class="fas fa-times-circle"></i> Senhas fracas</a>
+                <a href="#protecao" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Proteção</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section" id="o-que-e">
+                    <h2><i class="fas fa-key"></i> O Que é um Ataque de Força Bruta?</h2>
+                    <p>Um ataque de força bruta (brute force) é uma técnica em que o atacante tenta adivinhar uma senha ou chave testando sistematicamente todas as combinações possíveis — ou as mais prováveis — até encontrar a correta. Não há "hackeamento inteligente": é tentativa e erro em massa, automatizada por programas.</p>
+                    <p>Com computadores modernos e listas de senhas comuns (como "password", "123456", "qwerty"), um atacante pode testar milhões de combinações por segundo. Senhas curtas e simples são quebradas em minutos ou menos. A boa notícia: senhas longas, aleatórias e únicas são praticamente inviáveis de quebrar por força bruta em tempo razoável.</p>
+                    
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Password cracking:</strong> Quando criminosos obtêm um banco de dados com senhas vazadas (geralmente em formato hash), usam ferramentas para testar combinações até encontrar correspondências. Isso é "password cracking" — uma forma de força bruta offline.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="como-funciona">
+                    <h2><i class="fas fa-cogs"></i> Como Funciona na Prática</h2>
+                    <p>Existem variações do ataque de força bruta:</p>
+                    
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Força bruta pura
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Testa todas as combinações possíveis de caracteres (a-z, A-Z, 0-9, símbolos). Para uma senha de 8 caracteres, isso pode significar trilhões de tentativas. Sites e sistemas costumam limitar tentativas ou bloquear após falhas.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    Ataque de dicionário
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Usa listas de senhas comuns (dicionários) como "senha123", "admin", "iloveyou". Muito mais rápido que força bruta pura, pois a maioria das pessoas usa senhas previsíveis.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    Credential stuffing
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Usa credenciais vazadas de um vazamento em outros serviços. Como muitas pessoas reutilizam senhas, e-mail + senha de um vazamento podem funcionar em outros sites.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="senhas-fracas">
+                    <h2><i class="fas fa-times-circle"></i> Por Que Senhas Fracas São Perigosas</h2>
+                    <p>Senhas como "123456", "password", "brasil" ou "nome+ano" aparecem em toda lista de senhas mais usadas. Ferramentas de cracking testam essas primeiras — e quebram em segundos. Veja exemplos de tempo estimado para quebrar (em cenário de ataque automatizado):</p>
+                    
+                    <div class="info-cards">
+                        <div class="info-card">
+                            <div class="info-icon danger"><i class="fas fa-times"></i></div>
+                            <h3>123456</h3>
+                            <p>Quebrada em menos de 1 segundo</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-icon warning"><i class="fas fa-exclamation"></i></div>
+                            <h3>Senha123!</h3>
+                            <p>Minutos a horas</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-icon success"><i class="fas fa-check"></i></div>
+                            <h3>Xk9#mP2$vL7@qR4</h3>
+                            <p>Anos ou décadas</p>
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Fórmula da senha forte:</strong> Mínimo 12 caracteres, misturando letras maiúsculas, minúsculas, números e símbolos. Melhor ainda: use uma frase longa e memorável ("CaféComLeiteTodoDia#2026") ou um gerenciador de senhas para gerar senhas aleatórias.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="protecao">
+                    <h2><i class="fas fa-shield-alt"></i> Como se Proteger</h2>
+                    <p>Proteção contra força bruta envolve senhas fortes e camadas extras de segurança:</p>
+                    
+                    <ul>
+                        <li><strong>Use senhas longas e únicas:</strong> Cada conta deve ter uma senha diferente. Um gerenciador de senhas ajuda a criar e armazenar.</li>
+                        <li><strong>Ative autenticação em duas etapas (2FA):</strong> Mesmo que descubram sua senha, precisarão do segundo fator (app, SMS ou chave física).</li>
+                        <li><strong>Evite senhas óbvias:</strong> Nada de datas de nascimento, nomes de familiares ou sequências como "abc123".</li>
+                        <li><strong>Verifique vazamentos:</strong> Use ferramentas como Have I Been Pwned para saber se seu e-mail ou senha já apareceram em vazamentos.</li>
+                        <li><strong>Não reutilize senhas:</strong> Se um site vazar suas credenciais, criminosos tentarão em outros. Senha única por serviço reduz o risco.</li>
+                    </ul>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Resumo:</strong> Ataques de força bruta são eficazes contra senhas fracas. Senhas fortes + 2FA tornam a invasão praticamente inviável. Invista alguns minutos configurando isso — vale a pena.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js"></script>
+    <script src="../i18n.js" defer></script>
+</body>
+</html>

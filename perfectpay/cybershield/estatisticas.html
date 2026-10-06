@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estatísticas de Ciberataques | CyberShield</title>
+    <meta name="description" content="Dados e estatísticas sobre ciberataques no Brasil. Golpes de WhatsApp, prejuízos financeiros, métodos mais usados e como se proteger.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="page-styles.css">
+    <style>
+        .stats-hero { padding: 160px 24px 80px; text-align: center; background: linear-gradient(180deg, rgba(239, 68, 68, 0.05) 0%, var(--bg-dark) 100%); }
+        .stats-hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; margin-bottom: 16px; }
+        .stats-hero p { font-size: 1.15rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto; }
+        
+        .stats-content { padding: 0 24px 100px; max-width: 1000px; margin: 0 auto; }
+        
+        /* Panorama 2026 - Big number cards */
+        .panorama-section { margin-bottom: 60px; }
+        .panorama-section h2 { font-size: 1.75rem; font-weight: 800; margin-bottom: 32px; text-align: center; }
+        .panorama-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 24px;
+        }
+        .panorama-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition-medium);
+        }
+        .panorama-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-primary);
+        }
+        .panorama-card:hover { border-color: var(--primary); transform: translateY(-4px); }
+        .panorama-card .big-number {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 800;
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .panorama-card.danger .big-number { color: #ef4444; }
+        .panorama-card .label { font-size: 0.9rem; color: var(--text-muted); }
+        
+        /* Métodos - Horizontal bar chart */
+        .methods-section { margin-bottom: 60px; }
+        .methods-section h2 { font-size: 1.75rem; font-weight: 800; margin-bottom: 32px; }
+        .bar-chart { display: flex; flex-direction: column; gap: 20px; }
+        .bar-row {
+            display: grid;
+            grid-template-columns: 140px 1fr 50px;
+            align-items: center;
+            gap: 16px;
+        }
+        .bar-label { font-size: 0.95rem; font-weight: 500; }
+        .bar-track {
+            height: 28px;
+            background: var(--bg-elevated);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 8px;
+            transition: width 1.2s ease;
+            min-width: 4px;
+        }
+        .bar-fill.phishing { background: linear-gradient(90deg, #ef4444, #f97316); }
+        .bar-fill.engenharia { background: linear-gradient(90deg, #f97316, #eab308); }
+        .bar-fill.malware { background: linear-gradient(90deg, #eab308, #22c55e); }
+        .bar-fill.brute { background: linear-gradient(90deg, #22c55e, #3b82f6); }
+        .bar-fill.sim { background: linear-gradient(90deg, #3b82f6, #8b5cf6); }
+        .bar-fill.outros { background: var(--text-muted); }
+        .bar-value { font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); text-align: right; }
+        
+        /* Plataformas atacadas */
+        .platforms-section { margin-bottom: 60px; }
+        .platforms-section h2 { font-size: 1.75rem; font-weight: 800; margin-bottom: 32px; }
+        .platforms-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+        }
+        .platform-stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            transition: var(--transition-medium);
+        }
+        .platform-stat-card:hover { border-color: var(--border-hover); }
+        .platform-stat-card.whatsapp { border-left: 4px solid var(--whatsapp); }
+        .platform-stat-card.instagram { border-left: 4px solid var(--instagram); }
+        .platform-stat-card.facebook { border-left: 4px solid var(--facebook); }
+        .platform-stat-card.tiktok { border-left: 4px solid var(--tiktok); }
+        .platform-stat-card .icon { font-size: 2rem; margin-bottom: 12px; }
+        .platform-stat-card.whatsapp .icon { color: var(--whatsapp); }
+        .platform-stat-card.instagram .icon { color: var(--instagram); }
+        .platform-stat-card.facebook .icon { color: var(--facebook); }
+        .platform-stat-card.tiktok .icon { color: var(--tiktok); }
+        .platform-stat-card .percent { font-size: 1.75rem; font-weight: 800; color: var(--primary); }
+        .platform-stat-card .name { font-size: 0.9rem; color: var(--text-muted); margin-top: 4px; }
+        
+        /* Timeline */
+        .timeline-section { margin-bottom: 60px; }
+        .timeline-section h2 { font-size: 1.75rem; font-weight: 800; margin-bottom: 32px; }
+        .timeline {
+            position: relative;
+            padding-left: 32px;
+            border-left: 3px solid var(--border);
+            margin-left: 8px;
+        }
+        .timeline-item {
+            position: relative;
+            padding-bottom: 32px;
+        }
+        .timeline-item:last-child { padding-bottom: 0; }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -40px;
+            top: 6px;
+            width: 14px;
+            height: 14px;
+            background: var(--primary);
+            border-radius: 50%;
+            box-shadow: 0 0 0 4px var(--bg-dark);
+        }
+        .timeline-year { font-size: 1.1rem; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+        .timeline-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 4px; }
+        .timeline-desc { font-size: 0.9rem; color: var(--text-muted); }
+        
+        /* CTA Cards */
+        .protect-cta-section { margin-top: 48px; }
+        .protect-cta-section h2 { font-size: 1.75rem; font-weight: 800; margin-bottom: 24px; text-align: center; }
+        .protect-cta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+        }
+        .protect-cta-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            transition: var(--transition-medium);
+        }
+        .protect-cta-card:hover { border-color: var(--primary); transform: translateY(-4px); }
+        .protect-cta-card i { font-size: 2rem; color: var(--primary); margin-bottom: 16px; }
+        .protect-cta-card h3 { font-size: 1.15rem; margin-bottom: 8px; }
+        .protect-cta-card p { font-size: 0.9rem; color: var(--text-secondary); margin: 0; }
+        
+        @media (max-width: 600px) {
+            .bar-row { grid-template-columns: 100px 1fr 45px; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Início</a></li>
+                <li><a href="index.html#articles">Artigos</a></li>
+                <li><a href="index.html#platforms">Plataformas</a></li>
+                <li><a href="ferramentas.html">Ferramentas</a></li>
+                <li><a href="estatisticas.html" class="active">Estatísticas</a></li>
+                <li><a href="index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <section class="stats-hero">
+        <div class="page-hero-bg"><div class="grid-overlay"></div></div>
+        <div class="page-hero-content" style="position: relative; z-index: 1;">
+            <div class="breadcrumb">
+                <a href="index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Estatísticas</span>
+            </div>
+            <h1>Estatísticas de <span class="gradient-text">Ciberataques</span></h1>
+            <p>Dados e números que mostram a realidade dos golpes digitais no Brasil e como se proteger.</p>
+        </div>
+    </section>
+
+    <main class="stats-content">
+        <section class="panorama-section">
+            <h2><i class="fas fa-chart-line" style="margin-right: 10px; color: var(--primary);"></i>Panorama 2026</h2>
+            <div class="panorama-grid">
+                <div class="panorama-card">
+                    <span class="big-number" data-count="15">0</span>
+                    <span class="label">M+ golpes de WhatsApp/ano no Brasil</span>
+                </div>
+                <div class="panorama-card danger">
+                    <span class="big-number">R$ 2,5 bi</span>
+                    <span class="label">Em prejuízos anuais</span>
+                </div>
+                <div class="panorama-card">
+                    <span class="big-number">1</span>
+                    <span class="label">Ataque a cada 12 segundos</span>
+                </div>
+                <div class="panorama-card">
+                    <span class="big-number" data-count="95">0</span>
+                    <span class="label">% dos ataques são evitáveis</span>
+                </div>
+                <div class="panorama-card">
+                    <span class="big-number" data-count="73">0</span>
+                    <span class="label">% reutilizam senhas</span>
+                </div>
+                <div class="panorama-card">
+                    <span class="big-number" data-count="65">0</span>
+                    <span class="label">% nunca ativaram 2FA</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="methods-section">
+            <h2><i class="fas fa-bullseye" style="margin-right: 10px; color: var(--primary);"></i>Métodos Mais Usados</h2>
+            <div class="bar-chart">
+                <div class="bar-row">
+                    <span class="bar-label">Phishing</span>
+                    <div class="bar-track"><div class="bar-fill phishing" data-width="36" style="width: 0%"></div></div>
+                    <span class="bar-value">36%</span>
+                </div>
+                <div class="bar-row">
+                    <span class="bar-label">Engenharia Social</span>
+                    <div class="bar-track"><div class="bar-fill engenharia" data-width="25" style="width: 0%"></div></div>
+                    <span class="bar-value">25%</span>
+                </div>
+                <div class="bar-row">
+                    <span class="bar-label">Malware</span>
+                    <div class="bar-track"><div class="bar-fill malware" data-width="18" style="width: 0%"></div></div>
+                    <span class="bar-value">18%</span>
+                </div>
+                <div class="bar-row">
+                    <span class="bar-label">Brute Force</span>
+                    <div class="bar-track"><div class="bar-fill brute" data-width="10" style="width: 0%"></div></div>
+                    <span class="bar-value">10%</span>
+                </div>
+                <div class="bar-row">
+                    <span class="bar-label">SIM Swap</span>
+                    <div class="bar-track"><div class="bar-fill sim" data-width="6" style="width: 0%"></div></div>
+                    <span class="bar-value">6%</span>
+                </div>
+                <div class="bar-row">
+                    <span class="bar-label">Outros</span>
+                    <div class="bar-track"><div class="bar-fill outros" data-width="5" style="width: 0%"></div></div>
+                    <span class="bar-value">5%</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="platforms-section">
+            <h2><i class="fas fa-mobile-screen" style="margin-right: 10px; color: var(--primary);"></i>Plataformas Mais Atacadas</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 24px;">Distribuição dos ataques reportados no Brasil em 2025-2026.</p>
+            <div class="platforms-cards">
+                <div class="platform-stat-card whatsapp">
+                    <div class="icon"><i class="fab fa-whatsapp"></i></div>
+                    <span class="percent" data-count="45">0</span>%
+                    <p class="name">WhatsApp</p>
+                    <small style="color: var(--text-muted); font-size: 0.8rem;">dos ataques no Brasil</small>
+                </div>
+                <div class="platform-stat-card instagram">
+                    <div class="icon"><i class="fab fa-instagram"></i></div>
+                    <span class="percent" data-count="28">0</span>%
+                    <p class="name">Instagram</p>
+                </div>
+                <div class="platform-stat-card facebook">
+                    <div class="icon"><i class="fab fa-facebook"></i></div>
+                    <span class="percent" data-count="15">0</span>%
+                    <p class="name">Facebook</p>
+                </div>
+                <div class="platform-stat-card tiktok">
+                    <div class="icon"><i class="fab fa-tiktok"></i></div>
+                    <span class="percent" data-count="8">0</span>%
+                    <p class="name">TikTok</p>
+                </div>
+                <div class="platform-stat-card" style="border-left: 4px solid var(--text-muted);">
+                    <div class="icon" style="color: var(--text-muted);"><i class="fas fa-ellipsis-h"></i></div>
+                    <span class="percent" data-count="4">0</span>%
+                    <p class="name">Outros</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="timeline-section">
+            <h2><i class="fas fa-clock-rotate-left" style="margin-right: 10px; color: var(--primary);"></i>Timeline de Grandes Vazamentos</h2>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-year">2024</div>
+                    <div class="timeline-title">Vazamento de dados de operadora</div>
+                    <div class="timeline-desc">50 milhões de registros expostos</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-year">2023</div>
+                    <div class="timeline-title">Mega vazamento de CPFs</div>
+                    <div class="timeline-desc">223 milhões de registros</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-year">2022</div>
+                    <div class="timeline-title">Vazamento de chaves PIX</div>
+                    <div class="timeline-desc">400 mil chaves expostas</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="protect-cta-section">
+            <h2><i class="fas fa-shield-halved" style="margin-right: 10px; color: var(--primary);"></i>Como Se Proteger</h2>
+            <div class="protect-cta-grid">
+                <a href="ferramentas.html" class="protect-cta-card">
+                    <i class="fas fa-tools"></i>
+                    <h3>Ferramentas de Proteção</h3>
+                    <p>Gerenciadores de senha, autenticadores, VPNs e verificadores de vazamento.</p>
+                </a>
+                <a href="teste-seguranca.html" class="protect-cta-card">
+                    <i class="fas fa-clipboard-check"></i>
+                    <h3>Teste de Segurança</h3>
+                    <p>Descubra seu nível de proteção com nosso teste gratuito e anônimo.</p>
+                </a>
+                <a href="checklist.html" class="protect-cta-card">
+                    <i class="fas fa-list-check"></i>
+                    <h3>Checklist de Segurança</h3>
+                    <p>Verifique seus hábitos em 6 categorias e salve seu progresso.</p>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a href="index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+                    <p>Seu portal de segurança digital. Conhecimento é a melhor proteção contra ameaças online.</p>
+                    <div class="social-links">
+                        <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                        <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="#" aria-label="Discord"><i class="fab fa-discord"></i></a>
+                        <a href="#" aria-label="GitHub"><i class="fab fa-github"></i></a>
+                    </div>
+                </div>
+                <div class="footer-links">
+                    <h4>Plataformas</h4>
+                    <ul>
+                        <li><a href="whatsapp.html">WhatsApp</a></li>
+                        <li><a href="instagram.html">Instagram</a></li>
+                        <li><a href="tiktok.html">TikTok</a></li>
+                        <li><a href="snapchat.html">Snapchat</a></li>
+                        <li><a href="facebook.html">Facebook</a></li>
+                        <li><a href="telegram.html">Telegram</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>Recursos</h4>
+                    <ul>
+                        <li><a href="artigos.html">Todos os Artigos</a></li>
+                        <li><a href="ferramentas.html">Ferramentas</a></li>
+                        <li><a href="estatisticas.html">Estatísticas</a></li>
+                        <li><a href="checklist.html">Checklist</a></li>
+                        <li><a href="contato.html">Contato</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>Legal</h4>
+                    <ul>
+                        <li><a href="termos.html">Termos de Uso</a></li>
+                        <li><a href="privacidade.html">Política de Privacidade</a></li>
+                        <li><a href="disclaimer.html">Aviso Legal</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <div class="disclaimer">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p><strong>Aviso:</strong> Todo conteúdo é fornecido apenas para fins educacionais. O uso indevido de técnicas descritas pode ser ilegal. Seja responsável.</p>
+                </div>
+                <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="script.js"></script>
+    <script src="page-script.js"></script>
+    <script>
+    (function() {
+        const barObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const fill = entry.target;
+                    const width = fill.getAttribute('data-width') || 0;
+                    fill.style.width = width + '%';
+                    barObserver.unobserve(fill);
+                }
+            });
+        }, { threshold: 0.3 });
+        
+        document.querySelectorAll('.bar-fill').forEach(bar => barObserver.observe(bar));
+    })();
+    </script>
+    <script src="i18n.js" defer></script>
+</body>
+</html>

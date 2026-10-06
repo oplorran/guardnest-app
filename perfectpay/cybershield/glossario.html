@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glossário de Segurança Digital | CyberShield</title>
+    <meta name="description" content="Glossário completo de termos de segurança digital. Aprenda os conceitos essenciais para proteger suas contas e dados.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="page-styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Início</a></li>
+                <li><a href="index.html#articles">Artigos</a></li>
+                <li><a href="index.html#platforms">Plataformas</a></li>
+                <li><a href="index.html#tools">Ferramentas</a></li>
+                <li><a href="index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary">
+                    <i class="fas fa-lock"></i>
+                    Área VIP
+                </button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Page Hero -->
+    <section class="page-hero page-hero-default">
+        <div class="page-hero-bg">
+            <div class="grid-overlay"></div>
+        </div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Glossário</span>
+            </div>
+            <h1>Glossário de <span class="gradient-text">Segurança Digital</span></h1>
+            <p>Conheça os termos essenciais para entender ameaças cibernéticas e proteger suas contas. De A a Z.</p>
+        </div>
+    </section>
+
+    <!-- Glossary Content -->
+    <section class="page-content">
+        <div class="container">
+            <div class="content-section">
+                <div class="accordion">
+                    <!-- 2FA -->
+                    <div class="accordion-item" data-letter="2">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">2</span>
+                                <strong>2FA (Autenticação de Dois Fatores)</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Método de segurança que exige duas formas de verificação para acessar uma conta: algo que você sabe (senha) e algo que você tem (código do celular, chave física ou app autenticador). Aumenta significativamente a proteção contra invasões.</p>
+                        </div>
+                    </div>
+
+                    <!-- Backdoor -->
+                    <div class="accordion-item" data-letter="B">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">B</span>
+                                <strong>Backdoor</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Ponto de entrada secreto em um sistema ou software que permite acesso não autorizado, contornando os mecanismos normais de autenticação. Pode ser inserido intencionalmente por desenvolvedores maliciosos ou explorado por hackers.</p>
+                        </div>
+                    </div>
+
+                    <!-- Brute Force -->
+                    <div class="accordion-item" data-letter="B">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">B</span>
+                                <strong>Brute Force</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Ataque que tenta todas as combinações possíveis de senha até encontrar a correta. Senhas curtas e simples são vulneráveis. Use senhas longas (12+ caracteres) com letras, números e símbolos para se proteger.</p>
+                        </div>
+                    </div>
+
+                    <!-- CAPTCHA -->
+                    <div class="accordion-item" data-letter="C">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">C</span>
+                                <strong>CAPTCHA</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Teste que diferencia humanos de bots, geralmente exibindo imagens distorcidas ou desafios que máquinas têm dificuldade em resolver. Protege sites contra ataques automatizados como spam e brute force.</p>
+                        </div>
+                    </div>
+
+                    <!-- Criptografia -->
+                    <div class="accordion-item" data-letter="C">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">C</span>
+                                <strong>Criptografia</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Processo de codificar informações para que apenas destinatários autorizados possam ler. Dados criptografados são transformados em formato ilegível sem a chave correta. Essencial para proteger comunicações e dados sensíveis.</p>
+                        </div>
+                    </div>
+
+                    <!-- DDoS -->
+                    <div class="accordion-item" data-letter="D">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">D</span>
+                                <strong>DDoS (Ataque de Negação de Serviço Distribuído)</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Ataque que sobrecarrega um servidor ou rede com tráfego massivo de múltiplas fontes, tornando o serviço indisponível para usuários legítimos. Usa redes de dispositivos infectados (botnets) para amplificar o ataque.</p>
+                        </div>
+                    </div>
+
+                    <!-- Engenharia Social -->
+                    <div class="accordion-item" data-letter="E">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">E</span>
+                                <strong>Engenharia Social</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Manipulação psicológica para induzir pessoas a revelar informações confidenciais ou realizar ações que comprometem a segurança. Inclui phishing, pretexting e baiting. A falha humana é explorada em vez de vulnerabilidades técnicas.</p>
+                        </div>
+                    </div>
+
+                    <!-- Firewall -->
+                    <div class="accordion-item" data-letter="F">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">F</span>
+                                <strong>Firewall</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Sistema de segurança que monitora e controla o tráfego de rede entre redes (internet e rede local) com base em regras definidas. Bloqueia acessos não autorizados enquanto permite tráfego legítimo.</p>
+                        </div>
+                    </div>
+
+                    <!-- Hashing -->
+                    <div class="accordion-item" data-letter="H">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">H</span>
+                                <strong>Hashing</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Função matemática que transforma dados de qualquer tamanho em uma string fixa de caracteres (hash). É unidirecional — não é possível reverter o hash para obter os dados originais. Usado para armazenar senhas com segurança.</p>
+                        </div>
+                    </div>
+
+                    <!-- Keylogger -->
+                    <div class="accordion-item" data-letter="K">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">K</span>
+                                <strong>Keylogger</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Software ou hardware que registra todas as teclas digitadas pelo usuário, incluindo senhas e dados sensíveis. Pode ser instalado via malware ou fisicamente em teclados. Uma das principais ameaças para roubo de credenciais.</p>
+                        </div>
+                    </div>
+
+                    <!-- Malware -->
+                    <div class="accordion-item" data-letter="M">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">M</span>
+                                <strong>Malware</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Termo genérico para software malicioso: vírus, trojans, ransomware, spyware, etc. Projetado para danificar sistemas, roubar dados ou obter acesso não autorizado. Instalado via downloads, anexos de email ou exploits.</p>
+                        </div>
+                    </div>
+
+                    <!-- Phishing -->
+                    <div class="accordion-item" data-letter="P">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">P</span>
+                                <strong>Phishing</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Técnica de fraude que imita entidades legítimas (bancos, redes sociais) para induzir vítimas a revelar senhas, dados bancários ou informações pessoais. Usa emails, mensagens e páginas falsas idênticas às originais.</p>
+                        </div>
+                    </div>
+
+                    <!-- Ransomware -->
+                    <div class="accordion-item" data-letter="R">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">R</span>
+                                <strong>Ransomware</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Malware que criptografa os arquivos da vítima e exige pagamento (resgate) para liberar o acesso. Não há garantia de recuperação mesmo após pagar. Prevenção via backups e software atualizado é essencial.</p>
+                        </div>
+                    </div>
+
+                    <!-- SIM Swap -->
+                    <div class="accordion-item" data-letter="S">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">S</span>
+                                <strong>SIM Swap</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Golpe em que o atacante convence a operadora a transferir o número de telefone da vítima para um novo chip em sua posse. Permite interceptar códigos SMS de 2FA e invadir contas. Use autenticadores em app quando possível.</p>
+                        </div>
+                    </div>
+
+                    <!-- Spyware -->
+                    <div class="accordion-item" data-letter="S">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">S</span>
+                                <strong>Spyware</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Software que monitora secretamente as atividades do usuário — teclas digitadas, sites visitados, mensagens — e envia os dados ao atacante. Pode ser instalado via apps maliciosos ou como parte de software legítimo.</p>
+                        </div>
+                    </div>
+
+                    <!-- SSL/TLS -->
+                    <div class="accordion-item" data-letter="S">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">S</span>
+                                <strong>SSL/TLS</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Protocolos de criptografia que protegem a comunicação entre navegador e servidor. O cadeado no endereço do site indica conexão segura. Essencial para proteger dados em trânsito (senhas, dados de cartão).</p>
+                        </div>
+                    </div>
+
+                    <!-- Token -->
+                    <div class="accordion-item" data-letter="T">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">T</span>
+                                <strong>Token</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Credencial temporária usada para autenticação. Pode ser um código numérico (como nos apps autenticadores), um dispositivo físico (chave de segurança) ou string digital. Tokens expiram após uso ou tempo definido.</p>
+                        </div>
+                    </div>
+
+                    <!-- Trojan -->
+                    <div class="accordion-item" data-letter="T">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">T</span>
+                                <strong>Trojan (Cavalo de Troia)</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Malware que se disfarça como software legítimo para enganar o usuário. Uma vez instalado, abre portas para o atacante, rouba dados ou instala outros malwares. O nome vem do mito grego do Cavalo de Troia.</p>
+                        </div>
+                    </div>
+
+                    <!-- VPN -->
+                    <div class="accordion-item" data-letter="V">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">V</span>
+                                <strong>VPN (Rede Privada Virtual)</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Conexão criptografada que cria um túnel seguro entre seu dispositivo e a internet. Oculta seu IP real, protege dados em redes Wi-Fi públicas e permite acessar conteúdo de forma mais privada. Escolha provedores confiáveis.</p>
+                        </div>
+                    </div>
+
+                    <!-- Zero-Day -->
+                    <div class="accordion-item" data-letter="Z">
+                        <button class="accordion-header">
+                            <span class="accordion-title">
+                                <span class="number">Z</span>
+                                <strong>Zero-Day</strong>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p>Vulnerabilidade em software que é explorada antes que o desenvolvedor tenha conhecimento ou tempo para corrigi-la. "Dia zero" refere-se ao fato de não haver patches disponíveis. Extremamente valiosas para atacantes.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- Back to Top -->
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script src="page-script.js"></script>
+    <script src="i18n.js" defer></script>
+</body>
+</html>

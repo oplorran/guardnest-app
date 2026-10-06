@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificadores de Vazamento de Dados | CyberShield</title>
+    <meta name="description" content="Descubra se seus dados foram expostos em vazamentos. Have I Been Pwned, Firefox Monitor e como verificar sua segurança.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Início</a></li>
+                <li><a href="../index.html#articles">Artigos</a></li>
+                <li><a href="../index.html#platforms">Plataformas</a></li>
+                <li><a href="../ferramentas.html">Ferramentas</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(249, 115, 22, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../ferramentas.html">Ferramentas</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Verificadores de Vazamento</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(249, 115, 22, 0.15); color: #f97316;">
+                <i class="fas fa-search"></i>
+            </div>
+            <h1>Verificadores de <span class="gradient-text">Vazamento de Dados</span></h1>
+            <p>Vazamentos de dados expõem e-mails, senhas e informações pessoais de milhões de usuários. Ferramentas como Have I Been Pwned e Firefox Monitor permitem verificar se seu e-mail ou senha já apareceram em vazamentos — e agir antes que criminosos usem essas informações.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section">
+                    <h2><i class="fas fa-database"></i> O Que São Vazamentos de Dados?</h2>
+                    <p>Quando um site ou serviço é invadido, os dados dos usuários — e-mails, senhas (geralmente em hash), nomes, telefones — podem ser roubados e vazados na internet. Criminosos usam essas informações para credential stuffing (tentar a mesma senha em outros sites), phishing direcionado e fraudes.</p>
+                    <p>Verificar se você foi afetado permite trocar senhas comprometidas e ativar 2FA antes que alguém use suas credenciais. É uma verificação rápida e gratuita que pode evitar grandes problemas.</p>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-tools"></i> Ferramentas para Verificar</h2>
+                    
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Have I Been Pwned (HIBP)
+                                </span>
+                                <span class="info-badge">Recomendado</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Criado pelo pesquisador de segurança Troy Hunt, o Have I Been Pwned (haveibeenpwned.com) é a referência em verificação de vazamentos. Digite seu e-mail e ele informa em quais vazamentos seu endereço apareceu.</p>
+                                <h4>Recursos</h4>
+                                <ul>
+                                    <li>Verificação de e-mail gratuita</li>
+                                    <li>Verificação de senha (usa técnica k-anonimato — sua senha não é enviada completa ao servidor)</li>
+                                    <li>Monitoramento contínuo com conta (avisa quando novo vazamento incluir seu e-mail)</li>
+                                    <li>Base com bilhões de registros de vazamentos conhecidos</li>
+                                </ul>
+                                <p><strong>Como usar:</strong> Acesse haveibeenpwned.com, digite seu e-mail na busca e veja o resultado. Para senhas, use a aba "Passwords" — digite a senha e o site verifica se ela aparece em vazamentos sem expô-la completamente.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    Firefox Monitor
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>O Firefox Monitor (monitor.firefox.com) usa a base de dados do Have I Been Pwned, com interface própria da Mozilla. É uma alternativa para quem prefere o ecossistema Firefox.</p>
+                                <h4>Recursos</h4>
+                                <ul>
+                                    <li>Verificação de e-mail gratuita</li>
+                                    <li>Integração com conta Firefox para monitoramento</li>
+                                    <li>Alertas quando seu e-mail aparece em novos vazamentos</li>
+                                    <li>Recomendações de ações (trocar senha, ativar 2FA)</li>
+                                </ul>
+                                <p><strong>Como usar:</strong> Acesse monitor.firefox.com, insira seu e-mail e clique em "Verificar vazamentos". Crie uma conta Firefox para receber alertas automáticos.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Privacidade:</strong> O Have I Been Pwned e o Firefox Monitor foram projetados para preservar privacidade. O HIBP usa k-anonimato na verificação de senhas — apenas um prefixo do hash é enviado, impossibilitando identificar a senha exata. E-mails são verificados contra a base sem armazenar buscas indevidamente.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-check-double"></i> O Que Fazer Se Seus Dados Foram Vazados</h2>
+                    <p>Se o verificador indicar que seu e-mail ou senha apareceu em vazamentos:</p>
+                    <ul>
+                        <li><strong>Troque a senha</strong> da conta afetada e de qualquer outra conta que use a mesma senha</li>
+                        <li><strong>Ative autenticação em duas etapas (2FA)</strong> em todas as contas importantes</li>
+                        <li><strong>Use um gerenciador de senhas</strong> para criar senhas únicas e fortes para cada serviço</li>
+                        <li><strong>Fique atento a phishing:</strong> Criminosos podem usar os dados vazados para mensagens mais personalizadas</li>
+                        <li><strong>Cadastre-se para monitoramento</strong> no HIBP ou Firefox Monitor para ser avisado em novos vazamentos</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Dica:</strong> Verifique periodicamente — a cada alguns meses — ou sempre que souber de um grande vazamento. Manter o hábito ajuda a reagir rápido e reduzir o risco de uso indevido das suas credenciais.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js"></script>
+    <script src="../i18n.js" defer></script>
+</body>
+</html>

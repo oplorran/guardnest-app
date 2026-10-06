@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seguridad en Snapchat | CyberShield</title>
+    <meta name="description" content="Guía completa de protección para Snapchat. Aprende a proteger tu privacidad, evitar estafas y usar Snap Map con seguridad.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="index.html#articles">Artículos</a></li>
+                <li><a href="index.html#platforms" class="active">Plataformas</a></li>
+                <li><a href="herramientas.html">Herramientas</a></li>
+                <li><a href="alertas.html">Alertas</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Cambiar tema"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menú"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <section class="page-hero snapchat-hero">
+        <div class="page-hero-bg"><div class="grid-overlay"></div></div>
+        <div class="page-hero-content">
+            <div class="breadcrumb"><a href="index.html">Inicio</a><i class="fas fa-chevron-right"></i><a href="index.html#platforms">Plataformas</a><i class="fas fa-chevron-right"></i><span>Snapchat</span></div>
+            <div class="platform-badge snapchat"><i class="fab fa-snapchat"></i></div>
+            <h1>Seguridad en <span class="gradient-text-snapchat">Snapchat</span></h1>
+            <p>Snapchat atrae a millones de jóvenes con mensajes temporales y filtros divertidos. Pero la sensación de que "desaparece" puede dar falsa seguridad. Los estafadores explotan Snap Map, cuentas falsas e ingeniería social.</p>
+            <div class="page-stats">
+                <div class="stat"><i class="fas fa-users"></i><span><strong>750M+</strong> usuarios</span></div>
+                <div class="stat"><i class="fas fa-map-marker-alt"></i><span><strong>Snap Map</strong> expone ubicación</span></div>
+                <div class="stat"><i class="fas fa-clock"></i><span><strong>Mensajes</strong> temporales</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#golpes" class="quick-nav-item"><i class="fas fa-mask"></i><span>Estafas Comunes</span></a>
+                <a href="#privacidade" class="quick-nav-item"><i class="fas fa-eye-slash"></i><span>Privacidad</span></a>
+                <a href="#protecao" class="quick-nav-item"><i class="fas fa-shield-alt"></i><span>Protección</span></a>
+                <a href="#recuperacao" class="quick-nav-item"><i class="fas fa-undo"></i><span>Recuperación</span></a>
+            </div>
+        </div>
+    </section>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="content-grid">
+                <div class="main-column">
+
+                    <section class="content-section">
+                        <div class="alert-box danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <div><strong>Alerta de Seguridad:</strong> Snap Map puede revelar tu ubicación en tiempo real a todos tus contactos. Desactívalo o usa el modo Fantasma si no quieres ser rastreado.</div>
+                        </div>
+                        <h2>Riesgos Específicos de Snapchat</h2>
+                        <p>Snapchat tiene características únicas que crean vulnerabilidades. Los <strong>mensajes temporales</strong> dan falsa sensación de privacidad — pero cualquiera puede tomar una captura de pantalla sin que lo sepas (aunque la app notifica en algunos casos). <strong>Snap Map</strong> expone tu ubicación en tiempo real. Y la cultura de agregar desconocidos facilita ataques de <strong>catfish</strong> y estafas.</p>
+                        <div class="info-cards">
+                            <div class="info-card"><div class="info-icon danger"><i class="fas fa-camera"></i></div><h3>Capturas Secretas</h3><p>Apps de terceros capturan snaps sin notificación</p></div>
+                            <div class="info-card"><div class="info-icon warning"><i class="fas fa-map-marked-alt"></i></div><h3>Snap Map</h3><p>Ubicación expuesta para quien te agrega</p></div>
+                            <div class="info-card"><div class="info-icon success"><i class="fas fa-user-lock"></i></div><h3>Cuenta Privada</h3><p>Protección esencial contra desconocidos</p></div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="golpes">
+                        <span class="section-tag"><i class="fas fa-mask"></i> Amenazas</span>
+                        <h2>Las 5 Estafas Más Comunes en Snapchat</h2>
+                        <p>Conoce los métodos más utilizados por delincuentes en la plataforma:</p>
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header"><div class="accordion-title"><span class="number">01</span><span>Cuenta Falsa / Catfish</span></div><span class="danger-badge">Muy Común</span><i class="fas fa-chevron-down"></i></button>
+                                <div class="accordion-content">
+                                    <h4>Cómo Funciona:</h4>
+                                    <p>Los estafadores crean perfiles falsos usando fotos de personas atractivas (generalmente robadas de internet). Ganan tu confianza a lo largo de semanas o meses y después piden dinero, fotos íntimas o datos personales.</p>
+                                    <h4>Cómo Protegerte:</h4>
+                                    <ul><li>Nunca envíes dinero a quien no conoces personalmente</li><li>Haz una búsqueda inversa de imágenes en Google</li><li>Pide videollamada — los catfish suelen rechazar</li><li>Desconfía de perfiles "demasiado perfectos"</li></ul>
+                                    <div class="example-box"><span class="example-label"><i class="fas fa-comments"></i> Ejemplo de Mensaje de Estafa:</span><p class="example-text">"¡Hola! Te vi en Quick Add. ¡Me encantó tu perfil! ¿Podemos hablar? Estoy pasando por un momento difícil y necesito ayuda con una cuenta de luz..."</p></div>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header"><div class="accordion-title"><span class="number">02</span><span>Enlaces Maliciosos</span></div><span class="danger-badge">Muy Común</span><i class="fas fa-chevron-down"></i></button>
+                                <div class="accordion-content">
+                                    <h4>Cómo Funciona:</h4>
+                                    <p>Enlaces enviados por contactos (a veces con cuentas hackeadas) o por desconocidos. Prometen premios, descuentos o contenido exclusivo. Al hacer clic, puedes instalar malware o caer en páginas de phishing que roban contraseñas.</p>
+                                    <h4>Señales de Alerta:</h4>
+                                    <ul><li>URLs acortadas (bit.ly, etc.)</li><li>Promesas de "gana un iPhone gratis"</li><li>Enlaces en snaps de quien no conoces</li><li>Pedidos para "verificar tu cuenta"</li></ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header"><div class="accordion-title"><span class="number">03</span><span>Estafa de Fotos Íntimas / Sextorsión</span></div><span class="warning-badge">Común</span><i class="fas fa-chevron-down"></i></button>
+                                <div class="accordion-content">
+                                    <h4>Cómo Funciona:</h4>
+                                    <p>El estafador convence a la víctima de enviar fotos o videos íntimos. Después amenaza con divulgar el material a menos que la víctima pague. Snapchat no impide capturas de pantalla en todos los casos, y existen apps que capturan sin notificar.</p>
+                                    <h4>Cómo Protegerte:</h4>
+                                    <ul><li><strong>NUNCA</strong> envíes fotos íntimas a desconocidos</li><li>Incluso con conocidos, considera los riesgos</li><li>Si eres víctima, no pagues — denuncia a la policía</li><li>La sextorsión es un delito penado por la ley</li></ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header"><div class="accordion-title"><span class="number">04</span><span>Solicitud de Inicio de Sesión Falsa</span></div><span class="warning-badge">Común</span><i class="fas fa-chevron-down"></i></button>
+                                <div class="accordion-content">
+                                    <h4>Cómo Funciona:</h4>
+                                    <p>Mensajes o snaps que fingen ser del soporte de Snapchat pidiendo tu usuario y contraseña para "verificar tu cuenta" o "desbloquear funciones". Son páginas de phishing que roban tus credenciales.</p>
+                                    <h4>Recuerda:</h4>
+                                    <ul><li>Snapchat <strong>nunca</strong> pide tu contraseña por mensaje</li><li>Desconfía de enlaces en snaps de perfiles desconocidos</li><li>Siempre accede al sitio oficial escribiendo la dirección</li></ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header"><div class="accordion-title"><span class="number">05</span><span>Estafa del "Amigo" con Emergencia</span></div><span class="info-badge">Emergente</span><i class="fas fa-chevron-down"></i></button>
+                                <div class="accordion-content">
+                                    <h4>Cómo Funciona:</h4>
+                                    <p>Una cuenta hackeada de alguien que conoces envía un mensaje pidiendo dinero urgente — "necesito una transferencia para el doctor", "mi celular se rompió". La víctima transfiere pensando que está ayudando a un amigo.</p>
+                                    <h4>Protección:</h4>
+                                    <ul><li>Siempre <strong>llama</strong> a la persona antes de transferir</li><li>Crea una palabra clave con amigos cercanos</li><li>Desconfía de pedidos urgentes de dinero</li></ul>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="privacidade">
+                        <span class="section-tag"><i class="fas fa-eye-slash"></i> Privacidad</span>
+                        <h2>Snap Map, Capturas de Pantalla y Mensajes Temporales</h2>
+                        <p>Entiende los riesgos de privacidad de Snapchat y cómo mitigarlos:</p>
+                        <div class="method-explain">
+                            <div class="method-explain-card">
+                                <div class="method-header"><span class="method-number">1</span><h3>Snap Map — Tu Ubicación en Tiempo Real</h3><span class="difficulty easy">Alto Riesgo</span></div>
+                                <div class="method-body">
+                                    <p>Snap Map muestra tu ubicación exacta a tus amigos (o a todos, dependiendo de la configuración). Estafadores y personas malintencionadas pueden usar esto para rastrearte, saber cuándo tu casa está vacía o dónde te encuentras.</p>
+                                    <div class="tip-box"><i class="fas fa-lightbulb"></i><span><strong>Solución:</strong> Mantén presionado en el mapa → Modo Fantasma (Ghost Mode) para ocultar tu ubicación completamente.</span></div>
+                                </div>
+                            </div>
+                            <div class="method-explain-card">
+                                <div class="method-header"><span class="method-number">2</span><h3>Capturas de Pantalla Secretas</h3><span class="difficulty medium">Riesgo Medio</span></div>
+                                <div class="method-body">
+                                    <p>Snapchat notifica cuando alguien toma una captura de pantalla de un snap... pero solo en la app nativa. Apps de terceros, grabación de pantalla u otro celular filmando la pantalla pueden capturar tus fotos sin que lo sepas.</p>
+                                    <div class="alert-box warning small"><i class="fas fa-exclamation-triangle"></i><span>Asume que cualquier cosa que envíes puede ser guardada. No envíes nada que no quieras que se filtre.</span></div>
+                                </div>
+                            </div>
+                            <div class="method-explain-card">
+                                <div class="method-header"><span class="method-number">3</span><h3>Mensajes Temporales</h3><span class="difficulty medium">Falsa Seguridad</span></div>
+                                <div class="method-body">
+                                    <p>Snaps y chats que desaparecen dan sensación de privacidad, pero no son 100% seguros. Además de capturas de pantalla, el destinatario puede tener tiempo de leer y memorizar información sensible antes de que desaparezca.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="protecao">
+                        <span class="section-tag"><i class="fas fa-shield-alt"></i> Protección</span>
+                        <h2>Checklist de Protección en Snapchat</h2>
+                        <p>Sigue esta guía para blindar tu cuenta y privacidad:</p>
+                        <div class="protection-checklist">
+                            <div class="checklist-item priority-high"><div class="checklist-header"><div class="priority-badge">Prioridad Alta</div><h3><i class="fas fa-map"></i> Desactiva o Restringe Snap Map</h3></div><div class="checklist-content"><p>Activa el Modo Fantasma para que nadie vea tu ubicación. Si quieres mantenerlo activo, usa "Solo Estos Amigos" y selecciona solo personas de confianza.</p><p class="setting-path"><i class="fas fa-route"></i> <strong>Ruta:</strong> Toca el mapa en la pantalla principal → Engranaje → Modo Fantasma</p></div></div>
+                            <div class="checklist-item priority-high"><div class="checklist-header"><div class="priority-badge">Prioridad Alta</div><h3><i class="fas fa-user-lock"></i> Configura Cuenta Privada</h3></div><div class="checklist-content"><p>Con cuenta privada, solo las personas que agregues pueden enviar snaps y ver tu Stories. Evita que desconocidos te contacten.</p><p class="setting-path"><i class="fas fa-route"></i> <strong>Ruta:</strong> Perfil → Engranaje → Ver quién puede... → Contactarme → Mis amigos</p></div></div>
+                            <div class="checklist-item priority-high"><div class="checklist-header"><div class="priority-badge">Prioridad Alta</div><h3><i class="fas fa-mobile-alt"></i> Activa la Verificación en Dos Pasos (2FA)</h3></div><div class="checklist-content"><p>Protege tu cuenta con 2FA. Incluso si alguien descubre tu contraseña, necesitará el código de tu celular para acceder.</p><p class="setting-path"><i class="fas fa-route"></i> <strong>Ruta:</strong> Perfil → Engranaje → Autenticación en dos pasos → Activar</p></div></div>
+                            <div class="checklist-item priority-medium"><div class="checklist-header"><div class="priority-badge medium">Prioridad Media</div><h3><i class="fas fa-user-slash"></i> Bloquea Desconocidos</h3></div><div class="checklist-content"><p>No aceptes solicitudes de personas que no conozcas personalmente. Desactiva "Quick Add" si recibes muchas solicitudes sospechosas.</p><p class="setting-path"><i class="fas fa-route"></i> <strong>Ruta:</strong> Configuración → Ver quién puede... → Agregarme como amigo → Mis amigos</p></div></div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="recuperacao">
+                        <span class="section-tag"><i class="fas fa-undo"></i> Recuperación</span>
+                        <h2>¿Cuenta Hackeada? ¡Recupérala Ahora!</h2>
+                        <p>Si perdiste acceso a tu cuenta de Snapchat:</p>
+                        <div class="emergency-steps">
+                            <div class="emergency-step"><div class="step-number">1</div><div class="step-content"><h3>Intenta Recuperar desde la App</h3><p>En la pantalla de inicio de sesión, toca "¿Olvidaste tu contraseña?" y sigue el proceso de recuperación por email o SMS vinculado a la cuenta.</p></div></div>
+                            <div class="emergency-step"><div class="step-number">2</div><div class="step-content"><h3>Contacta al Soporte</h3><p>Si no puedes recuperarla, accede al sitio oficial de Snapchat y abre una solicitud de soporte en "Mi cuenta fue comprometida".</p><div class="email-template"><strong>Sitio:</strong> support.snapchat.com<br><strong>Sección:</strong> Mi cuenta fue comprometida</div></div></div>
+                            <div class="emergency-step"><div class="step-number">3</div><div class="step-content"><h3>Cambia Contraseñas de Otras Cuentas</h3><p>Si usabas la misma contraseña en otros servicios, cámbiala inmediatamente. El estafador puede tener acceso a email, redes sociales, etc.</p></div></div>
+                            <div class="emergency-step"><div class="step-number">4</div><div class="step-content"><h3>Avisa a Tus Contactos</h3><p>Por otros medios (WhatsApp, Instagram), avisa a amigos que tu cuenta de Snapchat fue hackeada. El estafador puede intentar aplicar estafas en tu nombre.</p></div></div>
+                            <div class="emergency-step"><div class="step-number">5</div><div class="step-content"><h3>Presenta una Denuncia</h3><p>Si hubo daño financiero o divulgación de contenido íntimo, presenta una denuncia.</p></div></div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <aside class="sidebar">
+                    <div class="sidebar-widget sticky">
+                        <h3><i class="fas fa-fire"></i> Artículos Relacionados</h3>
+                        <div class="related-articles">
+                            <a href="instagram.html" class="related-article"><div class="related-thumb instagram"><i class="fab fa-instagram"></i></div><div class="related-info"><span class="related-title">Seguridad en Instagram</span><span class="related-meta">8 min de lectura</span></div></a>
+                            <a href="articulos/guia-2fa.html" class="related-article"><div class="related-thumb security"><i class="fas fa-shield-alt"></i></div><div class="related-info"><span class="related-title">Guía Completa de 2FA</span><span class="related-meta">12 min de lectura</span></div></a>
+                            <a href="articulos/estafa-pix.html" class="related-article"><div class="related-thumb whatsapp"><i class="fas fa-money-bill-wave"></i></div><div class="related-info"><span class="related-title">Estafa de Transferencia: Cómo No Caer</span><span class="related-meta">6 min de lectura</span></div></a>
+                        </div>
+                    </div>
+                    <div class="sidebar-widget">
+                        <h3><i class="fas fa-tools"></i> Herramientas Útiles</h3>
+                        <div class="tools-list">
+                            <a href="../ferramentas/autenticadores.html" class="tool-item"><i class="fas fa-mobile-alt"></i><span>Apps de Autenticación</span></a>
+                            <a href="../ferramentas/gerenciadores-senha.html" class="tool-item"><i class="fas fa-key"></i><span>Gestores de Contraseñas</span></a>
+                            <a href="../ferramentas/vazamentos.html" class="tool-item"><i class="fas fa-search"></i><span>Verificar Filtraciones</span></a>
+                        </div>
+                    </div>
+                    <div class="sidebar-widget cta-widget">
+                        <div class="cta-icon"><i class="fas fa-bell"></i></div>
+                        <h3>Alertas de Seguridad</h3>
+                        <p>Recibe notificaciones sobre nuevas estafas de primera mano.</p>
+                        <a href="index.html#newsletter" class="btn-primary btn-block"><i class="fas fa-envelope"></i> Suscribirse</a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container"><div class="footer-bottom"><p class="copyright">&copy; 2026 CyberShield. Todos los derechos reservados.</p></div></div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop" aria-label="Volver arriba"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js" defer></script>
+    <script src="../i18n.js" defer></script>
+    <script src="../page-script.js" defer></script>
+</body>
+</html>

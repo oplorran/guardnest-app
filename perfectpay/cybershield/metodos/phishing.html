@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing: Como Funciona e Como se Proteger | CyberShield</title>
+    <meta name="description" content="Entenda como funcionam os ataques de phishing, identifique páginas falsas e aprenda a proteger suas credenciais.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Início</a></li>
+                <li><a href="../index.html#articles">Artigos</a></li>
+                <li><a href="../index.html#platforms">Plataformas</a></li>
+                <li><a href="../ferramentas.html">Ferramentas</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <!-- Page Hero -->
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(239, 68, 68, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Métodos</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Phishing</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">
+                <i class="fas fa-fish"></i>
+            </div>
+            <h1>Phishing: Como Funciona e Como se <span class="gradient-text">Proteger</span></h1>
+            <p>O phishing é o método de ataque cibernético mais comum do mundo. Entenda como criminosos criam páginas falsas idênticas às originais para roubar suas credenciais e dados sensíveis.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-chart-line"></i> ~95% dos ataques</span>
+                <span class="stat"><i class="fas fa-exclamation-triangle"></i> Alto risco</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Quick Nav -->
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#o-que-e" class="quick-nav-item"><i class="fas fa-info-circle"></i> O que é</a>
+                <a href="#exemplos" class="quick-nav-item"><i class="fas fa-link"></i> Exemplos</a>
+                <a href="#identificar" class="quick-nav-item"><i class="fas fa-search"></i> Como identificar</a>
+                <a href="#protecao" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Proteção</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Content -->
+    <main class="page-content">
+        <div class="container">
+            <div class="content-grid">
+                <div class="main-column">
+                    <section class="content-section" id="o-que-e">
+                        <h2><i class="fas fa-fish"></i> O Que é Phishing?</h2>
+                        <p>Phishing (termo derivado de "fishing" — pescaria) é uma técnica de fraude onde criminosos criam páginas web, e-mails ou mensagens falsas que imitam instituições legítimas — bancos, redes sociais, serviços de streaming — para induzir a vítima a revelar senhas, dados bancários ou informações pessoais.</p>
+                        <p>O atacante "pesca" credenciais usando iscas convincentes: urgência ("sua conta será bloqueada"), ofertas ("ganhe um prêmio") ou medo ("alguém tentou acessar sua conta"). Segundo relatórios de segurança, mais de 3,4 bilhões de e-mails de phishing são enviados diariamente em todo o mundo.</p>
+                        
+                        <div class="alert-box danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <div>
+                                <strong>Atenção:</strong> Phishing não depende de falhas técnicas. Ele explora a confiança e a distração humana. Qualquer pessoa pode ser vítima, independentemente do nível de conhecimento em tecnologia.
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="exemplos">
+                        <h2><i class="fas fa-link"></i> Exemplos Comuns de Phishing</h2>
+                        <p>Os ataques de phishing se adaptam ao contexto. No Brasil, os alvos mais frequentes incluem:</p>
+                        
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title">
+                                        <span class="number">1</span>
+                                        Phishing bancário
+                                    </span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>E-mails ou SMS falsos alegando bloqueio de conta, necessidade de atualizar dados ou confirmar transações. O link leva a uma página idêntica ao internet banking onde a vítima digita usuário e senha.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title">
+                                        <span class="number">2</span>
+                                        Phishing em redes sociais
+                                    </span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Links em DMs ou comentários que levam a páginas falsas de login do Instagram, Facebook ou WhatsApp. Após "logar", o criminoso captura as credenciais e pode assumir a conta.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title">
+                                        <span class="number">3</span>
+                                        Phishing de PIX e golpes financeiros
+                                    </span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Mensagens urgentes pedindo PIX para "desbloquear" algo, ofertas de emprego falsas ou falsos suportes técnicos. O objetivo é convencer a vítima a transferir dinheiro ou revelar chaves PIX.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="identificar">
+                        <h2><i class="fas fa-search"></i> Como Identificar Phishing</h2>
+                        <p>Existem sinais claros que ajudam a distinguir comunicações legítimas de tentativas de phishing:</p>
+                        
+                        <ul>
+                            <li><strong>URL suspeita:</strong> Verifique o endereço. Bancos e empresas sérias usam domínios oficiais (ex: banco.com.br). Phishing usa variações como banco-seguro.com ou banco-oficial.xyz</li>
+                            <li><strong>Urgência excessiva:</strong> "Sua conta será bloqueada em 24h" ou "Confirme agora" são táticas para impedir que você pense e verifique</li>
+                            <li><strong>Erros de português:</strong> Muitos golpes têm erros gramaticais ou formatação estranha</li>
+                            <li><strong>Remetente estranho:</strong> E-mails de "banco" vindos de @gmail.com ou domínios desconhecidos</li>
+                            <li><strong>Pedido de dados sensíveis:</strong> Nenhuma instituição legítima pede senha completa ou código de verificação por e-mail/SMS</li>
+                        </ul>
+
+                        <div class="tip-box">
+                            <i class="fas fa-lightbulb"></i>
+                            <div>
+                                <strong>Dica:</strong> Sempre digite o endereço do site manualmente no navegador ou use favoritos salvos. Nunca clique em links recebidos por e-mail ou mensagem para acessar bancos ou redes sociais.
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="protecao">
+                        <h2><i class="fas fa-shield-alt"></i> Medidas de Proteção</h2>
+                        <p>Proteger-se de phishing exige hábitos conscientes e ferramentas adequadas:</p>
+                        
+                        <div class="protection-checklist">
+                            <div class="checklist-item">
+                                <div class="checklist-header">
+                                    <span class="priority-badge">Essencial</span>
+                                    <h3><i class="fas fa-key"></i> Autenticação em duas etapas (2FA)</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Ative 2FA em todas as contas importantes. Mesmo que alguém obtenha sua senha por phishing, não conseguirá acessar sem o segundo fator (app autenticador ou chave física).</p>
+                                </div>
+                            </div>
+                            <div class="checklist-item">
+                                <div class="checklist-header">
+                                    <span class="priority-badge medium">Importante</span>
+                                    <h3><i class="fas fa-lock"></i> Gerenciador de senhas</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Use um gerenciador de senhas. Ele não preenche automaticamente em sites falsos, pois o domínio será diferente do legítimo — um sinal de alerta valioso.</p>
+                                </div>
+                            </div>
+                            <div class="checklist-item">
+                                <div class="checklist-header">
+                                    <span class="priority-badge medium">Importante</span>
+                                    <h3><i class="fas fa-check-double"></i> Verifique antes de clicar</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Passe o mouse sobre links para ver o destino real. Em dispositivos móveis, mantenha o dedo pressionado no link para visualizar a URL antes de abrir.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert-box success">
+                            <i class="fas fa-check-circle"></i>
+                            <div>
+                                <strong>Regra de ouro:</strong> O WhatsApp, bancos e redes sociais NUNCA pedem códigos de verificação por mensagem. Se alguém pedir, é golpe. Sem exceção.
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js"></script>
+    <script src="../i18n.js" defer></script>
+</body>
+</html>

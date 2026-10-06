@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía Completa de Autenticación de Dos Factores (2FA) | CyberShield</title>
+    <meta name="description" content="Guía completa sobre 2FA: qué es, tipos (SMS, app, llave física), cómo activar en WhatsApp, Instagram, TikTok, Facebook y comparativo de métodos.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Inicio</a></li>
+                <li><a href="../index.html#articles" class="active">Artículos</a></li>
+                <li><a href="../index.html#platforms">Plataformas</a></li>
+                <li><a href="../index.html#tools">Herramientas</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary">
+                    <i class="fas fa-lock"></i>
+                    Área VIP
+                </button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Article Hero -->
+    <header class="article-hero" style="background: linear-gradient(180deg, rgba(124, 58, 237, 0.1) 0%, var(--bg-dark) 100%);">
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Inicio</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#articles">Artículos</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>2FA</span>
+            </div>
+            
+            <div class="article-meta-top">
+                <span class="article-category" style="background: rgba(124, 58, 237, 0.15); color: #7c3aed;">Protección</span>
+                <span class="article-date"><i class="far fa-calendar"></i> Marzo 2026</span>
+                <span class="article-read-time"><i class="far fa-clock"></i> 12 min de lectura</span>
+            </div>
+            
+            <h1>Autenticación de Dos Factores: La Guía Completa para Todas las Redes</h1>
+            
+            <p class="lead">La 2FA es la protección más eficaz contra invasiones de cuentas. Aprende qué es, los diferentes tipos disponibles y el paso a paso para activarla en WhatsApp, Instagram, TikTok, Facebook y otras plataformas esenciales.</p>
+        </div>
+    </header>
+
+    <!-- Article Body -->
+    <main class="article-body">
+        <div class="container">
+            <article class="article-content">
+                
+                <div class="alert-box info">
+                    <i class="fas fa-info-circle"></i>
+                    <div>
+                        <strong>¿Por qué 2FA?</strong> Las cuentas con autenticación de dos factores tienen un 99.9% menos de probabilidad de ser hackeadas. Es la capa de protección más importante que puedes agregar.
+                    </div>
+                </div>
+
+                <p>La autenticación de dos factores (2FA), también llamada verificación en dos pasos, agrega una capa extra de seguridad a tus cuentas. En lugar de depender solo de la contraseña — que puede filtrarse en violaciones de datos — necesitas un segundo factor para acceder: algo que tienes (celular) o algo que eres (huella digital).</p>
+
+                <p>En esta guía completa, vas a entender los diferentes tipos de 2FA, sus ventajas y desventajas, y cómo activarla en todas las principales redes sociales que usas.</p>
+
+                <h2>¿Qué Es la Autenticación de Dos Factores?</h2>
+
+                <p>La 2FA funciona con el principio de "algo que sabes" + "algo que tienes" (o "algo que eres"). La contraseña sola puede ser robada, pero es mucho más difícil que un atacante tenga acceso simultáneo a tu contraseña Y a tu celular o llave de seguridad.</p>
+
+                <h3>Los Tres Tipos Principales de 2FA</h3>
+
+                <h4>1. SMS (Código por Mensaje de Texto)</h4>
+
+                <p>El método más común y menos seguro. Recibes un código de 6 dígitos por SMS al intentar iniciar sesión.</p>
+
+                <ul>
+                    <li><strong>Ventaja:</strong> Fácil de configurar, no necesita app adicional</li>
+                    <li><strong>Desventaja:</strong> Vulnerable a SIM swap (los estafadores pueden transferir tu número a otro chip)</li>
+                </ul>
+
+                <div class="alert-box warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <div>
+                        <strong>Atención:</strong> El NIST (Instituto Nacional de Estándares de EE.UU.) desaconseja SMS como método 2FA desde 2016. Úsalo solo cuando no haya alternativa.
+                    </div>
+                </div>
+
+                <h4>2. App de Autenticación (TOTP)</h4>
+
+                <p>Apps como Google Authenticator, Microsoft Authenticator, Authy o 1Password generan códigos de 6 dígitos que cambian cada 30 segundos. El código se genera localmente en tu celular, sin depender de la red.</p>
+
+                <ul>
+                    <li><strong>Ventaja:</strong> Mucho más seguro que SMS, funciona sin conexión</li>
+                    <li><strong>Desventaja:</strong> Si pierdes el celular sin respaldo, puedes perder acceso</li>
+                </ul>
+
+                <div class="tip-box">
+                    <i class="fas fa-lightbulb"></i>
+                    <span><strong>Consejo:</strong> Al activar 2FA por app, la mayoría de los servicios proporcionan códigos de recuperación. GUÁRDALOS en un lugar seguro (gestor de contraseñas o papel en una caja fuerte). Son tu única salida si pierdes el celular.</span>
+                </div>
+
+                <h4>3. Llave Física (Security Key)</h4>
+
+                <p>Dispositivos como YubiKey o llaves de Google que conectas vía USB o NFC. Es el método más seguro disponible.</p>
+
+                <ul>
+                    <li><strong>Ventaja:</strong> Inmune a phishing, no puede ser interceptado remotamente</li>
+                    <li><strong>Desventaja:</strong> Costo ($30-80 USD), necesitas llevar el dispositivo contigo</li>
+                </ul>
+
+                <h2>Cómo Activar 2FA en Cada Red</h2>
+
+                <h3>WhatsApp</h3>
+
+                <ol>
+                    <li>Abre WhatsApp → <strong>Ajustes</strong> (ícono de engranaje)</li>
+                    <li>Toca en <strong>Cuenta</strong> → <strong>Verificación en dos pasos</strong></li>
+                    <li>Toca en <strong>Activar</strong></li>
+                    <li>Ingresa un PIN de 6 dígitos (¡no uses tu fecha de nacimiento!)</li>
+                    <li>Confirma el PIN y agrega un correo electrónico de recuperación</li>
+                </ol>
+
+                <div class="example-box">
+                    <span class="example-label"><i class="fas fa-info-circle"></i> Importante:</span>
+                    <p class="example-text">WhatsApp usa un PIN propio, no una app de autenticación. El PIN se solicita cuando reinstales la app o cambies de celular. El correo sirve para recuperación si olvidas el PIN.</p>
+                </div>
+
+                <h3>Instagram</h3>
+
+                <ol>
+                    <li>Abre Instagram → <strong>Perfil</strong> → menú (tres líneas)</li>
+                    <li>Ve a <strong>Configuración</strong> → <strong>Seguridad</strong></li>
+                    <li>Toca en <strong>Autenticación en dos pasos</strong></li>
+                    <li>Elige <strong>App de autenticación</strong> (recomendado) o WhatsApp</li>
+                    <li>Escanea el código QR con la app (Google Authenticator, etc.)</li>
+                    <li>Guarda los códigos de recuperación en un lugar seguro</li>
+                </ol>
+
+                <div class="alert-box danger">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <div>
+                        <strong>Evita SMS en Instagram:</strong> Instagram ofrece SMS como opción, pero es vulnerable. Prefiere siempre app de autenticación o WhatsApp.
+                    </div>
+                </div>
+
+                <h3>TikTok</h3>
+
+                <ol>
+                    <li>Abre TikTok → <strong>Perfil</strong> → menú (tres líneas)</li>
+                    <li>Ve a <strong>Configuración y privacidad</strong> → <strong>Seguridad</strong></li>
+                    <li>Toca en <strong>Verificación en dos pasos</strong></li>
+                    <li>Elige <strong>SMS</strong> o <strong>App de autenticación</strong></li>
+                    <li>Para app: escanea el código QR y guarda los códigos de respaldo</li>
+                </ol>
+
+                <h3>Facebook</h3>
+
+                <ol>
+                    <li>Abre Facebook → menú (tres líneas) → <strong>Configuración y privacidad</strong></li>
+                    <li>Ve a <strong>Configuración</strong> → <strong>Seguridad e inicio de sesión</strong></li>
+                    <li>En "Autenticación en dos pasos", toca <strong>Usar autenticación en dos pasos</strong></li>
+                    <li>Elige <strong>App de autenticación</strong> (recomendado)</li>
+                    <li>Escanea el código QR y guarda los códigos de recuperación</li>
+                </ol>
+
+                <h2>Comparativo de Métodos 2FA</h2>
+
+                <p>Resumen para que elijas el mejor método:</p>
+
+                <ul>
+                    <li><strong>SMS:</strong> ⭐⭐ Seguridad baja. Úsalo solo si es la única opción.</li>
+                    <li><strong>App de Autenticación:</strong> ⭐⭐⭐⭐ Seguridad alta. Recomendado para la mayoría.</li>
+                    <li><strong>Llave Física:</strong> ⭐⭐⭐⭐⭐ Seguridad máxima. Ideal para cuentas críticas (correo, banco).</li>
+                </ul>
+
+                <h2>Consejos Finales de Seguridad</h2>
+
+                <ol>
+                    <li><strong>Activa 2FA en TODAS las cuentas</strong> que lo ofrezcan: correo, redes sociales, bancos, tiendas.</li>
+                    <li><strong>Usa app de autenticación</strong> en lugar de SMS siempre que sea posible.</li>
+                    <li><strong>Guarda los códigos de recuperación</strong> en un lugar seguro — son tu red de emergencia.</li>
+                    <li><strong>No uses la misma app</strong> en todos los dispositivos sin respaldo; prefiere Authy (con respaldo en la nube) si tienes múltiples dispositivos.</li>
+                </ol>
+
+                <div class="alert-box success">
+                    <i class="fas fa-check-circle"></i>
+                    <div>
+                        <strong>Checklist:</strong> WhatsApp ✓ Instagram ✓ TikTok ✓ Facebook ✓ Gmail ✓ Banco ✓. Si alguna de estas cuentas aún no tiene 2FA, actívala hoy. Toma menos de 5 minutos por cuenta.
+                    </div>
+                </div>
+
+                <p>La protección en capas es la clave. La 2FA no hace tu cuenta invencible, pero hace la vida de los estafadores mucho más difícil. Vale cada minuto de configuración.</p>
+
+                <!-- Author Box -->
+                <div class="author-box">
+                    <div class="author-box-avatar">
+                        <i class="fas fa-user-secret"></i>
+                    </div>
+                    <div class="author-box-info">
+                        <h4>CyberShield Team</h4>
+                        <p>Somos especialistas en seguridad digital con más de 10 años de experiencia. Nuestra misión es democratizar el conocimiento sobre protección en línea y ayudar a las personas a defenderse de amenazas digitales.</p>
+                    </div>
+                </div>
+
+                <!-- Share Buttons -->
+                <div class="share-buttons">
+                    <span>Compartir:</span>
+                    <a href="#" class="share-btn" data-share="twitter" title="Twitter"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="share-btn" data-share="facebook" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#" class="share-btn" data-share="whatsapp" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                    <a href="#" class="share-btn" data-share="linkedin" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                    <a href="#" class="share-btn" data-share="copy" title="Copiar Enlace"><i class="fas fa-link"></i></a>
+                </div>
+
+            </article>
+        </div>
+    </main>
+
+    <!-- Related Articles -->
+    <section class="related-section">
+        <div class="container">
+            <h2>Artículos Relacionados</h2>
+            <div class="related-grid">
+                <a href="clonacion-whatsapp.html" class="related-card">
+                    <div class="related-card-image whatsapp-bg">
+                        <i class="fab fa-whatsapp"></i>
+                    </div>
+                    <div class="related-card-content">
+                        <span class="category whatsapp">WhatsApp</span>
+                        <h3>Clonación de WhatsApp en 2026</h3>
+                        <span class="meta">8 min de lectura</span>
+                    </div>
+                </a>
+                <a href="estafa-pix.html" class="related-card">
+                    <div class="related-card-image whatsapp-bg">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                    <div class="related-card-content">
+                        <span class="category whatsapp">WhatsApp</span>
+                        <h3>Estafas de Transferencias por WhatsApp</h3>
+                        <span class="meta">8 min de lectura</span>
+                    </div>
+                </a>
+                <a href="contrasenas-seguras.html" class="related-card">
+                    <div class="related-card-image security-bg">
+                        <i class="fas fa-key"></i>
+                    </div>
+                    <div class="related-card-content">
+                        <span class="category security">Protección</span>
+                        <h3>Cómo Crear Contraseñas Invulnerables</h3>
+                        <span class="meta">10 min de lectura</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Newsletter CTA -->
+    <section class="newsletter-cta">
+        <div class="container">
+            <div class="newsletter-cta-content">
+                <i class="fas fa-bell"></i>
+                <div>
+                    <h3>Recibe Alertas de Nuevas Estafas</h3>
+                    <p>Sé el primero en conocer las nuevas amenazas y cómo protegerte.</p>
+                </div>
+                <a href="../index.html#newsletter" class="btn-primary">
+                    <i class="fas fa-envelope"></i>
+                    Suscribirse Gratis
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="../../script.js" defer></script>
+    <script src="../../page-script.js" defer></script>
+    <script src="../../i18n.js" defer></script>
+</body>
+</html>

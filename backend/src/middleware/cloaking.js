@@ -560,7 +560,7 @@ const FUNNEL_PREFIXES = [
 // '/privacy' nunca cloaca: o Gmail e o Yahoo exigem link de privacidade que
 // funcione pra quem manda volume, e quem abre esse link é justamente o perfil que
 // o cloaker bloqueia (desktop, sem sinal de anúncio) — inclusive o filtro.
-const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados', '/familyguard', '/privacy'];
+const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados', '/familyguard', '/cybershield', '/privacy'];
 
 // Path SUFFIXES that should never be cloaked even when inside a funnel prefix.
 // Cloaking is meant ONLY for the FRONT funnel (landing/quiz/chat/cta, e.g.
@@ -1366,8 +1366,11 @@ function createCloakingMiddleware() {
     });
     middleware.setWhiteConfig = ({ urls, strategy, mode } = {}) => {
         if (Array.isArray(urls)) {
-            whitePool.length = 0;
-            urls.map(u => String(u).trim()).filter(Boolean).forEach(u => whitePool.push(u));
+            const clean = urls.map(u => String(u).trim()).filter(Boolean);
+            for (const pool of [whitePool, whitePoolES, whitePoolPT, whitePoolFR, whitePoolIT, whitePoolDE]) {
+                pool.length = 0;
+                clean.forEach(u => pool.push(u));
+            }
         }
         if (strategy) {
             const s = String(strategy).toLowerCase();

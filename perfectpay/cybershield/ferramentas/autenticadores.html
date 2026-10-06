@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apps Autenticadores: Guia Completo | CyberShield</title>
+    <meta name="description" content="Compare Google Authenticator, Authy e Microsoft Authenticator. Guia completo de autenticação em duas etapas.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Início</a></li>
+                <li><a href="../index.html#articles">Artigos</a></li>
+                <li><a href="../index.html#platforms">Plataformas</a></li>
+                <li><a href="../ferramentas.html">Ferramentas</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(124, 58, 237, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../ferramentas.html">Ferramentas</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Autenticadores</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(124, 58, 237, 0.15); color: var(--secondary);">
+                <i class="fas fa-mobile-alt"></i>
+            </div>
+            <h1>Apps Autenticadores: <span class="gradient-text">Guia Completo</span></h1>
+            <p>Autenticadores geram códigos de 6 dígitos que mudam a cada 30 segundos. São mais seguros que SMS para autenticação em duas etapas (2FA) — e essenciais contra SIM swap e phishing. Compare Google Authenticator, Authy e Microsoft Authenticator.</p>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section">
+                    <h2><i class="fas fa-shield-alt"></i> Por Que Usar App em Vez de SMS?</h2>
+                    <p>SMS pode ser interceptado por SIM swap ou por vulnerabilidades em redes de telefonia. O código fica no seu celular, mas trafega pela rede da operadora. Com um app autenticador, o código é gerado localmente no dispositivo, sem passar por terceiros. O atacante precisaria ter acesso físico ao seu celular desbloqueado.</p>
+                    
+                    <div class="alert-box info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Padrão TOTP:</strong> A maioria dos apps usa o padrão TOTP (Time-based One-Time Password). O código é calculado com base no tempo e em uma chave secreta compartilhada no momento da configuração. Por isso, o app funciona mesmo offline.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section">
+                    <h2><i class="fas fa-mobile-alt"></i> Comparativo: Google, Authy e Microsoft</h2>
+                    
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Google Authenticator
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <h4>Prós</h4>
+                                <ul>
+                                    <li>Simples, leve e amplamente suportado</li>
+                                    <li>Integração nativa com contas Google</li>
+                                    <li>Sem conta obrigatória</li>
+                                    <li>Sincronização na nuvem (backup) disponível em versões recentes</li>
+                                </ul>
+                                <h4>Contras</h4>
+                                <ul>
+                                    <li>Se perder o celular sem backup, pode perder acesso às contas</li>
+                                    <li>Interface básica</li>
+                                </ul>
+                                <p><strong>Ideal para:</strong> Quem quer simplicidade e já usa o ecossistema Google.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    Authy
+                                </span>
+                                <span class="info-badge">Recomendado</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <h4>Prós</h4>
+                                <ul>
+                                    <li>Backup criptografado na nuvem — recupera contas se perder o celular</li>
+                                    <li>Funciona em múltiplos dispositivos (celular, tablet, desktop)</li>
+                                    <li>Proteção por PIN adicional</li>
+                                    <li>Gratuito</li>
+                                </ul>
+                                <h4>Contras</h4>
+                                <ul>
+                                    <li>Requer conta (e-mail e telefone) para ativar</li>
+                                    <li>Dependência do serviço Authy para backup</li>
+                                </ul>
+                                <p><strong>Ideal para:</strong> Quem quer backup e usar em mais de um dispositivo. Ótima escolha para a maioria.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    Microsoft Authenticator
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <h4>Prós</h4>
+                                <ul>
+                                    <li>Backup na conta Microsoft</li>
+                                    <li>Integração com contas Microsoft e Azure</li>
+                                    <li>Login sem senha (aprovation) para contas Microsoft</li>
+                                    <li>Interface limpa</li>
+                                </ul>
+                                <h4>Contras</h4>
+                                <ul>
+                                    <li>Requer conta Microsoft</li>
+                                    <li>Alguns usuários preferem Authy para backup mais flexível</li>
+                                </ul>
+                                <p><strong>Ideal para:</strong> Quem usa contas Microsoft (Outlook, Xbox, Azure) ou quer uma alternativa sólida com backup.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Dica:</strong> Ao configurar 2FA, guarde os códigos de recuperação em local seguro (gerenciador de senhas ou papel em cofre). Se perder o celular e o app, os códigos de recuperação são sua única saída.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js"></script>
+    <script src="../i18n.js" defer></script>
+</body>
+</html>

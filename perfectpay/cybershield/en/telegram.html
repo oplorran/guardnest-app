@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Security | CyberShield</title>
+    <meta name="description" content="Complete protection guide for Telegram. Learn how to use secret chats, two-step password and avoid malicious bots.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="index.html#articles">Articles</a></li>
+                <li><a href="index.html#platforms" class="active">Platforms</a></li>
+                <li><a href="tools.html">Tools</a></li>
+                <li><a href="alerts.html">Alerts</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> VIP Area</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <!-- Page Hero -->
+    <section class="page-hero telegram-hero">
+        <div class="page-hero-bg">
+            <div class="grid-overlay"></div>
+        </div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="index.html#platforms">Platforms</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Telegram</span>
+            </div>
+            <div class="platform-badge telegram">
+                <i class="fab fa-telegram"></i>
+            </div>
+            <h1>Security on <span class="gradient-text-telegram">Telegram</span></h1>
+            <p>Telegram offers encryption and advanced privacy features. But malicious bots, scam groups and fake support channels exploit user trust. Set up a two-step password, use secret chats and monitor active sessions.</p>
+            <div class="page-stats">
+                <div class="stat">
+                    <i class="fas fa-users"></i>
+                    <span><strong>900M+</strong> users</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-robot"></i>
+                    <span><strong>Malicious</strong> bots</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-lock"></i>
+                    <span><strong>Secret</strong> chats</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Navigation -->
+    <section class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#scams" class="quick-nav-item">
+                    <i class="fas fa-mask"></i>
+                    <span>Common Scams</span>
+                </a>
+                <a href="#privacy" class="quick-nav-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Secret Chats</span>
+                </a>
+                <a href="#protection" class="quick-nav-item">
+                    <i class="fas fa-lock"></i>
+                    <span>Protection</span>
+                </a>
+                <a href="#recovery" class="quick-nav-item">
+                    <i class="fas fa-undo"></i>
+                    <span>Recovery</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="page-content">
+        <div class="container">
+            <div class="content-grid">
+                <div class="main-column">
+                    
+                    <section class="content-section">
+                        <div class="alert-box danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <div>
+                                <strong>Security Alert:</strong> Never share codes received via SMS or Telegram with anyone. Scammers impersonate support and ask for these codes to steal your account.
+                            </div>
+                        </div>
+
+                        <h2>Telegram-Specific Risks</h2>
+                        <p>Telegram is known for <strong>secret chats</strong> with end-to-end encryption and a <strong>two-step password</strong>. However, <strong>malicious bots</strong> can steal data, <strong>scam groups</strong> promise fake investments and <strong>fake support channels</strong> deploy phishing attacks. Always check active sessions and be cautious with bot links.</p>
+                        
+                        <div class="info-cards">
+                            <div class="info-card">
+                                <div class="info-icon danger">
+                                    <i class="fas fa-robot"></i>
+                                </div>
+                                <h3>Malicious Bots</h3>
+                                <p>Fake bots that steal data or run scams</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon warning">
+                                    <i class="fas fa-users-cog"></i>
+                                </div>
+                                <h3>Scam Groups</h3>
+                                <p>Communities promising easy money</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon success">
+                                    <i class="fas fa-key"></i>
+                                </div>
+                                <h3>Two-Step Password</h3>
+                                <p>Essential protection against account takeover</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="scams">
+                        <span class="section-tag"><i class="fas fa-mask"></i> Threats</span>
+                        <h2>The 5 Most Common Telegram Scams</h2>
+                        <p>Learn about the methods most used by criminals on the platform:</p>
+
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">01</span>
+                                        <span>Fake / Malicious Bot</span>
+                                    </div>
+                                    <span class="danger-badge">Very Common</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>How It Works:</h4>
+                                    <p>Bots impersonating official services (banks, postal services, Telegram support). They ask you to click links or provide data. Some promise to "verify your account" or "win prizes." Interacting can lead to data theft or malware installation.</p>
+                                    <h4>How to Protect Yourself:</h4>
+                                    <ul>
+                                        <li>Official Telegram never sends messages via bot asking for passwords or codes</li>
+                                        <li>Check if the bot is verified (verification icon)</li>
+                                        <li>Never click links from unknown bots</li>
+                                        <li>Banks and companies don't use Telegram for official communications</li>
+                                    </ul>
+                                    <div class="example-box">
+                                        <span class="example-label"><i class="fas fa-comments"></i> Scammer Message Example:</span>
+                                        <p class="example-text">"Hello! We're Telegram support. Your account will be blocked in 24 hours. To verify your identity, click here and provide the code we sent via SMS."</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">02</span>
+                                        <span>Investment Scam Group</span>
+                                    </div>
+                                    <span class="danger-badge">Very Common</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>How It Works:</h4>
+                                    <p>Groups promising "guaranteed profits" with crypto, day trading or investments. They show fake profit screenshots. They ask you to deposit on fake platforms. When you try to withdraw, they invent fees or disappear.</p>
+                                    <h4>Warning Signs:</h4>
+                                    <ul>
+                                        <li>"Guaranteed profit" or "no risk" promises</li>
+                                        <li>Deposits on unknown platforms</li>
+                                        <li>Pressure to invest "now"</li>
+                                        <li>Many "testimonials" that seem fake</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">03</span>
+                                        <span>Fake Investment (Ponzi Scheme)</span>
+                                    </div>
+                                    <span class="warning-badge">Common</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>How It Works:</h4>
+                                    <p>Contacts or groups offer to "invest" your money and return it with high interest in a short time. The first "returns" come from new victims' money (Ponzi scheme). When there are no more new entries, the scammer disappears.</p>
+                                    <h4>How to Protect Yourself:</h4>
+                                    <ul>
+                                        <li>Returns above 2% per month are suspicious</li>
+                                        <li>Legitimate investments go through regulated brokerages</li>
+                                        <li>Never invest based on recommendations from strangers on Telegram</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">04</span>
+                                        <span>Phishing and Malicious Links</span>
+                                    </div>
+                                    <span class="warning-badge">Common</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>How It Works:</h4>
+                                    <p>Links in messages or channels that lead to fake Telegram, bank or other service pages. When you enter your login and password, the data goes to the scammers. They can come from hacked contacts or channels you follow.</p>
+                                    <h4>Remember:</h4>
+                                    <ul>
+                                        <li>Always check the URL before entering credentials</li>
+                                        <li>The official Telegram site is telegram.org</li>
+                                        <li>Be suspicious of shortened links in messages</li>
+                                        <li>Enable the two-step password as an extra layer</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">05</span>
+                                        <span>Fake Support / Fake Official Channels</span>
+                                    </div>
+                                    <span class="info-badge">Emerging</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>How It Works:</h4>
+                                    <p>Channels or contacts impersonating official Telegram support. They offer "help" to recover accounts, verify identity or unlock features. They ask for login codes, passwords or remote access.</p>
+                                    <h4>Protection:</h4>
+                                    <ul>
+                                        <li>Telegram support is only at telegram.org or in the app</li>
+                                        <li>There are never "official" channels that reach out via DM</li>
+                                        <li>Never share codes received via SMS</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="privacy">
+                        <span class="section-tag"><i class="fas fa-lock"></i> Privacy</span>
+                        <h2>Secret Chats and Active Sessions</h2>
+                        <p>Telegram security features you should know about:</p>
+
+                        <div class="method-explain">
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">1</span>
+                                    <h3>Secret Chats — End-to-End Encryption</h3>
+                                    <span class="difficulty easy">Recommended</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>Secret chats use end-to-end encryption. Only you and the recipient can read them. Messages are not stored on Telegram's servers and can be set to self-destruct. Use them for sensitive conversations.</p>
+                                    <div class="tip-box">
+                                        <i class="fas fa-lightbulb"></i>
+                                        <span><strong>How to enable:</strong> Open the contact's profile → Menu (⋮) → Start secret chat</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">2</span>
+                                    <h3>Two-Step Password</h3>
+                                    <span class="difficulty easy">Essential</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>In addition to the SMS code, you set a password. Without it, nobody can access your account even with the verification code. This is the most important protection against account takeover.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Path:</strong> Settings → Privacy and Security → Two-step verification</p>
+                                </div>
+                            </div>
+
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">3</span>
+                                    <h3>Active Sessions</h3>
+                                    <span class="difficulty medium">Monitor</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>Shows all devices where your account is logged in (phone, desktop, tablet). If you see something you don't recognize, terminate the session immediately — someone may have access to your account.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Path:</strong> Settings → Privacy and Security → Active sessions</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="protection">
+                        <span class="section-tag"><i class="fas fa-shield-alt"></i> Protection</span>
+                        <h2>Telegram Protection Checklist</h2>
+                        <p>Follow this guide to secure your account:</p>
+
+                        <div class="protection-checklist">
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">High Priority</div>
+                                    <h3><i class="fas fa-key"></i> Enable Two-Step Password</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Set an additional password that will be required when logging in on new devices. This prevents anyone with your SMS code from accessing your account.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Path:</strong> Settings → Privacy and Security → Two-step verification → Set additional password</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">High Priority</div>
+                                    <h3><i class="fas fa-comment-slash"></i> Use Secret Chats for Sensitive Matters</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>For conversations that shouldn't be stored or seen by third parties, always use secret chats. They are not stored on servers and can have self-destruct timers.</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">High Priority</div>
+                                    <h3><i class="fas fa-desktop"></i> Check Active Sessions Regularly</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Review the list of connected devices. If there's one you don't recognize, terminate the session immediately and change your two-step password.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Path:</strong> Settings → Privacy and Security → Active sessions</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Medium Priority</div>
+                                    <h3><i class="fas fa-robot"></i> Be Careful with Bots</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Don't start conversations with unknown bots. Don't click links sent by bots. Official bots from reputable companies are verified (verification icon next to the name).</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Medium Priority</div>
+                                    <h3><i class="fas fa-user-shield"></i> Restrict Who Can Find You</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>In privacy settings, limit who can see your phone number and who can add you to groups. This reduces contact from scammers and spammers.</p>
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Path:</strong> Settings → Privacy and Security</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-section" id="recovery">
+                        <span class="section-tag"><i class="fas fa-undo"></i> Recovery</span>
+                        <h2>Account Hacked? Recover Now!</h2>
+                        <p>If you've lost access to your Telegram account:</p>
+
+                        <div class="emergency-steps">
+                            <div class="emergency-step">
+                                <div class="step-number">1</div>
+                                <div class="step-content">
+                                    <h3>Try to Recover with the SMS Code</h3>
+                                    <p>Reinstall the app or use another device. When you log in with your number, Telegram will send a code via SMS. If you still have access to the phone with your number, use that code.</p>
+                                    <div class="alert-box info small">
+                                        <i class="fas fa-info-circle"></i>
+                                        <span>If you have a two-step password enabled, you'll need it too. If the scammer changed it, use the recovery email you set up.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">2</div>
+                                <div class="step-content">
+                                    <h3>Use the Recovery Email</h3>
+                                    <p>If you configured an email when enabling the two-step password, Telegram can send a recovery link to that email. Access it and follow the instructions.</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">3</div>
+                                <div class="step-content">
+                                    <h3>Contact Support</h3>
+                                    <p>If you can't recover on your own, reach out to recovery@telegram.org. Explain the situation and provide the phone number of the account. The process may take a few days.</p>
+                                    <div class="email-template">
+                                        <strong>Email:</strong> recovery@telegram.org<br>
+                                        <strong>Subject:</strong> Compromised account - [your number]
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">4</div>
+                                <div class="step-content">
+                                    <h3>Warn Your Contacts</h3>
+                                    <p>Via WhatsApp or other means, let people know your Telegram account was hacked. The scammer may be committing fraud in your name (asking for money, sending malicious links, etc.).</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">5</div>
+                                <div class="step-content">
+                                    <h3>File a Police Report</h3>
+                                    <p>If there was financial loss or sensitive data was leaked, file a police report.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="sidebar-widget sticky">
+                        <h3><i class="fas fa-fire"></i> Related Articles</h3>
+                        <div class="related-articles">
+                            <a href="whatsapp.html" class="related-article">
+                                <div class="related-thumb whatsapp">
+                                    <i class="fab fa-whatsapp"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">WhatsApp Security</span>
+                                    <span class="related-meta">10 min read</span>
+                                </div>
+                            </a>
+                            <a href="articles/2fa-guide.html" class="related-article">
+                                <div class="related-thumb security">
+                                    <i class="fas fa-shield-alt"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Complete 2FA Guide</span>
+                                    <span class="related-meta">12 min read</span>
+                                </div>
+                            </a>
+                            <a href="articles/money-scam.html" class="related-article">
+                                <div class="related-thumb whatsapp">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Money Scams: How to Never Fall</span>
+                                    <span class="related-meta">6 min read</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-widget cta-widget">
+                        <div class="cta-icon">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <h3>Security Alerts</h3>
+                        <p>Get notified about new scams first.</p>
+                        <a href="index.html#newsletter" class="btn-primary btn-block">
+                            <i class="fas fa-envelope"></i>
+                            Subscribe
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js"></script>
+    <script src="../i18n.js" defer></script>
+</body>
+</html>

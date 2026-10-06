@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Engineering: Psychological Manipulation Attacks | CyberShield</title>
+    <meta name="description" content="Understand how social engineering exploits human psychology to obtain information and access. Learn the tactics and how to protect yourself.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="../index.html#articles">Articles</a></li>
+                <li><a href="../index.html#platforms">Platforms</a></li>
+                <li><a href="../index.html#tools">Tools</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> VIP Area</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(249, 115, 22, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Methods</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Social Engineering</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(249, 115, 22, 0.15); color: #f97316;">
+                <i class="fas fa-user-secret"></i>
+            </div>
+            <h1>Social Engineering: The Art of <span class="gradient-text">Manipulation</span></h1>
+            <p>Social engineering doesn't exploit software flaws — it exploits human psychology. Criminals manipulate emotions, trust, and urgency to obtain information, access, or money. Understanding these tactics is your best defense against becoming a victim.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-brain"></i> Psychological manipulation</span>
+                <span class="stat"><i class="fas fa-exclamation-triangle"></i> High danger</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#what-is-it" class="quick-nav-item"><i class="fas fa-info-circle"></i> What is it</a>
+                <a href="#tactics" class="quick-nav-item"><i class="fas fa-chess"></i> Tactics</a>
+                <a href="#examples" class="quick-nav-item"><i class="fas fa-comments"></i> Real examples</a>
+                <a href="#protection" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Protection</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section" id="what-is-it">
+                    <h2><i class="fas fa-user-secret"></i> What is Social Engineering?</h2>
+                    <p>Social engineering is the set of techniques that exploit human behavior — trust, fear, curiosity, authority, and helpfulness — to convince people to reveal confidential information, perform harmful actions, or create security breaches. Unlike purely technical attacks, social engineering doesn't rely on system vulnerabilities: it depends on how people think and react.</p>
+                    <p>Kevin Mitnick, one of the most famous hackers in history, stated that "social engineering is the art of convincing people to do things they shouldn't do." In many cases, the attacker doesn't even need advanced technical skills — they just need to know how to talk, create urgency, and exploit the goodwill of their victims. The human element remains the weakest link in any security chain.</p>
+                    <p>Social engineering attacks have been documented throughout history, long before the digital age. Con artists, confidence tricksters, and spies have always relied on psychological manipulation. Today, technology simply provides new channels and scales for these age-old techniques. A single well-crafted social engineering attack can bypass millions of dollars in security infrastructure.</p>
+
+                    <div class="alert-box warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div>
+                            <strong>Why does it work?</strong> People tend to trust authority figures, help those who appear to be in difficulty, and act quickly under pressure. Criminals use exactly these impulses against their victims. Research shows that under time pressure, people make decisions 60% faster with 40% less accuracy.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="tactics">
+                    <h2><i class="fas fa-chess"></i> Common Psychological Tactics</h2>
+                    <p>Social engineers apply principles of psychology to increase their chances of success. Understanding these tactics helps you recognize them before falling victim:</p>
+
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">1</span> Urgency and fear</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>"Your account will be blocked in 1 hour" or "Someone is trying to access your account right now." Urgency prevents reflection and leads to impulsive decisions. The attacker creates a sense of emergency that overrides critical thinking. This is the most commonly used tactic because it works so reliably across all demographics.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">2</span> False authority</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Pretending to be tech support, a bank manager, police, or an employee of a known company. People tend to obey authority figures without questioning them. The attacker may use official-sounding language, reference internal processes, or even spoof caller IDs to appear legitimate. Stanley Milgram's famous obedience experiments showed that people will follow authority even against their own judgment.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">3</span> Reciprocity and favor</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>"I did you a favor, now I need you to confirm this code." Or offering something "free" in exchange for data. The victim feels obligated to reciprocate. This principle is deeply embedded in human social behavior — when someone gives us something, we feel compelled to give something back, even if what we give is far more valuable.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">4</span> Pretexting (false premise)</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Creating a convincing story: "I'm from the IT department and need to verify your password for an audit" or "Your mother is in the hospital and needs an urgent payment." Pretexting involves building a complete fictional scenario that justifies the request for information. The more detailed and believable the story, the more likely the victim is to comply.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title"><span class="number">5</span> Tailgating and piggybacking</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Physical social engineering where an attacker follows an authorized person through a secure door, often carrying boxes or pretending to be a delivery person. "Could you hold the door? My hands are full." This exploits politeness and the natural inclination to help others. Once inside, the attacker has physical access to systems, documents, and networks.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="examples">
+                    <h2><i class="fas fa-comments"></i> Real-World Examples</h2>
+                    <p>Cases that illustrate how social engineering works in practice:</p>
+
+                    <div class="example-box">
+                        <span class="example-label"><i class="fas fa-phone"></i> Fake support scam</span>
+                        <p class="example-text">"Hello, this is WhatsApp support. We detected an intrusion attempt. To protect your account, please confirm the 6-digit code you just received via SMS." — The criminal is trying to clone the WhatsApp account and needs the victim to hand over the verification code. This is one of the most reported scams globally.</p>
+                    </div>
+                    <div class="example-box">
+                        <span class="example-label"><i class="fas fa-envelope"></i> Fake prize</span>
+                        <p class="example-text">"Congratulations! You've won $5,000. Click here and enter your details to claim your prize." — The "offer" lures the victim into filling out forms with banking and personal information. Variations include fake lottery wins, inheritance claims, and refund notifications.</p>
+                    </div>
+                    <div class="example-box">
+                        <span class="example-label"><i class="fas fa-user-tie"></i> False authority</span>
+                        <p class="example-text">"I'm the manager of your bank. There's a suspicious transaction on your account. To cancel it, I need you to confirm your 4-digit PIN." — Banks never ask for PINs or passwords over the phone or via messages. Any such request is a guaranteed scam, regardless of how legitimate the caller sounds.</p>
+                    </div>
+                    <div class="example-box">
+                        <span class="example-label"><i class="fas fa-building"></i> CEO fraud (BEC)</span>
+                        <p class="example-text">"Hi, this is James from the CEO's office. We need an urgent wire transfer for a confidential acquisition. Please process $50,000 to this account immediately. The CEO authorized it but can't email right now." — Business Email Compromise costs organizations billions annually and targets employees with financial authority.</p>
+                    </div>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Practical rule:</strong> If anyone asks for passwords, verification codes, or sensitive data over the phone, email, or message — be suspicious. Legitimate institutions do not do this. Hang up and contact them through official channels that you find independently (not from the suspicious communication).
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="protection">
+                    <h2><i class="fas fa-shield-alt"></i> How to Protect Yourself</h2>
+                    <p>Protection against social engineering requires awareness and pausing before acting:</p>
+
+                    <ul>
+                        <li><strong>Be suspicious of urgency:</strong> When someone pressures you for immediate action, pause and breathe. Scammers don't want you to think. Legitimate organizations understand if you need time to verify.</li>
+                        <li><strong>Verify through official channels:</strong> If you receive a suspicious call or message, hang up and call the company's official number yourself (from their website, your card, or their app — not from the message you received).</li>
+                        <li><strong>Never share codes:</strong> Verification codes, passwords, and tokens are yours alone. No legitimate service asks for these through unsolicited communications.</li>
+                        <li><strong>Educate family members:</strong> Elderly people and those less familiar with technology are frequent targets. Share this information with your loved ones and discuss common scam scenarios.</li>
+                        <li><strong>Ask and confirm:</strong> In strange situations, ask detailed questions. Scammers tend to make mistakes or fabricate answers when pressed for specifics.</li>
+                        <li><strong>Implement a verification protocol:</strong> For financial transactions or sensitive requests, establish a callback procedure or a code word with family and colleagues.</li>
+                    </ul>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Remember:</strong> The best defense is healthy skepticism. It's not rude — it's protection. Legitimate companies understand and support your right to verify before acting. If someone gets upset when you try to verify their identity, that's a major red flag.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">&copy; 2026 CyberShield. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../../script.js"></script>
+    <script src="../../page-script.js"></script>
+    <script src="../../i18n.js" defer></script>
+</body>
+</html>

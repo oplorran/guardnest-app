@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Segurança no WhatsApp | CyberShield</title>
+    <meta name="description" content="Guia completo de proteção para WhatsApp. Aprenda a evitar clonagem, golpes e invasões.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="page-styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Início</a></li>
+                <li><a href="index.html#articles">Artigos</a></li>
+                <li><a href="index.html#platforms" class="active">Plataformas</a></li>
+                <li><a href="index.html#tools">Ferramentas</a></li>
+                <li><a href="index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary">
+                    <i class="fas fa-lock"></i>
+                    Área VIP
+                </button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Page Hero -->
+    <section class="page-hero whatsapp-hero">
+        <div class="page-hero-bg">
+            <div class="grid-overlay"></div>
+        </div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="index.html#platforms">Plataformas</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>WhatsApp</span>
+            </div>
+            <div class="platform-badge whatsapp">
+                <i class="fab fa-whatsapp"></i>
+            </div>
+            <h1>Segurança no <span class="gradient-text-whatsapp">WhatsApp</span></h1>
+            <p>O WhatsApp é o alvo número 1 de golpistas no Brasil. Mais de 15 milhões de contas são clonadas por ano. Não seja a próxima vítima.</p>
+            <div class="page-stats">
+                <div class="stat">
+                    <i class="fas fa-users"></i>
+                    <span><strong>2B+</strong> usuários</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span><strong>15M</strong> golpes/ano no BR</span>
+                </div>
+                <div class="stat">
+                    <i class="fas fa-shield-alt"></i>
+                    <span><strong>E2E</strong> criptografado</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Navigation -->
+    <section class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#golpes" class="quick-nav-item">
+                    <i class="fas fa-mask"></i>
+                    <span>Golpes Comuns</span>
+                </a>
+                <a href="#clonagem" class="quick-nav-item">
+                    <i class="fas fa-clone"></i>
+                    <span>Clonagem</span>
+                </a>
+                <a href="#protecao" class="quick-nav-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Proteção</span>
+                </a>
+                <a href="#recuperacao" class="quick-nav-item">
+                    <i class="fas fa-undo"></i>
+                    <span>Recuperação</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="page-content">
+        <div class="container">
+            <div class="content-grid">
+                <!-- Main Column -->
+                <div class="main-column">
+                    
+                    <!-- Intro Section -->
+                    <section class="content-section">
+                        <div class="alert-box danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <div>
+                                <strong>Alerta de Segurança:</strong> Se você recebeu uma mensagem pedindo código de 6 dígitos, NÃO ENVIE! Isso é tentativa de clonagem.
+                            </div>
+                        </div>
+
+                        <h2>Por Que o WhatsApp é Tão Visado?</h2>
+                        <p>O WhatsApp é o aplicativo de mensagens mais popular do Brasil, presente em 99% dos smartphones. Isso o torna um alvo extremamente lucrativo para golpistas. A combinação de <strong>confiança entre contatos</strong>, <strong>rapidez na comunicação</strong> e <strong>facilidade de transferências PIX</strong> criou o cenário perfeito para fraudes.</p>
+                        
+                        <div class="info-cards">
+                            <div class="info-card">
+                                <div class="info-icon danger">
+                                    <i class="fas fa-skull-crossbones"></i>
+                                </div>
+                                <h3>R$ 2.5 Bilhões</h3>
+                                <p>Prejuízo anual com golpes de WhatsApp no Brasil</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon warning">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <h3>A Cada 12 Segundos</h3>
+                                <p>Uma tentativa de golpe acontece no Brasil</p>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-icon success">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <h3>95% Evitáveis</h3>
+                                <p>Dos golpes podem ser evitados com conhecimento</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Golpes Section -->
+                    <section class="content-section" id="golpes">
+                        <span class="section-tag"><i class="fas fa-mask"></i> Ameaças</span>
+                        <h2>Os 7 Golpes Mais Comuns no WhatsApp</h2>
+                        <p>Conhecer os golpes é o primeiro passo para não cair neles. Veja os métodos mais utilizados por criminosos:</p>
+
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">01</span>
+                                        <span>Golpe do Código de Verificação</span>
+                                    </div>
+                                    <span class="danger-badge">Muito Comum</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Como Funciona:</h4>
+                                    <p>O golpista tenta registrar seu número em outro celular. O WhatsApp envia o código de 6 dígitos para você por SMS. O criminoso então te liga ou manda mensagem fingindo ser do WhatsApp, banco ou empresa, pedindo esse código.</p>
+                                    
+                                    <h4>Como se Proteger:</h4>
+                                    <ul>
+                                        <li><strong>NUNCA</strong> compartilhe códigos recebidos por SMS</li>
+                                        <li>O WhatsApp <strong>jamais</strong> pede códigos por mensagem</li>
+                                        <li>Ative a verificação em duas etapas (mostrado abaixo)</li>
+                                    </ul>
+                                    
+                                    <div class="example-box">
+                                        <span class="example-label"><i class="fas fa-comments"></i> Exemplo de Mensagem Golpista:</span>
+                                        <p class="example-text">"Olá! Sou do suporte do WhatsApp. Detectamos atividade suspeita na sua conta. Para confirmar sua identidade, por favor informe o código de 6 dígitos que você recebeu por SMS."</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">02</span>
+                                        <span>Golpe do PIX - "Sou Eu"</span>
+                                    </div>
+                                    <span class="danger-badge">Muito Comum</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Como Funciona:</h4>
+                                    <p>Com sua conta clonada ou usando uma foto sua em outro número, o golpista entra em contato com seus familiares dizendo que "trocou de número" e precisa de dinheiro urgente via PIX.</p>
+                                    
+                                    <h4>Como se Proteger:</h4>
+                                    <ul>
+                                        <li>Sempre <strong>ligue</strong> para confirmar antes de transferir</li>
+                                        <li>Crie uma "palavra-código" secreta com a família</li>
+                                        <li>Desconfie de pedidos urgentes de dinheiro</li>
+                                        <li>Avise sua família sobre esse golpe</li>
+                                    </ul>
+                                    
+                                    <div class="example-box">
+                                        <span class="example-label"><i class="fas fa-comments"></i> Exemplo de Mensagem Golpista:</span>
+                                        <p class="example-text">"Oi mãe! Troquei de número. Salva aí. Tô precisando fazer um pagamento urgente mas o app do banco tá dando problema. Você consegue me fazer um PIX de R$1.500 que amanhã eu te devolvo?"</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">03</span>
+                                        <span>Golpe da Promoção Falsa</span>
+                                    </div>
+                                    <span class="warning-badge">Comum</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Como Funciona:</h4>
+                                    <p>Mensagens prometendo prêmios, descontos ou brindes de marcas famosas. O link leva a páginas falsas que pedem dados pessoais ou instalam malware.</p>
+                                    
+                                    <h4>Sinais de Alerta:</h4>
+                                    <ul>
+                                        <li>Links encurtados ou suspeitos</li>
+                                        <li>Promoções "boas demais para ser verdade"</li>
+                                        <li>Pedido para compartilhar com amigos</li>
+                                        <li>Erros de português no texto</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">04</span>
+                                        <span>Golpe do Emprego Falso</span>
+                                    </div>
+                                    <span class="warning-badge">Comum</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Como Funciona:</h4>
+                                    <p>Ofertas de emprego com salários altos e trabalho home office. Pedem taxa de cadastro, cursos obrigatórios pagos ou dados bancários para "cadastrar o salário".</p>
+                                    
+                                    <h4>Como Identificar:</h4>
+                                    <ul>
+                                        <li>Empresas legítimas <strong>nunca</strong> cobram para contratar</li>
+                                        <li>Desconfie de salários muito acima do mercado</li>
+                                        <li>Pesquise a empresa antes de enviar dados</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">05</span>
+                                        <span>Golpe do Suporte Técnico</span>
+                                    </div>
+                                    <span class="warning-badge">Comum</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Como Funciona:</h4>
+                                    <p>Golpistas se passam por suporte de bancos, operadoras ou do próprio WhatsApp. Criam senso de urgência sobre problemas na conta e pedem acesso remoto ou dados.</p>
+                                    
+                                    <h4>Lembre-se:</h4>
+                                    <ul>
+                                        <li>Bancos <strong>não</strong> ligam pedindo senhas</li>
+                                        <li>WhatsApp <strong>não</strong> tem suporte por ligação</li>
+                                        <li>Nunca instale apps de "acesso remoto" a pedido de terceiros</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">06</span>
+                                        <span>Golpe do Link Malicioso</span>
+                                    </div>
+                                    <span class="warning-badge">Comum</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Como Funciona:</h4>
+                                    <p>Links enviados por conhecidos (com contas hackeadas) ou grupos. Ao clicar, você pode instalar malware ou ser direcionado a páginas de phishing.</p>
+                                    
+                                    <h4>Dicas de Segurança:</h4>
+                                    <ul>
+                                        <li>Verifique a URL antes de clicar</li>
+                                        <li>Desconfie de links recebidos de grupos</li>
+                                        <li>Mantenha o antivírus atualizado</li>
+                                        <li>Use o recurso de pré-visualização de links</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <div class="accordion-title">
+                                        <span class="number">07</span>
+                                        <span>Golpe do QR Code</span>
+                                    </div>
+                                    <span class="info-badge">Emergente</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <h4>Como Funciona:</h4>
+                                    <p>Golpistas convencem vítimas a escanear QR Codes que dão acesso ao WhatsApp Web. Com isso, conseguem ler todas as conversas e enviar mensagens.</p>
+                                    
+                                    <h4>Proteção:</h4>
+                                    <ul>
+                                        <li>Só escaneie QR Code no <strong>seu próprio</strong> computador</li>
+                                        <li>Verifique dispositivos conectados regularmente</li>
+                                        <li>Desconecte sessões suspeitas imediatamente</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Clonagem Section -->
+                    <section class="content-section" id="clonagem">
+                        <span class="section-tag"><i class="fas fa-clone"></i> Técnica</span>
+                        <h2>Como a Clonagem de WhatsApp Funciona</h2>
+                        <p>Entender o processo técnico ajuda a identificar e prevenir ataques. Existem basicamente <strong>3 métodos</strong> usados para clonar WhatsApp:</p>
+
+                        <div class="method-explain">
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">1</span>
+                                    <h3>Código de Verificação (SMS)</h3>
+                                    <span class="difficulty easy">Fácil de Executar</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>O criminoso instala o WhatsApp em outro celular com o seu número. O app envia o código de verificação por SMS para o SEU celular. Através de engenharia social, o golpista convence você a enviar esse código.</p>
+                                    <div class="method-flow">
+                                        <div class="flow-step">
+                                            <i class="fas fa-mobile-alt"></i>
+                                            <span>Golpista instala WhatsApp</span>
+                                        </div>
+                                        <i class="fas fa-arrow-right"></i>
+                                        <div class="flow-step">
+                                            <i class="fas fa-sms"></i>
+                                            <span>Você recebe SMS</span>
+                                        </div>
+                                        <i class="fas fa-arrow-right"></i>
+                                        <div class="flow-step">
+                                            <i class="fas fa-user-secret"></i>
+                                            <span>Golpista pede código</span>
+                                        </div>
+                                        <i class="fas fa-arrow-right"></i>
+                                        <div class="flow-step danger">
+                                            <i class="fas fa-skull"></i>
+                                            <span>Conta clonada</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">2</span>
+                                    <h3>SIM Swap (Chip Clonado)</h3>
+                                    <span class="difficulty hard">Difícil de Executar</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>Criminosos subornam funcionários de operadoras ou usam documentos falsos para transferir seu número para um novo chip. Com seu número, recebem todos os SMS, incluindo códigos de verificação.</p>
+                                    <div class="alert-box warning small">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <span>Este método é usado em ataques direcionados contra pessoas específicas, geralmente de alto perfil.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="method-explain-card">
+                                <div class="method-header">
+                                    <span class="method-number">3</span>
+                                    <h3>WhatsApp Web (QR Code)</h3>
+                                    <span class="difficulty medium">Médio</span>
+                                </div>
+                                <div class="method-body">
+                                    <p>Se alguém tiver acesso físico ao seu celular por alguns segundos, pode escanear um QR Code e manter uma sessão ativa do WhatsApp Web, lendo todas suas mensagens em tempo real.</p>
+                                    <div class="tip-box">
+                                        <i class="fas fa-lightbulb"></i>
+                                        <span><strong>Dica:</strong> Vá em WhatsApp → Configurações → Aparelhos conectados e verifique se há sessões que você não reconhece.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Proteção Section -->
+                    <section class="content-section" id="protecao">
+                        <span class="section-tag"><i class="fas fa-shield-alt"></i> Proteção</span>
+                        <h2>Guia Definitivo de Proteção</h2>
+                        <p>Siga este checklist completo para blindar sua conta contra invasões:</p>
+
+                        <div class="protection-checklist">
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Prioridade Alta</div>
+                                    <h3><i class="fas fa-lock"></i> Ative a Verificação em Duas Etapas</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Esta é a proteção mais importante. Mesmo que alguém consiga seu código SMS, precisará também de um PIN adicional.</p>
+                                    
+                                    <div class="steps-guide">
+                                        <h4>Passo a Passo:</h4>
+                                        <ol>
+                                            <li>Abra o WhatsApp</li>
+                                            <li>Toque em <strong>⋮ (Menu)</strong> → <strong>Configurações</strong></li>
+                                            <li>Vá em <strong>Conta</strong> → <strong>Confirmação em duas etapas</strong></li>
+                                            <li>Toque em <strong>Ativar</strong></li>
+                                            <li>Crie um <strong>PIN de 6 dígitos</strong> (NÃO use datas óbvias!)</li>
+                                            <li>Adicione um <strong>email de recuperação</strong></li>
+                                        </ol>
+                                    </div>
+                                    
+                                    <div class="alert-box warning small">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <span><strong>Importante:</strong> Memorize o PIN! Se esquecer e perder acesso ao email, terá que esperar 7 dias para recuperar a conta.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-high">
+                                <div class="checklist-header">
+                                    <div class="priority-badge">Prioridade Alta</div>
+                                    <h3><i class="fas fa-eye-slash"></i> Configure Privacidade do Perfil</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Limite quem pode ver suas informações pessoais:</p>
+                                    
+                                    <div class="privacy-settings">
+                                        <div class="setting-item">
+                                            <span class="setting-name">Foto do perfil</span>
+                                            <span class="setting-value recommended">Meus contatos</span>
+                                        </div>
+                                        <div class="setting-item">
+                                            <span class="setting-name">Visto por último</span>
+                                            <span class="setting-value recommended">Meus contatos</span>
+                                        </div>
+                                        <div class="setting-item">
+                                            <span class="setting-name">Status</span>
+                                            <span class="setting-value recommended">Meus contatos</span>
+                                        </div>
+                                        <div class="setting-item">
+                                            <span class="setting-name">Sobre</span>
+                                            <span class="setting-value recommended">Meus contatos</span>
+                                        </div>
+                                        <div class="setting-item">
+                                            <span class="setting-name">Grupos</span>
+                                            <span class="setting-value recommended">Meus contatos</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Caminho:</strong> Configurações → Privacidade</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Prioridade Média</div>
+                                    <h3><i class="fas fa-desktop"></i> Monitore Dispositivos Conectados</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Verifique regularmente se há sessões do WhatsApp Web que você não reconhece:</p>
+                                    
+                                    <div class="steps-guide">
+                                        <ol>
+                                            <li>Abra <strong>Configurações</strong> → <strong>Aparelhos conectados</strong></li>
+                                            <li>Revise a lista de dispositivos</li>
+                                            <li>Se não reconhecer algum, toque nele e selecione <strong>Desconectar</strong></li>
+                                        </ol>
+                                    </div>
+                                    
+                                    <div class="tip-box">
+                                        <i class="fas fa-lightbulb"></i>
+                                        <span>Faça essa verificação pelo menos uma vez por semana.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Prioridade Média</div>
+                                    <h3><i class="fas fa-fingerprint"></i> Ative Bloqueio por Biometria</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Proteja o acesso ao app com sua digital ou Face ID:</p>
+                                    
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Caminho:</strong> Configurações → Privacidade → Bloqueio do app</p>
+                                    
+                                    <p>Isso impede que alguém com acesso físico ao seu celular abra o WhatsApp.</p>
+                                </div>
+                            </div>
+
+                            <div class="checklist-item priority-medium">
+                                <div class="checklist-header">
+                                    <div class="priority-badge medium">Prioridade Média</div>
+                                    <h3><i class="fas fa-cloud"></i> Configure Backup com Criptografia</h3>
+                                </div>
+                                <div class="checklist-content">
+                                    <p>Backups no Google Drive/iCloud podem ser acessados se sua conta de nuvem for comprometida. Ative a criptografia de ponta a ponta para o backup:</p>
+                                    
+                                    <p class="setting-path"><i class="fas fa-route"></i> <strong>Caminho:</strong> Configurações → Conversas → Backup → Backup criptografado de ponta a ponta</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Recuperação Section -->
+                    <section class="content-section" id="recuperacao">
+                        <span class="section-tag"><i class="fas fa-undo"></i> Recuperação</span>
+                        <h2>WhatsApp Clonado? Recupere Agora!</h2>
+                        <p>Se você perdeu acesso à sua conta, siga este guia de emergência:</p>
+
+                        <div class="emergency-steps">
+                            <div class="emergency-step">
+                                <div class="step-number">1</div>
+                                <div class="step-content">
+                                    <h3>Reinstale o WhatsApp Imediatamente</h3>
+                                    <p>Desinstale e reinstale o app. Registre seu número novamente. O código de verificação será enviado para o SEU celular.</p>
+                                    <div class="alert-box info small">
+                                        <i class="fas fa-info-circle"></i>
+                                        <span>Ao ativar em seu celular, o golpista será automaticamente desconectado.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">2</div>
+                                <div class="step-content">
+                                    <h3>Ative a Verificação em Duas Etapas</h3>
+                                    <p>Assim que recuperar o acesso, ative a verificação em duas etapas imediatamente para evitar que isso aconteça novamente.</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">3</div>
+                                <div class="step-content">
+                                    <h3>Avise Seus Contatos</h3>
+                                    <p>Poste nos seus status e envie mensagens avisando que sua conta foi clonada. Peça para não fazerem transferências ou clicarem em links.</p>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">4</div>
+                                <div class="step-content">
+                                    <h3>Envie Email ao WhatsApp</h3>
+                                    <p>Se não conseguir recuperar pelo app, envie email para:</p>
+                                    <div class="email-template">
+                                        <strong>Para:</strong> support@whatsapp.com<br>
+                                        <strong>Assunto:</strong> Conta hackeada/clonada - +55 (seu DDD) (seu número)<br>
+                                        <strong>Corpo:</strong> "Minha conta foi roubada. Desative-a para que eu possa reativá-la. Meu número: +55..."
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="emergency-step">
+                                <div class="step-number">5</div>
+                                <div class="step-content">
+                                    <h3>Registre Boletim de Ocorrência</h3>
+                                    <p>Registre um B.O. online ou presencialmente. Isso é importante caso o golpista tenha usado sua conta para aplicar golpes financeiros.</p>
+                                    <a href="https://www.gov.br/pf/pt-br/canais_atendimento/delegacias-virtuais" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+                                        <i class="fas fa-external-link-alt"></i>
+                                        Delegacia Virtual
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="sidebar-widget sticky">
+                        <h3><i class="fas fa-fire"></i> Artigos Relacionados</h3>
+                        <div class="related-articles">
+                            <a href="artigos/whatsapp-clonagem.html" class="related-article">
+                                <div class="related-thumb whatsapp">
+                                    <i class="fab fa-whatsapp"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Como Hackers Clonam WhatsApp em 2026</span>
+                                    <span class="related-meta">5 min de leitura</span>
+                                </div>
+                            </a>
+                            <a href="artigos/golpe-pix.html" class="related-article">
+                                <div class="related-thumb whatsapp">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Golpe do PIX: Como Nunca Cair</span>
+                                    <span class="related-meta">6 min de leitura</span>
+                                </div>
+                            </a>
+                            <a href="artigos/2fa-guia.html" class="related-article">
+                                <div class="related-thumb security">
+                                    <i class="fas fa-shield-alt"></i>
+                                </div>
+                                <div class="related-info">
+                                    <span class="related-title">Guia Completo de 2FA</span>
+                                    <span class="related-meta">12 min de leitura</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-widget">
+                        <h3><i class="fas fa-tools"></i> Ferramentas Úteis</h3>
+                        <div class="tools-list">
+                            <a href="ferramentas/autenticadores.html" class="tool-item">
+                                <i class="fas fa-mobile-alt"></i>
+                                <span>Apps Autenticadores</span>
+                            </a>
+                            <a href="ferramentas/gerenciadores-senha.html" class="tool-item">
+                                <i class="fas fa-key"></i>
+                                <span>Gerenciadores de Senha</span>
+                            </a>
+                            <a href="ferramentas/vazamentos.html" class="tool-item">
+                                <i class="fas fa-search"></i>
+                                <span>Verificar Vazamentos</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-widget cta-widget">
+                        <div class="cta-icon">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <h3>Alertas de Segurança</h3>
+                        <p>Receba notificações sobre novos golpes em primeira mão.</p>
+                        <a href="index.html#newsletter" class="btn-primary btn-block">
+                            <i class="fas fa-envelope"></i>
+                            Inscrever-se
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to Top -->
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="script.js"></script>
+    <script src="page-script.js"></script>
+    <script src="i18n.js" defer></script>
+</body>
+</html>

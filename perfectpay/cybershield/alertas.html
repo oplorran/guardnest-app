@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alertas de Segurança | CyberShield</title>
+    <meta name="description" content="Fique por dentro das últimas ameaças e vulnerabilidades descobertas. Alertas de segurança atualizados para você se proteger.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="page-styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Início</a></li>
+                <li><a href="index.html#articles">Artigos</a></li>
+                <li><a href="alertas.html" class="active">Alertas</a></li>
+                <li><a href="index.html#platforms">Plataformas</a></li>
+                <li><a href="index.html#tools">Ferramentas</a></li>
+                <li><a href="index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="btn-primary">
+                    <i class="fas fa-lock"></i>
+                    Área VIP
+                </button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Page Hero -->
+    <header class="page-hero" style="background: linear-gradient(180deg, rgba(239, 68, 68, 0.08) 0%, var(--bg-dark) 100%); padding: 140px 24px 80px;">
+        <div class="page-hero-bg"></div>
+        <div class="container">
+            <div class="page-hero-content">
+                <div class="breadcrumb">
+                    <a href="index.html">Início</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Alertas de Segurança</span>
+                </div>
+                <div style="width: 80px; height: 80px; margin: 0 auto 24px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; background: rgba(239, 68, 68, 0.15); color: #ef4444;">
+                    <i class="fas fa-shield-halved"></i>
+                </div>
+                <h1 style="background: linear-gradient(135deg, #ef4444 0%, #f97316 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Alertas de Segurança</h1>
+                <p class="lead" style="font-size: 1.2rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto;">Fique por dentro das últimas ameaças e vulnerabilidades descobertas</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Alert Cards -->
+    <main class="page-content" style="padding: 60px 0 80px;">
+        <div class="container">
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 24px;">
+                
+                <!-- Alert 1 -->
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: var(--transition-fast);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">15 Mar 2026</span>
+                        <span style="padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background: rgba(239, 68, 68, 0.15); color: #ef4444;">Crítico</span>
+                    </div>
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 12px;">Novo golpe de PIX via QR Code atinge milhares</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px;">Criminosos estão colando QR Codes falsos em estabelecimentos e enviando códigos por mensagem. As vítimas fazem o PIX pensando estar pagando um serviço legítimo, mas o dinheiro vai direto para contas de laranjas.</p>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <i class="fab fa-whatsapp" style="font-size: 1.5rem; color: #25D366;"></i>
+                        <a href="artigos/golpe-qrcode-pix.html" style="color: var(--primary); font-weight: 600; font-size: 0.9rem; text-decoration: none;">Saiba mais <i class="fas fa-arrow-right" style="font-size: 0.75rem;"></i></a>
+                    </div>
+                </div>
+
+                <!-- Alert 2 -->
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: var(--transition-fast);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">12 Mar 2026</span>
+                        <span style="padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background: rgba(239, 68, 68, 0.15); color: #ef4444;">Crítico</span>
+                    </div>
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 12px;">Vulnerabilidade no WhatsApp Web permite acesso remoto</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px;">Pesquisadores descobriram falha que permite a atacantes acessar sessões do WhatsApp Web em computadores desbloqueados. Atualize o app e evite deixar o navegador logado em máquinas compartilhadas.</p>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <i class="fab fa-whatsapp" style="font-size: 1.5rem; color: #25D366;"></i>
+                        <a href="whatsapp.html" style="color: var(--primary); font-weight: 600; font-size: 0.9rem; text-decoration: none;">Saiba mais <i class="fas fa-arrow-right" style="font-size: 0.75rem;"></i></a>
+                    </div>
+                </div>
+
+                <!-- Alert 3 -->
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: var(--transition-fast);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">10 Mar 2026</span>
+                        <span style="padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background: rgba(249, 115, 22, 0.15); color: #f97316;">Alto</span>
+                    </div>
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 12px;">Onda de phishing no Instagram usando IA</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px;">Golpistas estão usando inteligência artificial para criar mensagens personalizadas e perfis falsos mais convincentes. O volume de tentativas de phishing no Instagram triplicou nos últimos meses.</p>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <i class="fab fa-instagram" style="font-size: 1.5rem; color: #E1306C;"></i>
+                        <a href="artigos/instagram-phishing.html" style="color: var(--primary); font-weight: 600; font-size: 0.9rem; text-decoration: none;">Saiba mais <i class="fas fa-arrow-right" style="font-size: 0.75rem;"></i></a>
+                    </div>
+                </div>
+
+                <!-- Alert 4 -->
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: var(--transition-fast);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">08 Mar 2026</span>
+                        <span style="padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background: rgba(249, 115, 22, 0.15); color: #f97316;">Alto</span>
+                    </div>
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 12px;">Deepfakes usados para golpes de identidade</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px;">Vídeos e áudios falsos gerados por IA estão sendo usados para enganar vítimas em chamadas de vídeo e transferências bancárias. Empresários e familiares são os principais alvos desses golpes sofisticados.</p>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <i class="fas fa-video" style="font-size: 1.5rem; color: var(--secondary);"></i>
+                        <a href="artigos/deepfakes.html" style="color: var(--primary); font-weight: 600; font-size: 0.9rem; text-decoration: none;">Saiba mais <i class="fas fa-arrow-right" style="font-size: 0.75rem;"></i></a>
+                    </div>
+                </div>
+
+                <!-- Alert 5 -->
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: var(--transition-fast);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">25 Fev 2026</span>
+                        <span style="padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background: rgba(234, 179, 8, 0.15); color: #eab308;">Médio</span>
+                    </div>
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 12px;">Vazamento de dados em plataforma de jogos online</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px;">Uma popular plataforma de jogos sofreu vazamento que expôs emails, senhas e dados de pagamento de milhões de usuários. Especialistas recomendam trocar senhas e ativar 2FA em todas as contas de games.</p>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <i class="fas fa-gamepad" style="font-size: 1.5rem; color: #3b82f6;"></i>
+                        <a href="artigos/jogos-online.html" style="color: var(--primary); font-weight: 600; font-size: 0.9rem; text-decoration: none;">Saiba mais <i class="fas fa-arrow-right" style="font-size: 0.75rem;"></i></a>
+                    </div>
+                </div>
+
+                <!-- Alert 6 -->
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: var(--transition-fast);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">05 Mar 2026</span>
+                        <span style="padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background: rgba(249, 115, 22, 0.15); color: #f97316;">Alto</span>
+                    </div>
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 12px;">Golpes com criptomoedas no Telegram disparam</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px;">Grupos e canais no Telegram prometendo ganhos rápidos com criptomoedas estão roubando milhões. Esquemas de pump and dump, exchanges falsas e airdrops fraudulentos são as principais armadilhas.</p>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <i class="fab fa-telegram" style="font-size: 1.5rem; color: #0088cc;"></i>
+                        <a href="artigos/criptomoedas.html" style="color: var(--primary); font-weight: 600; font-size: 0.9rem; text-decoration: none;">Saiba mais <i class="fas fa-arrow-right" style="font-size: 0.75rem;"></i></a>
+                    </div>
+                </div>
+
+                <!-- Alert 7 -->
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: var(--transition-fast);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">01 Mar 2026</span>
+                        <span style="padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background: rgba(234, 179, 8, 0.15); color: #eab308;">Médio</span>
+                    </div>
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 12px;">TikTok atualiza políticas de privacidade</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px;">A plataforma anunciou mudanças significativas na coleta e compartilhamento de dados. Usuários devem revisar as configurações de privacidade e entender como suas informações podem ser usadas para publicidade.</p>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <i class="fab fa-tiktok" style="font-size: 1.5rem; color: #00f2ea;"></i>
+                        <a href="tiktok.html" style="color: var(--primary); font-weight: 600; font-size: 0.9rem; text-decoration: none;">Saiba mais <i class="fas fa-arrow-right" style="font-size: 0.75rem;"></i></a>
+                    </div>
+                </div>
+
+                <!-- Alert 8 -->
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: var(--transition-fast);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">20 Jan 2026</span>
+                        <span style="padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background: rgba(234, 179, 8, 0.15); color: #eab308;">Médio</span>
+                    </div>
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 12px;">Novo malware Android se disfarça de app bancário</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px;">Um novo trojan bancário está sendo distribuído em sites de download de APKs. O malware imita interfaces de bancos populares para roubar credenciais e códigos de autenticação dos usuários.</p>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <i class="fab fa-android" style="font-size: 1.5rem; color: #3ddc84;"></i>
+                        <a href="metodos/malware.html" style="color: var(--primary); font-weight: 600; font-size: 0.9rem; text-decoration: none;">Saiba mais <i class="fas fa-arrow-right" style="font-size: 0.75rem;"></i></a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Newsletter CTA -->
+    <section class="newsletter-cta">
+        <div class="container">
+            <div class="newsletter-cta-content">
+                <i class="fas fa-bell"></i>
+                <div>
+                    <h3>Receba Alertas de Novos Golpes</h3>
+                    <p>Seja o primeiro a saber sobre novas ameaças e como se proteger.</p>
+                </div>
+                <a href="index.html#newsletter" class="btn-primary">
+                    <i class="fas fa-envelope"></i>
+                    Inscrever-se Grátis
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="script.js"></script>
+    <script src="page-script.js"></script>
+    <script src="i18n.js" defer></script>
+</body>
+</html>

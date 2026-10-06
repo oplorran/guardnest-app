@@ -1,0 +1,19 @@
+{
+  "name": "CyberShield - Segurança Digital",
+  "short_name": "CyberShield",
+  "description": "Blog de segurança digital e proteção em redes sociais",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0f",
+  "theme_color": "#00ff88",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["education", "security"]
+}

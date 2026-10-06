@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Man-in-the-Middle: Interceptação de Dados | CyberShield</title>
+    <meta name="description" content="Entenda ataques Man-in-the-Middle, os riscos de redes Wi-Fi públicas e como VPNs protegem sua comunicação.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Início</a></li>
+                <li><a href="../index.html#articles">Artigos</a></li>
+                <li><a href="../index.html#platforms">Plataformas</a></li>
+                <li><a href="../ferramentas.html">Ferramentas</a></li>
+                <li><a href="../index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <header class="page-hero">
+        <div class="page-hero-bg" style="background: linear-gradient(180deg, rgba(124, 58, 237, 0.1) 0%, var(--bg-dark) 100%);"></div>
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="../index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="../index.html#methods">Métodos</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Man-in-the-Middle</span>
+            </div>
+            <div class="platform-badge" style="background: rgba(124, 58, 237, 0.15); color: var(--secondary);">
+                <i class="fas fa-wifi"></i>
+            </div>
+            <h1>Man-in-the-Middle: Interceptação de <span class="gradient-text">Dados</span></h1>
+            <p>Em um ataque Man-in-the-Middle (MITM), o criminoso se posiciona entre você e o serviço que você acessa — interceptando, lendo ou alterando a comunicação. Redes Wi-Fi públicas (cafés, aeroportos, hotéis) são cenários comuns. Saiba como se proteger.</p>
+            <div class="page-stats">
+                <span class="stat"><i class="fas fa-wifi"></i> Risco em Wi-Fi público</span>
+                <span class="stat"><i class="fas fa-shield-alt"></i> VPN protege</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="quick-nav">
+        <div class="container">
+            <div class="quick-nav-grid">
+                <a href="#o-que-e" class="quick-nav-item"><i class="fas fa-info-circle"></i> O que é</a>
+                <a href="#como-funciona" class="quick-nav-item"><i class="fas fa-cogs"></i> Como funciona</a>
+                <a href="#wifi-publico" class="quick-nav-item"><i class="fas fa-wifi"></i> Wi-Fi público</a>
+                <a href="#protecao" class="quick-nav-item"><i class="fas fa-shield-alt"></i> Proteção</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-content">
+        <div class="container">
+            <div class="main-column">
+                <section class="content-section" id="o-que-e">
+                    <h2><i class="fas fa-user-secret"></i> O Que é um Ataque Man-in-the-Middle?</h2>
+                    <p>Um ataque Man-in-the-Middle (MITM) ocorre quando um atacante intercepta a comunicação entre duas partes — por exemplo, entre seu celular e um site — sem que nenhuma das partes perceba. O atacante pode ler, modificar ou redirecionar os dados que passam por ele.</p>
+                    <p>Imagine uma conversa entre duas pessoas, com alguém no meio repetindo e alterando as mensagens. No mundo digital, isso acontece quando o tráfego de rede passa por um ponto controlado pelo atacante — como um roteador Wi-Fi comprometido ou um ponto de acesso falso.</p>
+                    
+                    <div class="alert-box danger">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <strong>O que pode ser interceptado:</strong> Senhas, dados bancários, mensagens, fotos e qualquer informação que trafegue sem criptografia adequada. Em redes inseguras, até conexões que parecem seguras podem ser vulneráveis.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="como-funciona">
+                    <h2><i class="fas fa-cogs"></i> Como Funciona o Ataque</h2>
+                    <p>O atacante precisa se colocar no meio do caminho da comunicação. Técnicas comuns:</p>
+                    
+                    <div class="accordion">
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">1</span>
+                                    Wi-Fi falso (Evil Twin)
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>O atacante cria um ponto de acesso com nome parecido ao do local ("Café_WiFi" vs "Café_WiFi_Gratis"). Quando você se conecta, todo o tráfego passa pelo dispositivo dele.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">2</span>
+                                    ARP spoofing
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>Em redes locais, o atacante envia pacotes falsos para fazer dispositivos acreditarem que ele é o roteador. O tráfego é redirecionado para ele antes de ir à internet.</p>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <button class="accordion-header">
+                                <span class="accordion-title">
+                                    <span class="number">3</span>
+                                    SSL stripping
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <p>O atacante intercepta a solicitação HTTPS e a converte em HTTP (não criptografado), permitindo ver os dados em texto puro. Por isso é crucial verificar se o site usa HTTPS (cadeado no navegador).</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="wifi-publico">
+                    <h2><i class="fas fa-wifi"></i> Riscos do Wi-Fi Público</h2>
+                    <p>Redes Wi-Fi em cafés, aeroportos, shoppings e hotéis são alvos fáceis para ataques MITM. Muitas não usam senha ou usam senhas compartilhadas e fracas. Qualquer pessoa na mesma rede pode, com ferramentas simples, tentar interceptar o tráfego de outros dispositivos.</p>
+                    <p>Evite acessar bancos, fazer login em redes sociais ou digitar senhas em Wi-Fi público sem proteção adicional. Se precisar usar, prefira os dados móveis do celular ou use uma VPN confiável.</p>
+
+                    <div class="tip-box">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Dica:</strong> Sites com HTTPS (cadeado verde na barra de endereço) criptografam a comunicação entre você e o servidor. Isso dificulta a interceptação, mas em redes comprometidas um atacante experiente pode tentar ataques como SSL stripping. VPN adiciona uma camada extra de proteção.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="content-section" id="protecao">
+                    <h2><i class="fas fa-shield-alt"></i> Como se Proteger</h2>
+                    <p>Proteção contra MITM envolve criptografia e cuidado com redes desconhecidas:</p>
+                    
+                    <div class="protection-checklist">
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge">Essencial</span>
+                                <h3><i class="fas fa-lock"></i> Use VPN em Wi-Fi público</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Uma VPN (Rede Privada Virtual) cria um túnel criptografado entre seu dispositivo e a internet. Mesmo que alguém intercepte o tráfego na rede local, não conseguirá ler o conteúdo. Use VPNs confiáveis como NordVPN, ExpressVPN ou ProtonVPN.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge medium">Importante</span>
+                                <h3><i class="fas fa-check-circle"></i> Verifique o HTTPS</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Sempre que possível, acesse apenas sites com HTTPS (cadeado no navegador). Evite sites que mostrem avisos de certificado inválido — podem ser páginas falsas em um ataque MITM.</p>
+                            </div>
+                        </div>
+                        <div class="checklist-item">
+                            <div class="checklist-header">
+                                <span class="priority-badge medium">Importante</span>
+                                <h3><i class="fas fa-mobile-alt"></i> Prefira dados móveis</h3>
+                            </div>
+                            <div class="checklist-content">
+                                <p>Para acessar bancos ou informações sensíveis em locais públicos, use os dados do celular (4G/5G) em vez do Wi-Fi. A conexão é mais difícil de interceptar.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert-box success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Resumo:</strong> Em Wi-Fi público, use VPN. Verifique HTTPS nos sites. Para operações sensíveis, prefira dados móveis. Essas práticas reduzem drasticamente o risco de ataques Man-in-the-Middle.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js"></script>
+    <script src="../i18n.js" defer></script>
+</body>
+</html>

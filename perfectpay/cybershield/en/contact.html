@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact | CyberShield</title>
+    <meta name="description" content="Get in touch with CyberShield. Send suggestions, report bugs or propose partnerships.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="index.html#articles">Articles</a></li>
+                <li><a href="index.html#platforms">Platforms</a></li>
+                <li><a href="tools.html">Tools</a></li>
+                <li><a href="alerts.html">Alerts</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> VIP Area</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <section class="page-hero page-hero-default">
+        <div class="page-hero-bg"><div class="grid-overlay"></div></div>
+        <div class="page-hero-content">
+            <div class="breadcrumb">
+                <a href="index.html">Home</a><i class="fas fa-chevron-right"></i><span>Contact</span>
+            </div>
+            <h1>Get in <span class="gradient-text">Touch</span></h1>
+            <p>Send suggestions, report issues or propose partnerships. We're here to help on your digital security journey.</p>
+        </div>
+    </section>
+
+    <section class="page-content">
+        <div class="container">
+            <div class="content-grid" style="grid-template-columns: 1fr 1fr; max-width: 1000px; margin: 0 auto;">
+                <div class="main-column">
+                    <div class="content-section">
+                        <h2><i class="fas fa-envelope" style="margin-right: 12px; color: var(--primary);"></i>Contact Form</h2>
+                        <form class="newsletter-form contact-form" id="contactForm">
+                            <div class="form-group form-group-vertical">
+                                <input type="text" name="name" placeholder="Your name" required>
+                                <input type="email" name="email" placeholder="Your email" required>
+                                <select name="subject" required>
+                                    <option value="">Select a subject</option>
+                                    <option value="suggestion">Suggestion</option>
+                                    <option value="bug">Bug</option>
+                                    <option value="partnership">Partnership</option>
+                                    <option value="other">Other</option>
+                                </select>
+                                <textarea name="message" placeholder="Your message" rows="6" required></textarea>
+                                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">
+                                    <i class="fas fa-paper-plane"></i>
+                                    Send Message
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="content-section">
+                        <h2><i class="fas fa-share-alt" style="margin-right: 12px; color: var(--primary);"></i>Social Media</h2>
+                        <p>Follow us for security tips, scam alerts and news in real time.</p>
+                        <div class="social-links" style="margin-top: 24px;">
+                            <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                            <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                            <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                            <a href="#" aria-label="Discord"><i class="fab fa-discord"></i></a>
+                            <a href="#" aria-label="GitHub"><i class="fab fa-github"></i></a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="main-column">
+                    <div class="content-section">
+                        <h2><i class="fas fa-question-circle" style="margin-right: 12px; color: var(--primary);"></i>Frequently Asked Questions</h2>
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">1</span><strong>Is CyberShield free?</strong></span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Yes! All educational content on CyberShield is 100% free. Our mission is to democratize digital security knowledge. We also offer a VIP Area with exclusive content for those who want to dive deeper.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">2</span><strong>How often are new articles published?</strong></span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>We publish new articles weekly, plus updates when new scams or vulnerabilities emerge. Subscribe to our newsletter to get updates directly in your inbox.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">3</span><strong>Can I suggest article topics?</strong></span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Absolutely! We love receiving suggestions from our community. Use the contact form selecting "Suggestion" as the subject. All ideas are reviewed by our team.</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">4</span><strong>I found an error on the site. How do I report it?</strong></span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>If you found a bug, broken link or incorrect information, use the contact form with "Bug" as the subject and describe the problem in detail. Thanks for helping us keep CyberShield accurate!</p>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="accordion-title"><span class="number">5</span><strong>Does CyberShield accept partnerships?</strong></span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Yes, we're open to partnerships with security companies, educators and other organizations aligned with our mission. Send a proposal via the form selecting "Partnership" and our team will get in touch.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <p class="copyright">© 2026 CyberShield. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js"></script>
+    <script src="../page-script.js"></script>
+    <script src="../i18n.js" defer></script>
+</body>
+</html>

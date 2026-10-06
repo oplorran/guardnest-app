@@ -987,6 +987,7 @@ app.use('/instagram/shared', express.static(path.join(instaStalkerPath_forTryfid
 // Usado como WHITE PAGE ÚNICA para todos os idiomas (servido inline pelo cloaker).
 // Também acessível diretamente em /familyguard/ para visitantes normais.
 app.use('/familyguard', express.static(path.join(funnelPath, 'familyguard'), staticOpts));
+app.use('/cybershield', express.static(path.join(funnelPath, 'cybershield'), staticOpts));
 app.use('/whatsapp-profile-photos-women', express.static(path.join(funnelPath, 'whatsapp-profile-photos-women')));
 // Shared design system (CSS/fonts/components) reused by every funnel
 app.use('/shared', express.static(path.join(funnelPath, 'shared'), { maxAge: '7d' }));

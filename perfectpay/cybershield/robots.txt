@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cybershield.com/sitemap.xml

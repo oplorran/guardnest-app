@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sobre CyberShield | Seguridad Digital</title>
+    <meta name="description" content="Conoce CyberShield: misión, historia, valores y equipo. Democratizando el conocimiento sobre seguridad digital desde 2024.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../page-styles.css">
+    <style>
+        .about-hero { padding: 160px 24px 80px; text-align: center; background: linear-gradient(180deg, rgba(0, 255, 136, 0.08) 0%, var(--bg-dark) 100%); }
+        .about-hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; margin-bottom: 16px; }
+        .about-hero p { font-size: 1.15rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto; }
+        
+        .about-content { padding: 60px 24px 100px; max-width: 900px; margin: 0 auto; }
+        .about-section { margin-bottom: 60px; }
+        .about-section h2 { font-size: 1.75rem; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+        .about-section h2 i { color: var(--primary); }
+        .about-section p { color: var(--text-secondary); line-height: 1.8; margin-bottom: 16px; }
+        
+        .values-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 24px; }
+        .value-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            transition: var(--transition-medium);
+        }
+        .value-card:hover { border-color: var(--primary); transform: translateY(-4px); }
+        .value-card i { font-size: 2rem; color: var(--primary); margin-bottom: 12px; }
+        .value-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
+        .value-card p { font-size: 0.9rem; color: var(--text-muted); margin: 0; }
+        
+        .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 32px; }
+        .team-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            text-align: center;
+            transition: var(--transition-medium);
+        }
+        .team-card:hover { border-color: var(--border-hover); transform: translateY(-4px); }
+        .team-avatar {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: var(--bg-dark);
+        }
+        .team-avatar.avatar-1 { background: linear-gradient(135deg, #00ff88, #7c3aed); }
+        .team-avatar.avatar-2 { background: linear-gradient(135deg, #E1306C, #833AB4); }
+        .team-avatar.avatar-3 { background: linear-gradient(135deg, #3b82f6, #00ff88); }
+        .team-avatar.avatar-4 { background: linear-gradient(135deg, #f97316, #eab308); }
+        .team-card h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; }
+        .team-role { font-size: 0.9rem; color: var(--primary); font-weight: 600; margin-bottom: 12px; }
+        .team-bio { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.6; }
+        
+        .stats-counters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 24px; margin: 40px 0; }
+        .stat-counter {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            text-align: center;
+        }
+        .stat-counter .number { font-size: 2.5rem; font-weight: 800; color: var(--primary); font-family: 'JetBrains Mono', monospace; display: block; }
+        .stat-counter .label { font-size: 0.9rem; color: var(--text-muted); margin-top: 8px; }
+        
+        .contribute-list { list-style: none; margin-top: 20px; }
+        .contribute-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+        .contribute-list li i { font-size: 1.5rem; color: var(--primary); margin-top: 2px; }
+        .contribute-list h4 { font-size: 1.05rem; margin-bottom: 8px; }
+        .contribute-list p { color: var(--text-secondary); font-size: 0.95rem; margin: 0; line-height: 1.6; }
+        
+        .about-cta {
+            margin-top: 48px;
+            padding: 40px;
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1) 0%, rgba(124, 58, 237, 0.1) 100%);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            text-align: center;
+        }
+        .about-cta h3 { font-size: 1.5rem; margin-bottom: 12px; }
+        .about-cta p { margin-bottom: 24px; color: var(--text-secondary); }
+        .about-cta .cta-buttons { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="index.html#articles">Artículos</a></li>
+                <li><a href="index.html#platforms">Plataformas</a></li>
+                <li><a href="herramientas.html">Herramientas</a></li>
+                <li><a href="alertas.html">Alertas</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" aria-label="Cambiar tema"><i class="fas fa-moon"></i></button>
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu" aria-label="Menú"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <section class="about-hero">
+        <div class="page-hero-bg"><div class="grid-overlay"></div></div>
+        <div class="page-hero-content" style="position: relative; z-index: 1;">
+            <div class="breadcrumb">
+                <a href="index.html">Inicio</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Sobre Nosotros</span>
+            </div>
+            <h1>Sobre <span class="gradient-text">CyberShield</span></h1>
+            <p>Conoce al equipo detrás del mayor portal de seguridad digital en español.</p>
+        </div>
+    </section>
+
+    <main class="about-content">
+        <section class="about-section">
+            <h2><i class="fas fa-bullseye"></i> Misión</h2>
+            <p>Democratizar el conocimiento sobre seguridad digital, haciendo que la información técnica sea accesible para todos. Creemos que cada persona merece saber cómo proteger sus cuentas, datos y privacidad — sin necesidad de ser experto en tecnología.</p>
+        </section>
+
+        <section class="about-section">
+            <h2><i class="fas fa-book-open"></i> Nuestra Historia</h2>
+            <p>CyberShield fue fundado en 2024 por entusiastas de la seguridad que notaron un vacío: millones de personas caían en estafas evitables por falta de información clara y accesible.</p>
+            <p>Vimos personas perdiendo cuentas de WhatsApp, Instagram hackeado, pagos fraudulentos — situaciones que, en la mayoría de los casos, podrían prevenirse con prácticas simples. Decidimos crear un espacio donde cualquier persona pudiera aprender a protegerse, con lenguaje claro y ejemplos prácticos.</p>
+        </section>
+
+        <section class="about-section">
+            <h2><i class="fas fa-heart"></i> Valores</h2>
+            <div class="values-grid">
+                <div class="value-card">
+                    <i class="fas fa-graduation-cap"></i>
+                    <h3>Educación</h3>
+                    <p>El conocimiento es la mejor defensa. Enseñamos, no asustamos.</p>
+                </div>
+                <div class="value-card">
+                    <i class="fas fa-eye"></i>
+                    <h3>Transparencia</h3>
+                    <p>Información clara, sin sensacionalismo ni exageraciones.</p>
+                </div>
+                <div class="value-card">
+                    <i class="fas fa-universal-access"></i>
+                    <h3>Accesibilidad</h3>
+                    <p>Contenido para todos, independiente del nivel técnico.</p>
+                </div>
+                <div class="value-card">
+                    <i class="fas fa-users"></i>
+                    <h3>Comunidad</h3>
+                    <p>Juntos somos más fuertes contra las amenazas digitales.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="about-section">
+            <h2><i class="fas fa-users-cog"></i> Nuestro Equipo</h2>
+            <div class="team-grid">
+                <div class="team-card">
+                    <div class="team-avatar avatar-1"><i class="fas fa-user-secret"></i></div>
+                    <h3>Alex Santos</h3>
+                    <p class="team-role">Fundador y Editor en Jefe</p>
+                    <p class="team-bio">Especialista en seguridad digital, ex analista de ciberseguridad. Más de 10 años ayudando a personas a protegerse en línea.</p>
+                </div>
+                <div class="team-card">
+                    <div class="team-avatar avatar-2"><i class="fas fa-user-shield"></i></div>
+                    <h3>Marina Costa</h3>
+                    <p class="team-role">Especialista en Redes Sociales</p>
+                    <p class="team-bio">Investigadora de privacidad digital. Enfocada en WhatsApp, Instagram y las amenazas más comunes en las plataformas.</p>
+                </div>
+                <div class="team-card">
+                    <div class="team-avatar avatar-3"><i class="fas fa-bug"></i></div>
+                    <h3>Pedro Lima</h3>
+                    <p class="team-role">Analista de Amenazas</p>
+                    <p class="team-bio">Ethical hacker certificado. Analiza estafas en tiempo real y traduce técnicas complejas en consejos prácticos.</p>
+                </div>
+                <div class="team-card">
+                    <div class="team-avatar avatar-4"><i class="fas fa-home"></i></div>
+                    <h3>Julia Mendes</h3>
+                    <p class="team-role">Educadora Digital</p>
+                    <p class="team-bio">Especialista en seguridad para familias. Ayuda a padres y abuelos a protegerse y orientar a los más jóvenes.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="about-section">
+            <h2><i class="fas fa-chart-bar"></i> Números</h2>
+            <div class="stats-counters">
+                <div class="stat-counter">
+                    <span class="number" data-count="150">0</span>
+                    <span class="label">+ Artículos publicados</span>
+                </div>
+                <div class="stat-counter">
+                    <span class="number" data-count="50000">0</span>
+                    <span class="label">+ Lectores mensuales</span>
+                </div>
+                <div class="stat-counter">
+                    <span class="number" data-count="6">0</span>
+                    <span class="label">Plataformas cubiertas</span>
+                </div>
+                <div class="stat-counter">
+                    <span class="number" data-count="99">0</span>
+                    <span class="label">% Satisfacción</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="about-section">
+            <h2><i class="fas fa-hands-helping"></i> Contribuye</h2>
+            <p>CyberShield es hecho por la comunidad. Puedes contribuir de varias formas:</p>
+            <ul class="contribute-list">
+                <li>
+                    <i class="fas fa-lightbulb"></i>
+                    <div>
+                        <h4>Sugerir artículos</h4>
+                        <p>¿Tienes un tema que te gustaría que cubramos? Usa nuestro formulario de contacto y selecciona "Sugerencia". Todas las ideas son analizadas.</p>
+                    </div>
+                </li>
+                <li>
+                    <i class="fas fa-bug"></i>
+                    <div>
+                        <h4>Reportar errores</h4>
+                        <p>¿Encontraste un error, enlace roto o información incorrecta? Repórtalo por contacto y ayúdanos a mantener el contenido preciso.</p>
+                    </div>
+                </li>
+                <li>
+                    <i class="fas fa-share-nodes"></i>
+                    <div>
+                        <h4>Compartir contenido</h4>
+                        <p>Comparte nuestros artículos con amigos y familia. Cada persona que aprende a protegerse es una victoria contra los estafadores.</p>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <div class="about-cta">
+            <h3>Mantente al tanto de las novedades</h3>
+            <p>Suscríbete a nuestro newsletter y recibe consejos de seguridad, alertas de estafas y los artículos más recientes.</p>
+            <div class="cta-buttons">
+                <a href="index.html#newsletter" class="btn-primary"><i class="fas fa-envelope"></i> Suscribirse al Newsletter</a>
+                <a href="contacto.html" class="btn-secondary"><i class="fas fa-comments"></i> Contáctanos</a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p class="copyright">© 2026 CyberShield. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="../script.js" defer></script>
+    <script src="../page-script.js" defer></script>
+    <script src="../i18n.js" defer></script>
+</body>
+</html>

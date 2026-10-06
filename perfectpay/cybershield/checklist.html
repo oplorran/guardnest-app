@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checklist de Segurança Digital | CyberShield</title>
+    <meta name="description" content="Checklist interativo de segurança digital. Verifique senhas, WhatsApp, Instagram, dispositivos, email e navegação. Salve seu progresso e compartilhe seu score.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="page-styles.css">
+    <style>
+        .checklist-hero {
+            padding: 160px 24px 80px;
+            text-align: center;
+            background: linear-gradient(180deg, rgba(0, 255, 136, 0.08) 0%, var(--bg-dark) 100%);
+        }
+        .checklist-hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; margin-bottom: 16px; }
+        .checklist-hero p { font-size: 1.15rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto 40px; }
+        
+        /* Progress Bar */
+        .checklist-progress-wrapper {
+            max-width: 900px;
+            margin: 0 auto 48px;
+            padding: 24px 32px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+        }
+        .checklist-progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .checklist-progress-header h3 { font-size: 1.1rem; font-weight: 700; }
+        .checklist-progress-percent {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .checklist-progress-bar {
+            height: 12px;
+            background: var(--bg-elevated);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .checklist-progress-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 6px;
+            transition: width 0.5s ease;
+        }
+        
+        /* Category Cards */
+        .checklist-categories {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 24px 100px;
+        }
+        .checklist-category {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px 32px;
+            margin-bottom: 24px;
+            transition: var(--transition-medium);
+        }
+        .checklist-category:hover { border-color: var(--border-hover); }
+        .checklist-category-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .checklist-category-title {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .checklist-category-title i { color: var(--primary); }
+        .checklist-category-progress {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .checklist-category-progress span { color: var(--primary); }
+        .checklist-items { display: flex; flex-direction: column; gap: 12px; }
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 18px;
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            transition: var(--transition-fast);
+        }
+        .checklist-item:hover { background: var(--bg-card-hover); }
+        .checklist-item.checked { background: rgba(0, 255, 136, 0.08); border: 1px solid rgba(0, 255, 136, 0.2); }
+        .checklist-item input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+        .checklist-item label {
+            flex: 1;
+            cursor: pointer;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+        }
+        .checklist-item.checked label { color: var(--text-secondary); text-decoration: line-through; }
+        .checklist-item.checked .check-icon { display: flex; }
+        .checklist-item .check-icon {
+            display: none;
+            width: 28px;
+            height: 28px;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: var(--bg-dark);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            animation: checkPop 0.3s ease;
+        }
+        @keyframes checkPop {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        /* Actions */
+        .checklist-actions {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 32px;
+        }
+        .checklist-actions .btn-secondary { color: #ef4444; border-color: rgba(239, 68, 68, 0.5); }
+        .checklist-actions .btn-secondary:hover { border-color: #ef4444; color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+        
+        .share-score {
+            margin-top: 48px;
+            padding: 32px;
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1) 0%, rgba(124, 58, 237, 0.1) 100%);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            text-align: center;
+        }
+        .share-score h3 { font-size: 1.25rem; margin-bottom: 12px; }
+        .share-score p { color: var(--text-secondary); margin-bottom: 20px; font-size: 0.95rem; }
+        .share-buttons-checklist { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+        .share-btn-checklist {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition-fast);
+        }
+        .share-btn-checklist:hover { border-color: var(--primary); color: var(--primary); }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Cyber<span class="highlight">Shield</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html">Início</a></li>
+                <li><a href="index.html#articles">Artigos</a></li>
+                <li><a href="index.html#platforms">Plataformas</a></li>
+                <li><a href="ferramentas.html">Ferramentas</a></li>
+                <li><a href="checklist.html" class="active">Checklist</a></li>
+                <li><a href="index.html#newsletter">Newsletter</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <!-- Language selector injected by i18n.js -->
+                <button class="btn-primary"><i class="fas fa-lock"></i> Área VIP</button>
+            </div>
+            <button class="mobile-menu" id="mobileMenu"><span></span><span></span><span></span></button>
+        </div>
+    </nav>
+
+    <section class="checklist-hero">
+        <div class="page-hero-bg"><div class="grid-overlay"></div></div>
+        <div class="page-hero-content" style="position: relative; z-index: 1;">
+            <div class="breadcrumb">
+                <a href="index.html">Início</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Checklist de Segurança</span>
+            </div>
+            <h1>Checklist de <span class="gradient-text">Segurança Digital</span></h1>
+            <p>Verifique seus hábitos de segurança em 6 categorias. Seu progresso é salvo automaticamente. Complete todos os itens e compartilhe seu score!</p>
+        </div>
+    </section>
+
+    <div class="checklist-progress-wrapper">
+        <div class="checklist-progress-header">
+            <h3><i class="fas fa-chart-line" style="margin-right: 8px; color: var(--primary);"></i>Progresso Geral</h3>
+            <span class="checklist-progress-percent" id="overallPercent">0%</span>
+        </div>
+        <div class="checklist-progress-bar">
+            <div class="checklist-progress-fill" id="overallProgress" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <div class="checklist-categories">
+        <!-- Senhas -->
+        <div class="checklist-category" data-category="senhas">
+            <div class="checklist-category-header">
+                <h3 class="checklist-category-title"><i class="fas fa-key"></i> Senhas</h3>
+                <span class="checklist-category-progress"><span id="cat-senhas">0</span>/8</span>
+            </div>
+            <div class="checklist-items">
+                <div class="checklist-item" data-id="senhas-1"><input type="checkbox" id="c1"><label for="c1">Uso gerenciador de senhas</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="senhas-2"><input type="checkbox" id="c2"><label for="c2">Senhas únicas para cada conta</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="senhas-3"><input type="checkbox" id="c3"><label for="c3">Senhas com 12+ caracteres</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="senhas-4"><input type="checkbox" id="c4"><label for="c4">Sem dados pessoais na senha</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="senhas-5"><input type="checkbox" id="c5"><label for="c5">2FA ativado nas contas importantes</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="senhas-6"><input type="checkbox" id="c6"><label for="c6">Alterar senhas regularmente</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="senhas-7"><input type="checkbox" id="c7"><label for="c7">Não anotar senhas em papel</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="senhas-8"><input type="checkbox" id="c8"><label for="c8">Verificar vazamentos (Have I Been Pwned)</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+            </div>
+        </div>
+
+        <!-- WhatsApp -->
+        <div class="checklist-category" data-category="whatsapp">
+            <div class="checklist-category-header">
+                <h3 class="checklist-category-title"><i class="fab fa-whatsapp" style="color: var(--whatsapp);"></i> WhatsApp</h3>
+                <span class="checklist-category-progress"><span id="cat-whatsapp">0</span>/6</span>
+            </div>
+            <div class="checklist-items">
+                <div class="checklist-item" data-id="whatsapp-1"><input type="checkbox" id="c9"><label for="c9">Verificação em 2 etapas ativada</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="whatsapp-2"><input type="checkbox" id="c10"><label for="c10">Foto de perfil só para contatos</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="whatsapp-3"><input type="checkbox" id="c11"><label for="c11">Verificar dispositivos vinculados</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="whatsapp-4"><input type="checkbox" id="c12"><label for="c12">Backup criptografado</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="whatsapp-5"><input type="checkbox" id="c13"><label for="c13">Bloqueio biométrico ativado</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="whatsapp-6"><input type="checkbox" id="c14"><label for="c14">Desconfiar de códigos SMS suspeitos</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+            </div>
+        </div>
+
+        <!-- Instagram -->
+        <div class="checklist-category" data-category="instagram">
+            <div class="checklist-category-header">
+                <h3 class="checklist-category-title"><i class="fab fa-instagram" style="color: var(--instagram);"></i> Instagram</h3>
+                <span class="checklist-category-progress"><span id="cat-instagram">0</span>/6</span>
+            </div>
+            <div class="checklist-items">
+                <div class="checklist-item" data-id="instagram-1"><input type="checkbox" id="c15"><label for="c15">2FA com app autenticador (não SMS)</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="instagram-2"><input type="checkbox" id="c16"><label for="c16">Conta privada (se preferir)</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="instagram-3"><input type="checkbox" id="c17"><label for="c17">Não clicar em links de DMs desconhecidos</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="instagram-4"><input type="checkbox" id="c18"><label for="c18">Verificar atividade de login</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="instagram-5"><input type="checkbox" id="c19"><label for="c19">Revisar apps e sites conectados</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="instagram-6"><input type="checkbox" id="c20"><label for="c20">Cuidado com phishing em ofertas</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+            </div>
+        </div>
+
+        <!-- Dispositivos -->
+        <div class="checklist-category" data-category="dispositivos">
+            <div class="checklist-category-header">
+                <h3 class="checklist-category-title"><i class="fas fa-mobile-alt"></i> Dispositivos</h3>
+                <span class="checklist-category-progress"><span id="cat-dispositivos">0</span>/6</span>
+            </div>
+            <div class="checklist-items">
+                <div class="checklist-item" data-id="dispositivos-1"><input type="checkbox" id="c21"><label for="c21">Sistema operacional atualizado</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="dispositivos-2"><input type="checkbox" id="c22"><label for="c22">Antivírus ativo e atualizado</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="dispositivos-3"><input type="checkbox" id="c23"><label for="c23">Bloqueio de tela ativado</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="dispositivos-4"><input type="checkbox" id="c24"><label for="c24">Criptografia do dispositivo ativada</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="dispositivos-5"><input type="checkbox" id="c25"><label for="c25">Backup regular dos dados</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="dispositivos-6"><input type="checkbox" id="c26"><label for="c26">Não usar WiFi público sem VPN</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+            </div>
+        </div>
+
+        <!-- Email -->
+        <div class="checklist-category" data-category="email">
+            <div class="checklist-category-header">
+                <h3 class="checklist-category-title"><i class="fas fa-envelope"></i> Email</h3>
+                <span class="checklist-category-progress"><span id="cat-email">0</span>/5</span>
+            </div>
+            <div class="checklist-items">
+                <div class="checklist-item" data-id="email-1"><input type="checkbox" id="c27"><label for="c27">2FA no email principal</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="email-2"><input type="checkbox" id="c28"><label for="c28">Não abrir anexos suspeitos</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="email-3"><input type="checkbox" id="c29"><label for="c29">Verificar remetente antes de clicar</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="email-4"><input type="checkbox" id="c30"><label for="c30">Usar email diferente para cadastros</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="email-5"><input type="checkbox" id="c31"><label for="c31">Verificar vazamentos de email</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+            </div>
+        </div>
+
+        <!-- Navegação -->
+        <div class="checklist-category" data-category="navegacao">
+            <div class="checklist-category-header">
+                <h3 class="checklist-category-title"><i class="fas fa-globe"></i> Navegação</h3>
+                <span class="checklist-category-progress"><span id="cat-navegacao">0</span>/5</span>
+            </div>
+            <div class="checklist-items">
+                <div class="checklist-item" data-id="navegacao-1"><input type="checkbox" id="c32"><label for="c32">Verificar HTTPS nos sites</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="navegacao-2"><input type="checkbox" id="c33"><label for="c33">Não salvar senhas no navegador</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="navegacao-3"><input type="checkbox" id="c34"><label for="c34">Limpar cookies periodicamente</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="navegacao-4"><input type="checkbox" id="c35"><label for="c35">Usar bloqueador de anúncios</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+                <div class="checklist-item" data-id="navegacao-5"><input type="checkbox" id="c36"><label for="c36">VPN em redes públicas</label><div class="check-icon"><i class="fas fa-check"></i></div></div>
+            </div>
+        </div>
+
+        <div class="checklist-actions">
+            <button class="btn-secondary" id="resetProgress"><i class="fas fa-undo"></i> Resetar Progresso</button>
+        </div>
+
+        <div class="share-score">
+            <h3><i class="fas fa-share-alt" style="margin-right: 8px; color: var(--primary);"></i>Compartilhe seu Score</h3>
+            <p>Concluiu o checklist? Compartilhe sua pontuação e incentive amigos e família a também se protegerem!</p>
+            <div class="share-buttons-checklist">
+                <a href="#" class="share-btn-checklist" id="shareWhatsApp"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                <a href="#" class="share-btn-checklist" id="shareTwitter"><i class="fab fa-twitter"></i> Twitter</a>
+                <button class="share-btn-checklist" id="copyLink" style="border: none; cursor: pointer; font-family: inherit;"><i class="fas fa-link"></i> Copiar Link</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a href="index.html" class="logo"><i class="fas fa-shield-halved"></i><span>Cyber<span class="highlight">Shield</span></span></a>
+                    <p>Seu portal de segurança digital. Conhecimento é a melhor proteção contra ameaças online.</p>
+                    <div class="social-links">
+                        <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                        <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="#" aria-label="Discord"><i class="fab fa-discord"></i></a>
+                        <a href="#" aria-label="GitHub"><i class="fab fa-github"></i></a>
+                    </div>
+                </div>
+                <div class="footer-links">
+                    <h4>Plataformas</h4>
+                    <ul>
+                        <li><a href="whatsapp.html">WhatsApp</a></li>
+                        <li><a href="instagram.html">Instagram</a></li>
+                        <li><a href="tiktok.html">TikTok</a></li>
+                        <li><a href="snapchat.html">Snapchat</a></li>
+                        <li><a href="facebook.html">Facebook</a></li>
+                        <li><a href="telegram.html">Telegram</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>Recursos</h4>
+                    <ul>
+                        <li><a href="artigos.html">Todos os Artigos</a></li>
+                        <li><a href="ferramentas.html">Ferramentas</a></li>
+                        <li><a href="checklist.html">Checklist</a></li>
+                        <li><a href="teste-seguranca.html">Teste de Segurança</a></li>
+                        <li><a href="contato.html">Contato</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>Legal</h4>
+                    <ul>
+                        <li><a href="termos.html">Termos de Uso</a></li>
+                        <li><a href="privacidade.html">Política de Privacidade</a></li>
+                        <li><a href="disclaimer.html">Aviso Legal</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <div class="disclaimer">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p><strong>Aviso:</strong> Todo conteúdo é fornecido apenas para fins educacionais. O uso indevido de técnicas descritas pode ser ilegal. Seja responsável.</p>
+                </div>
+                <p class="copyright">© 2026 CyberShield. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <button class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="script.js"></script>
+    <script src="page-script.js"></script>
+    <script>
+    (function() {
+        const STORAGE_KEY = 'cybershield_checklist';
+        const TOTAL_ITEMS = 36;
+        const CATEGORIES = {
+            senhas: { count: 8, ids: ['senhas-1','senhas-2','senhas-3','senhas-4','senhas-5','senhas-6','senhas-7','senhas-8'] },
+            whatsapp: { count: 6, ids: ['whatsapp-1','whatsapp-2','whatsapp-3','whatsapp-4','whatsapp-5','whatsapp-6'] },
+            instagram: { count: 6, ids: ['instagram-1','instagram-2','instagram-3','instagram-4','instagram-5','instagram-6'] },
+            dispositivos: { count: 6, ids: ['dispositivos-1','dispositivos-2','dispositivos-3','dispositivos-4','dispositivos-5','dispositivos-6'] },
+            email: { count: 5, ids: ['email-1','email-2','email-3','email-4','email-5'] },
+            navegacao: { count: 5, ids: ['navegacao-1','navegacao-2','navegacao-3','navegacao-4','navegacao-5'] }
+        };
+
+        function loadState() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+            } catch { return {}; }
+        }
+        function saveState(state) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function getState() {
+            const state = loadState();
+            document.querySelectorAll('.checklist-item').forEach(item => {
+                const id = item.dataset.id;
+                const checkbox = item.querySelector('input[type="checkbox"]');
+                if (state[id]) {
+                    checkbox.checked = true;
+                    item.classList.add('checked');
+                } else {
+                    checkbox.checked = false;
+                    item.classList.remove('checked');
+                }
+            });
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const state = loadState();
+            let total = 0;
+            for (const [cat, config] of Object.entries(CATEGORIES)) {
+                const checked = config.ids.filter(id => state[id]).length;
+                total += checked;
+                document.getElementById(`cat-${cat}`).textContent = checked;
+            }
+            const percent = Math.round((total / TOTAL_ITEMS) * 100);
+            document.getElementById('overallPercent').textContent = percent + '%';
+            document.getElementById('overallProgress').style.width = percent + '%';
+        }
+
+        document.querySelectorAll('.checklist-item').forEach(item => {
+            const checkbox = item.querySelector('input[type="checkbox"]');
+            checkbox.addEventListener('change', () => {
+                const state = loadState();
+                state[item.dataset.id] = checkbox.checked;
+                saveState(state);
+                item.classList.toggle('checked', checkbox.checked);
+                updateProgress();
+            });
+        });
+
+        document.getElementById('resetProgress').addEventListener('click', () => {
+            if (confirm('Tem certeza que deseja resetar todo o progresso?')) {
+                localStorage.removeItem(STORAGE_KEY);
+                getState();
+            }
+        });
+
+        const pageUrl = window.location.href;
+        const shareText = 'Completei o Checklist de Segurança Digital do CyberShield! Verifique sua segurança: ';
+
+        document.getElementById('shareWhatsApp').href = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText + pageUrl)}`;
+        document.getElementById('shareTwitter').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`;
+
+        document.getElementById('copyLink').addEventListener('click', () => {
+            navigator.clipboard.writeText(pageUrl + '\n\n' + shareText).then(() => {
+                const btn = document.getElementById('copyLink');
+                const orig = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check"></i> Copiado!';
+                setTimeout(() => { btn.innerHTML = orig; }, 2000);
+            });
+        });
+
+        getState();
+    })();
+    </script>
+    <script src="i18n.js" defer></script>
+</body>
+</html>
