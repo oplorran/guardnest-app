@@ -212,6 +212,17 @@
         }
     }
 
+    function applyInPlace(lang) {
+        if (document.documentElement.getAttribute('data-cs-shell') !== 'en' || typeof window.csApplyLang !== 'function') return false;
+        if (!LANGS[lang]) return false;
+        localStorage.setItem('cyberShieldLang', lang);
+        localStorage.setItem('cyberShieldLangChosen', '1');
+        document.documentElement.setAttribute('data-cs-lang', lang);
+        document.documentElement.lang = lang;
+        window.csApplyLang(lang);
+        return true;
+    }
+
     function showLangSuggestion(suggestedLang) {
         var langInfo = LANGS[suggestedLang];
         if (!langInfo) return;
@@ -243,8 +254,13 @@
         });
 
         banner.querySelector('.lang-suggestion-yes').addEventListener('click', function() {
-            localStorage.setItem('cyberShieldLang', suggestedLang);
-            window.location.href = getUrlForLang(suggestedLang);
+            if (!applyInPlace(suggestedLang)) {
+                localStorage.setItem('cyberShieldLang', suggestedLang);
+                window.location.href = getUrlForLang(suggestedLang);
+                return;
+            }
+            banner.classList.remove('visible');
+            setTimeout(function() { banner.remove(); }, 400);
         });
 
         banner.querySelector('.lang-suggestion-no').addEventListener('click', function() {
@@ -320,8 +336,26 @@
         });
 
         selector.querySelector('.lang-dropdown').querySelectorAll('.lang-option').forEach(function(opt) {
-            opt.addEventListener('click', function() {
-                localStorage.setItem('cyberShieldLang', opt.getAttribute('data-lang'));
+            opt.addEventListener('click', function(e) {
+                var lang = opt.getAttribute('data-lang');
+                if (!applyInPlace(lang)) {
+                    localStorage.setItem('cyberShieldLang', lang);
+                    return;
+                }
+                e.preventDefault();
+                var codeEl = selector.querySelector('.lang-code');
+                if (codeEl) codeEl.textContent = LANGS[lang].code.toUpperCase();
+                var flagEl = selector.querySelector('.lang-selector-btn .lang-flag');
+                if (flagEl) flagEl.textContent = LANGS[lang].flag;
+                selector.querySelectorAll('.lang-option').forEach(function(o) {
+                    var on = o.getAttribute('data-lang') === lang;
+                    o.classList.toggle('active', on);
+                    var check = o.querySelector('.fa-check');
+                    if (on && !check) o.insertAdjacentHTML('beforeend', '<i class="fas fa-check"></i>');
+                    else if (!on && check) check.remove();
+                });
+                selector.classList.remove('open');
+                btn.setAttribute('aria-expanded', 'false');
             });
         });
 

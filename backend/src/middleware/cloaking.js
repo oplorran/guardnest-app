@@ -55,8 +55,9 @@ const whiteHtmlCache = new (require('../lib/bounded-map').BoundedMap)(200);
  * (age.html, privacy.html...) continuem resolvendo para /familyguard/
  * mesmo servindo o HTML na URL do funil (modo inline, sem 302).
  */
-function readInternalWhiteHtml(target) {
-    if (whiteHtmlCache.has(target)) return whiteHtmlCache.get(target);
+function readInternalWhiteHtml(target, langOverride) {
+    const cacheKey = target + '|' + (langOverride || '');
+    if (whiteHtmlCache.has(cacheKey)) return whiteHtmlCache.get(cacheKey);
 
     const rel = target.replace(/^\/+/, '');
     const fileName = rel.toLowerCase().endsWith('.html') ? rel : path.join(rel, 'index.html');
@@ -88,11 +89,10 @@ function readInternalWhiteHtml(target) {
         const baseHref = target.endsWith('/') ? target : target.replace(/[^/]+$/, '');
         html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="${baseHref}">`);
     }
-    const lang = (String(target).match(/\/cybershield\/(en|es|fr|it|de)(\/|$)/) || [])[1] || 'pt';
+    const lang = langOverride || (String(target).match(/\/cybershield\/(en|es|fr|it|de)(\/|$)/) || [])[1] || 'pt';
     html = html.replace(/<html([^>]*)>/i, (m, attrs) => {
-        let a = attrs.replace(/\sdata-cs-lang="[^"]*"/i, '');
-        if (!/\slang=/i.test(a)) a += ` lang="${lang}"`;
-        return `<html${a} data-cs-lang="${lang}">`;
+        let a = attrs.replace(/\sdata-cs-lang="[^"]*"/i, '').replace(/\slang="[^"]*"/i, '');
+        return `<html${a} lang="${lang}" data-cs-lang="${lang}">`;
     });
 
     // Fingerprint de automação: detecta headless/emulador e marca cookie. Como a
@@ -102,7 +102,7 @@ function readInternalWhiteHtml(target) {
         html = html.replace(/<head[^>]*>/i, (m) => `${m}<script src="/shared/js/cloak-fp.js"></script>`);
     }
 
-    whiteHtmlCache.set(target, html);
+    whiteHtmlCache.set(cacheKey, html);
     return html;
 }
 
@@ -775,7 +775,11 @@ function createCloakingMiddleware() {
             if (m) lang = m[1];
         }
         if (!lang) lang = detectFunnelLocale(req);
-        return WHITE_LANG_PATH[lang] || WHITE_LANG_PATH.en;
+        // Um único visual: a home inglesa (a de tryfidelo.com). Francês, italiano
+        // e alemão trocam o texto nessa mesma página, sem /fr /it /de.
+        if (lang === 'pt') return { target: '/cybershield/', lang };
+        if (lang === 'es') return { target: '/cybershield/es/', lang };
+        return { target: '/cybershield/en/', lang };
     }
     const blockedCountries = (process.env.CLOAKING_BLOCKED_COUNTRIES || 'BR')
         .split(',').map(c => c.trim().toUpperCase()).filter(Boolean);
@@ -868,7 +872,12 @@ function createCloakingMiddleware() {
     // by Express static) and external URLs (fetched and stamped with <base>).
     async function deliverWhite(req, res, next) {
         let target = pickWhiteURL(req);
-        if (String(target).includes('cybershield')) target = cybershieldPath(req);
+        let langOverride = null;
+        if (String(target).includes('cybershield')) {
+            const picked = cybershieldPath(req);
+            target = picked.target;
+            langOverride = picked.lang;
+        }
         if (!target) return res.status(404).end();
         if (whiteMode === 'inline') {
             // Internal target: serve o HTML da white page NA MESMA URL (200), sem
@@ -877,7 +886,7 @@ function createCloakingMiddleware() {
             // de cloaking — servir inline elimina esse rastro.
             if (target.startsWith('/')) {
                 try {
-                    const html = readInternalWhiteHtml(target);
+                    const html = readInternalWhiteHtml(target, langOverride);
                     res.set('Content-Type', 'text/html; charset=utf-8');
                     res.set('Cache-Control', 'no-store');
                     return res.status(200).send(html);
