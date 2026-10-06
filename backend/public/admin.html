@@ -15708,6 +15708,18 @@ s0.parentNode.insertBefore(s1,s0);
                     </div>
                 </div>
 
+                ${renderCloakBreakdowns(data)}
+
+                <div class="chart-card" style="margin-bottom:20px;">
+                    <div class="chart-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <span class="chart-title">🩺 Saúde da white por domínio</span>
+                        <button class="btn-secondary" onclick="runCloakHealthCheck()">▶️ Testar agora</button>
+                    </div>
+                    <div id="cloakHealthResults" style="padding:14px 22px; font-size:13px; color:var(--text-muted);">
+                        Clique em "Testar agora" para bater em cada domínio de anúncio como o robô do Meta e conferir se a white responde 200 + CyberShield + canonical do host.
+                    </div>
+                </div>
+
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:18px;">
                     <div class="chart-card">
                         <div class="chart-header">
@@ -15813,6 +15825,7 @@ s0.parentNode.insertBefore(s1,s0);
                         <tr style="border-bottom:1px solid var(--border); color:var(--text-muted); font-size:10px; text-transform:uppercase; letter-spacing:0.5px;">
                             <th style="text-align:left; padding:8px 12px;">Hora</th>
                             ${kind === 'blocked' ? '<th style="text-align:left; padding:8px 12px;">Motivo</th>' : ''}
+                            <th style="text-align:left; padding:8px 12px;">Domínio</th>
                             <th style="text-align:left; padding:8px 12px;">IP</th>
                             <th style="text-align:left; padding:8px 12px;">Path</th>
                             <th style="text-align:left; padding:8px 12px;">User-Agent</th>
@@ -15823,6 +15836,7 @@ s0.parentNode.insertBefore(s1,s0);
                             <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
                                 <td style="padding:6px 12px; color:var(--text-muted); font-family:monospace; font-size:11px; white-space:nowrap;">${fmtTime(row.ts)}</td>
                                 ${kind === 'blocked' ? `<td style="padding:6px 12px;">${reasonBadge(row.reason)}</td>` : ''}
+                                <td style="padding:6px 12px; font-size:10px; color:#10b981; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${_cloakEscape(row.host || '')}">${_cloakEscape(row.host || '-')}</td>
                                 <td style="padding:6px 12px; font-family:monospace; font-size:11px;">${_cloakEscape(row.ip || '-')}</td>
                                 <td style="padding:6px 12px; font-family:monospace; font-size:10px; color:#06b6d4; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${_cloakEscape(row.path || '')}">${_cloakEscape(row.path || '-')}</td>
                                 <td style="padding:6px 12px; font-size:10px; color:var(--text-muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${_cloakEscape(row.ua || '')}">${_cloakEscape(row.ua || '-')}</td>
@@ -15831,6 +15845,114 @@ s0.parentNode.insertBefore(s1,s0);
                     </tbody>
                 </table>
             `;
+        }
+
+        // Breakdown por domínio / funil / país (sessão) + alertas automáticos.
+        function _cloakRateColor(rate) {
+            if (rate >= 60) return '#10b981';
+            if (rate >= 40) return '#f59e0b';
+            return '#ef4444';
+        }
+        function _cloakBreakdownTable(map, label, opts) {
+            opts = opts || {};
+            const rows = Object.keys(map || {}).map(k => {
+                const o = map[k] || {};
+                const a = o.allowed || 0, b = o.blocked || 0, t = a + b;
+                return { k, a, b, t, rate: t > 0 ? (a / t * 100) : 0 };
+            }).filter(r => r.t > 0).sort((x, y) => y.t - x.t).slice(0, opts.limit || 12);
+            if (!rows.length) return `<div style="padding:16px 0; color:var(--text-muted); font-size:12px;">Sem dados nesta sessão ainda.</div>`;
+            return `
+                <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                    <thead><tr style="border-bottom:1px solid var(--border); color:var(--text-muted); font-size:10px; text-transform:uppercase; letter-spacing:.5px;">
+                        <th style="text-align:left; padding:6px 10px;">${label}</th>
+                        <th style="text-align:right; padding:6px 10px;">Visitas</th>
+                        <th style="text-align:right; padding:6px 10px;">Offer</th>
+                        <th style="text-align:right; padding:6px 10px;">Safe</th>
+                        <th style="text-align:right; padding:6px 10px;">Aprovação</th>
+                    </tr></thead>
+                    <tbody>
+                        ${rows.map(r => `
+                            <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                                <td style="padding:6px 10px; color:#e2e8f0;">${_cloakEscape(r.k)}</td>
+                                <td style="padding:6px 10px; text-align:right; color:var(--text-muted);">${_cloakFmt(r.t)}</td>
+                                <td style="padding:6px 10px; text-align:right; color:#10b981;">${_cloakFmt(r.a)}</td>
+                                <td style="padding:6px 10px; text-align:right; color:#f59e0b;">${_cloakFmt(r.b)}</td>
+                                <td style="padding:6px 10px; text-align:right; font-weight:700; color:${_cloakRateColor(r.rate)};">${r.rate.toFixed(1)}%</td>
+                            </tr>`).join('')}
+                    </tbody>
+                </table>`;
+        }
+        function renderCloakBreakdowns(data) {
+            const byDomain = data.byDomain || {};
+            const byFunnel = data.byFunnel || {};
+            const byCountry = data.byCountry || {};
+            // ── Alertas automáticos (sessão) ──
+            const alerts = [];
+            Object.keys(byDomain).forEach(h => {
+                const o = byDomain[h]; const t = (o.allowed || 0) + (o.blocked || 0);
+                if (t >= 50) {
+                    const rate = o.allowed / t * 100;
+                    if (rate < 35) alerts.push(`⚠️ <strong>${_cloakEscape(h)}</strong>: aprovação baixa (${rate.toFixed(0)}%) em ${_cloakFmt(t)} visitas — muita gente caindo na white.`);
+                }
+            });
+            const botShare = (() => {
+                const total = (data.allowed || 0) + (data.blocked || 0);
+                const bots = (data.byReason || {}).bot || 0;
+                return total > 0 ? (bots / total * 100) : 0;
+            })();
+            if (botShare >= 40) alerts.push(`🤖 Pico de bots: ${botShare.toFixed(0)}% das visitas da sessão foram robôs.`);
+            const alertBox = alerts.length ? `
+                <div class="config-box" style="margin-bottom:18px; border-left:4px solid #ef4444; background:rgba(239,68,68,0.06);">
+                    <h3 style="margin:0 0 8px; color:#ef4444;">🔔 Alertas</h3>
+                    ${alerts.map(a => `<div style="font-size:13px; margin:4px 0;">${a}</div>`).join('')}
+                </div>` : '';
+            return `
+                ${alertBox}
+                <div class="chart-card" style="margin-bottom:20px;">
+                    <div class="chart-header"><span class="chart-title">🌐 Por domínio de anúncio (sessão)</span></div>
+                    <div style="padding:6px 22px 16px;">${_cloakBreakdownTable(byDomain, 'Domínio')}</div>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:18px; margin-bottom:20px;">
+                    <div class="chart-card">
+                        <div class="chart-header"><span class="chart-title">🧭 Por funil (sessão)</span></div>
+                        <div style="padding:6px 22px 16px;">${_cloakBreakdownTable(byFunnel, 'Funil', { limit: 8 })}</div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header"><span class="chart-title">🌎 Por país (sessão)</span></div>
+                        <div style="padding:6px 22px 16px;">${_cloakBreakdownTable(byCountry, 'País', { limit: 12 })}</div>
+                    </div>
+                </div>`;
+        }
+
+        async function runCloakHealthCheck() {
+            const box = document.getElementById('cloakHealthResults');
+            if (!box) return;
+            box.innerHTML = '<div class="spinner" style="display:inline-block;"></div> Testando domínios…';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/health-check`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                const results = (d && d.results) || [];
+                if (!results.length) { box.innerHTML = '<span style="color:var(--text-muted);">Nenhum domínio de anúncio configurado.</span>'; return; }
+                box.innerHTML = results.map(x => {
+                    const ok = x.ok;
+                    const color = ok ? '#10b981' : '#ef4444';
+                    const icon = ok ? '✅' : '❌';
+                    const bits = [];
+                    bits.push(`HTTP ${x.status || '—'}`);
+                    bits.push(x.cyber ? 'CyberShield ✓' : 'CyberShield ✗');
+                    bits.push(x.canonical ? 'canonical ✓' : 'canonical ✗');
+                    if (x.familyguard) bits.push('⚠️ familyguard');
+                    if (x.error) bits.push('erro: ' + _cloakEscape(x.error));
+                    if (x.ms != null) bits.push(x.ms + 'ms');
+                    return `<div style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                        <span style="font-size:16px;">${icon}</span>
+                        <strong style="color:${color}; min-width:180px;">${_cloakEscape(x.host)}</strong>
+                        <span style="font-size:12px; color:var(--text-muted);">${bits.join(' · ')}</span>
+                    </div>`;
+                }).join('');
+            } catch (e) {
+                box.innerHTML = `<span style="color:#ef4444;">Falha no teste: ${_cloakEscape(e.message)}</span>`;
+            }
         }
 
         function renderCloakingHistoryChart(history) {

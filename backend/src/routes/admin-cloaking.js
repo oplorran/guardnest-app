@@ -7,6 +7,7 @@ const { authenticateToken, requireAdmin } = require('../middleware');
 const pool = require('../database');
 const { checkVPNProxy } = require('../services/geolocation');
 const appSettings = require('../services/app-settings');
+const https = require('https');
 
 let cloakingMiddleware = null;
 
@@ -65,6 +66,61 @@ router.get('/', authenticateToken, requireAdmin, async (req, res) => {
         console.error('cloaking/today error:', err.message);
     }
     res.json({ ...base, today });
+});
+
+// GET /api/admin/cloaking/health-check — bate em cada domínio de anúncio como o
+// crawler do Meta (facebookexternalhit) e confirma que a white responde: HTTP 200
+// + contém "CyberShield" + canonical do próprio host (coerência domínio<->white).
+function fetchWhite(host) {
+    return new Promise((resolve) => {
+        const started = Date.now();
+        const req = https.request({
+            host, port: 443, path: '/whatsapp/en/', method: 'GET',
+            headers: {
+                'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+                'Accept': 'text/html'
+            },
+            timeout: 8000
+        }, (r) => {
+            let body = '';
+            r.on('data', (c) => { if (body.length < 120000) body += c; });
+            r.on('end', () => {
+                const ms = Date.now() - started;
+                const cyber = /CyberShield/i.test(body);
+                const canonical = new RegExp('rel=["\']canonical["\'][^>]*' + host.replace(/[.]/g, '\\.')).test(body)
+                    || body.indexOf('https://' + host + '/cybershield') !== -1;
+                const familyguard = /fg-stage|familyguard/i.test(body);
+                resolve({ host, status: r.statusCode, ms, cyber, canonical, familyguard, size: body.length,
+                    ok: r.statusCode === 200 && cyber && !familyguard });
+            });
+        });
+        req.on('timeout', () => { req.destroy(); resolve({ host, status: 0, ms: Date.now() - started, ok: false, error: 'timeout' }); });
+        req.on('error', (e) => resolve({ host, status: 0, ms: Date.now() - started, ok: false, error: e.message }));
+        req.end();
+    });
+}
+
+router.get('/health-check', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const set = new Set();
+        try {
+            const base = cloakingMiddleware ? cloakingMiddleware.getStats() : {};
+            (base.cloakDomains || []).forEach((d) => { if (d && d.includes('.')) set.add(String(d).toLowerCase().replace(/^www\./, '')); });
+        } catch (_) {}
+        try {
+            const gd = require('../services/gestor-domains');
+            if (gd && typeof gd.list === 'function') {
+                gd.list().forEach((e) => (e.hosts || []).forEach((h) => set.add(String(h).toLowerCase().replace(/^www\./, ''))));
+            }
+        } catch (_) {}
+        // remove hosts internos/gestores que não são domínio de anúncio
+        const hosts = [...set].filter((h) => h && !h.startsWith('go.') && h.includes('.'));
+        if (!hosts.length) return res.json({ results: [] });
+        const results = await Promise.all(hosts.map(fetchWhite));
+        res.json({ checkedAt: new Date().toISOString(), results });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
 });
 
 // POST /api/admin/cloaking/toggle — enable/disable

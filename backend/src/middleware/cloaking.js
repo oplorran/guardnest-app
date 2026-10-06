@@ -128,6 +128,9 @@ const stats = {
     bypassed: 0,
     byReason: { country: 0, desktop: 0, bot: 0 },
     byBypass: { ip: 0, token: 0 },
+    byDomain: {},        // { host: { allowed, blocked } } — sessão
+    byFunnel: {},        // { whatsapp|instagram|blog|outro: { allowed, blocked } }
+    byCountry: {},       // { cc: { allowed, blocked } }
     recentBlocked: [],   // last 50
     recentAllowed: [],   // last 50
     recentBypassed: [],  // last 50
@@ -163,6 +166,36 @@ function contaBloqueio(reason) {
     stats.byReason[r] = (stats.byReason[r] || 0) + 1;
     pendingDelta.blocked++;
     pendingDelta[r] = (pendingDelta[r] || 0) + 1;
+}
+
+// Corta as métricas por domínio, funil e país (sessão). Chamado no desfecho
+// (allowed/blocked) para alimentar os breakdowns do painel.
+function cloakHostOf(req) {
+    return String((req.headers && req.headers.host) || '')
+        .toLowerCase().replace(/^www\./, '').split(':')[0] || '?';
+}
+function cloakFunnelOf(pathname) {
+    const p = String(pathname || '').toLowerCase();
+    if (p.startsWith('/whatsapp')) return 'whatsapp';
+    if (p.startsWith('/instagram') || p.startsWith('/insta') || p.startsWith('/vw') || p.startsWith('/report')) return 'instagram';
+    if (p.startsWith('/cybershield')) return 'blog';
+    return 'outro';
+}
+function cloakTally(req, outcome, cc) {
+    try {
+        const host = cloakHostOf(req);
+        const funnel = cloakFunnelOf(req.path);
+        let country = cc || null;
+        if (!country) {
+            try { country = require('../services/geolocation').getCountryLocal(getClientIP(req)); } catch (_) {}
+        }
+        country = country || '?';
+        const buckets = [[stats.byDomain, host], [stats.byFunnel, funnel], [stats.byCountry, country]];
+        for (const [map, key] of buckets) {
+            if (!map[key]) map[key] = { allowed: 0, blocked: 0 };
+            map[key][outcome] = (map[key][outcome] || 0) + 1;
+        }
+    } catch (_) {}
 }
 
 async function flushPendingToDb() {
@@ -902,6 +935,7 @@ function createCloakingMiddleware() {
     // 'inline' supports both internal targets (e.g. /white/guardnest/, served
     // by Express static) and external URLs (fetched and stamped with <base>).
     async function deliverWhite(req, res, next) {
+        cloakTally(req, 'blocked');
         let target = pickWhiteURL(req);
         let langOverride = null;
         if (String(target).includes('cybershield')) {
@@ -1121,7 +1155,7 @@ function createCloakingMiddleware() {
             } catch (_) {}
         };
         if (sticky === 'w') return deliverWhite(req, res, next);
-        if (sticky === 'ok') { stats.allowed++; pendingDelta.allowed++; return next(); }
+        if (sticky === 'ok') { stats.allowed++; pendingDelta.allowed++; cloakTally(req, 'allowed'); return next(); }
 
         // Fingerprint de automação marcado pelo JS da white page: navegador
         // headless/emulador confirmado no cliente cai na white.
@@ -1149,6 +1183,7 @@ function createCloakingMiddleware() {
                 ts: new Date().toISOString(),
                 ip: ip.replace(/\d+$/, 'xxx'),
                 reason: 'meta_ip',
+                host: cloakHostOf(req),
                 ua: ua.substring(0, 80),
                 path: req.path,
                 ref: (req.headers['referer'] || '').substring(0, 60)
@@ -1222,6 +1257,7 @@ function createCloakingMiddleware() {
                     ts: new Date().toISOString(),
                     ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
                     reason: blockReason,
+                    host: cloakHostOf(req),
                     ua: ua.substring(0, 80),
                     path: req.path,
                     ref: referrer ? referrer.substring(0, 60) : '',
@@ -1243,9 +1279,11 @@ function createCloakingMiddleware() {
             try { require('../services/dc-shadow').observe(ip); } catch (e) {}
             stats.allowed++;
             pendingDelta.allowed++;
+            cloakTally(req, 'allowed');
             pushRecent(stats.recentAllowed, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
+                host: cloakHostOf(req),
                 ua: ua.substring(0, 60),
                 path: req.path,
                 funnel: 'PT'
@@ -1339,6 +1377,7 @@ function createCloakingMiddleware() {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
                 reason: blockReason,
+                host: cloakHostOf(req),
                 ua: ua.substring(0, 80),
                 path: req.path,
                 ref: referrer ? referrer.substring(0, 60) : ''
@@ -1376,9 +1415,11 @@ function createCloakingMiddleware() {
 
         stats.allowed++;
         pendingDelta.allowed++;
+        cloakTally(req, 'allowed');
         pushRecent(stats.recentAllowed, {
             ts: new Date().toISOString(),
             ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
+            host: cloakHostOf(req),
             path: req.path,
             ua: ua.substring(0, 40)
         });
@@ -1430,6 +1471,9 @@ function createCloakingMiddleware() {
         stats.bypassed = 0;
         stats.byReason = { country: 0, desktop: 0, bot: 0, adspy: 0, referrer: 0, ratelimit: 0, vpn: 0, datacenter: 0, noclickid: 0, headers: 0, meta_ip: 0 };
         stats.byBypass = { ip: 0, token: 0 };
+        stats.byDomain = {};
+        stats.byFunnel = {};
+        stats.byCountry = {};
         stats.recentBlocked = [];
         stats.recentAllowed = [];
         stats.recentBypassed = [];
