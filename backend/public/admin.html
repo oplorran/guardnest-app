@@ -15994,6 +15994,7 @@ s0.parentNode.insertBefore(s1,s0);
                 </div>` : '';
             return `
                 ${alertBox}
+                ${useDims ? `<div style="font-size:11px; color:var(--text-muted); margin:0 0 10px 2px;">ℹ️ Aprovação aqui já é <strong>sem o robô do Meta</strong> (bate com a taxa real do topo). Hoje é parcial — a exclusão do robô começou hoje, fecha o dia inteiro amanhã.</div>` : ''}
                 <div class="chart-card" style="margin-bottom:20px;">
                     <div class="chart-header"><span class="chart-title">🌐 Por domínio de anúncio (${lbl})</span></div>
                     <div style="padding:6px 22px 16px;">${_cloakBreakdownTable(byDomain, 'Domínio')}</div>

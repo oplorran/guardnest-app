@@ -1089,8 +1089,12 @@ function createCloakingMiddleware() {
     // Serve the white page either as a 302 redirect or inline (200, no redirect).
     // 'inline' supports both internal targets (e.g. /white/guardnest/, served
     // by Express static) and external URLs (fetched and stamped with <base>).
-    async function deliverWhite(req, res, next) {
-        cloakTally(req, 'blocked');
+    async function deliverWhite(req, res, next, opts) {
+        // skipDims: não conta nos breakdowns por domínio/funil/país. Usado pro
+        // robô do Meta (meta_ip) — ele não é visitante real e, contado, afundava
+        // a aprovação das tabelas (ficava diferente dos 91% do topo, que já tira
+        // o robô). Continua contado em blocked/by_reason normalmente.
+        if (!(opts && opts.skipDims)) cloakTally(req, 'blocked');
         let target = pickWhiteURL(req);
         let langOverride = null;
         if (String(target).includes('cybershield')) {
@@ -1345,7 +1349,7 @@ function createCloakingMiddleware() {
                 path: req.path,
                 ref: (req.headers['referer'] || '').substring(0, 60)
             });
-            return deliverWhite(req, res, next);
+            return deliverWhite(req, res, next, { skipDims: true });
         }
 
         let blockReason = null;
