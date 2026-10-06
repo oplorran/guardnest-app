@@ -1103,20 +1103,24 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 const _vid = (typeof postbackVid !== 'undefined' && postbackVid) || (typeof resolvedVid !== 'undefined' && resolvedVid) || null;
                 if (_vid) {
                     const gd = require('../services/gestor-domains');
+                    // Varre as ÚLTIMAS page_urls do visitante e usa a 1ª que resolve um
+                    // pixel de domínio. Antes pegava só a MAIS recente (LIMIT 1): se o
+                    // último evento caísse num host sem pixel (ex.: go.zappdetect.com),
+                    // o Purchase do zapstalker voltava pro pixel global. Agora é robusto.
                     const ev = await pool.query(
                         `SELECT page_url FROM funnel_events
                           WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%'
-                          ORDER BY created_at DESC LIMIT 1`, [_vid]).catch(() => ({ rows: [] }));
-                    const pu = ev.rows[0] && ev.rows[0].page_url;
-                    if (pu) {
-                        const u = new URL(pu);
-                        const lang = String(funnelLanguage || 'en').toLowerCase();
+                          ORDER BY created_at DESC LIMIT 10`, [_vid]).catch(() => ({ rows: [] }));
+                    const lang = String(funnelLanguage || 'en').toLowerCase();
+                    for (const row of ev.rows) {
+                        let u; try { u = new URL(row.page_url); } catch (_) { continue; }
                         const rota = (u.pathname.includes('/instagram/')) ? `/instagram/${lang}` : `/whatsapp/${lang}`;
                         const px = gd.pixelForRequest(u.hostname, rota);
                         if (px && px.id && px.token) {
                             capiOptions.pixelIds = [px.id];
                             capiOptions.accessToken = px.token;
                             console.log(`📸 Domínio ${u.hostname} -> CAPI no pixel próprio ${px.id}`);
+                            break;
                         }
                     }
                 }
@@ -2397,20 +2401,24 @@ async function perfectpayWebhookHandler(req, res) {
                 const _vid = (typeof postbackVid !== 'undefined' && postbackVid) || (typeof resolvedVid !== 'undefined' && resolvedVid) || null;
                 if (_vid) {
                     const gd = require('../services/gestor-domains');
+                    // Varre as ÚLTIMAS page_urls do visitante e usa a 1ª que resolve um
+                    // pixel de domínio. Antes pegava só a MAIS recente (LIMIT 1): se o
+                    // último evento caísse num host sem pixel (ex.: go.zappdetect.com),
+                    // o Purchase do zapstalker voltava pro pixel global. Agora é robusto.
                     const ev = await pool.query(
                         `SELECT page_url FROM funnel_events
                           WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%'
-                          ORDER BY created_at DESC LIMIT 1`, [_vid]).catch(() => ({ rows: [] }));
-                    const pu = ev.rows[0] && ev.rows[0].page_url;
-                    if (pu) {
-                        const u = new URL(pu);
-                        const lang = String(funnelLanguage || 'en').toLowerCase();
+                          ORDER BY created_at DESC LIMIT 10`, [_vid]).catch(() => ({ rows: [] }));
+                    const lang = String(funnelLanguage || 'en').toLowerCase();
+                    for (const row of ev.rows) {
+                        let u; try { u = new URL(row.page_url); } catch (_) { continue; }
                         const rota = (u.pathname.includes('/instagram/')) ? `/instagram/${lang}` : `/whatsapp/${lang}`;
                         const px = gd.pixelForRequest(u.hostname, rota);
                         if (px && px.id && px.token) {
                             capiOptions.pixelIds = [px.id];
                             capiOptions.accessToken = px.token;
                             console.log(`📸 Domínio ${u.hostname} -> CAPI no pixel próprio ${px.id}`);
+                            break;
                         }
                     }
                 }

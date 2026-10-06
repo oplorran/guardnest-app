@@ -869,6 +869,33 @@ async function sendMissingCAPIPurchases() {
                     eventSourceUrl = 'https://tryfidelo.com/tinder-en/';
                     console.log(`🔥 CAPI CATCH-UP: Tinder product -> ${TINDER_PIXELS.en.name} ${TINDER_PIXELS.en.id}`);
                 }
+
+                // Pixel próprio do DOMÍNIO de origem (gestor com pixel, ex.: zapstalker).
+                // Mesma lógica do postback: resolve o host via visitor_id ->
+                // funnel_events.page_url e, se o host tem pixel próprio, o Purchase vai
+                // pra ele. Sem isto, uma venda pega pelo CATCH-UP (e não pelo postback)
+                // iria pro pixel GLOBAL — quebrando o roteamento por domínio.
+                try {
+                    if (rawVid) {
+                        const gd = require('./gestor-domains');
+                        const evd = await pool.query(
+                            `SELECT page_url FROM funnel_events
+                              WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%'
+                              ORDER BY created_at DESC LIMIT 10`, [rawVid]).catch(() => ({ rows: [] }));
+                        const lng = String(funnelLanguage || 'en').toLowerCase();
+                        for (const row of evd.rows) {
+                            let u; try { u = new URL(row.page_url); } catch (_) { continue; }
+                            const rota = u.pathname.includes('/instagram/') ? `/instagram/${lng}` : `/whatsapp/${lng}`;
+                            const px = gd.pixelForRequest(u.hostname, rota);
+                            if (px && px.id && px.token) {
+                                capiOptions.pixelIds = [px.id];
+                                capiOptions.accessToken = px.token;
+                                console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} -> pixel próprio ${px.id}`);
+                                break;
+                            }
+                        }
+                    }
+                } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
                 
                 // SEND Purchase event
                 console.log(`📤 CAPI CATCH-UP: Sending Purchase for ${email} (tx: ${transactionId}, value: $${valueUSD}, lang: ${funnelLanguage})...`);
