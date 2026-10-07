@@ -25,10 +25,20 @@
 
 const gestorDomains = require('../services/gestor-domains');
 
-// Pixel do navegador do funil Zap vem HARDCODED no HTML (fbq('init', ...)).
-// Pra rodar num domínio novo com pixel novo, trocamos esse id na entrega quando
-// o host do gestor tem pixel próprio. Override por env se o default do HTML mudar.
-const DEFAULT_WA_PIXEL = (process.env.WA_DEFAULT_BROWSER_PIXEL || '726299943423075').trim();
+// Pixel do navegador do funil Zap vem HARDCODED no HTML (fbq('init', ...)), um
+// por idioma. Pra rodar num domínio novo com pixel novo, trocamos o default do
+// idioma na entrega quando o host+rota tem pixel próprio. Uma página só tem o
+// pixel do próprio idioma, então trocar qualquer default conhecido é seguro.
+// WA_DEFAULT_BROWSER_PIXEL (env) entra na lista se o default do HTML mudar.
+const DEFAULT_WA_PIXELS = [
+    '726299943423075',  // ingles
+    '534495082571779',  // espanhol
+    '820651673268238',  // portugues
+    '1152754042657342', // frances
+    '2428826447595834', // italiano
+    '1042189908225707', // alemao
+    ...String(process.env.WA_DEFAULT_BROWSER_PIXEL || '').split(',').map(s => s.trim()).filter(Boolean),
+];
 
 function isTarget(req) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
@@ -74,8 +84,10 @@ function gestorCheckout(req, res, next) {
                     const before = buf.toString('utf8');
                     let after = gestorDomains.swapCodes(entry, before);
                     // Troca o pixel do navegador (Zap: hardcoded no HTML) pelo do host.
-                    if (temPixel && entry.pixel.id !== DEFAULT_WA_PIXEL) {
-                        after = after.split(DEFAULT_WA_PIXEL).join(entry.pixel.id);
+                    if (temPixel) {
+                        for (const def of DEFAULT_WA_PIXELS) {
+                            if (def !== entry.pixel.id) after = after.split(def).join(entry.pixel.id);
+                        }
                     }
                     if (after !== before) {
                         buf = Buffer.from(after, 'utf8');

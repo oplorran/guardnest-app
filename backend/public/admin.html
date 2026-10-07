@@ -15230,9 +15230,10 @@ s0.parentNode.insertBefore(s1,s0);
             const container = document.getElementById('domainsContainer');
             if (!container) return;
             try {
-                const [wcR, fdR] = await Promise.all([
+                const [wcR, fdR, gdR] = await Promise.all([
                     fetch(`${API_URL}/api/admin/cloaking/white-config`, { headers: { 'Authorization': `Bearer ${token}` } }),
                     fetch(`${API_URL}/api/admin/cloaking/front-domains`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_URL}/api/admin/cloaking/gestor-domains`, { headers: { 'Authorization': `Bearer ${token}` } }),
                 ]);
                 if (wcR.status === 401 || wcR.status === 403) {
                     container.innerHTML = '<div class="config-box"><h3>🔒 Acesso negado</h3><p>Apenas administradores.</p></div>';
@@ -15240,6 +15241,9 @@ s0.parentNode.insertBefore(s1,s0);
                 }
                 const wc = await wcR.json();
                 const fd = await fdR.json();
+                let gd = { gestores: [] };
+                try { gd = await gdR.json(); } catch (_) {}
+                window.__gestores = (gd && gd.gestores) || [];
                 renderDomainsConfig(wc, fd);
             } catch (e) {
                 console.error('loadDomainsConfig error:', e);
@@ -15282,7 +15286,112 @@ s0.parentNode.insertBefore(s1,s0);
                     <button class="btn-primary" onclick="saveFrontDomains()">💾 Salvar domínios</button>
                 </div>
                 <p style="color:#666;font-size:12px;margin-bottom:4px">Sempre liberados (fixos no código): ${defaults.map(d => `<code>${_cloakEscape(d)}</code>`).join(' ') || '-'}</p>
+            </div>
+
+            <div id="gestorPixelsBox" style="margin-top:16px"></div>`;
+            renderGestorPixels();
+        }
+
+        // ==================== PIXELS POR DOMÍNIO/FUNIL (contingência de pixel) ====================
+        // Cada entrada = 1 domínio + 1 rota (funil/idioma) com pixel próprio (nome, id, token).
+        // Vale NA HORA (sem deploy): navegador (fbq) + CAPI (eventos, compra, reembolso,
+        // catch-up) passam a usar esse pixel naquele domínio/funil.
+        const _GP_FUNIS = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram']];
+        const _GP_LANGS = ['en', 'es', 'pt', 'fr', 'it', 'de'];
+        function _gpRotaLabel(r) {
+            const m = String(r || '').match(/^\/(whatsapp|instagram)\/([a-z]{2})$/);
+            return m ? `${m[1] === 'instagram' ? 'Instagram' : 'WhatsApp'} · ${m[2].toUpperCase()}` : (r || 'domínio inteiro');
+        }
+        function renderGestorPixels() {
+            const box = document.getElementById('gestorPixelsBox');
+            if (!box) return;
+            const list = window.__gestores || [];
+            const rows = list.map((e, i) => {
+                const px = e.pixel || {};
+                const rotas = (e.rotas && e.rotas.length) ? e.rotas.map(_gpRotaLabel).join(', ') : 'domínio inteiro';
+                const inp = 'width:100%;padding:7px 9px;border-radius:7px;background:#1a1a1a;color:#eee;border:1px solid #333;font-family:monospace;font-size:12px';
+                return `<tr style="border-bottom:1px solid rgba(255,255,255,0.06)">
+                    <td style="padding:8px 10px;vertical-align:top"><b>${_cloakEscape((e.hosts || []).join(', '))}</b><div style="font-size:11px;color:#888">${_cloakEscape(rotas)} · ${Object.keys(e.codes || {}).length} códigos</div></td>
+                    <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(px.name || '')}" placeholder="PABLO - ZAP - 2027" oninput="window.__gestores[${i}].pixel=window.__gestores[${i}].pixel||{};window.__gestores[${i}].pixel.name=this.value"></td>
+                    <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(px.id || '')}" placeholder="2017308586321262" oninput="window.__gestores[${i}].pixel=window.__gestores[${i}].pixel||{};window.__gestores[${i}].pixel.id=this.value.trim()"></td>
+                    <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(px.token || '')}" placeholder="EAAL… (token CAPI)" oninput="window.__gestores[${i}].pixel=window.__gestores[${i}].pixel||{};window.__gestores[${i}].pixel.token=this.value.trim()"></td>
+                    <td style="padding:8px 10px;white-space:nowrap"><button class="btn-secondary" style="padding:6px 10px;font-size:12px" onclick="gpTestPixel(${i})">🧪 Testar</button> <span id="gpTest${i}" style="font-size:12px"></span></td>
+                </tr>`;
+            }).join('');
+            const langOpts = _GP_LANGS.map(l => `<option value="${l}">${l.toUpperCase()}</option>`).join('');
+            const funOpts = _GP_FUNIS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('');
+            box.innerHTML = `
+            <div class="config-box">
+                <h3 style="margin-top:0">🎯 Pixels por domínio / funil <span style="font-size:12px;color:#888;font-weight:400">(contingência de pixel — 1 pixel por BM)</span></h3>
+                <p style="color:#888;margin-top:0">Cadastre pixel próprio (nome, ID, token CAPI) por <b>domínio + funil</b>. Vale <b>na hora</b> (sem deploy): o navegador (fbq) e <b>todo o CAPI</b> (eventos, compra, reembolso, catch‑up) passam a usar esse pixel naquele domínio. Token volta mascarado; deixe como está pra manter, ou cole um novo. <b>Trocou o ID? cole o token novo.</b></p>
+                <div style="overflow-x:auto">
+                <table class="data-table" style="width:100%;border-collapse:collapse">
+                    <thead><tr style="text-align:left;color:#aaa;font-size:12px">
+                        <th style="padding:8px 10px">Domínio / funil</th><th style="padding:8px 10px">Nome do pixel</th><th style="padding:8px 10px">ID</th><th style="padding:8px 10px">Token CAPI</th><th style="padding:8px 10px">Testar</th>
+                    </tr></thead>
+                    <tbody>${rows || '<tr><td colspan="5" style="padding:10px;color:#888">Nenhum pixel por domínio ainda.</td></tr>'}</tbody>
+                </table>
+                </div>
+                <div style="margin-top:14px;padding:12px;border:1px dashed #444;border-radius:10px">
+                    <h4 style="margin:0 0 8px">➕ Adicionar domínio novo (BM novo)</h4>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+                        <label style="font-size:12px;color:#aaa">Domínio<br><input id="gpNewHost" placeholder="meudominio.com" style="padding:7px 9px;border-radius:7px;background:#1a1a1a;color:#eee;border:1px solid #333"></label>
+                        <label style="font-size:12px;color:#aaa">Funil<br><select id="gpNewFunil" class="btn-secondary">${funOpts}</select></label>
+                        <label style="font-size:12px;color:#aaa">Idioma<br><select id="gpNewLang" class="btn-secondary">${langOpts}</select></label>
+                        <label style="font-size:12px;color:#aaa">Nome pixel<br><input id="gpNewName" placeholder="PABLO - ZAP - 2027" style="padding:7px 9px;border-radius:7px;background:#1a1a1a;color:#eee;border:1px solid #333"></label>
+                        <label style="font-size:12px;color:#aaa">ID<br><input id="gpNewId" placeholder="2017…" style="padding:7px 9px;border-radius:7px;background:#1a1a1a;color:#eee;border:1px solid #333;font-family:monospace"></label>
+                        <label style="font-size:12px;color:#aaa">Token CAPI<br><input id="gpNewToken" placeholder="EAAL…" style="padding:7px 9px;border-radius:7px;background:#1a1a1a;color:#eee;border:1px solid #333;font-family:monospace;min-width:220px"></label>
+                        <button class="btn-secondary" onclick="gpAddEntry()">Adicionar à lista</button>
+                    </div>
+                    <p style="color:#666;font-size:11px;margin:8px 0 0">Mesmo funil, só muda o pixel (checkout fica no padrão). Pra checkout diferente de gestor, use a API de códigos.</p>
+                </div>
+                <div style="margin-top:14px"><button class="btn-primary" onclick="saveGestorPixels()">💾 Salvar pixels</button></div>
             </div>`;
+        }
+
+        async function gpTestPixel(i) {
+            const e = (window.__gestores || [])[i]; if (!e || !e.pixel) return;
+            const span = document.getElementById('gpTest' + i);
+            if (span) { span.textContent = '⏳'; span.style.color = '#888'; }
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/gestor-domains/test-pixel`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: e.pixel.id, token: e.pixel.token, gestor: e.gestor })
+                });
+                const d = await r.json();
+                if (span) { span.textContent = d.ok ? ('✅ ' + (d.name || d.id)) : ('❌ ' + (d.error || 'falhou')); span.style.color = d.ok ? '#10b981' : '#ef4444'; }
+            } catch (err) { if (span) { span.textContent = '❌ ' + err.message; span.style.color = '#ef4444'; } }
+        }
+
+        function gpAddEntry() {
+            const host = (document.getElementById('gpNewHost') || {}).value || '';
+            const funil = (document.getElementById('gpNewFunil') || {}).value || 'whatsapp';
+            const lang = (document.getElementById('gpNewLang') || {}).value || 'en';
+            const name = (document.getElementById('gpNewName') || {}).value || '';
+            const id = ((document.getElementById('gpNewId') || {}).value || '').trim();
+            const tok = ((document.getElementById('gpNewToken') || {}).value || '').trim();
+            const h = host.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
+            if (!h || !h.includes('.')) { showToast('Erro', 'Domínio inválido', 'error'); return; }
+            if (!/^\d{10,20}$/.test(id)) { showToast('Erro', 'ID do pixel inválido', 'error'); return; }
+            if (!tok) { showToast('Erro', 'Cole o token do CAPI', 'error'); return; }
+            const gestor = (h.split('.')[0] + '-' + (funil === 'instagram' ? 'ig' : 'wa') + '-' + lang).toLowerCase();
+            window.__gestores = window.__gestores || [];
+            window.__gestores.push({ gestor, nome: gestor, hosts: [h], rotas: ['/' + funil + '/' + lang], codes: {}, pixel: { id, name, token: tok } });
+            renderGestorPixels();
+            showToast('Adicionado', 'Revise e clique em Salvar pixels', 'success');
+        }
+
+        async function saveGestorPixels() {
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/gestor-domains`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ gestores: window.__gestores || [] })
+                });
+                const d = await r.json();
+                if (d.error) { showToast('Erro', d.error, 'error'); return; }
+                showToast('Pixels', `Salvo: ${d.gestores.length} domínio(s) — vale na hora`, 'success');
+                loadDomainsConfig();
+            } catch (e) { showToast('Erro', e.message, 'error'); }
         }
 
         async function saveWhiteConfig() {

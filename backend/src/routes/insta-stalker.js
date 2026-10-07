@@ -2398,10 +2398,21 @@ router.post('/capi', async (req, res) => {
     // insta_stalker_leads.language. Basta setar INSTA_PIXEL_ID_<LANG>/TOKEN_<LANG>.
     const lang = /^[a-z]{2}$/.test(language || '') ? language : 'en';
     const LANG = lang.toUpperCase();
-    const pixelId = process.env['INSTA_PIXEL_ID_' + LANG] || process.env.INSTA_PIXEL_ID_EN
+    let pixelId = process.env['INSTA_PIXEL_ID_' + LANG] || process.env.INSTA_PIXEL_ID_EN
         || instaPixel(lang).id || instaPixel('en').id;
-    const accessToken = process.env['INSTA_PIXEL_TOKEN_' + LANG] || process.env.INSTA_PIXEL_TOKEN_EN
+    let accessToken = process.env['INSTA_PIXEL_TOKEN_' + LANG] || process.env.INSTA_PIXEL_TOKEN_EN
         || instaPixel(lang).token || instaPixel('en').token;
+
+    // Pixel próprio do DOMÍNIO (cadastrado no painel): o navegador já dispara nele
+    // via /api/insta/config, então o CAPI tem que ir pro MESMO pixel — senão não
+    // deduplica com o evento do navegador e os dados se dividem entre dois pixels.
+    try {
+        let host = req.hostname;
+        const src = event_source_url || req.headers.referer || req.headers.origin;
+        try { if (src) host = new URL(src).hostname; } catch (_e) {}
+        const px = gestorDomains.pixelForRequest(host, '/instagram/' + lang);
+        if (px && px.id && px.token) { pixelId = px.id; accessToken = px.token; }
+    } catch (_e) { /* fail-open: mantém o pixel padrão */ }
 
     if (!pixelId || !accessToken || pixelId.includes('YOUR_')) {
         console.log('⚠️ Insta Stalker CAPI: Pixel not configured for', language);

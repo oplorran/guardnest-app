@@ -426,21 +426,74 @@ router.post('/front-domains', authenticateToken, requireAdmin, async (req, res) 
 
 const gestorDomains = require('../services/gestor-domains');
 
+// Token de CAPI nunca volta inteiro pro navegador: só os 4 últimos.
+function maskPixel(p) {
+    if (!p) return null;
+    const t = String(p.token || '');
+    return { id: p.id, name: p.name || '', token: t ? '••••' + t.slice(-4) : '', hasToken: !!t };
+}
+
 // GET /api/admin/cloaking/gestor-domains
 router.get('/gestor-domains', authenticateToken, requireAdmin, (req, res) => {
-    res.json({ gestores: gestorDomains.list() });
+    res.json({ gestores: gestorDomains.list().map(e => ({ ...e, pixel: maskPixel(e.pixel) })) });
 });
 
 // POST /api/admin/cloaking/gestor-domains
-// Body: { gestores: [{ gestor, nome?, hosts: [..], codes: { PADRAO: DO_GESTOR } }] }
+// Body: { gestores: [{ gestor, nome?, hosts: [..], rotas?: [..], codes: { PADRAO: DO_GESTOR }, pixel?: { id, name, token } }] }
+// Token vazio ou mascarado (••••xxxx) = mantém o token salvo daquele gestor, desde
+// que o pixel.id não tenha mudado (pixel novo exige token novo).
 router.post('/gestor-domains', authenticateToken, requireAdmin, async (req, res) => {
     try {
-        const saved = await gestorDomains.save((req.body || {}).gestores);
-        console.log(`🎯 Domínios de gestor salvos: ${saved.map(g => `${g.gestor}=${g.hosts.join('/')}(${Object.keys(g.codes).length} códigos)`).join(', ')}`);
-        res.json({ success: true, gestores: saved });
+        const incoming = Array.isArray((req.body || {}).gestores) ? req.body.gestores : null;
+        if (!incoming) return res.status(400).json({ error: 'gestores precisa ser uma lista' });
+        const atual = new Map(gestorDomains.list().map(e => [e.gestor, e]));
+        for (const e of incoming) {
+            if (!e || !e.pixel || !e.pixel.id) continue;
+            const tok = String(e.pixel.token || '').trim();
+            if (tok && !tok.startsWith('••••')) continue;
+            const prev = atual.get(String(e.gestor || '').trim().toLowerCase());
+            if (prev && prev.pixel && prev.pixel.id === String(e.pixel.id).trim() && prev.pixel.token) {
+                e.pixel.token = prev.pixel.token;
+            } else {
+                e.pixel.token = '';
+            }
+        }
+        const saved = await gestorDomains.save(incoming);
+        console.log(`🎯 Domínios de gestor salvos: ${saved.map(g => `${g.gestor}=${g.hosts.join('/')}(${Object.keys(g.codes).length} códigos${g.pixel ? ', pixel ' + g.pixel.id : ''})`).join(', ')}`);
+        res.json({ success: true, gestores: saved.map(e => ({ ...e, pixel: maskPixel(e.pixel) })) });
     } catch (err) {
         res.status(400).json({ error: err.message });
     }
+});
+
+// POST /api/admin/cloaking/gestor-domains/test-pixel  Body: { id, token, gestor? }
+// Confere no Graph API se o token enxerga o pixel (antes de pôr anúncio no ar).
+// Sem token no body, usa o token já salvo do gestor informado.
+router.post('/gestor-domains/test-pixel', authenticateToken, requireAdmin, async (req, res) => {
+    const id = String((req.body || {}).id || '').trim();
+    let tok = String((req.body || {}).token || '').trim();
+    if (!/^\d{10,20}$/.test(id)) return res.status(400).json({ ok: false, error: 'ID do pixel inválido' });
+    if (!tok || tok.startsWith('••••')) {
+        const g = gestorDomains.list().find(e => e.gestor === String((req.body || {}).gestor || '').trim().toLowerCase());
+        tok = (g && g.pixel && g.pixel.id === id && g.pixel.token) || '';
+    }
+    if (!tok) return res.status(400).json({ ok: false, error: 'Informe o token do pixel' });
+    const { FB_API_VERSION } = require('../config');
+    const path = `/${FB_API_VERSION}/${id}?fields=id,name&access_token=${encodeURIComponent(tok)}`;
+    const out = await new Promise((resolve) => {
+        const r = https.get({ host: 'graph.facebook.com', path, timeout: 8000 }, (resp) => {
+            let body = '';
+            resp.on('data', (c) => { body += c; });
+            resp.on('end', () => {
+                let j = null; try { j = JSON.parse(body); } catch (_) {}
+                if (resp.statusCode === 200 && j && j.id) resolve({ ok: true, name: j.name || '', id: j.id });
+                else resolve({ ok: false, error: (j && j.error && j.error.message) || ('HTTP ' + resp.statusCode) });
+            });
+        });
+        r.on('timeout', () => { r.destroy(); resolve({ ok: false, error: 'timeout no Graph API' }); });
+        r.on('error', (e) => resolve({ ok: false, error: e.message }));
+    });
+    res.json(out);
 });
 
 // GET /api/admin/cloaking/disabled-hosts — hosts com cloaking DESLIGADO
