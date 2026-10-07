@@ -130,6 +130,7 @@ const stats = {
     blocked: 0,
     allowed: 0,
     bypassed: 0,
+    consumerVpnAllowed: 0, // Apple Relay/WARP/VPN de consumidor liberados (c/ sinal)
     byReason: { country: 0, desktop: 0, bot: 0 },
     // ── Canário de lead perdido ──
     // Bloqueio que MESMO ASSIM trazia sinal forte de clique de anúncio real
@@ -515,6 +516,23 @@ const DATACENTER_PATTERNS = [
     /scaleway/i,
     /upcloud/i
 ];
+
+// ── Serviços de privacidade de CONSUMIDOR (não são robôs) ───────────────────
+// Apple/iCloud Private Relay, Cloudflare WARP e VPNs de consumidor são usados
+// por COMPRADOR REAL (iPhone/usuário privativo). O IPinfo marca muitos desses
+// IPs como hosting/proxy — e a flag booleana `relay` FALHA pro iCloud Private
+// Relay (vem relay=false, hosting=true) — então eles caíam no bloqueio de
+// 'datacenter'. Reconhecemos pelo NOME do serviço (vpnInfo.org/isp), que é
+// confiável. Revisor da Meta NÃO usa isso (cai em meta_ip/AS32934), então
+// liberar esse grupo (com sinal de anúncio) recupera lead real sem abrir a
+// oferta pra robô de nuvem nem pro revisor.
+const CONSUMER_PRIVACY_RE = /(icloud|apple)\s*private\s*relay|private\s*relay|cloudflare\s*warp|\bwarp\b|nord\s*vpn|nordvpn|mullvad|proton\s*vpn|protonvpn|surfshark|express\s*vpn|expressvpn|cyberghost|tunnelbear|windscribe|ipvanish|vypr\s*vpn|vyprvpn|private\s*internet\s*access|hide\.?me|mozilla\s*vpn/i;
+function isConsumerPrivacyService(vpnInfo) {
+    if (!vpnInfo) return false;
+    if (vpnInfo.relay) return true; // Apple Private Relay quando a flag vem certa
+    const name = String(vpnInfo.org || vpnInfo.isp || '');
+    return CONSUMER_PRIVACY_RE.test(name);
+}
 
 // ── Rate limiting cache (IP -> { count, firstRequestTime }) ──
 const rateLimitCache = new Map();
@@ -1526,9 +1544,18 @@ function createCloakingMiddleware() {
         if (!blockReason && (filterVPN || filterDatacenter)) {
             try {
                 const vpnInfo = await checkVPNProxy(ip);
-                // Never block Apple Private Relay (`relay`) — it is used by a huge
-                // share of real iPhone users, which are our main audience.
-                if (filterVPN && vpnInfo.proxy && !vpnInfo.relay) {
+                // Serviços de privacidade de CONSUMIDOR (Apple Private Relay,
+                // Cloudflare WARP, VPNs de consumidor) = COMPRADOR REAL. Com sinal
+                // de anúncio presente (já garantido pelos gates acima), NÃO bloqueia
+                // — mesmo que o IPinfo diga hosting/proxy. Desliga com
+                // CLOAKING_ALLOW_CONSUMER_VPN=false. Robô de nuvem (DigitalOcean/
+                // Linode/etc.) NÃO casa aqui e segue bloqueado; revisor da Meta cai
+                // em meta_ip (AS32934), separado.
+                const allowConsumer = (process.env.CLOAKING_ALLOW_CONSUMER_VPN || 'true').toLowerCase() !== 'false';
+                if (allowConsumer && isConsumerPrivacyService(vpnInfo) && hasGoodTrafficSignal(req)) {
+                    stats.consumerVpnAllowed = (stats.consumerVpnAllowed || 0) + 1;
+                    // segue pro allow (não define blockReason)
+                } else if (filterVPN && vpnInfo.proxy && !vpnInfo.relay) {
                     blockReason = 'vpn';
                 } else if (filterDatacenter && vpnInfo.hosting) {
                     blockReason = 'datacenter';
