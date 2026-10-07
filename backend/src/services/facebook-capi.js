@@ -793,7 +793,12 @@ async function sendMissingCAPIPurchases() {
                 const rawValue = parseFloat(tx.value) || 0;
                 let valueUSD;
                 
-                if (funnelSource === 'perfectpay') {
+                // Identifica PerfectPay pelo PREFIXO do transaction_id (PP_), não pelo
+                // funnelSource — este é sobrescrito pelo utm_source (ex.: 'FB'/'ig'),
+                // o que fazia a venda PerfectPay cair no ramo Monetizze (else) e ser
+                // multiplicada por 0.18 (ex.: $67 -> $12.06). BUG de valor real.
+                const isPerfectPayTx = funnelSource === 'perfectpay' || /^PP_/i.test(String(tx.transaction_id || ''));
+                if (isPerfectPayTx) {
                     // PerfectPay may store values in USD (international) or BRL
                     // Check raw_data for currency info
                     let isPerfectPayBRL = true; // default to BRL
