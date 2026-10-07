@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../database');
 const { authenticateToken, requireAdmin, invalidateCache } = require('../middleware');
-const { sendToFacebookCAPI, hashData, normalizePhone, normalizeGender, sendMissingCAPIPurchases } = require('../services/facebook-capi');
+const { sendToFacebookCAPI, hashData, normalizePhone, normalizeGender, sendMissingCAPIPurchases, pixelNameForId } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
 const { parseMonetizzeDate } = require('../helpers');
 const { INSTA_PIXELS, TINDER_PIXELS } = require('../config');
@@ -1236,7 +1236,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                             const capiSuccess = firstResult.success === true;
                             const fbEventsReceived = firstResult.result?.events_received || 0;
                             const pixelId = firstResult.pixel || '';
-                            const pixelName = capiOptions.pixelName || (funnelLanguage === 'es' ? 'PIXEL SPY ESPANHOL' : '[PABLO NOVO] - [SPY INGLES]');
+                            const pixelName = capiOptions.pixelName || pixelNameForId(pixelId) || (funnelLanguage === 'es' ? 'PIXEL SPY ESPANHOL' : '[PABLO NOVO] - [SPY INGLES]');
 
                             console.log(`⚡ CAPI: Immediate Purchase result for ${delayedEmail}: ${capiSuccess ? '✅ SUCCESS' : '❌ FAILED'} (events_received: ${fbEventsReceived})`);
 

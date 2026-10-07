@@ -52,6 +52,22 @@ function getPixelsForLanguage(language, customPixelIds = null, customAccessToken
     return FB_PIXELS_BY_LANGUAGE[language] || FB_PIXELS_BY_LANGUAGE.en;
 }
 
+// Reverse lookup: pixel_id -> nome amigável (dos mapas de config). Garante que o
+// LOG (capi_purchase_logs.pixel_name) registre o nome do pixel REALMENTE usado —
+// antes caía num fallback fixo "[PABLO NOVO] - [SPY INGLES]" pra fr/it/pt/de.
+// Só rótulo de log — NÃO afeta entrega (o pixel_id já era o correto).
+let _pixelNameById = null;
+function pixelNameForId(id) {
+    if (!id) return null;
+    if (!_pixelNameById) {
+        _pixelNameById = {};
+        try { Object.values(FB_PIXELS_BY_LANGUAGE).forEach(arr => (arr || []).forEach(px => { if (px && px.id) _pixelNameById[String(px.id)] = px.name || null; })); } catch (e) {}
+        try { Object.values(INSTA_PIXELS).forEach(px => { if (px && px.id && px.name) _pixelNameById[String(px.id)] = px.name; }); } catch (e) {}
+        try { Object.values(TINDER_PIXELS).forEach(px => { if (px && px.id && px.name) _pixelNameById[String(px.id)] = px.name; }); } catch (e) {}
+    }
+    return _pixelNameById[String(id)] || null;
+}
+
 function sanitizeEventSourceUrl(url, language) {
     const defaults = {
         en: 'https://go.zappdetect.com/ingles/',
@@ -955,6 +971,7 @@ async function sendMissingCAPIPurchases() {
                 const fbEventsReceived = firstResult.result?.events_received || 0;
                 const pixelId = firstResult.pixel || '';
                 const pixelName = capiOptions.pixelName
+                    || pixelNameForId(pixelId)
                     || (tinderProduct
                     ? (TINDER_PIXELS.en?.name || 'TINDER SPY - INGLES')
                     : instaProduct
@@ -1188,5 +1205,6 @@ module.exports = {
     sendMissingCAPIPurchases,
     backfillTransactionFbcFbp,
     enrichUserDataFromLead,
-    sanitizeEventSourceUrl
+    sanitizeEventSourceUrl,
+    pixelNameForId
 };
