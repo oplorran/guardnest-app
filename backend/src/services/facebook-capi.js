@@ -79,12 +79,19 @@ function sanitizeEventSourceUrl(url, language) {
             .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
         const bareHost = host.replace(/^www\./, '');
         if (realHosts.includes(bareHost)) {
-            // Guarda anti-footprint: caminho/query "black" (insta/report/stalker/
-            // spy/gram) → NÃO reporta o domínio real, cai no neutro go.zappdetect.
-            if (/(insta|report|stalker|spy|gram)/i.test(parsed.pathname + parsed.search)) return fallback;
+            // Reduz a um caminho NEUTRO (só funil+idioma, SEM query nem páginas
+            // internas) e só reporta o domínio real se for uma ENTRADA de funil
+            // CONHECIDA (whatsapp/instagram + idioma de 2 letras) — que é exatamente
+            // o destino do anúncio (página branca p/ a Meta). Qualquer outro caminho
+            // (report/stalker/offer/upsell/etc.) cai no neutro go.zappdetect por
+            // segurança anti-footprint. Dropar a query também evita vazar
+            // utm_content=insta-stalker e afins.
             const segs = parsed.pathname.split('/').filter(Boolean).slice(0, 2);
             const neutralPath = segs.length ? '/' + segs.join('/') + '/' : '/';
-            return 'https://' + bareHost + neutralPath;
+            if (/^\/(whatsapp|instagram)\/[a-z]{2}\/$/.test(neutralPath)) {
+                return 'https://' + bareHost + neutralPath;
+            }
+            return fallback;
         }
 
         const allowed = host.endsWith('zappdetect.com')
