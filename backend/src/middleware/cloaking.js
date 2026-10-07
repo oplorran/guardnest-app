@@ -14,6 +14,7 @@ const ipPrivacy = require('../services/ip-privacy');
 const gestorDomains = require('../services/gestor-domains');
 const appSettings = require('./../services/app-settings');
 const ipBlocklist = require('../services/ip-blocklist');
+const cloakML = require('../services/cloak-ml'); // cloaker que aprende com vendas (modo sombra)
 const pool = require('../database');
 const fs = require('fs');
 const path = require('path');
@@ -1342,6 +1343,7 @@ function createCloakingMiddleware() {
         // pra não atrapalhar nossos próprios testes).
         if (ip && isMetaIP(ip)) {
             contaBloqueio('meta_ip');
+            cloakML.observe({ req, ip, allowed: false, reason: 'meta_ip', cc: null });
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip.replace(/\d+$/, 'xxx'),
@@ -1417,6 +1419,7 @@ function createCloakingMiddleware() {
             if (blockReason) {
                 contaBloqueio(blockReason);
                 contaLeadPerdido(req, blockReason, ip, ua);
+                cloakML.observe({ req, ip, allowed: false, reason: blockReason, cc: null });
                 pushRecent(stats.recentBlocked, {
                     ts: new Date().toISOString(),
                     ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
@@ -1538,6 +1541,7 @@ function createCloakingMiddleware() {
         if (blockReason) {
             contaBloqueio(blockReason);
             contaLeadPerdido(req, blockReason, ip, ua);
+            cloakML.observe({ req, ip, allowed: false, reason: blockReason, cc: null });
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
@@ -1581,6 +1585,7 @@ function createCloakingMiddleware() {
         stats.allowed++;
         pendingDelta.allowed++;
         cloakTally(req, 'allowed');
+        cloakML.observe({ req, ip, allowed: true, reason: null, cc: null });
         pushRecent(stats.recentAllowed, {
             ts: new Date().toISOString(),
             ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',

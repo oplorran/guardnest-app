@@ -15480,6 +15480,11 @@ s0.parentNode.insertBefore(s1,s0);
                     const dr = await fetch(`${API_URL}/api/admin/cloaking/dims?days=1`, { headers: { 'Authorization': `Bearer ${token}` } });
                     if (dr.ok) { const dj = await dr.json(); window.__cloakDimsCache = (dj && dj.dims) || null; }
                 } catch (e) {}
+                // Cloaker que aprende (modo sombra) — não fatal.
+                try {
+                    const mr = await fetch(`${API_URL}/api/admin/cloaking/ml-shadow?days=7`, { headers: { 'Authorization': `Bearer ${token}` } });
+                    if (mr.ok) { const mj = await mr.json(); data.mlShadow = (mj && mj.stats) || null; }
+                } catch (e) {}
                 renderCloakingStats(data, window.__cloakingHistoryCache || null);
                 loadCloakingHistory();
                 runCloakHealthTop();
@@ -15558,6 +15563,8 @@ s0.parentNode.insertBefore(s1,s0);
             const fpTotal = (fpOffer.headless || 0) + (fpOffer.clean || 0);
             const fpShare = fpTotal > 0 ? ((fpOffer.headless || 0) / fpTotal * 100) : 0;
             const recentFpOffer = data.recentFpOffer || [];
+            // ── Cloaker que aprende (modo sombra) ──
+            const ml = data.mlShadow || null;
 
             // ── Alertas do topo (só painel) ──
             const topAlerts = [];
@@ -15670,6 +15677,25 @@ s0.parentNode.insertBefore(s1,s0);
                         </div>
                     ` : ''}
                 </div>
+
+                ${ml ? (() => {
+                    const _p = (a, b) => (b > 0 ? (100 * (a || 0) / b).toFixed(0) : '0');
+                    const box = (label, val, color) => `<div style="padding:12px 14px; background:rgba(139,92,246,0.06); border:1px solid rgba(139,92,246,0.18); border-radius:10px;"><div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.3px;">${label}</div><div style="font-size:20px; font-weight:700; color:${color || '#a78bfa'}; margin-top:3px;">${val}</div></div>`;
+                    return `
+                    <div class="config-box" style="margin-bottom:20px; border-left:4px solid #8b5cf6;">
+                        <h4 style="margin:0 0 2px 0;">🧠 Cloaker que aprende com vendas <span style="font-size:11px; color:#a78bfa;">(modo sombra — ainda NÃO decide nada)</span></h4>
+                        <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">Coleta features por sessão + score; compara o que o <b>modelo</b> decidiria vs o que o <b>cloaker</b> decidiu (7 dias). Amostras coletadas: <b>${_cloakFmt(ml.total || 0)}</b>. Rótulos: <b>${_cloakFmt(ml.sales || 0)}</b> vendas · <b>${_cloakFmt(ml.bots || 0)}</b> bots.</div>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:12px;">
+                            ${box('Concordância modelo × cloaker', _p(ml.agree, ml.total) + '%')}
+                            ${box('Score médio — VENDA', ml.avg_score_sale != null ? ml.avg_score_sale : '—', '#10b981')}
+                            ${box('Score médio — BOT', ml.avg_score_bot != null ? ml.avg_score_bot : '—', '#ef4444')}
+                            ${box('Bots que o modelo bloquearia', _p(ml.bot_model_block, ml.bots) + '%', '#10b981')}
+                            ${box('Vendas que o modelo BARRARIA', (ml.sale_model_block || 0), (ml.sale_model_block || 0) > 0 ? '#ef4444' : '#10b981')}
+                            ${box('Divergências (cloaker✓/modelo✗ · ✗/✓)', (ml.cloak_yes_model_no || 0) + ' · ' + (ml.cloak_no_model_yes || 0))}
+                        </div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:10px;">Meta: score de VENDA bem maior que o de BOT, e "vendas que o modelo barraria" = 0. Aí treinamos os pesos com os rótulos reais e decidimos ligar.</div>
+                    </div>`;
+                })() : ''}
 
                 <div class="chart-card" style="margin-bottom:20px;">
                     <div class="chart-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">

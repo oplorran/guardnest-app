@@ -136,6 +136,20 @@ function fetchWhite(host) {
     });
 }
 
+// GET /api/admin/cloaking/ml-shadow?days=7 — cloaker que aprende (modo sombra):
+// compara a decisão do modelo vs a do cloaker e mostra rótulos (venda/bot).
+router.get('/ml-shadow', authenticateToken, requireAdmin, async (req, res) => {
+    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 90);
+    try {
+        const cloakML = require('../services/cloak-ml');
+        try { await cloakML.flush(); } catch (_) {}
+        const stats = await cloakML.shadowStats(days);
+        res.json({ days, stats });
+    } catch (err) {
+        res.json({ days, stats: null, error: err.message });
+    }
+});
+
 router.get('/health-check', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const set = new Set();
