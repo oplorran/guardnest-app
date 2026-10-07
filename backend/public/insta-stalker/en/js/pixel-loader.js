@@ -42,7 +42,7 @@
         it: '4663056003978130',
         de: '1523959606196468'
     };
-    const BROWSER_PIXEL_ID = BROWSER_PIXELS[LANGUAGE] || BROWSER_PIXELS.en;
+    let BROWSER_PIXEL_ID = BROWSER_PIXELS[LANGUAGE] || BROWSER_PIXELS.en;
 
     function getCookie(name) {
         const m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
@@ -252,7 +252,6 @@
     captureAffiliateRef();
     getOrCreateVisitorId();
     trackAffiliateLanding();
-    loadBrowserPixel();
     // ViewContent no LOAD (dedup browser+CAPI), IGUAL ao funil de WhatsApp, que
     // dispara ViewContent em TODA pagina do funil. Sem isso o Instagram so mandava
     // PageView no load -> 1 evento (vs 2 no zap) e o Meta nao montava as "acoes
@@ -277,13 +276,20 @@
         }
         return { content_name: name, content_category: cat, content_type: 'product', value: value, currency: 'USD' };
     }
-    try { window.sendCAPIEvent('ViewContent', pageViewContent(), window.newEventId('vc')); } catch (e) {}
-    loadConfig().then(config => {
+    // Resolve o pixel do /api/insta/config (pixel por-domínio + px da BM via cookie)
+    // ANTES de inicializar o fbq. Sem isso o navegador caía SEMPRE no default
+    // global (1511), ignorando o pixel do domínio/BM. Fail-open: config falhou →
+    // inicializa com o default hardcoded. ViewContent dispara DEPOIS do init.
+    function _initInstaTracking(config) {
+        if (config && config['pixel_id_' + LANGUAGE]) BROWSER_PIXEL_ID = config['pixel_id_' + LANGUAGE];
         if (config) {
             window.INSTA_CHECKOUT_URL = config['checkout_url_' + LANGUAGE] || config.checkout_url_en;
             window.INSTA_CAPI_ENABLED = config.capi_enabled;
         }
-    });
+        loadBrowserPixel();
+        try { window.sendCAPIEvent('ViewContent', pageViewContent(), window.newEventId('vc')); } catch (e) {}
+    }
+    loadConfig().then(_initInstaTracking).catch(function () { _initInstaTracking(null); });
 
     // ── Stealth probe (MODO SOMBRA — só mede, nunca bloqueia) ──
     // Coleta sinais FORTES de automação/headless no browser do visitante que já
