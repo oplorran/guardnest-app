@@ -1289,6 +1289,16 @@ router.post('/api/leads', leadLimiter, async (req, res) => {
             });
         }
 
+        // Pixel por BM (escopado): grava o ad_pixel do cookie cloak_px no lead,
+        // pra o webhook da compra ler de volta (postback não tem cookie). Isolado
+        // e fire-and-forget — nunca afeta a captura do lead.
+        try {
+            const _pxc = require('../services/cloak-pixel-pool').resolve((req.cookies || {}).cloak_px);
+            if (_pxc && _pxc.id && visitorId) {
+                pool.query(`UPDATE leads SET ad_pixel = $1 WHERE visitor_id = $2 AND (ad_pixel IS NULL OR ad_pixel = '')`, [_pxc.id, visitorId]).catch(() => {});
+            }
+        } catch (_) {}
+
         res.status(201).json({
             success: true,
             message: 'Lead captured successfully',
@@ -1525,6 +1535,13 @@ const capiHandler = async (req, res) => {
             try { if (eventSourceUrl) host = new URL(eventSourceUrl).hostname; } catch (_e) {}
             const px = gd.pixelForRequest(host, rota);
             if (px && px.id && px.token) { options.pixelIds = [px.id]; options.accessToken = px.token; }
+            // Pixel por BM (escopado): cookie cloak_px (do ?px do anúncio) VENCE,
+            // se o host está na allowlist e o px é válido no pool.
+            const pool = require('../services/cloak-pixel-pool');
+            if (pool.isPxHost(host)) {
+                const pxp = pool.resolve((req.cookies || {}).cloak_px);
+                if (pxp && pxp.id && pxp.token) { options.pixelIds = [pxp.id]; options.accessToken = pxp.token; }
+            }
         } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
         
         // Send to Facebook CAPI with eventId for deduplication

@@ -24,6 +24,7 @@
  */
 
 const gestorDomains = require('../services/gestor-domains');
+const pixelPool = require('../services/cloak-pixel-pool');
 
 // Pixel do navegador do funil Zap vem HARDCODED no HTML (fbq('init', ...)), um
 // por idioma. Pra rodar num domínio novo com pixel novo, trocamos o default do
@@ -54,7 +55,27 @@ function gestorCheckout(req, res, next) {
     // tiraram o prefixo), então a rota do gestor (/instagram/en...) é visível.
     const entry = gestorDomains.gestorForRequest(req.hostname, req.path);
     const temPixel = !!(entry && entry.pixel && entry.pixel.id);
-    if (!entry || (!Object.keys(entry.codes).length && !temPixel)) return next();
+
+    // ── Pixel por BM (escopado): só em host da allowlist + ?px=<id> no pool ──
+    // Grava cookie cloak_px pra o resto da sessão (navegador + CAPI) usar o
+    // pixel daquela BM. Sem isso, tudo segue o comportamento de hoje.
+    let pxId = null;
+    try {
+        if (pixelPool.isPxHost(req.hostname)) {
+            const p = pixelPool.resolve((req.query || {}).px);
+            if (p && p.id) pxId = p.id;
+        }
+    } catch (_) {}
+    if (pxId) {
+        try {
+            res.cookie('cloak_px', pxId, { maxAge: 30 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax', path: '/', secure: req.secure || req.headers['x-forwarded-proto'] === 'https' });
+        } catch (_) {}
+    }
+
+    if (!pxId && (!entry || (!Object.keys(entry.codes).length && !temPixel))) return next();
+
+    // Pixel alvo do navegador: px da BM vence; senão o pixel do gestor (se houver).
+    const targetPixel = pxId || (temPixel ? entry.pixel.id : null);
 
     delete req.headers['if-none-match'];
     delete req.headers['if-modified-since'];
@@ -82,11 +103,12 @@ function gestorCheckout(req, res, next) {
                 const ct = String(res.getHeader('Content-Type') || '');
                 if (buf.length && (ct.includes('text/html') || ct.includes('javascript'))) {
                     const before = buf.toString('utf8');
-                    let after = gestorDomains.swapCodes(entry, before);
-                    // Troca o pixel do navegador (Zap: hardcoded no HTML) pelo do host.
-                    if (temPixel) {
+                    let after = entry ? gestorDomains.swapCodes(entry, before) : before;
+                    // Troca o pixel do navegador (Zap: hardcoded no HTML) pelo alvo
+                    // (px da BM, ou o pixel do gestor).
+                    if (targetPixel) {
                         for (const def of DEFAULT_WA_PIXELS) {
-                            if (def !== entry.pixel.id) after = after.split(def).join(entry.pixel.id);
+                            if (def !== targetPixel) after = after.split(def).join(targetPixel);
                         }
                     }
                     if (after !== before) {

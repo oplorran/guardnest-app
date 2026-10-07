@@ -111,6 +111,11 @@ async function _initDatabaseCore() {
         // Kept OUTSIDE the utm_* fields so it never pollutes UTMify attribution.
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS ad_token VARCHAR(120);`);
 
+        // Pixel por BM (contingência): id do pixel que o anúncio escolheu (?px=).
+        // Capturado do cookie cloak_px na captura do lead; o webhook da compra lê
+        // de volta pra disparar o Purchase no pixel daquela BM. Null p/ quem não usa.
+        await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS ad_pixel VARCHAR(30);`);
+
         // Look-alike do e-mail enviado ao checkout do processador (typo determinístico).
         // O e-mail REAL fica em `email`; `email_checkout` é o que o processador recebe.
         // Usado no postback p/ resolver look-alike -> real (lib/email-lookalike.js).

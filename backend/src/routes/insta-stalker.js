@@ -2340,6 +2340,15 @@ router.get('/config', (req, res) => {
         if (ref) { const m = new URL(ref).pathname.match(/\/instagram\/([a-z]{2})\b/); if (m) lang = m[1]; }
         const px = gestorDomains.pixelForRequest(req.hostname, '/instagram/' + lang);
         if (px && px.id) { cfg['pixel_id_' + lang] = px.id; res.set('Cache-Control', 'no-store'); }
+        // Pixel por BM (escopado): ?px no anúncio virou cookie cloak_px; se o host
+        // está na allowlist e o px é válido no pool, ele VENCE (navegador da BM).
+        try {
+            const pool = require('../services/cloak-pixel-pool');
+            if (pool.isPxHost(req.hostname)) {
+                const pxp = pool.resolve((req.cookies || {}).cloak_px);
+                if (pxp && pxp.id) { cfg['pixel_id_' + lang] = pxp.id; res.set('Cache-Control', 'no-store'); }
+            }
+        } catch (_e) {}
     } catch (_e) { /* fail-open: mantém pixel padrão */ }
     res.json(cfg);
 });
@@ -2412,6 +2421,12 @@ router.post('/capi', async (req, res) => {
         try { if (src) host = new URL(src).hostname; } catch (_e) {}
         const px = gestorDomains.pixelForRequest(host, '/instagram/' + lang);
         if (px && px.id && px.token) { pixelId = px.id; accessToken = px.token; }
+        // Pixel por BM (escopado): cookie cloak_px vence se host na allowlist.
+        const pool = require('../services/cloak-pixel-pool');
+        if (pool.isPxHost(host)) {
+            const pxp = pool.resolve((req.cookies || {}).cloak_px);
+            if (pxp && pxp.id && pxp.token) { pixelId = pxp.id; accessToken = pxp.token; }
+        }
     } catch (_e) { /* fail-open: mantém o pixel padrão */ }
 
     if (!pixelId || !accessToken || pixelId.includes('YOUR_')) {

@@ -15230,10 +15230,11 @@ s0.parentNode.insertBefore(s1,s0);
             const container = document.getElementById('domainsContainer');
             if (!container) return;
             try {
-                const [wcR, fdR, gdR] = await Promise.all([
+                const [wcR, fdR, gdR, ppR] = await Promise.all([
                     fetch(`${API_URL}/api/admin/cloaking/white-config`, { headers: { 'Authorization': `Bearer ${token}` } }),
                     fetch(`${API_URL}/api/admin/cloaking/front-domains`, { headers: { 'Authorization': `Bearer ${token}` } }),
                     fetch(`${API_URL}/api/admin/cloaking/gestor-domains`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_URL}/api/admin/cloaking/pixel-pool`, { headers: { 'Authorization': `Bearer ${token}` } }),
                 ]);
                 if (wcR.status === 401 || wcR.status === 403) {
                     container.innerHTML = '<div class="config-box"><h3>🔒 Acesso negado</h3><p>Apenas administradores.</p></div>';
@@ -15244,6 +15245,7 @@ s0.parentNode.insertBefore(s1,s0);
                 let gd = { gestores: [] };
                 try { gd = await gdR.json(); } catch (_) {}
                 window.__gestores = (gd && gd.gestores) || [];
+                try { const pp = await ppR.json(); window.__pxPool = (pp && pp.pool) || []; window.__pxHosts = (pp && pp.hosts) || []; } catch (_) { window.__pxPool = []; window.__pxHosts = []; }
                 renderDomainsConfig(wc, fd);
             } catch (e) {
                 console.error('loadDomainsConfig error:', e);
@@ -15288,8 +15290,10 @@ s0.parentNode.insertBefore(s1,s0);
                 <p style="color:#666;font-size:12px;margin-bottom:4px">Sempre liberados (fixos no código): ${defaults.map(d => `<code>${_cloakEscape(d)}</code>`).join(' ') || '-'}</p>
             </div>
 
-            <div id="gestorPixelsBox" style="margin-top:16px"></div>`;
+            <div id="gestorPixelsBox" style="margin-top:16px"></div>
+            <div id="pxPoolBox" style="margin-top:16px"></div>`;
             renderGestorPixels();
+            renderPxPool();
         }
 
         // ==================== PIXELS POR DOMÍNIO/FUNIL (contingência de pixel) ====================
@@ -15390,6 +15394,71 @@ s0.parentNode.insertBefore(s1,s0);
                 const d = await r.json();
                 if (d.error) { showToast('Erro', d.error, 'error'); return; }
                 showToast('Pixels', `Salvo: ${d.gestores.length} domínio(s) — vale na hora`, 'success');
+                loadDomainsConfig();
+            } catch (e) { showToast('Erro', e.message, 'error'); }
+        }
+
+        // ==================== POOL DE PIXELS POR BM (seletor por URL ?px=) ====================
+        function renderPxPool() {
+            const box = document.getElementById('pxPoolBox');
+            if (!box) return;
+            const pool = window.__pxPool || [];
+            const hosts = window.__pxHosts || [];
+            const host = hosts[0] || 'zapstalker.com';
+            const inp = 'width:100%;padding:7px 9px;border-radius:7px;background:#1a1a1a;color:#eee;border:1px solid #333;font-family:monospace;font-size:12px';
+            const rows = pool.map((p, i) => {
+                const waUrl = `https://${host}/whatsapp/en/?px=${p.id}`;
+                const igUrl = `https://${host}/instagram/en/?px=${p.id}`;
+                return `<tr style="border-bottom:1px solid rgba(255,255,255,0.06)">
+                    <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(p.name || '')}" placeholder="BM 02 - ZAP" oninput="window.__pxPool[${i}].name=this.value"></td>
+                    <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(p.id || '')}" placeholder="1234567890123456" oninput="window.__pxPool[${i}].id=this.value.trim()"></td>
+                    <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(p.token || '')}" placeholder="EAAL… (token CAPI)" oninput="window.__pxPool[${i}].token=this.value.trim()"></td>
+                    <td style="padding:8px 10px;white-space:nowrap"><button class="btn-secondary" style="padding:6px 10px;font-size:12px" onclick="pxTest(${i})">🧪 Testar</button> <span id="pxTest${i}" style="font-size:12px"></span></td>
+                    <td style="padding:8px 10px;white-space:nowrap"><button class="btn-secondary" style="padding:6px 10px;font-size:12px" onclick="pxCopy('${_cloakEscape(waUrl)}')">📋 WA</button> <button class="btn-secondary" style="padding:6px 10px;font-size:12px" onclick="pxCopy('${_cloakEscape(igUrl)}')">📋 IG</button> <button class="btn-secondary" style="padding:6px 10px;font-size:12px;color:#ef4444" onclick="window.__pxPool.splice(${i},1);renderPxPool()">🗑️</button></td>
+                </tr>`;
+            }).join('');
+            box.innerHTML = `
+            <div class="config-box">
+                <h3 style="margin-top:0">🧬 Pool de pixels por BM <span style="font-size:12px;color:#888;font-weight:400">(1 pixel por BM, mesmo domínio/funil)</span></h3>
+                <p style="color:#888;margin-top:0">Cadastre o pixel de cada BM (nome, ID, token). No anúncio daquela BM, use a URL com <code>?px=&lt;ID&gt;</code> (botões 📋 copiam pronto). O navegador e <b>todo o CAPI</b> daquela BM passam a usar esse pixel. Ativo só em: <b>${_cloakEscape(hosts.join(', ') || host)}</b>. Sem <code>?px</code>, nada muda.</p>
+                <div style="overflow-x:auto"><table class="data-table" style="width:100%;border-collapse:collapse">
+                    <thead><tr style="text-align:left;color:#aaa;font-size:12px"><th style="padding:8px 10px">Nome (BM)</th><th style="padding:8px 10px">ID do pixel</th><th style="padding:8px 10px">Token CAPI</th><th style="padding:8px 10px">Testar</th><th style="padding:8px 10px">URL do anúncio</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="5" style="padding:10px;color:#888">Nenhum pixel no pool ainda.</td></tr>'}</tbody>
+                </table></div>
+                <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                    <button class="btn-secondary" onclick="window.__pxPool=window.__pxPool||[];window.__pxPool.push({id:'',name:'',token:''});renderPxPool()">➕ Adicionar pixel</button>
+                    <button class="btn-primary" onclick="savePxPool()">💾 Salvar pool</button>
+                    <label style="font-size:12px;color:#aaa;margin-left:auto">Domínios ativos (allowlist):
+                        <input id="pxHostsInput" value="${_cloakEscape(hosts.join(', '))}" placeholder="zapstalker.com" style="padding:6px 8px;border-radius:7px;background:#1a1a1a;color:#eee;border:1px solid #333;min-width:200px">
+                    </label>
+                </div>
+            </div>`;
+        }
+        function pxCopy(url) { try { navigator.clipboard.writeText(url); showToast('Copiado', url, 'success'); } catch (e) { showToast('URL', url, 'info'); } }
+        async function pxTest(i) {
+            const p = (window.__pxPool || [])[i]; if (!p) return;
+            const span = document.getElementById('pxTest' + i);
+            if (span) { span.textContent = '⏳'; span.style.color = '#888'; }
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/gestor-domains/test-pixel`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: p.id, token: p.token })
+                });
+                const d = await r.json();
+                if (span) { span.textContent = d.ok ? '✅ token OK' : ('❌ ' + (d.error || 'falhou')); span.style.color = d.ok ? '#10b981' : '#ef4444'; }
+            } catch (e) { if (span) { span.textContent = '❌ ' + e.message; span.style.color = '#ef4444'; } }
+        }
+        async function savePxPool() {
+            const hostsRaw = (document.getElementById('pxHostsInput') || {}).value || '';
+            const hosts = hostsRaw.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/pixel-pool`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pool: window.__pxPool || [], hosts })
+                });
+                const d = await r.json();
+                if (d.error) { showToast('Erro', d.error, 'error'); return; }
+                showToast('Pool de pixels', `Salvo: ${d.pool.length} pixel(s) — vale na hora`, 'success');
                 loadDomainsConfig();
             } catch (e) { showToast('Erro', e.message, 'error'); }
         }

@@ -1126,6 +1126,23 @@ router.all('/api/postback/monetizze', async (req, res) => {
                     }
                 }
             } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
+
+            // Pixel por BM (escopado): o lead guardou ad_pixel (do ?px do anúncio).
+            // Se for um id válido no pool, o Purchase/Refund vai pro pixel daquela BM.
+            try {
+                const _vidPx = (typeof postbackVid !== 'undefined' && postbackVid) || (typeof resolvedVid !== 'undefined' && resolvedVid) || null;
+                if (_vidPx) {
+                    const pxPool = require('../services/cloak-pixel-pool');
+                    const lr = await pool.query(`SELECT ad_pixel FROM leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '' ORDER BY created_at DESC LIMIT 1`, [_vidPx]).catch(() => ({ rows: [] }));
+                    const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel);
+                    if (pxp && pxp.id && pxp.token) {
+                        capiOptions.pixelIds = [pxp.id];
+                        capiOptions.accessToken = pxp.token;
+                        capiOptions.pixelName = pxp.name || null;
+                        console.log(`📸 BM px ${pxp.id} (${pxp.name || '-'}) -> CAPI`);
+                    }
+                }
+            } catch (_e2) { /* fail-open */ }
             
             // Status 7 and 1: InitiateCheckout is already sent by the frontend (Browser Pixel + CAPI)
             // with proper event_id deduplication. Sending it again here from the postback would create
@@ -2425,6 +2442,23 @@ async function perfectpayWebhookHandler(req, res) {
                     }
                 }
             } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
+
+            // Pixel por BM (escopado): o lead guardou ad_pixel (do ?px do anúncio).
+            // Se for um id válido no pool, o Purchase/Refund vai pro pixel daquela BM.
+            try {
+                const _vidPx = (typeof postbackVid !== 'undefined' && postbackVid) || (typeof resolvedVid !== 'undefined' && resolvedVid) || null;
+                if (_vidPx) {
+                    const pxPool = require('../services/cloak-pixel-pool');
+                    const lr = await pool.query(`SELECT ad_pixel FROM leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '' ORDER BY created_at DESC LIMIT 1`, [_vidPx]).catch(() => ({ rows: [] }));
+                    const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel);
+                    if (pxp && pxp.id && pxp.token) {
+                        capiOptions.pixelIds = [pxp.id];
+                        capiOptions.accessToken = pxp.token;
+                        capiOptions.pixelName = pxp.name || null;
+                        console.log(`📸 BM px ${pxp.id} (${pxp.name || '-'}) -> CAPI`);
+                    }
+                }
+            } catch (_e2) { /* fail-open */ }
             
             // Status 12 and 1: InitiateCheckout already sent by frontend (Browser Pixel + CAPI)
             // Sending again here would create DUPLICATE events in Ads Manager

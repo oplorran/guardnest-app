@@ -897,6 +897,21 @@ async function sendMissingCAPIPurchases() {
                         }
                     }
                 } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
+
+                // Pixel por BM (escopado): lead.ad_pixel (do ?px) vence, se válido no pool.
+                try {
+                    if (rawVid) {
+                        const pxPool = require('./cloak-pixel-pool');
+                        const lr = await pool.query(`SELECT ad_pixel FROM leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '' ORDER BY created_at DESC LIMIT 1`, [rawVid]).catch(() => ({ rows: [] }));
+                        const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel);
+                        if (pxp && pxp.id && pxp.token) {
+                            capiOptions.pixelIds = [pxp.id];
+                            capiOptions.accessToken = pxp.token;
+                            capiOptions.pixelName = pxp.name || null;
+                            console.log(`📸 CAPI CATCH-UP: BM px ${pxp.id} (${pxp.name || '-'})`);
+                        }
+                    }
+                } catch (_e3) { /* fail-open */ }
                 
                 // SEND Purchase event
                 console.log(`📤 CAPI CATCH-UP: Sending Purchase for ${email} (tx: ${transactionId}, value: $${valueUSD}, lang: ${funnelLanguage})...`);

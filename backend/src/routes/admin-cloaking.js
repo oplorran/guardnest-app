@@ -425,6 +425,24 @@ router.post('/front-domains', authenticateToken, requireAdmin, async (req, res) 
 });
 
 const gestorDomains = require('../services/gestor-domains');
+const pixelPool = require('../services/cloak-pixel-pool');
+
+// GET /api/admin/cloaking/pixel-pool — pool de pixels por BM (token mascarado) + hosts ativos
+router.get('/pixel-pool', authenticateToken, requireAdmin, (req, res) => {
+    res.json({ pool: pixelPool.listMasked(), hosts: pixelPool.hosts() });
+});
+
+// POST /api/admin/cloaking/pixel-pool  Body: { pool: [{id,name,token}], hosts?: [..] }
+router.post('/pixel-pool', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const b = req.body || {};
+        const out = await pixelPool.save(Array.isArray(b.pool) ? b.pool : [], Array.isArray(b.hosts) ? b.hosts : undefined);
+        console.log(`🎯 Pool de pixels salvo: ${out.pool.length} pixel(s); hosts ativos: ${out.hosts.join(', ')}`);
+        res.json({ success: true, pool: pixelPool.listMasked(), hosts: out.hosts });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
 
 // Token de CAPI nunca volta inteiro pro navegador: só os 4 últimos.
 function maskPixel(p) {
