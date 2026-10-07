@@ -15410,8 +15410,9 @@ s0.parentNode.insertBefore(s1,s0);
                 const waUrl = `https://${host}/whatsapp/en/?px=${p.id}`;
                 const igUrl = `https://${host}/instagram/en/?px=${p.id}`;
                 return `<tr style="border-bottom:1px solid rgba(255,255,255,0.06)">
-                    <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(p.name || '')}" placeholder="BM 02 - ZAP" oninput="window.__pxPool[${i}].name=this.value"></td>
-                    <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(p.id || '')}" placeholder="1234567890123456" oninput="window.__pxPool[${i}].id=this.value.trim()"></td>
+                    <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(p.name || '')}" placeholder="PABLO - INSTA - 06/10 001" oninput="window.__pxPool[${i}].name=this.value"></td>
+                    <td style="padding:8px 10px"><input style="${inp};margin-bottom:4px" value="${_cloakEscape(p.bm || '')}" placeholder="5811 - BM 5Cts 1300" oninput="window.__pxPool[${i}].bm=this.value"><input style="${inp}" value="${_cloakEscape(p.bmId || '')}" placeholder="id da BM (414…)" oninput="window.__pxPool[${i}].bmId=this.value.trim()"></td>
+                    <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(p.id || '')}" placeholder="1419946402834818" oninput="window.__pxPool[${i}].id=this.value.trim()"></td>
                     <td style="padding:8px 10px"><input style="${inp}" value="${_cloakEscape(p.token || '')}" placeholder="EAAL… (token CAPI)" oninput="window.__pxPool[${i}].token=this.value.trim()"></td>
                     <td style="padding:8px 10px;white-space:nowrap"><button class="btn-secondary" style="padding:6px 10px;font-size:12px" onclick="pxTest(${i})">🧪 Testar</button> <span id="pxTest${i}" style="font-size:12px"></span></td>
                     <td style="padding:8px 10px;white-space:nowrap"><button class="btn-secondary" style="padding:6px 10px;font-size:12px" onclick="pxCopy('px=' + '${_cloakEscape(p.id)}')">📋 px=</button> <button class="btn-secondary" style="padding:6px 10px;font-size:12px" onclick="pxCopy('${_cloakEscape(waUrl)}')">WA url</button> <button class="btn-secondary" style="padding:6px 10px;font-size:12px" onclick="pxCopy('${_cloakEscape(igUrl)}')">IG url</button> <button class="btn-secondary" style="padding:6px 10px;font-size:12px;color:#ef4444" onclick="window.__pxPool.splice(${i},1);renderPxPool()">🗑️</button></td>
@@ -15422,11 +15423,11 @@ s0.parentNode.insertBefore(s1,s0);
                 <h3 style="margin-top:0">🧬 Pool de pixels por BM <span style="font-size:12px;color:#888;font-weight:400">(1 pixel por BM, mesmo domínio/funil)</span></h3>
                 <p style="color:#888;margin-top:0">Cadastre o pixel de cada BM (nome, ID, token). No anúncio daquela BM, adicione <code>px=&lt;ID&gt;</code> no campo <b>"Parâmetros de URL"</b> (junto dos seus utms) — ou use a URL do site com <code>?px=</code>. O botão <b>📋 px=</b> copia pronto pra colar nos parâmetros. O navegador e <b>todo o CAPI</b> daquela BM passam a usar esse pixel. Ativo só em: <b>${_cloakEscape(hosts.join(', ') || host)}</b>. Sem <code>px</code>, nada muda.</p>
                 <div style="overflow-x:auto"><table class="data-table" style="width:100%;border-collapse:collapse">
-                    <thead><tr style="text-align:left;color:#aaa;font-size:12px"><th style="padding:8px 10px">Nome (BM)</th><th style="padding:8px 10px">ID do pixel</th><th style="padding:8px 10px">Token CAPI</th><th style="padding:8px 10px">Testar</th><th style="padding:8px 10px">URL do anúncio</th></tr></thead>
-                    <tbody>${rows || '<tr><td colspan="5" style="padding:10px;color:#888">Nenhum pixel no pool ainda.</td></tr>'}</tbody>
+                    <thead><tr style="text-align:left;color:#aaa;font-size:12px"><th style="padding:8px 10px">Pixel (nome)</th><th style="padding:8px 10px">BM (nome / id)</th><th style="padding:8px 10px">ID do pixel</th><th style="padding:8px 10px">Token CAPI</th><th style="padding:8px 10px">Testar</th><th style="padding:8px 10px">URL do anúncio</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="6" style="padding:10px;color:#888">Nenhum pixel no pool ainda.</td></tr>'}</tbody>
                 </table></div>
                 <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-                    <button class="btn-secondary" onclick="window.__pxPool=window.__pxPool||[];window.__pxPool.push({id:'',name:'',token:''});renderPxPool()">➕ Adicionar pixel</button>
+                    <button class="btn-secondary" onclick="window.__pxPool=window.__pxPool||[];window.__pxPool.push({id:'',name:'',token:'',bm:'',bmId:''});renderPxPool()">➕ Adicionar pixel</button>
                     <button class="btn-primary" onclick="savePxPool()">💾 Salvar pool</button>
                     <label style="font-size:12px;color:#aaa;margin-left:auto">Domínios ativos (allowlist):
                         <input id="pxHostsInput" value="${_cloakEscape(hosts.join(', '))}" placeholder="zapstalker.com" style="padding:6px 8px;border-radius:7px;background:#1a1a1a;color:#eee;border:1px solid #333;min-width:200px">

@@ -44,14 +44,14 @@ function list() {
     _cacheRaw = raw;
     try {
         const a = JSON.parse(raw);
-        _cache = Array.isArray(a) ? a.filter(p => p && /^\d{10,20}$/.test(String(p.id))).map(p => ({ id: String(p.id), name: String(p.name || ''), token: String(p.token || '') })) : [];
+        _cache = Array.isArray(a) ? a.filter(p => p && /^\d{10,20}$/.test(String(p.id))).map(p => ({ id: String(p.id), name: String(p.name || ''), token: String(p.token || ''), bm: String(p.bm || ''), bmId: String(p.bmId || '') })) : [];
     } catch (_) { _cache = []; }
     return _cache;
 }
 
 // Versão sem token (pro painel/navegador).
 function listMasked() {
-    return list().map(p => ({ id: p.id, name: p.name, token: p.token ? '••••' + p.token.slice(-4) : '', hasToken: !!p.token }));
+    return list().map(p => ({ id: p.id, name: p.name, bm: p.bm, bmId: p.bmId, token: p.token ? '••••' + p.token.slice(-4) : '', hasToken: !!p.token }));
 }
 
 function resolve(id) {
@@ -70,7 +70,7 @@ async function save(pool, hostList) {
         let token = String((p && p.token) || '').trim();
         // Token vazio/mascarado = mantém o salvo daquele id.
         if (!token || token.startsWith('••••')) token = (atual.get(id) || {}).token || '';
-        clean.push({ id, name: String((p && p.name) || '').trim(), token });
+        clean.push({ id, name: String((p && p.name) || '').trim(), token, bm: String((p && p.bm) || '').trim(), bmId: String((p && p.bmId) || '').trim() });
     }
     await appSettings.set(KEY, JSON.stringify(clean));
     if (Array.isArray(hostList)) {
