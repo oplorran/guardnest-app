@@ -266,7 +266,8 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
                 desktop_count::int AS desktop_count,
                 country_count::int AS country_count,
                 COALESCE(lost_signal, 0)::int AS lost_signal,
-                COALESCE(by_reason, '{}'::jsonb) AS by_reason
+                COALESCE(by_reason, '{}'::jsonb) AS by_reason,
+                COALESCE(lost_by_reason, '{}'::jsonb) AS lost_by_reason
             FROM cloaking_daily_stats
             WHERE date >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ($1::int - 1)
             ORDER BY date ASC
@@ -286,6 +287,7 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
                 allowed: 0,
                 blocked: 0,
                 by_reason: {},
+                lost_by_reason: {},
                 bot_count: 0,
                 desktop_count: 0,
                 country_count: 0,
@@ -293,6 +295,8 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
             });
         }
 
+        // Motivos de "proteção" (bloqueio correto) vs "revisar" (possível lead real).
+        const PROT = new Set(['datacenter', 'desktop', 'vpn', 'country', 'prefetch']);
         const totals = out.reduce((acc, row) => {
             acc.allowed += row.allowed;
             acc.blocked += row.blocked;
@@ -300,10 +304,13 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
             acc.desktop += row.desktop_count;
             acc.country += row.country_count;
             acc.lost += (row.lost_signal || 0);
+            for (const [k, v] of Object.entries(row.lost_by_reason || {})) {
+                if (PROT.has(k)) acc.lostProtection += (+v || 0); else acc.lostReview += (+v || 0);
+            }
             // robô do Meta: fica fora da aprovação "real" (não é visitante)
             acc.meta += Number((row.by_reason && row.by_reason.meta_ip) || 0);
             return acc;
-        }, { allowed: 0, blocked: 0, bot: 0, desktop: 0, country: 0, lost: 0, meta: 0 });
+        }, { allowed: 0, blocked: 0, bot: 0, desktop: 0, country: 0, lost: 0, meta: 0, lostReview: 0, lostProtection: 0 });
 
         res.json({ days, history: out, totals });
     } catch (err) {
