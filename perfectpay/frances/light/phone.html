@@ -3735,12 +3735,7 @@ body.theme-dark #vslContainer,
             }
             
             if (typeof FacebookCAPI !== 'undefined') {
-                FacebookCAPI.trackEvent('Lead', {
-                    content_name: 'Whats Spy Lead Capture',
-                    content_category: 'phone_confirmation',
-                    value: 67,
-                    currency: 'EUR'
-                });
+                // Lead dedup: Lead ja disparou no envio do telefone; aqui so CompleteRegistration
                 FacebookCAPI.trackEvent('CompleteRegistration', {
                     content_name: 'Whats Spy Registration Complete',
                     status: 'completed',
@@ -3748,13 +3743,7 @@ body.theme-dark #vslContainer,
                     currency: 'EUR'
                 });
             } else if (typeof fbq !== 'undefined') {
-                const leadEventId2 = 'Lead_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-                fbq('track', 'Lead', {
-                    content_name: 'Whats Spy Lead Capture',
-                    content_category: 'phone_confirmation',
-                    value: 67,
-                    currency: 'EUR'
-                }, { eventID: leadEventId2 });
+                // Lead dedup: removido aqui (Lead ja disparou no telefone)
                 const regEventId = 'CompleteRegistration_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
                 fbq('track', 'CompleteRegistration', {
                     content_name: 'Whats Spy Registration Complete',

@@ -17,8 +17,9 @@ const WhatSpyTracking = {
      * Initialize tracking
      */
     init: function() {
-        this.trackScrollDepth();
-        this.trackTimeOnPage();
+        // Ruido so-pixel desligado (nao ajuda otimizacao de Purchase):
+        // this.trackScrollDepth();
+        // this.trackTimeOnPage();
         this.trackButtonClicks();
         this.trackFormInteractions();
     },
