@@ -15359,7 +15359,7 @@ s0.parentNode.insertBefore(s1,s0);
                     body: JSON.stringify({ id: e.pixel.id, token: e.pixel.token, gestor: e.gestor })
                 });
                 const d = await r.json();
-                if (span) { span.textContent = d.ok ? ('✅ ' + (d.name || d.id)) : ('❌ ' + (d.error || 'falhou')); span.style.color = d.ok ? '#10b981' : '#ef4444'; }
+                if (span) { span.textContent = d.ok ? ('✅ token OK') : ('❌ ' + (d.error || 'falhou')); span.style.color = d.ok ? '#10b981' : '#ef4444'; }
             } catch (err) { if (span) { span.textContent = '❌ ' + err.message; span.style.color = '#ef4444'; } }
         }
 

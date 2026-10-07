@@ -467,7 +467,9 @@ router.post('/gestor-domains', authenticateToken, requireAdmin, async (req, res)
 });
 
 // POST /api/admin/cloaking/gestor-domains/test-pixel  Body: { id, token, gestor? }
-// Confere no Graph API se o token enxerga o pixel (antes de pôr anúncio no ar).
+// Valida o token de CAPI do jeito CERTO: manda um evento de teste pro endpoint
+// de eventos do pixel (/{id}/events). Token de CAPI envia eventos mas não lê o
+// objeto do pixel — por isso /{id}?fields=name dava "Missing Permission" à toa.
 // Sem token no body, usa o token já salvo do gestor informado.
 router.post('/gestor-domains/test-pixel', authenticateToken, requireAdmin, async (req, res) => {
     const id = String((req.body || {}).id || '').trim();
@@ -479,19 +481,32 @@ router.post('/gestor-domains/test-pixel', authenticateToken, requireAdmin, async
     }
     if (!tok) return res.status(400).json({ ok: false, error: 'Informe o token do pixel' });
     const { FB_API_VERSION } = require('../config');
-    const path = `/${FB_API_VERSION}/${id}?fields=id,name&access_token=${encodeURIComponent(tok)}`;
+    const _extId = require('crypto').createHash('sha256').update('capi_pixel_test').digest('hex');
+    const payload = JSON.stringify({
+        data: [{
+            event_name: 'PageView',
+            event_time: Math.floor(Date.now() / 1000),
+            action_source: 'website',
+            event_source_url: 'https://go.zappdetect.com/',
+            event_id: 'capi_test_' + Date.now(),
+            user_data: { external_id: _extId, client_user_agent: 'capi-pixel-test' }
+        }],
+        test_event_code: String((req.body || {}).testCode || '').trim() || undefined
+    });
+    const path = `/${FB_API_VERSION}/${id}/events?access_token=${encodeURIComponent(tok)}`;
     const out = await new Promise((resolve) => {
-        const r = https.get({ host: 'graph.facebook.com', path, timeout: 8000 }, (resp) => {
+        const r = https.request({ host: 'graph.facebook.com', path, method: 'POST', timeout: 8000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } }, (resp) => {
             let body = '';
             resp.on('data', (c) => { body += c; });
             resp.on('end', () => {
                 let j = null; try { j = JSON.parse(body); } catch (_) {}
-                if (resp.statusCode === 200 && j && j.id) resolve({ ok: true, name: j.name || '', id: j.id });
+                if (resp.statusCode === 200 && j && typeof j.events_received !== 'undefined') resolve({ ok: true, events_received: j.events_received });
                 else resolve({ ok: false, error: (j && j.error && j.error.message) || ('HTTP ' + resp.statusCode) });
             });
         });
         r.on('timeout', () => { r.destroy(); resolve({ ok: false, error: 'timeout no Graph API' }); });
         r.on('error', (e) => resolve({ ok: false, error: e.message }));
+        r.write(payload); r.end();
     });
     res.json(out);
 });
