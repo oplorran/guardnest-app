@@ -1542,6 +1542,11 @@ function createCloakingMiddleware() {
             contaBloqueio(blockReason);
             contaLeadPerdido(req, blockReason, ip, ua);
             cloakML.observe({ req, ip, allowed: false, reason: blockReason, cc: null });
+            // DC-REVIEW (shadow): mede o UA dos bloqueios por datacenter QUE TINHAM
+            // sinal de anúncio (potencial lead real) — não muda o bloqueio.
+            if (blockReason === 'datacenter' && hasGoodTrafficSignal(req)) {
+                try { require('../services/dc-review').observe({ host: cloakHostOf(req), path: req.path, ip, ua }); } catch (e) {}
+            }
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',

@@ -1,0 +1,67 @@
+'use strict';
+// ── DC-REVIEW (SHADOW / MEDIÇÃO) ────────────────────────────────────────────
+// NÃO bloqueia e NÃO muda nenhuma decisão do cloaker. Só REGISTRA os bloqueios
+// por motivo 'datacenter' que JÁ TINHAM sinal de anúncio (fbclid/atk), pra a
+// gente medir quantos parecem HUMANO REAL (webview do app Instagram/Facebook no
+// celular) vs ROBÔ/revisor (UA genérico, headless, desktop).
+//
+// Objetivo: responder com NÚMERO — "datacenter/VPN pode ser comprador real?" —
+// antes de mexer em qualquer bloqueio. Depois de ~1 dia, consultar:
+//   SELECT ua_class, count(*) n, count(distinct ip) ips
+//   FROM cloaking_dc_samples GROUP BY 1 ORDER BY 2 DESC;
+//
+// Liga/desliga por CLOAKING_DC_REVIEW (default ligado). Fire-and-forget: nunca
+// derruba o request.
+
+const pool = require('../database');
+
+let ensured = false;
+async function ensureTable() {
+    if (ensured) return;
+    await pool.query(`CREATE TABLE IF NOT EXISTS cloaking_dc_samples (
+        id BIGSERIAL PRIMARY KEY,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        host TEXT,
+        path TEXT,
+        ip TEXT,
+        ua_class TEXT,
+        mobile BOOLEAN,
+        inapp BOOLEAN,
+        ua TEXT
+    )`);
+    ensured = true;
+}
+
+// Classifica o User-Agent em: inapp (webview do app social = humano real),
+// mobile_browser (celular, navegador normal), desktop, ou bot (headless/genérico).
+function classify(ua) {
+    const s = String(ua || '');
+    const bot = !s || /bot|crawl|spider|headless|phantom|puppeteer|playwright|python|curl|wget|node-fetch|go-http|java\/|okhttp|facebookexternalhit|preview|scrap|monitor|uptime|lighthouse|electron/i.test(s);
+    const inapp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|FBSV|\[FB|Line\/|musical_ly|TikTok|Bytedance|Snapchat|Pinterest/i.test(s);
+    const mobile = /iPhone|iPad|iPod|Android|Mobile|iOS|Windows Phone/i.test(s);
+    let ua_class;
+    if (bot) ua_class = 'bot';
+    else if (inapp) ua_class = 'inapp';
+    else if (mobile) ua_class = 'mobile_browser';
+    else ua_class = 'desktop';
+    return { ua_class, mobile: !!mobile, inapp: !!inapp };
+}
+
+// opts: { host, path, ip, ua }
+function observe(opts) {
+    if ((process.env.CLOAKING_DC_REVIEW || 'true').toLowerCase() === 'false') return;
+    const o = opts || {};
+    setImmediate(async () => {
+        try {
+            await ensureTable();
+            const { ua_class, mobile, inapp } = classify(o.ua);
+            await pool.query(
+                `INSERT INTO cloaking_dc_samples (host, path, ip, ua_class, mobile, inapp, ua)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+                [o.host || null, o.path || null, o.ip || null, ua_class, mobile, inapp, String(o.ua || '').slice(0, 300)]
+            );
+        } catch (e) { /* nunca derruba o request */ }
+    });
+}
+
+module.exports = { observe, classify };
