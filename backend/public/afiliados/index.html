@@ -264,6 +264,14 @@
   .seg button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);
     border-radius:10px;padding:11px;font-size:14px;font-weight:600;cursor:pointer}
   .seg button.active{background:var(--info-bg);color:var(--info-txt);border-color:var(--accent)}
+  .alterna{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+  .alterna button{flex:1;min-width:180px;text-align:left;background:var(--panel2);
+    border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:10px 14px;
+    cursor:pointer;font:inherit}
+  .alterna button.on{background:var(--info-bg);color:var(--info-txt);border-color:var(--accent)}
+  .alterna button b{display:block;font-size:14px;font-weight:700;color:var(--txt)}
+  .alterna button.on b{color:inherit}
+  .alterna button small{display:block;margin-top:2px;font-size:12px;font-weight:500;word-break:break-all}
   .warnbox{font-size:13px;color:var(--warn-txt);background:var(--warn-bg);
     border:1px solid var(--warn-line);border-radius:10px;padding:11px 13px}
   .dnsbox{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--panel2);
@@ -704,7 +712,9 @@
   var ORIGIN = window.location.origin;
   var BASE_OK = false;       // o domínio já veio do backend
   var BASE_PUBLICA = null;   // tryfidelo.com, o de todo mundo
+  var BASE_PROPRIA = null;   // domínio próprio ativo desta conta, ou null
   var BASE_PESSOAL = false;  // /api/links já definiu a base desta conta
+  var MEM_MODO = "afl_base_modo"; // "publico" ou "proprio", por e-mail
   var MEM = "afl_code";      // onde o código fica lembrado entre visitas
   var MEM_MAIL = "afl_mail"; // e o e-mail do placar, pra não pedir toda vez
   var MEM_BASE = "afl_base"; // legado: era uma chave só, misturava as contas
@@ -1042,7 +1052,8 @@
         // /api/links pode já ter posto o domínio próprio desta conta. O
         // desempenho devolve sempre o domínio geral e, se passasse por cima,
         // o aviso dizia que os links voltaram para tryfidelo.com.
-        if (!BASE_PESSOAL){ ORIGIN = BASE_PUBLICA; BASE_OK = true; }
+        if (BASE_PESSOAL) aplicaBase();
+        else { ORIGIN = BASE_PUBLICA; BASE_OK = true; }
       }
       if (d && d.atk) ATK = d.atk;
       if (d) guardaCotacao(d.cotacao);
@@ -1144,15 +1155,21 @@
     rem.classList.toggle("hidden", !d.host);
     pintaChecagem(d);
     if (d.status === "ativo"){
-      txt.textContent = "Seus links já saem em " + d.base + ". O certificado é criado na primeira visita a esse endereço.";
+      txt.textContent = "Seu domínio está ativo. Em Meus links você alterna entre este endereço e o padrão. O certificado é criado na primeira visita.";
       nota.textContent = "";
       if (d.base){
-        ORIGIN = String(d.base).replace(/\/+$/, "");
+        BASE_PROPRIA = String(d.base).replace(/\/+$/, "");
         BASE_OK = true;
         BASE_PESSOAL = true;
+        aplicaBase();
         if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
       }
       return;
+    }
+    if (BASE_PROPRIA){
+      BASE_PROPRIA = null;
+      aplicaBase();
+      if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
     }
     if (d.status === "pendente"){
       txt.textContent = "O domínio está salvo como pendente. Os links continuam em tryfidelo.com até a verificação passar.";
@@ -1449,6 +1466,47 @@
 
   function hostDe(u){ try { return new URL(u).host; } catch(e){ return String(u || ""); } }
 
+  // Com domínio próprio ativo, os dois endereços ficam disponíveis. O padrão
+  // continua sendo o dele; "publico" fica lembrado por e-mail.
+  function modoBase(){
+    if (!BASE_PROPRIA) return "publico";
+    var mail = ($mail.value || "").trim().toLowerCase();
+    return mail && lsGet(MEM_MODO + ":" + mail) === "publico" ? "publico" : "proprio";
+  }
+  function gravaModo(modo){
+    var mail = ($mail.value || "").trim().toLowerCase();
+    if (mail) lsSet(MEM_MODO + ":" + mail, modo);
+  }
+  function aplicaBase(){
+    if (BASE_PROPRIA && modoBase() === "proprio") ORIGIN = BASE_PROPRIA;
+    else if (BASE_PUBLICA) ORIGIN = BASE_PUBLICA;
+    if (ORIGIN) BASE_OK = true;
+  }
+  function alternaBase(){
+    if (!BASE_PROPRIA || !BASE_PUBLICA || BASE_PROPRIA === BASE_PUBLICA) return null;
+    var modo = modoBase();
+    var box = el("div","alterna");
+    box.setAttribute("role","group");
+    box.setAttribute("aria-label","Endereço dos links");
+    function botao(id, titulo, url){
+      var b = el("button", modo === id ? "on" : "");
+      b.type = "button";
+      b.setAttribute("aria-pressed", modo === id ? "true" : "false");
+      b.appendChild(el("b", null, titulo));
+      b.appendChild(el("small", null, hostDe(url)));
+      b.addEventListener("click", function(){
+        if (modoBase() === id) return;
+        gravaModo(id);
+        aplicaBase();
+        if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
+      });
+      return b;
+    }
+    box.appendChild(botao("proprio", "Seu domínio", BASE_PROPRIA));
+    box.appendChild(botao("publico", "Link padrão", BASE_PUBLICA));
+    return box;
+  }
+
   // Quando o domínio dos links gira, os anúncios que já estão no ar continuam
   // apontando pro antigo, e a página nunca avisava: quem não reparasse na troca
   // seguia anunciando no endereço listado. Aqui o painel compara com o domínio
@@ -1471,6 +1529,10 @@
     var visto = lsGet(chave);
     if (!visto){ lsSet(chave, ORIGIN); return null; }
     if (visto === ORIGIN) return null;
+    // Alternar entre o domínio próprio e o padrão não é troca de endereço
+    // queimado: os dois continuam válidos ao mesmo tempo.
+    var vistoN = String(visto).replace(/\/+$/, "");
+    if (vistoN === BASE_PUBLICA || vistoN === BASE_PROPRIA) return null;
     var box = el("div","warnbox dom");
     var p = el("div");
     p.appendChild(el("span", null, "Seus links mudaram de endereço: de "));
@@ -1552,6 +1614,8 @@
     t1.innerHTML = '<span class="mini-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 1l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7-1l-2 2a5 5 0 0 0 7 7l1-1"/></svg></span>';
     t1.appendChild(el("span",null,"Seus links, é só copiar e anunciar"));
     head.appendChild(t1);
+    var alt = alternaBase();
+    if (alt) head.appendChild(alt);
     // "Melhor média" só em front com 3+ afiliados vendendo e 10+ vendas: com um
     // afiliado só, a média é a dele, e o selo afirmaria mais do que o dado diz.
     // Por isso o destaque nem sempre é o primeiro da lista.
@@ -2417,6 +2481,7 @@
     $code.value = ""; $mail.value = "";
     NOME = null; ULTIMA = null;
     BASE_PESSOAL = false;
+    BASE_PROPRIA = null;
     if (BASE_PUBLICA){ ORIGIN = BASE_PUBLICA; BASE_OK = true; }
     limpaPlacar();
     $result.innerHTML = ""; $result.classList.add("hidden");
@@ -2506,6 +2571,7 @@
     if (!mail){ $mail.focus(); return; }
     // A busca anterior pode ter sido de outra conta, com outro domínio.
     BASE_PESSOAL = false;
+    BASE_PROPRIA = null;
     if (BASE_PUBLICA){ ORIGIN = BASE_PUBLICA; BASE_OK = true; }
     $go.disabled = true; $go.textContent = "Buscando…";
     var solta = function(){ $go.disabled = false; $go.textContent = "Ver meus links"; };
@@ -2519,7 +2585,9 @@
           // Antes de montar qualquer link: o domínio vem do backend. Tem que ser
           // aqui, antes do renderFronts, senão a primeira leva de links sairia
           // com o endereço da janela.
-          if (d.base){ ORIGIN = String(d.base).replace(/\/+$/, ""); BASE_OK = true; BASE_PESSOAL = true; }
+          if (d.basePublica) BASE_PUBLICA = String(d.basePublica).replace(/\/+$/, "");
+          BASE_PROPRIA = d.basePropria ? String(d.basePropria).replace(/\/+$/, "") : null;
+          if (d.base || d.basePublica){ BASE_PESSOAL = true; aplicaBase(); }
           if (d.atk) ATK = d.atk; // o /links já traz o atk: o bloco nasce certo
           guardaCotacao(d.cotacao);
           // O slug do /vw é FNV-1a do próprio código (FR com sal), calculado aqui.

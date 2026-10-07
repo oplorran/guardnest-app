@@ -54,10 +54,13 @@ async function links(req, res) {
         // já tem o antigo continuaria copiando o domínio queimado.
         //
         // Sai de baseLinks() pra ter UM lugar pra girar quando o próximo for
-        // listado, o mesmo que os e-mails já usam. O piloto com domínio próprio
-        // ativo substitui só a base dos links dele; o resto continua aqui.
+        // listado, o mesmo que os e-mails já usam. Com domínio próprio ativo,
+        // o painel mostra os dois: o dele e o padrão, e o afiliado alterna.
         const propria = out.ok ? await dominio.baseDe(email) : null;
-        out.base = propria || baseLinks();
+        const publica = baseLinks();
+        out.base = propria || publica;
+        out.basePublica = publica;
+        out.basePropria = propria;
         out.atk = adToken();
         // Câmbio em toda resposta que a página pinta com dinheiro: a que chegar
         // primeiro já desenha em R$, sem piscar em dólar.
