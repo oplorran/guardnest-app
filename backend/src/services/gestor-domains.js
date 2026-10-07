@@ -68,6 +68,8 @@ function sanitize(list) {
             const pid = String(e.pixel.id || '').trim();
             if (pid && !/^\d{10,20}$/.test(pid)) throw new Error(`item ${i} (${gestor}): pixel.id inválido`);
             pixel = { id: pid, token: String(e.pixel.token || '').trim() };
+            const pname = String((e.pixel && e.pixel.name) || '').trim();
+            if (pname) pixel.name = pname;
         }
         return { gestor, nome: String(e.nome || gestor), hosts, rotas, codes, pixel };
     });
