@@ -1541,9 +1541,10 @@ function createCloakingMiddleware() {
 
         // 7) VPN/Proxy and Datacenter detection (HIGH risk - disabled by default)
         // These filters can accidentally block Facebook/Meta servers and real users
+        let vpnInfo = null; // hoisted p/ logar no DC-REVIEW abaixo
         if (!blockReason && (filterVPN || filterDatacenter)) {
             try {
-                const vpnInfo = await checkVPNProxy(ip);
+                vpnInfo = await checkVPNProxy(ip);
                 // Serviços de privacidade de CONSUMIDOR (Apple Private Relay,
                 // Cloudflare WARP, VPNs de consumidor) = COMPRADOR REAL. Com sinal
                 // de anúncio presente (já garantido pelos gates acima), NÃO bloqueia
@@ -1572,7 +1573,7 @@ function createCloakingMiddleware() {
             // DC-REVIEW (shadow): mede o UA dos bloqueios por datacenter QUE TINHAM
             // sinal de anúncio (potencial lead real) — não muda o bloqueio.
             if (blockReason === 'datacenter' && hasGoodTrafficSignal(req)) {
-                try { require('../services/dc-review').observe({ host: cloakHostOf(req), path: req.path, ip, ua }); } catch (e) {}
+                try { require('../services/dc-review').observe({ host: cloakHostOf(req), path: req.path, ip, ua, vpnInfo }); } catch (e) {}
             }
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),

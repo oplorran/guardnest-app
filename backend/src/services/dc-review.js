@@ -29,6 +29,15 @@ async function ensureTable() {
         inapp BOOLEAN,
         ua TEXT
     )`);
+    // Colunas do detector de IP (org/isp/flags/fonte) — pra curar com precisão
+    // quais serviços de privacidade liberar. ADD IF NOT EXISTS: idempotente.
+    await pool.query(`ALTER TABLE cloaking_dc_samples
+        ADD COLUMN IF NOT EXISTS vpn_org TEXT,
+        ADD COLUMN IF NOT EXISTS vpn_isp TEXT,
+        ADD COLUMN IF NOT EXISTS vpn_hosting BOOLEAN,
+        ADD COLUMN IF NOT EXISTS vpn_proxy BOOLEAN,
+        ADD COLUMN IF NOT EXISTS vpn_relay BOOLEAN,
+        ADD COLUMN IF NOT EXISTS vpn_source TEXT`);
     ensured = true;
 }
 
@@ -47,18 +56,23 @@ function classify(ua) {
     return { ua_class, mobile: !!mobile, inapp: !!inapp };
 }
 
-// opts: { host, path, ip, ua }
+// opts: { host, path, ip, ua, vpnInfo }
 function observe(opts) {
     if ((process.env.CLOAKING_DC_REVIEW || 'true').toLowerCase() === 'false') return;
     const o = opts || {};
+    const v = o.vpnInfo || {};
     setImmediate(async () => {
         try {
             await ensureTable();
             const { ua_class, mobile, inapp } = classify(o.ua);
             await pool.query(
-                `INSERT INTO cloaking_dc_samples (host, path, ip, ua_class, mobile, inapp, ua)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-                [o.host || null, o.path || null, o.ip || null, ua_class, mobile, inapp, String(o.ua || '').slice(0, 300)]
+                `INSERT INTO cloaking_dc_samples
+                   (host, path, ip, ua_class, mobile, inapp, ua,
+                    vpn_org, vpn_isp, vpn_hosting, vpn_proxy, vpn_relay, vpn_source)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+                [o.host || null, o.path || null, o.ip || null, ua_class, mobile, inapp, String(o.ua || '').slice(0, 300),
+                 v.org || null, v.isp || null, (typeof v.hosting === 'boolean' ? v.hosting : null),
+                 (typeof v.proxy === 'boolean' ? v.proxy : null), (typeof v.relay === 'boolean' ? v.relay : null), v.source || null]
             );
         } catch (e) { /* nunca derruba o request */ }
     });
