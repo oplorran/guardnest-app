@@ -1539,7 +1539,7 @@ const capiHandler = async (req, res) => {
             // se o host está na allowlist e o px é válido no pool.
             const pool = require('../services/cloak-pixel-pool');
             if (pool.isPxHost(host)) {
-                const pxp = pool.resolve((req.cookies || {}).cloak_px);
+                const pxp = pool.resolve((req.cookies || {}).cloak_px, fn === 'instagram' ? 'instagram' : 'whatsapp');
                 if (pxp && pxp.id && pxp.token) { options.pixelIds = [pxp.id]; options.accessToken = pxp.token; }
             }
         } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }

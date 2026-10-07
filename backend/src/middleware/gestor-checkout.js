@@ -62,7 +62,8 @@ function gestorCheckout(req, res, next) {
     let pxId = null;
     try {
         if (pixelPool.isPxHost(req.hostname)) {
-            const p = pixelPool.resolve((req.query || {}).px);
+            const reqFunnel = /\/instagram\b/i.test(req.path) ? 'instagram' : (/\/whatsapp\b/i.test(req.path) ? 'whatsapp' : '');
+            const p = pixelPool.resolve((req.query || {}).px, reqFunnel);
             if (p && p.id) pxId = p.id;
         }
     } catch (_) {}

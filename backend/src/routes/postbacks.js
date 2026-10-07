@@ -1134,7 +1134,8 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 if (_vidPx) {
                     const pxPool = require('../services/cloak-pixel-pool');
                     const lr = await pool.query(`SELECT ad_pixel FROM leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '' ORDER BY created_at DESC LIMIT 1`, [_vidPx]).catch(() => ({ rows: [] }));
-                    const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel);
+                    const _pxFunnel = (typeof isInstaProduct === 'function' && isInstaProduct(productName, productCode)) ? 'instagram' : 'whatsapp';
+                    const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel, _pxFunnel);
                     if (pxp && pxp.id && pxp.token) {
                         capiOptions.pixelIds = [pxp.id];
                         capiOptions.accessToken = pxp.token;
@@ -2450,7 +2451,8 @@ async function perfectpayWebhookHandler(req, res) {
                 if (_vidPx) {
                     const pxPool = require('../services/cloak-pixel-pool');
                     const lr = await pool.query(`SELECT ad_pixel FROM leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '' ORDER BY created_at DESC LIMIT 1`, [_vidPx]).catch(() => ({ rows: [] }));
-                    const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel);
+                    const _pxFunnel = (typeof isInstaProduct === 'function' && isInstaProduct(productName, productCode)) ? 'instagram' : 'whatsapp';
+                    const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel, _pxFunnel);
                     if (pxp && pxp.id && pxp.token) {
                         capiOptions.pixelIds = [pxp.id];
                         capiOptions.accessToken = pxp.token;

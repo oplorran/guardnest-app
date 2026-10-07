@@ -903,7 +903,7 @@ async function sendMissingCAPIPurchases() {
                     if (rawVid) {
                         const pxPool = require('./cloak-pixel-pool');
                         const lr = await pool.query(`SELECT ad_pixel FROM leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '' ORDER BY created_at DESC LIMIT 1`, [rawVid]).catch(() => ({ rows: [] }));
-                        const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel);
+                        const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel, instaProduct ? 'instagram' : 'whatsapp');
                         if (pxp && pxp.id && pxp.token) {
                             capiOptions.pixelIds = [pxp.id];
                             capiOptions.accessToken = pxp.token;

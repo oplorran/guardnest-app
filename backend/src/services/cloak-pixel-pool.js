@@ -44,20 +44,25 @@ function list() {
     _cacheRaw = raw;
     try {
         const a = JSON.parse(raw);
-        _cache = Array.isArray(a) ? a.filter(p => p && /^\d{10,20}$/.test(String(p.id))).map(p => ({ id: String(p.id), name: String(p.name || ''), token: String(p.token || ''), bm: String(p.bm || ''), bmId: String(p.bmId || '') })) : [];
+        _cache = Array.isArray(a) ? a.filter(p => p && /^\d{10,20}$/.test(String(p.id))).map(p => ({ id: String(p.id), name: String(p.name || ''), token: String(p.token || ''), bm: String(p.bm || ''), bmId: String(p.bmId || ''), funnel: (p.funnel === 'whatsapp' || p.funnel === 'instagram') ? p.funnel : '' })) : [];
     } catch (_) { _cache = []; }
     return _cache;
 }
 
 // Versão sem token (pro painel/navegador).
 function listMasked() {
-    return list().map(p => ({ id: p.id, name: p.name, bm: p.bm, bmId: p.bmId, token: p.token ? '••••' + p.token.slice(-4) : '', hasToken: !!p.token }));
+    return list().map(p => ({ id: p.id, name: p.name, bm: p.bm, bmId: p.bmId, funnel: p.funnel, token: p.token ? '••••' + p.token.slice(-4) : '', hasToken: !!p.token }));
 }
 
-function resolve(id) {
+// Resolve um pixel do pool por id. Se `funnel` for passado e o pixel estiver
+// preso a um funil diferente, devolve null (não aplica no funil errado).
+function resolve(id, funnel) {
     id = String(id || '').trim();
     if (!/^\d{10,20}$/.test(id)) return null;
-    return list().find(p => p.id === id) || null;
+    const p = list().find(x => x.id === id) || null;
+    if (!p) return null;
+    if (funnel && p.funnel && p.funnel !== funnel) return null;
+    return p;
 }
 
 async function save(pool, hostList) {
@@ -70,7 +75,7 @@ async function save(pool, hostList) {
         let token = String((p && p.token) || '').trim();
         // Token vazio/mascarado = mantém o salvo daquele id.
         if (!token || token.startsWith('••••')) token = (atual.get(id) || {}).token || '';
-        clean.push({ id, name: String((p && p.name) || '').trim(), token, bm: String((p && p.bm) || '').trim(), bmId: String((p && p.bmId) || '').trim() });
+        clean.push({ id, name: String((p && p.name) || '').trim(), token, bm: String((p && p.bm) || '').trim(), bmId: String((p && p.bmId) || '').trim(), funnel: (p && (p.funnel === 'whatsapp' || p.funnel === 'instagram')) ? p.funnel : '' });
     }
     await appSettings.set(KEY, JSON.stringify(clean));
     if (Array.isArray(hostList)) {

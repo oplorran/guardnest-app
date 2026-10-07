@@ -2345,7 +2345,7 @@ router.get('/config', (req, res) => {
         try {
             const pool = require('../services/cloak-pixel-pool');
             if (pool.isPxHost(req.hostname)) {
-                const pxp = pool.resolve((req.cookies || {}).cloak_px);
+                const pxp = pool.resolve((req.cookies || {}).cloak_px, 'instagram');
                 if (pxp && pxp.id) { cfg['pixel_id_' + lang] = pxp.id; res.set('Cache-Control', 'no-store'); }
             }
         } catch (_e) {}
@@ -2424,7 +2424,7 @@ router.post('/capi', async (req, res) => {
         // Pixel por BM (escopado): cookie cloak_px vence se host na allowlist.
         const pool = require('../services/cloak-pixel-pool');
         if (pool.isPxHost(host)) {
-            const pxp = pool.resolve((req.cookies || {}).cloak_px);
+            const pxp = pool.resolve((req.cookies || {}).cloak_px, 'instagram');
             if (pxp && pxp.id && pxp.token) { pixelId = pxp.id; accessToken = pxp.token; }
         }
     } catch (_e) { /* fail-open: mantém o pixel padrão */ }
