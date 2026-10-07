@@ -259,9 +259,20 @@ router.all('/api/postback/monetizze', async (req, res) => {
         let transactionCurrency = (
             venda.moeda || body['venda.moeda'] || body['venda[moeda]'] || ''
         ).toString().trim().toUpperCase();
-        
+
+        // PerfectPay manda a moeda em currency_enum (1 = BRL, 2 = USD). É a fonte
+        // AUTORITATIVA quando venda.moeda vem vazio. SEM isto, venda em USD
+        // (enum 2) caía no default BRL e era multiplicada pela taxa (0.18) →
+        // subreportava ~82% do valor pra Meta (ex.: $37 -> $6.66). BUG real.
+        const ccyEnum = parseInt(body.currency_enum || body['venda.currency_enum'] || (venda && venda.currency_enum) || 0, 10) || 0;
+
         // Force USD for MZ products and international sales
-        if (!transactionCurrency && (isMZProduct || isInternational)) {
+        if (!transactionCurrency && ccyEnum === 1) {
+            transactionCurrency = 'BRL';
+        } else if (!transactionCurrency && ccyEnum >= 2) {
+            transactionCurrency = 'USD';
+            console.log(`💱 Currency: PerfectPay currency_enum=${ccyEnum} → USD (sem conversão)`);
+        } else if (!transactionCurrency && (isMZProduct || isInternational)) {
             transactionCurrency = 'USD';
             console.log(`💱 Currency override: MZ product (${productCodeStr}) or International → forcing USD`);
         } else if (!transactionCurrency) {
