@@ -1334,7 +1334,19 @@ function createCloakingMiddleware() {
                 });
             } catch (_) {}
         };
-        if (sticky === 'w') return deliverWhite(req, res, next);
+        if (sticky === 'w') {
+            // STICKY-REVIEW (shadow): clique COM sinal de anúncio que caiu num
+            // cloak_seen=w (ex.: leu o blog antes e agora clicou no anúncio) =
+            // lead real potencialmente PRESO no white. Só mede, não muda nada.
+            if (hasGoodTrafficSignal(req)) {
+                try { require('../services/dc-review').observeLost('sticky_stuck', {
+                    host: cloakHostOf(req), path: req.path, ip, ua,
+                    secChUa: req.headers['sec-ch-ua'] || null,
+                    referer: req.headers['referer'] || req.headers['referrer'] || null
+                }); } catch (e) {}
+            }
+            return deliverWhite(req, res, next);
+        }
         if (sticky === 'ok') { stats.allowed++; pendingDelta.allowed++; cloakTally(req, 'allowed'); return next(); }
 
         // Fingerprint de automação marcado pelo JS (white OU oferta): navegador
@@ -1582,6 +1594,15 @@ function createCloakingMiddleware() {
                     host: cloakHostOf(req), path: req.path, ip, ua,
                     secChUa: req.headers['sec-ch-ua'] || null,
                     secFetchMode: req.headers['sec-fetch-mode'] || null,
+                    referer: req.headers['referer'] || req.headers['referrer'] || null
+                }); } catch (e) {}
+            }
+            // DESKTOP-REVIEW (shadow): desktop com sinal de anúncio — pode ser
+            // comprador real no computador vs bot/scraper. Só mede.
+            if (blockReason === 'desktop' && hasGoodTrafficSignal(req)) {
+                try { require('../services/dc-review').observeLost('desktop', {
+                    host: cloakHostOf(req), path: req.path, ip, ua,
+                    secChUa: req.headers['sec-ch-ua'] || null,
                     referer: req.headers['referer'] || req.headers['referrer'] || null
                 }); } catch (e) {}
             }

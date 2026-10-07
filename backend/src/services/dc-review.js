@@ -116,4 +116,40 @@ function observeHeaders(opts) {
     });
 }
 
-module.exports = { observe, observeHeaders, classify };
+// ── LOST-REVIEW genérico (SHADOW / MEDIÇÃO) ─────────────────────────────────
+// Registra, por motivo, bloqueios que PODERIAM ser lead real (ex.: 'sticky_stuck'
+// = clique com sinal que caiu num cookie cloak_seen=w; 'desktop' = desktop com
+// sinal). Só mede, não muda nada. Desliga com CLOAKING_LOST_REVIEW=false.
+let ensuredG = false;
+async function ensureGenericTable() {
+    if (ensuredG) return;
+    await pool.query(`CREATE TABLE IF NOT EXISTS cloaking_lost_samples (
+        id BIGSERIAL PRIMARY KEY,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        reason TEXT, host TEXT, path TEXT, ip TEXT,
+        ua_class TEXT, mobile BOOLEAN, inapp BOOLEAN,
+        has_sec_ch_ua BOOLEAN, referer TEXT, ua TEXT
+    )`);
+    ensuredG = true;
+}
+
+// observeLost(reason, { host, path, ip, ua, secChUa, referer })
+function observeLost(reason, opts) {
+    if ((process.env.CLOAKING_LOST_REVIEW || 'true').toLowerCase() === 'false') return;
+    const o = opts || {};
+    setImmediate(async () => {
+        try {
+            await ensureGenericTable();
+            const { ua_class, mobile, inapp } = classify(o.ua);
+            await pool.query(
+                `INSERT INTO cloaking_lost_samples
+                   (reason, host, path, ip, ua_class, mobile, inapp, has_sec_ch_ua, referer, ua)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+                [String(reason || '').slice(0, 30), o.host || null, o.path || null, o.ip || null,
+                 ua_class, mobile, inapp, !!o.secChUa, String(o.referer || '').slice(0, 120), String(o.ua || '').slice(0, 300)]
+            );
+        } catch (e) { /* nunca derruba o request */ }
+    });
+}
+
+module.exports = { observe, observeHeaders, observeLost, classify };
