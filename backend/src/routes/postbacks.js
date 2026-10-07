@@ -1120,6 +1120,11 @@ router.all('/api/postback/monetizze', async (req, res) => {
                             capiOptions.pixelIds = [px.id];
                             capiOptions.accessToken = px.token;
                             capiOptions.pixelName = px.name || null;
+                            // Passa a page_url REAL como event_source_url: o
+                            // sanitizeEventSourceUrl decide (domínio real + caminho
+                            // neutro p/ hosts na allowlist tipo zapstalker; senão
+                            // go.zappdetect). Recupera atribuição do Purchase.
+                            eventSourceUrl = row.page_url;
                             console.log(`📸 Domínio ${u.hostname} -> CAPI no pixel próprio ${px.id}${px.name ? ' (' + px.name + ')' : ''}`);
                             break;
                         }
@@ -2381,7 +2386,7 @@ async function perfectpayWebhookHandler(req, res) {
                 num_items: 1
             };
             
-            const eventSourceUrl = isTinderProduct(productName, productCode)
+            let eventSourceUrl = isTinderProduct(productName, productCode)
                 ? 'https://go.zappdetect.com/tinder-en/'
                 : funnelLanguage === 'es' 
                 ? 'https://go.zappdetect.com/espanhol/' 
@@ -2437,6 +2442,11 @@ async function perfectpayWebhookHandler(req, res) {
                             capiOptions.pixelIds = [px.id];
                             capiOptions.accessToken = px.token;
                             capiOptions.pixelName = px.name || null;
+                            // Passa a page_url REAL como event_source_url: o
+                            // sanitizeEventSourceUrl decide (domínio real + caminho
+                            // neutro p/ hosts na allowlist tipo zapstalker; senão
+                            // go.zappdetect). Recupera atribuição do Purchase.
+                            eventSourceUrl = row.page_url;
                             console.log(`📸 Domínio ${u.hostname} -> CAPI no pixel próprio ${px.id}${px.name ? ' (' + px.name + ')' : ''}`);
                             break;
                         }

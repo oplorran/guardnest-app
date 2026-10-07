@@ -66,6 +66,27 @@ function sanitizeEventSourceUrl(url, language) {
     try {
         const parsed = new URL(url);
         const host = parsed.hostname.toLowerCase();
+
+        // ── MEIO-TERMO POR DOMÍNIO (recupera atribuição no Ads Manager) ──
+        // Hosts reais liberados a reportar o PRÓPRIO domínio, mas SEMPRE com
+        // caminho NEUTRO (só funil+idioma, ex.: /whatsapp/en/) e SEM query. É
+        // exatamente o destino do anúncio (que a Meta já vê como página branca),
+        // então casa LPV + conversões por campanha SEM expor o caminho da oferta.
+        // Default: zapstalker.com. Reversível via CAPI_REAL_SOURCE_HOSTS=''.
+        const realHosts = (process.env.CAPI_REAL_SOURCE_HOSTS === undefined
+            ? 'zapstalker.com'
+            : process.env.CAPI_REAL_SOURCE_HOSTS)
+            .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        const bareHost = host.replace(/^www\./, '');
+        if (realHosts.includes(bareHost)) {
+            // Guarda anti-footprint: caminho/query "black" (insta/report/stalker/
+            // spy/gram) → NÃO reporta o domínio real, cai no neutro go.zappdetect.
+            if (/(insta|report|stalker|spy|gram)/i.test(parsed.pathname + parsed.search)) return fallback;
+            const segs = parsed.pathname.split('/').filter(Boolean).slice(0, 2);
+            const neutralPath = segs.length ? '/' + segs.join('/') + '/' : '/';
+            return 'https://' + bareHost + neutralPath;
+        }
+
         const allowed = host.endsWith('zappdetect.com')
             || host.endsWith('centerpag.com')
             || host.endsWith('perfectpay.com.br');
@@ -891,6 +912,10 @@ async function sendMissingCAPIPurchases() {
                                 capiOptions.pixelIds = [px.id];
                                 capiOptions.accessToken = px.token;
                                 capiOptions.pixelName = px.name || null;
+                                // page_url REAL -> sanitizeEventSourceUrl neutraliza
+                                // (domínio real + caminho neutro p/ allowlist tipo
+                                // zapstalker; senão go.zappdetect). Atribuição do Purchase.
+                                eventSourceUrl = row.page_url;
                                 console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} -> pixel próprio ${px.id}${px.name ? ' (' + px.name + ')' : ''}`);
                                 break;
                             }
@@ -1155,5 +1180,6 @@ module.exports = {
     sendToFacebookCAPI,
     sendMissingCAPIPurchases,
     backfillTransactionFbcFbp,
-    enrichUserDataFromLead
+    enrichUserDataFromLead,
+    sanitizeEventSourceUrl
 };
