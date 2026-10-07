@@ -78,4 +78,42 @@ function observe(opts) {
     });
 }
 
-module.exports = { observe, classify };
+// ── HEADERS-REVIEW (SHADOW / MEDIÇÃO) ───────────────────────────────────────
+// Mesma ideia do DC-REVIEW, mas pro bucket 'headers' (bloqueio por ausência de
+// Accept E Accept-Language). Registra UA + indicadores de navegador real
+// (sec-ch-ua, sec-fetch-mode) pra decidir se são bots (correto) ou navegador
+// real com headers estranhos (falso-positivo a corrigir).
+let ensuredH = false;
+async function ensureHeadersTable() {
+    if (ensuredH) return;
+    await pool.query(`CREATE TABLE IF NOT EXISTS cloaking_headers_samples (
+        id BIGSERIAL PRIMARY KEY,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        host TEXT, path TEXT, ip TEXT,
+        ua_class TEXT, has_sec_ch_ua BOOLEAN, has_sec_fetch BOOLEAN,
+        sec_ch_ua TEXT, referer TEXT, ua TEXT
+    )`);
+    ensuredH = true;
+}
+
+// opts: { host, path, ip, ua, secChUa, secFetchMode, referer }
+function observeHeaders(opts) {
+    if ((process.env.CLOAKING_HEADERS_REVIEW || 'true').toLowerCase() === 'false') return;
+    const o = opts || {};
+    setImmediate(async () => {
+        try {
+            await ensureHeadersTable();
+            const { ua_class } = classify(o.ua);
+            await pool.query(
+                `INSERT INTO cloaking_headers_samples
+                   (host, path, ip, ua_class, has_sec_ch_ua, has_sec_fetch, sec_ch_ua, referer, ua)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+                [o.host || null, o.path || null, o.ip || null, ua_class,
+                 !!o.secChUa, !!o.secFetchMode, String(o.secChUa || '').slice(0, 120),
+                 String(o.referer || '').slice(0, 120), String(o.ua || '').slice(0, 300)]
+            );
+        } catch (e) { /* nunca derruba o request */ }
+    });
+}
+
+module.exports = { observe, observeHeaders, classify };

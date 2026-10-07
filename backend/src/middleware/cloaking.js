@@ -1575,6 +1575,16 @@ function createCloakingMiddleware() {
             if (blockReason === 'datacenter' && hasGoodTrafficSignal(req)) {
                 try { require('../services/dc-review').observe({ host: cloakHostOf(req), path: req.path, ip, ua, vpnInfo }); } catch (e) {}
             }
+            // HEADERS-REVIEW (shadow): mede UA/indicadores de navegador dos
+            // bloqueios por 'headers' com sinal — bot real vs navegador estranho.
+            if (blockReason === 'headers' && hasGoodTrafficSignal(req)) {
+                try { require('../services/dc-review').observeHeaders({
+                    host: cloakHostOf(req), path: req.path, ip, ua,
+                    secChUa: req.headers['sec-ch-ua'] || null,
+                    secFetchMode: req.headers['sec-fetch-mode'] || null,
+                    referer: req.headers['referer'] || req.headers['referrer'] || null
+                }); } catch (e) {}
+            }
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
