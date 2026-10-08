@@ -69,19 +69,7 @@ function flagEmoji(iso) {
   return String.fromCodePoint(...[...iso].map((c) => 127397 + c.charCodeAt(0)));
 }
 
-const FRONT = new Set([
-  'zapspy.ai', 'gram detect', 'detector de infidelidad', "détecteur d'infidélité",
-  'rilevatore di infedelta', 'untreue-detektor', 'gram espion', 'gram espiao', 'gram espia',
-  'gram spia', 'gram spaher', 'whats spy app', 'tindr detect', 'tinder detect',
-  'detector de traicoes', 'spygram',
-]);
-function classify(prod) {
-  const p = prod || '';
-  if (/cr[eéè]dit/i.test(p)) return 'credit';
-  const s = p.replace(/^EXC\s*-\s*/i, '').replace(/\s*\|\s*2027\s*$/i, '').trim();
-  if (FRONT.has(norm(s))) return 'front';
-  return 'upsell';
-}
+const { productTier: classify } = require('../lib/product-tier');
 
 const REFUND = new Set(['refunded', 'refund_pending']);
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -388,6 +376,14 @@ router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmi
       for (const r of ie.rows) { if (r.e && !leadMap.has(r.e)) leadMap.set(r.e, r); }
     }
 
+    // Primeira compra aprovada de cada e-mail (histórico inteiro) → new vs existing customer
+    const firstBuy = new Map();
+    const fq = await pool.query(`
+      SELECT lower(trim(email)) AS e, MIN(created_at) AS first_at
+      FROM transactions WHERE status = 'approved' AND email IS NOT NULL AND email <> ''
+      GROUP BY 1`);
+    for (const r of fq.rows) firstBuy.set(r.e, new Date(r.first_at).getTime());
+
     // 4) Build events
     const nowSec = Math.floor(Date.now() / 1000);
     const events = [];
@@ -428,7 +424,13 @@ router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmi
       events.push({
         event_name: 'Purchase', event_time: et, event_id: `seed_${tx.transaction_id}`,
         event_source_url: sourceUrl, action_source: actionSource, user_data: userData,
-        custom_data: { currency: 'USD', value: val, content_name: tx.product || 'Purchase' },
+        custom_data: {
+          currency: 'USD', value: val, content_name: tx.product || 'Purchase',
+          content_category: classify(tx.product),
+          order_id: tx.transaction_id,
+          customer_segmentation: new Date(tx.created_at).getTime() > (firstBuy.get(em) || Infinity)
+            ? 'existing_customer_to_business' : 'new_customer_to_business',
+        },
       });
     }
 

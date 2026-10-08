@@ -6,11 +6,11 @@
 
 const crypto = require('crypto');
 const pool = require('../database');
-const appSettings = require('./app-settings');
 const { FB_PIXELS_BY_LANGUAGE, FB_API_VERSION, INSTA_PIXELS, TINDER_PIXELS } = require('../config');
 const { isCreditProduct } = require('../lib/credit-product');
 const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
 const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
+const { productTier } = require('../lib/product-tier');
 
 // Produtos do funil de Instagram (PerfectPay). O Purchase deles deve ir para o
 // pixel dedicado GRAM SPY - 2026, nao o pixel geral por idioma.
@@ -484,30 +484,6 @@ async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSou
         }
     }
 
-    // Espelho: pixels reserva recebem o mesmo evento real, na hora, com a data real.
-    // Sem redatar. PageView/ViewContent ficam de fora (volume alto, pouco sinal).
-    const MIRROR_EVENTS = new Set(['Purchase', 'Lead', 'InitiateCheckout', 'AddToCart']);
-    if (!options.skipMirror && !options.testEventCode && MIRROR_EVENTS.has(eventName) && results.some(r => r.success)) {
-        let mirrors = [];
-        try {
-            const raw = appSettings.get('capi_mirror_pixels', '');
-            const arr = raw ? JSON.parse(raw) : [];
-            if (Array.isArray(arr)) mirrors = arr;
-        } catch (e) { mirrors = []; }
-        const already = new Set(pixels.map(p => String(p.id)));
-        for (const m of mirrors) {
-            if (!m || m.enabled === false || !m.id || !m.token) continue;
-            if (already.has(String(m.id))) continue;
-            sendToFacebookCAPI(eventName, userData, customData, eventSourceUrl, finalEventId, {
-                language: options.language,
-                eventTime: options.eventTime,
-                pixelIds: [String(m.id)],
-                accessToken: m.token,
-                skipMirror: true,
-            }).catch(err => console.error(`mirror CAPI [${m.id}] ${eventName}:`, err.message));
-        }
-    }
-
     return results;
 }
 
@@ -872,16 +848,32 @@ async function sendMissingCAPIPurchases() {
                     continue;
                 }
                 
+                // Cliente existente = já tinha compra aprovada ANTES desta. Comparar
+                // por created_at (não só transaction_id) mantém o front como "novo"
+                // mesmo quando o upsell é processado antes dele no catch-up.
+                let customerSegmentation = 'new_customer_to_business';
+                try {
+                    const prev = await pool.query(
+                        `SELECT 1 FROM transactions
+                          WHERE LOWER(email) = LOWER($1) AND status = 'approved'
+                            AND transaction_id <> $2 AND created_at < $3
+                          LIMIT 1`,
+                        [email, transactionId, tx.created_at]
+                    );
+                    if (prev.rows.length > 0) customerSegmentation = 'existing_customer_to_business';
+                } catch (segErr) { /* mantém new_customer em caso de erro */ }
+
                 // Build Facebook custom data
                 const fbCustomData = {
                     content_name: productName,
                     content_ids: [productCode || transactionId],
                     content_type: 'product',
+                    content_category: productTier(productName),
                     value: valueUSD,
                     currency: 'USD',
                     order_id: transactionId,
                     num_items: 1,
-                    customer_segmentation: 'new_customer_to_business'
+                    customer_segmentation: customerSegmentation
                 };
                 
                 // Build event source URL (MUST match the domain where the pixel fires)
