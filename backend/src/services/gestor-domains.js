@@ -174,8 +174,9 @@ function swapConfigByLang(host, funil, cfg) {
     let changed = false;
     for (const e of list()) {
         if (!e.hosts.includes(h) || !Object.keys(e.codes).length) continue;
-        const langs = e.rotas.length ? e.rotas.map((r) => (r.match(reRota) || [])[1]).filter(Boolean) : null;
-        if (langs && !langs.length) continue;
+        let langs = e.rotas.length ? e.rotas.map((r) => (r.match(reRota) || [])[1]).filter(Boolean) : null;
+        // Rota sem idioma (ex: "/instagram") → aplicar a todos os idiomas
+        if (langs && !langs.length) langs = null;
         for (const k of Object.keys(cfg)) {
             const m = k.match(/^checkout_url_([a-z]{2})(?:_|$)/);
             if (!m || typeof cfg[k] !== 'string' || (langs && !langs.includes(m[1]))) continue;
