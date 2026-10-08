@@ -760,9 +760,18 @@ async function sendMissingCAPIPurchases() {
                     console.log(`📊 CAPI CATCH-UP: No lead found for ${email} (tx: ${transactionId}) - txFbc=${tx.tx_fbc ? 'Yes' : 'No'}, txFbp=${tx.tx_fbp ? 'Yes' : 'No'}, rawFbc=${rawFbc ? 'Yes' : 'No'}, rawFbp=${rawFbp ? 'Yes' : 'No'}`);
                 }
                 
+                // Webhook PerfectPay traz IP, user agent e país do comprador no momento
+                // da compra (100% das vendas). Comprador do funil de Instagram não está
+                // na tabela leads, então sem isto o Purchase ia sem IP/UA.
+                let ppCustomer = {};
+                try {
+                    const rd = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
+                    ppCustomer = (rd && rd.customer) || {};
+                } catch (e) { /* ignore */ }
+
                 // FALLBACK: if leadData has no country_code but funnel_language is known,
                 // use funnel_language as fallback (es->es, pt->br, en->us, fr->fr)
-                let inferredCountry = leadData?.country_code || null;
+                let inferredCountry = leadData?.country_code || ppCustomer.country || null;
                 if (!inferredCountry) {
                     const langToCountry = { 'es': 'mx', 'pt': 'br', 'en': 'us', 'fr': 'fr' };
                     inferredCountry = langToCountry[funnelLanguage] || null;
@@ -778,8 +787,8 @@ async function sendMissingCAPIPurchases() {
                     email: email,
                     phone: leadData?.whatsapp || tx.phone,
                     firstName: leadData?.name || tx.name,
-                    ip: leadData?.ip_address || null,
-                    userAgent: leadData?.user_agent || null,
+                    ip: leadData?.ip_address || ppCustomer.ip || null,
+                    userAgent: leadData?.user_agent || ppCustomer.user_agent || null,
                     fbc: inheritedAttr.fbc || leadData?.fbc || null,
                     fbp: inheritedAttr.fbp || leadData?.fbp || null,
                     country: inferredCountry,
@@ -941,6 +950,7 @@ async function sendMissingCAPIPurchases() {
                 // funnel_events.page_url e, se o host tem pixel próprio, o Purchase vai
                 // pra ele. Sem isto, uma venda pega pelo CATCH-UP (e não pelo postback)
                 // iria pro pixel GLOBAL — quebrando o roteamento por domínio.
+                let domainPixelResolved = false;
                 try {
                     if (rawVid) {
                         const gd = require('./gestor-domains');
@@ -961,12 +971,30 @@ async function sendMissingCAPIPurchases() {
                                 // (domínio real + caminho neutro p/ allowlist tipo
                                 // zapstalker; senão go.zappdetect). Atribuição do Purchase.
                                 eventSourceUrl = row.page_url;
+                                domainPixelResolved = true;
                                 console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} -> pixel próprio ${px.id}${px.name ? ' (' + px.name + ')' : ''}`);
                                 break;
                             }
                         }
                     }
                 } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
+
+                // Produto "| 2027" só é vendido em domínio de gestor. Sem page_url pra
+                // descobrir o host, ia pro pixel global antigo (GRAM SPY / SPY INGLES).
+                try {
+                    if (!domainPixelResolved && /\|\s*2027\s*$/.test(productName || '')) {
+                        const gd = require('./gestor-domains');
+                        const funil = instaProduct ? 'instagram' : 'whatsapp';
+                        const ge = gd.pixelEntryForFunnel(funil);
+                        if (ge) {
+                            capiOptions.pixelIds = [ge.pixel.id];
+                            capiOptions.accessToken = ge.pixel.token;
+                            capiOptions.pixelName = ge.pixel.name || null;
+                            eventSourceUrl = `https://${ge.hosts[0]}/${funil}/${String(funnelLanguage || 'en').toLowerCase()}/`;
+                            console.log(`📸 CAPI CATCH-UP: Produto 2027 sem domínio -> pixel do gestor ${ge.pixel.id}`);
+                        }
+                    }
+                } catch (_e2) { /* fail-open */ }
 
                 // Pixel por BM (escopado): lead.ad_pixel (do ?px) vence, se válido no pool.
                 try {
@@ -1003,12 +1031,12 @@ async function sendMissingCAPIPurchases() {
                 // Attribution data
                 const purchaseAttrData = {
                     hasEmail: !!email,
-                    hasFbc: !!(leadData?.fbc),
-                    hasFbp: !!(leadData?.fbp),
-                    hasIp: !!(leadData?.ip_address),
-                    hasUa: !!(leadData?.user_agent),
+                    hasFbc: !!fbUserData.fbc,
+                    hasFbp: !!fbUserData.fbp,
+                    hasIp: !!fbUserData.ip,
+                    hasUa: !!fbUserData.userAgent,
                     hasExternalId: !!(leadData?.visitor_id),
-                    hasCountry: !!(leadData?.country_code),
+                    hasCountry: !!(leadData?.country_code || ppCustomer.country),
                     hasPhone: !!(leadData?.whatsapp || tx.phone),
                     leadFound: !!leadData
                 };

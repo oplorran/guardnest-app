@@ -141,6 +141,14 @@ function pixelForRequest(host, pathname) {
     return (e && e.pixel && e.pixel.id) ? e.pixel : null;
 }
 
+// Primeira entrada com pixel que atende o funil (rota começando em /<funil>).
+// Fallback para produtos "| 2027", que só são vendidos em domínio de gestor,
+// quando não dá pra descobrir o host da venda.
+function pixelEntryForFunnel(funil) {
+    return list().find((e) => e.pixel && e.pixel.id && e.pixel.token
+        && e.rotas.some((r) => r.startsWith(`/${funil}`))) || null;
+}
+
 function gestorForPlanCode(code) {    const c = String(code || '').trim().toUpperCase();
     if (!c) return null;
     return list().find((e) => Object.values(e.codes).includes(c)) || null;
@@ -187,4 +195,4 @@ function swapConfigByLang(host, funil, cfg) {
     return changed;
 }
 
-module.exports = { KEY, list, save, gestorForRequest, isGestorHost, gestorForPlanCode, pixelForRequest, swapCodes, swapConfigByLang, normHost };
+module.exports = { KEY, list, save, gestorForRequest, isGestorHost, gestorForPlanCode, pixelForRequest, pixelEntryForFunnel, swapCodes, swapConfigByLang, normHost };
