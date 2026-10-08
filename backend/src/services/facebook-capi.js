@@ -753,6 +753,40 @@ async function sendMissingCAPIPurchases() {
                         } catch (enrichErr) { /* non-blocking */ }
                     }
                 }
+
+                // Funil de Instagram grava telefone/IP/cookies em insta_stalker_leads (não
+                // em leads), e o lead do WhatsApp pode estar só no visitor_id ou no e-mail
+                // do checkout. Completa só o que ainda falta, sem sobrescrever.
+                if (!leadData || !leadData.whatsapp || !leadData.ip_address || !leadData.fbc || !leadData.fbp) {
+                    try {
+                        const vidKey = rawVid || (leadData && leadData.visitor_id) || null;
+                        const fill = (r) => {
+                            if (!r) return;
+                            if (!leadData) { leadData = { name: tx.name, funnel_language: funnelLanguage }; matchMethod = 'extra_lead'; }
+                            if (!leadData.whatsapp && r.phone) leadData.whatsapp = r.phone;
+                            if (!leadData.ip_address && r.ip_address) leadData.ip_address = r.ip_address;
+                            if (!leadData.user_agent && r.user_agent) leadData.user_agent = r.user_agent;
+                            if (!leadData.fbc && r.fbc) leadData.fbc = r.fbc;
+                            if (!leadData.fbp && r.fbp) leadData.fbp = r.fbp;
+                            if (!leadData.country_code && r.country_code) leadData.country_code = r.country_code;
+                            if (!leadData.visitor_id && r.visitor_id) leadData.visitor_id = r.visitor_id;
+                            if (!leadData.name && r.name) leadData.name = r.name;
+                        };
+                        const igCols = 'phone, ip_address, user_agent, fbc, fbp, country_code, visitor_id, name';
+                        let ig = null;
+                        if (vidKey) ig = (await pool.query(`SELECT ${igCols} FROM insta_stalker_leads WHERE visitor_id = $1 ORDER BY created_at DESC LIMIT 1`, [vidKey])).rows[0];
+                        if (!ig) ig = (await pool.query(`SELECT ${igCols} FROM insta_stalker_leads WHERE LOWER(email) = LOWER($1) OR LOWER(email_checkout) = LOWER($1) ORDER BY created_at DESC LIMIT 1`, [email])).rows[0];
+                        fill(ig);
+
+                        if (!leadData || !leadData.whatsapp) {
+                            const waCols = 'whatsapp AS phone, ip_address, user_agent, fbc, fbp, country_code, visitor_id, name';
+                            let wa = null;
+                            if (vidKey) wa = (await pool.query(`SELECT ${waCols} FROM leads WHERE visitor_id = $1 AND whatsapp IS NOT NULL AND whatsapp <> '' ORDER BY created_at DESC LIMIT 1`, [vidKey])).rows[0];
+                            if (!wa) wa = (await pool.query(`SELECT ${waCols} FROM leads WHERE LOWER(email_checkout) = LOWER($1) AND whatsapp IS NOT NULL AND whatsapp <> '' ORDER BY created_at DESC LIMIT 1`, [email])).rows[0];
+                            fill(wa);
+                        }
+                    } catch (_eExtra) { /* non-blocking */ }
+                }
                 
                 if (leadData) {
                     console.log(`📊 CAPI CATCH-UP: Lead matched [${matchMethod}] for ${email} (tx: ${transactionId}) - fbc=${leadData.fbc ? 'Yes' : 'No'}, fbp=${leadData.fbp ? 'Yes' : 'No'}, IP=${leadData.ip_address ? 'Yes' : 'No'}, txFbc=${tx.tx_fbc ? 'Yes' : 'No'}, txFbp=${tx.tx_fbp ? 'Yes' : 'No'}`);
