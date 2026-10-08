@@ -86,6 +86,18 @@ function classify(prod) {
 const REFUND = new Set(['refunded', 'refund_pending']);
 const r2 = (n) => Math.round(n * 100) / 100;
 
+function normPhone(p) {
+  if (!p) return '';
+  const d = String(p).replace(/\D/g, '');
+  return (d.length >= 8 && d.length <= 15) ? d : '';
+}
+function firstName(n) {
+  if (!n) return '';
+  const t = String(n).trim().split(/\s+/)[0];
+  return norm(t).replace(/[^a-z]/g, '');
+}
+function csvCell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+
 router.get('/api/admin/sales-report/by-country', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
@@ -160,6 +172,97 @@ router.get('/api/admin/sales-report/by-country', authenticateToken, requireAdmin
   } catch (error) {
     console.error('[sales-report/by-country] error:', error);
     res.status(500).json({ error: 'Failed to build sales-by-country report' });
+  }
+});
+
+// Lista de pixels com nº de compradores (para o seletor do painel)
+router.get('/api/admin/sales-report/audience-pixels', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const q = `
+      SELECT pixel_id, MAX(pixel_name) AS pixel_name, COUNT(DISTINCT lower(trim(email))) AS buyers
+      FROM capi_purchase_logs
+      WHERE pixel_id IS NOT NULL AND pixel_id <> '' AND email IS NOT NULL AND email <> ''
+      GROUP BY pixel_id
+      ORDER BY buyers DESC`;
+    const { rows } = await pool.query(q);
+    const pixels = rows.map((r) => ({
+      pixel_id: r.pixel_id,
+      pixel_name: r.pixel_name || r.pixel_id,
+      buyers: Number(r.buyers) || 0,
+    }));
+    const totalBuyers = (await pool.query(
+      `SELECT COUNT(DISTINCT lower(trim(email))) AS c FROM capi_purchase_logs WHERE email IS NOT NULL AND email <> ''`
+    )).rows[0].c;
+    res.json({ pixels, totalBuyers: Number(totalBuyers) || 0 });
+  } catch (error) {
+    console.error('[sales-report/audience-pixels] error:', error);
+    res.status(500).json({ error: 'Failed to list audience pixels' });
+  }
+});
+
+// CSV de compradores (Custom Audience / Lookalike), ao vivo, por pixel ou todos.
+// Enriquece telefone/país/nome com transactions + leads + insta_stalker_leads.
+router.get('/api/admin/sales-report/audience.csv', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const pixel = String(req.query.pixel || 'all');
+    const onlyPixel = pixel && pixel !== 'all';
+
+    const q = `
+      WITH buyers AS (
+        SELECT DISTINCT lower(trim(email)) AS email
+        FROM capi_purchase_logs
+        WHERE email IS NOT NULL AND email <> ''
+          AND ($1::boolean = false OR pixel_id = $2)
+      ),
+      tx AS (
+        SELECT lower(trim(email)) AS email,
+               MAX(NULLIF(phone,'')) AS phone,
+               MAX(COALESCE(NULLIF(raw_data->'customer'->>'country',''),
+                   CASE WHEN raw_data->>'País' LIKE 'countries.%' THEN NULL ELSE NULLIF(raw_data->>'País','') END)) AS country,
+               MAX(COALESCE(NULLIF(raw_data->'customer'->>'full_name',''), NULLIF(name,''), NULLIF(raw_data->>'NomeCliente',''))) AS name
+        FROM transactions WHERE email IS NOT NULL AND email <> '' GROUP BY 1
+      ),
+      ld AS (
+        SELECT email, MAX(phone) AS phone, MAX(country) AS country, MAX(name) AS name FROM (
+          SELECT lower(trim(email)) AS email, NULLIF(whatsapp,'') AS phone, COALESCE(NULLIF(country,''),NULLIF(country_code,'')) AS country, NULLIF(name,'') AS name FROM leads WHERE email IS NOT NULL AND email <> ''
+          UNION ALL
+          SELECT lower(trim(email_checkout)), NULLIF(whatsapp,''), COALESCE(NULLIF(country,''),NULLIF(country_code,'')), NULLIF(name,'') FROM leads WHERE email_checkout IS NOT NULL AND email_checkout <> ''
+        ) x GROUP BY email
+      ),
+      ins AS (
+        SELECT email, MAX(phone) AS phone, MAX(country) AS country, MAX(name) AS name FROM (
+          SELECT lower(trim(email)) AS email, NULLIF(phone,'') AS phone, COALESCE(NULLIF(country,''),NULLIF(country_code,'')) AS country, NULLIF(name,'') AS name FROM insta_stalker_leads WHERE email IS NOT NULL AND email <> ''
+          UNION ALL
+          SELECT lower(trim(email_checkout)), NULLIF(phone,''), COALESCE(NULLIF(country,''),NULLIF(country_code,'')), NULLIF(name,'') FROM insta_stalker_leads WHERE email_checkout IS NOT NULL AND email_checkout <> ''
+        ) x GROUP BY email
+      )
+      SELECT b.email,
+        COALESCE(tx.phone, ld.phone, ins.phone, '') AS phone,
+        COALESCE(tx.country, ld.country, ins.country, '') AS country_raw,
+        COALESCE(tx.name, ld.name, ins.name, '') AS name
+      FROM buyers b
+      LEFT JOIN tx ON tx.email = b.email
+      LEFT JOIN ld ON ld.email = b.email
+      LEFT JOIN ins ON ins.email = b.email`;
+
+    const { rows } = await pool.query(q, [onlyPixel, onlyPixel ? pixel : null]);
+
+    const lines = ['email,phone,country,fn'];
+    for (const r of rows) {
+      const email = (r.email || '').toLowerCase().trim();
+      if (!email || !email.includes('@')) continue;
+      const iso = toISO(r.country_raw);
+      const country = iso && /^[A-Z]{2}$/.test(iso) ? iso.toLowerCase() : '';
+      lines.push([email, normPhone(r.phone), country, firstName(r.name)].map(csvCell).join(','));
+    }
+
+    const fname = `compradores-${onlyPixel ? pixel : 'todos'}-${new Date().toISOString().slice(0, 10)}.csv`;
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${fname}"`);
+    res.send('\ufeff' + lines.join('\n'));
+  } catch (error) {
+    console.error('[sales-report/audience.csv] error:', error);
+    res.status(500).json({ error: 'Failed to build audience CSV' });
   }
 });
 

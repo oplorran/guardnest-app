@@ -3466,6 +3466,20 @@
                     <!-- KPI cards -->
                     <div id="srKpis" style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px;"></div>
 
+                    <!-- Listas de Público (Lookalike) -->
+                    <div style="background:rgba(99,102,241,0.06); border:1px solid rgba(99,102,241,0.2); border-radius:14px; padding:18px 20px; margin-bottom:16px;">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <div style="flex:1; min-width:240px;">
+                                <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">🎯 Listas de Público (Lookalike)</h3>
+                                <p style="margin:0; color:rgba(255,255,255,0.5); font-size:12px;">Compradores reais (e-mail + telefone + país + nome), gerados <strong>ao vivo</strong> — sempre com os mais novos. Suba no Ads Manager como <em>Lista de clientes</em> e crie o Público Semelhante.</p>
+                            </div>
+                            <select id="srAudiencePixel" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; outline:none; cursor:pointer; min-width:230px;">
+                                <option value="all">Carregando pixels...</option>
+                            </select>
+                            <button class="btn-primary" onclick="downloadAudienceCSV()" id="srAudienceBtn" style="display:flex; align-items:center; gap:6px; font-size:13px; padding:9px 18px;">⬇️ Baixar CSV</button>
+                        </div>
+                    </div>
+
                     <!-- Chart -->
                     <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px; margin-bottom:16px;">
                         <h3 style="margin:0 0 14px; font-size:15px; font-weight:600;">Top 12 países por faturamento bruto (US$)</h3>
@@ -23773,6 +23787,7 @@ s0.parentNode.insertBefore(s1,s0);
                 renderSalesReportKpis();
                 renderSalesReportChart();
                 renderSalesReport();
+                loadAudiencePixels();
             } catch (e) {
                 console.error('loadSalesReport', e);
                 if (body) body.innerHTML = `<tr><td colspan="9" style="padding:40px; text-align:center; color:#f87171;">Erro ao carregar: ${e.message}</td></tr>`;
@@ -23849,6 +23864,46 @@ s0.parentNode.insertBefore(s1,s0);
                     ${td(`<span style="color:#34d399;">${srUSD(c.netVal)}</span>`)}
                 </tr>`;
             }).join('');
+        }
+
+        async function loadAudiencePixels() {
+            const sel = document.getElementById('srAudiencePixel');
+            if (!sel) return;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/sales-report/audience-pixels`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const d = await res.json();
+                let html = `<option value="all">🌐 Todos os pixels (${(d.totalBuyers || 0).toLocaleString('pt-BR')} compradores)</option>`;
+                html += (d.pixels || []).map(p => `<option value="${p.pixel_id}">${p.pixel_name} — ${p.buyers.toLocaleString('pt-BR')} compradores</option>`).join('');
+                sel.innerHTML = html;
+            } catch (e) {
+                console.error('loadAudiencePixels', e);
+                sel.innerHTML = `<option value="all">🌐 Todos os pixels</option>`;
+            }
+        }
+
+        async function downloadAudienceCSV() {
+            const sel = document.getElementById('srAudiencePixel');
+            const btn = document.getElementById('srAudienceBtn');
+            const pixel = sel ? (sel.value || 'all') : 'all';
+            const label = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : pixel;
+            const original = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Gerando...'; }
+            try {
+                const res = await fetch(`${API_URL}/api/admin/sales-report/audience.csv?pixel=${encodeURIComponent(pixel)}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const blob = await res.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `compradores-${pixel === 'all' ? 'todos' : pixel}-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(a.href);
+            } catch (e) {
+                console.error('downloadAudienceCSV', e);
+                alert('Erro ao gerar o CSV: ' + e.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = original; }
+            }
         }
 
         function exportSalesReportCSV() {
