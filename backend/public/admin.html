@@ -3468,40 +3468,16 @@
 
                     <!-- Listas de Público (Lookalike) -->
                     <div style="background:rgba(99,102,241,0.06); border:1px solid rgba(99,102,241,0.2); border-radius:14px; padding:18px 20px; margin-bottom:16px;">
-                        <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">Listas de público (formato Meta, com valor)</h3>
-                        <p style="margin:0 0 12px; color:rgba(255,255,255,0.5); font-size:12px;">Colunas <code>email, phone, fn, ln, country, value</code> — o <code>value</code> é o total gasto em USD, pra Lookalike por valor. Base = todo o histórico de compras, não só um pixel. Sem reembolso e sem chargeback nas listas de comprador.</p>
                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                            <select id="srAudienceSegment" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; outline:none; cursor:pointer; min-width:280px;">
-                                <option value="limpos">Carregando...</option>
+                            <div style="flex:1; min-width:240px;">
+                                <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">🎯 Listas de Público (Lookalike)</h3>
+                                <p style="margin:0; color:rgba(255,255,255,0.5); font-size:12px;">Compradores reais (e-mail + telefone + país + nome), gerados <strong>ao vivo</strong> — sempre com os mais novos. Suba no Ads Manager como <em>Lista de clientes</em> e crie o Público Semelhante.</p>
+                            </div>
+                            <select id="srAudienceFilter" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; outline:none; cursor:pointer; min-width:320px;">
+                                <option value="clean">Carregando...</option>
                             </select>
-                            <select id="srAudiencePixel" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; outline:none; cursor:pointer; min-width:220px;">
-                                <option value="all">Todo o histórico</option>
-                            </select>
-                            <button class="btn-primary" onclick="downloadAudienceCSV()" id="srAudienceBtn" style="display:flex; align-items:center; gap:6px; font-size:13px; padding:9px 18px;">Baixar CSV</button>
+                            <button class="btn-primary" onclick="downloadAudienceCSV()" id="srAudienceBtn" style="display:flex; align-items:center; gap:6px; font-size:13px; padding:9px 18px;">⬇️ Baixar CSV</button>
                         </div>
-                    </div>
-
-                    <!-- Semear pixel + espelho -->
-                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 20px; margin-bottom:16px;">
-                        <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">Semear pixel novo (últimos 7 dias, data real)</h3>
-                        <p style="margin:0 0 12px; color:rgba(255,255,255,0.5); font-size:12px;">Reenvia as compras de quem ficou (sem chargeback/reembolso) mais Lead, InitiateCheckout e AddToCart. A Meta não aceita compra com mais de 7 dias e a data original é mantida. Use um código de teste primeiro: o evento aparece em "Eventos de teste" e não conta.</p>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                            <input id="srSeedPixel" placeholder="ID do pixel novo" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; width:180px;">
-                            <input id="srSeedToken" placeholder="Token do pixel" type="password" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; width:260px;">
-                            <input id="srSeedTest" placeholder="Código de teste (opcional)" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; width:200px;">
-                            <button class="btn-primary" onclick="startPixelSeed()" id="srSeedBtn" style="padding:9px 16px; font-size:13px;">Semear</button>
-                        </div>
-                        <p id="srSeedStatus" style="margin:10px 0 0; color:rgba(255,255,255,0.55); font-size:12px;"></p>
-                        <div style="height:1px; background:rgba(255,255,255,0.08); margin:16px 0;"></div>
-                        <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">Pixel reserva (espelho contínuo)</h3>
-                        <p style="margin:0 0 12px; color:rgba(255,255,255,0.5); font-size:12px;">Toda compra, lead e checkout novos passam também pra esse pixel, em tempo real. Ele fica quente sem você semear de novo.</p>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                            <input id="srMirrorId" placeholder="ID do pixel reserva" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; width:180px;">
-                            <input id="srMirrorToken" placeholder="Token" type="password" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; width:220px;">
-                            <input id="srMirrorName" placeholder="Nome (opcional)" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; width:180px;">
-                            <button class="btn-secondary" onclick="saveMirrorPixel()" style="padding:9px 16px; font-size:13px;">Salvar reserva</button>
-                        </div>
-                        <div id="srMirrorList" style="margin-top:10px; font-size:12px; color:rgba(255,255,255,0.7);"></div>
                     </div>
 
                     <!-- Chart -->
@@ -23811,7 +23787,7 @@ s0.parentNode.insertBefore(s1,s0);
                 renderSalesReportKpis();
                 renderSalesReportChart();
                 renderSalesReport();
-                loadAudiencePixels();
+                loadAudienceOptions();
             } catch (e) {
                 console.error('loadSalesReport', e);
                 if (body) body.innerHTML = `<tr><td colspan="9" style="padding:40px; text-align:center; color:#f87171;">Erro ao carregar: ${e.message}</td></tr>`;
@@ -23890,140 +23866,41 @@ s0.parentNode.insertBefore(s1,s0);
             }).join('');
         }
 
-        const audienceState = { segments: [], pixels: [] };
-        async function loadAudiencePixels() {
-            const seg = document.getElementById('srAudienceSegment');
-            const sel = document.getElementById('srAudiencePixel');
-            if (!sel || !seg) return;
+        async function loadAudienceOptions() {
+            const sel = document.getElementById('srAudienceFilter');
+            if (!sel) return;
             try {
-                const pixel = sel.value || 'all';
-                const res = await fetch(`${API_URL}/api/admin/sales-report/audience-pixels?pixel=${encodeURIComponent(pixel)}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const res = await fetch(`${API_URL}/api/admin/sales-report/audience-options`, { headers: { 'Authorization': `Bearer ${authToken}` } });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const d = await res.json();
-                audienceState.segments = d.segments || [];
-                audienceState.pixels = d.pixels || [];
-                const curSeg = seg.value || 'limpos';
-                seg.innerHTML = audienceState.segments.map(s => `<option value="${s.id}">${s.label} — ${s.count.toLocaleString('pt-BR')}</option>`).join('');
-                seg.value = audienceState.segments.some(s => s.id === curSeg) ? curSeg : 'limpos';
-                const curPx = sel.value || 'all';
-                sel.innerHTML = `<option value="all">Todo o histórico (${(d.totalBuyers || 0).toLocaleString('pt-BR')} compradores)</option>`
-                    + audienceState.pixels.map(p => `<option value="${p.pixel_id}">${p.pixel_name} — ${p.buyers.toLocaleString('pt-BR')}</option>`).join('');
-                if ([...sel.options].some(o => o.value === curPx)) sel.value = curPx;
-                if (!sel.dataset.bound) {
-                    sel.dataset.bound = '1';
-                    sel.addEventListener('change', () => loadAudiencePixels());
-                }
-                loadMirrorPixels();
+                sel.innerHTML = (d.options || []).map(o => `<option value="${o.id}">${o.label} (${o.count.toLocaleString('pt-BR')})</option>`).join('');
             } catch (e) {
-                console.error('loadAudiencePixels', e);
-                seg.innerHTML = `<option value="limpos">Compradores limpos</option>`;
+                console.error('loadAudienceOptions', e);
+                sel.innerHTML = `<option value="clean">Compradores limpos</option>`;
             }
         }
 
         async function downloadAudienceCSV() {
-            const sel = document.getElementById('srAudiencePixel');
-            const seg = document.getElementById('srAudienceSegment');
+            const sel = document.getElementById('srAudienceFilter');
             const btn = document.getElementById('srAudienceBtn');
-            const pixel = sel ? (sel.value || 'all') : 'all';
-            const segment = seg ? (seg.value || 'limpos') : 'limpos';
+            const filter = sel ? (sel.value || 'clean') : 'clean';
             const original = btn ? btn.innerHTML : '';
-            if (btn) { btn.disabled = true; btn.innerHTML = 'Gerando...'; }
+            if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Gerando (~10s)...'; }
             try {
-                const res = await fetch(`${API_URL}/api/admin/sales-report/audience.csv?pixel=${encodeURIComponent(pixel)}&segment=${encodeURIComponent(segment)}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const res = await fetch(`${API_URL}/api/admin/sales-report/audience.csv?filter=${encodeURIComponent(filter)}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const blob = await res.blob();
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = `audiencia-${segment}-${pixel === 'all' ? 'todos' : pixel}-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.download = `compradores-${filter}-${new Date().toISOString().slice(0, 10)}.csv`;
                 a.click();
                 URL.revokeObjectURL(a.href);
             } catch (e) {
                 console.error('downloadAudienceCSV', e);
                 alert('Erro ao gerar o CSV: ' + e.message);
             } finally {
-                if (btn) { btn.disabled = false; btn.innerHTML = original || 'Baixar CSV'; }
+                if (btn) { btn.disabled = false; btn.innerHTML = original; }
             }
-        }
-
-        let seedPoll = null;
-        async function startPixelSeed() {
-            const pixelId = (document.getElementById('srSeedPixel').value || '').trim();
-            const token = (document.getElementById('srSeedToken').value || '').trim();
-            const testCode = (document.getElementById('srSeedTest').value || '').trim();
-            const status = document.getElementById('srSeedStatus');
-            if (!pixelId || !token) { status.textContent = 'Informe o ID e o token do pixel.'; return; }
-            const btn = document.getElementById('srSeedBtn');
-            btn.disabled = true;
-            status.textContent = 'Iniciando...';
-            try {
-                const res = await fetch(`${API_URL}/api/admin/sales-report/seed`, {
-                    method: 'POST', headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ pixelId, token, testCode, includeFunnel: true })
-                });
-                const d = await res.json();
-                if (!res.ok) throw new Error(d.error || ('HTTP ' + res.status));
-                if (seedPoll) clearInterval(seedPoll);
-                seedPoll = setInterval(pollSeed, 4000);
-                pollSeed();
-            } catch (e) {
-                status.textContent = 'Erro: ' + e.message;
-                btn.disabled = false;
-            }
-        }
-        async function pollSeed() {
-            const status = document.getElementById('srSeedStatus');
-            const btn = document.getElementById('srSeedBtn');
-            try {
-                const res = await fetch(`${API_URL}/api/admin/sales-report/seed-status`, { headers: { 'Authorization': `Bearer ${authToken}` } });
-                const j = await res.json();
-                const modo = j.test ? ' (teste — não conta no pixel)' : '';
-                status.textContent = j.error
-                    ? ('Erro: ' + j.error)
-                    : `Pixel ${j.pixelId || '—'} · enviados ${j.sent || 0} · falhas ${j.failed || 0} · já enviados antes ${j.skipped || 0} · total ${j.total || 0}${modo}` + (j.running ? ' · em andamento' : (j.done ? ' · concluído' : ''));
-                if (!j.running && btn) { btn.disabled = false; if (seedPoll) { clearInterval(seedPoll); seedPoll = null; } }
-            } catch (e) { status.textContent = 'Erro ao consultar: ' + e.message; }
-        }
-
-        async function loadMirrorPixels() {
-            const box = document.getElementById('srMirrorList');
-            if (!box) return;
-            try {
-                const res = await fetch(`${API_URL}/api/admin/sales-report/mirror`, { headers: { 'Authorization': `Bearer ${authToken}` } });
-                const d = await res.json();
-                const list = d.pixels || [];
-                box.innerHTML = list.length
-                    ? list.map(p => `<div style="display:flex; gap:10px; align-items:center; margin-top:6px;">
-                        <span>${p.name || 'Reserva'} · ${p.id} · token …${p.tokenTail} · ${p.enabled ? 'ativo' : 'pausado'}</span>
-                        <button class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="removeMirrorPixel('${p.id}')">Remover</button>
-                      </div>`).join('')
-                    : '<span style="color:rgba(255,255,255,0.4);">Nenhum pixel reserva.</span>';
-            } catch (e) { box.textContent = ''; }
-        }
-        async function saveMirrorPixel() {
-            const id = (document.getElementById('srMirrorId').value || '').trim();
-            const token = (document.getElementById('srMirrorToken').value || '').trim();
-            const name = (document.getElementById('srMirrorName').value || '').trim();
-            if (!id || !token) { alert('Informe ID e token.'); return; }
-            const cur = await fetch(`${API_URL}/api/admin/sales-report/mirror`, { headers: { 'Authorization': `Bearer ${authToken}` } }).then(r => r.json());
-            const pixels = (cur.pixels || []).filter(p => p.id !== id).map(p => ({ id: p.id, name: p.name, enabled: p.enabled, token: '' }));
-            pixels.push({ id, token, name, enabled: true });
-            const res = await fetch(`${API_URL}/api/admin/sales-report/mirror`, {
-                method: 'POST', headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ pixels })
-            });
-            const d = await res.json();
-            if (!res.ok) { alert(d.error || 'Erro ao salvar'); return; }
-            document.getElementById('srMirrorToken').value = '';
-            loadMirrorPixels();
-        }
-        async function removeMirrorPixel(id) {
-            const cur = await fetch(`${API_URL}/api/admin/sales-report/mirror`, { headers: { 'Authorization': `Bearer ${authToken}` } }).then(r => r.json());
-            const pixels = (cur.pixels || []).filter(p => p.id !== id).map(p => ({ id: p.id, name: p.name, enabled: p.enabled, token: '' }));
-            await fetch(`${API_URL}/api/admin/sales-report/mirror`, {
-                method: 'POST', headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ pixels })
-            });
-            loadMirrorPixels();
         }
 
         function exportSalesReportCSV() {
