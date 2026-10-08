@@ -1053,8 +1053,9 @@ async function sendMissingCAPIPurchases() {
                 // Não bloqueia nem entra no capi_purchase_logs.
                 try {
                     const sentTo = new Set((purchaseResults || []).map(r => String(r.pixel)));
-                    for (const m of require('./capi-mirror').list()) {
-                        if (sentTo.has(m.id)) continue;
+                    const capiMirror = require('./capi-mirror');
+                    for (const m of capiMirror.list()) {
+                        if (sentTo.has(m.id) || !capiMirror.covers(m, productName)) continue;
                         sendToFacebookCAPI('Purchase', fbUserData, fbCustomData, eventSourceUrl, purchaseEventId,
                             { ...capiOptions, pixelIds: [m.id], accessToken: m.token, pixelName: m.name || null })
                             .then(r => console.log(`🪞 CAPI MIRROR: ${transactionId} -> ${m.id} ${(r && r[0] && r[0].success) ? 'ok' : 'falhou'}`))

@@ -6,7 +6,16 @@
  */
 const appSettings = require('./app-settings');
 
-const KEY = 'capi_mirror_pixels'; // [{ id, name, token }]
+const KEY = 'capi_mirror_pixels'; // [{ id, name, token, scope }]
+
+// scope 'gestor' = só vendas de domínio de gestor (zapstalker/oak), que são as
+// únicas com produto "| 2027". scope 'all' = toda venda.
+const SCOPES = ['gestor', 'all'];
+const normScope = (s) => (SCOPES.includes(s) ? s : 'gestor');
+
+function covers(mirror, productName) {
+    return mirror.scope === 'all' || /\|\s*2027\s*$/.test(productName || '');
+}
 
 let _cacheRaw = null, _cache = [];
 function list() {
@@ -18,14 +27,14 @@ function list() {
         const a = JSON.parse(raw);
         _cache = Array.isArray(a)
             ? a.filter(p => p && /^\d{10,20}$/.test(String(p.id)) && p.token)
-                .map(p => ({ id: String(p.id), name: String(p.name || ''), token: String(p.token) }))
+                .map(p => ({ id: String(p.id), name: String(p.name || ''), token: String(p.token), scope: normScope(p.scope) }))
             : [];
     } catch (_) { _cache = []; }
     return _cache;
 }
 
 function listMasked() {
-    return list().map(p => ({ id: p.id, name: p.name, token: '••••' + p.token.slice(-4) }));
+    return list().map(p => ({ id: p.id, name: p.name, scope: p.scope, token: '••••' + p.token.slice(-4) }));
 }
 
 async function save(pixels) {
@@ -39,11 +48,11 @@ async function save(pixels) {
         // Token vazio/mascarado = mantém o salvo daquele id.
         if (!token || token.startsWith('••••')) token = (atual.get(id) || {}).token || '';
         if (!token) continue;
-        clean.push({ id, name: String((p && p.name) || '').trim(), token });
+        clean.push({ id, name: String((p && p.name) || '').trim(), token, scope: normScope(p && p.scope) });
     }
     await appSettings.set(KEY, JSON.stringify(clean));
     _cacheRaw = null;
     return listMasked();
 }
 
-module.exports = { KEY, list, listMasked, save };
+module.exports = { KEY, list, listMasked, save, covers };

@@ -3513,6 +3513,13 @@
                                 <label style="display:block; font-size:11px; color:rgba(255,255,255,0.4); margin-bottom:4px;">Access Token</label>
                                 <input type="text" id="mirrorPixelToken" placeholder="EAA..." style="width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:8px 12px; color:#fff; font-size:13px; outline:none;">
                             </div>
+                            <div style="min-width:200px;">
+                                <label style="display:block; font-size:11px; color:rgba(255,255,255,0.4); margin-bottom:4px;">Quais vendas espelhar</label>
+                                <select id="mirrorPixelScope" style="width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:8px 12px; color:#fff; font-size:13px; outline:none;">
+                                    <option value="gestor">Só zapstalker + oak (produtos 2027)</option>
+                                    <option value="all">Todas as vendas</option>
+                                </select>
+                            </div>
                             <button class="btn-primary" onclick="addMirrorPixel()" id="mirrorAddBtn" style="padding:8px 18px; font-size:13px;">➕ Adicionar</button>
                         </div>
                     </div>
@@ -23948,7 +23955,7 @@ s0.parentNode.insertBefore(s1,s0);
             if (!_mirrorPixels.length) { el.innerHTML = '<em>Nenhum pixel reserva — espelho desligado.</em>'; return; }
             el.innerHTML = _mirrorPixels.map(p => `<div style="display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
                 <span style="color:#34d399;">●</span><strong style="color:#fff;">${p.name || p.id}</strong>
-                <span style="color:rgba(255,255,255,0.4);">${p.id} · token ${p.token}</span>
+                <span style="color:rgba(255,255,255,0.4);">${p.id} · token ${p.token} · ${p.scope === 'all' ? 'todas as vendas' : 'só zapstalker + oak'}</span>
                 <button class="btn-secondary" onclick="removeMirrorPixel('${p.id}')" style="margin-left:auto; padding:4px 10px; font-size:11px;">Remover</button></div>`).join('');
         }
         async function saveMirrorPixels(pixels) {
@@ -23976,7 +23983,8 @@ s0.parentNode.insertBefore(s1,s0);
             const btn = document.getElementById('mirrorAddBtn'); const orig = btn.innerHTML;
             btn.disabled = true; btn.innerHTML = '⏳ Validando...';
             try {
-                await saveMirrorPixels([..._mirrorPixels.filter(p => p.id !== id), { id, token }]);
+                const scope = document.getElementById('mirrorPixelScope').value || 'gestor';
+                await saveMirrorPixels([..._mirrorPixels.filter(p => p.id !== id), { id, token, scope }]);
                 document.getElementById('mirrorPixelId').value = ''; document.getElementById('mirrorPixelToken').value = '';
             } catch (e) { alert(e.message); }
             finally { btn.disabled = false; btn.innerHTML = orig; }
