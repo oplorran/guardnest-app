@@ -2064,6 +2064,17 @@ router.post('/lead', async (req, res) => {
         // O `email` (real) é preservado; `email_checkout` é o que o processador recebe.
         const emailCheckout = email ? emailLookalike(email) : null;
 
+        // Pixel por BM (px): ?px do anúncio virou cookie cloak_px. Persistimos o id
+        // no lead pra o POSTBACK do Purchase (server-side, sem cookie) rotear a
+        // compra pro MESMO pixel da BM. Sem isto, o IC ia pro px (cookie) mas a
+        // Compra caía no pixel do domínio -> funil rachado entre 2 pixels.
+        let adPixel = null;
+        try {
+            const pxPool = require('../services/cloak-pixel-pool');
+            const pxp = pxPool.resolve((req.cookies || {}).cloak_px, 'instagram');
+            if (pxp && pxp.id) adPixel = pxp.id;
+        } catch (_) {}
+
         if (hasContact && visitor_id) {
             const upd = await pool.query(`
                 UPDATE insta_stalker_leads
@@ -2078,6 +2089,7 @@ router.post('/lead', async (req, res) => {
                     fbc = COALESCE($9, fbc),
                     fbp = COALESCE($10, fbp),
                     email_checkout = COALESCE(email_checkout, $12),
+                    ad_pixel = COALESCE($13, ad_pixel),
                     contact_captured_at = NOW()
                 WHERE id = (
                     SELECT id FROM insta_stalker_leads
@@ -2090,7 +2102,7 @@ router.post('/lead', async (req, res) => {
                 name || null, email || null, phone || null,
                 geoCity, geoState, geoCountry, geoCC,
                 target_gender || null, fbc || null, fbp || null,
-                visitor_id, emailCheckout
+                visitor_id, emailCheckout, adPixel
             ]);
 
             if (upd.rows.length > 0) {
@@ -2107,8 +2119,8 @@ router.post('/lead', async (req, res) => {
                 user_agent, ip_address, country, country_code, city, state,
                 utm_source, utm_medium, utm_campaign, utm_content, utm_term, language,
                 name, email, phone, target_gender, contact_captured_at,
-                email_checkout, created_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, NOW())
+                email_checkout, ad_pixel, created_at
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, NOW())
             RETURNING id
         `, [
             username_searched,
@@ -2132,7 +2144,8 @@ router.post('/lead', async (req, res) => {
             phone || null,
             target_gender || null,
             hasContact ? new Date() : null,
-            emailCheckout
+            emailCheckout,
+            adPixel
         ]);
 
         console.log(`📸 Insta Stalker lead: @${username_searched}${hasContact ? ' +contact(' + (email || phone) + ')' : ''} (${lang})`);

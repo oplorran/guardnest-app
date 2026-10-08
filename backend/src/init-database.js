@@ -392,6 +392,7 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS city VARCHAR(255)`);
         await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS state VARCHAR(255)`);
         await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS target_gender VARCHAR(20)`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS ad_pixel VARCHAR(30)`);
         await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS contact_captured_at TIMESTAMPTZ`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_email ON insta_stalker_leads(email) WHERE email IS NOT NULL;`);
         // Look-alike do e-mail enviado ao checkout (ver lib/email-lookalike.js).

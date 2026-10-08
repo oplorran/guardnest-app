@@ -1149,7 +1149,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 const _vidPx = (typeof postbackVid !== 'undefined' && postbackVid) || (typeof resolvedVid !== 'undefined' && resolvedVid) || null;
                 if (_vidPx) {
                     const pxPool = require('../services/cloak-pixel-pool');
-                    const lr = await pool.query(`SELECT ad_pixel FROM leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '' ORDER BY created_at DESC LIMIT 1`, [_vidPx]).catch(() => ({ rows: [] }));
+                    const lr = await pool.query(`SELECT ad_pixel FROM (SELECT ad_pixel, created_at FROM leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '' UNION ALL SELECT ad_pixel, created_at FROM insta_stalker_leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '') x ORDER BY created_at DESC LIMIT 1`, [_vidPx]).catch(() => ({ rows: [] }));
                     const _pxFunnel = (typeof isInstaProduct === 'function' && isInstaProduct(productName, productCode)) ? 'instagram' : 'whatsapp';
                     const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel, _pxFunnel);
                     if (pxp && pxp.id && pxp.token) {
@@ -2471,7 +2471,7 @@ async function perfectpayWebhookHandler(req, res) {
                 const _vidPx = (typeof postbackVid !== 'undefined' && postbackVid) || (typeof resolvedVid !== 'undefined' && resolvedVid) || null;
                 if (_vidPx) {
                     const pxPool = require('../services/cloak-pixel-pool');
-                    const lr = await pool.query(`SELECT ad_pixel FROM leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '' ORDER BY created_at DESC LIMIT 1`, [_vidPx]).catch(() => ({ rows: [] }));
+                    const lr = await pool.query(`SELECT ad_pixel FROM (SELECT ad_pixel, created_at FROM leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '' UNION ALL SELECT ad_pixel, created_at FROM insta_stalker_leads WHERE visitor_id = $1 AND ad_pixel IS NOT NULL AND ad_pixel <> '') x ORDER BY created_at DESC LIMIT 1`, [_vidPx]).catch(() => ({ rows: [] }));
                     const _pxFunnel = (typeof isInstaProduct === 'function' && isInstaProduct(productName, productCode)) ? 'instagram' : 'whatsapp';
                     const pxp = pxPool.resolve(lr.rows[0] && lr.rows[0].ad_pixel, _pxFunnel);
                     if (pxp && pxp.id && pxp.token) {
