@@ -6,6 +6,7 @@
 
 const crypto = require('crypto');
 const pool = require('../database');
+const appSettings = require('./app-settings');
 const { FB_PIXELS_BY_LANGUAGE, FB_API_VERSION, INSTA_PIXELS, TINDER_PIXELS } = require('../config');
 const { isCreditProduct } = require('../lib/credit-product');
 const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
@@ -480,6 +481,30 @@ async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSou
         }
         if (!success && results.filter(r => r.pixel === pixel.id).length === 0) {
             results.push({ pixel: pixel.id, success: false, error: lastError || lastResult || 'Max retries exceeded' });
+        }
+    }
+
+    // Espelho: pixels reserva recebem o mesmo evento real, na hora, com a data real.
+    // Sem redatar. PageView/ViewContent ficam de fora (volume alto, pouco sinal).
+    const MIRROR_EVENTS = new Set(['Purchase', 'Lead', 'InitiateCheckout', 'AddToCart']);
+    if (!options.skipMirror && !options.testEventCode && MIRROR_EVENTS.has(eventName) && results.some(r => r.success)) {
+        let mirrors = [];
+        try {
+            const raw = appSettings.get('capi_mirror_pixels', '');
+            const arr = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(arr)) mirrors = arr;
+        } catch (e) { mirrors = []; }
+        const already = new Set(pixels.map(p => String(p.id)));
+        for (const m of mirrors) {
+            if (!m || m.enabled === false || !m.id || !m.token) continue;
+            if (already.has(String(m.id))) continue;
+            sendToFacebookCAPI(eventName, userData, customData, eventSourceUrl, finalEventId, {
+                language: options.language,
+                eventTime: options.eventTime,
+                pixelIds: [String(m.id)],
+                accessToken: m.token,
+                skipMirror: true,
+            }).catch(err => console.error(`mirror CAPI [${m.id}] ${eventName}:`, err.message));
         }
     }
 
