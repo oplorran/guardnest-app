@@ -2363,6 +2363,11 @@ router.get('/config', (req, res) => {
             }
         } catch (_e) {}
     } catch (_e) { /* fail-open: mantém pixel padrão */ }
+
+    // Swap checkout codes para domínios gestor (2027 products).
+    // swapConfigByLang detecta o host e troca PPU... antigos → PPU... novos.
+    try { gestorDomains.swapConfigByLang(req.hostname, 'instagram', cfg); } catch (_e) {}
+
     res.json(cfg);
 });
 
