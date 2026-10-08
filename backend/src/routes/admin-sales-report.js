@@ -340,7 +340,11 @@ router.post('/api/admin/sales-report/mirror-pixels', authenticateToken, requireA
       if (!tk || tk.startsWith('••••')) continue;
       const r = await fetch(`https://graph.facebook.com/${FB_API_VERSION || 'v21.0'}/${encodeURIComponent(p.id)}?fields=name&access_token=${encodeURIComponent(tk)}`);
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) return res.status(400).json({ error: `Pixel ${p.id}: token inválido (${(j.error && j.error.message) || r.status})` });
+      // Token de CAPI só envia eventos; ler o pixel dá "Missing Permission" (#100)
+      // mesmo com token válido. Recusa apenas token inválido/expirado (190).
+      if (!r.ok && j.error && j.error.code === 190) {
+        return res.status(400).json({ error: `Pixel ${p.id}: token inválido ou expirado (${j.error.message})` });
+      }
       if (!p.name && j.name) p.name = j.name;
     }
     res.json({ pixels: await capiMirror.save(pixels) });
