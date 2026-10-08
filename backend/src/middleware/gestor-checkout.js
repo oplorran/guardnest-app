@@ -41,6 +41,21 @@ const DEFAULT_WA_PIXELS = [
     ...String(process.env.WA_DEFAULT_BROWSER_PIXEL || '').split(',').map(s => s.trim()).filter(Boolean),
 ];
 
+// Pixels DEFAULT do funil de Instagram (GRAM), um por idioma, HARDCODED no
+// pixel-loader.js (BROWSER_PIXELS) e nas páginas de UPSELL (fbq('init',...)).
+// Trocados pelo pixel do gestor igual aos de WhatsApp — assim um domínio gestor
+// (zapstalker/oak) sai 100% no pixel próprio (browser + upsell), sem tocar no
+// arquivo compartilhado dos demais domínios. Só age em host gestor (per-host).
+const DEFAULT_INSTA_PIXELS = [
+    '1511221260183373', // en (GRAM SPY - 2026)
+    '992392907152672',  // es
+    '894907326565104',  // pt
+    '1782030366444441', // fr
+    '4663056003978130', // it
+    '1523959606196468', // de
+    ...String(process.env.INSTA_DEFAULT_BROWSER_PIXEL || '').split(',').map(s => s.trim()).filter(Boolean),
+];
+
 function isTarget(req) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
     const p = req.path || '';
@@ -108,7 +123,7 @@ function gestorCheckout(req, res, next) {
                     // Troca o pixel do navegador (Zap: hardcoded no HTML) pelo alvo
                     // (px da BM, ou o pixel do gestor).
                     if (targetPixel) {
-                        for (const def of DEFAULT_WA_PIXELS) {
+                        for (const def of [...DEFAULT_WA_PIXELS, ...DEFAULT_INSTA_PIXELS]) {
                             if (def !== targetPixel) after = after.split(def).join(targetPixel);
                         }
                     }
