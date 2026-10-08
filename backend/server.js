@@ -1241,6 +1241,7 @@ app.use('/', adminNudgeCreditsRoutes);
 app.use('/', adminFunnelIntelRoutes);
 app.use('/', adminDailyMetricsRoutes);
 app.use('/', adminLucroRealRoutes);
+app.use('/', require('./src/routes/admin-sales-report'));
 app.use('/', adminEsteirasRoutes);
 app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);

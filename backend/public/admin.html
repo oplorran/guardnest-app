@@ -162,6 +162,10 @@
                         <span class="nav-item-icon">🌍</span>
                         Países
                     </div>
+                    <div class="nav-item" onclick="switchTab('sales-report')">
+                        <span class="nav-item-icon">🌎</span>
+                        Relatório de Vendas
+                    </div>
                     <div class="nav-item" onclick="switchTab('reports')">
                         <span class="nav-item-icon">📥</span>
                         Exportar Dados
@@ -3447,6 +3451,65 @@
                     </div>
                 </div>
                 
+                <!-- Tab: Sales Report by Country -->
+                <div class="tab-content" id="tab-sales-report">
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+                        <div>
+                            <p style="margin:0; color:rgba(255,255,255,0.45); font-size:12px;">Base: tabela <code>transactions</code> · país do checkout · valores em <strong style="color:#818cf8;">USD</strong>. Respeita o filtro de data global.</p>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn-secondary" onclick="exportSalesReportCSV()" style="display:flex; align-items:center; gap:6px; font-size:12px; padding:8px 14px;">⬇️ Exportar CSV</button>
+                            <button class="btn-primary" onclick="loadSalesReport()" style="display:flex; align-items:center; gap:6px; font-size:13px; padding:8px 16px;">🔄 Atualizar</button>
+                        </div>
+                    </div>
+
+                    <!-- KPI cards -->
+                    <div id="srKpis" style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px;"></div>
+
+                    <!-- Chart -->
+                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px; margin-bottom:16px;">
+                        <h3 style="margin:0 0 14px; font-size:15px; font-weight:600;">Top 12 países por faturamento bruto (US$)</h3>
+                        <div style="height:340px;"><canvas id="salesReportChart"></canvas></div>
+                    </div>
+
+                    <!-- Ranking -->
+                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; overflow:hidden;">
+                        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 20px; border-bottom:1px solid rgba(255,255,255,0.06);">
+                            <h3 style="margin:0; font-size:15px; font-weight:600;">Ranking completo</h3>
+                            <span id="srCount" style="background:rgba(99,102,241,0.15); color:#818cf8; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600;">0</span>
+                            <div style="flex:1;"></div>
+                            <input type="text" id="srSearch" placeholder="Buscar país..." oninput="renderSalesReport()" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:6px 12px; color:#fff; font-size:12px; width:160px; outline:none;">
+                            <select id="srSortBy" onchange="renderSalesReport()" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:6px 10px; color:#fff; font-size:12px; outline:none; cursor:pointer;">
+                                <option value="salesVal">Faturamento</option>
+                                <option value="netVal">Líquido</option>
+                                <option value="salesCnt">Volume (vendas)</option>
+                                <option value="upVal">Upsell ($)</option>
+                                <option value="crVal">Créditos ($)</option>
+                                <option value="refVal">Reembolso ($)</option>
+                                <option value="cbVal">Chargeback ($)</option>
+                            </select>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                                <thead>
+                                    <tr style="background:rgba(255,255,255,0.02);">
+                                        <th style="padding:10px 12px; text-align:right; font-size:10px; color:rgba(255,255,255,0.35); text-transform:uppercase; font-weight:700;">#</th>
+                                        <th style="padding:10px 12px; text-align:left; font-size:10px; color:rgba(255,255,255,0.35); text-transform:uppercase; font-weight:700;">País</th>
+                                        <th style="padding:10px 12px; text-align:right; font-size:10px; color:rgba(255,255,255,0.35); text-transform:uppercase; font-weight:700;">Vendas</th>
+                                        <th style="padding:10px 12px; text-align:right; font-size:10px; color:rgba(255,255,255,0.35); text-transform:uppercase; font-weight:700;">Faturamento</th>
+                                        <th style="padding:10px 12px; text-align:right; font-size:10px; color:rgba(255,255,255,0.35); text-transform:uppercase; font-weight:700;">Upsell</th>
+                                        <th style="padding:10px 12px; text-align:right; font-size:10px; color:rgba(255,255,255,0.35); text-transform:uppercase; font-weight:700;">Créditos</th>
+                                        <th style="padding:10px 12px; text-align:right; font-size:10px; color:rgba(255,255,255,0.35); text-transform:uppercase; font-weight:700;">Reembolso</th>
+                                        <th style="padding:10px 12px; text-align:right; font-size:10px; color:rgba(255,255,255,0.35); text-transform:uppercase; font-weight:700;">Chargeback</th>
+                                        <th style="padding:10px 12px; text-align:right; font-size:10px; color:rgba(255,255,255,0.35); text-transform:uppercase; font-weight:700;">Líquido</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="srTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Tab: Reports -->
                 <div class="tab-content" id="tab-reports">
                     <div class="export-center">
@@ -6887,6 +6950,7 @@ Posso ajudar com alguma dúvida?</textarea>
             'sales': { title: 'Vendas', subtitle: 'Acompanhe suas transações' },
             'refunds': { title: 'Reembolsos', subtitle: 'Gerencie solicitações de reembolso' },
             'countries': { title: 'Países', subtitle: 'Análise de performance por país' },
+            'sales-report': { title: 'Relatório de Vendas por País', subtitle: 'Faturamento, upsell, créditos, reembolso e chargeback por país (base: transações)' },
             'reports': { title: 'Exportar Dados', subtitle: 'Baixe relatórios em Excel, PDF ou CSV' },
             'pixel': { title: 'Pixel & CAPI', subtitle: 'Monitore a qualidade dos eventos do Facebook' },
             'abtests': { title: 'Testes A/B', subtitle: 'Compare versões do funil e otimize conversões' },
@@ -11863,6 +11927,7 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'recovery') initNewRecovery();
             else if (tabName === 'refunds') loadRefunds();
             else if (tabName === 'countries') loadCountriesData();
+            else if (tabName === 'sales-report') loadSalesReport();
             else if (tabName === 'reports') loadReportsStats();
             else if (tabName === 'settings') {
                 document.getElementById('postbackUrl').textContent = `${API_URL}/api/postback/monetizze`;
@@ -23681,6 +23746,125 @@ s0.parentNode.insertBefore(s1,s0);
             return raw;
         }
         
+        // ===== Relatório de Vendas por País (base: transactions, USD) =====
+        const salesReportState = { data: null };
+        function srUSD(n) { return '$' + Math.round(n || 0).toLocaleString('en-US'); }
+        function srUSDk(n) {
+            const a = Math.abs(n || 0);
+            if (a >= 1000) return '$' + (n / 1000).toFixed(a >= 100000 ? 0 : 1) + 'k';
+            return '$' + Math.round(n || 0);
+        }
+        function srPct(num, den) { return den > 0 ? (100 * num / den) : 0; }
+
+        async function loadSalesReport() {
+            const kpis = document.getElementById('srKpis');
+            const body = document.getElementById('srTableBody');
+            if (body) body.innerHTML = `<tr><td colspan="9" style="padding:50px; text-align:center; color:rgba(255,255,255,0.4);"><div class="spinner" style="margin:0 auto 12px;"></div>Carregando relatório...</td></tr>`;
+            try {
+                const headers = { 'Authorization': `Bearer ${authToken}` };
+                const dateRange = (typeof getGlobalDateRange === 'function') ? getGlobalDateRange() : null;
+                let url = `${API_URL}/api/admin/sales-report/by-country`;
+                if (dateRange && dateRange.startDate && dateRange.endDate) {
+                    url += `?startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`;
+                }
+                const res = await fetch(url, { headers });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                salesReportState.data = await res.json();
+                renderSalesReportKpis();
+                renderSalesReportChart();
+                renderSalesReport();
+            } catch (e) {
+                console.error('loadSalesReport', e);
+                if (body) body.innerHTML = `<tr><td colspan="9" style="padding:40px; text-align:center; color:#f87171;">Erro ao carregar: ${e.message}</td></tr>`;
+            }
+        }
+
+        function renderSalesReportKpis() {
+            const t = (salesReportState.data || {}).totals || {};
+            const ticket = t.salesCnt > 0 ? t.salesVal / t.salesCnt : 0;
+            const card = (label, value, color) => `
+                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px 18px;">
+                    <div style="font-size:12px; color:rgba(255,255,255,0.55); font-weight:500; margin-bottom:8px;">${label}</div>
+                    <div style="font-size:26px; font-weight:700; color:${color || '#fff'}; line-height:1;">${value}</div>
+                </div>`;
+            document.getElementById('srKpis').innerHTML =
+                card('Faturamento bruto (aprovado)', srUSD(t.salesVal)) +
+                card('Líquido (− reemb. − chargeback)', srUSD(t.netVal), '#34d399') +
+                card('Vendas aprovadas', (t.salesCnt || 0).toLocaleString('en-US')) +
+                card('Ticket médio', srUSD(ticket)) +
+                card(`Upsell (${(t.upCnt || 0).toLocaleString('en-US')} · ${srPct(t.upCnt, t.salesCnt).toFixed(0)}% attach)`, srUSD(t.upVal)) +
+                card(`Créditos (${(t.crCnt || 0).toLocaleString('en-US')})`, srUSD(t.crVal)) +
+                card(`Reembolso (${srPct(t.refVal, t.salesVal).toFixed(1)}% do bruto)`, srUSD(t.refVal), '#fbbf24') +
+                card(`Chargeback (${srPct(t.cbVal, t.salesVal).toFixed(1)}% do bruto)`, srUSD(t.cbVal), '#f87171');
+        }
+
+        function renderSalesReportChart() {
+            const d = salesReportState.data; if (!d) return;
+            const ctx = document.getElementById('salesReportChart'); if (!ctx) return;
+            const top = [...d.countries].sort((a, b) => b.salesVal - a.salesVal).slice(0, 12);
+            if (window.salesReportChartInstance) window.salesReportChartInstance.destroy();
+            window.salesReportChartInstance = new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: top.map(c => c.name),
+                    datasets: [{ label: 'Faturamento bruto (US$)', data: top.map(c => Math.round(c.salesVal)), backgroundColor: '#6366f1', borderRadius: 6 }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (x) => srUSD(x.raw) } } },
+                    scales: {
+                        x: { ticks: { color: 'rgba(255,255,255,0.5)', callback: (v) => srUSDk(v) }, grid: { color: 'rgba(255,255,255,0.06)' } },
+                        y: { ticks: { color: 'rgba(255,255,255,0.75)', font: { size: 12 } }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderSalesReport() {
+            const d = salesReportState.data; if (!d) return;
+            const term = (document.getElementById('srSearch').value || '').toLowerCase().trim();
+            const sortBy = document.getElementById('srSortBy').value || 'salesVal';
+            let list = [...d.countries];
+            if (term) list = list.filter(c => c.name.toLowerCase().includes(term));
+            list.sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0));
+            document.getElementById('srCount').textContent = list.length;
+            const body = document.getElementById('srTableBody');
+            if (!list.length) { body.innerHTML = `<tr><td colspan="9" style="padding:40px; text-align:center; color:rgba(255,255,255,0.4);">Nenhum país encontrado</td></tr>`; return; }
+            const flag = (c) => (typeof getCountryFlag === 'function') ? getCountryFlag(c.code, 'sm') : (c.flag || '🌍');
+            const sub = (txt, color) => `<div style="font-size:11px; color:${color || 'rgba(255,255,255,0.4)'};">${txt}</div>`;
+            body.innerHTML = list.map((c, i) => {
+                const rRate = srPct(c.refVal, c.salesVal), bRate = srPct(c.cbVal, c.salesVal), upA = srPct(c.upCnt, c.salesCnt);
+                const bColor = bRate >= 25 ? '#f87171' : 'rgba(255,255,255,0.4)';
+                const rColor = rRate >= 10 ? '#fbbf24' : 'rgba(255,255,255,0.4)';
+                const td = (html, align) => `<td style="padding:10px 12px; text-align:${align || 'right'}; border-bottom:1px solid rgba(255,255,255,0.04); color:#e5e7eb;">${html}</td>`;
+                return `<tr>
+                    ${td(`<span style="color:rgba(255,255,255,0.35);">${i + 1}</span>`)}
+                    ${td(`<span style="display:inline-flex; align-items:center; gap:8px;">${flag(c)} <span style="font-weight:500;">${c.name}</span></span>`, 'left')}
+                    ${td((c.salesCnt || 0).toLocaleString('en-US'))}
+                    ${td(`<strong>${srUSD(c.salesVal)}</strong>`)}
+                    ${td(srUSDk(c.upVal) + (c.upCnt ? sub(upA.toFixed(0) + '% attach') : ''))}
+                    ${td(c.crVal > 0 ? srUSDk(c.crVal) : '—')}
+                    ${td((c.refVal > 0 ? srUSDk(c.refVal) : '—') + (c.refVal > 0 ? sub(rRate.toFixed(1) + '%', rColor) : ''))}
+                    ${td((c.cbVal > 0 ? srUSDk(c.cbVal) : '—') + (c.cbVal > 0 ? sub(bRate.toFixed(1) + '%', bColor) : ''))}
+                    ${td(`<span style="color:#34d399;">${srUSD(c.netVal)}</span>`)}
+                </tr>`;
+            }).join('');
+        }
+
+        function exportSalesReportCSV() {
+            const d = salesReportState.data; if (!d || !d.countries) { alert('Carregue o relatório primeiro'); return; }
+            const sortBy = document.getElementById('srSortBy').value || 'salesVal';
+            const list = [...d.countries].sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0));
+            const head = ['Pais', 'ISO', 'Vendas', 'Faturamento_USD', 'Front_USD', 'Upsell_USD', 'Upsell_qtd', 'Creditos_USD', 'Creditos_qtd', 'Reembolso_USD', 'Reembolso_qtd', 'Chargeback_USD', 'Chargeback_qtd', 'Liquido_USD'];
+            const rows = list.map(c => [c.name, c.code, c.salesCnt, c.salesVal, c.frontVal, c.upVal, c.upCnt, c.crVal, c.crCnt, c.refVal, c.refCnt, c.cbVal, c.cbCnt, c.netVal]);
+            const csv = [head, ...rows].map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `relatorio-vendas-por-pais-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+        }
+
         async function loadCountriesData() {
             const container = document.getElementById('countriesListContainer');
             
