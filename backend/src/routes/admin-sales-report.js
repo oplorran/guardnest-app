@@ -323,6 +323,33 @@ const hd = (v) => {
   return require('crypto').createHash('sha256').update(String(v).toLowerCase().trim()).digest('hex');
 };
 
+// Pixels reserva (espelho): recebem cópia de todo Purchase ao vivo.
+const capiMirror = require('../services/capi-mirror');
+
+router.get('/api/admin/sales-report/mirror-pixels', authenticateToken, requireAdmin, (req, res) => {
+  res.json({ pixels: capiMirror.listMasked() });
+});
+
+router.post('/api/admin/sales-report/mirror-pixels', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const pixels = Array.isArray(req.body && req.body.pixels) ? req.body.pixels : null;
+    if (!pixels) return res.status(400).json({ error: 'pixels obrigatório' });
+    // Token novo (não mascarado) é validado na Meta antes de salvar.
+    for (const p of pixels) {
+      const tk = String((p && p.token) || '').trim();
+      if (!tk || tk.startsWith('••••')) continue;
+      const r = await fetch(`https://graph.facebook.com/${FB_API_VERSION || 'v21.0'}/${encodeURIComponent(p.id)}?fields=name&access_token=${encodeURIComponent(tk)}`);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return res.status(400).json({ error: `Pixel ${p.id}: token inválido (${(j.error && j.error.message) || r.status})` });
+      if (!p.name && j.name) p.name = j.name;
+    }
+    res.json({ pixels: await capiMirror.save(pixels) });
+  } catch (error) {
+    console.error('[mirror-pixels] error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmin, async (req, res) => {
   const { pixel_id, token, dry_run } = req.body || {};
   if (!pixel_id || !token || token.length < 20) {
@@ -338,7 +365,10 @@ router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmi
     // 1) Approved purchases last 62 days, excluding chargeback emails
     const txResult = await pool.query(`
       SELECT t.transaction_id, t.email, t.phone, t.name, t.product, t.value,
-             t.created_at, t.fbc, t.fbp, t.visitor_id, t.funnel_language, t.funnel_source
+             t.created_at, t.fbc, t.fbp, t.visitor_id, t.funnel_language, t.funnel_source,
+             t.raw_data->'customer'->>'ip' AS c_ip,
+             t.raw_data->'customer'->>'user_agent' AS c_ua,
+             t.raw_data->'customer'->>'country' AS c_country
       FROM transactions t
       WHERE t.status = 'approved' AND t.email IS NOT NULL AND t.email <> ''
         AND t.created_at >= NOW() - INTERVAL '62 days'
@@ -400,9 +430,9 @@ router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmi
       const fbc = tx.fbc || lead.fbc || null;
       const fbp = tx.fbp || lead.fbp || null;
       const phone = lead.whatsapp || tx.phone || null;
-      const country = lead.country_code || lead.country || null;
-      const ip = lead.ip_address || null;
-      const ua = lead.user_agent || null;
+      const country = lead.country_code || lead.country || tx.c_country || null;
+      const ip = lead.ip_address || tx.c_ip || null;
+      const ua = lead.user_agent || tx.c_ua || null;
       const vid = tx.visitor_id || lead.visitor_id || null;
       const nameStr = tx.name || lead.name || null;
       const lang = tx.funnel_language || 'en';

@@ -1014,6 +1014,19 @@ async function sendMissingCAPIPurchases() {
                 // SEND Purchase event
                 console.log(`📤 CAPI CATCH-UP: Sending Purchase for ${email} (tx: ${transactionId}, value: $${valueUSD}, lang: ${funnelLanguage})...`);
                 const purchaseResults = await sendToFacebookCAPI('Purchase', fbUserData, fbCustomData, eventSourceUrl, purchaseEventId, capiOptions);
+
+                // Espelho: mesma compra (mesmo event_id) vai pros pixels reserva.
+                // Não bloqueia nem entra no capi_purchase_logs.
+                try {
+                    const sentTo = new Set((purchaseResults || []).map(r => String(r.pixel)));
+                    for (const m of require('./capi-mirror').list()) {
+                        if (sentTo.has(m.id)) continue;
+                        sendToFacebookCAPI('Purchase', fbUserData, fbCustomData, eventSourceUrl, purchaseEventId,
+                            { ...capiOptions, pixelIds: [m.id], accessToken: m.token, pixelName: m.name || null })
+                            .then(r => console.log(`🪞 CAPI MIRROR: ${transactionId} -> ${m.id} ${(r && r[0] && r[0].success) ? 'ok' : 'falhou'}`))
+                            .catch(e => console.error(`🪞 CAPI MIRROR ${m.id} erro:`, e.message));
+                    }
+                } catch (_eM) { /* espelho nunca derruba o envio principal */ }
                 
                 // Determine success
                 const firstResult = purchaseResults[0] || {};

@@ -3499,6 +3499,24 @@
                         <div id="seedResult" style="margin-top:12px; display:none;"></div>
                     </div>
 
+                    <!-- Pixels reserva (espelho) -->
+                    <div style="background:rgba(52,211,153,0.05); border:1px solid rgba(52,211,153,0.2); border-radius:14px; padding:18px 20px; margin-bottom:16px;">
+                        <h3 style="margin:0 0 8px; font-size:15px; font-weight:600;">🪞 Pixels reserva (espelho ao vivo)</h3>
+                        <p style="margin:0 0 12px; color:rgba(255,255,255,0.5); font-size:12px;">Toda compra real também é enviada pra estes pixels, na hora, com os mesmos dados. Mantém um pixel de backup sempre quente pra trocar sem começar do zero. Recomendado: semear o pixel acima e depois adicioná-lo aqui.</p>
+                        <div id="mirrorList" style="margin-bottom:12px; font-size:13px; color:rgba(255,255,255,0.6);">Carregando...</div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
+                            <div style="flex:1; min-width:200px;">
+                                <label style="display:block; font-size:11px; color:rgba(255,255,255,0.4); margin-bottom:4px;">Pixel ID</label>
+                                <input type="text" id="mirrorPixelId" placeholder="ex: 1419946402834818" style="width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:8px 12px; color:#fff; font-size:13px; outline:none;">
+                            </div>
+                            <div style="flex:2; min-width:300px;">
+                                <label style="display:block; font-size:11px; color:rgba(255,255,255,0.4); margin-bottom:4px;">Access Token</label>
+                                <input type="text" id="mirrorPixelToken" placeholder="EAA..." style="width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:8px 12px; color:#fff; font-size:13px; outline:none;">
+                            </div>
+                            <button class="btn-primary" onclick="addMirrorPixel()" id="mirrorAddBtn" style="padding:8px 18px; font-size:13px;">➕ Adicionar</button>
+                        </div>
+                    </div>
+
                     <!-- Chart -->
                     <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px; margin-bottom:16px;">
                         <h3 style="margin:0 0 14px; font-size:15px; font-weight:600;">Top 12 países por faturamento bruto (US$)</h3>
@@ -23807,6 +23825,7 @@ s0.parentNode.insertBefore(s1,s0);
                 renderSalesReportChart();
                 renderSalesReport();
                 loadAudienceOptions();
+                loadMirrorPixels();
             } catch (e) {
                 console.error('loadSalesReport', e);
                 if (body) body.innerHTML = `<tr><td colspan="9" style="padding:40px; text-align:center; color:#f87171;">Erro ao carregar: ${e.message}</td></tr>`;
@@ -23920,6 +23939,51 @@ s0.parentNode.insertBefore(s1,s0);
             } finally {
                 if (btn) { btn.disabled = false; btn.innerHTML = original; }
             }
+        }
+
+        let _mirrorPixels = [];
+        function renderMirrorPixels() {
+            const el = document.getElementById('mirrorList');
+            if (!el) return;
+            if (!_mirrorPixels.length) { el.innerHTML = '<em>Nenhum pixel reserva — espelho desligado.</em>'; return; }
+            el.innerHTML = _mirrorPixels.map(p => `<div style="display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                <span style="color:#34d399;">●</span><strong style="color:#fff;">${p.name || p.id}</strong>
+                <span style="color:rgba(255,255,255,0.4);">${p.id} · token ${p.token}</span>
+                <button class="btn-secondary" onclick="removeMirrorPixel('${p.id}')" style="margin-left:auto; padding:4px 10px; font-size:11px;">Remover</button></div>`).join('');
+        }
+        async function saveMirrorPixels(pixels) {
+            const res = await fetch(`${API_URL}/api/admin/sales-report/mirror-pixels`, {
+                method: 'POST', headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pixels }),
+            });
+            const d = await res.json();
+            if (!res.ok) throw new Error(d.error || 'HTTP ' + res.status);
+            _mirrorPixels = d.pixels || [];
+            renderMirrorPixels();
+        }
+        async function loadMirrorPixels() {
+            try {
+                const res = await fetch(`${API_URL}/api/admin/sales-report/mirror-pixels`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const d = await res.json();
+                _mirrorPixels = d.pixels || [];
+                renderMirrorPixels();
+            } catch (e) { console.error('loadMirrorPixels', e); }
+        }
+        async function addMirrorPixel() {
+            const id = document.getElementById('mirrorPixelId').value.trim();
+            const token = document.getElementById('mirrorPixelToken').value.trim();
+            if (!id || !token) { alert('Preencha Pixel ID e Token'); return; }
+            const btn = document.getElementById('mirrorAddBtn'); const orig = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '⏳ Validando...';
+            try {
+                await saveMirrorPixels([..._mirrorPixels.filter(p => p.id !== id), { id, token }]);
+                document.getElementById('mirrorPixelId').value = ''; document.getElementById('mirrorPixelToken').value = '';
+            } catch (e) { alert(e.message); }
+            finally { btn.disabled = false; btn.innerHTML = orig; }
+        }
+        async function removeMirrorPixel(id) {
+            if (!confirm('Remover o pixel ' + id + ' do espelho?')) return;
+            try { await saveMirrorPixels(_mirrorPixels.filter(p => p.id !== id)); } catch (e) { alert(e.message); }
         }
 
         async function seedPixel(dryRun) {
