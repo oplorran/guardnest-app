@@ -3480,6 +3480,25 @@
                         </div>
                     </div>
 
+                    <!-- Semear Pixel -->
+                    <div style="background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.2); border-radius:14px; padding:18px 20px; margin-bottom:16px;">
+                        <h3 style="margin:0 0 8px; font-size:15px; font-weight:600;">🌱 Semear Pixel (Purchase 62 dias)</h3>
+                        <p style="margin:0 0 12px; color:rgba(255,255,255,0.5); font-size:12px;">Envia ~18k compras reais (com IP, UA, fbc, fbp, telefone, país) pro pixel-alvo. Roda no servidor com qualidade máxima. Use o mesmo event_id pra atualizar um seed anterior sem duplicar.</p>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
+                            <div style="flex:1; min-width:200px;">
+                                <label style="display:block; font-size:11px; color:rgba(255,255,255,0.4); margin-bottom:4px;">Pixel ID</label>
+                                <input type="text" id="seedPixelId" placeholder="ex: 1419946402834818" style="width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:8px 12px; color:#fff; font-size:13px; outline:none;">
+                            </div>
+                            <div style="flex:2; min-width:300px;">
+                                <label style="display:block; font-size:11px; color:rgba(255,255,255,0.4); margin-bottom:4px;">Access Token</label>
+                                <input type="text" id="seedPixelToken" placeholder="EAA..." style="width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:8px 12px; color:#fff; font-size:13px; outline:none;">
+                            </div>
+                            <button class="btn-secondary" onclick="seedPixel(true)" id="seedDryBtn" style="padding:8px 14px; font-size:12px;">🔍 Simular</button>
+                            <button class="btn-primary" onclick="seedPixel(false)" id="seedGoBtn" style="padding:8px 18px; font-size:13px;">🚀 Semear</button>
+                        </div>
+                        <div id="seedResult" style="margin-top:12px; display:none;"></div>
+                    </div>
+
                     <!-- Chart -->
                     <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px; margin-bottom:16px;">
                         <h3 style="margin:0 0 14px; font-size:15px; font-weight:600;">Top 12 países por faturamento bruto (US$)</h3>
@@ -23901,6 +23920,43 @@ s0.parentNode.insertBefore(s1,s0);
             } finally {
                 if (btn) { btn.disabled = false; btn.innerHTML = original; }
             }
+        }
+
+        async function seedPixel(dryRun) {
+            const pixelId = document.getElementById('seedPixelId').value.trim();
+            const token = document.getElementById('seedPixelToken').value.trim();
+            if (!pixelId || !token) { alert('Preencha Pixel ID e Token'); return; }
+            const resultDiv = document.getElementById('seedResult');
+            const btn = dryRun ? document.getElementById('seedDryBtn') : document.getElementById('seedGoBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = dryRun ? '⏳ Simulando...' : '⏳ Semeando (~2min)...';
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<div style="color:rgba(255,255,255,0.5);">Processando no servidor (enriquecimento + envio)...</div>';
+            try {
+                const res = await fetch(`${API_URL}/api/admin/sales-report/seed-pixel`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pixel_id: pixelId, token, dry_run: dryRun }),
+                });
+                const d = await res.json();
+                if (!res.ok) throw new Error(d.error || 'HTTP ' + res.status);
+                if (dryRun) {
+                    resultDiv.innerHTML = `<div style="padding:12px; background:rgba(99,102,241,0.1); border-radius:8px; font-size:13px;">
+                        <strong>Simulação</strong>: ${d.events} eventos prontos<br>
+                        Website (7d): ${d.website} · Physical_store (8-62d): ${d.physical_store}<br>
+                        Enriquecidos com IP: ${d.enriched_with_ip} (${d.events > 0 ? Math.round(100 * d.enriched_with_ip / d.events) : 0}%)<br>
+                        Leads encontrados: ${d.lead_matches}<br>
+                        <em style="color:rgba(255,255,255,0.4);">Clique "Semear" pra enviar de verdade.</em></div>`;
+                } else {
+                    const pct = d.events_total > 0 ? Math.round(100 * d.enriched_with_ip / d.events_total) : 0;
+                    resultDiv.innerHTML = `<div style="padding:12px; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.3); border-radius:8px; font-size:13px;">
+                        <strong style="color:#34d399;">✅ Seed concluído em ${d.elapsed_seconds}s</strong><br>
+                        Aceitos: <strong>${(d.events_accepted||0).toLocaleString('pt-BR')}</strong> · Falhas: ${d.events_failed}<br>
+                        Website: ${d.website} · Physical_store: ${d.physical_store}<br>
+                        Com IP/UA: ${d.enriched_with_ip} (${pct}%) · Leads match: ${d.lead_matches}</div>`;
+                }
+            } catch (e) {
+                resultDiv.innerHTML = `<div style="padding:12px; background:rgba(248,113,113,0.1); border-radius:8px; color:#f87171;">${e.message}</div>`;
+            } finally { btn.disabled = false; btn.innerHTML = orig; }
         }
 
         function exportSalesReportCSV() {

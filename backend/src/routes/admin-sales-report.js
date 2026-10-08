@@ -321,4 +321,161 @@ router.get('/api/admin/sales-report/audience.csv', authenticateToken, requireAdm
   }
 });
 
+// ---------------------------------------------------------------------------
+// Semeador de pixel: envia Purchase (62 dias) com enriquecimento completo
+// (IP, UA, fbc, fbp, telefone, país, external_id) para um pixel-alvo.
+// Roda no servidor (DB interno = rápido). Lotes de 500 eventos por request.
+// ---------------------------------------------------------------------------
+const { hashData, normalizePhone, normalizeCountry, FB_API_VERSION } = (() => {
+  try { return require('../services/facebook-capi'); } catch (e) { return {}; }
+})();
+const hd = (v) => {
+  if (typeof hashData === 'function') return hashData(v);
+  if (!v) return null;
+  return require('crypto').createHash('sha256').update(String(v).toLowerCase().trim()).digest('hex');
+};
+
+router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmin, async (req, res) => {
+  const { pixel_id, token, dry_run } = req.body || {};
+  if (!pixel_id || !token || token.length < 20) {
+    return res.status(400).json({ error: 'pixel_id e token são obrigatórios' });
+  }
+  req.setTimeout(600000);
+  res.setTimeout(600000);
+
+  try {
+    const t0 = Date.now();
+    const fbApi = FB_API_VERSION || 'v21.0';
+
+    // 1) Approved purchases last 62 days, excluding chargeback emails
+    const txResult = await pool.query(`
+      SELECT t.transaction_id, t.email, t.phone, t.name, t.product, t.value,
+             t.created_at, t.fbc, t.fbp, t.visitor_id, t.funnel_language, t.funnel_source
+      FROM transactions t
+      WHERE t.status = 'approved' AND t.email IS NOT NULL AND t.email <> ''
+        AND t.created_at >= NOW() - INTERVAL '62 days'
+        AND lower(t.email) NOT IN (
+          SELECT DISTINCT lower(email) FROM transactions WHERE status = 'chargeback' AND email <> ''
+        )
+      ORDER BY t.created_at DESC`);
+    const txRows = txResult.rows;
+
+    // 2) Collect unique buyer emails
+    const emailSet = new Set();
+    for (const tx of txRows) emailSet.add(tx.email.toLowerCase().trim());
+    const emails = [...emailSet];
+
+    // 3) Enrich from leads (batched) — internal DB = fast
+    const leadMap = new Map();
+    const BATCH_EMAILS = 500;
+    for (let i = 0; i < emails.length; i += BATCH_EMAILS) {
+      const batch = emails.slice(i, i + BATCH_EMAILS);
+      const le = await pool.query(`
+        SELECT lower(trim(COALESCE(NULLIF(email_checkout,''), email))) AS e,
+          ip_address, user_agent, fbc, fbp, whatsapp, country, country_code, visitor_id, name
+        FROM leads WHERE lower(email) = ANY($1) OR lower(email_checkout) = ANY($1)
+        ORDER BY created_at DESC`, [batch]);
+      for (const r of le.rows) { if (r.e && !leadMap.has(r.e)) leadMap.set(r.e, r); }
+    }
+    // Also insta_stalker_leads
+    for (let i = 0; i < emails.length; i += BATCH_EMAILS) {
+      const batch = emails.slice(i, i + BATCH_EMAILS);
+      const ie = await pool.query(`
+        SELECT lower(trim(COALESCE(NULLIF(email_checkout,''), email))) AS e,
+          phone AS whatsapp, country, country_code, name
+        FROM insta_stalker_leads WHERE lower(email) = ANY($1) OR lower(email_checkout) = ANY($1)
+        ORDER BY created_at DESC`, [batch]);
+      for (const r of ie.rows) { if (r.e && !leadMap.has(r.e)) leadMap.set(r.e, r); }
+    }
+
+    // 4) Build events
+    const nowSec = Math.floor(Date.now() / 1000);
+    const events = [];
+    const seen = new Set();
+    for (const tx of txRows) {
+      if (seen.has(tx.transaction_id)) continue;
+      seen.add(tx.transaction_id);
+      const em = tx.email.toLowerCase().trim();
+      const lead = leadMap.get(em) || {};
+      const et = Math.floor(new Date(tx.created_at).getTime() / 1000);
+      const days = Math.round((nowSec - et) / 86400);
+      const actionSource = days <= 7 ? 'website' : 'physical_store';
+      const val = parseFloat(tx.value) || 0;
+      const fbc = tx.fbc || lead.fbc || null;
+      const fbp = tx.fbp || lead.fbp || null;
+      const phone = lead.whatsapp || tx.phone || null;
+      const country = lead.country_code || lead.country || null;
+      const ip = lead.ip_address || null;
+      const ua = lead.user_agent || null;
+      const vid = tx.visitor_id || lead.visitor_id || null;
+      const nameStr = tx.name || lead.name || null;
+      const lang = tx.funnel_language || 'en';
+      const prod = (tx.product || '').toLowerCase();
+      const funnel = prod.includes('gram') || prod.includes('spia') || prod.includes('espion') ? 'instagram' : 'whatsapp';
+      const sourceUrl = `https://zapstalker.com/${funnel}/${lang}/`;
+
+      const userData = {};
+      userData.em = [hd(em)];
+      if (phone) { const np = typeof normalizePhone === 'function' ? normalizePhone(phone, country) : phone.replace(/\D/g, ''); if (np) userData.ph = [hd(np)]; }
+      if (nameStr) { const parts = nameStr.trim().split(/\s+/); userData.fn = [hd(parts[0])]; if (parts.length > 1) userData.ln = [hd(parts.slice(1).join(' '))]; }
+      if (fbc) userData.fbc = fbc;
+      if (fbp) userData.fbp = fbp;
+      if (ip) userData.client_ip_address = ip;
+      if (ua) userData.client_user_agent = ua;
+      if (country) { const nc = typeof normalizeCountry === 'function' ? normalizeCountry(country) : country.toLowerCase(); if (nc) userData.country = [hd(nc)]; }
+      if (vid) userData.external_id = [hd(vid)];
+
+      events.push({
+        event_name: 'Purchase', event_time: et, event_id: `seed_${tx.transaction_id}`,
+        event_source_url: sourceUrl, action_source: actionSource, user_data: userData,
+        custom_data: { currency: 'USD', value: val, content_name: tx.product || 'Purchase' },
+      });
+    }
+
+    const wsCount = events.filter(e => e.action_source === 'website').length;
+    const psCount = events.filter(e => e.action_source === 'physical_store').length;
+    const enriched = events.filter(e => e.user_data.client_ip_address).length;
+
+    if (dry_run) {
+      return res.json({
+        dry_run: true, events: events.length, website: wsCount, physical_store: psCount,
+        enriched_with_ip: enriched, lead_matches: leadMap.size,
+        sample: events.slice(0, 2).map(e => ({ ...e, user_data: { ...e.user_data, em: '[hash]', ph: e.user_data.ph ? '[hash]' : undefined } })),
+      });
+    }
+
+    // 5) Send in batches of 500
+    const SEND_BATCH = 500;
+    const DELAY = 300;
+    let ok = 0, fail = 0;
+    for (let i = 0; i < events.length; i += SEND_BATCH) {
+      const batch = events.slice(i, i + SEND_BATCH);
+      try {
+        const resp = await fetch(`https://graph.facebook.com/${fbApi}/${pixel_id}/events?access_token=${token}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: batch }),
+        });
+        const j = await resp.json();
+        if (resp.ok) { ok += j.events_received || batch.length; }
+        else { fail += batch.length; console.error(`[seed-pixel] batch error: ${(j.error?.message || '').slice(0, 200)}`); }
+      } catch (e) { fail += batch.length; console.error(`[seed-pixel] network error: ${e.message}`); }
+      if (i + SEND_BATCH < events.length) await new Promise(r => setTimeout(r, DELAY));
+    }
+
+    const elapsed = Math.round((Date.now() - t0) / 1000);
+    console.log(`[seed-pixel] DONE pixel=${pixel_id} sent=${ok} fail=${fail} enriched=${enriched}/${events.length} time=${elapsed}s`);
+
+    res.json({
+      success: true, pixel_id, events_total: events.length,
+      events_accepted: ok, events_failed: fail,
+      website: wsCount, physical_store: psCount,
+      lead_matches: leadMap.size, enriched_with_ip: enriched,
+      elapsed_seconds: elapsed,
+    });
+  } catch (error) {
+    console.error('[seed-pixel] error:', error);
+    res.status(500).json({ error: 'Seed failed: ' + error.message });
+  }
+});
+
 module.exports = router;
