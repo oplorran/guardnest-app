@@ -998,19 +998,26 @@ async function sendMissingCAPIPurchases() {
                         for (const row of evd.rows) {
                             let u; try { u = new URL(row.page_url); } catch (_) { continue; }
                             const rota = u.pathname.includes('/instagram/') ? `/instagram/${lng}` : `/whatsapp/${lng}`;
-                            const px = gd.pixelForRequest(u.hostname, rota);
-                            if (px && px.id && px.token) {
-                                capiOptions.pixelIds = [px.id];
-                                capiOptions.accessToken = px.token;
-                                capiOptions.pixelName = px.name || null;
-                                // page_url REAL -> sanitizeEventSourceUrl neutraliza
-                                // (domínio real + caminho neutro p/ allowlist tipo
-                                // zapstalker; senão go.zappdetect). Atribuição do Purchase.
-                                eventSourceUrl = row.page_url;
-                                domainPixelResolved = true;
-                                console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} -> pixel próprio ${px.id}${px.name ? ' (' + px.name + ')' : ''}`);
-                                break;
+                            const ge = gd.gestorForRequest(u.hostname, rota);
+                            if (!ge) continue; // host não é de gestor -> ignora (afiliado/tryfidelo)
+                            if (ge.pixel && ge.pixel.id && ge.pixel.token) {
+                                capiOptions.pixelIds = [ge.pixel.id];
+                                capiOptions.accessToken = ge.pixel.token;
+                                capiOptions.pixelName = ge.pixel.name || null;
+                                console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} -> pixel próprio ${ge.pixel.id}${ge.pixel.name ? ' (' + ge.pixel.name + ')' : ''}`);
+                            } else {
+                                // Domínio de gestor SEM pixel próprio (ex.: xstalkerapp
+                                // testando os pixels ANTIGOS) -> mantém o pixel padrão por
+                                // idioma/insta (= o MESMO do navegador) e NÃO cai no
+                                // fallback "| 2027" que mandaria pro pixel de OUTRO gestor
+                                // (ex.: 1419 do zapstalker), vazando a venda.
+                                console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} (gestor sem pixel próprio) -> mantém pixel padrão por idioma`);
                             }
+                            // page_url REAL -> sanitizeEventSourceUrl neutraliza (domínio
+                            // real + caminho neutro). Atribuição do Purchase ao domínio.
+                            eventSourceUrl = row.page_url;
+                            domainPixelResolved = true;
+                            break;
                         }
                     }
                 } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
