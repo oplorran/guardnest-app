@@ -11,7 +11,7 @@ const crypto = require('crypto');
 const os = require('os');
 const router = express.Router();
 const pool = require('../database');
-const { getDetailedGeoFromIP } = require('../services/geolocation');
+const { getDetailedGeoFromIP, getCountryLocal } = require('../services/geolocation');
 const { authenticateToken } = require('../middleware');
 const { INSTA_PIXELS } = require('../config');
 const { sendToFacebookCAPI } = require('../services/facebook-capi');
@@ -2263,7 +2263,21 @@ router.get('/config', (req, res) => {
     const legacyEn = process.env.INSTA_CHECKOUT_URL_EN;
     const legacyEs = process.env.INSTA_CHECKOUT_URL_ES;
 
+    // País do visitante pelo IP (grátis): header do Cloudflare primeiro, depois
+    // geoip-lite offline. Usado p/ pré-selecionar o DDI no WhatsApp do lead gate.
+    let geoCC = null;
+    try {
+        const cf = String(req.headers['cf-ipcountry'] || '').trim().toUpperCase();
+        if (/^[A-Z]{2}$/.test(cf) && cf !== 'XX' && cf !== 'T1') geoCC = cf;
+        if (!geoCC) {
+            const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.headers['x-real-ip'] || req.ip;
+            const lc = getCountryLocal(ip);
+            if (lc) geoCC = String(lc).toUpperCase();
+        }
+    } catch (_e) {}
+
     const cfg = {
+        geo_country: geoCC || null,
         // Pixel: ES reaproveita o mesmo pixel do EN (GRAM SPY) quando um pixel ES
         // dedicado nao esta configurado -> tracking consolidado num so lugar.
         pixel_id_es: process.env.INSTA_PIXEL_ID_ES || process.env.INSTA_PIXEL_ID_EN || instaPixel('es').id || instaPixel('en').id || 'YOUR_PIXEL_ID_ES',

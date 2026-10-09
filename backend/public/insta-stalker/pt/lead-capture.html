@@ -291,14 +291,29 @@
     (function fillDdi() {
         var sel = document.getElementById('lcDdi');
         if (!sel) return;
-        var cc = (ls('userCountryCode') || 'US').toUpperCase();
-        var matched = false;
+        function selectCC(cc) {
+            cc = String(cc || '').toUpperCase();
+            for (var i = 0; i < sel.options.length; i++) {
+                if (sel.options[i].getAttribute('data-cc') === cc) { sel.selectedIndex = i; return true; }
+            }
+            return false;
+        }
         DDI.forEach(function (x) {
             var o = document.createElement('option');
-            o.value = x.d; o.textContent = x.c.replace(/[A-Z]/g, function (ch) { return String.fromCodePoint(127397 + ch.charCodeAt(0)); }) + '  +' + x.d;
-            if (!matched && x.c === cc) { o.selected = true; matched = true; }
+            o.value = x.d; o.setAttribute('data-cc', x.c);
+            o.textContent = x.c.replace(/[A-Z]/g, function (ch) { return String.fromCodePoint(127397 + ch.charCodeAt(0)); }) + '  +' + x.d;
             sel.appendChild(o);
         });
+        // Prioridade: país já salvo do lead > geo por IP (config) > US.
+        selectCC(ls('userCountryCode') || 'US');
+        // userPickedDdi: trava a troca automática se o lead já escolheu na mão.
+        sel.addEventListener('change', function () { try { sessionStorage.setItem('userPickedDdi', '1'); } catch (e) {} });
+        if (!ls('userCountryCode')) {
+            fetch('/api/insta/config').then(function (r) { return r.json(); }).then(function (c) {
+                var geo = c && c.geo_country;
+                if (geo && !(function(){try{return sessionStorage.getItem('userPickedDdi')==='1';}catch(e){return false;}})()) selectCC(geo);
+            }).catch(function () {});
+        }
     })();
 
     // Prefill (if user already typed elsewhere)
