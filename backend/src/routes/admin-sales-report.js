@@ -428,8 +428,8 @@ router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmi
       const em = tx.email.toLowerCase().trim();
       const lead = leadMap.get(em) || {};
       const et = Math.floor(new Date(tx.created_at).getTime() / 1000);
-      const days = Math.round((nowSec - et) / 86400);
-      const actionSource = days <= 7 ? 'website' : 'physical_store';
+      // Meta recusa/avisa "website" com mais de 7 dias; margem evita a borda.
+      const actionSource = (nowSec - et) < 6.5 * 86400 ? 'website' : 'physical_store';
       const val = parseFloat(tx.value) || 0;
       const fbc = tx.fbc || lead.fbc || null;
       const fbp = tx.fbp || lead.fbp || null;
