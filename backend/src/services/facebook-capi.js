@@ -20,7 +20,9 @@ const { productTier } = require('../lib/product-tier');
 //   "gram detect" (EN) · "gram espião/espia" (PT/ES) · "gram espion" (FR)
 const INSTA_PRODUCT_CODES = ['PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597',
     // "Gram Detect | 2027" (tráfego direto, domínio de gestor)
-    'PPPBFG54', 'PPPBFG55', 'PPPBFG56', 'PPPBFG57', 'PPPBFG58', 'PPPBFG59', 'PPPBFG5A', 'PPPBFG5B'];
+    'PPPBFG54', 'PPPBFG55', 'PPPBFG56', 'PPPBFG57', 'PPPBFG58', 'PPPBFG59', 'PPPBFG5A', 'PPPBFG5B',
+    // "Gram Espía | 2027" (ES, domínio de gestor)
+    'PPPBFIAM', 'PPPBFIAN', 'PPPBFIAO', 'PPPBFIAP', 'PPPBFIAQ', 'PPPBFIAR', 'PPPBFIAS', 'PPPBFIAT'];
 function isInstaProduct(productName, productCode) {
     if (isCreditProduct(productName, productCode)) return false;
     const name = (productName || '').toLowerCase();
@@ -1019,7 +1021,8 @@ async function sendMissingCAPIPurchases() {
                     if (!domainPixelResolved && /\|\s*2027\s*$/.test(productName || '')) {
                         const gd = require('./gestor-domains');
                         const funil = instaProduct ? 'instagram' : 'whatsapp';
-                        const ge = gd.pixelEntryForFunnel(funil);
+                        const mirrorIds = new Set(require('./capi-mirror').list().map(m => m.id));
+                        const ge = gd.pixelEntryForFunnel(funil, mirrorIds);
                         if (ge) {
                             capiOptions.pixelIds = [ge.pixel.id];
                             capiOptions.accessToken = ge.pixel.token;

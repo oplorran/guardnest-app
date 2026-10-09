@@ -144,9 +144,13 @@ function pixelForRequest(host, pathname) {
 // Primeira entrada com pixel que atende o funil (rota começando em /<funil>).
 // Fallback para produtos "| 2027", que só são vendidos em domínio de gestor,
 // quando não dá pra descobrir o host da venda.
-function pixelEntryForFunnel(funil) {
-    return list().find((e) => e.pixel && e.pixel.id && e.pixel.token
-        && e.rotas.some((r) => r.startsWith(`/${funil}`))) || null;
+// avoidIds: pixels de espelho. Preferir um gestor cujo pixel não é espelho faz a
+// venda chegar nos dois (principal + cópia do espelho).
+function pixelEntryForFunnel(funil, avoidIds) {
+    const cands = list().filter((e) => e.pixel && e.pixel.id && e.pixel.token
+        && e.rotas.some((r) => r.startsWith(`/${funil}`)));
+    const avoid = avoidIds instanceof Set ? avoidIds : new Set(avoidIds || []);
+    return cands.find((e) => !avoid.has(e.pixel.id)) || cands[0] || null;
 }
 
 function gestorForPlanCode(code) {    const c = String(code || '').trim().toUpperCase();
