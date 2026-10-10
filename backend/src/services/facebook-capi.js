@@ -1287,13 +1287,15 @@ async function enrichUserDataFromLead(userData) {
     if (!userData) return userData;
     const ud = { ...userData };
     try {
-        const hasCore = !!(ud.email && ud.phone && ud.firstName && ud.country && (ud.fbc || ud.fbp));
+        // Inclui gênero: o alvo é escolhido cedo no funil, então mesmo eventos pós-
+        // captura (Lead/IC/ATC) precisam buscar o lead p/ derivar o gênero do comprador.
+        const hasCore = !!(ud.email && ud.phone && ud.firstName && ud.country && ud.gender && ud.city && ud.state && (ud.fbc || ud.fbp));
         if (hasCore) return ud;
 
         // Ordem: visitor_id > e-mail. Sem busca por final de telefone: no funil de
         // WhatsApp o telefone do navegador pode ser o do ALVO e casaria o lead errado.
         const visitorId = Array.isArray(ud.externalId) ? ud.externalId[0] : ud.externalId;
-        const LEAD_COLS = `email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state`;
+        const LEAD_COLS = `email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state, target_gender`;
 
         let leadRow = null;
 
@@ -1360,8 +1362,7 @@ async function enrichUserDataFromLead(userData) {
             if (r.rows.length > 0) leadRow = r.rows[0];
         }
 
-        if (!leadRow) return ud;
-
+        if (leadRow) {
         if (!ud.email && leadRow.email) ud.email = leadRow.email;
         if (!ud.firstName && leadRow.name) ud.firstName = leadRow.name;
         // O telefone digitado no formulário vence o do navegador (que pode ser o do
@@ -1379,7 +1380,23 @@ async function enrichUserDataFromLead(userData) {
         if (!ud.city && leadRow.city) ud.city = leadRow.city;
         if (!ud.state && leadRow.state) ud.state = leadRow.state;
         if (!ud.zip && leadRow.zip) ud.zip = leadRow.zip;
+        // Gênero do comprador = oposto do alvo que ele informou no funil.
+        if (!ud.gender && leadRow.target_gender) ud.gender = genderFromTarget(leadRow.target_gender);
         if (!ud.referrer && leadRow.referrer) ud.referrer = leadRow.referrer;
+        }
+
+        // Cidade/estado/país pelo IP (offline, grátis) quando ainda faltam — vale até
+        // pra PageView/ViewContent sem lead, onde só o IP existe.
+        if ((!ud.city || !ud.state || !ud.country) && ud.ip) {
+            try {
+                const g = require('./geolocation').getGeoLocal(ud.ip);
+                if (g) {
+                    if (!ud.country && g.country_code) ud.country = g.country_code;
+                    if (!ud.city && g.city) ud.city = g.city;
+                    if (!ud.state && g.state) ud.state = g.state;
+                }
+            } catch (_e) { /* non-blocking */ }
+        }
     } catch (e) {
         // Non-blocking
     }
