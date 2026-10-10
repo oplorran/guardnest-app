@@ -253,6 +253,78 @@ function normalizeGender(gender) {
     return null;
 }
 
+// Gênero do COMPRADOR a partir do gênero do ALVO que ele informou no funil. Nos
+// funis de infidelidade o comprador procura o parceiro do sexo oposto, então o
+// alvo homem => comprador mulher e vice-versa. Heurística (não é 100%), mas sobe
+// muito a cobertura do parâmetro no Meta — antes o gênero ia errado (o do alvo).
+function genderFromTarget(targetGender) {
+    const g = normalizeGender(targetGender);
+    return g === 'm' ? 'f' : (g === 'f' ? 'm' : null);
+}
+
+// Dentre as fontes de nome (checkout, lead), escolhe a mais completa (mais
+// palavras) p/ maximizar sobrenome. Muitos compradores digitam só o 1º nome —
+// o sobrenome é limitado pelo que a pessoa escreve, então pega o melhor que há.
+function fullerName() {
+    let best = null, bestWords = 0;
+    for (let i = 0; i < arguments.length; i++) {
+        const v = (arguments[i] || '').trim();
+        if (!v) continue;
+        const w = v.split(/\s+/).length;
+        if (w > bestWords) { best = v; bestWords = w; }
+    }
+    return best;
+}
+
+// Completa leadData com city/state/target_gender/ip/nome do funil de Instagram
+// (insta_stalker_leads), que os matches por tabela `leads` não enxergam. Só
+// preenche o que falta. Usado no Purchase (postback + catch-up).
+async function enrichLeadFromInsta(leadData, opts) {
+    opts = opts || {};
+    const { email, visitorId } = opts;
+    if (!email && !visitorId) return leadData;
+    const ld = leadData || {};
+    if (ld.city && ld.state && ld.target_gender && ld.ip_address && ld.country_code) return leadData;
+    try {
+        const cols = 'phone, ip_address, user_agent, fbc, fbp, country_code, city, state, target_gender, visitor_id, name';
+        let ig = null;
+        if (visitorId) ig = (await pool.query(`SELECT ${cols} FROM insta_stalker_leads WHERE visitor_id = $1 ORDER BY created_at DESC LIMIT 1`, [String(visitorId)])).rows[0];
+        if (!ig && email) ig = (await pool.query(`SELECT ${cols} FROM insta_stalker_leads WHERE LOWER(email) = LOWER($1) OR LOWER(email_checkout) = LOWER($1) ORDER BY created_at DESC LIMIT 1`, [email])).rows[0];
+        if (!ig) return leadData;
+        const out = leadData || {};
+        for (const k of ['ip_address', 'user_agent', 'fbc', 'fbp', 'country_code', 'city', 'state', 'target_gender', 'visitor_id', 'name']) {
+            if (!out[k] && ig[k]) out[k] = ig[k];
+        }
+        if (!out.whatsapp && ig.phone) out.whatsapp = ig.phone;
+        return out;
+    } catch (e) {
+        return leadData;
+    }
+}
+
+// Completa city/state/country/zip pelo IP quando faltam (IPinfo pago; cai no
+// geoip-lite offline). Só no Purchase (volume baixo) e só quando realmente falta.
+async function fillGeoFromIP(userData) {
+    if (!userData || !userData.ip) return userData;
+    if (userData.city && userData.state) return userData;
+    try {
+        const geo = require('./geolocation');
+        let g = null;
+        try { if (typeof geo.getDetailedGeoFromIP === 'function') g = await geo.getDetailedGeoFromIP(userData.ip); } catch (_e) {}
+        if ((!g || (!g.city && !g.state)) && typeof geo.getGeoLocal === 'function') {
+            const gl = geo.getGeoLocal(userData.ip);
+            if (gl) g = Object.assign({}, g, gl);
+        }
+        if (g) {
+            if (!userData.city && g.city) userData.city = g.city;
+            if (!userData.state && g.state) userData.state = g.state;
+            if (!userData.country && g.country_code) userData.country = g.country_code;
+            if (!userData.zip && g.zip) userData.zip = g.zip;
+        }
+    } catch (e) { /* non-blocking */ }
+    return userData;
+}
+
 // Send event to Facebook Conversions API
 // eventId: if provided, use it for deduplication with browser pixel
 // userData.externalId: visitor ID for cross-device tracking
@@ -771,10 +843,13 @@ async function sendMissingCAPIPurchases() {
                             if (!leadData.fbc && r.fbc) leadData.fbc = r.fbc;
                             if (!leadData.fbp && r.fbp) leadData.fbp = r.fbp;
                             if (!leadData.country_code && r.country_code) leadData.country_code = r.country_code;
+                            if (!leadData.city && r.city) leadData.city = r.city;
+                            if (!leadData.state && r.state) leadData.state = r.state;
+                            if (!leadData.target_gender && r.target_gender) leadData.target_gender = r.target_gender;
                             if (!leadData.visitor_id && r.visitor_id) leadData.visitor_id = r.visitor_id;
                             if (!leadData.name && r.name) leadData.name = r.name;
                         };
-                        const igCols = 'phone, ip_address, user_agent, fbc, fbp, country_code, visitor_id, name';
+                        const igCols = 'phone, ip_address, user_agent, fbc, fbp, country_code, city, state, target_gender, visitor_id, name';
                         let ig = null;
                         if (vidKey) ig = (await pool.query(`SELECT ${igCols} FROM insta_stalker_leads WHERE visitor_id = $1 ORDER BY created_at DESC LIMIT 1`, [vidKey])).rows[0];
                         if (!ig) ig = (await pool.query(`SELECT ${igCols} FROM insta_stalker_leads WHERE LOWER(email) = LOWER($1) OR LOWER(email_checkout) = LOWER($1) ORDER BY created_at DESC LIMIT 1`, [email])).rows[0];
@@ -822,17 +897,21 @@ async function sendMissingCAPIPurchases() {
                 const fbUserData = {
                     email: email,
                     phone: leadData?.whatsapp || tx.phone,
-                    firstName: leadData?.name || tx.name,
+                    firstName: fullerName(leadData?.name, tx.name),
                     ip: leadData?.ip_address || ppCustomer.ip || null,
                     userAgent: leadData?.user_agent || ppCustomer.user_agent || null,
                     fbc: inheritedAttr.fbc || leadData?.fbc || null,
                     fbp: inheritedAttr.fbp || leadData?.fbp || null,
                     country: inferredCountry,
-                    city: leadData?.city || null,
-                    state: leadData?.state || null,
+                    city: leadData?.city || ppCustomer.city || null,
+                    state: leadData?.state || ppCustomer.state || null,
+                    // Gênero do comprador = oposto do alvo que ele informou no funil.
+                    gender: genderFromTarget(leadData?.target_gender),
                     externalId: externalIds.length > 0 ? externalIds : null,
                     referrer: leadData?.referrer || null
                 };
+                // Completa cidade/estado pelo IP quando o lead não tinha (IP ~100%).
+                await fillGeoFromIP(fbUserData);
                 
                 // Convert value to USD
                 const rawValue = parseFloat(tx.value) || 0;
@@ -1314,6 +1393,9 @@ module.exports = {
     normalizeCountry,
     normalizePhone,
     normalizeGender,
+    genderFromTarget,
+    enrichLeadFromInsta,
+    fillGeoFromIP,
     getPixelsForLanguage,
     sendToFacebookCAPI,
     sendMissingCAPIPurchases,

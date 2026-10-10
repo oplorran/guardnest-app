@@ -2,7 +2,14 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../database');
 const { authenticateToken, requireAdmin, invalidateCache } = require('../middleware');
-const { sendToFacebookCAPI, hashData, normalizePhone, normalizeGender, sendMissingCAPIPurchases, pixelNameForId } = require('../services/facebook-capi');
+const { sendToFacebookCAPI, hashData, normalizePhone, normalizeGender, genderFromTarget, enrichLeadFromInsta, fillGeoFromIP, sendMissingCAPIPurchases, pixelNameForId } = require('../services/facebook-capi');
+
+// Nome mais completo (mais palavras) entre checkout e lead — maximiza o sobrenome.
+function fullerNamePP(a, b) {
+    const pick = [a, b].map(v => (v || '').trim()).filter(Boolean)
+        .sort((x, y) => y.split(/\s+/).length - x.split(/\s+/).length);
+    return pick[0] || null;
+}
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
 const { parseMonetizzeDate } = require('../helpers');
 const { INSTA_PIXELS, TINDER_PIXELS } = require('../config');
@@ -975,12 +982,16 @@ router.all('/api/postback/monetizze', async (req, res) => {
         } catch (leadErr) {
             console.error('⚠️ Error fetching lead data for CAPI:', leadErr.message);
         }
+
+        // Funil de Instagram grava em insta_stalker_leads (não em `leads`): completa
+        // cidade/estado/gênero-do-alvo/IP que os matches acima não enxergam.
+        try { leadData = await enrichLeadFromInsta(leadData, { email: emailForCAPI, visitorId: resolvedVid }); } catch (_e) {}
         
         // User data for Facebook CAPI - enriched with lead data (more params = better match quality)
         const fbUserData = {
             email: emailForCAPI,
             phone: leadData?.whatsapp || finalPhone || buyerPhone,  // Prefer WhatsApp from lead (has country code)
-            firstName: leadData?.name || buyerName,
+            firstName: fullerNamePP(leadData?.name, buyerName),
             // Add enriched data from lead record
             ip: leadData?.ip_address || null,
             userAgent: leadData?.user_agent || null,
@@ -989,9 +1000,13 @@ router.all('/api/postback/monetizze', async (req, res) => {
             country: leadData?.country_code || null,
             city: leadData?.city || null,
             state: leadData?.state || null,  // State/province for better matching
+            // Gênero do comprador = oposto do alvo que ele informou no funil.
+            gender: genderFromTarget(leadData?.target_gender),
             externalId: leadData?.visitor_id || null,  // Cross-device tracking
             referrer: leadData?.referrer || null  // HTTP referrer for attribution
         };
+        // Completa cidade/estado pelo IP quando o lead não tinha.
+        await fillGeoFromIP(fbUserData);
         
         // Check if this is a new or returning customer
         // BUGFIX: exclude the CURRENT transaction (already inserted into transactions above) so the
@@ -2360,6 +2375,10 @@ async function perfectpayWebhookHandler(req, res) {
                 }
             }
             
+            // Funil de Instagram grava em insta_stalker_leads: completa cidade/estado/
+            // gênero-do-alvo/IP que o match por `leads` não enxerga (compradores Gram).
+            try { leadData = await enrichLeadFromInsta(leadData, { email: buyerEmail, visitorId: postbackVid }); } catch (_e) {}
+
             if (leadData) {
                 console.log(`📊 PerfectPay CAPI: Lead matched via [${matchMethod}] - fbc=${leadData.fbc ? 'Yes' : 'No'}, fbp=${leadData.fbp ? 'Yes' : 'No'}`);
             }
@@ -2367,16 +2386,21 @@ async function perfectpayWebhookHandler(req, res) {
             const fbUserData = {
                 email: buyerEmail,
                 phone: leadData?.whatsapp || finalPhone || buyerPhone,
-                firstName: leadData?.name || buyerName,
-                ip: leadData?.ip_address || null,
-                userAgent: leadData?.user_agent || null,
+                firstName: fullerNamePP(leadData?.name, buyerName),
+                ip: leadData?.ip_address || customer.ip || null,
+                userAgent: leadData?.user_agent || customer.user_agent || null,
                 fbc: postbackFbc || leadData?.fbc || null,
                 fbp: postbackFbp || leadData?.fbp || null,
                 country: leadData?.country_code || buyerCountry || null,
                 city: leadData?.city || buyerCity || null,
                 state: leadData?.state || buyerState || null,
+                // Gênero do comprador = oposto do alvo que ele informou no funil.
+                gender: genderFromTarget(leadData?.target_gender),
                 externalId: leadData?.visitor_id || postbackVid || null
             };
+            // Obs.: a Compra PerfectPay sai pelo catch-up (sendMissingCAPIPurchases),
+            // que já completa cidade/estado pelo IP. Aqui o fbUserData serve só ao
+            // Refund, então não chamamos IPinfo (evita latência no ACK do webhook).
             
             // Convert to USD (PerfectPay may send in USD already for international products)
             const valueRaw = parseFloat(saleAmount) || 0;

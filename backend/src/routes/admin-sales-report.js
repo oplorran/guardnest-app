@@ -314,7 +314,7 @@ router.get('/api/admin/sales-report/audience.csv', authenticateToken, requireAdm
 // (IP, UA, fbc, fbp, telefone, país, external_id) para um pixel-alvo.
 // Roda no servidor (DB interno = rápido). Lotes de 500 eventos por request.
 // ---------------------------------------------------------------------------
-const { hashData, normalizePhone, normalizeCountry, FB_API_VERSION } = (() => {
+const { hashData, normalizePhone, normalizeCountry, normalizeGender, genderFromTarget, FB_API_VERSION } = (() => {
   try { return require('../services/facebook-capi'); } catch (e) { return {}; }
 })();
 const hd = (v) => {
@@ -394,7 +394,7 @@ router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmi
       const batch = emails.slice(i, i + BATCH_EMAILS);
       const le = await pool.query(`
         SELECT lower(trim(COALESCE(NULLIF(email_checkout,''), email))) AS e,
-          ip_address, user_agent, fbc, fbp, whatsapp, country, country_code, visitor_id, name
+          ip_address, user_agent, fbc, fbp, whatsapp, country, country_code, city, state, target_gender, visitor_id, name
         FROM leads WHERE lower(email) = ANY($1) OR lower(email_checkout) = ANY($1)
         ORDER BY created_at DESC`, [batch]);
       for (const r of le.rows) { if (r.e && !leadMap.has(r.e)) leadMap.set(r.e, r); }
@@ -404,7 +404,7 @@ router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmi
       const batch = emails.slice(i, i + BATCH_EMAILS);
       const ie = await pool.query(`
         SELECT lower(trim(COALESCE(NULLIF(email_checkout,''), email))) AS e,
-          phone AS whatsapp, country, country_code, name
+          phone AS whatsapp, country, country_code, city, state, target_gender, ip_address, user_agent, name
         FROM insta_stalker_leads WHERE lower(email) = ANY($1) OR lower(email_checkout) = ANY($1)
         ORDER BY created_at DESC`, [batch]);
       for (const r of ie.rows) { if (r.e && !leadMap.has(r.e)) leadMap.set(r.e, r); }
@@ -438,11 +438,19 @@ router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmi
       const ip = lead.ip_address || tx.c_ip || null;
       const ua = lead.user_agent || tx.c_ua || null;
       const vid = tx.visitor_id || lead.visitor_id || null;
-      const nameStr = tx.name || lead.name || null;
+      // nome mais completo entre checkout e lead (maximiza sobrenome)
+      const names = [tx.name, lead.name].map(v => (v || '').trim()).filter(Boolean);
+      const nameStr = names.sort((a, b) => b.split(/\s+/).length - a.split(/\s+/).length)[0] || null;
       const lang = tx.funnel_language || 'en';
       const prod = (tx.product || '').toLowerCase();
       const funnel = prod.includes('gram') || prod.includes('spia') || prod.includes('espion') ? 'instagram' : 'whatsapp';
       const sourceUrl = `https://zapstalker.com/${funnel}/${lang}/`;
+      // geo offline (grátis) p/ cidade/estado quando o lead não tem
+      let city = lead.city || null, state = lead.state || null;
+      if ((!city || !state) && ip) {
+        try { const g = require('../services/geolocation').getGeoLocal(ip); if (g) { city = city || g.city; state = state || g.state; } } catch (_e) {}
+      }
+      const gender = typeof genderFromTarget === 'function' ? genderFromTarget(lead.target_gender) : null;
 
       const userData = {};
       userData.em = [hd(em)];
@@ -453,6 +461,9 @@ router.post('/api/admin/sales-report/seed-pixel', authenticateToken, requireAdmi
       if (ip) userData.client_ip_address = ip;
       if (ua) userData.client_user_agent = ua;
       if (country) { const nc = typeof normalizeCountry === 'function' ? normalizeCountry(country) : country.toLowerCase(); if (nc) userData.country = [hd(nc)]; }
+      if (city) { const c = String(city).toLowerCase().replace(/[^a-z]/g, ''); if (c) userData.ct = [hd(c)]; }
+      if (state) { const s = String(state).toLowerCase().replace(/[^a-z]/g, ''); if (s) userData.st = [hd(s)]; }
+      if (gender) userData.ge = [hd(gender)];
       if (vid) userData.external_id = [hd(vid)];
 
       events.push({
