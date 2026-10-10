@@ -3,6 +3,10 @@
  * Facebook Pixel + CAPI + localStorage integration
  */
 
+// Versões antigas do funil gravavam o número do ALVO em userWhatsApp; ele ia pro
+// Meta e pro checkout como telefone do comprador.
+(function () { try { var w = (localStorage.getItem('userWhatsApp') || '').replace(/\D/g, ''); if (w && w === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) localStorage.removeItem('userWhatsApp'); } catch (e) {} })();
+
 // Produto sem-afiliado (vendido só por e-mail): busca o mapa código-antigo->novo
 // pra corrigir atribuição + ligar 1-clique. Se não carregar a tempo, o
 // buildCheckoutUrl tem fallback embutido. Trocável no Render (env-driven).
@@ -79,7 +83,6 @@ const RmkTracking = {
             country: country,
             city: city,
             state: state,
-            gender: localStorage.getItem('targetGender') || null,
             visitorId: this.getVisitorId(),
             fbc: this.getFbc(),
             fbp: this.getFbp()

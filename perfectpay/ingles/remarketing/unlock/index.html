@@ -39,7 +39,7 @@
     var userData = {};
     try {
         var em = localStorage.getItem('userEmail');
-        var ph = localStorage.getItem('userWhatsApp');
+        var ph = localStorage.getItem('userWhatsApp'); if (ph && ph.replace(/\D/g, '') === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) ph = null;
         if (em) userData.em = em.toLowerCase().trim();
         if (ph) userData.ph = ph.replace(/\D/g, '');
     } catch(e) {}

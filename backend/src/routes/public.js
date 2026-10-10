@@ -7,7 +7,8 @@ const { INSTA_PIXELS, TINDER_PIXELS } = require('../config');
 const { authenticateToken, requireAdmin, leadLimiter, apiLimiter, waCheckLimiter, invalidateCache } = require('../middleware');
 const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransactionFbcFbp, enrichUserDataFromLead } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
-const { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations } = require('../services/geolocation');
+const { getCountryFromIP, getDetailedGeoFromIP, getGeoLocal, generateSuspiciousLocations } = require('../services/geolocation');
+const net = require('net');
 const { zapiProfilePicture } = require('../services/zapi');
 const { enrichWhatsappProfileFromRapid, getCircuitBreakerState, resetRapidCircuitBreaker } = require('../services/whatsapp-data-rapid');
 const { fetchProfileFromScraper, fetchProfilePicFromScraper, resetScraperCircuitBreaker, getScraperCBState } = require('../services/whatsapp-data-scraper');
@@ -1430,18 +1431,17 @@ const capiHandler = async (req, res) => {
         }
 
         // Get IP and User Agent from request
-        const ipAddress = (req.headers['x-forwarded-for'] || '').split(',')[0].trim()
+        const serverIp = (req.headers['x-forwarded-for'] || '').split(',')[0].trim()
             || req.headers['cf-connecting-ip']
             || req.ip;
+        // O domínio no Render só tem IPv4; o navegador descobre o IPv6 do aparelho
+        // (o mesmo que o Pixel vê) e manda em clientIp. Só aceita IPv6 válido.
+        const clientIp = String(req.body.clientIp || '').trim();
+        const ipAddress = net.isIPv6(clientIp) ? clientIp : serverIp;
         const userAgent = req.headers['user-agent'];
 
-        // FALLBACK: If country not provided, infer from funnel language
-        // (es->mx, pt->br, en->us, fr->fr) - improves phone normalization for ~30% of leads
-        let resolvedCountry = country;
-        if (!resolvedCountry) {
-            const langToCountry = { 'es': 'mx', 'pt': 'br', 'en': 'us', 'fr': 'fr', 'it': 'it', 'de': 'de' };
-            resolvedCountry = langToCountry[funnelLanguage] || null;
-        }
+        // ISO-2 válido ou nada (o front já mandou DDI tipo "+1" aqui).
+        const resolvedCountry = /^[a-z]{2}$/i.test(String(country || '').trim()) ? String(country).trim() : null;
 
         // External ID: build array (visitor_id is the primary)
         // For Purchase events, also include transaction_id (from contentIds) for cross-device dedup
@@ -1465,7 +1465,7 @@ const capiHandler = async (req, res) => {
             city,
             state,
             zip: req.body.zip || req.body.zipcode || req.body.postalCode || null,
-            gender,
+            // `gender` do front é o do ALVO (quiz), não do visitante: não vai pro Meta.
             dateOfBirth,       // For db (date of birth) matching
             externalId: externalIds.length > 0 ? externalIds : null,
             ip: ipAddress,
@@ -1477,6 +1477,22 @@ const capiHandler = async (req, res) => {
         // CAPI MATCH QUALITY V1: auto-enrich missing fields from leads/funnel_events
         // Boosts EMQ for non-Purchase events (Lead, ViewContent, InitiateCheckout, etc.)
         try { userData = await enrichUserDataFromLead(userData); } catch (_) {}
+
+        // Sem lead ainda: país/estado/cidade pelo IP (offline). Idioma só em último caso.
+        if (!userData.country || !userData.city) {
+            const g = getGeoLocal(userData.ip);
+            if (g) {
+                userData.country = userData.country || g.country_code;
+                if (!userData.city && String(userData.country).toUpperCase() === g.country_code) {
+                    userData.city = g.city;
+                    userData.state = userData.state || g.state;
+                }
+            }
+        }
+        if (!userData.country) {
+            const langToCountry = { 'es': 'mx', 'pt': 'br', 'en': 'us', 'fr': 'fr', 'it': 'it', 'de': 'de' };
+            userData.country = langToCountry[funnelLanguage] || null;
+        }
         
         // Build custom data
         const customData = {};

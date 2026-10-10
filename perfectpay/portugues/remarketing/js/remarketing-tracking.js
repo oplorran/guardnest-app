@@ -3,6 +3,10 @@
  * Facebook Pixel + CAPI + localStorage integration
  */
 
+// Versões antigas do funil gravavam o número do ALVO em userWhatsApp; ele ia pro
+// Meta e pro checkout como telefone do comprador.
+(function () { try { var w = (localStorage.getItem('userWhatsApp') || '').replace(/\D/g, ''); if (w && w === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) localStorage.removeItem('userWhatsApp'); } catch (e) {} })();
+
 const RmkTracking = {
     API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
 
@@ -66,7 +70,6 @@ const RmkTracking = {
             country: country,
             city: city,
             state: state,
-            gender: localStorage.getItem('targetGender') || null,
             visitorId: this.getVisitorId(),
             fbc: this.getFbc(),
             fbp: this.getFbp()

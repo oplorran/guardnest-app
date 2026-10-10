@@ -42,7 +42,7 @@
         it: '4663056003978130',
         de: '1523959606196468'
     };
-    const BROWSER_PIXEL_ID = BROWSER_PIXELS[LANGUAGE] || BROWSER_PIXELS.en;
+    let BROWSER_PIXEL_ID = BROWSER_PIXELS[LANGUAGE] || BROWSER_PIXELS.en;
 
     function getCookie(name) {
         const m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
@@ -56,6 +56,26 @@
         } catch (e) {}
     }
     function ls(k) { try { return localStorage.getItem(k) || null; } catch (e) { return null; } }
+    // lead-capture grava 'userPhoneNumber' (+DDI); as outras chaves são legado.
+    function userPhone() { return ls('userPhoneNumber') || ls('userWhatsApp') || ls('userPhone'); }
+
+    // IPv6 do aparelho. O domínio no Render só enxerga IPv4, mas o Pixel do
+    // navegador fala IPv6 com o Meta; o CAPI precisa mandar o mesmo IP.
+    var IPV6_KEY = 'client_ipv6';
+    var ipv6Ready = (function () {
+        try {
+            var cached = sessionStorage.getItem(IPV6_KEY);
+            if (cached !== null) return Promise.resolve(cached);
+        } catch (e) {}
+        return fetch('https://api64.ipify.org?format=json')
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                var ip = (j && j.ip && j.ip.indexOf(':') !== -1) ? j.ip : '';
+                try { sessionStorage.setItem(IPV6_KEY, ip); } catch (e) {}
+                return ip;
+            })
+            .catch(function () { return ''; });
+    })();
 
     // Bootstrap de fbc/fbp SEM o Pixel de browser:
     //  - _fbc a partir do fbclid da URL (formato oficial fb.1.<ts>.<fbclid>)
@@ -144,22 +164,34 @@
         var adv = {};
         try {
             var em = ls('userEmail'); if (em) adv.em = em.trim().toLowerCase();
-            var ph = ls('userWhatsApp') || ls('userPhone'); if (ph) adv.ph = String(ph).replace(/\D/g, '');
+            var ph = userPhone(); if (ph) adv.ph = String(ph).replace(/\D/g, '');
+            var fnm = ls('userName'); if (fnm) adv.fn = String(fnm).trim().split(/\s+/)[0].toLowerCase();
+            var cc = ls('userCountryCode'); if (cc && /^[a-z]{2}$/i.test(cc)) adv.country = cc.toLowerCase();
             var vid = ls('visitor_id'); if (vid) adv.external_id = vid;
         } catch (e) {}
         window.fbq('init', BROWSER_PIXEL_ID, adv);
-        window.fbq('track', 'PageView', {}, { eventID: window.newEventId('pv') });
-        try { console.log('📊 Insta tracking pronto — pixel ' + BROWSER_PIXEL_ID + ' (' + LANGUAGE + ')'); console.log('📊 BP: PageView (' + BROWSER_PIXEL_ID + ')'); } catch (e) {}
+        var pvId = window.newEventId('pv');
+        window.fbq('track', 'PageView', { content_name: document.title || 'Gram Detect' }, { eventID: pvId });
+        try {
+            console.log('📊 Insta tracking pronto — pixel ' + BROWSER_PIXEL_ID + ' (' + LANGUAGE + ')');
+            console.log('📊 BP: PageView (' + pvId + ')');
+        } catch (e) {}
+        try { window.sendCAPIEvent('PageView', { content_name: document.title || 'Gram Detect' }, pvId, { serverOnly: true }); } catch (e) {}
     }
 
     // Envia evento via Pixel de browser + CAPI com o MESMO eventID (dedup no
     // Meta). Purchase fica fora do browser de propósito: o oficial é o postback.
-    window.sendCAPIEvent = async function(eventName, customData = {}, eventId) {
+    window.sendCAPIEvent = async function(eventName, customData = {}, eventId, opts) {
+        opts = opts || {};
         const eid = eventId || window.newEventId('ev');
-        if (eventName !== 'Purchase') {
+        if (eventName !== 'Purchase' && !opts.serverOnly) {
             try { if (window.fbq) { window.fbq('track', eventName, customData || {}, { eventID: eid }); console.log('📊 BP: ' + eventName + ' (' + eid + ')'); } } catch (e) {}
         }
         try {
+            // Só espera na 1ª página (depois fica em cache na sessão); teto curto pra
+            // não perder o evento se a pessoa sair logo.
+            let clientIp = '';
+            try { clientIp = await Promise.race([ipv6Ready, new Promise(function (r) { setTimeout(function () { r(''); }, 600); })]); } catch (e) {}
             const _resp = await fetch(`${API_BASE}/capi`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -170,12 +202,13 @@
                     event_id: eid,
                     event_source_url: SAFE_SOURCE_URL,
                     language: LANGUAGE,
+                    client_ip: clientIp || undefined,
                     user_data: {
                         fbc: getCookie('_fbc'),
                         fbp: getCookie('_fbp'),
                         external_id: ls('visitor_id'),
                         email: ls('userEmail'),
-                        phone: ls('userWhatsApp') || ls('userPhone'),
+                        phone: userPhone(),
                         name: ls('userName'),
                         city: ls('userCity'),
                         state: ls('userState'),
@@ -246,18 +279,44 @@
     captureAffiliateRef();
     getOrCreateVisitorId();
     trackAffiliateLanding();
-    loadBrowserPixel();
     // ViewContent no LOAD (dedup browser+CAPI), IGUAL ao funil de WhatsApp, que
     // dispara ViewContent em TODA pagina do funil. Sem isso o Instagram so mandava
     // PageView no load -> 1 evento (vs 2 no zap) e o Meta nao montava as "acoes
     // principais" do pixel. Rotulo NEUTRO (nunca manda "insta"/username).
-    try { window.sendCAPIEvent('ViewContent', { content_category: 'app', content_type: 'product', value: 47, currency: 'USD' }, window.newEventId('vc')); } catch (e) {}
-    loadConfig().then(config => {
+    function pageViewContent() {
+        var path = (location.pathname || '').toLowerCase();
+        var name = 'Funnel Step';
+        var cat = 'Funnel Step';
+        var value = 47;
+        if (/\/(insta-en|report-en)\/?(index\.html)?$/.test(path)) {
+            name = 'Landing Page';
+            cat = 'Funnel - Entry';
+        } else if (path.indexOf('analyzing') !== -1) name = 'Analyzing';
+        else if (path.indexOf('feed') !== -1) name = 'Feed';
+        else if (path.indexOf('direct') !== -1) name = 'Conversations List';
+        else if (path.indexOf('chat') !== -1) name = 'Chat View';
+        else if (path.indexOf('lead-capture') !== -1) name = 'Lead Capture';
+        else if (path.indexOf('cta') !== -1) {
+            name = 'CTA Page';
+            cat = 'Funnel - Final Step';
+            value = 67;
+        }
+        return { content_name: name, content_category: cat, content_type: 'product', value: value, currency: 'USD' };
+    }
+    // Resolve o pixel do /api/insta/config (pixel por-domínio + px da BM via cookie)
+    // ANTES de inicializar o fbq. Sem isso o navegador caía SEMPRE no default
+    // global (1511), ignorando o pixel do domínio/BM. Fail-open: config falhou →
+    // inicializa com o default hardcoded. ViewContent dispara DEPOIS do init.
+    function _initInstaTracking(config) {
+        if (config && config['pixel_id_' + LANGUAGE]) BROWSER_PIXEL_ID = config['pixel_id_' + LANGUAGE];
         if (config) {
             window.INSTA_CHECKOUT_URL = config['checkout_url_' + LANGUAGE] || config.checkout_url_en;
             window.INSTA_CAPI_ENABLED = config.capi_enabled;
         }
-    });
+        loadBrowserPixel();
+        try { window.sendCAPIEvent('ViewContent', pageViewContent(), window.newEventId('vc')); } catch (e) {}
+    }
+    loadConfig().then(_initInstaTracking).catch(function () { _initInstaTracking(null); });
 
     // ── Stealth probe (MODO SOMBRA — só mede, nunca bloqueia) ──
     // Coleta sinais FORTES de automação/headless no browser do visitante que já

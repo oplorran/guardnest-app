@@ -56,6 +56,26 @@
         } catch (e) {}
     }
     function ls(k) { try { return localStorage.getItem(k) || null; } catch (e) { return null; } }
+    // lead-capture grava 'userPhoneNumber' (+DDI); as outras chaves são legado.
+    function userPhone() { return ls('userPhoneNumber') || ls('userWhatsApp') || ls('userPhone'); }
+
+    // IPv6 do aparelho. O domínio no Render só enxerga IPv4, mas o Pixel do
+    // navegador fala IPv6 com o Meta; o CAPI precisa mandar o mesmo IP.
+    var IPV6_KEY = 'client_ipv6';
+    var ipv6Ready = (function () {
+        try {
+            var cached = sessionStorage.getItem(IPV6_KEY);
+            if (cached !== null) return Promise.resolve(cached);
+        } catch (e) {}
+        return fetch('https://api64.ipify.org?format=json')
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                var ip = (j && j.ip && j.ip.indexOf(':') !== -1) ? j.ip : '';
+                try { sessionStorage.setItem(IPV6_KEY, ip); } catch (e) {}
+                return ip;
+            })
+            .catch(function () { return ''; });
+    })();
 
     // Bootstrap de fbc/fbp SEM o Pixel de browser:
     //  - _fbc a partir do fbclid da URL (formato oficial fb.1.<ts>.<fbclid>)
@@ -144,7 +164,9 @@
         var adv = {};
         try {
             var em = ls('userEmail'); if (em) adv.em = em.trim().toLowerCase();
-            var ph = ls('userWhatsApp') || ls('userPhone'); if (ph) adv.ph = String(ph).replace(/\D/g, '');
+            var ph = userPhone(); if (ph) adv.ph = String(ph).replace(/\D/g, '');
+            var fnm = ls('userName'); if (fnm) adv.fn = String(fnm).trim().split(/\s+/)[0].toLowerCase();
+            var cc = ls('userCountryCode'); if (cc && /^[a-z]{2}$/i.test(cc)) adv.country = cc.toLowerCase();
             var vid = ls('visitor_id'); if (vid) adv.external_id = vid;
         } catch (e) {}
         window.fbq('init', BROWSER_PIXEL_ID, adv);
@@ -166,6 +188,10 @@
             try { if (window.fbq) { window.fbq('track', eventName, customData || {}, { eventID: eid }); console.log('📊 BP: ' + eventName + ' (' + eid + ')'); } } catch (e) {}
         }
         try {
+            // Só espera na 1ª página (depois fica em cache na sessão); teto curto pra
+            // não perder o evento se a pessoa sair logo.
+            let clientIp = '';
+            try { clientIp = await Promise.race([ipv6Ready, new Promise(function (r) { setTimeout(function () { r(''); }, 600); })]); } catch (e) {}
             const _resp = await fetch(`${API_BASE}/capi`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -176,12 +202,13 @@
                     event_id: eid,
                     event_source_url: SAFE_SOURCE_URL,
                     language: LANGUAGE,
+                    client_ip: clientIp || undefined,
                     user_data: {
                         fbc: getCookie('_fbc'),
                         fbp: getCookie('_fbp'),
                         external_id: ls('visitor_id'),
                         email: ls('userEmail'),
-                        phone: ls('userWhatsApp') || ls('userPhone'),
+                        phone: userPhone(),
                         name: ls('userName'),
                         city: ls('userCity'),
                         state: ls('userState'),

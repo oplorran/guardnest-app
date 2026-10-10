@@ -210,12 +210,14 @@
             if (!email || !targetPhone) return;
             if (localStorage.getItem('targetBackfilled') === targetPhone) return;
             var apiBase = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
+            var ownWa = localStorage.getItem('userWhatsApp') || '';
+            if (ownWa.replace(/\D/g, '') === String(targetPhone).replace(/\D/g, '')) ownWa = '';
             fetch(apiBase + '/api/leads/target', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     email: email,
-                    whatsapp: localStorage.getItem('userWhatsApp') || '',
+                    whatsapp: ownWa,
                     targetPhone: targetPhone,
                     targetGender: localStorage.getItem('targetGender') || ''
                 }),

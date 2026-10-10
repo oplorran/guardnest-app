@@ -830,7 +830,6 @@ async function sendMissingCAPIPurchases() {
                     country: inferredCountry,
                     city: leadData?.city || null,
                     state: leadData?.state || null,
-                    gender: leadData?.target_gender || null,
                     externalId: externalIds.length > 0 ? externalIds : null,
                     referrer: leadData?.referrer || null
                 };
@@ -1209,50 +1208,54 @@ async function enrichUserDataFromLead(userData) {
     if (!userData) return userData;
     const ud = { ...userData };
     try {
-        // Skip if already enriched (has core fields filled)
-        const hasCore = !!(ud.email && ud.firstName && ud.country && (ud.fbc || ud.fbp));
+        const hasCore = !!(ud.email && ud.phone && ud.firstName && ud.country && (ud.fbc || ud.fbp));
         if (hasCore) return ud;
 
-        // Build lookup conditions in priority order: visitor_id > email > phone (last 7 digits)
+        // Ordem: visitor_id > e-mail. Sem busca por final de telefone: no funil de
+        // WhatsApp o telefone do navegador pode ser o do ALVO e casaria o lead errado.
         const visitorId = Array.isArray(ud.externalId) ? ud.externalId[0] : ud.externalId;
-        const cleanPhone = ud.phone ? String(ud.phone).replace(/\D/g, '') : null;
-        const phoneTail = cleanPhone && cleanPhone.length >= 7 ? cleanPhone.slice(-7) : null;
+        const LEAD_COLS = `email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state`;
 
         let leadRow = null;
 
         if (visitorId) {
             const r = await pool.query(
-                `SELECT email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state, zip,
-                        target_gender, whatsapp, referrer
+                `SELECT ${LEAD_COLS}, zip, whatsapp, target_phone, referrer
                  FROM leads WHERE visitor_id = $1 ORDER BY created_at DESC LIMIT 1`,
+                [String(visitorId)]
+            );
+            if (r.rows.length > 0) leadRow = r.rows[0];
+        }
+        if (!leadRow && visitorId) {
+            const r = await pool.query(
+                `SELECT ${LEAD_COLS}, phone AS whatsapp
+                   FROM insta_stalker_leads
+                  WHERE visitor_id = $1 AND (email IS NOT NULL OR phone IS NOT NULL)
+                  ORDER BY created_at DESC LIMIT 1`,
                 [String(visitorId)]
             );
             if (r.rows.length > 0) leadRow = r.rows[0];
         }
         if (!leadRow && ud.email) {
             const r = await pool.query(
-                `SELECT email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state, zip,
-                        target_gender, whatsapp, referrer
+                `SELECT ${LEAD_COLS}, zip, whatsapp, target_phone, referrer
                  FROM leads WHERE LOWER(email) = LOWER($1) ORDER BY created_at DESC LIMIT 1`,
                 [ud.email]
             );
             if (r.rows.length > 0) leadRow = r.rows[0];
         }
-        if (!leadRow && phoneTail) {
+        if (!leadRow && ud.email) {
             const r = await pool.query(
-                `SELECT email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state, zip,
-                        target_gender, whatsapp, referrer
-                 FROM leads WHERE REPLACE(REPLACE(REPLACE(whatsapp,'+',''),'-',''),' ','') LIKE $1
-                 ORDER BY created_at DESC LIMIT 1`,
-                [`%${phoneTail}%`]
+                `SELECT ${LEAD_COLS}, phone AS whatsapp
+                   FROM insta_stalker_leads WHERE email = $1 ORDER BY created_at DESC LIMIT 1`,
+                [ud.email]
             );
             if (r.rows.length > 0) leadRow = r.rows[0];
         }
 
         if (!leadRow && visitorId) {
             const r = await pool.query(
-                `SELECT email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state,
-                        target_gender, COALESCE(phone_number, phone) AS whatsapp, referrer
+                `SELECT ${LEAD_COLS}, COALESCE(phone_number, phone) AS whatsapp, referrer
                    FROM tinder_spy_leads WHERE visitor_id = $1 ORDER BY created_at DESC LIMIT 1`,
                 [String(visitorId)]
             );
@@ -1260,8 +1263,7 @@ async function enrichUserDataFromLead(userData) {
         }
         if (!leadRow && ud.email) {
             const r = await pool.query(
-                `SELECT email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state,
-                        target_gender, COALESCE(phone_number, phone) AS whatsapp, referrer
+                `SELECT ${LEAD_COLS}, COALESCE(phone_number, phone) AS whatsapp, referrer
                    FROM tinder_spy_leads WHERE LOWER(email) = LOWER($1) ORDER BY created_at DESC LIMIT 1`,
                 [ud.email]
             );
@@ -1281,10 +1283,15 @@ async function enrichUserDataFromLead(userData) {
 
         if (!leadRow) return ud;
 
-        // Fill only missing fields
         if (!ud.email && leadRow.email) ud.email = leadRow.email;
         if (!ud.firstName && leadRow.name) ud.firstName = leadRow.name;
-        if (!ud.phone && leadRow.whatsapp) ud.phone = leadRow.whatsapp;
+        // O telefone digitado no formulário vence o do navegador (que pode ser o do
+        // alvo). Lead cujo "whatsapp" é igual ao target_phone gravou o alvo: ignora.
+        const digits = (v) => String(v || '').replace(/\D/g, '');
+        const targetDigits = digits(leadRow.target_phone);
+        if (targetDigits && digits(ud.phone) === targetDigits) ud.phone = null;
+        const leadPhone = digits(leadRow.whatsapp);
+        if (leadPhone.length >= 7 && leadPhone !== targetDigits) ud.phone = leadRow.whatsapp;
         if (!ud.fbc && leadRow.fbc) ud.fbc = leadRow.fbc;
         if (!ud.fbp && leadRow.fbp) ud.fbp = leadRow.fbp;
         if (!ud.ip && leadRow.ip_address) ud.ip = leadRow.ip_address;
@@ -1293,7 +1300,6 @@ async function enrichUserDataFromLead(userData) {
         if (!ud.city && leadRow.city) ud.city = leadRow.city;
         if (!ud.state && leadRow.state) ud.state = leadRow.state;
         if (!ud.zip && leadRow.zip) ud.zip = leadRow.zip;
-        if (!ud.gender && leadRow.target_gender) ud.gender = leadRow.target_gender;
         if (!ud.referrer && leadRow.referrer) ud.referrer = leadRow.referrer;
     } catch (e) {
         // Non-blocking

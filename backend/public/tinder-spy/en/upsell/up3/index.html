@@ -24,11 +24,10 @@
     var userData = {};
     try {
         var em = (localStorage.getItem('tinder_email') || localStorage.getItem('userEmail'));
-        var ph = localStorage.getItem('userWhatsApp');
+        var ph = localStorage.getItem('userWhatsApp'); if (ph && ph.replace(/\D/g, '') === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) ph = null;
         var fn = localStorage.getItem('userName');
         var ct = localStorage.getItem('userCity');
         var co = localStorage.getItem('userCountryCode');
-        var ge = localStorage.getItem('targetGender');
         var st = localStorage.getItem('userState');
         if (em) userData.em = em.toLowerCase().trim();
         if (ph) userData.ph = ph.replace(/\D/g, '');
@@ -39,7 +38,6 @@
         }
         if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
         if (co) userData.country = co.toLowerCase();
-        if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
         if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
     } catch(e) {}
 

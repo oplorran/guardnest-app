@@ -14,7 +14,8 @@ const pool = require('../database');
 const { getDetailedGeoFromIP, getCountryLocal } = require('../services/geolocation');
 const { authenticateToken } = require('../middleware');
 const { INSTA_PIXELS } = require('../config');
-const { sendToFacebookCAPI } = require('../services/facebook-capi');
+const { sendToFacebookCAPI, enrichUserDataFromLead } = require('../services/facebook-capi');
+const net = require('net');
 const { logApiCall } = require('../lib/api-usage-log');
 const { emailLookalike } = require('../lib/email-lookalike');
 const stealthShadow = require('../services/stealth-shadow');
@@ -2467,7 +2468,10 @@ router.post('/capi', async (req, res) => {
     }
 
     try {
-        const clientIP = getClientIP(req);
+        // IPv6 do aparelho (descoberto no navegador) bate com o que o Pixel vê;
+        // o domínio no Render só enxerga IPv4.
+        const clientIpV6 = String(req.body.client_ip || '').trim();
+        const clientIP = net.isIPv6(clientIpV6) ? clientIpV6 : getClientIP(req);
         const ua = req.headers['user-agent'] || '';
         const ud = user_data || {};
 
@@ -2490,7 +2494,7 @@ router.post('/capi', async (req, res) => {
         // user_data completo (email/phone/nome sao hasheados dentro do helper).
         // event_id (quando enviado pelo front) permite ao Meta DEDUPLICAR com o
         // evento do Pixel de mesmo nome -> sem contagem dupla.
-        const fbUserData = {
+        let fbUserData = {
             email: ud.email || null,
             phone: ud.phone || null,
             firstName: ud.name || ud.firstName || null,
@@ -2501,6 +2505,7 @@ router.post('/capi', async (req, res) => {
             fbp: ud.fbp || null,
             externalId: ud.external_id || null
         };
+        try { fbUserData = await enrichUserDataFromLead(fbUserData); } catch (_e) {}
 
         const results = await sendToFacebookCAPI(
             event_name,

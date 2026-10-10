@@ -43,6 +43,20 @@ function getCountryLocal(ip) {
     }
 }
 
+/** Offline country/region/city via geoip-lite (IPv4 e IPv6). Null se desconhecido. */
+function getGeoLocal(ip) {
+    if (!geoipLite) return null;
+    const cleanIP = cleanIPAddress(ip);
+    if (isPrivateIP(cleanIP)) return null;
+    try {
+        const g = geoipLite.lookup(cleanIP);
+        if (!g || !g.country) return null;
+        return { country_code: String(g.country).toUpperCase(), state: g.region || null, city: g.city || null };
+    } catch (e) {
+        return null;
+    }
+}
+
 function isPrivateIP(ip) {
     return !ip || ip === '::1' || ip.startsWith('127.') || ip.startsWith('192.168.') || ip.startsWith('10.') || ip.startsWith('172.16.');
 }
@@ -377,4 +391,4 @@ function generateSuspiciousLocations(city, state, lang) {
     return locations;
 }
 
-module.exports = { getCountryFromIP, getCountryLocal, getDetailedGeoFromIP, generateSuspiciousLocations, checkVPNProxy };
+module.exports = { getCountryFromIP, getCountryLocal, getGeoLocal, getDetailedGeoFromIP, generateSuspiciousLocations, checkVPNProxy };

@@ -80,6 +80,11 @@ async function _initDatabaseCore() {
         // deixa de quebrar a ligacao lead<->jornada.
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS visitor_id_canon VARCHAR(100);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_leads_visitor_canon ON leads(visitor_id_canon) WHERE visitor_id_canon IS NOT NULL;`);
+        // O enriquecimento do CAPI busca leads por visitor_id a cada evento; sem
+        // índice era seq scan de ~350 ms. CONCURRENTLY não trava gravação; sem await
+        // pra não segurar o boot.
+        pool.query(`CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_leads_visitor_id ON leads(visitor_id) WHERE visitor_id IS NOT NULL;`)
+            .catch((e) => console.error('idx_leads_visitor_id:', e.message));
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS products_purchased TEXT[];`);
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS total_spent DECIMAL(10,2) DEFAULT 0;`);
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS first_purchase_at TIMESTAMP WITH TIME ZONE;`);

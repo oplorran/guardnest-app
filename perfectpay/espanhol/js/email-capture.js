@@ -240,9 +240,12 @@ const EmailCapture = {
             
             localStorage.setItem('userName', name);
             localStorage.setItem('userEmail', email);
-            localStorage.setItem('userCountryCode', country);
-            localStorage.setItem('userPhoneNumber', whatsapp);
-            localStorage.setItem('userWhatsApp', country + whatsapp);
+            // Campo de WhatsApp saiu do form: gravar vazio apagaria o país da geo.
+            if (country) localStorage.setItem('userCountryCode', country);
+            if (whatsapp) {
+                localStorage.setItem('userPhoneNumber', whatsapp);
+                localStorage.setItem('userWhatsApp', country + whatsapp);
+            }
             
             // Ensure visitorId exists (create if missing as fallback)
             let visitorId = localStorage.getItem('funnelVisitorId');

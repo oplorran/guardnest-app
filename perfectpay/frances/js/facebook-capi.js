@@ -10,6 +10,10 @@
  * - Automatic fbc/fbp capture
  */
 
+// Versões antigas do funil gravavam o número do ALVO em userWhatsApp; ele ia pro
+// Meta e pro checkout como telefone do comprador.
+(function () { try { var w = (localStorage.getItem('userWhatsApp') || '').replace(/\D/g, ''); if (w && w === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) localStorage.removeItem('userWhatsApp'); } catch (e) {} })();
+
 const FacebookCAPI = {
     // Sempre usar o backend Railway para CAPI (os funis podem estar em zappdetect.com, afiliado.whatstalker.com, etc.)
     API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
@@ -114,7 +118,6 @@ const FacebookCAPI = {
             country: country,
             city: city,
             state: state,
-            gender: localStorage.getItem('targetGender') || null,
             visitorId: this.getVisitorId(),
             fbc: this.getFbc(),
             fbp: this.refreshFbp()

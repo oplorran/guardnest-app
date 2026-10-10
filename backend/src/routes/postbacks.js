@@ -989,7 +989,6 @@ router.all('/api/postback/monetizze', async (req, res) => {
             country: leadData?.country_code || null,
             city: leadData?.city || null,
             state: leadData?.state || null,  // State/province for better matching
-            gender: leadData?.target_gender || null,  // Gender for better matching
             externalId: leadData?.visitor_id || null,  // Cross-device tracking
             referrer: leadData?.referrer || null  // HTTP referrer for attribution
         };
@@ -2376,7 +2375,6 @@ async function perfectpayWebhookHandler(req, res) {
                 country: leadData?.country_code || buyerCountry || null,
                 city: leadData?.city || buyerCity || null,
                 state: leadData?.state || buyerState || null,
-                gender: leadData?.target_gender || null,
                 externalId: leadData?.visitor_id || postbackVid || null
             };
             

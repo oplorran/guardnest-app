@@ -51,13 +51,11 @@
     var userData = {};
     try {
         var em = localStorage.getItem('userEmail');
-        var ph = localStorage.getItem('userWhatsApp');
+        var ph = localStorage.getItem('userWhatsApp'); if (ph && ph.replace(/\D/g, '') === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) ph = null;
         var fn = localStorage.getItem('userName');
-        var ge = localStorage.getItem('targetGender');
         if (em) userData.em = em.toLowerCase().trim();
         if (ph) userData.ph = ph.replace(/\D/g, '');
         if (fn) { var names = fn.trim().split(' '); userData.fn = names[0].toLowerCase(); if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase(); }
-        if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
     } catch(e) {}
     fbq('init', '2428826447595834', userData);
     var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);

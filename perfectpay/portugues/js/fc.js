@@ -10,6 +10,10 @@
  * - Automatic fbc/fbp capture
  */
 
+// Versões antigas do funil gravavam o número do ALVO em userWhatsApp; ele ia pro
+// Meta e pro checkout como telefone do comprador.
+(function () { try { var w = (localStorage.getItem('userWhatsApp') || '').replace(/\D/g, ''); if (w && w === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) localStorage.removeItem('userWhatsApp'); } catch (e) {} })();
+
 const FacebookCAPI = {
     // Sempre usar o backend Railway para CAPI (os funis podem estar em zappdetect.com, afiliado.whatstalker.com, etc.)
     API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
@@ -132,6 +136,25 @@ const FacebookCAPI = {
         return localStorage.getItem('_fbp') || this._generateFbp();
     },
 
+    // IPv6 do aparelho. O domínio no Render só enxerga IPv4, mas o Pixel do
+    // navegador fala IPv6 com o Meta; o CAPI precisa mandar o mesmo IP.
+    _ipv6Ready: null,
+    getClientIpV6: function() {
+        if (this._ipv6Ready) return this._ipv6Ready;
+        var cached = null;
+        try { cached = sessionStorage.getItem('client_ipv6'); } catch (e) {}
+        if (cached !== null) return (this._ipv6Ready = Promise.resolve(cached));
+        this._ipv6Ready = fetch('https://api64.ipify.org?format=json')
+            .then(function(r) { return r.json(); })
+            .then(function(j) {
+                var ip = (j && j.ip && j.ip.indexOf(':') !== -1) ? j.ip : '';
+                try { sessionStorage.setItem('client_ipv6', ip); } catch (e) {}
+                return ip;
+            })
+            .catch(function() { return ''; });
+        return this._ipv6Ready;
+    },
+
     // Get user data from localStorage (including geo data for better match quality)
     getUserData: function() {
         var city = localStorage.getItem('userCity') || null;
@@ -151,7 +174,6 @@ const FacebookCAPI = {
             country: country,
             city: city,
             state: state,
-            gender: localStorage.getItem('targetGender') || null,
             visitorId: this.getVisitorId(),
             fbc: this.getFbc(),
             fbp: this.refreshFbp()
@@ -186,9 +208,13 @@ const FacebookCAPI = {
     // Send event only to Server CAPI (no browser pixel)
     sendToServer: async function(eventName, eventId, userData, customData = {}, options = {}) {
         try {
+            // Só espera na 1ª página (depois fica em cache na sessão).
+            var clientIp = '';
+            try { clientIp = await Promise.race([this.getClientIpV6(), new Promise(function(r) { setTimeout(function() { r(''); }, 600); })]); } catch (e) {}
             const payload = {
                 eventName: eventName,
                 eventId: eventId,
+                clientIp: clientIp || undefined,
                 email: userData.email,
                 phone: userData.phone,
                 firstName: userData.firstName,
@@ -302,6 +328,7 @@ const FacebookCAPI = {
         var self = this;
         this.getFbc();
         this.getVisitorId();
+        this.getClientIpV6();
 
         this.waitForFbp(3000).then(function(fbp) {
             console.log('📊 Tracking v2.0 ready');
