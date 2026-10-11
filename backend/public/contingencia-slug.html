@@ -9,25 +9,34 @@
 .login h1{font-size:22px;color:#818cf8}.login input{padding:12px 18px;border-radius:10px;border:1px solid #2d3748;background:#1a1d29;color:#e2e8f0;font-size:15px;width:280px;text-align:center}
 .login button{padding:12px 32px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border:none;cursor:pointer;font-weight:700;font-size:15px}
 .login .err{color:#ef4444;font-size:13px}
-.app{max-width:1200px;margin:0 auto;padding:24px}
-.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
-.top h1{font-size:18px;display:flex;align-items:center;gap:8px}.top p{color:#64748b;font-size:12px;margin-top:4px}
-.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-select,button{padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer}
-select{background:#1a1d29;color:#e2e8f0;border:1px solid #2d3748}
-.btn-blue{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border:none;font-weight:600}
-.btn-purple{background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:#fff;border:none;font-weight:600}
-.btn-yellow{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:13px}thead{background:rgba(255,255,255,0.04)}
-th,td{padding:10px 12px;text-align:left}tr{border-bottom:1px solid #1e2533}
-.g{color:#22c55e;font-weight:700}.r{color:#ef4444;font-weight:700}
-.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
-.cp{padding:3px 8px;border-radius:6px;background:#1a1d29;color:#e2e8f0;border:1px solid #2d3748;cursor:pointer;font-size:11px}
-.burn{padding:3px 10px;border-radius:6px;background:#ef4444;color:#fff;border:none;cursor:pointer;font-size:11px}
-.act{padding:3px 10px;border-radius:6px;background:#22c55e;color:#fff;border:none;cursor:pointer;font-size:11px}
-.test{padding:3px 10px;border-radius:6px;background:#2563eb;color:#fff;border:none;cursor:pointer;font-size:11px}
-.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600}
+.app{max-width:1400px;margin:0 auto;padding:20px}
+.hdr{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.hdr h1{font-size:18px;display:flex;align-items:center;gap:8px}.hdr p{color:#64748b;font-size:12px;margin-top:4px}
+.acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+select,input[type=text]{padding:7px 12px;border-radius:8px;font-size:12px;background:#1a1d29;color:#e2e8f0;border:1px solid #2d3748}
+button{padding:7px 13px;border-radius:8px;font-size:12px;cursor:pointer;border:none;font-weight:600;transition:.2s}
+.bb{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
+.bp{background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:#fff}
+.by{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.bg{background:#22c55e;color:#fff}.br{background:#ef4444;color:#fff}
+.bo{background:#1a1d29;color:#94a3b8;border:1px solid #2d3748}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.stat{background:#1a1d29;border-radius:10px;padding:10px 16px;font-size:13px;display:flex;gap:6px;align-items:center;border:1px solid #1e2533}
+.stat b{font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:12px}thead{background:rgba(255,255,255,0.04)}
+th{padding:8px 10px;text-align:left;font-weight:600;color:#94a3b8;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+td{padding:8px 10px;border-bottom:1px solid #1e2533;vertical-align:middle}
+tr:hover{background:rgba(255,255,255,0.02)}
+.mono{font-family:'JetBrains Mono',monospace;font-size:11px}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700}
 .tag-ig{background:#c026d320;color:#c026d3}.tag-wa{background:#22c55e20;color:#22c55e}
+.st{font-weight:700;font-size:11px}.st-use{color:#3b82f6}.st-res{color:#22c55e}.st-burn{color:#ef4444}
+.chk{font-size:13px}.chk-ok{color:#22c55e}.chk-fail{color:#ef4444}.chk-none{color:#475569}
+.camp-input{background:transparent;border:none;border-bottom:1px dashed #475569;color:#e2e8f0;font-size:11px;width:140px;padding:2px 4px;outline:none}
+.camp-input:focus{border-bottom-color:#3b82f6}
+.act-btns{display:flex;gap:4px;flex-wrap:nowrap;align-items:center}
+.act-btns button{padding:3px 8px;font-size:10px;border-radius:5px}
+.sel-cb{width:14px;height:14px;cursor:pointer;accent-color:#3b82f6}
 </style>
 </head>
 <body>
@@ -38,59 +47,112 @@ th,td{padding:10px 12px;text-align:left}tr{border-bottom:1px solid #1e2533}
     <div class="err" id="loginErr"></div>
 </div>
 <div class="app" id="appBox" style="display:none">
-    <div class="top">
-        <div><h1>🔗 Slugs & Contingência</h1><p>Cada campanha usa uma URL única. Se o Meta bloquear uma, marque como queimada e gere outra — sem deploy.</p></div>
+    <div class="hdr">
+        <div><h1>🔗 Slugs & Contingência</h1><p>1 URL por campanha. Se o Meta bloquear, marque como queimada e gere outra — zero deploy.</p></div>
         <div class="acts">
-            <select id="sf">
-                <option value="instagram:en">📸 Insta EN</option>
-                <option value="instagram:es">📸 Insta ES</option>
-                <option value="whatsapp:en">📱 Zap EN</option>
-                <option value="whatsapp:es">📱 Zap ES</option>
-            </select>
-            <button class="btn-blue" onclick="gerar()">+ Nova Slug</button>
-            <button class="btn-purple" onclick="gerarBatch()">+5 de uma vez</button>
-            <button class="btn-yellow" onclick="checkAll()">🔍 Verificar Todas</button>
-            <button style="background:#1a1d29;color:#94a3b8;border:1px solid #2d3748" onclick="sessionStorage.removeItem('slug_tk');location.reload()">Sair</button>
+            <select id="sf" title="Funil + Idioma"><option value="instagram:en">📸 Insta EN</option><option value="instagram:es">📸 Insta ES</option><option value="whatsapp:en">📱 Zap EN</option><option value="whatsapp:es">📱 Zap ES</option></select>
+            <input type="text" id="campName" placeholder="Nome da campanha (opcional)" style="width:180px" title="Preencha pra marcar como 'Em uso'">
+            <button class="bb" onclick="gerar()">+ Nova</button>
+            <button class="bp" onclick="gerarBatch()">+5</button>
+            <button class="by" onclick="checkAll()">🔍 Testar Todas</button>
+            <button class="bo" onclick="exportCSV()">📥 CSV</button>
+            <button class="bo" onclick="copyAll()">📋 Copiar Ativas</button>
+            <button class="br" onclick="bulkBurn()" id="bulkBurnBtn" style="display:none">🔥 Queimar Selecionadas</button>
         </div>
     </div>
-    <table><thead><tr><th>Status</th><th>Funil</th><th>URL</th><th>Idioma</th><th>Código</th><th>Criada</th><th>Ações</th></tr></thead>
-    <tbody id="tb"><tr><td colspan="7" style="text-align:center;color:#475569;padding:20px">Carregando...</td></tr></tbody></table>
+    <div class="hdr" style="margin-bottom:6px">
+        <div class="acts">
+            <span style="color:#64748b;font-size:11px">Filtrar:</span>
+            <button class="bo flt active" data-f="all" onclick="setFilter('all')">Todas</button>
+            <button class="bo flt" data-f="instagram:en" onclick="setFilter('instagram:en')">📸 EN</button>
+            <button class="bo flt" data-f="instagram:es" onclick="setFilter('instagram:es')">📸 ES</button>
+            <button class="bo flt" data-f="whatsapp:en" onclick="setFilter('whatsapp:en')">📱 EN</button>
+            <button class="bo flt" data-f="whatsapp:es" onclick="setFilter('whatsapp:es')">📱 ES</button>
+            <button class="bo flt" data-f="in_use" onclick="setFilter('in_use')">🔵 Em uso</button>
+            <button class="bo flt" data-f="reserve" onclick="setFilter('reserve')">🟢 Reserva</button>
+            <button class="bo flt" data-f="burned" onclick="setFilter('burned')">🔴 Queimadas</button>
+        </div>
+        <button class="bo" onclick="sessionStorage.removeItem('slug_tk');location.reload()" style="font-size:11px">Sair</button>
+    </div>
+    <div class="stats" id="statsBar"></div>
+    <table>
+        <thead><tr>
+            <th style="width:30px"><input type="checkbox" class="sel-cb" onchange="toggleSelectAll(this)"></th>
+            <th>Status</th><th>Saúde</th><th>Funil</th><th>URL</th><th>Campanha</th><th>Idioma</th><th>Código</th><th>Criada</th><th>Ações</th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+    </table>
 </div>
 <script>
-let tk='';
-function H(){return {Authorization:'Bearer '+tk,'Content-Type':'application/json'}}
-async function doLogin(){
-    const pw=document.getElementById('pw').value;
-    try{
-        const r=await fetch('/api/slug-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
-        const d=await r.json();
-        if(d.token){tk=d.token;sessionStorage.setItem('slug_tk',tk);show();} else {document.getElementById('loginErr').textContent=d.error||'Erro';}
-    }catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}
-}
+let tk='',allSlugs=[],curFilter='all';
+const H=()=>({Authorization:'Bearer '+tk,'Content-Type':'application/json'});
+async function doLogin(){const pw=document.getElementById('pw').value;try{const r=await fetch('/api/slug-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const d=await r.json();if(d.token){tk=d.token;sessionStorage.setItem('slug_tk',tk);show();}else{document.getElementById('loginErr').textContent=d.error||'Erro';}}catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}}
 function show(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';load();}
-async function load(){
-    const r=await fetch('/api/admin/slugs',{headers:H()});const d=await r.json();
+
+function renderStats(c){
+    document.getElementById('statsBar').innerHTML=
+        `<div class="stat">📦 Total <b>${c.total}</b></div>`+
+        `<div class="stat">🔵 Em uso <b>${c.in_use}</b></div>`+
+        `<div class="stat">🟢 Reserva <b>${c.reserve}</b></div>`+
+        `<div class="stat">🔴 Queimadas <b>${c.burned}</b></div>`+
+        `<div class="stat">📸 Insta <b>${c.instagram}</b></div>`+
+        `<div class="stat">📱 Zap <b>${c.whatsapp}</b></div>`;
+}
+
+function setFilter(f){curFilter=f;document.querySelectorAll('.flt').forEach(b=>{b.classList.toggle('active',b.dataset.f===f);b.style.background=b.dataset.f===f?'#2563eb':'';b.style.color=b.dataset.f===f?'#fff':'';});renderTable();}
+
+function renderTable(){
     const tb=document.getElementById('tb');
-    if(!d.slugs||!d.slugs.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:#475569;padding:20px">Nenhuma slug</td></tr>';return;}
-    tb.innerHTML=d.slugs.map(s=>{
-        const st=s.status==='burned'?'<span class="r">🔴 Queimada</span>':'<span class="g">🟢 Ativa</span>';
-        const fn=s.funnel==='whatsapp'?'<span class="tag tag-wa">📱 Zap</span>':'<span class="tag tag-ig">📸 Insta</span>';
-        const lang={en:'🇺🇸 EN',es:'🇪🇸 ES',pt:'🇧🇷 PT',fr:'🇫🇷 FR'}[s.language]||s.language;
-        const dt=s.created_at?new Date(s.created_at).toLocaleDateString('pt-BR'):'—';
-        const url=s.full_url||'';const fix=s.fixed?' <span style="color:#475569;font-size:10px">(fixa)</span>':'';
-        const cp=url?`<button class="cp" onclick="navigator.clipboard.writeText('${url}');this.textContent='✓';setTimeout(()=>this.textContent='📋',1500)">📋</button>`:'';
-        const tst=url&&s.status==='active'?`<button class="test" onclick="chk('${url}',this)">🔍</button>`:'';
-        const acts=s.fixed?'':(s.status==='active'?`<button class="burn" onclick="burn(${s.id})">Queimar</button>`:`<button class="act" onclick="activate(${s.id})">Reativar</button>`);
-        return `<tr><td>${st}</td><td>${fn}</td><td class="mono" style="${s.status==='burned'?'text-decoration:line-through;opacity:.4':''}">${url} ${cp}${fix}</td><td>${lang}</td><td class="mono">${s.code}</td><td>${dt}</td><td style="display:flex;gap:4px">${tst} ${acts}</td></tr>`;
+    let list=allSlugs;
+    if(curFilter!=='all'){
+        if(['in_use','reserve','burned'].includes(curFilter)) list=list.filter(s=>s.status===curFilter);
+        else { const[f,l]=curFilter.split(':'); list=list.filter(s=>s.funnel===f&&s.language===l); }
+    }
+    if(!list.length){tb.innerHTML='<tr><td colspan="10" style="text-align:center;color:#475569;padding:30px">Nenhuma slug neste filtro</td></tr>';return;}
+    tb.innerHTML=list.map(s=>{
+        const st=s.status==='burned'?'<span class="st st-burn">🔴 Queimada</span>':(s.status==='in_use'?'<span class="st st-use">🔵 Em uso</span>':'<span class="st st-res">🟢 Reserva</span>');
+        const ft=s.funnel==='whatsapp'?'<span class="tag tag-wa">📱 Zap</span>':'<span class="tag tag-ig">📸 Insta</span>';
+        const chk=s.last_check_ok===true?`<span class="chk chk-ok" title="OK em ${fmtDt(s.last_check_at)}">✅</span>`:(s.last_check_ok===false?`<span class="chk chk-fail" title="Falhou em ${fmtDt(s.last_check_at)}">❌</span>`:'<span class="chk chk-none">—</span>');
+        const url=s.full_url||'';const fix=s.fixed?' <span style="color:#475569;font-size:9px">(fixa)</span>':'';
+        const cp=url?`<button class="bo" onclick="navigator.clipboard.writeText('${url}');this.textContent='✓';setTimeout(()=>this.textContent='📋',1200)" title="Copiar">📋</button>`:'';
+        const camp=s.fixed?`<span style="color:#64748b;font-size:11px">${s.campaign||''}</span>`:`<input class="camp-input" value="${esc(s.campaign||'')}" placeholder="—" onblur="saveCamp(${s.id},this.value)" onkeydown="if(event.key==='Enter')this.blur()">`;
+        const dt=s.created_at?fmtDt(s.created_at):'—';
+        const tst=url&&s.status!=='burned'?`<button class="bb" onclick="chk1('${url}',${typeof s.id==='number'?s.id:0},this)" style="padding:2px 6px">🔍</button>`:'';
+        let acts='';
+        if(!s.fixed){
+            if(s.status==='reserve') acts+=`<button class="bb" onclick="setStatus(${s.id},'in_use')" style="padding:2px 6px" title="Marcar em uso">🔵</button>`;
+            if(s.status==='in_use') acts+=`<button class="bo" onclick="setStatus(${s.id},'reserve')" style="padding:2px 6px" title="Voltar pra reserva">🟢</button>`;
+            if(s.status!=='burned') acts+=`<button class="br" onclick="setStatus(${s.id},'burned')" style="padding:2px 6px" title="Queimar">🔥</button>`;
+            if(s.status==='burned') acts+=`<button class="bg" onclick="setStatus(${s.id},'reserve')" style="padding:2px 6px" title="Reativar">♻️</button>`;
+            acts+=`<button class="bo" onclick="delSlug(${s.id})" style="padding:2px 6px;color:#ef4444" title="Deletar">🗑</button>`;
+        }
+        const sel=s.fixed?'':(`<input type="checkbox" class="sel-cb slug-sel" data-id="${s.id}" onchange="updateBulk()">`);
+        return `<tr style="${s.status==='burned'?'opacity:.45':''}">
+            <td>${sel}</td><td>${st}</td><td>${chk}</td><td>${ft}</td>
+            <td class="mono" style="${s.status==='burned'?'text-decoration:line-through':''}"><span style="font-size:10px">${url}</span> ${cp}${fix}</td>
+            <td>${camp}</td><td>${s.lang_flag||''} ${s.language.toUpperCase()}</td><td class="mono">${s.code}</td><td style="font-size:10px">${dt}</td>
+            <td><div class="act-btns">${tst} ${acts}</div></td>
+        </tr>`;
     }).join('');
 }
-async function gerar(){const[f,l]=document.getElementById('sf').value.split(':');const r=await fetch('/api/admin/slugs',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l})});const d=await r.json();if(d.full_url){navigator.clipboard.writeText(d.full_url);alert('✅ Copiada:\n'+d.full_url);}load();}
-async function gerarBatch(){const[f,l]=document.getElementById('sf').value.split(':');const r=await fetch('/api/admin/slugs/batch',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,count:5})});const d=await r.json();if(d.created)alert('✅ '+d.created.length+' slugs:\n'+d.created.map(c=>c.full_url).join('\n'));load();}
-async function burn(id){if(!confirm('Marcar como QUEIMADA?'))return;await fetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:'burned'})});load();}
-async function activate(id){await fetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:'active'})});load();}
-async function chk(url,btn){btn.textContent='⏳';btn.disabled=true;try{const r=await fetch('/api/admin/slugs/check?url='+encodeURIComponent(url),{headers:H()});const d=await r.json();if(d.all_ok){btn.textContent='✅';btn.style.color='#22c55e';}else{btn.textContent='❌';const f=[];if(!d.cloaker)f.push('Cloaker');if(!d.offer)f.push('Oferta: '+d.offer_title);if(!d.pixel_ok)f.push('Pixel: '+d.pixel_id);if(!d.checkout_ok)f.push('Checkout: '+d.checkout_code);alert('❌ '+url+':\n'+f.join('\n'));}}catch(e){btn.textContent='❌';}setTimeout(()=>{btn.textContent='🔍';btn.style.color='';btn.disabled=false;},6000);}
-async function checkAll(){const btn=event.target;btn.textContent='⏳';btn.disabled=true;try{const r=await fetch('/api/admin/slugs/check-all',{method:'POST',headers:H()});const d=await r.json();const ok=(d.results||[]).filter(x=>x.all_ok).length;const fail=(d.results||[]).filter(x=>!x.all_ok);alert('✅ '+ok+'/'+(d.results||[]).length+' saudáveis'+(fail.length?'\n\n❌ Problemas:\n'+fail.map(f=>f.url).join('\n'):''));}catch(e){alert('Erro');}btn.textContent='🔍 Verificar Todas';btn.disabled=false;}
-// auto-login se já tem token
+function esc(s){return String(s).replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function fmtDt(d){if(!d)return'—';const x=new Date(d);return x.toLocaleDateString('pt-BR')+' '+x.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+
+async function load(){
+    try{const r=await fetch('/api/admin/slugs',{headers:H()});const d=await r.json();allSlugs=d.slugs||[];renderStats(d.counts||{});renderTable();}catch(e){console.error(e);}
+}
+async function gerar(){const[f,l]=document.getElementById('sf').value.split(':');const c=document.getElementById('campName').value.trim();const r=await fetch('/api/admin/slugs',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,campaign:c})});const d=await r.json();if(d.full_url){navigator.clipboard.writeText(d.full_url);alert('✅ Copiada:\n'+d.full_url);}document.getElementById('campName').value='';load();}
+async function gerarBatch(){const[f,l]=document.getElementById('sf').value.split(':');const c=document.getElementById('campName').value.trim();const r=await fetch('/api/admin/slugs/batch',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,count:5,campaign:c})});const d=await r.json();if(d.created)alert('✅ '+d.created.length+' slugs:\n'+d.created.map(x=>x.full_url).join('\n'));document.getElementById('campName').value='';load();}
+async function setStatus(id,st){await fetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});load();}
+async function saveCamp(id,val){await fetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({campaign:val})});}
+async function delSlug(id){if(!confirm('Deletar esta slug permanentemente?'))return;await fetch('/api/admin/slugs/'+id,{method:'DELETE',headers:H()});load();}
+async function chk1(url,id,btn){btn.textContent='⏳';btn.disabled=true;try{const r=await fetch('/api/admin/slugs/check?url='+encodeURIComponent(url)+'&id='+id,{headers:H()});const d=await r.json();if(d.all_ok){btn.textContent='✅';}else{btn.textContent='❌';const f=[];if(!d.cloaker)f.push('Cloaker');if(!d.offer)f.push('Oferta: '+d.offer_title);if(!d.pixel_ok)f.push('Pixel: '+d.pixel_id);if(!d.checkout_ok)f.push('Checkout: '+d.checkout_code);alert('❌ '+url+':\n'+f.join('\n'));}load();}catch(e){btn.textContent='❌';}setTimeout(()=>{btn.textContent='🔍';btn.disabled=false;},5000);}
+async function checkAll(){const btn=event.target;btn.textContent='⏳ Testando...';btn.disabled=true;try{const r=await fetch('/api/admin/slugs/check-all',{method:'POST',headers:H()});const d=await r.json();const ok=(d.results||[]).filter(x=>x.all_ok).length;const fail=(d.results||[]).filter(x=>!x.all_ok);alert('✅ '+ok+'/'+(d.results||[]).length+' saudáveis'+(fail.length?'\n\n❌ Problemas:\n'+fail.map(f=>f.url).join('\n'):''));load();}catch(e){alert('Erro');}btn.textContent='🔍 Testar Todas';btn.disabled=false;}
+function exportCSV(){window.open('/api/admin/slugs/export?token='+tk);}
+function copyAll(){const urls=allSlugs.filter(s=>s.status!=='burned'&&s.full_url).map(s=>s.full_url).join('\n');navigator.clipboard.writeText(urls);alert('📋 '+urls.split('\n').length+' URLs copiadas');}
+function toggleSelectAll(el){document.querySelectorAll('.slug-sel').forEach(c=>{c.checked=el.checked});updateBulk();}
+function updateBulk(){const n=document.querySelectorAll('.slug-sel:checked').length;document.getElementById('bulkBurnBtn').style.display=n>0?'':'none';document.getElementById('bulkBurnBtn').textContent='🔥 Queimar '+n+' selecionadas';}
+async function bulkBurn(){const ids=[...document.querySelectorAll('.slug-sel:checked')].map(c=>parseInt(c.dataset.id)).filter(i=>i>0);if(!ids.length)return;if(!confirm('Queimar '+ids.length+' slugs?'))return;await fetch('/api/admin/slugs/bulk-burn',{method:'POST',headers:H(),body:JSON.stringify({ids})});load();}
 (function(){const t=sessionStorage.getItem('slug_tk');if(t){tk=t;show();}})();
 </script>
 </body>

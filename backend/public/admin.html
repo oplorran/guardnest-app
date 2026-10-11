@@ -3457,36 +3457,11 @@
                 
                 <!-- Tab: Slugs & Contingência -->
                 <div class="tab-content" id="tab-slugs">
-                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-                        <div>
-                            <h3 style="margin:0; font-size:16px;">🔗 Slugs & Contingência anti-blocklist</h3>
-                            <p style="margin:4px 0 0; color:rgba(255,255,255,0.45); font-size:12px;">Cada campanha/anúncio deve usar uma URL <strong>única</strong>. Quando o Meta bloquear uma, marque como queimada e gere outra — sem deploy.</p>
-                        </div>
-                        <div style="display:flex; gap:8px; align-items:center;">
-                            <select id="slug-funnel" style="padding:8px 12px; border-radius:8px; background:var(--card); color:var(--text); border:1px solid var(--border); font-size:13px;">
-                                <option value="instagram:en">📸 Instagram EN</option>
-                                <option value="instagram:es">📸 Instagram ES</option>
-                                <option value="whatsapp:en">📱 WhatsApp EN</option>
-                                <option value="whatsapp:es">📱 WhatsApp ES</option>
-                            </select>
-                            <button onclick="gerarSlug()" style="padding:8px 16px; border-radius:8px; background:linear-gradient(135deg,#3b82f6,#2563eb); color:#fff; border:none; cursor:pointer; font-weight:600; font-size:13px;">+ Nova Slug</button>
-                            <button onclick="gerarSlugsBatch()" style="padding:8px 16px; border-radius:8px; background:linear-gradient(135deg,#8b5cf6,#7c3aed); color:#fff; border:none; cursor:pointer; font-weight:600; font-size:13px;">+5 de uma vez</button>
-                            <button onclick="checkAllSlugs()" style="padding:8px 16px; border-radius:8px; background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff; border:none; cursor:pointer; font-weight:600; font-size:13px;">🔍 Verificar Todas</button>
-                        </div>
-                    </div>
-                    <div id="slugs-table" style="overflow-x:auto;">
-                        <table style="width:100%; border-collapse:collapse; font-size:13px;">
-                            <thead><tr style="background:rgba(255,255,255,0.05); text-align:left;">
-                                <th style="padding:10px 12px;">Status</th>
-                                <th style="padding:10px 12px;">URL</th>
-                                <th style="padding:10px 12px;">Idioma</th>
-                                <th style="padding:10px 12px;">Código</th>
-                                <th style="padding:10px 12px;">Criada</th>
-                                <th style="padding:10px 12px;">Ações</th>
-                            </tr></thead>
-                            <tbody id="slugs-body"><tr><td colspan="6" style="padding:20px; text-align:center; color:rgba(255,255,255,0.3);">Carregando...</td></tr></tbody>
-                        </table>
-                    </div>
+                    <p style="text-align:center;padding:30px;color:rgba(255,255,255,0.4);">
+                        Painel completo de slugs disponível em <a href="/contingencia-slug" target="_blank" style="color:#818cf8">/contingencia-slug</a> (link compartilhável com gestores, com senha própria).
+                        <br><br>
+                        <a href="/contingencia-slug" target="_blank" style="padding:12px 24px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;text-decoration:none;font-weight:600;font-size:14px;">🔗 Abrir Painel de Slugs</a>
+                    </p>
                 </div>
 
                 <!-- Tab: Sales Report by Country -->
@@ -31389,8 +31364,10 @@ Posso ajudar em algo mais? 😊`
     };
     </script>
     <script>
-    // ── Slugs & Contingência ──
-    async function loadSlugs() {
+    function loadSlugs() {} // stub — painel completo está em /contingencia-slug
+    /*
+    // ── Slugs (movido para /contingencia-slug) ──
+    async function _loadSlugs_deprecated() {
         try {
             const r = await fetch('/api/admin/slugs', { headers: { Authorization: 'Bearer ' + token } });
             const d = await r.json();
@@ -31437,38 +31414,7 @@ Posso ajudar em algo mais? 😊`
         loadSlugs();
     }
     async function burnSlug(id) { if (!confirm('Marcar esta slug como QUEIMADA?')) return; await fetch('/api/admin/slugs/' + id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'burned' }) }); loadSlugs(); }
-    async function activateSlug(id) { await fetch('/api/admin/slugs/' + id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'active' }) }); loadSlugs(); }
-    async function checkSlug(url, btnEl) {
-        btnEl.textContent = '⏳'; btnEl.disabled = true;
-        try {
-            const r = await fetch('/api/admin/slugs/check?url=' + encodeURIComponent(url), { headers: { Authorization: 'Bearer ' + token } });
-            const d = await r.json();
-            if (d.all_ok) { btnEl.textContent = '✅ Tudo OK'; btnEl.style.color = '#22c55e'; }
-            else {
-                const fails = [];
-                if (!d.cloaker) fails.push('Cloaker: ' + (d.cloaker_title || 'falhou'));
-                if (!d.offer) fails.push('Oferta: ' + (d.offer_title || 'não carregou'));
-                if (!d.pixel_ok) fails.push('Pixel: ' + d.pixel_id);
-                if (!d.checkout_ok) fails.push('Checkout: ' + d.checkout_code);
-                btnEl.textContent = '❌ Falha'; btnEl.style.color = '#ef4444';
-                alert('Problemas em ' + url + ':\n\n' + fails.join('\n'));
-            }
-        } catch (e) { btnEl.textContent = '❌ Erro'; }
-        setTimeout(() => { btnEl.textContent = '🔍 Testar'; btnEl.style.color = ''; btnEl.disabled = false; }, 8000);
-    }
-    async function checkAllSlugs() {
-        const btn = event.target; btn.textContent = '⏳ Verificando...'; btn.disabled = true;
-        try {
-            const r = await fetch('/api/admin/slugs/check-all', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
-            const d = await r.json();
-            const ok = (d.results || []).filter(x => x.all_ok).length;
-            const fail = (d.results || []).filter(x => !x.all_ok);
-            let msg = '✅ ' + ok + '/' + (d.results||[]).length + ' slugs saudáveis';
-            if (fail.length) msg += '\n\n❌ Com problema:\n' + fail.map(f => f.url + ' → ' + (f.error || 'pixel/checkout/cloaker')).join('\n');
-            alert(msg);
-        } catch (e) { alert('Erro: ' + e.message); }
-        btn.textContent = '🔍 Verificar Todas'; btn.disabled = false;
-    }
+    */
     </script>
 </body>
 </html>
