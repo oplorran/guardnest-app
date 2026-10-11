@@ -158,16 +158,18 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
   <!-- FERRAMENTAS + FILTRO -->
   <div class="panel">
     <div class="row" style="justify-content:space-between">
-      <div class="chips">
+      <div class="row">
         <span class="panel-title" style="margin:0 4px 0 0">🔎 Filtrar</span>
-        <span class="chip active" data-f="all" onclick="setFilter('all')">Todas</span>
-        <span class="chip" data-f="instagram:en" onclick="setFilter('instagram:en')">📸 EN</span>
-        <span class="chip" data-f="instagram:es" onclick="setFilter('instagram:es')">📸 ES</span>
-        <span class="chip" data-f="whatsapp:en" onclick="setFilter('whatsapp:en')">📱 EN</span>
-        <span class="chip" data-f="whatsapp:es" onclick="setFilter('whatsapp:es')">📱 ES</span>
-        <span class="chip" data-f="in_use" onclick="setFilter('in_use')">🔵 Em uso</span>
-        <span class="chip" data-f="reserve" onclick="setFilter('reserve')">🟢 Reserva</span>
-        <span class="chip" data-f="burned" onclick="setFilter('burned')">🔴 Queimadas</span>
+        <select id="filterFL" onchange="renderTable()" title="Funil e idioma">
+          <option value="all">Todos os funis</option>
+        </select>
+        <select id="filterStatus" onchange="renderTable()" title="Status">
+          <option value="all">Todos os status</option>
+          <option value="in_use">🔵 Em uso</option>
+          <option value="reserve">🟢 Reserva</option>
+          <option value="burned">🔴 Queimadas</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Limpar</button>
       </div>
       <div class="row">
         <button class="btn btn-amber btn-sm" onclick="checkAll(this)">🔍 Testar todas</button>
@@ -192,7 +194,9 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
 <div class="toast" id="toast"></div>
 
 <script>
-let tk='',allSlugs=[],curFilter='all';
+let tk='',allSlugs=[];
+const FUNNEL_NAME={instagram:'📸 Instagram',whatsapp:'📱 WhatsApp',snapchat:'👻 Snapchat',tinder:'🔥 Tinder'};
+const LANG_NAME={en:'EN',es:'ES',pt:'PT',fr:'FR',it:'IT',de:'DE'};
 const H=()=>({Authorization:'Bearer '+tk,'Content-Type':'application/json'});
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),3000);}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
@@ -205,15 +209,25 @@ function renderStats(c){
   const S=[['s-total','📦','Total',c.total],['s-use','🔵','Em uso',c.in_use],['s-res','🟢','Reserva',c.reserve],['s-burn','🔴','Queimadas',c.burned],['s-ig','📸','Instagram',c.instagram],['s-wa','📱','WhatsApp',c.whatsapp]];
   document.getElementById('statsBar').innerHTML=S.map(([cl,ic,l,v])=>`<div class="stat ${cl}"><div class="lbl">${ic} ${l}</div><div class="val">${v||0}</div></div>`).join('');
 }
-function setFilter(f){curFilter=f;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.f===f));renderTable();}
+function clearFilters(){document.getElementById('filterFL').value='all';document.getElementById('filterStatus').value='all';renderTable();}
+
+function populateFilterFL(){
+  const sel=document.getElementById('filterFL');const cur=sel.value;
+  const combos=[...new Set(allSlugs.map(s=>s.funnel+':'+s.language))].sort();
+  sel.innerHTML='<option value="all">Todos os funis</option>'+combos.map(c=>{
+    const[f,l]=c.split(':');
+    return `<option value="${c}">${FUNNEL_NAME[f]||f} · ${LANG_NAME[l]||l.toUpperCase()}</option>`;
+  }).join('');
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;
+}
 
 function renderTable(){
   const tb=document.getElementById('tb');
+  const fl=document.getElementById('filterFL').value;
+  const fs=document.getElementById('filterStatus').value;
   let list=allSlugs;
-  if(curFilter!=='all'){
-    if(['in_use','reserve','burned'].includes(curFilter))list=list.filter(s=>s.status===curFilter);
-    else{const[f,l]=curFilter.split(':');list=list.filter(s=>s.funnel===f&&s.language===l);}
-  }
+  if(fl!=='all'){const[f,l]=fl.split(':');list=list.filter(s=>s.funnel===f&&s.language===l);}
+  if(fs!=='all')list=list.filter(s=>s.status===fs);
   if(!list.length){tb.innerHTML='<tr><td colspan="10" class="empty">Nenhuma slug neste filtro</td></tr>';return;}
   tb.innerHTML=list.map(s=>{
     const pill=s.status==='burned'?'<span class="pill pill-burn">🔴 Queimada</span>':(s.status==='in_use'?'<span class="pill pill-use">🔵 Em uso</span>':'<span class="pill pill-res">🟢 Reserva</span>');
@@ -243,7 +257,7 @@ function renderTable(){
   }).join('');
 }
 
-async function load(){try{const r=await fetch('/api/admin/slugs',{headers:H()});const d=await r.json();allSlugs=d.slugs||[];renderStats(d.counts||{});renderTable();}catch(e){console.error(e);}}
+async function load(){try{const r=await fetch('/api/admin/slugs',{headers:H()});const d=await r.json();allSlugs=d.slugs||[];renderStats(d.counts||{});populateFilterFL();renderTable();}catch(e){console.error(e);}}
 async function gerar(){const[f,l]=document.getElementById('sf').value.split(':');const c=document.getElementById('campName').value.trim();const r=await fetch('/api/admin/slugs',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,campaign:c})});const d=await r.json();if(d.full_url){navigator.clipboard.writeText(d.full_url);toast('✅ Slug criada e copiada:\n'+d.full_url);}document.getElementById('campName').value='';load();}
 async function gerarBatch(){const[f,l]=document.getElementById('sf').value.split(':');const c=document.getElementById('campName').value.trim();const r=await fetch('/api/admin/slugs/batch',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,count:5,campaign:c})});const d=await r.json();if(d.created)toast('✅ '+d.created.length+' slugs criadas');document.getElementById('campName').value='';load();}
 async function setStatus(id,st){await fetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});load();}
