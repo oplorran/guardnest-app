@@ -7,17 +7,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0a0c12;--bg2:#0f131c;--card:#151a26;--card2:#1a2030;--border:#232a3b;--border2:#2d3650;
+  --bg:#08090c;--bg2:#0d0f13;--card:#111318;--card2:#171a21;--border:#1e222b;--border2:#2a2f3a;
   --text:#e8ecf5;--muted:#8793ab;--muted2:#5b6578;
-  --indigo:#6366f1;--indigo2:#818cf8;--violet:#8b5cf6;
-  --green:#10b981;--blue:#3b82f6;--red:#ef4444;--amber:#f59e0b;--cyan:#06b6d4;
+  /* accent verde esmeralda — padrão CÚPULA */
+  --indigo:#22c55e;--indigo2:#4ade80;--violet:#16a34a;
+  --green:#22c55e;--blue:#3b82f6;--red:#ef4444;--amber:#f59e0b;--cyan:#06b6d4;
   --ig:#e1306c;--wa:#25d366;
-  --shadow:0 4px 24px rgba(0,0,0,.4);
+  --shadow:0 4px 24px rgba(0,0,0,.5);
 }
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Inter',-apple-system,sans-serif;background:
-  radial-gradient(1200px 600px at 80% -10%, rgba(99,102,241,.08), transparent),
-  radial-gradient(1000px 500px at 0% 0%, rgba(139,92,246,.06), transparent),
+  radial-gradient(1200px 600px at 85% -10%, rgba(34,197,94,.07), transparent),
+  radial-gradient(900px 500px at 0% 0%, rgba(34,197,94,.04), transparent),
   var(--bg);color:var(--text);min-height:100vh;font-size:14px;-webkit-font-smoothing:antialiased}
 .mono{font-family:'JetBrains Mono',monospace}
 
@@ -29,7 +30,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:
 .login-card p{color:var(--muted);font-size:13px;text-align:center;margin-top:-8px}
 .login-card input{padding:13px 18px;border-radius:12px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);font-size:15px;width:100%;text-align:center;outline:none;transition:.2s}
 .login-card input:focus{border-color:var(--indigo)}
-.login-card button{padding:13px;border-radius:12px;background:linear-gradient(135deg,var(--indigo),var(--violet));color:#fff;border:none;cursor:pointer;font-weight:700;font-size:15px;width:100%;transition:.2s}
+.login-card button{padding:13px;border-radius:12px;background:linear-gradient(135deg,var(--indigo),var(--violet));color:#042d16;border:none;cursor:pointer;font-weight:700;font-size:15px;width:100%;transition:.2s}
 .login-card button:hover{filter:brightness(1.1);transform:translateY(-1px)}
 .login-card .err{color:var(--red);font-size:13px;min-height:16px}
 
@@ -37,7 +38,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:
 .app{max-width:1500px;margin:0 auto;padding:24px 28px}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
 .topbar .brand{display:flex;align-items:center;gap:12px}
-.topbar .brand .ic{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--indigo),var(--violet));display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 16px rgba(99,102,241,.4)}
+.topbar .brand .ic{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--indigo),var(--violet));display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 16px rgba(34,197,94,.35)}
 .topbar h1{font-size:19px;font-weight:700;line-height:1.1}
 .topbar .sub{color:var(--muted);font-size:12px;margin-top:2px}
 
@@ -64,8 +65,9 @@ select:focus,input[type=text]:focus{border-color:var(--indigo)}
 .btn{padding:10px 16px;border-radius:10px;font-size:13px;cursor:pointer;border:none;font-weight:600;transition:.2s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
 .btn:active{transform:translateY(0)}
-.btn-primary{background:linear-gradient(135deg,var(--indigo),var(--violet));color:#fff}
-.btn-violet{background:linear-gradient(135deg,var(--violet),#a855f7);color:#fff}
+.btn-primary{background:linear-gradient(135deg,var(--indigo),var(--violet));color:#042d16}
+.btn-primary{font-weight:700}
+.btn-violet{background:var(--card2);color:var(--indigo2);border:1px solid var(--indigo)}
 .btn-amber{background:linear-gradient(135deg,var(--amber),#d97706);color:#fff}
 .btn-ghost{background:var(--card2);color:var(--muted);border:1px solid var(--border2)}
 .btn-ghost:hover{color:var(--text);border-color:var(--indigo)}
@@ -77,7 +79,7 @@ select:focus,input[type=text]:focus{border-color:var(--indigo)}
 .chips{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .chip{padding:7px 14px;border-radius:999px;font-size:12px;cursor:pointer;border:1px solid var(--border2);background:var(--bg2);color:var(--muted);font-weight:600;transition:.2s}
 .chip:hover{border-color:var(--indigo2);color:var(--text)}
-.chip.active{background:linear-gradient(135deg,var(--indigo),var(--violet));color:#fff;border-color:transparent}
+.chip.active{background:linear-gradient(135deg,var(--indigo),var(--violet));color:#042d16;border-color:transparent;font-weight:700}
 
 /* TABLE */
 .table-wrap{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
