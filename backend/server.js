@@ -1012,6 +1012,11 @@ app.use('/whatsapp/shared', express.static(path.join(funnelPath, 'shared'), stat
 // ── CONTINGÊNCIA WHATSAPP (anti-blocklist, mesma lógica do Instagram) ──
 // Qualquer código serve o mesmo funil EN/ES. Herda pixel 1419 + checkout 2027
 // (gestor /whatsapp) + cloaker (prefixo /whatsapp).
+// Shared assets para wildcard: ../../shared/ visto de /whatsapp/u/<code>/light/
+// resolve para /whatsapp/u/shared/ (não /whatsapp/shared/). Precisa existir
+// ANTES de /:code para não casar com code='shared' e buscar no dir errado.
+app.use('/whatsapp/u/shared',  express.static(path.join(funnelPath, 'shared'), staticOpts));
+app.use('/whatsapp/ue/shared', express.static(path.join(funnelPath, 'shared'), staticOpts));
 const WA_CONTINGENCY = { u: 'ingles', ue: 'espanhol' };
 Object.entries(WA_CONTINGENCY).forEach(([prefix, folder]) => {
     app.get([`/whatsapp/${prefix}/:code`, `/whatsapp/${prefix}/:code/`], (req, res) => {
