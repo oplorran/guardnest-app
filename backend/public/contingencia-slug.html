@@ -3,24 +3,31 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Slugs & Contingência</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
+  /* tema escuro (default) */
   --bg:#08090c;--bg2:#0d0f13;--card:#111318;--card2:#171a21;--border:#1e222b;--border2:#2a2f3a;
   --text:#e8ecf5;--muted:#8793ab;--muted2:#5b6578;
-  /* accent verde esmeralda — padrão CÚPULA */
   --indigo:#22c55e;--indigo2:#4ade80;--violet:#16a34a;
   --green:#22c55e;--blue:#3b82f6;--red:#ef4444;--amber:#f59e0b;--cyan:#06b6d4;
   --ig:#e1306c;--wa:#25d366;
   --shadow:0 4px 24px rgba(0,0,0,.5);
+  --glow1:rgba(34,197,94,.07);--glow2:rgba(34,197,94,.04);
+}
+html[data-theme="light"]{
+  --bg:#f4f5f7;--bg2:#ffffff;--card:#ffffff;--card2:#f0f1f4;--border:#e4e7ec;--border2:#d0d5dd;
+  --text:#101828;--muted:#667085;--muted2:#98a2b3;
+  --indigo:#16a34a;--indigo2:#22c55e;--violet:#15803d;
+  --green:#16a34a;--blue:#2563eb;--red:#dc2626;--amber:#d97706;
+  --shadow:0 2px 12px rgba(16,24,40,.08);
+  --glow1:rgba(34,197,94,.05);--glow2:rgba(34,197,94,.03);
 }
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Inter',-apple-system,sans-serif;background:
-  radial-gradient(1200px 600px at 85% -10%, rgba(34,197,94,.07), transparent),
-  radial-gradient(900px 500px at 0% 0%, rgba(34,197,94,.04), transparent),
-  var(--bg);color:var(--text);min-height:100vh;font-size:14px;-webkit-font-smoothing:antialiased}
-.mono{font-family:'JetBrains Mono',monospace}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:
+  radial-gradient(1200px 600px at 85% -10%, var(--glow1), transparent),
+  radial-gradient(900px 500px at 0% 0%, var(--glow2), transparent),
+  var(--bg);color:var(--text);min-height:100vh;font-size:14px;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
 
 /* LOGIN */
 .login{display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:20px;padding:20px}
@@ -43,15 +50,16 @@ body{font-family:'Inter',-apple-system,sans-serif;background:
 .topbar .sub{color:var(--muted);font-size:12px;margin-top:2px}
 
 /* STAT CARDS */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
-.stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;position:relative;overflow:hidden;transition:.2s}
-.stat:hover{border-color:var(--border2);transform:translateY(-2px)}
-.stat .lbl{color:var(--muted);font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px}
-.stat .val{font-size:28px;font-weight:800;margin-top:6px;letter-spacing:-1px}
-.stat::after{content:'';position:absolute;right:-10px;bottom:-10px;width:64px;height:64px;border-radius:50%;opacity:.12}
-.stat.s-total::after{background:var(--indigo)}.stat.s-use::after{background:var(--blue)}
-.stat.s-res::after{background:var(--green)}.stat.s-burn::after{background:var(--red)}
-.stat.s-ig::after{background:var(--ig)}.stat.s-wa::after{background:var(--wa)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:15px 18px;transition:.2s;display:flex;align-items:center;gap:14px}
+.stat:hover{border-color:var(--border2)}
+.stat .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.stat.s-total .dot{background:var(--muted)}.stat.s-use .dot{background:var(--blue)}
+.stat.s-res .dot{background:var(--green)}.stat.s-burn .dot{background:var(--red)}
+.stat.s-ig .dot{background:var(--ig)}.stat.s-wa .dot{background:var(--wa)}
+.stat .meta{display:flex;flex-direction:column;gap:3px;min-width:0}
+.stat .lbl{color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}
+.stat .val{font-size:24px;font-weight:800;letter-spacing:-.5px;line-height:1}
 .stat.s-use .val{color:var(--blue)}.stat.s-res .val{color:var(--green)}.stat.s-burn .val{color:var(--red)}
 
 /* PANELS */
@@ -133,7 +141,10 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
       <div class="ic">🔗</div>
       <div><h1>Slugs & Contingência</h1><div class="sub">1 URL por campanha. Se o Meta bloquear, queime e gere outra — zero deploy.</div></div>
     </div>
-    <button class="btn btn-ghost" onclick="sessionStorage.removeItem('slug_tk');location.reload()">↩ Sair</button>
+    <div class="row">
+      <button class="btn btn-ghost" id="themeBtn" onclick="toggleTheme()">🌙 Escuro</button>
+      <button class="btn btn-ghost" onclick="sessionStorage.removeItem('slug_tk');location.reload()">↩ Sair</button>
+    </div>
   </div>
 
   <!-- STATS -->
@@ -194,6 +205,11 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
 <div class="toast" id="toast"></div>
 
 <script>
+// Tema claro/escuro (aplica cedo pra evitar flash)
+(function(){const t=localStorage.getItem('slug_theme');if(t)document.documentElement.setAttribute('data-theme',t);})();
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('slug_theme',t);const b=document.getElementById('themeBtn');if(b)b.textContent=t==='light'?'☀️ Claro':'🌙 Escuro';}
+function toggleTheme(){const cur=document.documentElement.getAttribute('data-theme')||'dark';applyTheme(cur==='light'?'dark':'light');}
+
 let tk='',allSlugs=[];
 const FUNNEL_NAME={instagram:'📸 Instagram',whatsapp:'📱 WhatsApp',snapchat:'👻 Snapchat',tinder:'🔥 Tinder'};
 const LANG_NAME={en:'EN',es:'ES',pt:'PT',fr:'FR',it:'IT',de:'DE'};
@@ -203,7 +219,7 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'
 function fmtDt(d){if(!d)return'—';const x=new Date(d);return x.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+x.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
 
 async function doLogin(){const pw=document.getElementById('pw').value;try{const r=await fetch('/api/slug-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const d=await r.json();if(d.token){tk=d.token;sessionStorage.setItem('slug_tk',tk);show();}else{document.getElementById('loginErr').textContent=d.error||'Erro';}}catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}}
-function show(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';load();}
+function show(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('slug_theme')||'dark');load();}
 
 function renderStats(c){
   const S=[['s-total','📦','Total',c.total],['s-use','🔵','Em uso',c.in_use],['s-res','🟢','Reserva',c.reserve],['s-burn','🔴','Queimadas',c.burned],['s-ig','📸','Instagram',c.instagram],['s-wa','📱','WhatsApp',c.whatsapp]];
