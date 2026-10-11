@@ -2363,9 +2363,15 @@ router.get('/config', (req, res) => {
     // Pixel próprio do domínio (navegador): resolve o idioma do funil pelo Referer
     // (ex.: /instagram/en) e troca o pixel_id daquele idioma pelo do gestor.
     try {
+        // Slugs alternativas servem a MESMA pasta de um idioma (ex.: /instagram/us =
+        // pasta `en`, criada porque o Meta bloqueou a string /instagram/en). O
+        // pixel-loader de lá usa LANGUAGE='en', então o idioma do funil precisa
+        // resolver pra 'en' — senão o pixel do gestor cai em pixel_id_us e o
+        // navegador fica no pixel global antigo.
+        const INSTA_SLUG_ALIAS = { us: 'en' };
         let lang = 'en';
         const ref = req.get('referer') || '';
-        if (ref) { const m = new URL(ref).pathname.match(/\/instagram\/([a-z]{2})\b/); if (m) lang = m[1]; }
+        if (ref) { const m = new URL(ref).pathname.match(/\/instagram\/([a-z]{2})\b/); if (m) lang = INSTA_SLUG_ALIAS[m[1]] || m[1]; }
         const px = gestorDomains.pixelForRequest(req.hostname, '/instagram/' + lang);
         if (px && px.id) { cfg['pixel_id_' + lang] = px.id; res.set('Cache-Control', 'no-store'); }
         // Pixel por BM (escopado): ?px no anúncio virou cookie cloak_px; se o host
