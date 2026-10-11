@@ -3463,9 +3463,11 @@
                             <p style="margin:4px 0 0; color:rgba(255,255,255,0.45); font-size:12px;">Cada campanha/anúncio deve usar uma URL <strong>única</strong>. Quando o Meta bloquear uma, marque como queimada e gere outra — sem deploy.</p>
                         </div>
                         <div style="display:flex; gap:8px; align-items:center;">
-                            <select id="slug-lang" style="padding:8px 12px; border-radius:8px; background:var(--card); color:var(--text); border:1px solid var(--border); font-size:13px;">
-                                <option value="en">🇺🇸 Instagram EN</option>
-                                <option value="es">🇪🇸 Instagram ES</option>
+                            <select id="slug-funnel" style="padding:8px 12px; border-radius:8px; background:var(--card); color:var(--text); border:1px solid var(--border); font-size:13px;">
+                                <option value="instagram:en">📸 Instagram EN</option>
+                                <option value="instagram:es">📸 Instagram ES</option>
+                                <option value="whatsapp:en">📱 WhatsApp EN</option>
+                                <option value="whatsapp:es">📱 WhatsApp ES</option>
                             </select>
                             <button onclick="gerarSlug()" style="padding:8px 16px; border-radius:8px; background:linear-gradient(135deg,#3b82f6,#2563eb); color:#fff; border:none; cursor:pointer; font-weight:600; font-size:13px;">+ Nova Slug</button>
                             <button onclick="gerarSlugsBatch()" style="padding:8px 16px; border-radius:8px; background:linear-gradient(135deg,#8b5cf6,#7c3aed); color:#fff; border:none; cursor:pointer; font-weight:600; font-size:13px;">+5 de uma vez</button>
@@ -31421,15 +31423,15 @@ Posso ajudar em algo mais? 😊`
         } catch (e) { console.error('loadSlugs', e); }
     }
     async function gerarSlug() {
-        const lang = document.getElementById('slug-lang').value;
-        const r = await fetch('/api/admin/slugs', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ language: lang }) });
+        const [funnel, lang] = document.getElementById('slug-funnel').value.split(':');
+        const r = await fetch('/api/admin/slugs', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ funnel, language: lang }) });
         const d = await r.json();
         if (d.full_url) { navigator.clipboard.writeText(d.full_url); alert('✅ Slug gerada e copiada:\n' + d.full_url); }
         loadSlugs();
     }
     async function gerarSlugsBatch() {
-        const lang = document.getElementById('slug-lang').value;
-        const r = await fetch('/api/admin/slugs/batch', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ language: lang, count: 5 }) });
+        const [funnel, lang] = document.getElementById('slug-funnel').value.split(':');
+        const r = await fetch('/api/admin/slugs/batch', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ funnel, language: lang, count: 5 }) });
         const d = await r.json();
         if (d.created) alert('✅ ' + d.created.length + ' slugs geradas:\n' + d.created.map(c => c.full_url).join('\n'));
         loadSlugs();

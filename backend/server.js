@@ -1009,6 +1009,25 @@ Object.entries(WHATSAPP_LANG_MAP).forEach(([lang, folder]) => {
 // `../../shared/` visto de `/whatsapp/{lang}/light/` cai em `/whatsapp/shared/`
 // — um nível a mais que no domínio antigo, onde caía no `/shared` global.
 app.use('/whatsapp/shared', express.static(path.join(funnelPath, 'shared'), staticOpts));
+// ── CONTINGÊNCIA WHATSAPP (anti-blocklist, mesma lógica do Instagram) ──
+// Qualquer código serve o mesmo funil EN/ES. Herda pixel 1419 + checkout 2027
+// (gestor /whatsapp) + cloaker (prefixo /whatsapp).
+const WA_CONTINGENCY = { u: 'ingles', ue: 'espanhol' };
+Object.entries(WA_CONTINGENCY).forEach(([prefix, folder]) => {
+    app.get([`/whatsapp/${prefix}/:code`, `/whatsapp/${prefix}/:code/`], (req, res) => {
+        try {
+            const file = path.join(funnelPath, folder, 'light', 'phone.html');
+            let html = fs.readFileSync(file, 'utf8');
+            const base = `/whatsapp/${prefix}/${req.params.code}/light/`;
+            if (!/<base\s/i.test(html)) html = html.replace('<head>', `<head>\n    <base href="${base}">`);
+            res.set('Cache-Control', 'no-cache');
+            res.type('html').send(html);
+        } catch (e) {
+            res.redirect(302, `/whatsapp/${prefix}/${req.params.code}/light/phone.html`);
+        }
+    });
+    app.use(`/whatsapp/${prefix}/:code`, express.static(path.join(funnelPath, folder), staticOpts));
+});
 
 // Instagram Spy
 const instaStalkerPath_forTryfidelo = path.join(__dirname, 'public', 'insta-stalker');
@@ -1260,6 +1279,7 @@ app.use('/', adminDailyMetricsRoutes);
 app.use('/', adminLucroRealRoutes);
 app.use('/', require('./src/routes/admin-sales-report'));
 app.use('/', require('./src/routes/admin-slugs'));
+app.get('/contingencia-slug', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'contingencia-slug.html')));
 app.use('/', adminEsteirasRoutes);
 app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);

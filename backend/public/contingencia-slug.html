@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slugs & Contingência</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh}
+.login{display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:16px}
+.login h1{font-size:22px;color:#818cf8}.login input{padding:12px 18px;border-radius:10px;border:1px solid #2d3748;background:#1a1d29;color:#e2e8f0;font-size:15px;width:280px;text-align:center}
+.login button{padding:12px 32px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border:none;cursor:pointer;font-weight:700;font-size:15px}
+.login .err{color:#ef4444;font-size:13px}
+.app{max-width:1200px;margin:0 auto;padding:24px}
+.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.top h1{font-size:18px;display:flex;align-items:center;gap:8px}.top p{color:#64748b;font-size:12px;margin-top:4px}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,button{padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer}
+select{background:#1a1d29;color:#e2e8f0;border:1px solid #2d3748}
+.btn-blue{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border:none;font-weight:600}
+.btn-purple{background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:#fff;border:none;font-weight:600}
+.btn-yellow{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}thead{background:rgba(255,255,255,0.04)}
+th,td{padding:10px 12px;text-align:left}tr{border-bottom:1px solid #1e2533}
+.g{color:#22c55e;font-weight:700}.r{color:#ef4444;font-weight:700}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+.cp{padding:3px 8px;border-radius:6px;background:#1a1d29;color:#e2e8f0;border:1px solid #2d3748;cursor:pointer;font-size:11px}
+.burn{padding:3px 10px;border-radius:6px;background:#ef4444;color:#fff;border:none;cursor:pointer;font-size:11px}
+.act{padding:3px 10px;border-radius:6px;background:#22c55e;color:#fff;border:none;cursor:pointer;font-size:11px}
+.test{padding:3px 10px;border-radius:6px;background:#2563eb;color:#fff;border:none;cursor:pointer;font-size:11px}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600}
+.tag-ig{background:#c026d320;color:#c026d3}.tag-wa{background:#22c55e20;color:#22c55e}
+</style>
+</head>
+<body>
+<div class="login" id="loginBox">
+    <h1>🔗 Slugs & Contingência</h1>
+    <input type="password" id="pw" placeholder="Senha de acesso" onkeydown="if(event.key==='Enter')doLogin()">
+    <button onclick="doLogin()">Entrar</button>
+    <div class="err" id="loginErr"></div>
+</div>
+<div class="app" id="appBox" style="display:none">
+    <div class="top">
+        <div><h1>🔗 Slugs & Contingência</h1><p>Cada campanha usa uma URL única. Se o Meta bloquear uma, marque como queimada e gere outra — sem deploy.</p></div>
+        <div class="acts">
+            <select id="sf">
+                <option value="instagram:en">📸 Insta EN</option>
+                <option value="instagram:es">📸 Insta ES</option>
+                <option value="whatsapp:en">📱 Zap EN</option>
+                <option value="whatsapp:es">📱 Zap ES</option>
+            </select>
+            <button class="btn-blue" onclick="gerar()">+ Nova Slug</button>
+            <button class="btn-purple" onclick="gerarBatch()">+5 de uma vez</button>
+            <button class="btn-yellow" onclick="checkAll()">🔍 Verificar Todas</button>
+            <button style="background:#1a1d29;color:#94a3b8;border:1px solid #2d3748" onclick="sessionStorage.removeItem('slug_tk');location.reload()">Sair</button>
+        </div>
+    </div>
+    <table><thead><tr><th>Status</th><th>Funil</th><th>URL</th><th>Idioma</th><th>Código</th><th>Criada</th><th>Ações</th></tr></thead>
+    <tbody id="tb"><tr><td colspan="7" style="text-align:center;color:#475569;padding:20px">Carregando...</td></tr></tbody></table>
+</div>
+<script>
+let tk='';
+function H(){return {Authorization:'Bearer '+tk,'Content-Type':'application/json'}}
+async function doLogin(){
+    const pw=document.getElementById('pw').value;
+    try{
+        const r=await fetch('/api/slug-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+        const d=await r.json();
+        if(d.token){tk=d.token;sessionStorage.setItem('slug_tk',tk);show();} else {document.getElementById('loginErr').textContent=d.error||'Erro';}
+    }catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}
+}
+function show(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';load();}
+async function load(){
+    const r=await fetch('/api/admin/slugs',{headers:H()});const d=await r.json();
+    const tb=document.getElementById('tb');
+    if(!d.slugs||!d.slugs.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:#475569;padding:20px">Nenhuma slug</td></tr>';return;}
+    tb.innerHTML=d.slugs.map(s=>{
+        const st=s.status==='burned'?'<span class="r">🔴 Queimada</span>':'<span class="g">🟢 Ativa</span>';
+        const fn=s.funnel==='whatsapp'?'<span class="tag tag-wa">📱 Zap</span>':'<span class="tag tag-ig">📸 Insta</span>';
+        const lang={en:'🇺🇸 EN',es:'🇪🇸 ES',pt:'🇧🇷 PT',fr:'🇫🇷 FR'}[s.language]||s.language;
+        const dt=s.created_at?new Date(s.created_at).toLocaleDateString('pt-BR'):'—';
+        const url=s.full_url||'';const fix=s.fixed?' <span style="color:#475569;font-size:10px">(fixa)</span>':'';
+        const cp=url?`<button class="cp" onclick="navigator.clipboard.writeText('${url}');this.textContent='✓';setTimeout(()=>this.textContent='📋',1500)">📋</button>`:'';
+        const tst=url&&s.status==='active'?`<button class="test" onclick="chk('${url}',this)">🔍</button>`:'';
+        const acts=s.fixed?'':(s.status==='active'?`<button class="burn" onclick="burn(${s.id})">Queimar</button>`:`<button class="act" onclick="activate(${s.id})">Reativar</button>`);
+        return `<tr><td>${st}</td><td>${fn}</td><td class="mono" style="${s.status==='burned'?'text-decoration:line-through;opacity:.4':''}">${url} ${cp}${fix}</td><td>${lang}</td><td class="mono">${s.code}</td><td>${dt}</td><td style="display:flex;gap:4px">${tst} ${acts}</td></tr>`;
+    }).join('');
+}
+async function gerar(){const[f,l]=document.getElementById('sf').value.split(':');const r=await fetch('/api/admin/slugs',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l})});const d=await r.json();if(d.full_url){navigator.clipboard.writeText(d.full_url);alert('✅ Copiada:\n'+d.full_url);}load();}
+async function gerarBatch(){const[f,l]=document.getElementById('sf').value.split(':');const r=await fetch('/api/admin/slugs/batch',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,count:5})});const d=await r.json();if(d.created)alert('✅ '+d.created.length+' slugs:\n'+d.created.map(c=>c.full_url).join('\n'));load();}
+async function burn(id){if(!confirm('Marcar como QUEIMADA?'))return;await fetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:'burned'})});load();}
+async function activate(id){await fetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:'active'})});load();}
+async function chk(url,btn){btn.textContent='⏳';btn.disabled=true;try{const r=await fetch('/api/admin/slugs/check?url='+encodeURIComponent(url),{headers:H()});const d=await r.json();if(d.all_ok){btn.textContent='✅';btn.style.color='#22c55e';}else{btn.textContent='❌';const f=[];if(!d.cloaker)f.push('Cloaker');if(!d.offer)f.push('Oferta: '+d.offer_title);if(!d.pixel_ok)f.push('Pixel: '+d.pixel_id);if(!d.checkout_ok)f.push('Checkout: '+d.checkout_code);alert('❌ '+url+':\n'+f.join('\n'));}}catch(e){btn.textContent='❌';}setTimeout(()=>{btn.textContent='🔍';btn.style.color='';btn.disabled=false;},6000);}
+async function checkAll(){const btn=event.target;btn.textContent='⏳';btn.disabled=true;try{const r=await fetch('/api/admin/slugs/check-all',{method:'POST',headers:H()});const d=await r.json();const ok=(d.results||[]).filter(x=>x.all_ok).length;const fail=(d.results||[]).filter(x=>!x.all_ok);alert('✅ '+ok+'/'+(d.results||[]).length+' saudáveis'+(fail.length?'\n\n❌ Problemas:\n'+fail.map(f=>f.url).join('\n'):''));}catch(e){alert('Erro');}btn.textContent='🔍 Verificar Todas';btn.disabled=false;}
+// auto-login se já tem token
+(function(){const t=sessionStorage.getItem('slug_tk');if(t){tk=t;show();}})();
+</script>
+</body>
+</html>

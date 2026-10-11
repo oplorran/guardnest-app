@@ -11,7 +11,32 @@ const TABLE = 'funnel_slugs';
 const PREFIX_MAP = {
     'instagram:en': '/instagram/u/',
     'instagram:es': '/instagram/ue/',
+    'whatsapp:en':  '/whatsapp/u/',
+    'whatsapp:es':  '/whatsapp/ue/',
 };
+
+// Auth pra gestores de tráfego (não admin) via senha do painel de slugs.
+function requireSlugOrAdmin(req, res, next) {
+    if (req.user && (req.user.role === 'admin' || req.user.role === 'slug_manager')) return next();
+    return res.status(403).json({ error: 'Acesso negado' });
+}
+
+// POST /api/slug-auth — login com senha do painel de slugs → JWT limitado
+router.post('/api/slug-auth', express.json(), async (req, res) => {
+    try {
+        const { password } = req.body || {};
+        const correctPw = (process.env.SLUG_PANEL_PASSWORD || '').trim();
+        if (!correctPw) return res.status(500).json({ error: 'SLUG_PANEL_PASSWORD não configurada no servidor' });
+        if (!password || password !== correctPw) return res.status(401).json({ error: 'Senha incorreta' });
+        const jwt = require('jsonwebtoken');
+        const secret = process.env.JWT_SECRET;
+        if (!secret) return res.status(500).json({ error: 'JWT_SECRET não configurada' });
+        const token = jwt.sign({ id: -1, role: 'slug_manager', email: 'gestor' }, secret, { expiresIn: '8h' });
+        res.json({ success: true, token });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
 
 function genCode() {
     return crypto.randomBytes(4).toString('hex');  // 8 chars hex
@@ -41,7 +66,7 @@ async function ensureTable() {
 }
 
 // GET /api/admin/slugs — lista todas
-router.get('/api/admin/slugs', authenticateToken, requireAdmin, async (_req, res) => {
+router.get('/api/admin/slugs', authenticateToken, requireSlugOrAdmin, async (_req, res) => {
     try {
         await ensureTable();
         const r = await pool.query(`SELECT * FROM ${TABLE} ORDER BY created_at DESC`);
@@ -55,10 +80,12 @@ router.get('/api/admin/slugs', authenticateToken, requireAdmin, async (_req, res
             { code: 'en', funnel: 'instagram', language: 'en', domain: 'zapstalker.com', status: 'burned', notes: 'Bloqueada pelo Meta #1404102', fixed: true },
             { code: 'us', funnel: 'instagram', language: 'en', domain: 'zapstalker.com', status: 'active', notes: 'Substituta da /en', fixed: true },
             { code: 'es', funnel: 'instagram', language: 'es', domain: 'zapstalker.com', status: 'active', notes: 'Original ES', fixed: true },
+            { code: 'en', funnel: 'whatsapp', language: 'en', domain: 'zapstalker.com', status: 'active', notes: 'Original EN', fixed: true },
+            { code: 'es', funnel: 'whatsapp', language: 'es', domain: 'zapstalker.com', status: 'active', notes: 'Original ES', fixed: true },
         ];
         fixed.forEach(f => {
-            f.full_url = `https://${f.domain}/instagram/${f.code}/`;
-            f.id = `fixed_${f.code}`;
+            f.full_url = `https://${f.domain}/${f.funnel}/${f.code}/`;
+            f.id = `fixed_${f.funnel}_${f.code}`;
             f.created_at = null;
         });
 
@@ -69,7 +96,7 @@ router.get('/api/admin/slugs', authenticateToken, requireAdmin, async (_req, res
 });
 
 // POST /api/admin/slugs — gera nova
-router.post('/api/admin/slugs', authenticateToken, requireAdmin, express.json(), async (req, res) => {
+router.post('/api/admin/slugs', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
     try {
         await ensureTable();
         const { funnel = 'instagram', language = 'en', domain = 'zapstalker.com', notes = '' } = req.body || {};
@@ -89,7 +116,7 @@ router.post('/api/admin/slugs', authenticateToken, requireAdmin, express.json(),
 });
 
 // PATCH /api/admin/slugs/:id — atualiza status/notas
-router.patch('/api/admin/slugs/:id', authenticateToken, requireAdmin, express.json(), async (req, res) => {
+router.patch('/api/admin/slugs/:id', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
     try {
         const { status, notes } = req.body || {};
         const sets = [];
@@ -108,7 +135,7 @@ router.patch('/api/admin/slugs/:id', authenticateToken, requireAdmin, express.js
 });
 
 // POST /api/admin/slugs/batch — gera N slugs de uma vez
-router.post('/api/admin/slugs/batch', authenticateToken, requireAdmin, express.json(), async (req, res) => {
+router.post('/api/admin/slugs/batch', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
     try {
         await ensureTable();
         const { funnel = 'instagram', language = 'en', domain = 'zapstalker.com', count = 5 } = req.body || {};
@@ -128,7 +155,7 @@ router.post('/api/admin/slugs/batch', authenticateToken, requireAdmin, express.j
 });
 
 // GET /api/admin/slugs/check?url=<full_url> — health check de uma slug
-router.get('/api/admin/slugs/check', authenticateToken, requireAdmin, async (req, res) => {
+router.get('/api/admin/slugs/check', authenticateToken, requireSlugOrAdmin, async (req, res) => {
     try {
         const url = String(req.query.url || '').trim();
         if (!url) return res.status(400).json({ error: 'url obrigatória' });
@@ -164,22 +191,37 @@ router.get('/api/admin/slugs/check', authenticateToken, requireAdmin, async (req
             checks.offer_title = title;
         } catch (e) { checks.offer = false; checks.offer_error = e.message; }
 
-        // 3. Config: pixel e checkout via /api/insta/config com Referer desta slug
+        // 3. Pixel + checkout: Instagram via /api/insta/config; WhatsApp via HTML inline
+        const isWhatsapp = slug.includes('/whatsapp');
         try {
-            const configUrl = `https://${host}/api/insta/config`;
-            const r = await fetch(configUrl, { headers: { 'Referer': url } });
-            const cfg = await r.json();
-            // detecta idioma da slug
-            const isES = slug.includes('/ue/') || slug.includes('/es');
-            const lang = isES ? 'es' : 'en';
-            const pixelKey = 'pixel_id_' + lang;
-            const checkoutKey = 'checkout_url_' + lang + '_basic';
-            checks.pixel_id = cfg[pixelKey] || cfg['pixel_id_en'] || '(não encontrado)';
-            checks.pixel_ok = String(checks.pixel_id).includes('1419');
-            const co = cfg[checkoutKey] || cfg['checkout_url_en_basic'] || '';
-            checks.checkout_code = co.split('/').pop().split('?')[0];
-            // 2027 codes: GGB8/GGB9 (EN), GRTU/GRU0 (ES)
-            checks.checkout_ok = /GGB[89]|GRTU|GRU0/.test(checks.checkout_code);
+            if (!isWhatsapp) {
+                // Instagram: config API
+                const configUrl = `https://${host}/api/insta/config`;
+                const r = await fetch(configUrl, { headers: { 'Referer': url } });
+                const cfg = await r.json();
+                const isES = slug.includes('/ue/') || slug.includes('/es');
+                const lang = isES ? 'es' : 'en';
+                checks.pixel_id = cfg['pixel_id_' + lang] || cfg['pixel_id_en'] || '(não encontrado)';
+                checks.pixel_ok = String(checks.pixel_id).includes('1419');
+                const co = cfg['checkout_url_' + lang + '_basic'] || cfg['checkout_url_en_basic'] || '';
+                checks.checkout_code = co.split('/').pop().split('?')[0];
+                checks.checkout_ok = /GGB[89]|GRTU|GRU0/.test(checks.checkout_code);
+            } else {
+                // WhatsApp: pixel e checkout ficam no HTML (gestor-checkout middleware os troca)
+                const r = await fetch(url + '?fbclid=healthcheck&utm_source=FB', {
+                    headers: { 'User-Agent': UA_REAL, 'Accept': 'text/html', 'Accept-Language': 'en-US',
+                        'sec-ch-ua': '"Chromium";v="124"', 'sec-fetch-mode': 'navigate',
+                        'X-Forwarded-For': '73.162.100.50' },
+                    redirect: 'follow'
+                });
+                const html = await r.text();
+                const pixelMatch = html.match(/fbq\(['"]init['"],\s*['"](\d{15,16})['"]/);
+                checks.pixel_id = pixelMatch ? pixelMatch[1] : '(não encontrado no HTML)';
+                checks.pixel_ok = String(checks.pixel_id).includes('1419');
+                // 2027 checkout codes: GGC3/GGC9 (EN), GRUP/GS01 (ES)
+                checks.checkout_ok = /GGC[39]|GRUP|GS01/.test(html);
+                checks.checkout_code = checks.checkout_ok ? '2027 ✓' : '(antigo ou não encontrado)';
+            }
         } catch (e) { checks.config_error = e.message; }
 
         checks.all_ok = !!(checks.cloaker && checks.offer && checks.pixel_ok && checks.checkout_ok);
@@ -190,7 +232,7 @@ router.get('/api/admin/slugs/check', authenticateToken, requireAdmin, async (req
 });
 
 // POST /api/admin/slugs/check-all — verifica todas as ativas
-router.post('/api/admin/slugs/check-all', authenticateToken, requireAdmin, async (_req, res) => {
+router.post('/api/admin/slugs/check-all', authenticateToken, requireSlugOrAdmin, async (_req, res) => {
     try {
         await ensureTable();
         const r = await pool.query(`SELECT id, code, funnel, language, domain FROM ${TABLE} WHERE status='active'`);
