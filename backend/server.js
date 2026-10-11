@@ -1023,6 +1023,16 @@ INSTAGRAM_LANGS.forEach(lang => {
 // cloakada + estrita como qualquer /instagram/*. Aponte os anúncios de EN para
 // /instagram/us. A /instagram/en segue ativa (afiliados/legado não quebram).
 app.use('/instagram/us', express.static(path.join(instaStalkerPath_forTryfidelo, 'en'), staticOpts));
+// ── CONTINGÊNCIA DE SLUG (anti-blocklist do Meta) ──
+// O Meta bloqueia a STRING EXATA da URL. Se 10 campanhas usam a MESMA URL, um
+// bloqueio derruba todas. Aqui cada campanha/anúncio usa um CÓDIGO próprio e a
+// URL vira única: /instagram/u/<codigo> (EN) e /instagram/ue/<codigo> (ES).
+// Qualquer código serve a mesma pasta do idioma, então criar/trocar link é
+// INSTANTÂNEO (zero deploy): quando um é marcado, só aquela campanha migra de
+// código; as outras seguem no ar. Herdam pixel 1419 + checkout 2027 (rota do
+// gestor casa por startsWith /instagram) e cloaker estrito (prefixo /instagram).
+app.use('/instagram/u/:code', express.static(path.join(instaStalkerPath_forTryfidelo, 'en'), staticOpts));
+app.use('/instagram/ue/:code', express.static(path.join(instaStalkerPath_forTryfidelo, 'es'), staticOpts));
 // Instagram shared assets (face-api, etc.) — precisa estar acessível
 app.use('/instagram/shared', express.static(path.join(instaStalkerPath_forTryfidelo, 'shared'), {
     ...staticOpts,

@@ -2368,7 +2368,7 @@ router.get('/config', (req, res) => {
         // pixel-loader de lá usa LANGUAGE='en', então o idioma do funil precisa
         // resolver pra 'en' — senão o pixel do gestor cai em pixel_id_us e o
         // navegador fica no pixel global antigo.
-        const INSTA_SLUG_ALIAS = { us: 'en' };
+        const INSTA_SLUG_ALIAS = { us: 'en', ue: 'es' };
         let lang = 'en';
         const ref = req.get('referer') || '';
         if (ref) { const m = new URL(ref).pathname.match(/\/instagram\/([a-z]{2})\b/); if (m) lang = INSTA_SLUG_ALIAS[m[1]] || m[1]; }
