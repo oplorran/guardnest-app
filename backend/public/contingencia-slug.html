@@ -223,7 +223,7 @@ function show(){document.getElementById('loginBox').style.display='none';documen
 
 function renderStats(c){
   const S=[['s-total','📦','Total',c.total],['s-use','🔵','Em uso',c.in_use],['s-res','🟢','Reserva',c.reserve],['s-burn','🔴','Queimadas',c.burned],['s-ig','📸','Instagram',c.instagram],['s-wa','📱','WhatsApp',c.whatsapp]];
-  document.getElementById('statsBar').innerHTML=S.map(([cl,ic,l,v])=>`<div class="stat ${cl}"><div class="lbl">${ic} ${l}</div><div class="val">${v||0}</div></div>`).join('');
+  document.getElementById('statsBar').innerHTML=S.map(([cl,ic,l,v])=>`<div class="stat ${cl}"><span class="dot"></span><div class="meta"><div class="lbl">${ic} ${l}</div><div class="val">${v||0}</div></div></div>`).join('');
 }
 function clearFilters(){document.getElementById('filterFL').value='all';document.getElementById('filterStatus').value='all';renderTable();}
 
