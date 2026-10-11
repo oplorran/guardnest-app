@@ -1259,6 +1259,7 @@ app.use('/', adminFunnelIntelRoutes);
 app.use('/', adminDailyMetricsRoutes);
 app.use('/', adminLucroRealRoutes);
 app.use('/', require('./src/routes/admin-sales-report'));
+app.use('/', require('./src/routes/admin-slugs'));
 app.use('/', adminEsteirasRoutes);
 app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);
