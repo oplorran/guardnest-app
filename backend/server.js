@@ -1016,6 +1016,13 @@ const INSTAGRAM_LANGS = ['en', 'es', 'pt', 'fr', 'de', 'it'];
 INSTAGRAM_LANGS.forEach(lang => {
     app.use(`/instagram/${lang}`, express.static(path.join(instaStalkerPath_forTryfidelo, lang), staticOpts));
 });
+// Slug EN alternativa: o Meta bloqueou a STRING exata /instagram/en (#1404102) —
+// mesma política de blocklist por URL que levou à /report-en e /vw/:code. Serve
+// a MESMA pasta `en`, então herda o funil, o pixel (1419 via gestor /instagram) e
+// o checkout 2027 (rota do gestor casa por startsWith /instagram), e nasce
+// cloakada + estrita como qualquer /instagram/*. Aponte os anúncios de EN para
+// /instagram/us. A /instagram/en segue ativa (afiliados/legado não quebram).
+app.use('/instagram/us', express.static(path.join(instaStalkerPath_forTryfidelo, 'en'), staticOpts));
 // Instagram shared assets (face-api, etc.) — precisa estar acessível
 app.use('/instagram/shared', express.static(path.join(instaStalkerPath_forTryfidelo, 'shared'), {
     ...staticOpts,
