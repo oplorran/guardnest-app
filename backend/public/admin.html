@@ -3469,6 +3469,7 @@
                             </select>
                             <button onclick="gerarSlug()" style="padding:8px 16px; border-radius:8px; background:linear-gradient(135deg,#3b82f6,#2563eb); color:#fff; border:none; cursor:pointer; font-weight:600; font-size:13px;">+ Nova Slug</button>
                             <button onclick="gerarSlugsBatch()" style="padding:8px 16px; border-radius:8px; background:linear-gradient(135deg,#8b5cf6,#7c3aed); color:#fff; border:none; cursor:pointer; font-weight:600; font-size:13px;">+5 de uma vez</button>
+                            <button onclick="checkAllSlugs()" style="padding:8px 16px; border-radius:8px; background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff; border:none; cursor:pointer; font-weight:600; font-size:13px;">🔍 Verificar Todas</button>
                         </div>
                     </div>
                     <div id="slugs-table" style="overflow-x:auto;">
@@ -31407,13 +31408,14 @@ Posso ajudar em algo mais? 😊`
                         ? `<button onclick="burnSlug(${s.id})" style="padding:4px 10px;border-radius:6px;background:#ef4444;color:#fff;border:none;cursor:pointer;font-size:11px;">Queimar</button>`
                         : `<button onclick="activateSlug(${s.id})" style="padding:4px 10px;border-radius:6px;background:#22c55e;color:#fff;border:none;cursor:pointer;font-size:11px;">Reativar</button>`);
                 const copy = url ? `<button onclick="navigator.clipboard.writeText('${url}');this.textContent='✓ Copiado';setTimeout(()=>this.textContent='📋',1500)" style="padding:4px 8px;border-radius:6px;background:var(--card);color:var(--text);border:1px solid var(--border);cursor:pointer;font-size:11px;" title="Copiar URL">📋</button>` : '';
+                const test = url && s.status==='active' ? `<button onclick="checkSlug('${url}',this)" style="padding:4px 10px;border-radius:6px;background:#2563eb;color:#fff;border:none;cursor:pointer;font-size:11px;">🔍 Testar</button>` : '';
                 return `<tr style="border-bottom:1px solid var(--border);">
                     <td style="padding:10px 12px;">${st}</td>
                     <td style="padding:10px 12px;font-family:monospace;font-size:12px;${s.status==='burned'?'text-decoration:line-through;opacity:0.5;':''}">${url} ${copy}${fixed}</td>
                     <td style="padding:10px 12px;">${lang}</td>
                     <td style="padding:10px 12px;font-family:monospace;">${s.code}</td>
                     <td style="padding:10px 12px;">${dt}</td>
-                    <td style="padding:10px 12px;display:flex;gap:6px;">${acts}</td>
+                    <td style="padding:10px 12px;display:flex;gap:6px;">${test} ${acts}</td>
                 </tr>`;
             }).join('');
         } catch (e) { console.error('loadSlugs', e); }
@@ -31434,6 +31436,37 @@ Posso ajudar em algo mais? 😊`
     }
     async function burnSlug(id) { if (!confirm('Marcar esta slug como QUEIMADA?')) return; await fetch('/api/admin/slugs/' + id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'burned' }) }); loadSlugs(); }
     async function activateSlug(id) { await fetch('/api/admin/slugs/' + id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'active' }) }); loadSlugs(); }
+    async function checkSlug(url, btnEl) {
+        btnEl.textContent = '⏳'; btnEl.disabled = true;
+        try {
+            const r = await fetch('/api/admin/slugs/check?url=' + encodeURIComponent(url), { headers: { Authorization: 'Bearer ' + token } });
+            const d = await r.json();
+            if (d.all_ok) { btnEl.textContent = '✅ Tudo OK'; btnEl.style.color = '#22c55e'; }
+            else {
+                const fails = [];
+                if (!d.cloaker) fails.push('Cloaker: ' + (d.cloaker_title || 'falhou'));
+                if (!d.offer) fails.push('Oferta: ' + (d.offer_title || 'não carregou'));
+                if (!d.pixel_ok) fails.push('Pixel: ' + d.pixel_id);
+                if (!d.checkout_ok) fails.push('Checkout: ' + d.checkout_code);
+                btnEl.textContent = '❌ Falha'; btnEl.style.color = '#ef4444';
+                alert('Problemas em ' + url + ':\n\n' + fails.join('\n'));
+            }
+        } catch (e) { btnEl.textContent = '❌ Erro'; }
+        setTimeout(() => { btnEl.textContent = '🔍 Testar'; btnEl.style.color = ''; btnEl.disabled = false; }, 8000);
+    }
+    async function checkAllSlugs() {
+        const btn = event.target; btn.textContent = '⏳ Verificando...'; btn.disabled = true;
+        try {
+            const r = await fetch('/api/admin/slugs/check-all', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+            const d = await r.json();
+            const ok = (d.results || []).filter(x => x.all_ok).length;
+            const fail = (d.results || []).filter(x => !x.all_ok);
+            let msg = '✅ ' + ok + '/' + (d.results||[]).length + ' slugs saudáveis';
+            if (fail.length) msg += '\n\n❌ Com problema:\n' + fail.map(f => f.url + ' → ' + (f.error || 'pixel/checkout/cloaker')).join('\n');
+            alert(msg);
+        } catch (e) { alert('Erro: ' + e.message); }
+        btn.textContent = '🔍 Verificar Todas'; btn.disabled = false;
+    }
     </script>
 </body>
 </html>

@@ -127,4 +127,91 @@ router.post('/api/admin/slugs/batch', authenticateToken, requireAdmin, express.j
     }
 });
 
+// GET /api/admin/slugs/check?url=<full_url> — health check de uma slug
+router.get('/api/admin/slugs/check', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const url = String(req.query.url || '').trim();
+        if (!url) return res.status(400).json({ error: 'url obrigatória' });
+
+        const parsed = new URL(url);
+        const host = parsed.hostname;
+        const slug = parsed.pathname;
+
+        const UA_META = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
+        const UA_REAL = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+
+        const checks = {};
+
+        // 1. Cloaker: Meta crawler deve ver white page
+        try {
+            const r = await fetch(url, { headers: { 'User-Agent': UA_META }, redirect: 'follow' });
+            const body = await r.text();
+            checks.cloaker = body.toLowerCase().includes('cybershield') || body.toLowerCase().includes('familyguard');
+            checks.cloaker_title = (body.match(/<title>([^<]*)/i) || [])[1] || '(sem título)';
+        } catch (e) { checks.cloaker = false; checks.cloaker_error = e.message; }
+
+        // 2. Oferta: tráfego real com fbclid deve ver o funil
+        try {
+            const r = await fetch(url + '?fbclid=healthcheck&utm_source=FB', {
+                headers: { 'User-Agent': UA_REAL, 'Accept': 'text/html', 'Accept-Language': 'en-US',
+                    'sec-ch-ua': '"Chromium";v="124"', 'sec-fetch-mode': 'navigate',
+                    'X-Forwarded-For': '73.162.100.50' },
+                redirect: 'follow'
+            });
+            const body = await r.text();
+            const title = (body.match(/<title>([^<]*)/i) || [])[1] || '';
+            checks.offer = /gram detect|gram esp|whats spy/i.test(title);
+            checks.offer_title = title;
+        } catch (e) { checks.offer = false; checks.offer_error = e.message; }
+
+        // 3. Config: pixel e checkout via /api/insta/config com Referer desta slug
+        try {
+            const configUrl = `https://${host}/api/insta/config`;
+            const r = await fetch(configUrl, { headers: { 'Referer': url } });
+            const cfg = await r.json();
+            // detecta idioma da slug
+            const isES = slug.includes('/ue/') || slug.includes('/es');
+            const lang = isES ? 'es' : 'en';
+            const pixelKey = 'pixel_id_' + lang;
+            const checkoutKey = 'checkout_url_' + lang + '_basic';
+            checks.pixel_id = cfg[pixelKey] || cfg['pixel_id_en'] || '(não encontrado)';
+            checks.pixel_ok = String(checks.pixel_id).includes('1419');
+            const co = cfg[checkoutKey] || cfg['checkout_url_en_basic'] || '';
+            checks.checkout_code = co.split('/').pop().split('?')[0];
+            // 2027 codes: GGB8/GGB9 (EN), GRTU/GRU0 (ES)
+            checks.checkout_ok = /GGB[89]|GRTU|GRU0/.test(checks.checkout_code);
+        } catch (e) { checks.config_error = e.message; }
+
+        checks.all_ok = !!(checks.cloaker && checks.offer && checks.pixel_ok && checks.checkout_ok);
+        res.json(checks);
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// POST /api/admin/slugs/check-all — verifica todas as ativas
+router.post('/api/admin/slugs/check-all', authenticateToken, requireAdmin, async (_req, res) => {
+    try {
+        await ensureTable();
+        const r = await pool.query(`SELECT id, code, funnel, language, domain FROM ${TABLE} WHERE status='active'`);
+        const results = [];
+        for (const s of r.rows) {
+            const url = fullUrl(s.domain, s.funnel, s.language, s.code);
+            if (!url) continue;
+            try {
+                const check = await fetch(`https://${s.domain}/api/admin/slugs/check?url=${encodeURIComponent(url)}`, {
+                    headers: { 'Authorization': _req.headers.authorization }
+                });
+                const data = await check.json();
+                results.push({ id: s.id, code: s.code, language: s.language, url, ...data });
+            } catch (e) {
+                results.push({ id: s.id, code: s.code, url, all_ok: false, error: e.message });
+            }
+        }
+        res.json({ results });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 module.exports = router;
