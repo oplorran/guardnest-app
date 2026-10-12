@@ -332,4 +332,129 @@ router.post('/api/admin/slugs/bulk-burn', authenticateToken, requireSlugOrAdmin,
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ═══════════════════════ URLs DE ANÚNCIO (ENTRY WORKER) ═══════════════════════
+// Rastreia as URLs de isca geradas pelo painel: salvar, marcar queimada, testar.
+const ETABLE = 'entry_ad_urls';
+
+async function ensureEntryTable() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS ${ETABLE} (
+            id SERIAL PRIMARY KEY,
+            domain VARCHAR(120) NOT NULL,
+            hash VARCHAR(40) NOT NULL,
+            funnel VARCHAR(20),
+            language VARCHAR(5),
+            campaign VARCHAR(200),
+            full_url TEXT NOT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'active',
+            created_at TIMESTAMPTZ DEFAULT NOW(),
+            burned_at TIMESTAMPTZ,
+            last_check_ok BOOLEAN,
+            last_check_at TIMESTAMPTZ,
+            last_check_detail TEXT,
+            notes TEXT
+        );
+    `);
+}
+
+// POST /api/admin/entry-urls — salva uma URL de anúncio gerada
+router.post('/api/admin/entry-urls', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
+    try {
+        await ensureEntryTable();
+        const { domain, hash, funnel = '', language = '', campaign = '', full_url } = req.body || {};
+        if (!domain || !hash || !full_url) return res.status(400).json({ error: 'domain, hash e full_url obrigatórios' });
+        const r = await pool.query(
+            `INSERT INTO ${ETABLE} (domain, hash, funnel, language, campaign, full_url, status)
+             VALUES ($1,$2,$3,$4,$5,$6,'active') RETURNING id`,
+            [domain, hash, funnel, language, campaign, full_url]
+        );
+        res.json({ success: true, id: r.rows[0].id });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// GET /api/admin/entry-urls — lista
+router.get('/api/admin/entry-urls', authenticateToken, requireSlugOrAdmin, async (_req, res) => {
+    try {
+        await ensureEntryTable();
+        const r = await pool.query(`SELECT * FROM ${ETABLE} ORDER BY
+            CASE status WHEN 'active' THEN 0 ELSE 1 END, created_at DESC`);
+        const counts = {
+            total: r.rows.length,
+            active: r.rows.filter(x => x.status === 'active').length,
+            burned: r.rows.filter(x => x.status === 'burned').length,
+        };
+        res.json({ urls: r.rows, counts });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// PATCH /api/admin/entry-urls/:id — status/notes
+router.patch('/api/admin/entry-urls/:id', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
+    try {
+        const { status, notes } = req.body || {};
+        const sets = []; const vals = []; let i = 1;
+        if (status === 'burned') sets.push(`status='burned'`, `burned_at=NOW()`);
+        if (status === 'active') sets.push(`status='active'`, `burned_at=NULL`);
+        if (notes !== undefined) { sets.push(`notes=$${i++}`); vals.push(notes); }
+        if (!sets.length) return res.status(400).json({ error: 'nada a atualizar' });
+        vals.push(parseInt(req.params.id));
+        await pool.query(`UPDATE ${ETABLE} SET ${sets.join(',')} WHERE id=$${i}`, vals);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// DELETE /api/admin/entry-urls/:id
+router.delete('/api/admin/entry-urls/:id', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        await pool.query(`DELETE FROM ${ETABLE} WHERE id=$1`, [parseInt(req.params.id)]);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// GET /api/admin/entry-urls/check?url= — testa o roteamento da isca
+// Confirma: humano+cid → oferta (não white) · bot → white. Persiste o resultado.
+const EUA_HUMAN = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const EUA_BOT = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
+
+async function runEntryCheck(fullUrl) {
+    const checks = { url: fullUrl };
+    // 1) Humano + cid → deve ir pra OFERTA (zapstalker/zappdetect), NÃO pra white
+    try {
+        const r = await fetch(fullUrl, { headers: { 'User-Agent': EUA_HUMAN }, redirect: 'manual' });
+        const loc = r.headers.get('location') || '';
+        checks.human_to = loc;
+        checks.human_ok = /zapstalker\.com\/(instagram|whatsapp)|zappdetect\.com/i.test(loc) && !/cybershield|familyguard/i.test(loc);
+    } catch (e) { checks.human_ok = false; checks.human_err = e.message; }
+    // 2) Bot → deve ir pra WHITE (cybershield/familyguard)
+    try {
+        const r = await fetch(fullUrl, { headers: { 'User-Agent': EUA_BOT }, redirect: 'manual' });
+        const loc = r.headers.get('location') || '';
+        checks.bot_to = loc;
+        checks.bot_ok = /cybershield|familyguard|oakandtruth/i.test(loc);
+    } catch (e) { checks.bot_ok = false; checks.bot_err = e.message; }
+    // 3) Sem cid → deve ir pra WHITE
+    try {
+        const noCid = fullUrl.replace(/([?&])cid=[^&]*/i, '$1').replace(/[?&]$/, '');
+        const r = await fetch(noCid, { headers: { 'User-Agent': EUA_HUMAN }, redirect: 'manual' });
+        const loc = r.headers.get('location') || '';
+        checks.nocid_ok = /cybershield|familyguard|oakandtruth/i.test(loc);
+    } catch (e) { checks.nocid_ok = false; }
+    checks.all_ok = !!(checks.human_ok && checks.bot_ok && checks.nocid_ok);
+    return checks;
+}
+
+router.get('/api/admin/entry-urls/check', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const url = String(req.query.url || '').trim();
+        if (!url) return res.status(400).json({ error: 'url obrigatória' });
+        const checks = await runEntryCheck(url);
+        const id = parseInt(req.query.id);
+        if (id > 0) {
+            await ensureEntryTable();
+            await pool.query(`UPDATE ${ETABLE} SET last_check_ok=$1, last_check_at=NOW(), last_check_detail=$2 WHERE id=$3`,
+                [checks.all_ok, JSON.stringify(checks), id]).catch(() => {});
+        }
+        res.json(checks);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 module.exports = router;
