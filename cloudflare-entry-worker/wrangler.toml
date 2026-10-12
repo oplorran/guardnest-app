@@ -50,14 +50,16 @@ CID_SECRET = "ece1874fed66"
 # Mapa de rotas: hash do path → {offer, safe}
 # O hash vai no path: https://dominio-isca.com/spy_en/?cid=...
 # Cada hash aponta pra um funil/idioma diferente.
+# Oferta SEMPRE no zapstalker.com = nosso funil real (pixel 1419 + CAPI +
+# checkout 2027 + otimização). NÃO usar zappdetect.com (pixel 726 antigo, sem CAPI).
 ROUTES = '''
 {
   "spy_en": {
-    "offer": "https://ingles.zappdetect.com/",
+    "offer": "https://zapstalker.com/instagram/en/",
     "safe": "https://oakandtruth.com/cybershield/en/"
   },
   "spy_es": {
-    "offer": "https://espanhol.zappdetect.com/",
+    "offer": "https://zapstalker.com/instagram/es/",
     "safe": "https://oakandtruth.com/cybershield/es/"
   },
   "zap_en": {
@@ -72,7 +74,7 @@ ROUTES = '''
 '''
 
 # Fallback se o hash do path não casar com nenhuma rota
-DEFAULT_OFFER = "https://ingles.zappdetect.com/"
+DEFAULT_OFFER = "https://zapstalker.com/instagram/en/"
 DEFAULT_SAFE = "https://oakandtruth.com/cybershield/en/"
 
 # "1" = repassa utm_source, utm_medium, etc. pro offer (recomendado)
