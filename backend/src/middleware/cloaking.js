@@ -1282,6 +1282,17 @@ function createCloakingMiddleware() {
         // redireciona pra URL LIMPA (sem o segredo) — assim o pixel/Meta nunca
         // veem o segredo na URL da página onde dispara o PageView.
         const EW_SECRET = (process.env.ENTRY_WORKER_SECRET || '').trim();
+
+        // ── REVERSE PROXY HANDSHAKE (Cloudflare Worker server-side fetch) ─
+        // O Worker em modo proxy faz fetch server-side (sem cookie jar). Manda
+        // o segredo via header HTTP (nunca no browser). Aditivo: tráfego sem o
+        // header segue o fluxo normal.
+        const PROXY_HEADER = (req.headers['x-zp-proxy'] || '').trim();
+        if (EW_SECRET && PROXY_HEADER && PROXY_HEADER === EW_SECRET) {
+            stats.bypassed++;
+            return next();
+        }
+
         const EW_COOKIE = 'cloak_ew';
         if (EW_SECRET) {
             const ewQ = (req.query && typeof req.query.ew === 'string') ? req.query.ew : '';
