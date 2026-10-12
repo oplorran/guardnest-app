@@ -40,16 +40,18 @@ const ENTRY_WORKER = {
         .split(',').map((s) => s.trim()).filter(Boolean),
     // Token público que vai no parâmetro ?cid= do anúncio (arma o cloaker).
     cid: (process.env.ENTRY_WORKER_CID || 'ece1874fed66').trim(),
+    // Gestores da operação (aparece no dropdown do gerador).
+    gestors: String(process.env.ENTRY_GESTORS || 'MAGNUN,GABRIEL').split(',').map((s) => s.trim()).filter(Boolean),
     // Funis disponíveis (hash do path → funil/idioma). Espelha ROUTES do Worker.
-    // offer = destino real (p/ o health check validar que o funil serve).
     funnels: [
-        { hash: 'spy_en', funnel: 'instagram', language: 'en', label: '📸 Instagram · EN', offer: 'https://zapstalker.com/instagram/en/' },
-        { hash: 'spy_es', funnel: 'instagram', language: 'es', label: '📸 Instagram · ES', offer: 'https://zapstalker.com/instagram/es/' },
-        { hash: 'zap_en', funnel: 'whatsapp', language: 'en', label: '📱 WhatsApp · EN', offer: 'https://zapstalker.com/whatsapp/en/' },
-        { hash: 'zap_es', funnel: 'whatsapp', language: 'es', label: '📱 WhatsApp · ES', offer: 'https://zapstalker.com/whatsapp/es/' },
+        { hash: 'spy_en', funnel: 'instagram', language: 'en', label: '📸 Instagram · EN', shortLabel: 'S.GRAM.EN', offer: 'https://zapstalker.com/instagram/en/' },
+        { hash: 'spy_es', funnel: 'instagram', language: 'es', label: '📸 Instagram · ES', shortLabel: 'S.GRAM.ES', offer: 'https://zapstalker.com/instagram/es/' },
+        { hash: 'zap_en', funnel: 'whatsapp', language: 'en', label: '📱 WhatsApp · EN', shortLabel: 'S.ZAP.EN', offer: 'https://zapstalker.com/whatsapp/en/' },
+        { hash: 'zap_es', funnel: 'whatsapp', language: 'es', label: '📱 WhatsApp · ES', shortLabel: 'S.ZAP.ES', offer: 'https://zapstalker.com/whatsapp/es/' },
     ],
-    // Template de parâmetros de UTM (campo "Parâmetros de URL" do Meta).
-    utmTemplate: 'utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{adset.name}}',
+    // Parâmetros de URL do Meta Ads. Inclui UTMs padrão + atk (UTMify/cloaking upsell).
+    // O cid fica separado (adicionado pelo gerador antes dos UTMs).
+    utmTemplate: 'utm_source=FB&utm_campaign={{campaign.name}}|{{campaign.id}}&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}&atk=zsk_9f3a1c',
 };
 
 // GET /api/admin/slugs/entry-config — config pro gerador de URL do painel
