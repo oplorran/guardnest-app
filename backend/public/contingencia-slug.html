@@ -67,7 +67,14 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-
 .panel.hero{border-color:var(--indigo);box-shadow:0 0 0 1px var(--indigo) inset, 0 8px 32px rgba(34,197,94,.08)}
 .badge-new{background:linear-gradient(135deg,var(--indigo),var(--violet));color:#042d16;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.5px;text-transform:uppercase;margin-left:6px}
 .hero-desc{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:14px;max-width:760px}
-.hero-note{color:var(--muted);font-size:12px;margin-top:10px;padding:8px 12px;background:var(--card2);border-radius:8px;border-left:3px solid var(--indigo)}
+.ew-form{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.steps-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.step-card{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;flex:1;min-width:160px}
+.step-card strong{font-size:13px;line-height:1.3}
+.step-sub{font-size:11px;color:var(--muted)}
+.step-arrow{color:var(--muted2);font-size:18px;font-weight:700}
+.step-hint{color:var(--muted);font-size:11.5px;margin:0;line-height:1.5}
+.step-hint code{background:var(--card2);padding:1px 5px;border-radius:4px;font-size:11px;color:var(--indigo2)}
 .ew-result{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .ew-field{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:12px 14px}
 .ew-field .lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -197,29 +204,27 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
   <!-- GERADOR DE URL DE ANÚNCIO (Entry Worker / domínio-isca) -->
   <div class="panel hero">
     <div class="panel-title">🎣 Gerador de URL de Anúncio <span class="badge-new">novo</span></div>
-    <p class="hero-desc">Monte aqui a URL que vai no anúncio do Meta. O domínio-isca esconde o funil real: o Meta vê uma página inofensiva, o comprador vê a oferta. Se o Meta bloquear a isca, você troca só o domínio — sem perder a campanha otimizada.</p>
-    <div class="row">
-      <select id="ewFunnel" title="Funil e idioma"></select>
-      <select id="ewGestor" title="Gestor responsável"></select>
-      <select id="ewDomain" title="Domínio-isca (o que vai no anúncio)"></select>
-      <input type="text" id="ewCamp" placeholder="Nome/ID da campanha (ex: CBO 1 - 1 - 5)" style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter')gerarAdUrl()">
-      <button class="btn btn-primary" onclick="gerarAdUrl()">⚡ Gerar URL</button>
-    </div>
-    <p class="hero-note">💡 Cada URL gerada funciona pra sempre — gerar uma nova <strong>não desativa</strong> as anteriores. Todas são salvas automaticamente.</p>
-    <div id="ewResult" class="ew-result" style="display:none"></div>
-    <details class="help" open>
-      <summary>❓ Como colocar no Meta Ads (passo a passo)</summary>
-      <div class="help-body">
-        <ol>
-          <li><strong>Gere</strong> acima escolhendo o funil, o idioma e um nome pra campanha.</li>
-          <li>No Meta Ads, no nível do <strong>anúncio</strong>, copie o campo <strong>1 (URL)</strong> e cole em <strong>"URL do site"</strong>.</li>
-          <li>Copie o campo <strong>2 (Parâmetros)</strong> e cole em <strong>"Parâmetros de URL"</strong>.</li>
-          <li>Pronto. O <code>cid</code> está nos parâmetros — é ele que faz a oferta aparecer. <strong>Não remova o <code>cid</code>.</strong></li>
-          <li>O <code>fbclid</code> o Meta preenche sozinho no clique (não precisa adicionar).</li>
-        </ol>
-        <p class="help-note">💡 Use um <strong>nome diferente por campanha</strong> — assim cada uma tem sua própria URL e ficam isoladas. Se uma cair, as outras seguem.</p>
+    <p class="hero-desc">Gere a URL de isca pro Meta Ads — o comprador vê a oferta, o Meta vê a white page.</p>
+    <div class="ew-form">
+      <div class="row">
+        <select id="ewFunnel" title="Funil e idioma"></select>
+        <select id="ewGestor" title="Gestor"></select>
+        <select id="ewDomain" title="Domínio-isca"></select>
       </div>
-    </details>
+      <div class="row">
+        <input type="text" id="ewCamp" placeholder="Nome da campanha (ex: CBO 1 - 1 - 5)" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')gerarAdUrl()">
+        <button class="btn btn-primary" onclick="gerarAdUrl()">⚡ Gerar URL</button>
+      </div>
+    </div>
+    <div id="ewResult" class="ew-result" style="display:none"></div>
+    <div class="steps-row">
+      <div class="step-card"><span class="step-num">1</span><div><strong>Gere a URL</strong><br><span class="step-sub">Escolha funil + gestor + nome</span></div></div>
+      <span class="step-arrow">→</span>
+      <div class="step-card"><span class="step-num">2</span><div><strong>Copie os 3 campos</strong><br><span class="step-sub">URL + Parâmetros + Nome</span></div></div>
+      <span class="step-arrow">→</span>
+      <div class="step-card"><span class="step-num">3</span><div><strong>Cole no Meta Ads</strong><br><span class="step-sub">URL do site + Parâmetros de URL</span></div></div>
+    </div>
+    <p class="step-hint">⚠️ Não remova o <code>cid</code> dos parâmetros. O <code>fbclid</code> o Meta preenche sozinho. Cada URL é independente e fica salva.</p>
   </div>
 
   <!-- CAMPANHAS RASTREADAS (Entry Worker) -->
