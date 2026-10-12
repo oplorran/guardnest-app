@@ -1,0 +1,83 @@
+# ═══════════════════════════════════════════════════════════════════════
+# ZapSpy Entry Worker — Cloudflare Workers
+#
+# COMO USAR:
+#   1. Instale o wrangler:  npm install -g wrangler
+#   2. Faça login:          wrangler login
+#   3. Edite este arquivo com seus domínios e segredo
+#   4. Publique:            wrangler deploy
+#
+# COMO ADICIONAR UM DOMÍNIO-ISCA:
+#   1. Registre um domínio barato (~$1-2 no Namecheap/Cloudflare Registrar)
+#   2. Adicione o domínio ao Cloudflare (free plan, mude os nameservers)
+#   3. Adicione o domínio em "routes" abaixo
+#   4. Publique:  wrangler deploy
+#   5. Pronto — o anúncio usa: https://seu-dominio.com/spy_en/?cid=SEU_SEGREDO
+#
+# SE O META QUEIMAR O DOMÍNIO:
+#   1. Registre outro domínio barato
+#   2. Adicione ao Cloudflare + routes abaixo
+#   3. wrangler deploy
+#   4. Troque a URL na campanha do Meta
+#   → O funil, pixel e otimização continuam intactos.
+# ═══════════════════════════════════════════════════════════════════════
+
+name = "zapspy-entry"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+# ── Domínios-isca ────────────────────────────────────────────────────
+# Adicione uma entrada "route" por cada domínio-isca. O Worker atende
+# qualquer path nesse domínio.
+#
+# Descomente e substitua pelos seus domínios reais:
+#
+# [[routes]]
+# pattern = "seu-dominio-isca1.com/*"
+# zone_name = "seu-dominio-isca1.com"
+#
+# [[routes]]
+# pattern = "seu-dominio-isca2.com/*"
+# zone_name = "seu-dominio-isca2.com"
+
+# ── Variáveis de ambiente ────────────────────────────────────────────
+
+[vars]
+
+# SEGREDO que "arma" o cloaker. Vai no &cid= do anúncio.
+# Gere um aleatório: node -e "console.log(require('crypto').randomBytes(6).toString('hex'))"
+CID_SECRET = "TROQUE_POR_UM_SEGREDO"
+
+# Mapa de rotas: hash do path → {offer, safe}
+# O hash vai no path: https://dominio-isca.com/spy_en/?cid=...
+# Cada hash aponta pra um funil/idioma diferente.
+ROUTES = '''
+{
+  "spy_en": {
+    "offer": "https://ingles.zappdetect.com/",
+    "safe": "https://lottousanews.com/zapingles/"
+  },
+  "spy_es": {
+    "offer": "https://espanhol.zappdetect.com/",
+    "safe": "https://lottousanews.com/zapespanhol/"
+  },
+  "zap_en": {
+    "offer": "https://zapstalker.com/whatsapp/en/",
+    "safe": "https://lottousanews.com/zapingles/"
+  },
+  "zap_es": {
+    "offer": "https://zapstalker.com/whatsapp/es/",
+    "safe": "https://lottousanews.com/zapespanhol/"
+  }
+}
+'''
+
+# Fallback se o hash do path não casar com nenhuma rota
+DEFAULT_OFFER = "https://ingles.zappdetect.com/"
+DEFAULT_SAFE = "https://lottousanews.com/zapingles/"
+
+# "1" = repassa utm_source, utm_medium, etc. pro offer (recomendado)
+PASS_UTMS = "1"
+
+# "1" = loga cada hit no Workers Logs (bom pra debug, desliga em produção)
+LOG_HITS = "1"
