@@ -317,7 +317,7 @@ function gerarAdUrl(){
   // Código ALEATÓRIO no path (isola cada campanha + difícil do Meta rastrear).
   const code=Math.random().toString(36).slice(2,8);
   const base=`https://${domain}/${hash}/${code}/`;
-  const params=`cid=${EW.cid}&${EW.utmTemplate}`;
+  const params=`${EW.utmTemplate}&cid=${EW.cid}`;
   const full=`${base}?${params}`;
   // Label formatado no padrão de nomenclatura: [data] - [GESTOR] - [estrutura] - [funil]
   const hoje=new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});

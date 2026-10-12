@@ -49,8 +49,8 @@ const ENTRY_WORKER = {
         { hash: 'zap_en', funnel: 'whatsapp', language: 'en', label: '📱 WhatsApp · EN', shortLabel: 'S.ZAP.EN', offer: 'https://zapstalker.com/whatsapp/en/' },
         { hash: 'zap_es', funnel: 'whatsapp', language: 'es', label: '📱 WhatsApp · ES', shortLabel: 'S.ZAP.ES', offer: 'https://zapstalker.com/whatsapp/es/' },
     ],
-    // Parâmetros de URL do Meta Ads. Inclui UTMs padrão + atk (UTMify/cloaking upsell).
-    // O cid fica separado (adicionado pelo gerador antes dos UTMs).
+    // Parâmetros de URL do Meta Ads. UTMs primeiro (UTMify lê na ordem),
+    // atk do cloaking upsell, e o cid por ÚLTIMO (não interfere nos UTMs).
     utmTemplate: 'utm_source=FB&utm_campaign={{campaign.name}}|{{campaign.id}}&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}&atk=zsk_9f3a1c',
 };
 
