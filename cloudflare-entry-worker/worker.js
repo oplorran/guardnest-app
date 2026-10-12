@@ -103,6 +103,53 @@ function isBot(userAgent) {
   return BOT_UA_PATTERNS.some((re) => re.test(userAgent));
 }
 
+// ASNs de datacenter / cloud / hosting + Meta. Comprador real navega por
+// operadora móvel ou provedor residencial; tráfego vindo destes ASNs é
+// scanner/crawler/VPN de datacenter — manda pra white. O Cloudflare entrega
+// o ASN em request.cf.asn de graça em qualquer plano.
+const DATACENTER_ASNS = new Set([
+  32934, 63293,       // Meta / Facebook
+  16509, 14618, 8987, // Amazon AWS
+  15169, 396982, 139070, 139190, // Google / Google Cloud
+  8075, 8068, 8069,   // Microsoft / Azure
+  13335,              // Cloudflare
+  14061,              // DigitalOcean
+  16276,              // OVH
+  24940,              // Hetzner
+  20473, 63949,       // Vultr / Linode (Akamai)
+  45102, 37963,       // Alibaba
+  132203, 45090,      // Tencent
+  46606,              // Unified Layer
+  26496,              // GoDaddy
+  12876,              // Scaleway / Online
+  51167,              // Contabo
+]);
+
+function isDatacenterOrVerifiedBot(request) {
+  const cf = request.cf || {};
+  // Bot verificado que o Cloudflare já conhece (Googlebot, facebookexternalhit…)
+  if (cf.botManagement && cf.botManagement.verifiedBot) return true;
+  // Score de bot (quando disponível): <=30 é muito provável bot
+  if (cf.botManagement && typeof cf.botManagement.score === 'number' && cf.botManagement.score > 0 && cf.botManagement.score <= 30) return true;
+  // ASN de datacenter/cloud/Meta
+  const asn = Number(cf.asn || 0);
+  if (asn && DATACENTER_ASNS.has(asn)) return true;
+  return false;
+}
+
+// Geo-targeting OPCIONAL. Se GEO_ALLOW estiver vazio, permite todos os países
+// (comportamento padrão). Se preenchido (ex: "US,GB,CA,AU"), só esses países
+// veem a oferta; o resto cai na white. Por rota: route.geo sobrepõe o global.
+function geoAllowed(request, env) {
+  const cf = request.cf || {};
+  const country = String(cf.country || request.headers.get('cf-ipcountry') || '').toUpperCase();
+  const raw = (env.GEO_ALLOW || '').trim();
+  if (!raw) return true; // sem restrição
+  const allow = raw.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+  if (!allow.length) return true;
+  return allow.includes(country);
+}
+
 // Prefetch/preview do navegador — não é o clique real
 function isPrefetch(request) {
   const purpose = request.headers.get('purpose') || request.headers.get('x-purpose') || '';
@@ -206,10 +253,19 @@ export default {
       // Bot com CID certo → safe (Meta reviewer pode ter o link do anúncio)
       destination = 'safe';
       reason = 'bot_ua';
+    } else if (isDatacenterOrVerifiedBot(request)) {
+      // Tráfego de datacenter/cloud/Meta ou bot verificado pelo Cloudflare →
+      // scanner, não comprador real. White page.
+      destination = 'safe';
+      reason = 'datacenter_asn';
     } else if (isPrefetch(request)) {
       // Prefetch do navegador → safe
       destination = 'safe';
       reason = 'prefetch';
+    } else if (!geoAllowed(request, env)) {
+      // País fora da lista de permitidos (se configurada) → safe
+      destination = 'safe';
+      reason = 'geo_blocked';
     } else {
       // Humano + CID válido → OFERTA
       destination = 'offer';
@@ -232,6 +288,7 @@ export default {
       : targetBase;
 
     if (log) {
+      const cf = request.cf || {};
       console.log(JSON.stringify({
         ts: new Date().toISOString(),
         hash: route.hash,
@@ -240,6 +297,9 @@ export default {
         ua: ua.slice(0, 80),
         ip: request.headers.get('cf-connecting-ip') || '?',
         country: request.headers.get('cf-ipcountry') || '?',
+        asn: cf.asn || '?',
+        asOrg: cf.asOrganization || '?',
+        botScore: (cf.botManagement && cf.botManagement.score) || '?',
       }));
     }
 
