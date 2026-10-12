@@ -343,6 +343,39 @@ router.post('/api/admin/slugs/bulk-burn', authenticateToken, requireSlugOrAdmin,
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ═══════════════════════ HIT TRACKING (ENTRY WORKER → BACKEND) ════════════════
+// O Worker manda um beacon fire-and-forget pra cada clique. O backend incrementa
+// contadores na entry_ad_urls. Sem auth (o Worker não tem JWT, e o overhead de
+// autenticar cada hit é desnecessário — o endpoint só incrementa contadores).
+
+router.post('/api/entry-hit', express.json(), async (req, res) => {
+    try {
+        const { path: hitPath, dest, hash, country } = req.body || {};
+        if (!hitPath) return res.status(400).json({ ok: false });
+
+        // Extrai o code do path: /spy_en/abc123/ → abc123
+        const segments = String(hitPath).replace(/^\/+|\/+$/g, '').split('/');
+        const code = segments[1] || '';
+        if (!code) return res.json({ ok: true, matched: false });
+
+        // Tenta casar com uma entry_ad_url pelo code no full_url
+        const isHuman = dest === 'offer';
+        const result = await pool.query(`
+            UPDATE entry_ad_urls SET
+                hits_total = COALESCE(hits_total, 0) + 1,
+                hits_human = COALESCE(hits_human, 0) + ${isHuman ? 1 : 0},
+                hits_bot = COALESCE(hits_bot, 0) + ${isHuman ? 0 : 1},
+                last_hit_at = NOW()
+            WHERE full_url LIKE $1 AND status = 'active'
+            RETURNING id
+        `, [`%/${code}/%`]);
+
+        res.json({ ok: true, matched: result.rowCount > 0 });
+    } catch (e) {
+        res.json({ ok: false });
+    }
+});
+
 // ═══════════════════════ URLs DE ANÚNCIO (ENTRY WORKER) ═══════════════════════
 // Rastreia as URLs de isca geradas pelo painel: salvar, marcar queimada, testar.
 const ETABLE = 'entry_ad_urls';
@@ -366,6 +399,14 @@ async function ensureEntryTable() {
             notes TEXT
         );
     `);
+    // Migrações incrementais (hit tracking)
+    const addCol = async (col, type) => {
+        await pool.query(`ALTER TABLE ${ETABLE} ADD COLUMN IF NOT EXISTS ${col} ${type}`).catch(() => {});
+    };
+    await addCol('hits_total', 'INTEGER DEFAULT 0');
+    await addCol('hits_human', 'INTEGER DEFAULT 0');
+    await addCol('hits_bot', 'INTEGER DEFAULT 0');
+    await addCol('last_hit_at', 'TIMESTAMPTZ');
 }
 
 // POST /api/admin/entry-urls — salva uma URL de anúncio gerada

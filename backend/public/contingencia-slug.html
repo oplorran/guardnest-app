@@ -240,7 +240,7 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
     <div class="table-wrap" style="margin-top:12px">
       <table>
         <thead><tr>
-          <th>Status</th><th>Saúde</th><th>Funil</th><th>Campanha</th><th>Domínio-isca</th><th>Criada</th><th style="text-align:right">Ações</th>
+          <th>Status</th><th>Saúde</th><th>Funil</th><th>Campanha</th><th>Cliques</th><th>Último hit</th><th style="text-align:right">Ações</th>
         </tr></thead>
         <tbody id="ewTb"></tbody>
       </table>
@@ -465,8 +465,9 @@ function renderEntryUrls(){
     acts+=`<button class="btn btn-ghost btn-icon" title="Deletar" style="color:var(--red)" onclick="delEntry(${s.id})">🗑</button>`;
     return `<tr class="${s.status==='burned'?'burned':''}">
       <td>${pill}</td><td>${health}</td><td>${tag} ${(s.language||'').toUpperCase()}</td>
-      <td style="font-size:12px"><a href="#" onclick="event.preventDefault();viewEntry(${s.id})" class="camp-link">${esc(s.campaign||'—')}</a></td><td class="mono" style="font-size:11.5px">${esc(s.domain)}</td>
-      <td style="color:var(--muted2);font-size:11px">${fmtDt(s.created_at)}</td>
+      <td style="font-size:12px"><a href="#" onclick="event.preventDefault();viewEntry(${s.id})" class="camp-link">${esc(s.campaign||'—')}</a></td>
+      <td style="font-size:12px"><span style="font-weight:700">${s.hits_total||0}</span> <span style="color:var(--muted2);font-size:10px">(👤${s.hits_human||0} 🤖${s.hits_bot||0})</span></td>
+      <td style="color:var(--muted2);font-size:11px">${s.last_hit_at?fmtDt(s.last_hit_at):'—'}</td>
       <td><div class="actions" style="justify-content:flex-end">${vw}${tst}${acts}</div></td>
     </tr>`;
   }).join('');

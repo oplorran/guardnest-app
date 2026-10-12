@@ -362,8 +362,23 @@ async function proxyOfferHtml(request, route, env) {
 // MAIN HANDLER
 // ════════════════════════════════════════════════════════════════════════
 
+// ════════════════════════════════════════════════════════════════════════
+// HIT TRACKING — beacon fire-and-forget pro backend
+// ════════════════════════════════════════════════════════════════════════
+
+function sendHitBeacon(ctx, env, data) {
+  const origin = (env.PROXY_ORIGIN || 'https://zapstalker.com').replace(/\/+$/, '');
+  ctx.waitUntil(
+    fetch(origin + '/api/entry-hit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }).catch(() => {})
+  );
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const ua = request.headers.get('user-agent') || '';
     const secret = (env.CID_SECRET || '').trim();
@@ -430,13 +445,13 @@ export default {
             const resp = await proxyOfferHtml(request, route, env);
             const newResp = new Response(resp.body, resp);
             newResp.headers.append('Set-Cookie', cookieHeader);
-            return logAndReturn(newResp, log, request, route, destination, reason);
+            return logAndReturn(newResp, log, request, route, destination, reason, ctx, env);
           }
 
           const target = appendUtms(route.offer, clean.toString(), env);
           return logAndReturn(
             new Response(null, { status: 302, headers: { Location: target, 'Set-Cookie': cookieHeader } }),
-            log, request, route, destination, reason
+            log, request, route, destination, reason, ctx, env
           );
         }
         // Sem pass → servir a página de challenge
@@ -445,7 +460,7 @@ export default {
         const pass = await generatePass(secret);
         return logAndReturn(
           new Response(challengeHtml(pass), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }),
-          log, request, route, destination, reason
+          log, request, route, destination, reason, ctx, env
         );
       }
       reason = 'challenge_cookie';
@@ -462,7 +477,7 @@ export default {
     // PROXY MODE: serve conteúdo do zapstalker sob o domínio-isca
     if (destination === 'offer' && proxyMode) {
       const resp = await proxyOfferHtml(request, route, env);
-      return logAndReturn(resp, log, request, route, destination, reason);
+      return logAndReturn(resp, log, request, route, destination, reason, ctx, env);
     }
 
     // REDIRECT MODE (padrão): 302 pro destino
@@ -472,24 +487,27 @@ export default {
 
     return logAndReturn(
       Response.redirect(target, 302),
-      log, request, route, destination, reason
+      log, request, route, destination, reason, ctx, env
     );
   },
 };
 
-function logAndReturn(response, log, request, route, destination, reason) {
+function logAndReturn(response, log, request, route, destination, reason, ctx, env) {
+  const country = request.headers.get('cf-ipcountry') || '?';
   if (log) {
     const cf = request.cf || {};
     console.log(JSON.stringify({
-      ts: new Date().toISOString(),
-      hash: route.hash,
-      dest: destination,
-      reason,
+      ts: new Date().toISOString(), hash: route.hash, dest: destination, reason,
       ua: (request.headers.get('user-agent') || '').slice(0, 80),
-      ip: request.headers.get('cf-connecting-ip') || '?',
-      country: request.headers.get('cf-ipcountry') || '?',
-      asn: cf.asn || '?',
+      ip: request.headers.get('cf-connecting-ip') || '?', country, asn: cf.asn || '?',
     }));
+  }
+  // Hit tracking: beacon pro backend (fire-and-forget, não atrasa o redirect)
+  if (ctx && env && destination !== 'challenge') {
+    sendHitBeacon(ctx, env, {
+      path: new URL(request.url).pathname,
+      hash: route.hash, dest: destination, reason, country,
+    });
   }
   return response;
 }
