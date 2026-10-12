@@ -41,11 +41,12 @@ const ENTRY_WORKER = {
     // Token público que vai no parâmetro ?cid= do anúncio (arma o cloaker).
     cid: (process.env.ENTRY_WORKER_CID || 'ece1874fed66').trim(),
     // Funis disponíveis (hash do path → funil/idioma). Espelha ROUTES do Worker.
+    // offer = destino real (p/ o health check validar que o funil serve).
     funnels: [
-        { hash: 'spy_en', funnel: 'instagram', language: 'en', label: '📸 Instagram · EN' },
-        { hash: 'spy_es', funnel: 'instagram', language: 'es', label: '📸 Instagram · ES' },
-        { hash: 'zap_en', funnel: 'whatsapp', language: 'en', label: '📱 WhatsApp · EN' },
-        { hash: 'zap_es', funnel: 'whatsapp', language: 'es', label: '📱 WhatsApp · ES' },
+        { hash: 'spy_en', funnel: 'instagram', language: 'en', label: '📸 Instagram · EN', offer: 'https://zapstalker.com/instagram/en/' },
+        { hash: 'spy_es', funnel: 'instagram', language: 'es', label: '📸 Instagram · ES', offer: 'https://zapstalker.com/instagram/es/' },
+        { hash: 'zap_en', funnel: 'whatsapp', language: 'en', label: '📱 WhatsApp · EN', offer: 'https://zapstalker.com/whatsapp/en/' },
+        { hash: 'zap_es', funnel: 'whatsapp', language: 'es', label: '📱 WhatsApp · ES', offer: 'https://zapstalker.com/whatsapp/es/' },
     ],
     // Template de parâmetros de UTM (campo "Parâmetros de URL" do Meta).
     utmTemplate: 'utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{adset.name}}',
@@ -415,30 +416,52 @@ router.delete('/api/admin/entry-urls/:id', authenticateToken, requireSlugOrAdmin
 const EUA_HUMAN = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const EUA_BOT = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
 
+const WHITE_RE = /cybershield|familyguard|oakandtruth/i;
+
 async function runEntryCheck(fullUrl) {
     const checks = { url: fullUrl };
-    // 1) Humano + cid → deve ir pra OFERTA (zapstalker/zappdetect), NÃO pra white
-    try {
-        const r = await fetch(fullUrl, { headers: { 'User-Agent': EUA_HUMAN }, redirect: 'manual' });
-        const loc = r.headers.get('location') || '';
-        checks.human_to = loc;
-        checks.human_ok = /zapstalker\.com\/(instagram|whatsapp)|zappdetect\.com/i.test(loc) && !/cybershield|familyguard/i.test(loc);
-    } catch (e) { checks.human_ok = false; checks.human_err = e.message; }
-    // 2) Bot → deve ir pra WHITE (cybershield/familyguard)
+    // Portão 1 — Bot → deve ir pra WHITE (confirma Worker vivo + detecção de bot)
     try {
         const r = await fetch(fullUrl, { headers: { 'User-Agent': EUA_BOT }, redirect: 'manual' });
         const loc = r.headers.get('location') || '';
         checks.bot_to = loc;
-        checks.bot_ok = /cybershield|familyguard|oakandtruth/i.test(loc);
+        checks.bot_ok = WHITE_RE.test(loc);
     } catch (e) { checks.bot_ok = false; checks.bot_err = e.message; }
-    // 3) Sem cid → deve ir pra WHITE
+    // Portão 2 — Sem cid → deve ir pra WHITE (confirma o gate do token)
     try {
         const noCid = fullUrl.replace(/([?&])cid=[^&]*/i, '$1').replace(/[?&]$/, '');
         const r = await fetch(noCid, { headers: { 'User-Agent': EUA_HUMAN }, redirect: 'manual' });
         const loc = r.headers.get('location') || '';
-        checks.nocid_ok = /cybershield|familyguard|oakandtruth/i.test(loc);
+        checks.nocid_to = loc;
+        checks.nocid_ok = WHITE_RE.test(loc);
     } catch (e) { checks.nocid_ok = false; }
-    checks.all_ok = !!(checks.human_ok && checks.bot_ok && checks.nocid_ok);
+    // Portão 3 — Worker roteia humano+cid pra OFERTA (não white). Do datacenter a
+    // blindagem manda pra white (esperado), então só validamos que NÃO deu erro e
+    // que o destino é white OU oferta — o roteamento em si está vivo.
+    try {
+        const r = await fetch(fullUrl, { headers: { 'User-Agent': EUA_HUMAN }, redirect: 'manual' });
+        checks.human_to = r.headers.get('location') || '';
+        checks.worker_alive = r.status >= 300 && r.status < 400;
+    } catch (e) { checks.worker_alive = false; }
+    // Portão 4 — A OFERTA realmente serve o funil? Usa o handshake ew (bypassa o
+    // cloaker, então funciona mesmo do datacenter). Descobre a oferta pelo hash.
+    try {
+        const hash = new URL(fullUrl).pathname.replace(/^\/+/, '').split('/')[0] || '';
+        const fn = ENTRY_WORKER.funnels.find((f) => f.hash === hash);
+        const ew = (process.env.ENTRY_WORKER_SECRET || '').trim();
+        if (fn && fn.offer && ew) {
+            const offerUrl = fn.offer + (fn.offer.includes('?') ? '&' : '?') + 'ew=' + encodeURIComponent(ew);
+            const r = await fetch(offerUrl, { headers: { 'User-Agent': EUA_HUMAN }, redirect: 'follow' });
+            const body = await r.text();
+            const title = (body.match(/<title>([^<]*)/i) || [])[1] || '';
+            checks.offer_title = title;
+            checks.offer_ok = !WHITE_RE.test(title) && /gram|whats spy|spy|detect|esp[íi]a|espion/i.test(title);
+        } else {
+            checks.offer_ok = null; // sem config p/ validar
+        }
+    } catch (e) { checks.offer_ok = false; checks.offer_err = e.message; }
+    // Saudável = portões de cloaking OK + oferta serve o funil (quando validável)
+    checks.all_ok = !!(checks.bot_ok && checks.nocid_ok && checks.worker_alive && (checks.offer_ok !== false));
     return checks;
 }
 
