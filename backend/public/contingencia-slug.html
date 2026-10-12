@@ -76,6 +76,10 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-
 .ew-step .step-num{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--indigo);color:#042d16;font-weight:800;font-size:11px;margin-right:6px}
 .ew-counts{font-size:12px;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0;margin-left:6px}
 .ew-saved-note{text-align:right;margin-top:8px}
+.ew-extras{display:flex;flex-direction:column;gap:12px}
+.ew-test-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ew-test-row a{text-decoration:none}
+.ew-alert{background:var(--red);color:#fff;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
 .btn-copy{padding:5px 12px;font-size:11px;border-radius:8px;background:var(--card2);color:var(--indigo2);border:1px solid var(--indigo);cursor:pointer;font-weight:700;white-space:nowrap;transition:.2s}
 .btn-copy:hover{background:var(--indigo);color:#042d16}
 /* HELP */
@@ -199,10 +203,19 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
   </div>
 
   <!-- CAMPANHAS RASTREADAS (Entry Worker) -->
+  <!-- ALERTA DE SAÚDE -->
+  <div class="ew-alert" id="ewAlert" style="display:none"></div>
+
   <div class="panel" id="ewTrackPanel" style="display:none">
-    <div class="row" style="justify-content:space-between;align-items:center">
+    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div class="panel-title" style="margin:0">📊 Campanhas rastreadas <span id="ewCounts" class="ew-counts"></span></div>
-      <button class="btn btn-amber btn-sm" onclick="checkAllEntry(this)">🔍 Testar todas</button>
+      <div class="row" style="gap:6px">
+        <select id="ewFilterGestor" onchange="renderEntryUrls()" style="font-size:12px;padding:5px 10px">
+          <option value="all">Todos os gestores</option>
+        </select>
+        <button class="btn btn-amber btn-sm" onclick="checkAllEntry(this)">🔍 Testar todas</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportEntryCSV()">📥 CSV</button>
+      </div>
     </div>
     <div class="table-wrap" style="margin-top:12px">
       <table>
@@ -335,7 +348,24 @@ function gerarAdUrl(){
       <div class="lbl"><span><span class="step-num">2</span> Parâmetros — cole no campo <strong>"Parâmetros de URL"</strong> do Meta</span><button class="btn-copy" onclick="cpy(this,'params')">📋 Copiar parâmetros</button></div>
       <div class="val">${hl(params)}</div>
     </div>
+    <div class="ew-extras">
+      <div class="ew-field ew-step">
+        <div class="lbl"><span><span class="step-num">3</span> Nome da campanha (cole no nome da campanha do Meta)</span><button class="btn-copy" onclick="cpy(this,'campName')">📋 Copiar nome</button></div>
+        <div class="val">${esc(label)}</div>
+      </div>
+      <div class="ew-test-row">
+        <a class="btn btn-green btn-sm" href="${esc(base)}?${esc(params)}&fbclid=teste" target="_blank">👤 Testar como comprador</a>
+        <a class="btn btn-ghost btn-sm" href="${esc(base)}" target="_blank">🤖 Testar como Meta (sem cid)</a>
+        <span id="ewQr"></span>
+      </div>
+    </div>
     <div class="ew-saved-note" id="ewSavedNote"></div>`;
+  _ewVals.campName=label;
+  // QR code (mini, inline SVG via API grátis)
+  try{
+    const qrImg=document.getElementById('ewQr');
+    qrImg.innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='+encodeURIComponent(full)+'&bgcolor=ffffff&color=000000&margin=4" width="50" height="50" style="border-radius:6px;vertical-align:middle;cursor:pointer" title="Escaneie pra testar no celular" onclick="window.open(this.src.replace(\'100x100\',\'300x300\'),\'_blank\')">';
+  }catch(e){}
   // Limpa o campo pra não sobrar texto antigo
   document.getElementById('ewCamp').value='';
   // Auto-save: salva automaticamente ao gerar
@@ -366,13 +396,29 @@ async function loadEntryUrls(){
     p.style.display=entryUrls.length?'block':'none';
     const c=d.counts||{};
     document.getElementById('ewCounts').textContent=entryUrls.length?`(${c.active||0} ativas · ${c.burned||0} queimadas)`:'';
+    // Popula filtro de gestor
+    const gestors=[...new Set(entryUrls.map(u=>{const m=(u.campaign||'').match(/\[([A-Z]+)\]/);return m?m[1]:''}).filter(Boolean))];
+    const gf=document.getElementById('ewFilterGestor');
+    const cur=gf.value;
+    gf.innerHTML='<option value="all">Todos os gestores</option>'+gestors.map(g=>`<option value="${g}">${g}</option>`).join('');
+    if([...gf.options].some(o=>o.value===cur))gf.value=cur;
+    // Alerta de saúde
+    const failed=entryUrls.filter(u=>u.status==='active'&&u.last_check_ok===false);
+    const alert=document.getElementById('ewAlert');
+    if(failed.length){
+      alert.style.display='flex';
+      alert.innerHTML='⚠️ '+failed.length+' campanha(s) ativa(s) com problema de saúde — verifique!';
+    }else{alert.style.display='none';}
     renderEntryUrls();
   }catch(e){console.error(e);}
 }
 function renderEntryUrls(){
   const tb=document.getElementById('ewTb');
-  if(!entryUrls.length){tb.innerHTML='<tr><td colspan="7" class="empty">Nenhuma campanha salva ainda</td></tr>';return;}
-  tb.innerHTML=entryUrls.map(s=>{
+  const gf=document.getElementById('ewFilterGestor').value;
+  let list=entryUrls;
+  if(gf!=='all')list=list.filter(u=>(u.campaign||'').includes('['+gf+']'));
+  if(!list.length){tb.innerHTML='<tr><td colspan="7" class="empty">Nenhuma campanha neste filtro</td></tr>';return;}
+  tb.innerHTML=list.map(s=>{
     const pill=s.status==='burned'?'<span class="pill pill-burn">🔴 Queimada</span>':'<span class="pill pill-use">🟢 Ativa</span>';
     const tag=s.funnel==='whatsapp'?'<span class="tag tag-wa">📱 Zap</span>':'<span class="tag tag-ig">📸 Insta</span>';
     const health=s.last_check_ok===true?`<span class="health" title="OK · ${fmtDt(s.last_check_at)}">✅</span>`:(s.last_check_ok===false?`<span class="health" title="Problema · ${fmtDt(s.last_check_at)}">❌</span>`:'<span class="health" style="color:var(--muted2)">—</span>');
@@ -393,6 +439,15 @@ function renderEntryUrls(){
 async function setEntryStatus(id,st){await fetch('/api/admin/entry-urls/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});loadEntryUrls();}
 async function delEntry(id){if(!confirm('Deletar esta campanha do rastreamento?'))return;await fetch('/api/admin/entry-urls/'+id,{method:'DELETE',headers:H()});loadEntryUrls();}
 async function chkEntry(id,url,btn){const o=btn.textContent;btn.textContent='⏳';btn.disabled=true;try{const r=await fetch('/api/admin/entry-urls/check?id='+id+'&url='+encodeURIComponent(url),{headers:H()});const d=await r.json();if(d.all_ok){toast('✅ Tudo OK: bot→white, sem cid→white, oferta serve o funil');}else{const f=[];if(!d.bot_ok)f.push('Bot não cai na white');if(!d.nocid_ok)f.push('Sem cid não cai na white');if(!d.worker_alive)f.push('Worker não respondeu');if(d.offer_ok===false)f.push('Oferta não serve o funil'+(d.offer_title?' ('+d.offer_title+')':''));toast('❌ '+f.join('\\n'));}loadEntryUrls();}catch(e){toast('Erro no teste');}btn.textContent=o;btn.disabled=false;}
+function exportEntryCSV(){
+  if(!entryUrls.length){toast('Nenhuma campanha pra exportar');return;}
+  const header='Status,Funil,Idioma,Campanha,URL,Dominio,Criada,Saude';
+  const rows=entryUrls.map(s=>`${s.status},${s.funnel},${s.language},"${(s.campaign||'').replace(/"/g,"'")}","${s.full_url}",${s.domain},${s.created_at?new Date(s.created_at).toISOString().slice(0,16):''},${s.last_check_ok===true?'OK':(s.last_check_ok===false?'FAIL':'—')}`);
+  const csv=[header,...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='campanhas-isca-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  toast('📥 CSV baixado ('+entryUrls.length+' campanhas)');
+}
 async function checkAllEntry(btn){const o=btn.textContent;btn.textContent='⏳ Testando...';btn.disabled=true;const act=entryUrls.filter(s=>s.status!=='burned');let ok=0;for(const s of act){try{const r=await fetch('/api/admin/entry-urls/check?id='+s.id+'&url='+encodeURIComponent(s.full_url),{headers:H()});const d=await r.json();if(d.all_ok)ok++;}catch(e){}}toast('✅ '+ok+'/'+act.length+' saudáveis');loadEntryUrls();btn.textContent=o;btn.disabled=false;}
 function cpy(btn,key){const txt=_ewVals[key]||'';navigator.clipboard.writeText(txt);const o=btn.textContent;btn.textContent='✅ Copiado';toast('Copiado!');setTimeout(()=>btn.textContent=o,1800);}
 
