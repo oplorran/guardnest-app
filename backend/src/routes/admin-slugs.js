@@ -46,8 +46,16 @@ const ENTRY_WORKER = {
     funnels: [
         { hash: 'spy_en', funnel: 'instagram', language: 'en', label: '📸 Instagram · EN', shortLabel: 'S.GRAM.EN', offer: 'https://zapstalker.com/instagram/en/' },
         { hash: 'spy_es', funnel: 'instagram', language: 'es', label: '📸 Instagram · ES', shortLabel: 'S.GRAM.ES', offer: 'https://zapstalker.com/instagram/es/' },
+        { hash: 'spy_fr', funnel: 'instagram', language: 'fr', label: '📸 Instagram · FR', shortLabel: 'S.GRAM.FR', offer: 'https://zapstalker.com/instagram/fr/' },
+        { hash: 'spy_it', funnel: 'instagram', language: 'it', label: '📸 Instagram · IT', shortLabel: 'S.GRAM.IT', offer: 'https://zapstalker.com/instagram/it/' },
+        { hash: 'spy_pt', funnel: 'instagram', language: 'pt', label: '📸 Instagram · PT', shortLabel: 'S.GRAM.PT', offer: 'https://zapstalker.com/instagram/pt/' },
+        { hash: 'spy_de', funnel: 'instagram', language: 'de', label: '📸 Instagram · DE', shortLabel: 'S.GRAM.DE', offer: 'https://zapstalker.com/instagram/de/' },
         { hash: 'zap_en', funnel: 'whatsapp', language: 'en', label: '📱 WhatsApp · EN', shortLabel: 'S.ZAP.EN', offer: 'https://zapstalker.com/whatsapp/en/' },
         { hash: 'zap_es', funnel: 'whatsapp', language: 'es', label: '📱 WhatsApp · ES', shortLabel: 'S.ZAP.ES', offer: 'https://zapstalker.com/whatsapp/es/' },
+        { hash: 'zap_fr', funnel: 'whatsapp', language: 'fr', label: '📱 WhatsApp · FR', shortLabel: 'S.ZAP.FR', offer: 'https://zapstalker.com/whatsapp/fr/' },
+        { hash: 'zap_it', funnel: 'whatsapp', language: 'it', label: '📱 WhatsApp · IT', shortLabel: 'S.ZAP.IT', offer: 'https://zapstalker.com/whatsapp/it/' },
+        { hash: 'zap_pt', funnel: 'whatsapp', language: 'pt', label: '📱 WhatsApp · PT', shortLabel: 'S.ZAP.PT', offer: 'https://zapstalker.com/whatsapp/pt/' },
+        { hash: 'zap_de', funnel: 'whatsapp', language: 'de', label: '📱 WhatsApp · DE', shortLabel: 'S.ZAP.DE', offer: 'https://zapstalker.com/whatsapp/de/' },
     ],
     // Parâmetros de URL do Meta Ads. UTMs primeiro (UTMify lê na ordem),
     // atk do cloaking upsell, e o cid por ÚLTIMO (não interfere nos UTMs).

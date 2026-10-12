@@ -54,22 +54,18 @@ CID_SECRET = "ece1874fed66"
 # checkout 2027 + otimização). NÃO usar zappdetect.com (pixel 726 antigo, sem CAPI).
 ROUTES = '''
 {
-  "spy_en": {
-    "offer": "https://zapstalker.com/instagram/en/",
-    "safe": "https://oakandtruth.com/cybershield/en/"
-  },
-  "spy_es": {
-    "offer": "https://zapstalker.com/instagram/es/",
-    "safe": "https://oakandtruth.com/cybershield/es/"
-  },
-  "zap_en": {
-    "offer": "https://zapstalker.com/whatsapp/en/",
-    "safe": "https://oakandtruth.com/cybershield/en/"
-  },
-  "zap_es": {
-    "offer": "https://zapstalker.com/whatsapp/es/",
-    "safe": "https://oakandtruth.com/cybershield/es/"
-  }
+  "spy_en": { "offer": "https://zapstalker.com/instagram/en/", "safe": "https://oakandtruth.com/cybershield/en/" },
+  "spy_es": { "offer": "https://zapstalker.com/instagram/es/", "safe": "https://oakandtruth.com/cybershield/es/" },
+  "spy_fr": { "offer": "https://zapstalker.com/instagram/fr/", "safe": "https://oakandtruth.com/cybershield/fr/" },
+  "spy_it": { "offer": "https://zapstalker.com/instagram/it/", "safe": "https://oakandtruth.com/cybershield/it/" },
+  "spy_pt": { "offer": "https://zapstalker.com/instagram/pt/", "safe": "https://oakandtruth.com/cybershield/pt/" },
+  "spy_de": { "offer": "https://zapstalker.com/instagram/de/", "safe": "https://oakandtruth.com/cybershield/de/" },
+  "zap_en": { "offer": "https://zapstalker.com/whatsapp/en/", "safe": "https://oakandtruth.com/cybershield/en/" },
+  "zap_es": { "offer": "https://zapstalker.com/whatsapp/es/", "safe": "https://oakandtruth.com/cybershield/es/" },
+  "zap_fr": { "offer": "https://zapstalker.com/whatsapp/fr/", "safe": "https://oakandtruth.com/cybershield/fr/" },
+  "zap_it": { "offer": "https://zapstalker.com/whatsapp/it/", "safe": "https://oakandtruth.com/cybershield/it/" },
+  "zap_pt": { "offer": "https://zapstalker.com/whatsapp/pt/", "safe": "https://oakandtruth.com/cybershield/pt/" },
+  "zap_de": { "offer": "https://zapstalker.com/whatsapp/de/", "safe": "https://oakandtruth.com/cybershield/de/" }
 }
 '''
 
