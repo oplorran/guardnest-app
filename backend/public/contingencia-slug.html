@@ -336,6 +336,8 @@ function gerarAdUrl(){
       <div class="val">${hl(params)}</div>
     </div>
     <div class="ew-saved-note" id="ewSavedNote"></div>`;
+  // Limpa o campo pra não sobrar texto antigo
+  document.getElementById('ewCamp').value='';
   // Auto-save: salva automaticamente ao gerar
   autoSaveAdUrl();
 }
