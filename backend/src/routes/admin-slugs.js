@@ -444,18 +444,33 @@ async function runEntryCheck(fullUrl) {
         checks.worker_alive = r.status >= 300 && r.status < 400;
     } catch (e) { checks.worker_alive = false; }
     // Portão 4 — A OFERTA realmente serve o funil? Usa o handshake ew (bypassa o
-    // cloaker, então funciona mesmo do datacenter). Descobre a oferta pelo hash.
+    // cloaker, funciona mesmo do datacenter). O ew seta cookie + redireciona pra
+    // URL limpa, então precisamos carregar o cookie à mão (fetch do Node não tem
+    // cookie jar). Descobre a oferta pelo hash.
     try {
         const hash = new URL(fullUrl).pathname.replace(/^\/+/, '').split('/')[0] || '';
         const fn = ENTRY_WORKER.funnels.find((f) => f.hash === hash);
         const ew = (process.env.ENTRY_WORKER_SECRET || '').trim();
         if (fn && fn.offer && ew) {
             const offerUrl = fn.offer + (fn.offer.includes('?') ? '&' : '?') + 'ew=' + encodeURIComponent(ew);
-            const r = await fetch(offerUrl, { headers: { 'User-Agent': EUA_HUMAN }, redirect: 'follow' });
-            const body = await r.text();
-            const title = (body.match(/<title>([^<]*)/i) || [])[1] || '';
-            checks.offer_title = title;
-            checks.offer_ok = !WHITE_RE.test(title) && /gram|whats spy|spy|detect|esp[íi]a|espion/i.test(title);
+            const r1 = await fetch(offerUrl, { headers: { 'User-Agent': EUA_HUMAN }, redirect: 'manual' });
+            let setCookie = '';
+            try { setCookie = (r1.headers.getSetCookie && r1.headers.getSetCookie().join('; ')) || r1.headers.get('set-cookie') || ''; }
+            catch { setCookie = r1.headers.get('set-cookie') || ''; }
+            const loc = r1.headers.get('location') || '';
+            const ewAccepted = /cloak_ew/.test(setCookie) && !WHITE_RE.test(loc);
+            if (ewAccepted) {
+                const cookie = (setCookie.match(/cloak_ew=[^;]+/) || [])[0] || ('cloak_ew=' + ew);
+                const cleanUrl = loc.startsWith('http') ? loc : new URL(loc, fn.offer).toString();
+                const r2 = await fetch(cleanUrl, { headers: { 'User-Agent': EUA_HUMAN, Cookie: cookie }, redirect: 'follow' });
+                const body = await r2.text();
+                const title = (body.match(/<title>([^<]*)/i) || [])[1] || '';
+                checks.offer_title = title;
+                checks.offer_ok = !WHITE_RE.test(title) && /gram|whats spy|spy|detect|esp[íi]a|espion/i.test(title);
+            } else {
+                checks.offer_title = 'handshake ew não aceito';
+                checks.offer_ok = false;
+            }
         } else {
             checks.offer_ok = null; // sem config p/ validar
         }
