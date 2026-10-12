@@ -27,18 +27,17 @@ main = "worker.js"
 compatibility_date = "2026-10-01"
 
 # ── Domínios-isca ────────────────────────────────────────────────────
-# Adicione uma entrada "route" por cada domínio-isca. O Worker atende
-# qualquer path nesse domínio.
-#
-# Descomente e substitua pelos seus domínios reais:
-#
+# Uma entrada "route" por cada domínio-isca. O Worker atende qualquer
+# path nesse domínio. honesthearth.com já está no Cloudflare e parqueado.
+
+[[routes]]
+pattern = "honesthearth.com/*"
+zone_name = "honesthearth.com"
+
+# Quando registrar mais iscas, adicione aqui:
 # [[routes]]
-# pattern = "seu-dominio-isca1.com/*"
-# zone_name = "seu-dominio-isca1.com"
-#
-# [[routes]]
-# pattern = "seu-dominio-isca2.com/*"
-# zone_name = "seu-dominio-isca2.com"
+# pattern = "outra-isca.com/*"
+# zone_name = "outra-isca.com"
 
 # ── Variáveis de ambiente ────────────────────────────────────────────
 
@@ -46,7 +45,7 @@ compatibility_date = "2026-10-01"
 
 # SEGREDO que "arma" o cloaker. Vai no &cid= do anúncio.
 # Gere um aleatório: node -e "console.log(require('crypto').randomBytes(6).toString('hex'))"
-CID_SECRET = "TROQUE_POR_UM_SEGREDO"
+CID_SECRET = "ece1874fed66"
 
 # Mapa de rotas: hash do path → {offer, safe}
 # O hash vai no path: https://dominio-isca.com/spy_en/?cid=...
@@ -55,26 +54,26 @@ ROUTES = '''
 {
   "spy_en": {
     "offer": "https://ingles.zappdetect.com/",
-    "safe": "https://lottousanews.com/zapingles/"
+    "safe": "https://oakandtruth.com/cybershield/en/"
   },
   "spy_es": {
     "offer": "https://espanhol.zappdetect.com/",
-    "safe": "https://lottousanews.com/zapespanhol/"
+    "safe": "https://oakandtruth.com/cybershield/es/"
   },
   "zap_en": {
     "offer": "https://zapstalker.com/whatsapp/en/",
-    "safe": "https://lottousanews.com/zapingles/"
+    "safe": "https://oakandtruth.com/cybershield/en/"
   },
   "zap_es": {
     "offer": "https://zapstalker.com/whatsapp/es/",
-    "safe": "https://lottousanews.com/zapespanhol/"
+    "safe": "https://oakandtruth.com/cybershield/es/"
   }
 }
 '''
 
 # Fallback se o hash do path não casar com nenhuma rota
 DEFAULT_OFFER = "https://ingles.zappdetect.com/"
-DEFAULT_SAFE = "https://lottousanews.com/zapingles/"
+DEFAULT_SAFE = "https://oakandtruth.com/cybershield/en/"
 
 # "1" = repassa utm_source, utm_medium, etc. pro offer (recomendado)
 PASS_UTMS = "1"
