@@ -155,6 +155,8 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
 .modal-body{padding:16px 24px 24px;display:flex;flex-direction:column;gap:14px}
 .modal-body .ew-field{margin:0}
 .modal-body .ew-test-row{margin-top:4px}
+.camp-link{color:var(--text);text-decoration:none;border-bottom:1px dashed var(--border2);transition:.2s;cursor:pointer}
+.camp-link:hover{color:var(--indigo2);border-bottom-color:var(--indigo)}
 
 /* LEGACY SECTION */
 .legacy-section{margin-top:24px;border-top:1px dashed var(--border2);padding-top:16px}
@@ -456,7 +458,6 @@ function renderEntryUrls(){
     const tag=s.funnel==='whatsapp'?'<span class="tag tag-wa">📱 Zap</span>':'<span class="tag tag-ig">📸 Insta</span>';
     const health=s.last_check_ok===true?`<span class="health" title="OK · ${fmtDt(s.last_check_at)}">✅</span>`:(s.last_check_ok===false?`<span class="health" title="Problema · ${fmtDt(s.last_check_at)}">❌</span>`:'<span class="health" style="color:var(--muted2)">—</span>');
     const vw=`<button class="btn btn-ghost btn-icon" title="Ver detalhes" onclick="viewEntry(${s.id})">📄</button>`;
-    const cp=`<button class="btn btn-ghost btn-icon" title="Copiar URL completa" onclick="navigator.clipboard.writeText('${s.full_url}');toast('URL copiada')">📋</button>`;
     const tst=s.status!=='burned'?`<button class="btn btn-blue btn-icon" title="Testar saúde" onclick="chkEntry(${s.id},'${s.full_url}',this)">🔍</button>`:'';
     let acts='';
     if(s.status==='active')acts+=`<button class="btn btn-red btn-icon" title="Marcar queimada" onclick="setEntryStatus(${s.id},'burned')">🔥</button>`;
@@ -464,9 +465,9 @@ function renderEntryUrls(){
     acts+=`<button class="btn btn-ghost btn-icon" title="Deletar" style="color:var(--red)" onclick="delEntry(${s.id})">🗑</button>`;
     return `<tr class="${s.status==='burned'?'burned':''}">
       <td>${pill}</td><td>${health}</td><td>${tag} ${(s.language||'').toUpperCase()}</td>
-      <td style="font-size:12px">${esc(s.campaign||'—')}</td><td class="mono" style="font-size:11.5px">${esc(s.domain)}</td>
+      <td style="font-size:12px"><a href="#" onclick="event.preventDefault();viewEntry(${s.id})" class="camp-link">${esc(s.campaign||'—')}</a></td><td class="mono" style="font-size:11.5px">${esc(s.domain)}</td>
       <td style="color:var(--muted2);font-size:11px">${fmtDt(s.created_at)}</td>
-      <td><div class="actions" style="justify-content:flex-end">${vw}${cp}${tst}${acts}</div></td>
+      <td><div class="actions" style="justify-content:flex-end">${vw}${tst}${acts}</div></td>
     </tr>`;
   }).join('');
 }
