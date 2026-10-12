@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Slugs & Contingência</title>
+<title>Contingência & URLs — CÚPULA</title>
 <style>
 :root{
   /* tema escuro (default) */
@@ -31,7 +31,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-
 
 /* LOGIN */
 .login{display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:20px;padding:20px}
-.login-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:40px;display:flex;flex-direction:column;gap:18px;align-items:center;box-shadow:var(--shadow);width:100%;max-width:360px}
+.login-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:44px 40px;display:flex;flex-direction:column;gap:20px;align-items:center;box-shadow:0 8px 40px rgba(0,0,0,.15);width:100%;max-width:380px}
 .login-card .logo{font-size:40px}
 .login-card h1{font-size:20px;font-weight:700}
 .login-card p{color:var(--muted);font-size:13px;text-align:center;margin-top:-8px}
@@ -42,10 +42,10 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-
 .login-card .err{color:var(--red);font-size:13px;min-height:16px}
 
 /* APP */
-.app{max-width:1500px;margin:0 auto;padding:24px 28px}
+.app{max-width:1200px;margin:0 auto;padding:28px 32px}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
 .topbar .brand{display:flex;align-items:center;gap:12px}
-.topbar .brand .ic{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--indigo),var(--violet));display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 16px rgba(34,197,94,.35)}
+.topbar .brand .ic{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--indigo),var(--violet));display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 16px rgba(34,197,94,.25)}
 .topbar h1{font-size:19px;font-weight:700;line-height:1.1}
 .topbar .sub{color:var(--muted);font-size:12px;margin-top:2px}
 
@@ -63,8 +63,8 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-
 .stat.s-use .val{color:var(--blue)}.stat.s-res .val{color:var(--green)}.stat.s-burn .val{color:var(--red)}
 
 /* PANELS */
-.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:16px}
-.panel.hero{border-color:var(--indigo);box-shadow:0 0 0 1px var(--indigo) inset, var(--shadow)}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px;transition:border-color .2s}
+.panel.hero{border-color:var(--indigo);box-shadow:0 0 0 1px var(--indigo) inset, 0 8px 32px rgba(34,197,94,.08)}
 .badge-new{background:linear-gradient(135deg,var(--indigo),var(--violet));color:#042d16;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.5px;text-transform:uppercase;margin-left:6px}
 .hero-desc{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:14px;max-width:760px}
 .hero-note{color:var(--muted);font-size:12px;margin-top:10px;padding:8px 12px;background:var(--card2);border-radius:8px;border-left:3px solid var(--indigo)}
@@ -95,8 +95,8 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
 /* INPUTS & BUTTONS */
-select,input[type=text]{padding:10px 14px;border-radius:10px;font-size:13px;background:var(--bg2);color:var(--text);border:1px solid var(--border2);outline:none;transition:.2s;font-family:inherit}
-select:focus,input[type=text]:focus{border-color:var(--indigo)}
+select,input[type=text]{padding:10px 14px;border-radius:10px;font-size:13px;background:var(--bg2);color:var(--text);border:1px solid var(--border2);outline:none;transition:.2s;font-family:inherit;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+select:focus,input[type=text]:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(34,197,94,.1)}
 .btn{padding:10px 16px;border-radius:10px;font-size:13px;cursor:pointer;border:none;font-weight:600;transition:.2s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
 .btn:active{transform:translateY(0)}
@@ -120,10 +120,11 @@ select:focus,input[type=text]:focus{border-color:var(--indigo)}
 .table-wrap{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
 table{width:100%;border-collapse:collapse}
 thead th{padding:13px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.6px;background:var(--bg2);border-bottom:1px solid var(--border)}
-tbody td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:13px}
-tbody tr{transition:.12s}tbody tr:hover{background:rgba(99,102,241,.05)}
+tbody td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:13px}
+tbody tr{transition:.12s}tbody tr:hover{background:var(--glow1)}
+tbody tr:nth-child(even){background:var(--bg2)}
 tbody tr:last-child td{border-bottom:none}
-tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
+tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
 
 /* PILLS */
 .pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700}
@@ -145,6 +146,13 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
 .empty{text-align:center;color:var(--muted2);padding:40px}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--border2);color:var(--text);padding:12px 20px;border-radius:12px;font-size:13px;box-shadow:var(--shadow);z-index:100;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;white-space:pre-line}
 .toast.show{opacity:1;bottom:32px}
+/* LEGACY SECTION */
+.legacy-section{margin-top:24px;border-top:1px dashed var(--border2);padding-top:16px}
+.legacy-toggle{cursor:pointer;color:var(--muted2);font-size:13px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px;padding:10px 0;transition:.2s}
+.legacy-toggle::-webkit-details-marker{display:none}
+.legacy-toggle:hover{color:var(--muted)}
+.legacy-badge{background:var(--card2);color:var(--muted2);font-size:10px;padding:2px 8px;border-radius:999px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+
 @media(max-width:860px){.app{padding:14px}.url-txt{max-width:160px;overflow:hidden;text-overflow:ellipsis;display:inline-block;white-space:nowrap;vertical-align:middle}}
 </style>
 </head>
@@ -153,8 +161,8 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
 <div class="login" id="loginBox">
   <div class="login-card">
     <div class="logo">🔗</div>
-    <h1>Slugs & Contingência</h1>
-    <p>Painel de gestão de URLs anti-blocklist</p>
+    <h1>Contingência & URLs</h1>
+    <p>Painel de gestão de URLs — CÚPULA</p>
     <input type="password" id="pw" placeholder="Senha de acesso" onkeydown="if(event.key==='Enter')doLogin()">
     <button onclick="doLogin()">Entrar</button>
     <div class="err" id="loginErr"></div>
@@ -166,7 +174,7 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
   <div class="topbar">
     <div class="brand">
       <div class="ic">🔗</div>
-      <div><h1>Slugs & Contingência</h1><div class="sub">1 URL por campanha. Se o Meta bloquear, queime e gere outra — zero deploy.</div></div>
+      <div><h1>Contingência & URLs</h1><div class="sub">Gere URLs de anúncio com domínio-isca. O Meta vê a white page, o comprador vê a oferta.</div></div>
     </div>
     <div class="row">
       <button class="btn btn-ghost" id="themeBtn" onclick="toggleTheme()">🌙 Escuro</button>
@@ -227,12 +235,16 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
     </div>
   </div>
 
+  <!-- SISTEMA LEGADO (colapsado) -->
+  <details class="legacy-section">
+    <summary class="legacy-toggle">📁 Sistema antigo (slugs no zapstalker direto) <span class="legacy-badge">legado</span></summary>
+
   <!-- STATS -->
-  <div class="stats" id="statsBar"></div>
+  <div class="stats" id="statsBar" style="margin-top:16px"></div>
 
   <!-- GERAR -->
   <div class="panel">
-    <div class="panel-title">➕ Gerar slug antiga (zapstalker direto)</div>
+    <div class="panel-title">➕ Gerar slug (zapstalker direto)</div>
     <div class="row">
       <select id="sf" title="Qual funil e idioma gerar">
         <option value="instagram:en">📸 Instagram · EN</option>
@@ -281,6 +293,7 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
       <tbody id="tb"></tbody>
     </table>
   </div>
+  </details><!-- fim sistema legado -->
 </div>
 <div class="toast" id="toast"></div>
 
