@@ -29,6 +29,33 @@ function fullUrl(domain, funnel, lang, code) {
     return prefix ? `https://${domain}${prefix}${code}/` : null;
 }
 
+// ─────────────────────── ENTRY WORKER (domínio-isca) ───────────────────────
+// Config da camada de isca do Cloudflare (Worker zapspy-entry). O painel usa
+// isto pra montar as URLs de anúncio prontas. O `cid` arma o cloaker na borda;
+// o `ew` (handshake com o nosso cloaker) fica SÓ no Worker, nunca no anúncio.
+const ENTRY_WORKER = {
+    // Domínios-isca ativos no Worker (o que vai no anúncio). Ao registrar mais,
+    // adicione aqui E no wrangler.toml (routes) do Worker.
+    iscaDomains: String(process.env.ENTRY_ISCA_DOMAINS || 'honesthearth.com')
+        .split(',').map((s) => s.trim()).filter(Boolean),
+    // Token público que vai no parâmetro ?cid= do anúncio (arma o cloaker).
+    cid: (process.env.ENTRY_WORKER_CID || 'ece1874fed66').trim(),
+    // Funis disponíveis (hash do path → funil/idioma). Espelha ROUTES do Worker.
+    funnels: [
+        { hash: 'spy_en', funnel: 'instagram', language: 'en', label: '📸 Instagram · EN' },
+        { hash: 'spy_es', funnel: 'instagram', language: 'es', label: '📸 Instagram · ES' },
+        { hash: 'zap_en', funnel: 'whatsapp', language: 'en', label: '📱 WhatsApp · EN' },
+        { hash: 'zap_es', funnel: 'whatsapp', language: 'es', label: '📱 WhatsApp · ES' },
+    ],
+    // Template de parâmetros de UTM (campo "Parâmetros de URL" do Meta).
+    utmTemplate: 'utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{adset.name}}',
+};
+
+// GET /api/admin/slugs/entry-config — config pro gerador de URL do painel
+router.get('/api/admin/slugs/entry-config', authenticateToken, requireSlugOrAdmin, (_req, res) => {
+    res.json(ENTRY_WORKER);
+});
+
 // POST /api/slug-auth — login com senha → JWT limitado
 router.post('/api/slug-auth', express.json(), async (req, res) => {
     try {

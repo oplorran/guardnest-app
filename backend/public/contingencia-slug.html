@@ -64,6 +64,25 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-
 
 /* PANELS */
 .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:16px}
+.panel.hero{border-color:var(--indigo);box-shadow:0 0 0 1px var(--indigo) inset, var(--shadow)}
+.badge-new{background:linear-gradient(135deg,var(--indigo),var(--violet));color:#042d16;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.5px;text-transform:uppercase;margin-left:6px}
+.hero-desc{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:14px;max-width:760px}
+.ew-result{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.ew-field{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:12px 14px}
+.ew-field .lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ew-field .val{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12.5px;color:var(--text);word-break:break-all;line-height:1.5}
+.ew-field .val .cid{color:var(--indigo2);font-weight:700}
+.btn-copy{padding:5px 12px;font-size:11px;border-radius:8px;background:var(--card2);color:var(--indigo2);border:1px solid var(--indigo);cursor:pointer;font-weight:700;white-space:nowrap;transition:.2s}
+.btn-copy:hover{background:var(--indigo);color:#042d16}
+/* HELP */
+.help{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+.help summary{cursor:pointer;color:var(--indigo2);font-size:13px;font-weight:600;list-style:none}
+.help summary::-webkit-details-marker{display:none}
+.help-body{margin-top:12px;color:var(--muted);font-size:13px;line-height:1.7}
+.help-body ol{padding-left:20px;margin-bottom:10px}
+.help-body li{margin-bottom:6px}
+.help-body code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px;color:var(--indigo2);font-family:ui-monospace,monospace}
+.help-note{background:var(--card2);border-left:3px solid var(--indigo);padding:10px 14px;border-radius:0 8px 8px 0;margin-top:8px}
 .panel-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
@@ -147,12 +166,38 @@ tr.burned{opacity:.5}tr.burned .url-txt{text-decoration:line-through}
     </div>
   </div>
 
+  <!-- GERADOR DE URL DE ANÚNCIO (Entry Worker / domínio-isca) -->
+  <div class="panel hero">
+    <div class="panel-title">🎣 Gerador de URL de Anúncio <span class="badge-new">novo</span></div>
+    <p class="hero-desc">Monte aqui a URL que vai no anúncio do Meta. O domínio-isca esconde o funil real: o Meta vê uma página inofensiva, o comprador vê a oferta. Se o Meta bloquear a isca, você troca só o domínio — sem perder a campanha otimizada.</p>
+    <div class="row">
+      <select id="ewFunnel" title="Funil e idioma"></select>
+      <select id="ewDomain" title="Domínio-isca (o que vai no anúncio)"></select>
+      <input type="text" id="ewCamp" placeholder="Nome/ID da campanha (ex: campanha-01)" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter')gerarAdUrl()">
+      <button class="btn btn-primary" onclick="gerarAdUrl()">⚡ Gerar URL</button>
+    </div>
+    <div id="ewResult" class="ew-result" style="display:none"></div>
+    <details class="help">
+      <summary>❓ Como colocar no Meta Ads (passo a passo)</summary>
+      <div class="help-body">
+        <ol>
+          <li><strong>Gere a URL</strong> acima escolhendo o funil, o idioma e um nome pra campanha.</li>
+          <li>No Meta Ads, no nível do <strong>anúncio</strong>, cole no campo <strong>"URL do site"</strong> a <em>URL completa</em> (botão "Copiar URL completa").</li>
+          <li>Ou, se preferir separar: cole a <em>URL base</em> no campo "URL do site" e os <em>parâmetros</em> no campo "Parâmetros de URL".</li>
+          <li>Pronto. O <code>cid</code> já vai na URL — é ele que faz a oferta aparecer. <strong>Não remova o <code>cid</code>.</strong></li>
+          <li>O Meta vai preencher o <code>fbclid</code> sozinho no clique (não precisa adicionar).</li>
+        </ol>
+        <p class="help-note">💡 Use um <strong>nome diferente por campanha</strong> — assim cada uma tem sua própria URL e ficam isoladas. Se uma cair, as outras seguem.</p>
+      </div>
+    </details>
+  </div>
+
   <!-- STATS -->
   <div class="stats" id="statsBar"></div>
 
   <!-- GERAR -->
   <div class="panel">
-    <div class="panel-title">➕ Gerar nova slug</div>
+    <div class="panel-title">➕ Gerar slug antiga (zapstalker direto)</div>
     <div class="row">
       <select id="sf" title="Qual funil e idioma gerar">
         <option value="instagram:en">📸 Instagram · EN</option>
@@ -219,7 +264,52 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'
 function fmtDt(d){if(!d)return'—';const x=new Date(d);return x.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+x.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
 
 async function doLogin(){const pw=document.getElementById('pw').value;try{const r=await fetch('/api/slug-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const d=await r.json();if(d.token){tk=d.token;sessionStorage.setItem('slug_tk',tk);show();}else{document.getElementById('loginErr').textContent=d.error||'Erro';}}catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}}
-function show(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('slug_theme')||'dark');load();}
+function show(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('slug_theme')||'dark');loadEntryConfig();load();}
+
+// ── GERADOR DE URL DE ANÚNCIO (Entry Worker) ──
+let EW=null;
+async function loadEntryConfig(){
+  try{
+    const r=await fetch('/api/admin/slugs/entry-config',{headers:H()});
+    EW=await r.json();
+    const f=document.getElementById('ewFunnel');
+    f.innerHTML=(EW.funnels||[]).map(x=>`<option value="${x.hash}">${x.label}</option>`).join('');
+    const d=document.getElementById('ewDomain');
+    d.innerHTML=(EW.iscaDomains||[]).map(x=>`<option value="${x}">${x}</option>`).join('');
+  }catch(e){console.error('entry-config',e);}
+}
+function slugifyCamp(s){
+  s=String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  return s||('c'+Math.random().toString(36).slice(2,8));
+}
+let _ewVals={};
+function gerarAdUrl(){
+  if(!EW){toast('Config não carregada');return;}
+  const hash=document.getElementById('ewFunnel').value;
+  const domain=document.getElementById('ewDomain').value;
+  const camp=slugifyCamp(document.getElementById('ewCamp').value);
+  const base=`https://${domain}/${hash}/${camp}/`;
+  const params=`cid=${EW.cid}&${EW.utmTemplate}`;
+  const full=`${base}?${params}`;
+  _ewVals={full,base,params};
+  const funnelLabel=(EW.funnels.find(x=>x.hash===hash)||{}).label||hash;
+  const hl=(s)=>esc(s).replace('cid='+EW.cid,'<span class="cid">cid='+EW.cid+'</span>');
+  document.getElementById('ewResult').style.display='flex';
+  document.getElementById('ewResult').innerHTML=`
+    <div class="ew-field">
+      <div class="lbl"><span>🔗 URL completa — campo "URL do site" do Meta · ${esc(funnelLabel)}</span><button class="btn-copy" onclick="cpy(this,'full')">Copiar URL completa</button></div>
+      <div class="val">${hl(full)}</div>
+    </div>
+    <div class="ew-field">
+      <div class="lbl"><span>Alternativa: URL base (sem parâmetros)</span><button class="btn-copy" onclick="cpy(this,'base')">Copiar base</button></div>
+      <div class="val">${esc(base)}</div>
+    </div>
+    <div class="ew-field">
+      <div class="lbl"><span>Alternativa: Parâmetros — campo "Parâmetros de URL" do Meta</span><button class="btn-copy" onclick="cpy(this,'params')">Copiar parâmetros</button></div>
+      <div class="val">${hl(params)}</div>
+    </div>`;
+}
+function cpy(btn,key){const txt=_ewVals[key]||'';navigator.clipboard.writeText(txt);const o=btn.textContent;btn.textContent='✅ Copiado';toast('Copiado!');setTimeout(()=>btn.textContent=o,1800);}
 
 function renderStats(c){
   const S=[['s-total','📦','Total',c.total],['s-use','🔵','Em uso',c.in_use],['s-res','🟢','Reserva',c.reserve],['s-burn','🔴','Queimadas',c.burned],['s-ig','📸','Instagram',c.instagram],['s-wa','📱','WhatsApp',c.whatsapp]];
