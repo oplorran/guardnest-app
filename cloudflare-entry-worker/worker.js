@@ -217,6 +217,148 @@ function appendUtms(targetUrl, sourceUrl, env) {
 }
 
 // ════════════════════════════════════════════════════════════════════════
+// JS CHALLENGE — anti-automação (opt-in: CHALLENGE_ENABLED=1)
+//
+// Serve uma página intermediária que roda fingerprinting JS. Navegadores
+// headless (Puppeteer/Playwright/Selenium usados pelo Meta pra revisar)
+// travam porque: (a) navigator.webdriver é true; (b) plugins.length=0;
+// (c) HeadlessChrome no UA. Um comprador real num celular passa em <0.5s.
+//
+// O pass é um HMAC-SHA256 do minuto atual (time-based, sem estado).
+// O Worker valida o pass + seta cookie _zp_v (1h). Com cookie, pula o
+// challenge nas próximas requests.
+// ════════════════════════════════════════════════════════════════════════
+
+async function hmacHex(key, data) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(data));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function minuteNonce() { return String(Math.floor(Date.now() / 60000)); }
+
+async function generatePass(secret) {
+  return hmacHex(secret, 'zp_challenge_' + minuteNonce());
+}
+
+async function validatePass(pass, secret) {
+  const cur = await hmacHex(secret, 'zp_challenge_' + minuteNonce());
+  const prev = await hmacHex(secret, 'zp_challenge_' + String(Math.floor(Date.now() / 60000) - 1));
+  return pass === cur || pass === prev;
+}
+
+function hasChallengePass(request) {
+  const cookies = request.headers.get('cookie') || '';
+  return /_zp_v=1/.test(cookies);
+}
+
+function challengeHtml(pass) {
+  const encoded = btoa(pass);
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redirecting...</title>
+<style>*{margin:0}body{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f9fafb;font-family:system-ui,-apple-system,sans-serif;color:#374151}
+.c{text-align:center}.sp{width:28px;height:28px;border:3px solid #e5e7eb;border-top:3px solid #10b981;border-radius:50%;animation:s .7s linear infinite;margin:0 auto 16px}
+@keyframes s{to{transform:rotate(360deg)}}</style></head><body>
+<div class="c"><div class="sp"></div><p>Verifying your connection...</p></div>
+<script>
+(function(){
+  try{
+    var w=navigator.webdriver,h=/HeadlessChrome|PhantomJS|Puppeteer|Selenium/i.test(navigator.userAgent);
+    var p=navigator.plugins&&navigator.plugins.length>0;
+    var s=screen.width>100&&screen.height>100;
+    var m=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+    if(w||h||(!(p||m)&&!s)){return;}
+    var d=atob("${encoded}");
+    var u=new URL(location.href);u.searchParams.set('_zp_pass',d);
+    location.replace(u.toString());
+  }catch(e){}
+})();
+</script></body></html>`;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// REVERSE PROXY — esconde zapstalker por completo (opt-in: PROXY_MODE=1)
+//
+// Em vez de redirect 302, o Worker busca o conteúdo do zapstalker e serve
+// como se fosse o domínio-isca. O zapstalker NUNCA aparece no browser, no
+// pixel, em lugar nenhum. O Meta só vê o domínio-isca.
+//
+// Usa o header X-ZP-Proxy (server-side, nunca no browser) pra o cloaker
+// do zapstalker servir o funil direto (sem o dance de cookie do ew).
+//
+// Paths proxied: /_zp/* (assets), /api/* (CAPI/tracking), /shared/* etc.
+// ════════════════════════════════════════════════════════════════════════
+
+const PROXY_PREFIX = '/_zp';
+const PROXY_PATHS = ['/api/', '/shared/', '/insta-stalker/shared/', '/whatsapp/shared/', '/familyguard/'];
+
+function isProxySubrequest(pathname) {
+  if (pathname.startsWith(PROXY_PREFIX + '/')) return true;
+  return PROXY_PATHS.some((p) => pathname.startsWith(p));
+}
+
+async function proxyToOrigin(request, pathname, env) {
+  const origin = (env.PROXY_ORIGIN || 'https://zapstalker.com').replace(/\/+$/, '');
+  const ew = (env.EW_SECRET || '').trim();
+
+  let targetPath = pathname;
+  if (targetPath.startsWith(PROXY_PREFIX + '/')) {
+    targetPath = targetPath.slice(PROXY_PREFIX.length); // strip /_zp
+  }
+
+  const targetUrl = origin + targetPath;
+  const headers = new Headers(request.headers);
+  headers.set('Host', new URL(origin).host);
+  if (ew) headers.set('X-ZP-Proxy', ew);
+  headers.delete('cf-connecting-ip');
+
+  const resp = await fetch(targetUrl, {
+    method: request.method,
+    headers,
+    body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
+    redirect: 'follow',
+  });
+
+  const newHeaders = new Headers(resp.headers);
+  newHeaders.delete('set-cookie');
+  return new Response(resp.body, { status: resp.status, headers: newHeaders });
+}
+
+async function proxyOfferHtml(request, route, env) {
+  const origin = (env.PROXY_ORIGIN || 'https://zapstalker.com').replace(/\/+$/, '');
+  const ew = (env.EW_SECRET || '').trim();
+  const offerPath = new URL(route.offer).pathname;
+
+  const headers = new Headers();
+  headers.set('Host', new URL(origin).host);
+  headers.set('User-Agent', request.headers.get('user-agent') || '');
+  headers.set('Accept', 'text/html');
+  if (ew) headers.set('X-ZP-Proxy', ew);
+
+  const resp = await fetch(origin + offerPath, { headers, redirect: 'follow' });
+  let html = await resp.text();
+
+  // Injeta <base> pra que os assets relativos resolvam via /_zp
+  const basePath = PROXY_PREFIX + offerPath;
+  if (!/<base\s/i.test(html)) {
+    html = html.replace(/<head([^>]*)>/i, `<head$1><base href="${basePath}">`);
+  }
+
+  // Rewrite referências absolutas ao origin (se houver)
+  const originHost = new URL(origin).host;
+  html = html.replace(new RegExp('https?://' + originHost.replace('.', '\\.'), 'gi'), PROXY_PREFIX);
+
+  const newHeaders = new Headers(resp.headers);
+  newHeaders.set('content-type', 'text/html; charset=utf-8');
+  newHeaders.delete('content-length');
+  newHeaders.delete('set-cookie');
+  newHeaders.set('cache-control', 'no-cache');
+
+  return new Response(html, { status: 200, headers: newHeaders });
+}
+
+// ════════════════════════════════════════════════════════════════════════
 // MAIN HANDLER
 // ════════════════════════════════════════════════════════════════════════
 
@@ -224,86 +366,130 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const ua = request.headers.get('user-agent') || '';
-    const cid = url.searchParams.get('cid') || '';
     const secret = (env.CID_SECRET || '').trim();
+    const proxyMode = env.PROXY_MODE === '1';
+    const challengeEnabled = env.CHALLENGE_ENABLED === '1';
+    const log = env.LOG_HITS === '1';
 
-    // Resolve a rota pelo hash no path
+    // ── PROXY SUBREQUESTS (assets, API) ──────────────────────────────
+    // Com PROXY_MODE, assets/APIs do funil são servidos via /_zp/* e /api/*
+    // sem precisar de cid — o cookie _zp_v prova que o visitante já passou.
+    if (proxyMode && isProxySubrequest(url.pathname)) {
+      return proxyToOrigin(request, url.pathname, env);
+    }
+
+    // ── RESOLVE ROTA ─────────────────────────────────────────────────
+    const cid = url.searchParams.get('cid') || '';
     const route = resolveRoute(url.pathname, env);
 
-    // Sem safe page configurada = não tem pra onde mandar bot
     if (!route.safe && !route.offer) {
       return new Response('Not configured', { status: 503 });
     }
-
-    const log = env.LOG_HITS === '1';
 
     // ── DECISÃO ──────────────────────────────────────────────────────
     let destination = 'safe';
     let reason = '';
 
     if (!secret) {
-      // Sem segredo configurado = tudo vai pra oferta (modo aberto)
       destination = 'offer';
       reason = 'no_secret_configured';
     } else if (!cid || cid !== secret) {
-      // CID ausente ou errado → safe page (SEMPRE)
       destination = 'safe';
       reason = cid ? 'cid_wrong' : 'cid_missing';
     } else if (isBot(ua)) {
-      // Bot com CID certo → safe (Meta reviewer pode ter o link do anúncio)
       destination = 'safe';
       reason = 'bot_ua';
     } else if (isDatacenterOrVerifiedBot(request)) {
-      // Tráfego de datacenter/cloud/Meta ou bot verificado pelo Cloudflare →
-      // scanner, não comprador real. White page.
       destination = 'safe';
       reason = 'datacenter_asn';
     } else if (isPrefetch(request)) {
-      // Prefetch do navegador → safe
       destination = 'safe';
       reason = 'prefetch';
     } else if (!geoAllowed(request, env)) {
-      // País fora da lista de permitidos (se configurada) → safe
       destination = 'safe';
       reason = 'geo_blocked';
     } else {
-      // Humano + CID válido → OFERTA
       destination = 'offer';
       reason = 'human_valid';
     }
 
-    const targetBase = destination === 'offer' ? route.offer : route.safe;
+    // ── JS CHALLENGE (antes de servir a oferta) ──────────────────────
+    if (destination === 'offer' && challengeEnabled && secret) {
+      // Se já tem cookie de verificação → pula o challenge
+      if (!hasChallengePass(request)) {
+        // Verificar _zp_pass na URL (visitante voltando do challenge JS)
+        const passParam = url.searchParams.get('_zp_pass') || '';
+        if (passParam && await validatePass(passParam, secret)) {
+          // Pass válido → seta cookie e continua pra oferta (limpa o param da URL)
+          reason = 'challenge_passed';
+          const clean = new URL(url);
+          clean.searchParams.delete('_zp_pass');
+          const cookieHeader = '_zp_v=1; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax';
 
-    if (!targetBase) {
-      // Se falta a URL de destino, usa o outro
-      const fallback = destination === 'offer' ? route.safe : route.offer;
-      if (fallback) {
-        return Response.redirect(fallback, 302);
+          if (proxyMode) {
+            const resp = await proxyOfferHtml(request, route, env);
+            const newResp = new Response(resp.body, resp);
+            newResp.headers.append('Set-Cookie', cookieHeader);
+            return logAndReturn(newResp, log, request, route, destination, reason);
+          }
+
+          const target = appendUtms(route.offer, clean.toString(), env);
+          return logAndReturn(
+            new Response(null, { status: 302, headers: { Location: target, 'Set-Cookie': cookieHeader } }),
+            log, request, route, destination, reason
+          );
+        }
+        // Sem pass → servir a página de challenge
+        reason = 'challenge_served';
+        destination = 'challenge';
+        const pass = await generatePass(secret);
+        return logAndReturn(
+          new Response(challengeHtml(pass), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }),
+          log, request, route, destination, reason
+        );
       }
+      reason = 'challenge_cookie';
+    }
+
+    // ── SERVE ────────────────────────────────────────────────────────
+    const targetBase = destination === 'offer' ? route.offer : route.safe;
+    if (!targetBase) {
+      const fallback = destination === 'offer' ? route.safe : route.offer;
+      if (fallback) return Response.redirect(fallback, 302);
       return new Response('Route not configured', { status: 503 });
     }
 
+    // PROXY MODE: serve conteúdo do zapstalker sob o domínio-isca
+    if (destination === 'offer' && proxyMode) {
+      const resp = await proxyOfferHtml(request, route, env);
+      return logAndReturn(resp, log, request, route, destination, reason);
+    }
+
+    // REDIRECT MODE (padrão): 302 pro destino
     const target = destination === 'offer'
       ? appendUtms(targetBase, request.url, env)
       : targetBase;
 
-    if (log) {
-      const cf = request.cf || {};
-      console.log(JSON.stringify({
-        ts: new Date().toISOString(),
-        hash: route.hash,
-        dest: destination,
-        reason,
-        ua: ua.slice(0, 80),
-        ip: request.headers.get('cf-connecting-ip') || '?',
-        country: request.headers.get('cf-ipcountry') || '?',
-        asn: cf.asn || '?',
-        asOrg: cf.asOrganization || '?',
-        botScore: (cf.botManagement && cf.botManagement.score) || '?',
-      }));
-    }
-
-    // Redirect 302 (não cacheia, Meta não segue 302 ao verificar a URL do anúncio)
-    return Response.redirect(target, 302);
+    return logAndReturn(
+      Response.redirect(target, 302),
+      log, request, route, destination, reason
+    );
   },
 };
+
+function logAndReturn(response, log, request, route, destination, reason) {
+  if (log) {
+    const cf = request.cf || {};
+    console.log(JSON.stringify({
+      ts: new Date().toISOString(),
+      hash: route.hash,
+      dest: destination,
+      reason,
+      ua: (request.headers.get('user-agent') || '').slice(0, 80),
+      ip: request.headers.get('cf-connecting-ip') || '?',
+      country: request.headers.get('cf-ipcountry') || '?',
+      asn: cf.asn || '?',
+    }));
+  }
+  return response;
+}
