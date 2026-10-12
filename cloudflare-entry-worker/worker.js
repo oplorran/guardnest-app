@@ -147,18 +147,24 @@ function resolveRoute(pathname, env) {
 // ════════════════════════════════════════════════════════════════════════
 
 function appendUtms(targetUrl, sourceUrl, env) {
-  if (env.PASS_UTMS === '0') return targetUrl;
-
-  const src = new URL(sourceUrl);
   const dst = new URL(targetUrl);
 
-  for (const [k, v] of src.searchParams) {
-    // Passa UTMs e outros params úteis, exceto o cid (segredo)
-    if (k === 'cid') continue;
-    if (!dst.searchParams.has(k)) {
-      dst.searchParams.set(k, v);
+  if (env.PASS_UTMS !== '0') {
+    const src = new URL(sourceUrl);
+    for (const [k, v] of src.searchParams) {
+      // Passa UTMs, fbclid e outros params úteis, exceto o cid (segredo da isca)
+      if (k === 'cid') continue;
+      if (!dst.searchParams.has(k)) {
+        dst.searchParams.set(k, v);
+      }
     }
   }
+
+  // Handshake com o cloaker do zapstalker: avisa que o tráfego JÁ foi filtrado
+  // aqui na borda. O cloaker reconhece o ?ew=, serve o funil direto e redireciona
+  // pra URL limpa (remove o ew antes do pixel disparar). Só aplicado na oferta.
+  const ew = (env.EW_SECRET || '').trim();
+  if (ew) dst.searchParams.set('ew', ew);
 
   return dst.toString();
 }

@@ -1270,6 +1270,50 @@ function createCloakingMiddleware() {
         const ua = req.headers['user-agent'] || '';
         const ip = getClientIP(req);
 
+        // ── ENTRY WORKER HANDSHAKE (Cloudflare isca) ──────────────────────
+        // O Worker do Cloudflare (honesthearth.com) já faz bot-detection + token
+        // na borda e só manda HUMANO verificado pra cá. Este handshake deixa o
+        // cloaker servir o funil direto pra esse tráfego, sem refazer a filtragem
+        // (que barrava o humano porque o referer vira honesthearth, não facebook).
+        //
+        // Segredo DEDICADO (ENTRY_WORKER_SECRET), separado do bypass admin e que
+        // NÃO rotaciona. Isolado: tráfego sem o param segue o fluxo normal, então
+        // não afeta nada do que já existe. Ao reconhecer o ?ew=, seta cookie e
+        // redireciona pra URL LIMPA (sem o segredo) — assim o pixel/Meta nunca
+        // veem o segredo na URL da página onde dispara o PageView.
+        const EW_SECRET = (process.env.ENTRY_WORKER_SECRET || '').trim();
+        const EW_COOKIE = 'cloak_ew';
+        if (EW_SECRET) {
+            const ewQ = (req.query && typeof req.query.ew === 'string') ? req.query.ew : '';
+            const ewC = (req.cookies && req.cookies[EW_COOKIE]) || '';
+            if (ewQ && ewQ === EW_SECRET) {
+                try {
+                    res.cookie(EW_COOKIE, EW_SECRET, {
+                        maxAge: 30 * 24 * 60 * 60 * 1000,
+                        httpOnly: true,
+                        secure: req.secure || (req.headers['x-forwarded-proto'] === 'https'),
+                        sameSite: 'lax',
+                        path: '/'
+                    });
+                } catch {}
+                stats.bypassed++;
+                // Redireciona pra URL sem o ?ew= (preserva fbclid/utm). O cookie
+                // carrega o handshake nas próximas requisições, e o pixel dispara
+                // numa URL limpa.
+                try {
+                    const u = new URL(req.originalUrl, 'https://' + host);
+                    u.searchParams.delete('ew');
+                    return res.redirect(302, u.pathname + (u.search || ''));
+                } catch {
+                    return next();
+                }
+            }
+            if (ewC && ewC === EW_SECRET) {
+                stats.bypassed++;
+                return next();
+            }
+        }
+
         // ── BYPASS CHECK (runs before any block reason) ──
         // 1) Token via query or cookie. Query also persists as cookie for 30 days.
         //    Aceita o token rotativo OU o token fixo de auditoria (CI).

@@ -77,6 +77,10 @@ ROUTES = '''
 DEFAULT_OFFER = "https://zapstalker.com/instagram/en/"
 DEFAULT_SAFE = "https://oakandtruth.com/cybershield/en/"
 
+# Handshake com o cloaker do zapstalker (ENTRY_WORKER_SECRET no Render).
+# O cloaker reconhece, serve o funil direto e remove o ew da URL antes do pixel.
+EW_SECRET = "ew_fe3a7a35a9b8165034a27d3aafb6a13c"
+
 # "1" = repassa utm_source, utm_medium, etc. pro offer (recomendado)
 PASS_UTMS = "1"
 
