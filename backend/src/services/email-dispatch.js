@@ -1665,7 +1665,7 @@ const AUTO_DISPATCH_CATEGORIES = ['checkout_abandon', 'sale_cancelled', 'price_a
 // elas. fr/de saem só pelo Resend, com a copy de copy-idiomas.js — o laço
 // abaixo já pula idioma sem campanha na AC E sem copy no repositório, então
 // listar um idioma aqui sem copy não manda nada errado, só não manda.
-const AUTO_DISPATCH_LANGUAGES = String(process.env.DISPATCH_LANGUAGES || 'en,es,fr,de')
+const AUTO_DISPATCH_LANGUAGES = String(process.env.DISPATCH_LANGUAGES || 'en,es,fr,de,it,pt')
   .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
 // Teto de pessoas NOVAS por rodada, por categoria.

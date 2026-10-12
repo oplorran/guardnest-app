@@ -38,7 +38,7 @@ const acService = require('../services/activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const TYPES = ['abandoned_cart', 'abandoned_cart_2', 'low_balance', 'idle_credits', 'activate_first'];
-const LOCALES = ['pt', 'es', 'en', 'fr', 'it'];
+const LOCALES = ['pt', 'es', 'en', 'fr', 'it', 'de'];
 const FIELD_PERSTAG = 'NUDGE_AMOUNT';
 const LIST_NAME = 'ZapSpy - Credit Nudges';
 // Um só interruptor pro domínio do console: NUDGE_APP_URL sobrescreve caso a
@@ -207,40 +207,53 @@ const COPY = {
     },
     // Ativação (1ª análise): comprou, criou conta, tem os créditos MAS nunca rodou.
     // É o gatilho de maior alavanca — rodar a 1ª análise multiplica a recarga ~10x.
+    // v2: copy emocional (reconecta com a suspeita que motivou a compra) em vez de
+    // notificação de produto genérica. v1 tinha 0.4% de conversão (3/702).
     activate_first: {
-        pt: { subject: 'Seus %NUDGE_AMOUNT% créditos estão prontos — rode sua 1ª análise', cta: 'Rodar minha 1ª análise', paras: [
-            'Sua conta já está com <strong>%NUDGE_AMOUNT% créditos</strong> liberados, mas você ainda não rodou nenhuma análise. Eles estão só esperando você.',
-            'Leva menos de 1 minuto: escolha o alvo e descubra com quem aquela pessoa mais fala no WhatsApp e no Instagram — fotos, stories, atividade e mais. <strong>100% discreto</strong>, ninguém é avisado.',
+        pt: { subject: 'Você comprou por um motivo — ainda quer saber?', cta: 'Ver agora — leva 30 segundos', paras: [
+            'Você comprou o acesso ao console por um motivo. Algo te incomodava. Uma dúvida, uma suspeita, uma mensagem que não fazia sentido.',
+            'Enquanto isso, aquela pessoa continua usando o WhatsApp e o Instagram <strong>agora mesmo</strong>. Conversas, fotos, stories — tudo que você queria ver está acontecendo.',
+            'Seus <strong>%NUDGE_AMOUNT% créditos</strong> estão prontos. São <strong>30 segundos</strong>: toque no botão, digite o número e descubra tudo. Ninguém é avisado, <strong>100% anônimo</strong>.',
         ] },
-        es: { subject: 'Tus %NUDGE_AMOUNT% créditos están listos — haz tu 1er análisis', cta: 'Hacer mi 1er análisis', paras: [
-            'Tu cuenta ya tiene <strong>%NUDGE_AMOUNT% créditos</strong> disponibles, pero todavía no hiciste ningún análisis. Están esperándote.',
-            'Toma menos de 1 minuto: elige el objetivo y descubre con quién habla más esa persona en WhatsApp e Instagram — fotos, historias, actividad y más. <strong>100% discreto</strong>, nadie es notificado.',
+        es: { subject: 'Compraste por una razón — ¿todavía quieres saber?', cta: 'Ver ahora — toma 30 segundos', paras: [
+            'Compraste el acceso a la consola por una razón. Algo te inquietaba. Una duda, una sospecha, un mensaje que no tenía sentido.',
+            'Mientras tanto, esa persona sigue usando WhatsApp e Instagram <strong>ahora mismo</strong>. Conversaciones, fotos, historias — todo lo que querías ver está pasando.',
+            'Tus <strong>%NUDGE_AMOUNT% créditos</strong> están listos. Son <strong>30 segundos</strong>: toca el botón, ingresa el número y descúbrelo todo. Nadie es notificado, <strong>100% anónimo</strong>.',
         ] },
-        en: { subject: 'Your %NUDGE_AMOUNT% credits are ready — run your 1st analysis', cta: 'Run my 1st analysis', paras: [
-            'Your account already has <strong>%NUDGE_AMOUNT% credits</strong> loaded, but you haven\'t run a single analysis yet. They\'re just waiting for you.',
-            'It takes under a minute: pick the target and see who that person talks to most on WhatsApp and Instagram — photos, stories, activity and more. <strong>100% discreet</strong>, no one is ever notified.',
+        en: { subject: 'You bought it for a reason — do you still want to know?', cta: 'See it now — takes 30 seconds', paras: [
+            'You bought console access for a reason. Something was bothering you. A doubt, a suspicion, a message that didn\'t add up.',
+            'Meanwhile, that person is still using WhatsApp and Instagram <strong>right now</strong>. Conversations, photos, stories — everything you wanted to see is happening.',
+            'Your <strong>%NUDGE_AMOUNT% credits</strong> are loaded. It takes <strong>30 seconds</strong>: tap the button, enter the number, and find out everything. No one is notified, <strong>100% anonymous</strong>.',
         ] },
-        fr: { subject: 'Tes %NUDGE_AMOUNT% crédits sont prêts — lance ta 1re analyse', cta: 'Lancer ma 1re analyse', paras: [
-            'Ton compte a déjà <strong>%NUDGE_AMOUNT% crédits</strong> disponibles, mais tu n\'as encore lancé aucune analyse. Ils n\'attendent que toi.',
-            'Ça prend moins d\'une minute : choisis la cible et découvre avec qui cette personne parle le plus sur WhatsApp et Instagram — photos, stories, activité et plus. <strong>100% discret</strong>, personne n\'est prévenu.',
+        fr: { subject: 'Tu as acheté pour une raison — tu veux toujours savoir ?', cta: 'Voir maintenant — 30 secondes', paras: [
+            'Tu as acheté l\'accès à la console pour une raison. Quelque chose te tracassait. Un doute, un soupçon, un message qui ne collait pas.',
+            'Pendant ce temps, cette personne continue d\'utiliser WhatsApp et Instagram <strong>en ce moment même</strong>. Conversations, photos, stories — tout ce que tu voulais voir se passe maintenant.',
+            'Tes <strong>%NUDGE_AMOUNT% crédits</strong> sont prêts. Ça prend <strong>30 secondes</strong> : appuie sur le bouton, entre le numéro et découvre tout. Personne n\'est prévenu, <strong>100% anonyme</strong>.',
         ] },
-        it: { subject: 'I tuoi %NUDGE_AMOUNT% crediti sono pronti — fai la 1ª analisi', cta: 'Avviare la 1ª analisi', paras: [
-            'Il tuo account ha già <strong>%NUDGE_AMOUNT% crediti</strong> disponibili, ma non hai ancora avviato nessuna analisi. Ti stanno aspettando.',
-            'Bastano meno di 1 minuto: scegli il bersaglio e scopri con chi parla di più quella persona su WhatsApp e Instagram — foto, storie, attività e altro. <strong>100% discreto</strong>, nessuno viene avvisato.',
+        it: { subject: 'Hai comprato per un motivo — vuoi ancora sapere?', cta: 'Guarda ora — bastano 30 secondi', paras: [
+            'Hai comprato l\'accesso alla console per un motivo. Qualcosa ti disturbava. Un dubbio, un sospetto, un messaggio che non tornava.',
+            'Intanto, quella persona sta ancora usando WhatsApp e Instagram <strong>proprio adesso</strong>. Conversazioni, foto, storie — tutto quello che volevi vedere sta succedendo.',
+            'I tuoi <strong>%NUDGE_AMOUNT% crediti</strong> sono pronti. Bastano <strong>30 secondi</strong>: tocca il pulsante, inserisci il numero e scopri tutto. Nessuno viene avvisato, <strong>100% anonimo</strong>.',
+        ] },
+        de: { subject: 'Du hast es aus einem Grund gekauft — willst du es noch wissen?', cta: 'Jetzt ansehen — dauert 30 Sekunden', paras: [
+            'Du hast den Konsolenzugang aus einem Grund gekauft. Etwas hat dich beschäftigt. Ein Zweifel, ein Verdacht, eine Nachricht, die keinen Sinn ergab.',
+            'In der Zwischenzeit nutzt diese Person WhatsApp und Instagram <strong>genau jetzt</strong>. Gespräche, Fotos, Stories — alles, was du sehen wolltest, passiert gerade.',
+            'Deine <strong>%NUDGE_AMOUNT% Credits</strong> sind geladen. Es dauert <strong>30 Sekunden</strong>: tippe auf den Button, gib die Nummer ein und finde alles heraus. Niemand wird benachrichtigt, <strong>100% anonym</strong>.',
         ] },
     },
 };
 
-const GREETING = { pt: 'Olá,', es: 'Hola,', en: 'Hi,', fr: 'Bonjour,', it: 'Ciao,' };
-const SIGNOFF = { pt: 'Equipe ZappDetect', es: 'Equipo ZappDetect', en: 'ZappDetect Team', fr: 'L\'équipe ZappDetect', it: 'Il team ZappDetect' };
+const GREETING = { pt: 'Olá,', es: 'Hola,', en: 'Hi,', fr: 'Bonjour,', it: 'Ciao,', de: 'Hallo,' };
+const SIGNOFF = { pt: 'Equipe ZappDetect', es: 'Equipo ZappDetect', en: 'ZappDetect Team', fr: 'L\'équipe ZappDetect', it: 'Il team ZappDetect', de: 'ZappDetect Team' };
 const HELP = {
     pt: 'Qualquer dificuldade no pagamento, é só responder este e-mail.',
     es: 'Si tienes alguna dificultad con el pago, solo responde a este correo.',
     en: 'If you had any trouble paying, just reply to this email.',
     fr: 'En cas de souci de paiement, réponds simplement à cet e-mail.',
     it: 'Se hai avuto problemi col pagamento, rispondi a questa email.',
+    de: 'Bei Zahlungsproblemen antworte einfach auf diese E-Mail.',
 };
-const UNSUB = { pt: 'Cancelar inscrição', es: 'Cancelar suscripción', en: 'Unsubscribe', fr: 'Se désabonner', it: 'Annulla iscrizione' };
+const UNSUB = { pt: 'Cancelar inscrição', es: 'Cancelar suscripción', en: 'Unsubscribe', fr: 'Se désabonner', it: 'Annulla iscrizione', de: 'Abmelden' };
 
 function ctaUrlFor(type) {
     // Ativação e consumo: levam a USAR crédito (dashboard). Demais: recarregar.

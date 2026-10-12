@@ -36,14 +36,16 @@
 const { baseLinks } = require('../lib/link-base');
 const { molde, cartaoAlvo } = require('./copy-preco');
 
-const PASTA = { fr: 'frances', de: 'alemao' };
+const PASTA = { fr: 'frances', de: 'alemao', it: 'italiano', pt: 'portugues' };
 const REMETENTE = { fromName: 'Whats Spy', fromEmail: 'noreply@zappdetect.com' };
 
 const ROTULOS = {
     fr: { numero: 'Numéro analysé', ocultas: 'Chats cachés', apagadas: 'Msgs supprimés', suspeita: 'Suspicion' },
     de: { numero: 'Geprüfte Nummer', ocultas: 'Versteckte Chats', apagadas: 'Gelöschte Nachr.', suspeita: 'Verdacht' },
+    it: { numero: 'Numero analizzato', ocultas: 'Chat nascoste', apagadas: 'Msg. cancellati', suspeita: 'Sospetto' },
+    pt: { numero: 'Número analisado', ocultas: 'Chats ocultos', apagadas: 'Msgs apagadas', suspeita: 'Suspeita' },
 };
-const DESINSCREVER = { fr: 'Se désabonner', de: 'Abmelden' };
+const DESINSCREVER = { fr: 'Se désabonner', de: 'Abmelden', it: 'Annulla iscrizione', pt: 'Cancelar inscrição' };
 
 function link(idioma, caminho, categoria, numero) {
     const url = `${baseLinks()}/${PASTA[idioma]}/${caminho}/`;
@@ -346,7 +348,281 @@ const DE = {
     },
 };
 
-const IDIOMAS = { fr: FR, de: DE };
+// ────────────────────────────── ITALIANO ──────────────────────────────
+const IT = {
+    checkout_abandon: {
+        1: ['recovery', {
+            subject: `Il tuo rapporto è pronto (e ti aspetta)`,
+            selo: 'Rapporto in attesa', titulo: `L'analisi è terminata, l'accesso non è stato aperto`,
+            corpo: `<p>Sei arrivato/a fino al pagamento e ti sei fermato/a lì. Ecco prima cosa ha trovato l'analisi, senza chiederti nulla.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Il rapporto completo mette nomi, orari e le vere conversazioni accanto a questi numeri.</p>`
+                + `<p style="color:#64748b;font-size:14px;">Accesso base: <strong>€37</strong>, pagamento unico. Nessun abbonamento, nessuna carta salvata.</p>`,
+            botao: 'Vedi il mio rapporto completo', rodape: 'Pagamento unico · €37 · senza abbonamento',
+        }],
+        2: ['recovery', {
+            subject: `⚠️ I tuoi dati saranno cancellati entro 24 ore`,
+            selo: 'Cancellazione programmata', titulo: `Il rapporto sarà eliminato in meno di 24 ore`, cor: '#dc2626',
+            corpo: `<p>Per motivi di privacy, i dati dell'analisi non restano sui nostri server. Oggi il rapporto c'è ancora; domani non ci sarà più.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Una volta cancellato, non potrà essere recuperato. Se vuoi ancora sapere, è adesso.</p>`,
+            botao: 'Accedi al rapporto prima della cancellazione', rodape: 'Pagamento unico · €37 · senza abbonamento',
+        }],
+        3: ['recovery', {
+            subject: `Due modi per sbloccare il rapporto`,
+            selo: 'Due opzioni', titulo: `Scegli quello che fa per te`, cor: '#0ea5e9',
+            corpo: `<p>Molti si fermano al pagamento perché non sanno cosa stanno comprando esattamente. Allora, chiaramente:</p>`
+                + `<p><strong>Base — €37</strong>: il rapporto di questo numero, garanzia 7 giorni.<br><strong>Completo — €67</strong>: accesso completo e illimitato, garanzia 60 giorni, rimborso al 100% senza domande.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>In entrambi i casi: pagamento unico, nulla si rinnova.</p>`,
+            botao: 'Scegli il mio accesso', rodape: 'Base €37 · Completo €67 · pagamento unico',
+        }],
+        4: ['recovery', {
+            subject: `Ultima e-mail${ALVO(' riguardo al ')}`,
+            selo: 'Ultima e-mail', titulo: `Non ti scriveremo più dopo questa`, cor: '#dc2626',
+            corpo: `<p>Questo è l'ultimo messaggio riguardo a questa analisi. I dati lasciano i nostri server e il rapporto se ne va con loro.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Se vuoi ancora leggerlo, il link qui sotto resta attivo fino alla cancellazione. Dopo, non ci sarà più nulla da aprire.</p>`,
+            botao: 'Apri il rapporto un\'ultima volta', rodape: 'Base €37 · Completo €67 · pagamento unico',
+        }],
+    },
+    sale_cancelled: {
+        1: ['recovery', {
+            subject: `La tua carta è stata rifiutata — nulla è stato addebitato`,
+            selo: `Pagamento rifiutato — rapporto in attesa`, titulo: `La tua banca ha rifiutato il pagamento`,
+            corpo: `<p>Il tuo rapporto è pronto, ma la banca ha rifiutato il pagamento e non abbiamo potuto sbloccarlo. <strong>Nessun importo è stato addebitato</strong> — la tua carta non è stata toccata.</p>`
+                + `<p>Quasi sempre è un blocco degli acquisti dall'estero, e al secondo tentativo o con un'altra carta va a buon fine.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p style="color:#64748b;font-size:14px;">Accesso base €37, pagamento unico — senza abbonamento.</p>`,
+            botao: 'Riprova il pagamento', rodape: 'Nulla addebitato · €37 · pagamento unico',
+        }],
+        2: ['recovery', {
+            subject: `Il tuo rapporto è ancora bloccato`,
+            selo: 'Ancora in attesa', titulo: `Il rapporto aspetta un pagamento che vada a buon fine`, cor: '#dc2626',
+            corpo: `<p>Il primo tentativo è stato rifiutato dalla banca. Il rapporto c'è ancora, ma i dati non restano per sempre: la cancellazione è programmata entro 24 ore.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Un'altra carta, o la stessa dopo aver avvisato la banca, in genere è sufficiente.</p>`,
+            botao: 'Riprova con un\'altra carta', rodape: 'Nulla addebitato · €37 · pagamento unico',
+        }],
+        3: ['recovery', {
+            subject: `Un importo più piccolo spesso passa meglio`,
+            selo: 'Due opzioni', titulo: `Se la banca blocca, inizia col Base`, cor: '#0ea5e9',
+            corpo: `<p>I rifiuti spesso dipendono dall'importo o dalla prima transazione con un venditore estero. Il <strong>Base a €37</strong> è l'importo più piccolo che offriamo per questo rapporto (garanzia 7 giorni).</p>`
+                + `<p>Se preferisci sbloccare tutto: <strong>Completo a €67</strong>, accesso illimitato, garanzia 60 giorni, rimborso al 100%.</p>`
+                + cartaoAlvo(ROTULOS.it),
+            botao: 'Scegli il mio accesso', rodape: 'Base €37 · Completo €67 · pagamento unico',
+        }],
+        4: ['recovery', {
+            subject: `Ultimo promemoria — il rapporto sarà cancellato`,
+            selo: 'Ultima e-mail', titulo: `Ci fermiamo qui`, cor: '#dc2626',
+            corpo: `<p>Questo è l'ultimo messaggio riguardo a questo pagamento rifiutato. Non è mai stato addebitato nulla, e non lo sarà se non fai niente: il rapporto viene semplicemente cancellato.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Se vuoi ancora sapere, il link resta attivo fino alla cancellazione.</p>`,
+            botao: 'Sblocca prima della cancellazione', rodape: 'Base €37 · Completo €67 · pagamento unico',
+        }],
+    },
+    funnel_abandon: {
+        1: ['remarketing/offer', {
+            subject: `La tua analisi${ALVO(' del ')} è terminata`,
+            selo: 'Analisi completata', titulo: `L'analisi è continuata dopo che te ne sei andato/a`,
+            corpo: `<p>Hai avviato un'analisi e hai lasciato la pagina prima della fine. È continuata senza di te — ecco cosa ne è uscito.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Il rapporto completo mette nomi, orari e le conversazioni stesse accanto a questi numeri.</p>`,
+            botao: 'Vedi i risultati', rodape: 'Accesso unico · €37 · senza abbonamento',
+        }],
+        2: ['remarketing/offer', {
+            subject: `Cosa ha trovato l'analisi${ALVO(' sul ')}`,
+            selo: 'Risultati disponibili', titulo: `I numeri non dicono tutto — il rapporto sì`, cor: '#0ea5e9',
+            corpo: `<p>Chat nascoste, messaggi cancellati, attività insolita: i contatori qui sotto vengono dal numero che hai inserito tu.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Cosa c'è dietro ogni contatore — con chi, quando, con che frequenza — questo è il rapporto. Pagamento unico, nulla si rinnova.</p>`,
+            botao: 'Sblocca il rapporto', rodape: 'Accesso unico · €37 · senza abbonamento',
+        }],
+        3: ['remarketing/offer', {
+            subject: `-45% oggi sul tuo rapporto`,
+            selo: 'Offerta esclusiva', titulo: `€67 → €37, solo oggi`, cor: '#f59e0b',
+            corpo: `<p>Non hai aperto il rapporto, e capiamo che il prezzo possa essere un ostacolo. Quindi: <strong>-45%</strong>, €37 invece di €67 — risparmi €30.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Pagamento unico. Nessun abbonamento, nessuna carta salvata.</p>`,
+            botao: `Ottieni l'offerta — €37`, rodape: '€37 invece di €67 · -45% · pagamento unico',
+        }],
+        4: ['remarketing/expired', {
+            subject: `I tuoi dati scadono stasera`,
+            selo: 'Cancellazione in corso', titulo: `Ultima e-mail: i dati sono in fase di cancellazione`, cor: '#dc2626',
+            corpo: `<p>Questo è l'ultimo messaggio riguardo a questa analisi. I dati trovati sono in fase di cancellazione dai nostri server, e il rapporto scomparirà con loro.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Puoi ancora fermare la cancellazione e aprire il rapporto — dopo, non ci sarà più nulla da recuperare.</p>`,
+            botao: 'Ferma la cancellazione', rodape: 'Non ti scriveremo più dopo questo messaggio',
+        }],
+    },
+    price_abandon: {
+        1: ['remarketing/offer', {
+            subject: `L'analisi${ALVO(' del ')} è terminata — ecco cosa è emerso`,
+            selo: 'Analisi completata', titulo: `L'analisi è terminata dopo che te ne sei andato/a`,
+            corpo: `<p>Sei arrivato/a fino alla pagina dei risultati e ti sei fermato/a. Va bene — ecco prima i dati, senza chiederti nulla.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Il rapporto completo mette nomi, orari e le vere conversazioni accanto a questi numeri.</p>`
+                + `<p style="color:#64748b;font-size:14px;">Se il prezzo ti ha fermato: sono <strong>€37 una sola volta</strong>, non un abbonamento. Nessun rinnovo, nessuna carta conservata.</p>`,
+            botao: 'Vedi il rapporto completo', rodape: 'Accesso unico: €37 · senza abbonamento',
+        }],
+        2: ['recovery', {
+            subject: `La parte che nessuno legge prima di pagare`,
+            selo: 'Garanzia', titulo: `Non rischi i tuoi soldi`, cor: '#0ea5e9',
+            corpo: `<p>Chi si ferma al prezzo si ferma quasi sempre per lo stesso motivo: e se pago e non mi dice nulla?</p>`
+                + `<p>Allora, chiaramente: il <strong>Base (€37)</strong> ha 7 giorni di garanzia, e il <strong>Completo (€67)</strong> ha <strong>60 giorni</strong> di garanzia di rimborso incondizionata — 100%, senza domande. Un'e-mail al supporto e viene rimborsato. Nessuna carta conservata, nulla si rinnova.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>L'unica cosa che decidi oggi è se vuoi sapere.</p>`,
+            botao: 'Sblocca il rapporto', rodape: 'Base €37 · Completo €67 · rimborsabile',
+        }],
+        3: ['remarketing/expired', {
+            subject: `L'ultima${ALVO(' riguardo al ', '', ' e-mail sulla tua analisi')}`,
+            selo: 'Ultima e-mail', titulo: `Non ti scriveremo più dopo questa`, cor: '#dc2626',
+            corpo: `<p>Questo è l'ultimo messaggio riguardo a questo numero. I dati dell'analisi lasciano i nostri server e il rapporto se ne va con loro.</p>`
+                + cartaoAlvo(ROTULOS.it)
+                + `<p>Puoi ancora fermare la cancellazione e aprire il rapporto. Dopo, non ci sarà più nulla da recuperare.</p>`,
+            botao: 'Ferma la cancellazione', rodape: 'Non ti scriveremo più dopo questo messaggio',
+        }],
+    },
+};
+
+// ────────────────────────────── PORTUGUÊS ──────────────────────────────
+const PT = {
+    checkout_abandon: {
+        1: ['recovery', {
+            subject: `Seu relatório está pronto (e esperando)`,
+            selo: 'Relatório pendente', titulo: `A análise terminou, o acesso não foi aberto`,
+            corpo: `<p>Você chegou até o pagamento e parou ali. Aqui primeiro o que a análise encontrou, sem pedir nada em troca.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>O relatório completo coloca nomes, horários e as conversas reais ao lado desses números.</p>`
+                + `<p style="color:#64748b;font-size:14px;">Acesso básico: <strong>R$97</strong>, pagamento único. Sem assinatura, sem cartão salvo.</p>`,
+            botao: 'Ver meu relatório completo', rodape: 'Pagamento único · R$97 · sem assinatura',
+        }],
+        2: ['recovery', {
+            subject: `⚠️ Seus dados serão apagados em 24h`,
+            selo: 'Exclusão programada', titulo: `O relatório será apagado em menos de 24 horas`, cor: '#dc2626',
+            corpo: `<p>Por questões de privacidade, os dados da análise não ficam nos nossos servidores. Hoje o relatório ainda está aqui; amanhã não estará mais.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>Uma vez apagado, não pode ser recuperado. Se você ainda quer saber, é agora.</p>`,
+            botao: 'Acessar antes da exclusão', rodape: 'Pagamento único · R$97 · sem assinatura',
+        }],
+        3: ['recovery', {
+            subject: `Duas formas de desbloquear o relatório`,
+            selo: 'Duas opções', titulo: `Escolha o que faz sentido pra você`, cor: '#0ea5e9',
+            corpo: `<p>Muita gente para no pagamento porque não sabe exatamente o que está comprando. Então, direto ao ponto:</p>`
+                + `<p><strong>Básico — R$97</strong>: o relatório desse número, garantia de 7 dias.<br><strong>Completo — R$197</strong>: acesso completo e ilimitado, garantia de 60 dias, reembolso 100% sem perguntas.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>Nos dois casos: pagamento único, nada se renova.</p>`,
+            botao: 'Escolher meu acesso', rodape: 'Básico R$97 · Completo R$197 · pagamento único',
+        }],
+        4: ['recovery', {
+            subject: `Último e-mail${ALVO(' sobre o ')}`,
+            selo: 'Último e-mail', titulo: `Não vamos mais escrever depois deste`, cor: '#dc2626',
+            corpo: `<p>Esta é a última mensagem sobre esta análise. Os dados deixam nossos servidores e o relatório vai junto.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>Se você ainda quer ler, o link abaixo fica ativo até a exclusão. Depois, não haverá mais nada pra abrir.</p>`,
+            botao: 'Abrir o relatório pela última vez', rodape: 'Básico R$97 · Completo R$197 · pagamento único',
+        }],
+    },
+    sale_cancelled: {
+        1: ['recovery', {
+            subject: `Seu cartão foi recusado — nada foi cobrado`,
+            selo: `Pagamento recusado — relatório pendente`, titulo: `Seu banco recusou o pagamento`,
+            corpo: `<p>Seu relatório está pronto, mas o banco recusou o pagamento e não conseguimos desbloqueá-lo. <strong>Nenhum valor foi cobrado</strong> — seu cartão não foi tocado.</p>`
+                + `<p>Quase sempre é um bloqueio de compras internacionais, e na segunda tentativa ou com outro cartão passa.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p style="color:#64748b;font-size:14px;">Acesso básico R$97, pagamento único — sem assinatura. PIX também aceito.</p>`,
+            botao: 'Tentar o pagamento de novo', rodape: 'Nada cobrado · R$97 · pagamento único',
+        }],
+        2: ['recovery', {
+            subject: `Seu relatório ainda está bloqueado`,
+            selo: 'Ainda pendente', titulo: `O relatório espera um pagamento que passe`, cor: '#dc2626',
+            corpo: `<p>A primeira tentativa foi recusada pelo banco. O relatório ainda está aqui, mas os dados não ficam pra sempre: a exclusão está programada em 24 horas.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>Outro cartão, ou PIX (aprovação instantânea), geralmente resolve.</p>`,
+            botao: 'Tentar com outro cartão ou PIX', rodape: 'Nada cobrado · R$97 · pagamento único',
+        }],
+        3: ['recovery', {
+            subject: `Um valor menor costuma passar melhor`,
+            selo: 'Duas opções', titulo: `Se o banco bloqueou, comece pelo Básico`, cor: '#0ea5e9',
+            corpo: `<p>Recusas geralmente vêm do valor ou da primeira compra em um vendedor estrangeiro. O <strong>Básico por R$97</strong> é o menor valor que oferecemos para este relatório (garantia 7 dias).</p>`
+                + `<p>Se prefere desbloquear tudo: <strong>Completo por R$197</strong>, acesso ilimitado, garantia 60 dias, reembolso 100%. PIX também aceito nos dois.</p>`
+                + cartaoAlvo(ROTULOS.pt),
+            botao: 'Escolher meu acesso', rodape: 'Básico R$97 · Completo R$197 · pagamento único',
+        }],
+        4: ['recovery', {
+            subject: `Último lembrete — o relatório será apagado`,
+            selo: 'Último e-mail', titulo: `Paramos por aqui`, cor: '#dc2626',
+            corpo: `<p>Esta é a última mensagem sobre este pagamento recusado. Nunca foi cobrado nada, e não será se você não fizer nada: o relatório simplesmente é apagado.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>Se você ainda quer saber, o link fica ativo até a exclusão.</p>`,
+            botao: 'Desbloquear antes da exclusão', rodape: 'Básico R$97 · Completo R$197 · pagamento único',
+        }],
+    },
+    funnel_abandon: {
+        1: ['remarketing/offer', {
+            subject: `Sua análise${ALVO(' do ')} terminou`,
+            selo: 'Análise concluída', titulo: `A análise continuou depois que você saiu`,
+            corpo: `<p>Você iniciou uma análise e saiu da página antes de terminar. Ela continuou sem você — eis o que saiu.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>O relatório completo coloca nomes, horários e as conversas reais ao lado desses números.</p>`,
+            botao: 'Ver os resultados', rodape: 'Acesso único · R$97 · sem assinatura',
+        }],
+        2: ['remarketing/offer', {
+            subject: `O que a análise${ALVO(' do ')} encontrou`,
+            selo: 'Resultados disponíveis', titulo: `Os números não dizem tudo — o relatório diz`, cor: '#0ea5e9',
+            corpo: `<p>Chats ocultos, mensagens apagadas, atividade incomum: os contadores abaixo vêm do número que você mesmo digitou.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>O que está por trás de cada contador — com quem, quando, com que frequência — é o relatório. Pagamento único, nada se renova.</p>`,
+            botao: 'Desbloquear o relatório', rodape: 'Acesso único · R$97 · sem assinatura',
+        }],
+        3: ['remarketing/offer', {
+            subject: `-45% hoje no seu relatório`,
+            selo: 'Oferta exclusiva', titulo: `R$197 → R$97, só hoje`, cor: '#f59e0b',
+            corpo: `<p>Você não abriu o relatório, e entendemos que o preço pode ser um obstáculo. Então: <strong>-45%</strong>, R$97 em vez de R$197 — você economiza R$100.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>Pagamento único. Sem assinatura, sem cartão salvo. PIX também aceito.</p>`,
+            botao: 'Garantir a oferta — R$97', rodape: 'R$97 em vez de R$197 · -45% · pagamento único',
+        }],
+        4: ['remarketing/expired', {
+            subject: `Seus dados expiram hoje à noite`,
+            selo: 'Exclusão em andamento', titulo: `Último e-mail: os dados estão sendo apagados`, cor: '#dc2626',
+            corpo: `<p>Esta é a última mensagem sobre esta análise. Os dados encontrados estão sendo apagados dos nossos servidores, e o relatório desaparece junto.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>Você ainda pode parar a exclusão e abrir o relatório — depois, não haverá mais nada pra recuperar.</p>`,
+            botao: 'Parar a exclusão', rodape: 'Não vamos mais escrever depois desta mensagem',
+        }],
+    },
+    price_abandon: {
+        1: ['remarketing/offer', {
+            subject: `A análise${ALVO(' do ')} terminou — eis o que apareceu`,
+            selo: 'Análise concluída', titulo: `A análise terminou depois que você saiu`,
+            corpo: `<p>Você chegou até a página de resultados e parou ali. Tudo bem — aqui primeiro os dados, sem pedir nada em troca.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>O relatório completo coloca nomes, horários e as conversas reais ao lado desses números.</p>`
+                + `<p style="color:#64748b;font-size:14px;">Se o preço te parou: são <strong>R$97 uma vez só</strong>, não é assinatura. Sem renovação, sem cartão salvo. PIX aceito.</p>`,
+            botao: 'Ver o relatório completo', rodape: 'Acesso único: R$97 · sem assinatura',
+        }],
+        2: ['recovery', {
+            subject: `A parte que ninguém lê antes de pagar`,
+            selo: 'Garantia', titulo: `Você não está arriscando seu dinheiro`, cor: '#0ea5e9',
+            corpo: `<p>Quem para no preço quase sempre para pelo mesmo motivo: e se eu pagar e não me disser nada?</p>`
+                + `<p>Então, direto: o <strong>Básico (R$97)</strong> tem 7 dias de garantia, e o <strong>Completo (R$197)</strong> tem <strong>60 dias</strong> de garantia de reembolso incondicional — 100%, sem perguntas. Um e-mail pro suporte e é devolvido. Nenhum cartão guardado, nada se renova. PIX também aceito.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>A única coisa que você decide hoje é se quer saber.</p>`,
+            botao: 'Desbloquear o relatório', rodape: 'Básico R$97 · Completo R$197 · reembolsável',
+        }],
+        3: ['remarketing/expired', {
+            subject: `O último${ALVO(' sobre o ', '', ' e-mail sobre sua análise')}`,
+            selo: 'Último e-mail', titulo: `Não vamos mais escrever depois deste`, cor: '#dc2626',
+            corpo: `<p>Esta é a última mensagem sobre este número. Os dados da análise deixam nossos servidores e o relatório vai junto.</p>`
+                + cartaoAlvo(ROTULOS.pt)
+                + `<p>Você ainda pode parar a exclusão e abrir o relatório. Depois, não haverá mais nada pra recuperar.</p>`,
+            botao: 'Parar a exclusão', rodape: 'Não vamos mais escrever depois desta mensagem',
+        }],
+    },
+};
+
+const IDIOMAS = { fr: FR, de: DE, it: IT, pt: PT };
 
 // Monta o COPY final no formato que copy-esteiras espera.
 const COPY = {};
