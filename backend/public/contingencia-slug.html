@@ -155,8 +155,8 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
 .modal-body{padding:16px 24px 24px;display:flex;flex-direction:column;gap:14px}
 .modal-body .ew-field{margin:0}
 .modal-body .ew-test-row{margin-top:4px}
-.camp-link{color:var(--text);text-decoration:none;border-bottom:1px dashed var(--border2);transition:.2s;cursor:pointer}
-.camp-link:hover{color:var(--indigo2);border-bottom-color:var(--indigo)}
+.ew-row{cursor:pointer}
+.ew-row:hover{background:var(--glow1) !important}
 
 /* LEGACY SECTION */
 .legacy-section{margin-top:24px;border-top:1px dashed var(--border2);padding-top:16px}
@@ -240,7 +240,7 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
     <div class="table-wrap" style="margin-top:12px">
       <table>
         <thead><tr>
-          <th>Status</th><th>Saúde</th><th>Funil</th><th>Campanha</th><th>Cliques</th><th>Último hit</th><th style="text-align:right">Ações</th>
+          <th>Status</th><th>Saúde</th><th>Funil</th><th>Campanha</th><th>Cliques</th><th>Último hit</th>
         </tr></thead>
         <tbody id="ewTb"></tbody>
       </table>
@@ -457,18 +457,11 @@ function renderEntryUrls(){
     const pill=s.status==='burned'?'<span class="pill pill-burn">🔴 Queimada</span>':'<span class="pill pill-use">🟢 Ativa</span>';
     const tag=s.funnel==='whatsapp'?'<span class="tag tag-wa">📱 Zap</span>':'<span class="tag tag-ig">📸 Insta</span>';
     const health=s.last_check_ok===true?`<span class="health" title="OK · ${fmtDt(s.last_check_at)}">✅</span>`:(s.last_check_ok===false?`<span class="health" title="Problema · ${fmtDt(s.last_check_at)}">❌</span>`:'<span class="health" style="color:var(--muted2)">—</span>');
-    const vw=`<button class="btn btn-ghost btn-icon" title="Ver detalhes" onclick="viewEntry(${s.id})">📄</button>`;
-    const tst=s.status!=='burned'?`<button class="btn btn-blue btn-icon" title="Testar saúde" onclick="chkEntry(${s.id},'${s.full_url}',this)">🔍</button>`:'';
-    let acts='';
-    if(s.status==='active')acts+=`<button class="btn btn-red btn-icon" title="Marcar queimada" onclick="setEntryStatus(${s.id},'burned')">🔥</button>`;
-    else acts+=`<button class="btn btn-green btn-icon" title="Reativar" onclick="setEntryStatus(${s.id},'active')">♻️</button>`;
-    acts+=`<button class="btn btn-ghost btn-icon" title="Deletar" style="color:var(--red)" onclick="delEntry(${s.id})">🗑</button>`;
-    return `<tr class="${s.status==='burned'?'burned':''}">
+    return `<tr class="${s.status==='burned'?'burned':''} ew-row" onclick="viewEntry(${s.id})">
       <td>${pill}</td><td>${health}</td><td>${tag} ${(s.language||'').toUpperCase()}</td>
-      <td style="font-size:12px"><a href="#" onclick="event.preventDefault();viewEntry(${s.id})" class="camp-link">${esc(s.campaign||'—')}</a></td>
+      <td style="font-size:12px">${esc(s.campaign||'—')}</td>
       <td style="font-size:12px"><span style="font-weight:700">${s.hits_total||0}</span> <span style="color:var(--muted2);font-size:10px">(👤${s.hits_human||0} 🤖${s.hits_bot||0})</span></td>
       <td style="color:var(--muted2);font-size:11px">${s.last_hit_at?fmtDt(s.last_hit_at):'—'}</td>
-      <td><div class="actions" style="justify-content:flex-end">${vw}${tst}${acts}</div></td>
     </tr>`;
   }).join('');
 }
@@ -499,6 +492,14 @@ function viewEntry(id){
     <div class="ew-test-row">
       <a class="btn btn-green btn-sm" href="${esc(s.full_url)}" target="_blank" style="text-decoration:none">👤 Testar como comprador</a>
       <a class="btn btn-ghost btn-sm" href="${esc(base)}" target="_blank" style="text-decoration:none">🤖 Testar como Meta</a>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:8px 0">
+    <div class="ew-test-row">
+      ${s.status!=='burned'?`<button class="btn btn-blue btn-sm" onclick="closeModal();chkEntry(${s.id},'${s.full_url.replace(/'/g,"\\'")}',this)">🔍 Testar saúde</button>`:''}
+      ${s.status==='active'?`<button class="btn btn-red btn-sm" onclick="closeModal();setEntryStatus(${s.id},'burned')">🔥 Marcar queimada</button>`:`<button class="btn btn-green btn-sm" onclick="closeModal();setEntryStatus(${s.id},'active')">♻️ Reativar</button>`}
+      <button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="closeModal();delEntry(${s.id})">🗑 Deletar</button>
+      <span style="flex:1"></span>
+      <span style="color:var(--muted2);font-size:11px">Cliques: <strong>${s.hits_total||0}</strong> (👤${s.hits_human||0} 🤖${s.hits_bot||0})</span>
     </div>`;
   document.getElementById('ewModal').classList.add('open');
 }
