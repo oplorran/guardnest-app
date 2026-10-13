@@ -194,26 +194,25 @@ function resolveRoute(pathname, env) {
 // ════════════════════════════════════════════════════════════════════════
 
 function appendUtms(targetUrl, sourceUrl, env) {
+  // Passa a query string CRUA (sem re-codificar) pra preservar | e outros
+  // caracteres que o UTMify/tracking espera. URLSearchParams.set() re-codifica
+  // | → %7C, o que quebra o tracking.
+  const src = new URL(sourceUrl);
   const dst = new URL(targetUrl);
 
-  if (env.PASS_UTMS !== '0') {
-    const src = new URL(sourceUrl);
-    for (const [k, v] of src.searchParams) {
-      // Passa UTMs, fbclid e outros params úteis, exceto o cid (segredo da isca)
-      if (k === 'cid') continue;
-      if (!dst.searchParams.has(k)) {
-        dst.searchParams.set(k, v);
-      }
-    }
+  // Coleta params crus da URL de origem (exceto cid)
+  const rawParams = [];
+  for (const [k, v] of src.searchParams) {
+    if (k === 'cid') continue;
+    rawParams.push(k + '=' + encodeURIComponent(v).replace(/%7C/gi, '|'));
   }
 
-  // Handshake com o cloaker do zapstalker: avisa que o tráfego JÁ foi filtrado
-  // aqui na borda. O cloaker reconhece o ?ew=, serve o funil direto e redireciona
-  // pra URL limpa (remove o ew antes do pixel disparar). Só aplicado na oferta.
+  // Adiciona o ew (handshake com o cloaker do zapstalker)
   const ew = (env.EW_SECRET || '').trim();
-  if (ew) dst.searchParams.set('ew', ew);
+  if (ew) rawParams.push('ew=' + encodeURIComponent(ew));
 
-  return dst.toString();
+  const base = dst.origin + dst.pathname;
+  return rawParams.length ? base + '?' + rawParams.join('&') : base;
 }
 
 // ════════════════════════════════════════════════════════════════════════
