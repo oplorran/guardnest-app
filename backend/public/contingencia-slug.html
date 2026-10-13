@@ -161,6 +161,15 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
 .modal-body{padding:16px 24px 24px;display:flex;flex-direction:column;gap:14px}
 .modal-body .ew-field{margin:0}
 .modal-body .ew-test-row{margin-top:4px}
+.modal-meta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);padding-bottom:12px;border-bottom:1px solid var(--border)}
+.modal-stats-row{display:flex;gap:10px;margin-bottom:4px}
+.modal-stat{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;text-align:center}
+.modal-stat-val{font-size:22px;font-weight:800;line-height:1;color:var(--text)}
+.modal-stat-lbl{font-size:11px;color:var(--muted);margin-top:4px}
+.modal-actions-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--border)}
+.modal-actions-left{display:flex;gap:6px;flex-wrap:wrap}
+.modal-actions-right{display:flex;gap:6px}
+.modal-qr{text-align:center;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:4px}
 .ew-row{cursor:pointer}
 .ew-row:hover{background:var(--glow1) !important}
 
@@ -479,34 +488,52 @@ function viewEntry(id){
   const base=parts[0]+(parts[0].endsWith('/')?'':'/');
   const params=parts.slice(1).join('?');
   const fn=s.funnel==='whatsapp'?'📱 WhatsApp':'📸 Instagram';
+  const qrUrl='https://api.qrserver.com/v1/create-qr-code/?size=140x140&data='+encodeURIComponent(s.full_url)+'&bgcolor=111318&color=22c55e&margin=6';
   window._modalVals={base,params,campName:s.campaign||''};
-  document.getElementById('ewModalTitle').textContent=fn+' · '+(s.language||'').toUpperCase()+' — '+(s.campaign||s.id);
+  document.getElementById('ewModalTitle').textContent=fn+' · '+(s.language||'').toUpperCase()+' — #'+s.id;
   document.getElementById('ewModalBody').innerHTML=`
+    <div class="modal-meta">
+      <span>🌐 ${esc(s.domain)}</span>
+      <span>📅 ${fmtDt(s.created_at)}</span>
+      <span class="pill ${s.status==='burned'?'pill-burn':'pill-use'}">${s.status==='active'?'🟢 Ativa':'🔴 Queimada'}</span>
+    </div>
+    <div class="modal-stats-row">
+      <div class="modal-stat"><div class="modal-stat-val">${s.hits_total||0}</div><div class="modal-stat-lbl">Cliques</div></div>
+      <div class="modal-stat"><div class="modal-stat-val">${s.hits_human||0}</div><div class="modal-stat-lbl">👤 Humanos</div></div>
+      <div class="modal-stat"><div class="modal-stat-val">${s.hits_bot||0}</div><div class="modal-stat-lbl">🤖 Bots</div></div>
+    </div>
     <div class="ew-field ew-step">
-      <div class="lbl"><span><span class="step-num">1</span> URL — campo "URL do site" do Meta</span><button class="btn-copy" onclick="cpyM(this,'base')">📋 Copiar URL</button></div>
+      <div class="lbl"><span><span class="step-num">1</span> URL (cole no Meta)</span><button class="btn-copy" onclick="cpyM(this,'base')">📋 Copiar</button></div>
       <div class="val">${esc(base)}</div>
     </div>
     <div class="ew-field ew-step">
-      <div class="lbl"><span><span class="step-num">2</span> Parâmetros — campo "Parâmetros de URL" do Meta</span><button class="btn-copy" onclick="cpyM(this,'params')">📋 Copiar parâmetros</button></div>
+      <div class="lbl"><span><span class="step-num">2</span> Parâmetros (cole no Meta)</span><button class="btn-copy" onclick="cpyM(this,'params')">📋 Copiar</button></div>
       <div class="val">${esc(params).replace(/cid=[a-f0-9]+/,'<span class="cid">$&</span>')}</div>
     </div>
     <div class="ew-field ew-step">
-      <div class="lbl"><span><span class="step-num">3</span> Nome da campanha</span><button class="btn-copy" onclick="cpyM(this,'campName')">📋 Copiar nome</button></div>
+      <div class="lbl"><span><span class="step-num">3</span> Nome da campanha</span><button class="btn-copy" onclick="cpyM(this,'campName')">📋 Copiar</button></div>
       <div class="val">${esc(s.campaign||'—')}</div>
     </div>
-    <div class="ew-test-row">
-      <a class="btn btn-green btn-sm" href="${esc(s.full_url)}" target="_blank" style="text-decoration:none">👤 Testar como comprador</a>
-      <a class="btn btn-ghost btn-sm" href="${esc(base)}" target="_blank" style="text-decoration:none">🤖 Testar como Meta</a>
+    <div class="modal-actions-row">
+      <div class="modal-actions-left">
+        <a class="btn btn-green btn-sm" href="${esc(s.full_url)}" target="_blank" style="text-decoration:none">👤 Testar comprador</a>
+        <a class="btn btn-ghost btn-sm" href="${esc(base)}" target="_blank" style="text-decoration:none">🤖 Testar Meta</a>
+        ${s.status!=='burned'?`<button class="btn btn-blue btn-sm" onclick="closeModal();chkEntry(${s.id},'${s.full_url.replace(/'/g,"\\'")}',this)">🔍 Saúde</button>`:''}
+        <button class="btn btn-violet btn-sm" onclick="closeModal();duplicarEntry('${s.hash}','${s.domain}')">📋 Duplicar</button>
+      </div>
+      <div class="modal-actions-right">
+        ${s.status==='active'?`<button class="btn btn-red btn-sm" onclick="closeModal();setEntryStatus(${s.id},'burned')">🔥 Queimar</button>`:`<button class="btn btn-green btn-sm" onclick="closeModal();setEntryStatus(${s.id},'active')">♻️ Reativar</button>`}
+        <button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="closeModal();delEntry(${s.id})">🗑</button>
+      </div>
     </div>
-    <hr style="border:none;border-top:1px solid var(--border);margin:8px 0">
-    <div class="ew-test-row">
-      ${s.status!=='burned'?`<button class="btn btn-blue btn-sm" onclick="closeModal();chkEntry(${s.id},'${s.full_url.replace(/'/g,"\\'")}',this)">🔍 Testar saúde</button>`:''}
-      ${s.status==='active'?`<button class="btn btn-red btn-sm" onclick="closeModal();setEntryStatus(${s.id},'burned')">🔥 Marcar queimada</button>`:`<button class="btn btn-green btn-sm" onclick="closeModal();setEntryStatus(${s.id},'active')">♻️ Reativar</button>`}
-      <button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="closeModal();delEntry(${s.id})">🗑 Deletar</button>
-      <span style="flex:1"></span>
-      <span style="color:var(--muted2);font-size:11px">Cliques: <strong>${s.hits_total||0}</strong> (👤${s.hits_human||0} 🤖${s.hits_bot||0})</span>
-    </div>`;
+    <div class="modal-qr"><img src="${qrUrl}" width="100" height="100" style="border-radius:10px" title="Escaneie pra testar no celular"><span style="color:var(--muted2);font-size:10px">Escaneie pra testar</span></div>`;
   document.getElementById('ewModal').classList.add('open');
+}
+function duplicarEntry(hash,domain){
+  document.getElementById('ewFunnel').value=hash;
+  document.getElementById('ewDomain').value=domain;
+  gerarAdUrl();
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 function closeModal(){document.getElementById('ewModal').classList.remove('open');}
 function cpyM(btn,key){const txt=(window._modalVals||{})[key]||'';navigator.clipboard.writeText(txt);const o=btn.textContent;btn.textContent='✅ Copiado';toast('Copiado!');setTimeout(()=>btn.textContent=o,1800);}
