@@ -1308,16 +1308,9 @@ function createCloakingMiddleware() {
                     });
                 } catch {}
                 stats.bypassed++;
-                // Redireciona pra URL sem o ?ew= (preserva fbclid/utm). O cookie
-                // carrega o handshake nas próximas requisições, e o pixel dispara
-                // numa URL limpa.
-                try {
-                    const u = new URL(req.originalUrl, 'https://' + host);
-                    u.searchParams.delete('ew');
-                    return res.redirect(302, u.pathname + (u.search || ''));
-                } catch {
-                    return next();
-                }
+                // Serve inline (sem 2º redirect) pra não matar o Landing Page View
+                // do Meta. O ew fica na URL mas o pixel dispara na 1ª carga.
+                return next();
             }
             if (ewC && ewC === EW_SECRET) {
                 stats.bypassed++;
