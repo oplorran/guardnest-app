@@ -510,7 +510,6 @@ function renderEntryUrls(){
   tb.innerHTML=list.map(s=>{
     const pill=s.status==='burned'?'<span class="pill pill-burn">🔴 Queimada</span>':'<span class="pill pill-use">🟢 Ativa</span>';
     const tag=s.funnel==='whatsapp'?'<span class="tag tag-wa">📱 Zap</span>':'<span class="tag tag-ig">📸 Insta</span>';
-    const health=s.last_check_ok===true?`<span class="health" title="OK · ${fmtDt(s.last_check_at)}">✅</span>`:(s.last_check_ok===false?`<span class="health" title="Problema · ${fmtDt(s.last_check_at)}">❌</span>`:'<span class="health" style="color:var(--muted2)">—</span>');
     const humanPct=s.hits_total>0?Math.round(100*(s.hits_human||0)/s.hits_total):0;
     const pctColor=humanPct===0&&s.hits_total>50?'var(--red)':humanPct<10?'var(--amber)':'var(--green)';
     const pctWarn=humanPct===0&&s.hits_total>50?' ⚠️':'';
