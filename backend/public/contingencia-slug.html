@@ -355,7 +355,7 @@ function gerarAdUrl(){
   const hash=document.getElementById('ewFunnel').value;
   const domain=document.getElementById('ewDomain').value;
   const gestor=document.getElementById('ewGestor').value;
-  const campInput=document.getElementById('ewCamp').value.trim();
+  // Campo de campanha removido — nome é gerado automaticamente com ID sequencial
   const fn=EW.funnels.find(x=>x.hash===hash)||{};
   const code=Math.random().toString(36).slice(2,8);
   const base=`https://${domain}/${hash}/${code}/`;
