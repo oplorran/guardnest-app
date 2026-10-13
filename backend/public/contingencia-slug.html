@@ -232,6 +232,7 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
   <!-- ALERTA DE SAÚDE -->
   <div class="ew-alert" id="ewAlert" style="display:none"></div>
 
+  <div class="stats" id="ewStatsBar" style="display:none"></div>
   <div class="panel" id="ewTrackPanel" style="display:none">
     <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div class="panel-title" style="margin:0">📊 Campanhas rastreadas <span id="ewCounts" class="ew-counts"></span> <button class="btn btn-ghost btn-sm" onclick="loadEntryUrls()" title="Atualizar" style="margin-left:4px;font-size:11px">🔄</button></div>
@@ -473,6 +474,26 @@ async function loadEntryUrls(){
       alert.style.display='flex';
       alert.innerHTML='⚠️ '+failed.length+' campanha(s) ativa(s) com problema de saúde — verifique!';
     }else{alert.style.display='none';}
+    // Stats agregados
+    const stBar=document.getElementById('ewStatsBar');
+    if(entryUrls.length){
+      stBar.style.display='grid';
+      const act=entryUrls.filter(u=>u.status==='active');
+      const totClicks=entryUrls.reduce((a,u)=>a+(u.hits_total||0),0);
+      const totHuman=entryUrls.reduce((a,u)=>a+(u.hits_human||0),0);
+      const totBot=entryUrls.reduce((a,u)=>a+(u.hits_bot||0),0);
+      const avgPct=totClicks>0?Math.round(100*totHuman/totClicks):0;
+      const avgColor=avgPct<10?'var(--amber)':avgPct<30?'var(--blue)':'var(--green)';
+      stBar.innerHTML=[
+        ['s-total','📦','Campanhas',entryUrls.length],
+        ['s-use','🟢','Ativas',act.length],
+        ['s-burn','🔴','Queimadas',entryUrls.length-act.length],
+        ['s-total','🖱️','Cliques',totClicks.toLocaleString('pt-BR')],
+        ['s-res','👤','Humanos',totHuman.toLocaleString('pt-BR')],
+        ['s-burn','🤖','Bots',totBot.toLocaleString('pt-BR')],
+      ].map(([cl,ic,l,v])=>`<div class="stat ${cl}"><span class="dot"></span><div class="meta"><div class="lbl">${ic} ${l}</div><div class="val">${v}</div></div></div>`).join('')
+        +`<div class="stat"><span class="dot" style="background:${avgColor}"></span><div class="meta"><div class="lbl">📊 % Humanos</div><div class="val" style="color:${avgColor}">${avgPct}%</div></div></div>`;
+    }else{stBar.style.display='none';}
     renderEntryUrls();
   }catch(e){console.error(e);}
 }
