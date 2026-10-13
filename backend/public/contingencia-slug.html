@@ -244,6 +244,11 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
           <option value="active">🟢 Ativas</option>
           <option value="burned">🔴 Queimadas</option>
         </select>
+        <select id="ewFilterFunnel" onchange="renderEntryUrls()" style="font-size:12px;padding:5px 10px">
+          <option value="all">Todos os funis</option>
+          <option value="instagram">📸 Instagram</option>
+          <option value="whatsapp">📱 WhatsApp</option>
+        </select>
         <button class="btn btn-amber btn-sm" onclick="checkAllEntry(this)">🔍 Testar todas</button>
         <button class="btn btn-ghost btn-sm" onclick="exportEntryCSV()">📥 CSV</button>
       </div>
@@ -251,7 +256,7 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
     <div class="table-wrap" style="margin-top:12px">
       <table>
         <thead><tr>
-          <th>Status</th><th>Funil</th><th>Campanha</th><th>Cliques</th><th>% Humanos</th><th>Criada</th><th>Último hit</th>
+          <th>Status</th><th>⚕️</th><th>Funil</th><th>Campanha</th><th>Cliques</th><th>% Humanos</th><th>Criada</th><th>Último hit</th>
         </tr></thead>
         <tbody id="ewTb"></tbody>
       </table>
@@ -478,7 +483,9 @@ function renderEntryUrls(){
   let list=entryUrls;
   if(gf!=='all')list=list.filter(u=>(u.gestor||'')===gf||(u.campaign||'').includes('['+gf+']'));
   if(sf!=='all')list=list.filter(u=>u.status===sf);
-  if(!list.length){tb.innerHTML='<tr><td colspan="7" class="empty">Nenhuma campanha neste filtro</td></tr>';return;}
+  const ff=document.getElementById('ewFilterFunnel').value;
+  if(ff!=='all')list=list.filter(u=>u.funnel===ff);
+  if(!list.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhuma campanha neste filtro</td></tr>';return;}
   tb.innerHTML=list.map(s=>{
     const pill=s.status==='burned'?'<span class="pill pill-burn">🔴 Queimada</span>':'<span class="pill pill-use">🟢 Ativa</span>';
     const tag=s.funnel==='whatsapp'?'<span class="tag tag-wa">📱 Zap</span>':'<span class="tag tag-ig">📸 Insta</span>';
@@ -486,8 +493,9 @@ function renderEntryUrls(){
     const humanPct=s.hits_total>0?Math.round(100*(s.hits_human||0)/s.hits_total):0;
     const pctColor=humanPct===0&&s.hits_total>50?'var(--red)':humanPct<10?'var(--amber)':'var(--green)';
     const pctWarn=humanPct===0&&s.hits_total>50?' ⚠️':'';
+    const health=s.last_check_ok===true?'✅':(s.last_check_ok===false?'❌':'—');
     return `<tr class="${s.status==='burned'?'burned':''} ew-row" onclick="viewEntry(${s.id})">
-      <td>${pill}</td><td>${tag} ${(s.language||'').toUpperCase()}</td>
+      <td>${pill}</td><td style="text-align:center">${health}</td><td>${tag} ${(s.language||'').toUpperCase()}</td>
       <td style="font-size:12px">${esc(s.campaign||'—')}</td>
       <td style="font-size:12px"><span style="font-weight:700">${s.hits_total||0}</span> <span style="color:var(--muted2);font-size:10px">(👤${s.hits_human||0} 🤖${s.hits_bot||0})</span></td>
       <td style="color:${pctColor};font-weight:700;font-size:12px">${humanPct}%${pctWarn}</td>
@@ -497,6 +505,7 @@ function renderEntryUrls(){
   }).join('');
 }
 async function setEntryStatus(id,st){await fetch('/api/admin/entry-urls/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});loadEntryUrls();}
+async function saveEntryNotes(id,val){try{await fetch('/api/admin/entry-urls/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({notes:val})});toast('📝 Nota salva');}catch(e){toast('Erro ao salvar nota');}}
 async function delEntry(id){if(!confirm('Deletar esta campanha do rastreamento?'))return;await fetch('/api/admin/entry-urls/'+id,{method:'DELETE',headers:H()});loadEntryUrls();}
 async function chkEntry(id,url,btn){const o=btn.textContent;btn.textContent='⏳';btn.disabled=true;try{const r=await fetch('/api/admin/entry-urls/check?id='+id+'&url='+encodeURIComponent(url),{headers:H()});const d=await r.json();if(d.all_ok){toast('✅ Tudo OK: bot→white, sem cid→white, oferta serve o funil');}else{const f=[];if(!d.bot_ok)f.push('Bot não cai na white');if(!d.nocid_ok)f.push('Sem cid não cai na white');if(!d.worker_alive)f.push('Worker não respondeu');if(d.offer_ok===false)f.push('Oferta não serve o funil'+(d.offer_title?' ('+d.offer_title+')':''));toast('❌ '+f.join('\\n'));}loadEntryUrls();}catch(e){toast('Erro no teste');}btn.textContent=o;btn.disabled=false;}
 function viewEntry(id){
@@ -521,16 +530,21 @@ function viewEntry(id){
         <div class="modal-stat"><div class="modal-stat-val">${s.hits_total||0}</div><div class="modal-stat-lbl">Cliques</div></div>
         <div class="modal-stat"><div class="modal-stat-val">${s.hits_human||0}</div><div class="modal-stat-lbl">👤 Humanos</div></div>
         <div class="modal-stat"><div class="modal-stat-val">${s.hits_bot||0}</div><div class="modal-stat-lbl">🤖 Bots</div></div>
+        <div class="modal-stat"><div class="modal-stat-val" style="color:${(()=>{const p=s.hits_total>0?Math.round(100*(s.hits_human||0)/s.hits_total):0;return p===0&&s.hits_total>50?'var(--red)':p<10?'var(--amber)':'var(--green)'})()}">${s.hits_total>0?Math.round(100*(s.hits_human||0)/s.hits_total):0}%</div><div class="modal-stat-lbl">% Humanos</div></div>
       </div>
       <div class="modal-qr-side"><img src="${qrUrl}" width="70" height="70" title="Escaneie pra testar no celular"></div>
     </div>
     <div class="modal-meta">
-      <span>🌐 ${esc(s.domain)}</span><span>📅 ${fmtDt(s.created_at)}</span>
+      <span>🌐 ${esc(s.domain)}</span>
+      ${s.gestor?`<span>👤 ${esc(s.gestor)}</span>`:''}
+      <span>📅 ${fmtDt(s.created_at)}</span>
+      ${s.last_hit_at?`<span>🔔 Último hit: ${fmtDt(s.last_hit_at)}</span>`:''}
       <span class="pill ${s.status==='burned'?'pill-burn':'pill-use'}">${s.status==='active'?'🟢 Ativa':'🔴 Queimada'}</span>
     </div>
     <div class="ew-field"><div class="lbl"><span>① URL (cole no Meta)</span><button class="btn-copy" onclick="cpyM(this,'base')">📋</button></div><div class="val">${esc(base)}</div></div>
     <div class="ew-field"><div class="lbl"><span>② Parâmetros (cole no Meta)</span><button class="btn-copy" onclick="cpyM(this,'params')">📋</button></div><div class="val">${esc(params).replace(/cid=[a-f0-9]+/,'<span class="cid">$&</span>')}</div></div>
     <div class="ew-field"><div class="lbl"><span>③ Nome da campanha</span><button class="btn-copy" onclick="cpyM(this,'campName')">📋</button></div><div class="val">${esc(s.campaign||'—')}</div></div>
+    <div class="ew-field"><div class="lbl"><span>📝 Notas</span></div><input type="text" id="ewModalNotes" value="${esc(s.notes||'')}" placeholder="Adicionar anotação..." style="width:100%;font-size:12px;padding:8px 12px;margin-top:2px" onblur="saveEntryNotes(${s.id},this.value)" onkeydown="if(event.key==='Enter')this.blur()"></div>
     <div class="modal-actions-row">
       <div class="modal-actions-left">
         <a class="btn btn-green btn-sm" href="${esc(s.full_url)}" target="_blank" style="text-decoration:none">👤 Comprador</a>
@@ -556,8 +570,8 @@ function cpyM(btn,key){const txt=(window._modalVals||{})[key]||'';navigator.clip
 
 function exportEntryCSV(){
   if(!entryUrls.length){toast('Nenhuma campanha pra exportar');return;}
-  const header='Status,Funil,Idioma,Campanha,URL,Dominio,Criada,Saude';
-  const rows=entryUrls.map(s=>`${s.status},${s.funnel},${s.language},"${(s.campaign||'').replace(/"/g,"'")}","${s.full_url}",${s.domain},${s.created_at?new Date(s.created_at).toISOString().slice(0,16):''},${s.last_check_ok===true?'OK':(s.last_check_ok===false?'FAIL':'—')}`);
+  const header='Status,Funil,Idioma,Gestor,Campanha,URL,Dominio,Cliques,Humanos,Bots,%Humanos,Criada,Último Hit,Saúde';
+  const rows=entryUrls.map(s=>{const pct=s.hits_total>0?Math.round(100*(s.hits_human||0)/s.hits_total):0;return `${s.status},${s.funnel},${s.language},${s.gestor||''},\"${(s.campaign||'').replace(/"/g,"'")}\",\"${s.full_url}\",${s.domain},${s.hits_total||0},${s.hits_human||0},${s.hits_bot||0},${pct}%,${s.created_at?new Date(s.created_at).toISOString().slice(0,16):''},${s.last_hit_at?new Date(s.last_hit_at).toISOString().slice(0,16):''},${s.last_check_ok===true?'OK':(s.last_check_ok===false?'FAIL':'—')}`;});
   const csv=[header,...rows].join('\n');
   const blob=new Blob([csv],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='campanhas-isca-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
