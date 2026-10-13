@@ -212,8 +212,7 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
         <select id="ewDomain" title="Domínio-isca"></select>
       </div>
       <div class="row">
-        <input type="text" id="ewCamp" placeholder="Nome da campanha (ex: CBO 1 - 1 - 5)" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')gerarAdUrl()">
-        <button class="btn btn-primary" onclick="gerarAdUrl()">⚡ Gerar URL</button>
+        <button class="btn btn-primary" onclick="gerarAdUrl()" style="flex:0">⚡ Gerar URL</button>
       </div>
     </div>
     <div id="ewResult" class="ew-result" style="display:none"></div>
@@ -367,15 +366,13 @@ function gerarAdUrl(){
   const gestor=document.getElementById('ewGestor').value;
   const campInput=document.getElementById('ewCamp').value.trim();
   const fn=EW.funnels.find(x=>x.hash===hash)||{};
-  // Código ALEATÓRIO no path (isola cada campanha + difícil do Meta rastrear).
   const code=Math.random().toString(36).slice(2,8);
   const base=`https://${domain}/${hash}/${code}/`;
   const params=`${EW.utmTemplate}&cid=${EW.cid}`;
   const full=`${base}?${params}`;
-  // Label formatado no padrão de nomenclatura: [data] - [GESTOR] - [estrutura] - [funil]
+  // Label é gerado APÓS o save (usa o ID do banco como #sequencial)
   const hoje=new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
-  const label=`[${hoje}] - [${gestor}] - [${campInput||'Nova'}] - [${fn.shortLabel||hash}]`;
-  _ewVals={full,base,params,label,code,hash,domain,gestor};
+  _ewVals={full,base,params,label:'',code,hash,domain,gestor,hoje,fn};
   const funnelLabel=fn.label||hash;
   const hl=(s)=>esc(s).replace('cid='+EW.cid,'<span class="cid">cid='+EW.cid+'</span>');
   document.getElementById('ewResult').style.display='flex';
@@ -406,21 +403,29 @@ function gerarAdUrl(){
     const qrImg=document.getElementById('ewQr');
     qrImg.innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='+encodeURIComponent(full)+'&bgcolor=ffffff&color=000000&margin=4" width="50" height="50" style="border-radius:6px;vertical-align:middle;cursor:pointer" title="Escaneie pra testar no celular" onclick="window.open(this.src.replace(\'100x100\',\'300x300\'),\'_blank\')">';
   }catch(e){}
-  // Limpa o campo pra não sobrar texto antigo
-  document.getElementById('ewCamp').value='';
-  // Auto-save: salva automaticamente ao gerar
+  // Auto-save: salva e usa o ID do banco como #sequencial
   autoSaveAdUrl();
 }
 async function autoSaveAdUrl(){
-  const fn=(EW.funnels.find(x=>x.hash===_ewVals.hash)||{});
+  const fn=_ewVals.fn||{};
+  // Salva primeiro sem label (pega o ID)
   const r=await fetch('/api/admin/entry-urls',{method:'POST',headers:H(),body:JSON.stringify({
     domain:_ewVals.domain, hash:_ewVals.hash, funnel:fn.funnel||'', language:fn.language||'',
-    campaign:_ewVals.label, full_url:_ewVals.full
+    campaign:'_pending_', full_url:_ewVals.full
   })});
   const d=await r.json();
   const note=document.getElementById('ewSavedNote');
-  if(d.success){
-    note.innerHTML='<span style="color:var(--green);font-size:12px">✅ Salva automaticamente como: <strong>'+esc(_ewVals.label)+'</strong></span>';
+  if(d.success&&d.id){
+    // Monta o label com o ID: [12/10] - [MAGNUN] - [#42] - [S.GRAM.EN]
+    const label=`[${_ewVals.hoje}] - [${_ewVals.gestor}] - [#${d.id}] - [${fn.shortLabel||_ewVals.hash}]`;
+    _ewVals.label=label;
+    _ewVals.campName=label;
+    // Atualiza o label no banco
+    await fetch('/api/admin/entry-urls/'+d.id,{method:'PATCH',headers:H(),body:JSON.stringify({campaign:label})}).catch(()=>{});
+    note.innerHTML='<span style="color:var(--green);font-size:12px">✅ Salva como: <strong>#'+d.id+' — '+esc(label)+'</strong></span>';
+    // Atualiza o campo 3 (nome) no resultado
+    const nameField=document.querySelector('#ewResult .ew-extras .ew-field:last-of-type .val');
+    if(nameField)nameField.textContent=label;
     loadEntryUrls();
   }else{note.innerHTML='<span style="color:var(--red);font-size:12px">Erro ao salvar</span>';}
 }
