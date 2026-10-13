@@ -379,7 +379,7 @@ function gerarAdUrl(){
     <div class="ew-extras">
       <div class="ew-field ew-step">
         <div class="lbl"><span><span class="step-num">3</span> Nome da campanha (cole no nome da campanha do Meta)</span><button class="btn-copy" onclick="cpy(this,'campName')">📋 Copiar nome</button></div>
-        <div class="val">${esc(label)}</div>
+        <div class="val" id="ewCampLabel">⏳ Gerando...</div>
       </div>
       <div class="ew-test-row">
         <a class="btn btn-green btn-sm" href="${esc(base)}?${esc(params)}&fbclid=teste" target="_blank">👤 Testar como comprador</a>
@@ -415,7 +415,7 @@ async function autoSaveAdUrl(){
     await fetch('/api/admin/entry-urls/'+d.id,{method:'PATCH',headers:H(),body:JSON.stringify({campaign:label})}).catch(()=>{});
     note.innerHTML='<span style="color:var(--green);font-size:12px">✅ Salva como: <strong>#'+d.id+' — '+esc(label)+'</strong></span>';
     // Atualiza o campo 3 (nome) no resultado
-    const nameField=document.querySelector('#ewResult .ew-extras .ew-field:last-of-type .val');
+    const nameField=document.getElementById('ewCampLabel');
     if(nameField)nameField.textContent=label;
     loadEntryUrls();
   }else{note.innerHTML='<span style="color:var(--red);font-size:12px">Erro ao salvar</span>';}
