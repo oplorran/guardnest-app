@@ -500,6 +500,7 @@ function viewEntry(id){
   const urlParts=fullUrl.split('?');
   const basePath=urlParts[0]+(urlParts[0].endsWith('/')?'':'/');
   const base=cidParam?basePath+'?'+cidParam:basePath;
+  const baseNoCid=basePath; // pra o botão "Meta" (sem cid → white page)
   const allParams=(urlParts[1]||'').split('&').filter(p=>!p.startsWith('cid=')).join('&');
   const params=allParams;
   const fn=s.funnel==='whatsapp'?'📱 WhatsApp':'📸 Instagram';
@@ -525,7 +526,7 @@ function viewEntry(id){
     <div class="modal-actions-row">
       <div class="modal-actions-left">
         <a class="btn btn-green btn-sm" href="${esc(s.full_url)}" target="_blank" style="text-decoration:none">👤 Comprador</a>
-        <a class="btn btn-ghost btn-sm" href="${esc(base)}" target="_blank" style="text-decoration:none">🤖 Meta</a>
+        <a class="btn btn-ghost btn-sm" href="${esc(baseNoCid)}" target="_blank" style="text-decoration:none">🤖 Meta</a>
         ${s.status!=='burned'?`<button class="btn btn-blue btn-sm" onclick="closeModal();chkEntry(${s.id},'${s.full_url.replace(/'/g,"\\'")}',this)">🔍</button>`:''}
         <button class="btn btn-violet btn-sm" onclick="closeModal();duplicarEntry('${s.hash}','${s.domain}')">📋 Duplicar</button>
       </div>
