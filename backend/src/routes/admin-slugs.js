@@ -366,9 +366,9 @@ router.post('/api/entry-hit', express.json(), async (req, res) => {
                 hits_human = COALESCE(hits_human, 0) + ${isHuman ? 1 : 0},
                 hits_bot = COALESCE(hits_bot, 0) + ${isHuman ? 0 : 1},
                 last_hit_at = NOW()
-            WHERE full_url LIKE $1 AND status = 'active'
-            RETURNING id
-        `, [`%/${code}/%`]);
+            WHERE (code = $1 OR full_url LIKE $2) AND status = 'active'
+                RETURNING id
+        `, [code, `%/${code}/%`]);
 
         res.json({ ok: true, matched: result.rowCount > 0 });
     } catch (e) {
@@ -380,7 +380,9 @@ router.post('/api/entry-hit', express.json(), async (req, res) => {
 // Rastreia as URLs de isca geradas pelo painel: salvar, marcar queimada, testar.
 const ETABLE = 'entry_ad_urls';
 
+let _entryTableReady = false;
 async function ensureEntryTable() {
+    if (_entryTableReady) return;
     await pool.query(`
         CREATE TABLE IF NOT EXISTS ${ETABLE} (
             id SERIAL PRIMARY KEY,
@@ -407,6 +409,22 @@ async function ensureEntryTable() {
     await addCol('hits_human', 'INTEGER DEFAULT 0');
     await addCol('hits_bot', 'INTEGER DEFAULT 0');
     await addCol('last_hit_at', 'TIMESTAMPTZ');
+    await addCol('gestor', 'VARCHAR(30)');
+    await addCol('code', 'VARCHAR(30)');
+    // Backfill: preenche code e gestor pra entradas antigas que não têm
+    try {
+        const old = await pool.query(`SELECT id, full_url, campaign FROM ${ETABLE} WHERE code IS NULL OR code = ''`);
+        for (const r of old.rows) {
+            try {
+                const segs = new URL(r.full_url).pathname.replace(/^\/+|\/+$/g, '').split('/');
+                const c = segs[1] || '';
+                const gm = (r.campaign || '').match(/\[([A-Z]+)\]/);
+                const g = gm ? gm[1] : '';
+                if (c) await pool.query(`UPDATE ${ETABLE} SET code=$1, gestor=$2 WHERE id=$3`, [c, g, r.id]);
+            } catch {}
+        }
+    } catch {}
+    _entryTableReady = true;
 }
 
 // POST /api/admin/entry-urls — salva uma URL de anúncio gerada
@@ -417,10 +435,11 @@ router.post('/api/admin/entry-urls', authenticateToken, requireSlugOrAdmin, expr
         if (!domain || !hash || !full_url) return res.status(400).json({ error: 'domain, hash e full_url obrigatórios' });
 
         // Insere com campaign temporário, pega o ID, gera o label definitivo
+        const urlCode = (() => { try { return new URL(full_url).pathname.replace(/^\/+|\/+$/g, '').split('/')[1] || ''; } catch { return ''; } })();
         const r = await pool.query(
-            `INSERT INTO ${ETABLE} (domain, hash, funnel, language, campaign, full_url, status)
-             VALUES ($1,$2,$3,$4,$5,$6,'active') RETURNING id`,
-            [domain, hash, funnel, language, campaign || '_pending_', full_url]
+            `INSERT INTO ${ETABLE} (domain, hash, funnel, language, campaign, full_url, status, gestor, code)
+             VALUES ($1,$2,$3,$4,$5,$6,'active',$7,$8) RETURNING id`,
+            [domain, hash, funnel, language, campaign || '_pending_', full_url, gestor || '', urlCode]
         );
         const id = r.rows[0].id;
 
