@@ -246,7 +246,7 @@ tr.burned{opacity:.45}tr.burned .url-txt{text-decoration:line-through}
     <div class="table-wrap" style="margin-top:12px">
       <table>
         <thead><tr>
-          <th>Status</th><th>Saúde</th><th>Funil</th><th>Campanha</th><th>Cliques</th><th>Último hit</th>
+          <th>Status</th><th>Funil</th><th>Campanha</th><th>Cliques</th><th>% Humanos</th><th>Criada</th><th>Último hit</th>
         </tr></thead>
         <tbody id="ewTb"></tbody>
       </table>
@@ -473,10 +473,15 @@ function renderEntryUrls(){
     const pill=s.status==='burned'?'<span class="pill pill-burn">🔴 Queimada</span>':'<span class="pill pill-use">🟢 Ativa</span>';
     const tag=s.funnel==='whatsapp'?'<span class="tag tag-wa">📱 Zap</span>':'<span class="tag tag-ig">📸 Insta</span>';
     const health=s.last_check_ok===true?`<span class="health" title="OK · ${fmtDt(s.last_check_at)}">✅</span>`:(s.last_check_ok===false?`<span class="health" title="Problema · ${fmtDt(s.last_check_at)}">❌</span>`:'<span class="health" style="color:var(--muted2)">—</span>');
+    const humanPct=s.hits_total>0?Math.round(100*(s.hits_human||0)/s.hits_total):0;
+    const pctColor=humanPct===0&&s.hits_total>50?'var(--red)':humanPct<10?'var(--amber)':'var(--green)';
+    const pctWarn=humanPct===0&&s.hits_total>50?' ⚠️':'';
     return `<tr class="${s.status==='burned'?'burned':''} ew-row" onclick="viewEntry(${s.id})">
-      <td>${pill}</td><td>${health}</td><td>${tag} ${(s.language||'').toUpperCase()}</td>
+      <td>${pill}</td><td>${tag} ${(s.language||'').toUpperCase()}</td>
       <td style="font-size:12px">${esc(s.campaign||'—')}</td>
       <td style="font-size:12px"><span style="font-weight:700">${s.hits_total||0}</span> <span style="color:var(--muted2);font-size:10px">(👤${s.hits_human||0} 🤖${s.hits_bot||0})</span></td>
+      <td style="color:${pctColor};font-weight:700;font-size:12px">${humanPct}%${pctWarn}</td>
+      <td style="color:var(--muted2);font-size:11px">${fmtDt(s.created_at)}</td>
       <td style="color:var(--muted2);font-size:11px">${s.last_hit_at?fmtDt(s.last_hit_at):'—'}</td>
     </tr>`;
   }).join('');
