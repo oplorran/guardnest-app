@@ -388,7 +388,8 @@ function gerarAdUrl(){
       </div>
     </div>
     <div class="ew-saved-note" id="ewSavedNote"></div>`;
-  _ewVals.campName=label;
+  // campName preenchido pelo autoSave após receber o ID do banco
+  _ewVals.campName='';
   // QR code (mini, inline SVG via API grátis)
   try{
     const qrImg=document.getElementById('ewQr');
