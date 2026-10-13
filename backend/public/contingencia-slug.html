@@ -369,9 +369,11 @@ function gerarAdUrl(){
   // Campo de campanha removido — nome é gerado automaticamente com ID sequencial
   const fn=EW.funnels.find(x=>x.hash===hash)||{};
   const code=Math.random().toString(36).slice(2,8);
-  const base=`https://${domain}/${hash}/${code}/`;
-  const params=`${EW.utmTemplate}&cid=${EW.cid}`;
-  const full=`${base}?${params}`;
+  // CID na URL base (campo 1) — NUNCA nos params. Se o gestor esquecer
+  // de colar o campo 2 (UTMs), o cid ainda funciona e a venda não se perde.
+  const base=`https://${domain}/${hash}/${code}/?cid=${EW.cid}`;
+  const params=EW.utmTemplate;
+  const full=`${base}&${params}`;
   // Label é gerado APÓS o save (usa o ID do banco como #sequencial)
   const hoje=new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
   _ewVals={full,base,params,label:'',code,hash,domain,gestor,hoje,fn};
@@ -380,11 +382,11 @@ function gerarAdUrl(){
   document.getElementById('ewResult').style.display='flex';
   document.getElementById('ewResult').innerHTML=`
     <div class="ew-field ew-step">
-      <div class="lbl"><span><span class="step-num">1</span> URL — cole no campo <strong>"URL do site"</strong> do Meta · ${esc(funnelLabel)}</span><button class="btn-copy" onclick="cpy(this,'base')">📋 Copiar URL</button></div>
+      <div class="lbl"><span><span class="step-num">1</span> URL (já tem o cid) — cole no <strong>"URL do site"</strong> do Meta · ${esc(funnelLabel)}</span><button class="btn-copy" onclick="cpy(this,'base')">📋 Copiar URL</button></div>
       <div class="val">${esc(base)}</div>
     </div>
     <div class="ew-field ew-step">
-      <div class="lbl"><span><span class="step-num">2</span> Parâmetros — cole no campo <strong>"Parâmetros de URL"</strong> do Meta</span><button class="btn-copy" onclick="cpy(this,'params')">📋 Copiar parâmetros</button></div>
+      <div class="lbl"><span><span class="step-num">2</span> UTMs (opcional) — cole em <strong>"Parâmetros de URL"</strong> do Meta</span><button class="btn-copy" onclick="cpy(this,'params')">📋 Copiar UTMs</button></div>
       <div class="val">${hl(params)}</div>
     </div>
     <div class="ew-extras">
@@ -491,9 +493,15 @@ async function delEntry(id){if(!confirm('Deletar esta campanha do rastreamento?'
 async function chkEntry(id,url,btn){const o=btn.textContent;btn.textContent='⏳';btn.disabled=true;try{const r=await fetch('/api/admin/entry-urls/check?id='+id+'&url='+encodeURIComponent(url),{headers:H()});const d=await r.json();if(d.all_ok){toast('✅ Tudo OK: bot→white, sem cid→white, oferta serve o funil');}else{const f=[];if(!d.bot_ok)f.push('Bot não cai na white');if(!d.nocid_ok)f.push('Sem cid não cai na white');if(!d.worker_alive)f.push('Worker não respondeu');if(d.offer_ok===false)f.push('Oferta não serve o funil'+(d.offer_title?' ('+d.offer_title+')':''));toast('❌ '+f.join('\\n'));}loadEntryUrls();}catch(e){toast('Erro no teste');}btn.textContent=o;btn.disabled=false;}
 function viewEntry(id){
   const s=entryUrls.find(u=>u.id===id);if(!s)return;
-  const parts=(s.full_url||'').split('?');
-  const base=parts[0]+(parts[0].endsWith('/')?'':'/');
-  const params=parts.slice(1).join('?');
+  // Separa URL (com cid) dos UTMs
+  const fullUrl=s.full_url||'';
+  const cidMatch=fullUrl.match(/[?&](cid=[^&]+)/);
+  const cidParam=cidMatch?cidMatch[1]:'';
+  const urlParts=fullUrl.split('?');
+  const basePath=urlParts[0]+(urlParts[0].endsWith('/')?'':'/');
+  const base=cidParam?basePath+'?'+cidParam:basePath;
+  const allParams=(urlParts[1]||'').split('&').filter(p=>!p.startsWith('cid=')).join('&');
+  const params=allParams;
   const fn=s.funnel==='whatsapp'?'📱 WhatsApp':'📸 Instagram';
   const qrUrl='https://api.qrserver.com/v1/create-qr-code/?size=140x140&data='+encodeURIComponent(s.full_url)+'&bgcolor=111318&color=22c55e&margin=6';
   window._modalVals={base,params,campName:s.campaign||''};
