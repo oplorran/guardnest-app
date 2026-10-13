@@ -404,26 +404,23 @@ async function autoSaveAdUrl(){
     const fn=_ewVals.fn||{};
     const r=await fetch('/api/admin/entry-urls',{method:'POST',headers:H(),body:JSON.stringify({
       domain:_ewVals.domain, hash:_ewVals.hash, funnel:fn.funnel||'', language:fn.language||'',
-      campaign:'_pending_', full_url:_ewVals.full
+      gestor:_ewVals.gestor, full_url:_ewVals.full
     })});
     const d=await r.json();
-    if(d.success&&d.id){
-      const label=`[${_ewVals.hoje}] - [${_ewVals.gestor}] - [#${d.id}] - [${fn.shortLabel||_ewVals.hash}]`;
-      _ewVals.label=label;
-      _ewVals.campName=label;
-      await fetch('/api/admin/entry-urls/'+d.id,{method:'PATCH',headers:H(),body:JSON.stringify({campaign:label})}).catch(()=>{});
-      if(note)note.innerHTML='<span style="color:var(--green);font-size:12px">✅ #'+d.id+' — '+esc(label)+'</span>';
-      if(nameField)nameField.textContent=label;
+    if(d.success&&d.campaign){
+      _ewVals.label=d.campaign;
+      _ewVals.campName=d.campaign;
+      if(nameField)nameField.textContent=d.campaign;
+      if(note)note.innerHTML='<span style="color:var(--green);font-size:12px">✅ #'+d.id+'</span>';
       loadEntryUrls();
     }else{
-      console.error('autoSave fail:',d);
-      if(note)note.innerHTML='<span style="color:var(--red);font-size:12px">❌ '+esc(d.error||'Erro ao salvar')+'</span>';
-      if(nameField)nameField.textContent='Erro ao salvar';
+      if(nameField)nameField.textContent='Erro: '+(d.error||'falhou');
+      if(note)note.innerHTML='<span style="color:var(--red);font-size:12px">❌ '+(d.error||'Erro')+'</span>';
     }
   }catch(e){
-    console.error('autoSave exception:',e);
-    if(note)note.innerHTML='<span style="color:var(--red);font-size:12px">❌ '+esc(e.message)+'</span>';
+    console.error('autoSave:',e);
     if(nameField)nameField.textContent='Erro: '+e.message;
+    if(note)note.innerHTML='<span style="color:var(--red);font-size:12px">❌ '+e.message+'</span>';
   }
 }
 

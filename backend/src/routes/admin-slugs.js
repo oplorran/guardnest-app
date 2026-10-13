@@ -413,14 +413,28 @@ async function ensureEntryTable() {
 router.post('/api/admin/entry-urls', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
     try {
         await ensureEntryTable();
-        const { domain, hash, funnel = '', language = '', campaign = '', full_url } = req.body || {};
+        const { domain, hash, funnel = '', language = '', campaign = '', full_url, gestor = '' } = req.body || {};
         if (!domain || !hash || !full_url) return res.status(400).json({ error: 'domain, hash e full_url obrigatórios' });
+
+        // Insere com campaign temporário, pega o ID, gera o label definitivo
         const r = await pool.query(
             `INSERT INTO ${ETABLE} (domain, hash, funnel, language, campaign, full_url, status)
              VALUES ($1,$2,$3,$4,$5,$6,'active') RETURNING id`,
-            [domain, hash, funnel, language, campaign, full_url]
+            [domain, hash, funnel, language, campaign || '_pending_', full_url]
         );
-        res.json({ success: true, id: r.rows[0].id });
+        const id = r.rows[0].id;
+
+        // Gera label padronizado: [DD/MM] - [GESTOR] - [#ID] - [FUNIL]
+        const now = new Date();
+        const dd = String(now.getDate()).padStart(2, '0');
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const fnEntry = ENTRY_WORKER.funnels.find((f) => f.hash === hash);
+        const shortLabel = fnEntry ? fnEntry.shortLabel : hash;
+        const label = `[${dd}/${mm}] - [${gestor || '?'}] - [#${id}] - [${shortLabel}]`;
+
+        await pool.query(`UPDATE ${ETABLE} SET campaign=$1 WHERE id=$2`, [label, id]);
+
+        res.json({ success: true, id, campaign: label });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
