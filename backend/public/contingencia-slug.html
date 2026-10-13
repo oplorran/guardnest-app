@@ -398,27 +398,33 @@ function gerarAdUrl(){
   autoSaveAdUrl();
 }
 async function autoSaveAdUrl(){
-  const fn=_ewVals.fn||{};
-  // Salva primeiro sem label (pega o ID)
-  const r=await fetch('/api/admin/entry-urls',{method:'POST',headers:H(),body:JSON.stringify({
-    domain:_ewVals.domain, hash:_ewVals.hash, funnel:fn.funnel||'', language:fn.language||'',
-    campaign:'_pending_', full_url:_ewVals.full
-  })});
-  const d=await r.json();
   const note=document.getElementById('ewSavedNote');
-  if(d.success&&d.id){
-    // Monta o label com o ID: [12/10] - [MAGNUN] - [#42] - [S.GRAM.EN]
-    const label=`[${_ewVals.hoje}] - [${_ewVals.gestor}] - [#${d.id}] - [${fn.shortLabel||_ewVals.hash}]`;
-    _ewVals.label=label;
-    _ewVals.campName=label;
-    // Atualiza o label no banco
-    await fetch('/api/admin/entry-urls/'+d.id,{method:'PATCH',headers:H(),body:JSON.stringify({campaign:label})}).catch(()=>{});
-    note.innerHTML='<span style="color:var(--green);font-size:12px">✅ Salva como: <strong>#'+d.id+' — '+esc(label)+'</strong></span>';
-    // Atualiza o campo 3 (nome) no resultado
-    const nameField=document.getElementById('ewCampLabel');
-    if(nameField)nameField.textContent=label;
-    loadEntryUrls();
-  }else{note.innerHTML='<span style="color:var(--red);font-size:12px">Erro ao salvar</span>';}
+  const nameField=document.getElementById('ewCampLabel');
+  try{
+    const fn=_ewVals.fn||{};
+    const r=await fetch('/api/admin/entry-urls',{method:'POST',headers:H(),body:JSON.stringify({
+      domain:_ewVals.domain, hash:_ewVals.hash, funnel:fn.funnel||'', language:fn.language||'',
+      campaign:'_pending_', full_url:_ewVals.full
+    })});
+    const d=await r.json();
+    if(d.success&&d.id){
+      const label=`[${_ewVals.hoje}] - [${_ewVals.gestor}] - [#${d.id}] - [${fn.shortLabel||_ewVals.hash}]`;
+      _ewVals.label=label;
+      _ewVals.campName=label;
+      await fetch('/api/admin/entry-urls/'+d.id,{method:'PATCH',headers:H(),body:JSON.stringify({campaign:label})}).catch(()=>{});
+      if(note)note.innerHTML='<span style="color:var(--green);font-size:12px">✅ #'+d.id+' — '+esc(label)+'</span>';
+      if(nameField)nameField.textContent=label;
+      loadEntryUrls();
+    }else{
+      console.error('autoSave fail:',d);
+      if(note)note.innerHTML='<span style="color:var(--red);font-size:12px">❌ '+esc(d.error||'Erro ao salvar')+'</span>';
+      if(nameField)nameField.textContent='Erro ao salvar';
+    }
+  }catch(e){
+    console.error('autoSave exception:',e);
+    if(note)note.innerHTML='<span style="color:var(--red);font-size:12px">❌ '+esc(e.message)+'</span>';
+    if(nameField)nameField.textContent='Erro: '+e.message;
+  }
 }
 
 // ── Campanhas rastreadas ──
