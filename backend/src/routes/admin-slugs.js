@@ -439,13 +439,14 @@ router.get('/api/admin/entry-urls', authenticateToken, requireSlugOrAdmin, async
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// PATCH /api/admin/entry-urls/:id — status/notes
+// PATCH /api/admin/entry-urls/:id — status/notes/campaign
 router.patch('/api/admin/entry-urls/:id', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
     try {
-        const { status, notes } = req.body || {};
+        const { status, notes, campaign } = req.body || {};
         const sets = []; const vals = []; let i = 1;
         if (status === 'burned') sets.push(`status='burned'`, `burned_at=NOW()`);
         if (status === 'active') sets.push(`status='active'`, `burned_at=NULL`);
+        if (campaign !== undefined) { sets.push(`campaign=$${i++}`); vals.push(campaign); }
         if (notes !== undefined) { sets.push(`notes=$${i++}`); vals.push(notes); }
         if (!sets.length) return res.status(400).json({ error: 'nada a atualizar' });
         vals.push(parseInt(req.params.id));
