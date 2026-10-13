@@ -1284,7 +1284,11 @@ app.use('/', adminDailyMetricsRoutes);
 app.use('/', adminLucroRealRoutes);
 app.use('/', require('./src/routes/admin-sales-report'));
 app.use('/', require('./src/routes/admin-slugs'));
-app.get('/contingencia-slug', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'contingencia-slug.html')));
+app.get('/contingencia-slug', (_req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.sendFile(path.join(__dirname, 'public', 'contingencia-slug.html'));
+});
 app.use('/', adminEsteirasRoutes);
 app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);
