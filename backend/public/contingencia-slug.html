@@ -169,6 +169,8 @@ tfoot td{padding:8px 12px;border-top:2px solid var(--border2);font-weight:800;fo
 .tag-ig{background:rgba(214,41,118,.12);color:#e668a0}
 .tag-wa{background:rgba(37,211,102,.12);color:#3cc866}
 .fic{width:14px;height:14px;vertical-align:-3px;flex-shrink:0}
+.tag-lang{margin-left:4px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.1);font-size:9.5px;font-weight:800;letter-spacing:.3px}
+html[data-theme="light"] .tag-lang{background:rgba(0,0,0,.08)}
 .url-txt{font-size:11.5px;color:var(--muted)}
 .fixa{font-size:9px;color:var(--muted2);background:var(--card2);padding:1px 6px;border-radius:5px;margin-left:4px}
 .camp-input{background:transparent;border:none;border-bottom:1px dashed var(--border2);color:var(--text);font-size:12px;width:150px;padding:3px 2px;outline:none;transition:.2s;font-family:inherit}
@@ -586,6 +588,13 @@ function fmtNum(n){if(n>=1000000)return(n/1000000).toFixed(1)+'M';if(n>=1000)ret
 const IG_SVG='<svg class="fic" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igGrad)"/><rect x="6" y="6" width="12" height="12" rx="4" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.4" cy="7.6" r="1.1" fill="#fff"/></svg>';
 const WA_SVG='<svg class="fic" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#25D366"/><path fill="#fff" d="M12.02 6.2a5.8 5.8 0 00-4.96 8.78l-.78 2.82 2.9-.76A5.8 5.8 0 1012.02 6.2zm3.38 8.2c-.14.4-.83.76-1.15.8-.3.03-.66.04-1.06-.07-.24-.08-.56-.18-.97-.36-1.72-.74-2.84-2.47-2.93-2.59-.08-.11-.7-.93-.7-1.78 0-.85.44-1.26.6-1.43.16-.17.35-.21.46-.21l.33.01c.1 0 .25-.04.39.3.14.35.49 1.22.53 1.3.04.09.07.19.01.3-.05.12-.08.19-.16.29l-.24.28c-.08.08-.16.17-.07.33.09.16.4.67.88 1.09.6.54 1.12.71 1.28.8.16.08.25.07.35-.04.1-.12.4-.47.5-.63.11-.16.21-.13.35-.08.15.05.94.44 1.1.52.16.08.27.12.3.19.05.07.05.4-.1.8z"/></svg>';
 function fIcon(funnel,label){const ic=funnel==='whatsapp'?WA_SVG:IG_SVG;return label?ic+' '+label:ic;}
+// Badge completo: logo + Insta/Zap + idioma dentro da tag
+function fTag(funnel,lang){
+  const wa=funnel==='whatsapp';
+  const ic=wa?WA_SVG:IG_SVG;
+  const lbl=wa?'Zap':'Insta';
+  return `<span class="tag ${wa?'tag-wa':'tag-ig'}">${ic} ${lbl}<span class="tag-lang">${(lang||'').toUpperCase()}</span></span>`;
+}
 
 async function doLogin(){const pw=document.getElementById('pw').value;try{const r=await fetch('/api/slug-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const d=await r.json();if(d.token){tk=d.token;sessionStorage.setItem('slug_tk',tk);show();}else{document.getElementById('loginErr').textContent=d.error||'Erro';}}catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}}
 function show(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('slug_theme')||'dark');loadEntryConfig();loadEntryUrls();loadDashboard();loadFunnel();loadUnified();load();setTimeout(()=>{if(!liveES)toggleLive();},800);}
@@ -913,7 +922,7 @@ function renderEntryUrls(){
   document.querySelectorAll('#ewHead .usort').forEach(th=>{th.classList.remove('sorted-asc','sorted-desc');if(th.dataset.esort===_ewSort.key)th.classList.add(_ewSort.dir>0?'sorted-asc':'sorted-desc');});
   tb.innerHTML=list.map(s=>{
     const pill=s.status==='burned'?'<span class="pill pill-burn">🔴 Queimada</span>':'<span class="pill pill-use">🟢 Ativa</span>';
-    const tag=s.funnel==='whatsapp'?'<span class="tag tag-wa">'+WA_SVG+' Zap</span>':'<span class="tag tag-ig">'+IG_SVG+' Insta</span>';
+    const tag=fTag(s.funnel,s.language);
     const health=s.last_check_ok===true?'<span class="health" title="OK · '+fmtDt(s.last_check_at)+'">✅</span>':(s.last_check_ok===false?'<span class="health" title="Problema · '+fmtDt(s.last_check_at)+'">❌</span>':'<span style="color:var(--muted2)">—</span>');
     const humanPct=s.hits_total>0?Math.round(100*(s.hits_human||0)/s.hits_total):0;
     const pctColor=humanPct===0&&s.hits_total>50?'var(--red)':humanPct<10&&s.hits_total>20?'var(--amber)':humanPct>=50?'var(--green)':'var(--muted)';
@@ -921,7 +930,7 @@ function renderEntryUrls(){
     const pctBar=s.hits_total>0?`<div style="width:50px;height:4px;background:var(--border);border-radius:2px;margin-top:3px"><div style="width:${Math.min(humanPct,100)}%;height:100%;background:${pctColor};border-radius:2px"></div></div>`:'';
     return `<tr class="${s.status==='burned'?'burned':''} ew-row" onclick="viewEntry(${s.id})">
       <td>${pill}</td>
-      <td>${tag} ${(s.language||'').toUpperCase()}</td>
+      <td>${tag}</td>
       <td style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(s.campaign||'')}">${esc(s.campaign||'—')}</td>
       <td style="font-size:12px"><span style="font-weight:700">${fmtNum(s.hits_total||0)}</span> <span style="color:var(--muted2);font-size:10px">(👤${s.hits_human||0} 🤖${s.hits_bot||0})</span></td>
       <td><span style="color:${pctColor};font-weight:700;font-size:13px">${humanPct}%${pctWarn}</span>${pctBar}</td>
@@ -1047,7 +1056,7 @@ function renderTable(){
   if(!list.length){tb.innerHTML='<tr><td colspan="10" class="empty">Nenhuma slug neste filtro</td></tr>';return;}
   tb.innerHTML=list.map(s=>{
     const pill=s.status==='burned'?'<span class="pill pill-burn">🔴 Queimada</span>':(s.status==='in_use'?'<span class="pill pill-use">🔵 Em uso</span>':'<span class="pill pill-res">🟢 Reserva</span>');
-    const tag=s.funnel==='whatsapp'?'<span class="tag tag-wa">'+WA_SVG+' Zap</span>':'<span class="tag tag-ig">'+IG_SVG+' Insta</span>';
+    const tag=fTag(s.funnel,s.language);
     const health=s.last_check_ok===true?`<span class="health" title="OK · ${fmtDt(s.last_check_at)}">✅</span>`:(s.last_check_ok===false?`<span class="health" title="Falhou · ${fmtDt(s.last_check_at)}">❌</span>`:'<span class="health" style="color:var(--muted2)">—</span>');
     const url=s.full_url||'';
     const fix=s.fixed?'<span class="fixa">fixa</span>':'';
@@ -1179,13 +1188,13 @@ function renderUnifiedTable(){
     const m=c.meta||{};const f=c.funnel_rates||{};const cl=c.cloaker||{};
     const roasColor=m.roas>=2?'var(--green)':m.roas>=1.5?'var(--amber)':'var(--red)';
     const num=(c.campaign||'').match(/#(\d+)/);const id=num?num[1]:'?';
-    const tag=fIcon(c.funnel);
+    const tag=fTag(c.funnel,c.language);
     const saleColor=m.purchases>0?'var(--green)':'var(--muted2)';
     // Destaca quem gasta sem vender (>R$200 gasto, 0 venda)
     const waste=m.spend>200&&m.purchases===0;
     const statusDot=c.status==='active'?'<span title="Ativa" style="color:var(--green)">●</span>':'<span title="Queimada" style="color:var(--muted2)">○</span>';
     return `<tr style="font-size:11px;cursor:pointer" class="${waste?'money-waste':''} ew-row" onclick="viewEntry(${c.id})">
-      <td style="font-weight:700;white-space:nowrap">#${id}${tag}${(c.language||'').toUpperCase()}</td>
+      <td style="font-weight:700;white-space:nowrap">#${id} ${tag}</td>
       <td>${statusDot}</td>
       <td>${m.clicks||0}</td>
       <td style="color:var(--green);font-weight:700">${cl.human||0}</td>
@@ -1290,8 +1299,8 @@ async function loadFunnel(){
       const color=pct>=30?'var(--green)':pct>=15?'var(--amber)':'var(--red)';
       const w=Math.max(4,pct);
       const num=(c.campaign.match(/#(\d+)/)||[])[1]||'?';
-      const tag=fIcon(c.funnel);
-      html+=`<div class="funnel-mini"><div class="funnel-mini-info"><div class="funnel-mini-top"><span class="funnel-mini-name">#${num} ${tag} ${(c.language||'').toUpperCase()}</span><span class="funnel-mini-pct" style="color:${color}">${pct}%</span></div><div class="funnel-mini-bar"><div class="funnel-mini-fill" style="width:${w}%;background:${color}"></div></div><div class="funnel-mini-nums">👤 ${fmtNum(s.humans)} de ${fmtNum(s.clicks)} acessos</div></div></div>`;
+      const tag=fTag(c.funnel,c.language);
+      html+=`<div class="funnel-mini"><div class="funnel-mini-info"><div class="funnel-mini-top"><span class="funnel-mini-name">#${num} ${tag}</span><span class="funnel-mini-pct" style="color:${color}">${pct}%</span></div><div class="funnel-mini-bar"><div class="funnel-mini-fill" style="width:${w}%;background:${color}"></div></div><div class="funnel-mini-nums">👤 ${fmtNum(s.humans)} de ${fmtNum(s.clicks)} acessos</div></div></div>`;
     });
     html+='</div>';
     fv.innerHTML=html;
