@@ -153,6 +153,12 @@ tbody tr:nth-child(even){background:rgba(0,0,0,.15)}
 html[data-theme="light"] tbody tr:nth-child(even){background:rgba(0,0,0,.02)}
 tbody tr:last-child td{border-bottom:none}
 tr.burned{opacity:.4}tr.burned .url-txt{text-decoration:line-through}
+.usort{cursor:pointer;user-select:none;transition:color .15s;white-space:nowrap}
+.usort:hover{color:var(--green2)}
+.usort.sorted-asc::after{content:' ▲';font-size:8px;color:var(--green)}
+.usort.sorted-desc::after{content:' ▼';font-size:8px;color:var(--green)}
+tr.money-waste{background:rgba(239,68,68,.07) !important}
+tfoot td{padding:8px 12px;border-top:2px solid var(--border2);font-weight:800;font-size:11px;background:var(--bg2)}
 
 /* ══ PILLS & TAGS ══ */
 .pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:10.5px;font-weight:700}
@@ -378,10 +384,21 @@ tr.burned{opacity:.4}tr.burned .url-txt{text-decoration:line-through}
     <div id="unifiedSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-bottom:10px"></div>
     <div class="table-wrap" id="unifiedTableWrap" style="display:none;font-size:12px">
       <table>
-        <thead><tr>
-          <th>#</th><th>Cliq</th><th>Hum</th><th>PV</th><th>IC</th><th>💰</th><th>Receita</th><th>Gasto</th><th>ROAS</th><th>CPA</th>
+        <thead><tr id="unifiedHead">
+          <th data-sort="id" class="usort">#</th>
+          <th data-sort="status" class="usort">St</th>
+          <th data-sort="clicks" class="usort">Cliq</th>
+          <th data-sort="human" class="usort">Hum</th>
+          <th data-sort="pageViews" class="usort">PV</th>
+          <th data-sort="initiateCheckout" class="usort">IC</th>
+          <th data-sort="purchases" class="usort">💰</th>
+          <th data-sort="revenue" class="usort">Receita</th>
+          <th data-sort="spend" class="usort">Gasto</th>
+          <th data-sort="roas" class="usort">ROAS</th>
+          <th data-sort="cpa" class="usort">CPA</th>
         </tr></thead>
         <tbody id="unifiedTb"></tbody>
+        <tfoot id="unifiedFoot"></tfoot>
       </table>
     </div>
   </div>
@@ -1023,28 +1040,80 @@ async function loadUnified(){
     const camps=d.campaigns.filter(c=>c.meta);
     if(!camps.length){document.getElementById('unifiedTableWrap').style.display='none';return;}
     document.getElementById('unifiedTableWrap').style.display='block';
-    const tb=document.getElementById('unifiedTb');
-    camps.sort((a,b)=>(b.meta?.spend||0)-(a.meta?.spend||0));
-    tb.innerHTML=camps.map(c=>{
-      const m=c.meta||{};const f=c.funnel_rates||{};const cl=c.cloaker||{};
-      const roasColor=m.roas>=2?'var(--green)':m.roas>=1.5?'var(--amber)':'var(--red)';
-      const num=(c.campaign||'').match(/#(\d+)/);const id=num?num[1]:'?';
-      const tag=c.funnel==='whatsapp'?'📱':'📸';
-      const saleColor=m.purchases>0?'var(--green)':'var(--muted2)';
-      return `<tr style="font-size:11px">
-        <td style="font-weight:700;white-space:nowrap">#${id}${tag}${(c.language||'').toUpperCase()}</td>
-        <td>${m.clicks||0}</td>
-        <td style="color:var(--green);font-weight:700">${cl.human||0}</td>
-        <td style="color:var(--muted)">${m.pageViews||0}</td>
-        <td style="color:var(--muted)">${m.initiateCheckout||0}</td>
-        <td style="font-weight:800;color:${saleColor}">${m.purchases||0}</td>
-        <td style="color:var(--green);font-size:10px">${m.revenue?'R$'+fmtNum(Math.round(m.revenue)):'—'}</td>
-        <td style="color:var(--red);font-size:10px">R$${fmtNum(Math.round(m.spend||0))}</td>
-        <td style="color:${roasColor};font-weight:800">${m.roas?m.roas.toFixed(1)+'x':'—'}</td>
-        <td style="font-size:10px;color:var(--muted)">${f.cpa?'R$'+f.cpa:'—'}</td>
-      </tr>`;
-    }).join('');
+    window._unifiedCamps=camps;
+    // Liga sort nos headers (uma vez)
+    if(!window._uSortBound){
+      document.querySelectorAll('#unifiedHead .usort').forEach(th=>{
+        th.addEventListener('click',()=>sortUnified(th.dataset.sort));
+      });
+      window._uSortBound=true;
+    }
+    renderUnifiedTable();
   }catch(e){if(e.message!=='session_expired')console.error('unified',e);}
+}
+let _uSort={key:'roas',dir:-1};
+function sortUnified(key){
+  if(_uSort.key===key){_uSort.dir*=-1;}else{_uSort={key,dir:-1};}
+  renderUnifiedTable();
+}
+function renderUnifiedTable(){
+  const camps=window._unifiedCamps||[];
+  const tb=document.getElementById('unifiedTb');
+  const getVal=(c,k)=>{
+    const m=c.meta||{};const cl=c.cloaker||{};const f=c.funnel_rates||{};
+    if(k==='id')return parseInt((c.campaign||'').match(/#(\d+)/)?.[1]||0);
+    if(k==='human')return cl.human||0;
+    if(k==='status')return c.status==='active'?1:0;
+    if(k==='cpa')return f.cpa||999999;
+    return m[k]||0;
+  };
+  const sorted=[...camps].sort((a,b)=>{
+    const va=getVal(a,_uSort.key),vb=getVal(b,_uSort.key);
+    return (va<vb?-1:va>vb?1:0)*_uSort.dir;
+  });
+  // Marca headers
+  document.querySelectorAll('#unifiedHead .usort').forEach(th=>{
+    th.classList.remove('sorted-asc','sorted-desc');
+    if(th.dataset.sort===_uSort.key)th.classList.add(_uSort.dir>0?'sorted-asc':'sorted-desc');
+  });
+  tb.innerHTML=sorted.map(c=>{
+    const m=c.meta||{};const f=c.funnel_rates||{};const cl=c.cloaker||{};
+    const roasColor=m.roas>=2?'var(--green)':m.roas>=1.5?'var(--amber)':'var(--red)';
+    const num=(c.campaign||'').match(/#(\d+)/);const id=num?num[1]:'?';
+    const tag=c.funnel==='whatsapp'?'📱':'📸';
+    const saleColor=m.purchases>0?'var(--green)':'var(--muted2)';
+    // Destaca quem gasta sem vender (>R$200 gasto, 0 venda)
+    const waste=m.spend>200&&m.purchases===0;
+    const statusDot=c.status==='active'?'<span title="Ativa" style="color:var(--green)">●</span>':'<span title="Queimada" style="color:var(--muted2)">○</span>';
+    return `<tr style="font-size:11px" class="${waste?'money-waste':''}">
+      <td style="font-weight:700;white-space:nowrap">#${id}${tag}${(c.language||'').toUpperCase()}</td>
+      <td>${statusDot}</td>
+      <td>${m.clicks||0}</td>
+      <td style="color:var(--green);font-weight:700">${cl.human||0}</td>
+      <td style="color:var(--muted)">${m.pageViews||0}</td>
+      <td style="color:var(--muted)">${m.initiateCheckout||0}</td>
+      <td style="font-weight:800;color:${saleColor}">${m.purchases||0}</td>
+      <td style="color:var(--green);font-size:10px">${m.revenue?'R$'+fmtNum(Math.round(m.revenue)):'—'}</td>
+      <td style="color:var(--red);font-size:10px">R$${fmtNum(Math.round(m.spend||0))}${waste?' ⚠️':''}</td>
+      <td style="color:${roasColor};font-weight:800">${m.roas?m.roas.toFixed(1)+'x':'—'}</td>
+      <td style="font-size:10px;color:var(--muted)">${f.cpa?'R$'+f.cpa:'—'}</td>
+    </tr>`;
+  }).join('');
+  // Linha de totais
+  const T={clicks:0,human:0,pv:0,ic:0,sales:0,rev:0,spend:0};
+  camps.forEach(c=>{const m=c.meta||{};const cl=c.cloaker||{};T.clicks+=m.clicks||0;T.human+=cl.human||0;T.pv+=m.pageViews||0;T.ic+=m.initiateCheckout||0;T.sales+=m.purchases||0;T.rev+=m.revenue||0;T.spend+=m.spend||0;});
+  const totRoas=T.spend>0?(T.rev/T.spend):0;
+  const totCpa=T.sales>0?Math.round(T.spend/T.sales):0;
+  document.getElementById('unifiedFoot').innerHTML=`<tr>
+    <td>TOTAL</td><td></td><td>${fmtNum(T.clicks)}</td>
+    <td style="color:var(--green)">${fmtNum(T.human)}</td>
+    <td>${fmtNum(T.pv)}</td><td>${fmtNum(T.ic)}</td>
+    <td style="color:var(--green)">${T.sales}</td>
+    <td style="color:var(--green);font-size:10px">R$${fmtNum(Math.round(T.rev))}</td>
+    <td style="color:var(--red);font-size:10px">R$${fmtNum(Math.round(T.spend))}</td>
+    <td style="color:${totRoas>=2?'var(--green)':totRoas>=1.5?'var(--amber)':'var(--red)'}">${totRoas.toFixed(2)}x</td>
+    <td style="font-size:10px">R$${totCpa}</td>
+  </tr>`;
 }
 
 // ══════════════════════════ LIVE FEED (SSE) ══════════════════════════
