@@ -224,17 +224,28 @@ tfoot td{padding:8px 12px;border-top:2px solid var(--border2);font-weight:800;fo
 
 /* ══ RESPONSIVE ══ */
 /* ══ LIVE FEED ══ */
-.live-row{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;white-space:nowrap;font-size:12px;animation:fadeIn .3s ease}
-@keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.live-feed-box{overflow-y:auto;max-height:290px;min-height:200px;display:flex;flex-direction:column;gap:3px;background:var(--bg);border-radius:10px;padding:8px;border:1px solid var(--border)}
+.live-row{display:flex;align-items:center;gap:9px;padding:5px 9px;border-radius:7px;white-space:nowrap;font-size:12px;animation:slideIn .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
 .live-row.human{background:rgba(34,197,94,.1);border-left:3px solid var(--green)}
 .live-row.bot{background:rgba(239,68,68,.06);border-left:3px solid var(--red)}
 .live-row.meta{background:rgba(167,139,250,.08);border-left:3px solid var(--purple)}
 .live-ts{color:var(--muted2);font-size:10px;min-width:52px;font-family:ui-monospace,monospace}
-.live-icon{font-size:14px;min-width:18px;text-align:center}
-.live-dest{font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.5px;min-width:48px}
+.live-icon{font-size:15px;min-width:20px;text-align:center}
+.live-dest{font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.5px;min-width:46px}
 .live-row.human .live-dest{color:var(--green2)}.live-row.bot .live-dest{color:var(--red)}.live-row.meta .live-dest{color:var(--purple)}
-.live-detail{color:var(--muted);overflow:hidden;text-overflow:ellipsis;font-size:11px}
-.live-waiting{color:var(--muted2);text-align:center;padding:30px 0;font-size:12px;animation:pulse 2s ease-in-out infinite}
+.live-detail{color:var(--muted);overflow:hidden;text-overflow:ellipsis;font-size:11px;flex:1}
+.live-cc{font-size:10px;color:var(--muted2);font-family:ui-monospace,monospace}
+.live-waiting{color:var(--muted2);text-align:center;padding:30px 0;font-size:12px}
+.live-dot-ind{width:7px;height:7px;border-radius:50%;background:var(--muted2);display:inline-block}
+.live-dot-ind.on{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 1.6s ease-in-out infinite}
+.live-dot-ind.err{background:var(--amber)}
+/* Estado "ouvindo" com radar */
+.live-listening{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:40px 0;color:var(--muted2);font-size:12px;height:100%}
+.radar{width:46px;height:46px;border-radius:50%;position:relative;border:2px solid rgba(34,197,94,.25)}
+.radar::before,.radar::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--green);animation:radarPulse 2s ease-out infinite}
+.radar::after{animation-delay:1s}
+@keyframes radarPulse{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1);opacity:0}}
 
 /* ══ FUNNEL ══ */
 .funnel-bar{display:flex;flex-direction:column;gap:4px}
@@ -242,14 +253,16 @@ tfoot td{padding:8px 12px;border-top:2px solid var(--border2);font-weight:800;fo
 .funnel-step-bar{height:24px;border-radius:6px;display:flex;align-items:center;padding:0 10px;font-size:11px;font-weight:700;color:#fff;min-width:36px;transition:width .6s cubic-bezier(.4,0,.2,1);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .funnel-step-lbl{font-size:10px;color:var(--muted);min-width:70px;text-align:right;font-weight:600}
 .funnel-step-pct{font-size:10px;color:var(--muted2);min-width:36px}
-.funnel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:8px}
-.funnel-mini{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+.funnel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:5px;margin-top:6px;max-height:300px;overflow-y:auto;padding-right:2px}
+.funnel-mini{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 10px;display:flex;align-items:center;gap:9px;transition:.15s}
+.funnel-mini:hover{border-color:var(--border2)}
+.funnel-mini-info{flex:1;min-width:0}
 .funnel-mini-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
-.funnel-mini-name{font-size:10px;font-weight:700;color:var(--text)}
-.funnel-mini-pct{font-size:11px;font-weight:800}
-.funnel-mini-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
-.funnel-mini-fill{height:100%;border-radius:3px;transition:width .5s ease}
-.funnel-mini-nums{font-size:9px;color:var(--muted2);margin-top:2px;text-align:right}
+.funnel-mini-name{font-size:10.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.funnel-mini-pct{font-size:12px;font-weight:800;flex-shrink:0;margin-left:6px}
+.funnel-mini-bar{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.funnel-mini-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.funnel-mini-nums{font-size:9px;color:var(--muted2);margin-top:3px}
 
 @media(max-width:1100px){.dash-stats{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:960px){#liveAndFunnel{grid-template-columns:1fr}}
@@ -367,10 +380,18 @@ tfoot td{padding:8px 12px;border-top:2px solid var(--border2);font-weight:800;fo
     </div>
     <div class="table-wrap" style="margin-top:12px">
       <table>
-        <thead><tr>
-          <th>Status</th><th>Funil</th><th>Campanha</th><th>Cliques</th><th>% Humanos</th><th>Saúde</th><th>Criada</th><th>Último hit</th>
+        <thead><tr id="ewHead">
+          <th data-esort="status" class="usort">Status</th>
+          <th data-esort="funnel" class="usort">Funil</th>
+          <th data-esort="campaign" class="usort">Campanha</th>
+          <th data-esort="hits_total" class="usort">Cliques</th>
+          <th data-esort="pct" class="usort">% Humanos</th>
+          <th data-esort="health" class="usort">Saúde</th>
+          <th data-esort="created_at" class="usort">Criada</th>
+          <th data-esort="last_hit_at" class="usort">Último hit</th>
         </tr></thead>
         <tbody id="ewTb"></tbody>
+        <tfoot id="ewFoot"></tfoot>
       </table>
     </div>
   </div>
@@ -404,24 +425,24 @@ tfoot td{padding:8px 12px;border-top:2px solid var(--border2);font-weight:800;fo
   </div>
 
   <!-- ══ LIVE FEED + FUNIL ══ -->
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px" id="liveAndFunnel">
+  <div style="display:grid;grid-template-columns:5fr 7fr;gap:14px;margin-bottom:16px" id="liveAndFunnel">
     <!-- LIVE FEED -->
     <div class="panel" style="padding:14px 16px;display:flex;flex-direction:column">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <div class="panel-title" style="margin:0">📡 Feed ao vivo <span id="liveStatus" style="font-size:10px;color:var(--muted2);font-weight:400;text-transform:none;letter-spacing:0"> off</span></div>
-        <div class="row" style="gap:6px">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <div class="panel-title" style="margin:0;display:flex;align-items:center;gap:7px">📡 Feed ao vivo <span class="live-dot-ind" id="liveDotInd"></span><span id="liveStatus" style="font-size:10px;color:var(--muted2);font-weight:400;text-transform:none;letter-spacing:0">conectando…</span></div>
+        <div class="row" style="gap:8px">
           <span id="liveCounter" style="font-size:10px;color:var(--muted2)"></span>
-          <button class="btn btn-ghost btn-sm" id="liveToggle" onclick="toggleLive()" style="font-size:11px;padding:4px 10px">▶ Conectar</button>
+          <button class="btn btn-ghost btn-sm" id="liveToggle" onclick="toggleLive()" style="font-size:11px;padding:4px 10px">⏸ Pausar</button>
         </div>
       </div>
-      <div id="liveFeed" style="overflow-y:auto;max-height:260px;display:flex;flex-direction:column;gap:3px;background:var(--bg);border-radius:8px;padding:6px;border:1px solid var(--border)">
-        <div class="live-waiting">Clique em ▶ pra ver os cliques ao vivo</div>
+      <div id="liveFeed" class="live-feed-box">
+        <div class="live-listening"><div class="radar"></div><span>ouvindo cliques em tempo real…</span></div>
       </div>
     </div>
     <!-- FUNIL DE CONVERSÃO -->
     <div class="panel" style="padding:14px 16px;display:flex;flex-direction:column">
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <div class="panel-title" style="margin:0">📊 Funil de conversão</div>
+        <div class="panel-title" style="margin:0">📊 Funil de conversão <span id="funnelLegend" style="font-size:9px;color:var(--muted2);font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px"></span></div>
         <button class="btn btn-ghost btn-sm" onclick="loadFunnel()" style="font-size:11px;padding:4px 10px">🔄</button>
       </div>
       <div id="funnelView">
@@ -538,7 +559,7 @@ function fmtDt(d){if(!d)return'—';const x=new Date(d);return x.toLocaleDateStr
 function fmtNum(n){if(n>=1000000)return(n/1000000).toFixed(1)+'M';if(n>=1000)return(n/1000).toFixed(1)+'K';return String(n);}
 
 async function doLogin(){const pw=document.getElementById('pw').value;try{const r=await fetch('/api/slug-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const d=await r.json();if(d.token){tk=d.token;sessionStorage.setItem('slug_tk',tk);show();}else{document.getElementById('loginErr').textContent=d.error||'Erro';}}catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}}
-function show(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('slug_theme')||'dark');loadEntryConfig();loadEntryUrls();loadDashboard();loadFunnel();loadUnified();load();}
+function show(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('slug_theme')||'dark');loadEntryConfig();loadEntryUrls();loadDashboard();loadFunnel();loadUnified();load();setTimeout(()=>{if(!liveES)toggleLive();},800);}
 
 // ══════════════════════════ DASHBOARD ══════════════════════════
 async function loadDashboard(){
@@ -845,7 +866,22 @@ function renderEntryUrls(){
     const brn=entryUrls.filter(u=>u.status==='burned').length;
     document.getElementById('ewCounts').textContent=`(${act} ativas · ${brn} queimadas)`;
   }
-  if(!list.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhuma campanha neste filtro</td></tr>';return;}
+  if(!list.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhuma campanha neste filtro</td></tr>';document.getElementById('ewFoot').innerHTML='';return;}
+  // Sort
+  if(!window._ewSortBound){
+    document.querySelectorAll('#ewHead .usort').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.esort;if(_ewSort.key===k)_ewSort.dir*=-1;else _ewSort={key:k,dir:-1};renderEntryUrls();}));
+    window._ewSortBound=true;
+  }
+  const ev=(s,k)=>{
+    if(k==='pct')return s.hits_total>0?(s.hits_human||0)/s.hits_total:-1;
+    if(k==='status')return s.status==='active'?1:0;
+    if(k==='health')return s.last_check_ok===true?2:s.last_check_ok===false?0:1;
+    if(k==='campaign'||k==='funnel')return String(s[k]||'');
+    if(k==='created_at'||k==='last_hit_at')return s[k]?new Date(s[k]).getTime():0;
+    return s[k]||0;
+  };
+  list=[...list].sort((a,b)=>{const va=ev(a,_ewSort.key),vb=ev(b,_ewSort.key);return(va<vb?-1:va>vb?1:0)*_ewSort.dir;});
+  document.querySelectorAll('#ewHead .usort').forEach(th=>{th.classList.remove('sorted-asc','sorted-desc');if(th.dataset.esort===_ewSort.key)th.classList.add(_ewSort.dir>0?'sorted-asc':'sorted-desc');});
   tb.innerHTML=list.map(s=>{
     const pill=s.status==='burned'?'<span class="pill pill-burn">🔴 Queimada</span>':'<span class="pill pill-use">🟢 Ativa</span>';
     const tag=s.funnel==='whatsapp'?'<span class="tag tag-wa">📱 Zap</span>':'<span class="tag tag-ig">📸 Insta</span>';
@@ -865,7 +901,18 @@ function renderEntryUrls(){
       <td style="color:var(--muted2);font-size:11px">${s.last_hit_at?fmtDt(s.last_hit_at):'—'}</td>
     </tr>`;
   }).join('');
+  // Totais
+  const T={total:0,human:0,bot:0};
+  list.forEach(s=>{T.total+=s.hits_total||0;T.human+=s.hits_human||0;T.bot+=s.hits_bot||0;});
+  const tpct=T.total>0?Math.round(100*T.human/T.total):0;
+  document.getElementById('ewFoot').innerHTML=`<tr>
+    <td>TOTAL</td><td>${list.length}</td><td></td>
+    <td style="font-size:12px"><span style="font-weight:800">${fmtNum(T.total)}</span> <span style="color:var(--muted2);font-size:10px">(👤${fmtNum(T.human)} 🤖${fmtNum(T.bot)})</span></td>
+    <td style="font-weight:800;color:${tpct>=50?'var(--green)':tpct>=15?'var(--amber)':'var(--red)'}">${tpct}%</td>
+    <td></td><td></td><td></td>
+  </tr>`;
 }
+let _ewSort={key:'created_at',dir:-1};
 async function setEntryStatus(id,st){await authFetch('/api/admin/entry-urls/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});loadEntryUrls();loadDashboard();}
 async function delEntry(id){if(!confirm('Deletar esta campanha do rastreamento?'))return;await authFetch('/api/admin/entry-urls/'+id,{method:'DELETE',headers:H()});loadEntryUrls();loadDashboard();}
 async function chkEntry(id,url,btn){const o=btn.textContent;btn.textContent='⏳';btn.disabled=true;try{const r=await authFetch('/api/admin/entry-urls/check?id='+id+'&url='+encodeURIComponent(url),{headers:H()});const d=await r.json();if(d.all_ok){toast('✅ Tudo OK: bot→white, sem cid→white, oferta serve o funil');}else{const f=[];if(!d.bot_ok)f.push('Bot não cai na white');if(!d.nocid_ok)f.push('Sem cid não cai na white');if(!d.worker_alive)f.push('Worker não respondeu');if(d.offer_ok===false)f.push('Oferta não serve o funil'+(d.offer_title?' ('+d.offer_title+')':''));toast('❌ '+f.join('\\n'));}loadEntryUrls();}catch(e){toast('Erro no teste');}btn.textContent=o;btn.disabled=false;}
@@ -1118,20 +1165,20 @@ function renderUnifiedTable(){
 
 // ══════════════════════════ LIVE FEED (SSE) ══════════════════════════
 let liveES=null, liveCount=0;
+function _liveStatus(txt,cls){document.getElementById('liveStatus').textContent=txt;const d=document.getElementById('liveDotInd');if(d)d.className='live-dot-ind'+(cls?' '+cls:'');}
 function toggleLive(){
-  if(liveES){liveES.close();liveES=null;document.getElementById('liveToggle').textContent='▶ Conectar';document.getElementById('liveStatus').textContent=' off';document.getElementById('liveCounter').textContent='';return;}
+  if(liveES){liveES.close();liveES=null;document.getElementById('liveToggle').textContent='▶ Conectar';_liveStatus('pausado');document.getElementById('liveCounter').textContent='';document.getElementById('liveFeed').innerHTML='<div class="live-waiting">Feed pausado — clique em ▶ pra retomar</div>';return;}
   const feed=document.getElementById('liveFeed');
-  feed.innerHTML='<div class="live-waiting">⏳ Aguardando cliques...</div>';
+  feed.innerHTML='<div class="live-listening"><div class="radar"></div><span>ouvindo cliques em tempo real…</span></div>';
   liveES=new EventSource('/api/admin/entry-urls/live?token='+tk);
-  document.getElementById('liveToggle').textContent='⏹ Parar';
-  document.getElementById('liveStatus').innerHTML=' <span style="color:var(--green)">● ao vivo</span>';
+  document.getElementById('liveToggle').textContent='⏸ Pausar';
+  _liveStatus('ao vivo','on');
   liveCount=0;
   liveES.onmessage=function(ev){
     try{
       const d=JSON.parse(ev.data);
       if(d.type==='connected')return;
-      // Remove waiting msg
-      const w=feed.querySelector('.live-waiting');if(w)w.remove();
+      const w=feed.querySelector('.live-listening,.live-waiting');if(w)w.remove();
       liveCount++;
       document.getElementById('liveCounter').textContent=liveCount+' hit'+(liveCount>1?'s':'');
       const cls=d.dest==='offer'?'human':d.meta?'meta':'bot';
@@ -1139,17 +1186,18 @@ function toggleLive(){
       const dest=d.dest==='offer'?'oferta':'white';
       const time=d.ts?new Date(d.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';
       const cc=d.country&&d.country!=='?'?d.country:'';
+      const label=d.meta?'robô Meta':d.dest==='offer'?'comprador':(d.reason==='cid_missing'?'sem cid':d.reason==='datacenter_asn'?'datacenter':d.reason==='bot_ua'?'bot':'bloqueado');
       const row=document.createElement('div');
       row.className='live-row '+cls;
-      row.innerHTML=`<span class="live-ts">${time}</span><span class="live-icon">${icon}</span><span class="live-dest">${dest}</span><span class="live-detail">${d.hash||''} ${cc}</span>`;
+      row.innerHTML=`<span class="live-ts">${time}</span><span class="live-icon">${icon}</span><span class="live-dest">${dest}</span><span class="live-detail">${esc(d.hash||'')} · ${label}</span>${cc?`<span class="live-cc">${cc}</span>`:''}`;
       feed.prepend(row);
       if(feed.children.length>150)feed.lastChild.remove();
     }catch(_){}
   };
   liveES.onerror=function(){
-    document.getElementById('liveStatus').innerHTML=' <span style="color:var(--amber)">● reconectando</span>';
+    _liveStatus('reconectando…','err');
     liveES.close();liveES=null;
-    setTimeout(()=>toggleLive(),2000);
+    setTimeout(()=>{if(document.getElementById('appBox').style.display!=='none')toggleLive();},2500);
   };
 }
 
@@ -1172,7 +1220,7 @@ async function loadFunnel(){
     html+=bar(tot.humans,tot.clicks,'var(--green)','Humanos');
     html+=bar(tot.meta,tot.clicks,'var(--purple)','Meta');
     html+=bar(tot.bots,tot.clicks,'var(--red)','Bots');
-    html+=`</div><div class="funnel-grid">`;
+    html+=`</div><div style="font-size:9.5px;color:var(--muted2);margin:4px 0 2px">POR CAMPANHA · ordenado por % humano</div><div class="funnel-grid">`;
     camps.sort((a,b)=>(b.steps.humans/Math.max(b.steps.clicks,1))-(a.steps.humans/Math.max(a.steps.clicks,1)));
     camps.forEach(c=>{
       const s=c.steps;const pct=s.clicks>0?Math.round(100*s.humans/s.clicks):0;
@@ -1180,10 +1228,11 @@ async function loadFunnel(){
       const w=Math.max(4,pct);
       const num=(c.campaign.match(/#(\d+)/)||[])[1]||'?';
       const tag=c.funnel==='whatsapp'?'📱':'📸';
-      html+=`<div class="funnel-mini"><div class="funnel-mini-top"><span class="funnel-mini-name">#${num} ${tag} ${(c.language||'').toUpperCase()}</span><span class="funnel-mini-pct" style="color:${color}">${pct}%</span></div><div class="funnel-mini-bar"><div class="funnel-mini-fill" style="width:${w}%;background:${color}"></div></div><div class="funnel-mini-nums">${fmtNum(s.humans)} / ${fmtNum(s.clicks)}</div></div>`;
+      html+=`<div class="funnel-mini"><div class="funnel-mini-info"><div class="funnel-mini-top"><span class="funnel-mini-name">#${num} ${tag} ${(c.language||'').toUpperCase()}</span><span class="funnel-mini-pct" style="color:${color}">${pct}%</span></div><div class="funnel-mini-bar"><div class="funnel-mini-fill" style="width:${w}%;background:${color}"></div></div><div class="funnel-mini-nums">👤 ${fmtNum(s.humans)} de ${fmtNum(s.clicks)} acessos</div></div></div>`;
     });
     html+='</div>';
     fv.innerHTML=html;
+    document.getElementById('funnelLegend').textContent='('+camps.length+' campanhas ativas)';
   }catch(e){if(e.message!=='session_expired')fv.innerHTML='<div style="color:var(--red);font-size:12px">Erro: '+e.message+'</div>';}
 }
 
