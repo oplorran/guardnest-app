@@ -964,7 +964,8 @@ router.get('/api/admin/entry-urls/unified', authenticateToken, requireSlugOrAdmi
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Exporta pro server.js iniciar o cron
+// Exporta pro server.js iniciar os crons
 router.runAutoMonitor = runAutoMonitor;
+router.refreshUtmifyCache = refreshUtmifyCache;
 
 module.exports = router;

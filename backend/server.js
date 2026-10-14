@@ -1448,6 +1448,17 @@ app.listen(PORT, async () => {
             }, 3 * 60 * 1000);
             console.log('🛡️ Entry campaign monitor: auto check every 2h');
         }
+        // Cache UTMify sempre quente: refresh a cada 5min, 1ª carga 30s após boot.
+        // Assim o painel unificado abre instantâneo (sem esperar ~8s do UTMify).
+        if (typeof slugsRouter.refreshUtmifyCache === 'function' && process.env.UTMIFY_MCP_URL) {
+            setTimeout(() => {
+                slugsRouter.refreshUtmifyCache().catch((e) => console.error('[utmify-cache]', e.message));
+                setInterval(() => {
+                    slugsRouter.refreshUtmifyCache().catch((e) => console.error('[utmify-cache]', e.message));
+                }, 5 * 60 * 1000);
+            }, 30 * 1000);
+            console.log('⚡ UTMify cache: pre-warm every 5min');
+        }
     } catch (e) { console.error('⚠️ entry-monitor cron:', e.message); }
 
     // Initialize tracking table
