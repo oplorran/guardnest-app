@@ -969,18 +969,22 @@ router.get('/api/admin/entry-urls/unified', authenticateToken, requireSlugOrAdmi
         const utmifySummary = cache.summary;
 
         // Humanos por período (por campanha) — da tabela entry_campaign_daily.
-        // Pra alinhar a coluna "Hum" com o filtro de data selecionado.
+        // SÓ usa dados por período se o período começa DEPOIS que o tracking diário
+        // começou (senão o dado é incompleto → usa o acumulado como fallback).
         let humanByCampId = null;
         try {
             await ensureCampaignDailyTable();
             const dr = computeDateRange(range, -3, cFrom, cTo);
             const fromD = dr.from.slice(0, 10), toD = dr.to.slice(0, 10);
-            const pr = await pool.query(
-                `SELECT campaign_id, SUM(hits_human)::int AS human, SUM(hits_total)::int AS total
-                 FROM entry_campaign_daily WHERE day BETWEEN $1 AND $2 GROUP BY campaign_id`,
-                [fromD, toD]
-            );
-            if (pr.rows.length) {
+            const firstRow = await pool.query(`SELECT MIN(day)::text AS first FROM entry_campaign_daily`);
+            const firstTracked = firstRow.rows[0] && firstRow.rows[0].first;
+            // Só confia no por-período se o tracking cobre todo o intervalo pedido
+            if (firstTracked && fromD >= firstTracked) {
+                const pr = await pool.query(
+                    `SELECT campaign_id, SUM(hits_human)::int AS human, SUM(hits_total)::int AS total
+                     FROM entry_campaign_daily WHERE day BETWEEN $1 AND $2 GROUP BY campaign_id`,
+                    [fromD, toD]
+                );
                 humanByCampId = {};
                 for (const row of pr.rows) humanByCampId[row.campaign_id] = { human: row.human, total: row.total };
             }
@@ -990,10 +994,15 @@ router.get('/api/admin/entry-urls/unified', authenticateToken, requireSlugOrAdmi
         const campaigns = ourData.rows.map(c => {
             const num = ((c.campaign || '').match(/#(\d+)/) || [])[1] || null;
             const meta = num ? metaByNum[num] || null : null;
-            // Humanos do período (se houver tracking diário) ou cumulativo (fallback)
-            const periodData = humanByCampId ? humanByCampId[c.id] : null;
-            const humanVal = periodData ? periodData.human : (c.hits_human || 0);
-            const totalVal = periodData ? periodData.total : (c.hits_total || 0);
+            // Humanos do período (quando o tracking cobre todo o intervalo) ou
+            // cumulativo (fallback p/ períodos antes do tracking começar).
+            let humanVal, totalVal, periodAware;
+            if (humanByCampId) {
+                const pd = humanByCampId[c.id] || { human: 0, total: 0 };
+                humanVal = pd.human; totalVal = pd.total; periodAware = true;
+            } else {
+                humanVal = c.hits_human || 0; totalVal = c.hits_total || 0; periodAware = false;
+            }
             const humanPct = totalVal > 0 ? Math.round(100 * humanVal / totalVal) : 0;
             return {
                 id: c.id, campaign: c.campaign, funnel: c.funnel, language: c.language,
@@ -1002,7 +1011,7 @@ router.get('/api/admin/entry-urls/unified', authenticateToken, requireSlugOrAdmi
                     total: totalVal, human: humanVal,
                     bot: (c.hits_bot || 0), meta_robot: (c.hits_meta || 0),
                     pct_human: humanPct, last_hit: c.last_hit_at,
-                    period_aware: !!periodData,
+                    period_aware: periodAware,
                 },
                 meta: meta, // null se não tem dados do UTMify
                 funnel_rates: meta ? {
