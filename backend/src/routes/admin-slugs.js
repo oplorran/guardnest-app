@@ -857,24 +857,46 @@ async function utmifyCall(toolName, args) {
     return null;
 }
 
-// Cache UTMify (evita chamadas lentas a cada request — refresh a cada 5 min)
-let _utmCache = { metaByNum: {}, summary: null, fetchedAt: 0 };
+// Cache UTMify por período (evita chamadas lentas — refresh a cada 5 min)
+const _utmCacheByRange = {}; // { [rangeKey]: { metaByNum, summary, fetchedAt } }
 const UTM_CACHE_TTL = 5 * 60 * 1000;
 
-async function refreshUtmifyCache() {
+// Calcula {from,to} ISO (no fuso do dashboard) a partir de um range nomeado.
+function computeDateRange(range, tz, customFrom, customTo) {
+    const sign = tz <= 0 ? '+' : '-';
+    const tzStr = `${sign}${String(Math.abs(tz)).padStart(2, '0')}:00`;
+    // "agora" no fuso do dashboard
+    const nowUtc = new Date();
+    const local = new Date(nowUtc.getTime() + tz * 3600 * 1000); // desloca pro fuso
+    const y = local.getUTCFullYear(), mo = local.getUTCMonth(), d = local.getUTCDate();
+    const dow = local.getUTCDay(); // 0=dom
+    const iso = (yy, mm, dd) => `${yy}-${String(mm + 1).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    const mkFrom = (yy, mm, dd) => iso(yy, mm, dd) + 'T00:00:00' + tzStr;
+    const mkTo = (yy, mm, dd) => iso(yy, mm, dd) + 'T23:59:59' + tzStr;
+    const addDays = (dd, n) => { const t = new Date(Date.UTC(y, mo, dd) + n * 86400000); return [t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()]; };
+
+    switch (range) {
+        case 'today': return { from: mkFrom(y, mo, d), to: mkTo(y, mo, d) };
+        case 'yesterday': { const [a, b, c] = addDays(d, -1); return { from: mkFrom(a, b, c), to: mkTo(a, b, c) }; }
+        case '14d': { const [a, b, c] = addDays(d, -13); return { from: mkFrom(a, b, c), to: mkTo(y, mo, d) }; }
+        case '30d': { const [a, b, c] = addDays(d, -29); return { from: mkFrom(a, b, c), to: mkTo(y, mo, d) }; }
+        case 'this_week': { const [a, b, c] = addDays(d, -(dow === 0 ? 6 : dow - 1)); return { from: mkFrom(a, b, c), to: mkTo(y, mo, d) }; }
+        case 'last_week': { const [sa, sb, sc] = addDays(d, -(dow === 0 ? 6 : dow - 1) - 7); const [ea, eb, ec] = addDays(d, -(dow === 0 ? 6 : dow - 1) - 1); return { from: mkFrom(sa, sb, sc), to: mkTo(ea, eb, ec) }; }
+        case 'this_month': return { from: mkFrom(y, mo, 1), to: mkTo(y, mo, d) };
+        case 'last_month': { const lm = new Date(Date.UTC(y, mo, 0)); return { from: mkFrom(lm.getUTCFullYear(), lm.getUTCMonth(), 1), to: mkTo(lm.getUTCFullYear(), lm.getUTCMonth(), lm.getUTCDate()) }; }
+        case 'custom': return { from: (customFrom || iso(y, mo, d)) + 'T00:00:00' + tzStr, to: (customTo || iso(y, mo, d)) + 'T23:59:59' + tzStr };
+        case '7d':
+        default: { const [a, b, c] = addDays(d, -6); return { from: mkFrom(a, b, c), to: mkTo(y, mo, d) }; }
+    }
+}
+
+async function refreshUtmifyCache(range = '7d', customFrom = '', customTo = '') {
     try {
         const dashboards = await utmifyCall('get_dashboards', {});
         const dash = dashboards ? dashboards.find(d => d.name === 'A CUPULA') || dashboards[0] : null;
         if (!dash) return;
         const tz = dash.timeZone || -3;
-        const sign = tz <= 0 ? '+' : '-';
-        const tzStr = `${sign}${String(Math.abs(tz)).padStart(2, '0')}:00`;
-        const now = new Date();
-        const from = new Date(now); from.setDate(from.getDate() - 6);
-        const fromStr = from.toISOString().slice(0, 10) + 'T00:00:00' + tzStr;
-        const toStr = now.toISOString().slice(0, 10) + 'T23:59:59' + tzStr;
-        const dr = { from: fromStr, to: toStr };
-        // Paralelo: campaigns + summary ao mesmo tempo
+        const dr = computeDateRange(range, tz, customFrom, customTo);
         const [meta, summary] = await Promise.all([
             utmifyCall('get_meta_ad_objects', { dashboardId: dash.id, level: 'campaign', dateRange: dr }),
             utmifyCall('get_dashboard_summary', { dashboardId: dash.id, dateRange: dr }).catch(() => null),
@@ -892,8 +914,10 @@ async function refreshUtmifyCache() {
                 };
             }
         }
-        _utmCache = { metaByNum, summary, fetchedAt: Date.now() };
-        console.log('[utmify] cache refreshed:', Object.keys(metaByNum).length, 'campaigns');
+        const key = range === 'custom' ? `custom:${customFrom}:${customTo}` : range;
+        _utmCacheByRange[key] = { metaByNum, summary, fetchedAt: Date.now() };
+        console.log(`[utmify] cache refreshed (${key}):`, Object.keys(metaByNum).length, 'campaigns');
+        return _utmCacheByRange[key];
     } catch (e) { console.error('[utmify] refresh error:', e.message); }
 }
 
@@ -903,12 +927,15 @@ router.get('/api/admin/entry-urls/unified', authenticateToken, requireSlugOrAdmi
         await ensureEntryTable();
         const ourData = await pool.query(`SELECT * FROM entry_ad_urls ORDER BY created_at DESC`);
 
-        // Refresh cache se expirou (ou primeira chamada)
-        if (Date.now() - _utmCache.fetchedAt > UTM_CACHE_TTL) {
-            await refreshUtmifyCache();
+        const range = String(req.query.range || '7d');
+        const cFrom = String(req.query.from || ''), cTo = String(req.query.to || '');
+        const key = range === 'custom' ? `custom:${cFrom}:${cTo}` : range;
+        let cache = _utmCacheByRange[key];
+        if (!cache || Date.now() - cache.fetchedAt > UTM_CACHE_TTL) {
+            cache = await refreshUtmifyCache(range, cFrom, cTo) || cache || { metaByNum: {}, summary: null };
         }
-        const metaByNum = _utmCache.metaByNum;
-        const utmifySummary = _utmCache.summary;
+        const metaByNum = cache.metaByNum || {};
+        const utmifySummary = cache.summary;
 
         // Merge
         const campaigns = ourData.rows.map(c => {
@@ -960,7 +987,7 @@ router.get('/api/admin/entry-urls/unified', authenticateToken, requireSlugOrAdmi
             };
         }
 
-        res.json({ campaigns, summary, utmify_connected: !!Object.keys(metaByNum).length });
+        res.json({ campaigns, summary, utmify_connected: !!Object.keys(metaByNum).length, range });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
