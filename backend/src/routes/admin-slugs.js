@@ -41,7 +41,7 @@ const ENTRY_WORKER = {
     // Token público que vai no parâmetro ?cid= do anúncio (arma o cloaker).
     cid: (process.env.ENTRY_WORKER_CID || 'ece1874fed66').trim(),
     // Gestores da operação (aparece no dropdown do gerador).
-    gestors: String(process.env.ENTRY_GESTORS || 'MAGNUN,GABRIEL').split(',').map((s) => s.trim()).filter(Boolean),
+    gestors: String(process.env.ENTRY_GESTORS || 'MAGNUN,GABRIEL,PABLO').split(',').map((s) => s.trim()).filter(Boolean),
     // Funis disponíveis (hash do path → funil/idioma). Espelha ROUTES do Worker.
     funnels: [
         { hash: 'spy_en', funnel: 'instagram', language: 'en', label: '📸 Instagram · EN', shortLabel: 'S.GRAM.EN', offer: 'https://zapstalker.com/instagram/en/' },

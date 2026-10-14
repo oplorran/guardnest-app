@@ -39,3 +39,4 @@ login-payload.json
 diagnostic-output.json
 *.credentials
 *.secret
+.env-backups/

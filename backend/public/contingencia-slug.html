@@ -339,9 +339,23 @@ tr.burned{opacity:.4}tr.burned .url-txt{text-decoration:line-through}
       <div class="panel-title" style="margin:0">📊 Campanhas rastreadas <span id="ewCounts" class="ew-counts"></span></div>
       <div class="row" style="gap:6px">
         <select id="ewFilterGestor" onchange="renderEntryUrls()" style="font-size:12px;padding:5px 10px">
-          <option value="all">Todos os gestores</option>
+          <option value="all">👤 Gestor</option>
         </select>
-        <button class="btn btn-amber btn-sm" onclick="checkAllEntry(this)">🔍 Testar todas</button>
+        <select id="ewFilterFunnel" onchange="renderEntryUrls()" style="font-size:12px;padding:5px 10px">
+          <option value="all">🎯 Funil</option>
+          <option value="instagram">📸 Instagram</option>
+          <option value="whatsapp">📱 WhatsApp</option>
+        </select>
+        <select id="ewFilterLang" onchange="renderEntryUrls()" style="font-size:12px;padding:5px 10px">
+          <option value="all">🌐 Idioma</option>
+        </select>
+        <select id="ewFilterStatus" onchange="renderEntryUrls()" style="font-size:12px;padding:5px 10px">
+          <option value="all">● Status</option>
+          <option value="active">🟢 Ativas</option>
+          <option value="burned">🔴 Queimadas</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="clearEwFilters()" style="font-size:12px;padding:5px 10px">✕</button>
+        <button class="btn btn-amber btn-sm" onclick="checkAllEntry(this)">🔍 Testar</button>
         <button class="btn btn-ghost btn-sm" onclick="exportEntryCSV()">📥 CSV</button>
       </div>
     </div>
@@ -774,8 +788,14 @@ async function loadEntryUrls(){
     const gestors=[...new Set(entryUrls.map(u=>{const m=(u.campaign||'').match(/\[([A-Z]+)\]/);return m?m[1]:''}).filter(Boolean))];
     const gf=document.getElementById('ewFilterGestor');
     const cur=gf.value;
-    gf.innerHTML='<option value="all">Todos os gestores</option>'+gestors.map(g=>`<option value="${g}">${g}</option>`).join('');
+    gf.innerHTML='<option value="all">👤 Gestor</option>'+gestors.map(g=>`<option value="${g}">${g}</option>`).join('');
     if([...gf.options].some(o=>o.value===cur))gf.value=cur;
+    // Popula filtro de idioma
+    const langs=[...new Set(entryUrls.map(u=>u.language).filter(Boolean))].sort();
+    const lf=document.getElementById('ewFilterLang');
+    const curL=lf.value;
+    lf.innerHTML='<option value="all">🌐 Idioma</option>'+langs.map(l=>`<option value="${l}">${(LANG_NAME[l]||l.toUpperCase())}</option>`).join('');
+    if([...lf.options].some(o=>o.value===curL))lf.value=curL;
     const failed=entryUrls.filter(u=>u.status==='active'&&u.last_check_ok===false);
     const alert=document.getElementById('ewAlert');
     if(failed.length){
@@ -785,11 +805,29 @@ async function loadEntryUrls(){
     renderEntryUrls();
   }catch(e){console.error(e);}
 }
+function clearEwFilters(){
+  ['ewFilterGestor','ewFilterFunnel','ewFilterLang','ewFilterStatus'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='all';});
+  renderEntryUrls();
+}
 function renderEntryUrls(){
   const tb=document.getElementById('ewTb');
   const gf=document.getElementById('ewFilterGestor').value;
+  const ff=document.getElementById('ewFilterFunnel').value;
+  const lf=document.getElementById('ewFilterLang').value;
+  const sf=document.getElementById('ewFilterStatus').value;
   let list=entryUrls;
   if(gf!=='all')list=list.filter(u=>(u.campaign||'').includes('['+gf+']'));
+  if(ff!=='all')list=list.filter(u=>u.funnel===ff);
+  if(lf!=='all')list=list.filter(u=>u.language===lf);
+  if(sf!=='all')list=list.filter(u=>u.status===sf);
+  const filtering=gf!=='all'||ff!=='all'||lf!=='all'||sf!=='all';
+  if(filtering){
+    document.getElementById('ewCounts').textContent=`(${list.length} de ${entryUrls.length})`;
+  }else{
+    const act=entryUrls.filter(u=>u.status==='active').length;
+    const brn=entryUrls.filter(u=>u.status==='burned').length;
+    document.getElementById('ewCounts').textContent=`(${act} ativas · ${brn} queimadas)`;
+  }
   if(!list.length){tb.innerHTML='<tr><td colspan="8" class="empty">Nenhuma campanha neste filtro</td></tr>';return;}
   tb.innerHTML=list.map(s=>{
     const pill=s.status==='burned'?'<span class="pill pill-burn">🔴 Queimada</span>':'<span class="pill pill-use">🟢 Ativa</span>';
