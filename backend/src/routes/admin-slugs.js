@@ -348,27 +348,67 @@ router.post('/api/admin/slugs/bulk-burn', authenticateToken, requireSlugOrAdmin,
 // contadores na entry_ad_urls. Sem auth (o Worker não tem JWT, e o overhead de
 // autenticar cada hit é desnecessário — o endpoint só incrementa contadores).
 
+// Tabelas auxiliares para dashboard e monitor
+async function ensureDailyTable() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS entry_hits_daily (
+            day DATE NOT NULL PRIMARY KEY,
+            hits_total INTEGER DEFAULT 0,
+            hits_human INTEGER DEFAULT 0,
+            hits_bot INTEGER DEFAULT 0
+        );
+    `).catch(() => {});
+}
+
+async function ensureMonitorTable() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS entry_monitor_runs (
+            id SERIAL PRIMARY KEY,
+            ran_at TIMESTAMPTZ DEFAULT NOW(),
+            total_checked INTEGER DEFAULT 0,
+            healthy INTEGER DEFAULT 0,
+            failed INTEGER DEFAULT 0,
+            details JSONB,
+            trigger VARCHAR(20) DEFAULT 'auto'
+        );
+    `).catch(() => {});
+}
+
 router.post('/api/entry-hit', express.json(), async (req, res) => {
     try {
         const { path: hitPath, dest, hash, country } = req.body || {};
         if (!hitPath) return res.status(400).json({ ok: false });
 
-        // Extrai o code do path: /spy_en/abc123/ → abc123
         const segments = String(hitPath).replace(/^\/+|\/+$/g, '').split('/');
         const code = segments[1] || '';
         if (!code) return res.json({ ok: true, matched: false });
 
-        // Tenta casar com uma entry_ad_url pelo code no full_url
         const isHuman = dest === 'offer';
+        const humanInc = isHuman ? 1 : 0;
+        const botInc = isHuman ? 0 : 1;
+
         const result = await pool.query(`
             UPDATE entry_ad_urls SET
                 hits_total = COALESCE(hits_total, 0) + 1,
-                hits_human = COALESCE(hits_human, 0) + ${isHuman ? 1 : 0},
-                hits_bot = COALESCE(hits_bot, 0) + ${isHuman ? 0 : 1},
+                hits_human = COALESCE(hits_human, 0) + ${humanInc},
+                hits_bot = COALESCE(hits_bot, 0) + ${botInc},
                 last_hit_at = NOW()
-            WHERE (code = $1 OR full_url LIKE $2) AND status = 'active'
+            WHERE full_url LIKE $1 AND status = 'active'
                 RETURNING id
-        `, [code, `%/${code}/%`]);
+        `, [`%/${code}/%`]);
+
+        // Tracking diário agregado (pro dashboard/sparkline)
+        try {
+            await ensureDailyTable();
+            await pool.query(`
+                INSERT INTO entry_hits_daily (day, hits_total, hits_human, hits_bot)
+                VALUES (CURRENT_DATE, 1, $1, $2)
+                ON CONFLICT (day) DO UPDATE SET
+                    hits_total = entry_hits_daily.hits_total + 1,
+                    hits_human = entry_hits_daily.hits_human + $1,
+                    hits_bot = entry_hits_daily.hits_bot + $2
+            `, [humanInc, botInc]);
+        } catch (_) {}
 
         res.json({ ok: true, matched: result.rowCount > 0 });
     } catch (e) {
@@ -380,9 +420,7 @@ router.post('/api/entry-hit', express.json(), async (req, res) => {
 // Rastreia as URLs de isca geradas pelo painel: salvar, marcar queimada, testar.
 const ETABLE = 'entry_ad_urls';
 
-let _entryTableReady = false;
 async function ensureEntryTable() {
-    if (_entryTableReady) return;
     await pool.query(`
         CREATE TABLE IF NOT EXISTS ${ETABLE} (
             id SERIAL PRIMARY KEY,
@@ -409,22 +447,6 @@ async function ensureEntryTable() {
     await addCol('hits_human', 'INTEGER DEFAULT 0');
     await addCol('hits_bot', 'INTEGER DEFAULT 0');
     await addCol('last_hit_at', 'TIMESTAMPTZ');
-    await addCol('gestor', 'VARCHAR(30)');
-    await addCol('code', 'VARCHAR(30)');
-    // Backfill: preenche code e gestor pra entradas antigas que não têm
-    try {
-        const old = await pool.query(`SELECT id, full_url, campaign FROM ${ETABLE} WHERE code IS NULL OR code = ''`);
-        for (const r of old.rows) {
-            try {
-                const segs = new URL(r.full_url).pathname.replace(/^\/+|\/+$/g, '').split('/');
-                const c = segs[1] || '';
-                const gm = (r.campaign || '').match(/\[([A-Z]+)\]/);
-                const g = gm ? gm[1] : '';
-                if (c) await pool.query(`UPDATE ${ETABLE} SET code=$1, gestor=$2 WHERE id=$3`, [c, g, r.id]);
-            } catch {}
-        }
-    } catch {}
-    _entryTableReady = true;
 }
 
 // POST /api/admin/entry-urls — salva uma URL de anúncio gerada
@@ -435,11 +457,10 @@ router.post('/api/admin/entry-urls', authenticateToken, requireSlugOrAdmin, expr
         if (!domain || !hash || !full_url) return res.status(400).json({ error: 'domain, hash e full_url obrigatórios' });
 
         // Insere com campaign temporário, pega o ID, gera o label definitivo
-        const urlCode = (() => { try { return new URL(full_url).pathname.replace(/^\/+|\/+$/g, '').split('/')[1] || ''; } catch { return ''; } })();
         const r = await pool.query(
-            `INSERT INTO ${ETABLE} (domain, hash, funnel, language, campaign, full_url, status, gestor, code)
-             VALUES ($1,$2,$3,$4,$5,$6,'active',$7,$8) RETURNING id`,
-            [domain, hash, funnel, language, campaign || '_pending_', full_url, gestor || '', urlCode]
+            `INSERT INTO ${ETABLE} (domain, hash, funnel, language, campaign, full_url, status)
+             VALUES ($1,$2,$3,$4,$5,$6,'active') RETURNING id`,
+            [domain, hash, funnel, language, campaign || '_pending_', full_url]
         );
         const id = r.rows[0].id;
 
@@ -579,5 +600,135 @@ router.get('/api/admin/entry-urls/check', authenticateToken, requireSlugOrAdmin,
         res.json(checks);
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
+// ═══════════════════════ DASHBOARD CONSOLIDADO ════════════════════════════════
+// Dados agregados pra visão macro: totais, tendência diária, campanhas em risco.
+
+router.get('/api/admin/entry-urls/dashboard', authenticateToken, requireSlugOrAdmin, async (_req, res) => {
+    try {
+        await ensureEntryTable();
+        await ensureDailyTable();
+        await ensureMonitorTable();
+
+        const agg = await pool.query(`
+            SELECT
+                COUNT(*) FILTER (WHERE status = 'active') as campaigns_active,
+                COUNT(*) FILTER (WHERE status = 'burned') as campaigns_burned,
+                COALESCE(SUM(hits_total), 0) as hits_total,
+                COALESCE(SUM(hits_human), 0) as hits_human,
+                COALESCE(SUM(hits_bot), 0) as hits_bot
+            FROM entry_ad_urls
+        `);
+
+        const daily = await pool.query(`
+            SELECT day::text, hits_total, hits_human, hits_bot
+            FROM entry_hits_daily
+            WHERE day >= CURRENT_DATE - INTERVAL '14 days'
+            ORDER BY day ASC
+        `);
+
+        const atRisk = await pool.query(`
+            SELECT id, campaign, hits_total, hits_human, hits_bot,
+                CASE WHEN hits_total > 0 THEN ROUND(100.0 * hits_human / hits_total) ELSE 0 END as pct_human
+            FROM entry_ad_urls
+            WHERE status = 'active' AND hits_total > 30
+                AND (hits_human * 100 / GREATEST(hits_total, 1)) < 10
+            ORDER BY hits_total DESC LIMIT 10
+        `);
+
+        const top = await pool.query(`
+            SELECT id, campaign, hits_total, hits_human, hits_bot, funnel, language,
+                CASE WHEN hits_total > 0 THEN ROUND(100.0 * hits_human / hits_total) ELSE 0 END as pct_human
+            FROM entry_ad_urls WHERE status = 'active'
+            ORDER BY hits_total DESC LIMIT 5
+        `);
+
+        const lastMon = await pool.query(
+            `SELECT * FROM entry_monitor_runs ORDER BY ran_at DESC LIMIT 1`
+        );
+
+        const t = agg.rows[0] || {};
+        const hitsTotal = parseInt(t.hits_total) || 0;
+        const hitsHuman = parseInt(t.hits_human) || 0;
+        res.json({
+            totals: {
+                campaigns_active: parseInt(t.campaigns_active) || 0,
+                campaigns_burned: parseInt(t.campaigns_burned) || 0,
+                hits_total: hitsTotal,
+                hits_human: hitsHuman,
+                hits_bot: parseInt(t.hits_bot) || 0,
+                pct_human: hitsTotal > 0 ? Math.round(100 * hitsHuman / hitsTotal) : 0,
+            },
+            daily: daily.rows,
+            at_risk: atRisk.rows,
+            top_campaigns: top.rows,
+            last_monitor: lastMon.rows[0] || null,
+        });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ═══════════════════════ MONITOR AUTOMÁTICO ═══════════════════════════════════
+// Verifica saúde de TODAS as campanhas ativas. Chamado por cron (setInterval)
+// ou manualmente via endpoint.
+
+async function runAutoMonitor(trigger = 'auto') {
+    try {
+        await ensureEntryTable();
+        await ensureMonitorTable();
+        const r = await pool.query(`SELECT * FROM entry_ad_urls WHERE status = 'active'`);
+        if (!r.rows.length) return { total: 0, healthy: 0, failed: 0 };
+
+        let healthy = 0, failed = 0;
+        const failures = [];
+
+        for (const s of r.rows) {
+            try {
+                const checks = await runEntryCheck(s.full_url);
+                await pool.query(
+                    `UPDATE entry_ad_urls SET last_check_ok=$1, last_check_at=NOW(), last_check_detail=$2 WHERE id=$3`,
+                    [checks.all_ok, JSON.stringify(checks), s.id]
+                ).catch(() => {});
+                if (checks.all_ok) healthy++;
+                else { failed++; failures.push({ id: s.id, campaign: s.campaign, checks }); }
+            } catch (e) {
+                failed++;
+                failures.push({ id: s.id, campaign: s.campaign, error: e.message });
+            }
+        }
+
+        await pool.query(
+            `INSERT INTO entry_monitor_runs (total_checked, healthy, failed, details, trigger) VALUES ($1,$2,$3,$4,$5)`,
+            [r.rows.length, healthy, failed, JSON.stringify(failures), trigger]
+        ).catch(() => {});
+
+        console.log(`[entry-monitor] ${trigger}: ${r.rows.length} checked — ${healthy} OK, ${failed} FAIL`);
+        return { total: r.rows.length, healthy, failed, failures };
+    } catch (e) {
+        console.error('[entry-monitor] Error:', e.message);
+        return null;
+    }
+}
+
+// POST manual trigger
+router.post('/api/admin/entry-urls/run-monitor', authenticateToken, requireSlugOrAdmin, async (_req, res) => {
+    try {
+        const result = await runAutoMonitor('manual');
+        res.json({ success: true, ...result });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// GET últimos runs do monitor
+router.get('/api/admin/entry-urls/monitor-log', authenticateToken, requireSlugOrAdmin, async (_req, res) => {
+    try {
+        await ensureMonitorTable();
+        const r = await pool.query(
+            `SELECT id, ran_at, total_checked, healthy, failed, trigger FROM entry_monitor_runs ORDER BY ran_at DESC LIMIT 20`
+        );
+        res.json({ runs: r.rows });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Exporta pro server.js iniciar o cron
+router.runAutoMonitor = runAutoMonitor;
 
 module.exports = router;

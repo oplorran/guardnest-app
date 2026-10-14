@@ -1435,6 +1435,21 @@ app.listen(PORT, async () => {
         }, 60 * 60 * 1000);
     }, 5 * 60 * 1000);
 
+    // Monitor automático de campanhas Entry Worker — verifica saúde de todas
+    // as campanhas ativas a cada 2h. Primeira checagem 3 min após o boot.
+    try {
+        const slugsRouter = require('./src/routes/admin-slugs');
+        if (typeof slugsRouter.runAutoMonitor === 'function') {
+            setTimeout(() => {
+                slugsRouter.runAutoMonitor('auto').catch((e) => console.error('[entry-monitor]', e.message));
+                setInterval(() => {
+                    slugsRouter.runAutoMonitor('auto').catch((e) => console.error('[entry-monitor]', e.message));
+                }, 2 * 60 * 60 * 1000);
+            }, 3 * 60 * 1000);
+            console.log('🛡️ Entry campaign monitor: auto check every 2h');
+        }
+    } catch (e) { console.error('⚠️ entry-monitor cron:', e.message); }
+
     // Initialize tracking table
     try {
         await trackingService.ensureTrackingTable();
