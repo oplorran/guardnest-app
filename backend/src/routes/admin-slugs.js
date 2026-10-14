@@ -376,12 +376,38 @@ async function ensureMonitorTable() {
     `).catch(() => {});
 }
 
+// ═══════════════════════ LIVE FEED (SSE) ═════════════════════════════════════
+// Clientes conectam via GET /api/admin/entry-urls/live (SSE). Cada hit do Worker
+// é broadcast em tempo real. Sem polling, sem WebSocket — SSE puro.
+const liveClients = new Set();
+
+router.get('/api/admin/entry-urls/live', (req, res, next) => {
+    // SSE: EventSource não suporta headers, aceita token via query param
+    if (req.query.token && !req.headers.authorization) {
+        req.headers.authorization = 'Bearer ' + req.query.token;
+    }
+    next();
+}, authenticateToken, requireSlugOrAdmin, (req, res) => {
+    res.writeHead(200, {
+        'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive', 'X-Accel-Buffering': 'no',
+    });
+    res.write('data: {"type":"connected"}\n\n');
+    liveClients.add(res);
+    req.on('close', () => liveClients.delete(res));
+});
+
+function broadcastHit(data) {
+    const msg = `data: ${JSON.stringify(data)}\n\n`;
+    for (const c of liveClients) { try { c.write(msg); } catch (_) { liveClients.delete(c); } }
+}
+
 let entrySchemaReady = null;
 router.post('/api/entry-hit', express.json(), async (req, res) => {
     try {
         if (!entrySchemaReady) entrySchemaReady = ensureEntryTable().catch(() => { entrySchemaReady = null; });
         await entrySchemaReady;
-        const { path: hitPath, dest, reason, meta } = req.body || {};
+        const { path: hitPath, dest, reason, meta, hash, country } = req.body || {};
         if (!hitPath) return res.status(400).json({ ok: false });
 
         const segments = String(hitPath).replace(/^\/+|\/+$/g, '').split('/');
@@ -422,6 +448,14 @@ router.post('/api/entry-hit', express.json(), async (req, res) => {
                         to_jsonb(COALESCE((entry_hits_daily.by_reason->>$4)::int, 0) + 1))
             `, [humanInc, botInc, metaInc, reasonKey]);
         } catch (_) {}
+
+        // Broadcast pro live feed (SSE)
+        broadcastHit({
+            type: 'hit', ts: new Date().toISOString(), code,
+            dest, reason: reasonKey, meta: !!metaInc, country: country || '?',
+            hash: hash || '', matched: result.rowCount > 0,
+            campaign_id: result.rows[0]?.id || null,
+        });
 
         res.json({ ok: true, matched: result.rowCount > 0 });
     } catch (e) {
@@ -761,6 +795,46 @@ router.get('/api/admin/entry-urls/monitor-log', authenticateToken, requireSlugOr
         );
         res.json({ runs: r.rows });
     } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ═══════════════════════ FUNIL DE CONVERSÃO ═══════════════════════════════════
+// Dados de cada campanha com conversão em cada etapa.
+// Integra com UTMify quando UTMIFY_API_TOKEN estiver configurado.
+
+router.get('/api/admin/entry-urls/funnel', authenticateToken, requireSlugOrAdmin, async (_req, res) => {
+    try {
+        await ensureEntryTable();
+        const r = await pool.query(`
+            SELECT id, campaign, funnel, language, hits_total, hits_human, hits_bot,
+                COALESCE(hits_meta, 0) AS hits_meta,
+                CASE WHEN hits_total > 0 THEN ROUND(100.0 * hits_human / hits_total) ELSE 0 END AS pct_human,
+                status, created_at, last_hit_at
+            FROM entry_ad_urls ORDER BY created_at DESC
+        `);
+        // Per-campaign funnel: click → human → (PV, IC, sale from UTMify cache)
+        const campaigns = r.rows.map(c => ({
+            id: c.id, campaign: c.campaign, funnel: c.funnel, language: c.language,
+            status: c.status, created_at: c.created_at,
+            steps: {
+                clicks: c.hits_total || 0,
+                humans: c.hits_human || 0,
+                meta_robot: c.hits_meta || 0,
+                bots_other: Math.max(0, (c.hits_bot || 0) - (c.hits_meta || 0)),
+                // UTMify data (filled by frontend via MCP or backend sync)
+                page_views: null, initiate_checkout: null, purchases: null,
+                revenue: null, spend: null,
+            },
+            rates: {
+                human_pct: c.hits_total > 0 ? Math.round(100 * c.hits_human / c.hits_total) : 0,
+            },
+        }));
+        res.json({ campaigns });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ═══════════════════════ LIVE CLIENTS COUNT ═══════════════════════════════════
+router.get('/api/admin/entry-urls/live-count', authenticateToken, requireSlugOrAdmin, (_req, res) => {
+    res.json({ connected: liveClients.size });
 });
 
 // Exporta pro server.js iniciar o cron
