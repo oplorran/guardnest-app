@@ -251,7 +251,7 @@
     }
 
     async function loadConfig() {
-        try { const res = await fetch(`${API_BASE}/config`); return await res.json(); }
+        try { const res = await fetch(`${API_BASE}/config?lang=${LANGUAGE}`); return await res.json(); }
         catch (e) { return null; }
     }
 

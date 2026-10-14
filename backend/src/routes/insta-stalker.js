@@ -2370,8 +2370,14 @@ router.get('/config', (req, res) => {
         // navegador fica no pixel global antigo.
         const INSTA_SLUG_ALIAS = { us: 'en', ue: 'es' };
         let lang = 'en';
-        const ref = req.get('referer') || '';
-        if (ref) { const m = new URL(ref).pathname.match(/\/instagram\/([a-z]{2})\b/); if (m) lang = INSTA_SLUG_ALIAS[m[1]] || m[1]; }
+        // ?lang= explícito (pixel-loader manda). Fallback: Referer (navegação direta).
+        const qLang = (req.query.lang || '').toLowerCase().replace(/[^a-z]/g, '');
+        if (qLang && /^[a-z]{2}$/.test(qLang)) {
+            lang = INSTA_SLUG_ALIAS[qLang] || qLang;
+        } else {
+            const ref = req.get('referer') || '';
+            if (ref) { const m = new URL(ref).pathname.match(/\/instagram\/([a-z]{2})\b/); if (m) lang = INSTA_SLUG_ALIAS[m[1]] || m[1]; }
+        }
         const px = gestorDomains.pixelForRequest(req.hostname, '/instagram/' + lang);
         if (px && px.id) { cfg['pixel_id_' + lang] = px.id; res.set('Cache-Control', 'no-store'); }
         // Pixel por BM (escopado): ?px no anúncio virou cookie cloak_px; se o host
