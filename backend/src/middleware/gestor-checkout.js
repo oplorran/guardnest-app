@@ -47,12 +47,13 @@ const DEFAULT_WA_PIXELS = [
 // (zapstalker/oak) sai 100% no pixel próprio (browser + upsell), sem tocar no
 // arquivo compartilhado dos demais domínios. Só age em host gestor (per-host).
 const DEFAULT_INSTA_PIXELS = [
-    '1511221260183373', // en (GRAM SPY - 2026)
-    '992392907152672',  // es
-    '894907326565104',  // pt
-    '1782030366444441', // fr
-    '4663056003978130', // it
-    '1523959606196468', // de
+    '1419946402834818', // PABLO - INSTA - 06/10/26 001 (todos os idiomas)
+    '1511221260183373', // legado en (GRAM SPY - 2026) — mantido pra swap
+    '992392907152672',  // legado es
+    '894907326565104',  // legado pt
+    '1782030366444441', // legado fr
+    '4663056003978130', // legado it
+    '1523959606196468', // legado de
     ...String(process.env.INSTA_DEFAULT_BROWSER_PIXEL || '').split(',').map(s => s.trim()).filter(Boolean),
 ];
 

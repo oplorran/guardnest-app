@@ -59,7 +59,7 @@ const FB_API_VERSION = 'v21.0';
 // to the real "GRAM SPY - 2026" pixel so it works without extra env setup.
 const INSTA_PIXELS = {
     en: {
-        id: process.env.INSTA_PIXEL_ID_EN || '1511221260183373',
+        id: process.env.INSTA_PIXEL_ID_EN || '1419946402834818',
         token: process.env.INSTA_PIXEL_TOKEN_EN || 'EAALZCphpZCmcIBRz9HMoiX2qfZC4cgvItyuGUn8l1BDTmLu7WZAtSDru2aUZAFt9hI2w2VR6B3p7sy6yhRJPcQQvu0YZBSZAERZBWAM9VwpLVV1LlWM0krNTL4LKJGI2CqvIPzc1WGfXd7jCWaN9E9z5p2tovOwABFGo6uQ8ZB84otJ9SZACz7jzbv7OvELDSsxQFftQZDZD',
         name: 'GRAM SPY - 2026'
     },

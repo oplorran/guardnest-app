@@ -11,12 +11,14 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-10-13 — 3053 arquivos, 840.0 MB.
+Atualizado em 2026-10-14 — 3055 arquivos, 842.1 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-10-13 | [`2026-10-13-5935a75e`](./2026-10-13-5935a75e.md) | 609 | uma pergunta, porque hoje tivemos menos vendas de créditos? |
-| 2026-10-13 | [`2026-10-13-5935a75e-subagentes`](./2026-10-13-5935a75e-subagentes.md) | 17 | Investigações delegadas nessa sessão (17) |
+| 2026-10-14 | [`2026-10-14-5935a75e`](./2026-10-14-5935a75e.md) | 663 | uma pergunta, porque hoje tivemos menos vendas de créditos? |
+| 2026-10-14 | [`2026-10-14-5935a75e-subagentes`](./2026-10-14-5935a75e-subagentes.md) | 17 | Investigações delegadas nessa sessão (17) |
+| 2026-10-13 | [`2026-10-13-5935a75e-subagentes`](./2026-10-13-5935a75e-subagentes.md) | — | Subagentes — 2026-10-13 |
+| 2026-10-13 | [`2026-10-13-5935a75e`](./2026-10-13-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
 | 2026-10-12 | [`2026-10-12-5935a75e-subagentes`](./2026-10-12-5935a75e-subagentes.md) | — | Subagentes — 2026-10-12 |
 | 2026-10-12 | [`2026-10-12-5935a75e`](./2026-10-12-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
 | 2026-10-11 | [`2026-10-11-5935a75e-subagentes`](./2026-10-11-5935a75e-subagentes.md) | — | Subagentes — 2026-10-11 |
