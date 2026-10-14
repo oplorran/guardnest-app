@@ -670,16 +670,14 @@ router.get('/api/admin/entry-urls/dashboard', authenticateToken, requireSlugOrAd
         const hitsMeta = parseInt(t.hits_meta) || 0;
         // Taxa "real" igual ao painel de cloaking: robô do Meta fica fora do denominador
         // Só dias com motivo rastreado entram (o histórico antigo não separava o robô do Meta)
+        const HUMAN_REASONS = ['human_valid', 'challenge_passed', 'challenge_cookie', 'no_secret_configured'];
         const byReason = {};
-        let rTotal = 0, rHuman = 0, rMeta = 0;
         for (const row of daily.rows) {
-            const entries = Object.entries(row.by_reason || {});
-            if (!entries.length) continue;
-            for (const [k, v] of entries) byReason[k] = (byReason[k] || 0) + (+v || 0);
-            rTotal += entries.reduce((s, [, v]) => s + (+v || 0), 0);
-            rHuman += +row.hits_human || 0;
-            rMeta += +row.hits_meta || 0;
+            for (const [k, v] of Object.entries(row.by_reason || {})) byReason[k] = (byReason[k] || 0) + (+v || 0);
         }
+        const rTotal = Object.values(byReason).reduce((s, v) => s + v, 0);
+        const rHuman = HUMAN_REASONS.reduce((s, k) => s + (byReason[k] || 0), 0);
+        const rMeta = byReason.meta_robot || 0;
         const realDen = rTotal - rMeta;
         res.json({
             totals: {
