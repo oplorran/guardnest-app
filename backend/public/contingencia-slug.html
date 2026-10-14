@@ -357,16 +357,16 @@ tr.burned{opacity:.4}tr.burned .url-txt{text-decoration:line-through}
   </div>
 
   <!-- ══ PAINEL UNIFICADO (UTMify + Cloaker) ══ -->
-  <div class="panel" id="unifiedPanel" style="display:none">
-    <div class="row" style="justify-content:space-between;margin-bottom:12px">
-      <div class="panel-title" style="margin:0">🏆 Visão unificada · últimos 7 dias <span class="badge-new">UTMify</span></div>
-      <button class="btn btn-ghost btn-sm" onclick="loadUnified()">🔄</button>
+  <div class="panel" id="unifiedPanel" style="display:none;padding:14px 16px">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div class="panel-title" style="margin:0">🏆 Visão unificada · 7 dias <span class="badge-new" style="font-size:8px;padding:2px 7px">UTMify</span></div>
+      <button class="btn btn-ghost btn-sm" onclick="loadUnified()" style="font-size:11px;padding:4px 10px">🔄</button>
     </div>
-    <div id="unifiedSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px"></div>
-    <div class="table-wrap" id="unifiedTableWrap" style="display:none">
+    <div id="unifiedSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-bottom:10px"></div>
+    <div class="table-wrap" id="unifiedTableWrap" style="display:none;font-size:12px">
       <table>
         <thead><tr>
-          <th>Campanha</th><th>Meta Cliq</th><th>Humanos</th><th>PV</th><th>IC</th><th>Vendas</th><th>Receita</th><th>Gasto</th><th>ROAS</th><th>CPA</th>
+          <th>#</th><th>Cliq</th><th>Hum</th><th>PV</th><th>IC</th><th>💰</th><th>Receita</th><th>Gasto</th><th>ROAS</th><th>CPA</th>
         </tr></thead>
         <tbody id="unifiedTb"></tbody>
       </table>
@@ -969,17 +969,17 @@ async function loadUnified(){
     const s=d.summary;
     if(s){
       const cards=[
-        {lbl:'💰 Receita',val:'R$ '+fmtNum(Math.round(s.revenue)),color:'green'},
-        {lbl:'📊 Gasto',val:'R$ '+fmtNum(Math.round(s.spend)),color:'red'},
-        {lbl:'📈 Lucro',val:'R$ '+fmtNum(Math.round(s.profit)),color:s.profit>0?'green':'red'},
+        {lbl:'💰 Receita',val:'R$'+fmtNum(Math.round(s.revenue)),color:'green'},
+        {lbl:'📊 Gasto',val:'R$'+fmtNum(Math.round(s.spend)),color:'red'},
+        {lbl:'📈 Lucro',val:'R$'+fmtNum(Math.round(s.profit)),color:s.profit>0?'green':'red'},
         {lbl:'🔄 ROAS',val:s.roas?s.roas.toFixed(2)+'x':'—',color:s.roas>=2?'green':s.roas>=1.5?'amber':'red'},
         {lbl:'🛒 Vendas',val:String(s.orders_approved),color:'green'},
-        {lbl:'💳 CPA',val:'R$ '+Math.round(s.cpa),color:'blue'},
-        {lbl:'🎫 Ticket',val:'R$ '+Math.round(s.avgTicket),color:'purple'},
-        {lbl:'↩️ Reembolso',val:s.refundRate.toFixed(1)+'%',color:s.refundRate<2?'green':'red'},
+        {lbl:'💳 CPA',val:'R$'+Math.round(s.cpa),color:'blue'},
+        {lbl:'🎫 Ticket',val:'R$'+Math.round(s.avgTicket),color:'purple'},
+        {lbl:'↩️ Reemb.',val:s.refundRate.toFixed(1)+'%',color:s.refundRate<2?'green':'red'},
       ];
       document.getElementById('unifiedSummary').innerHTML=cards.map(c=>
-        `<div class="dash-stat"><div class="lbl">${c.lbl}</div><div class="val ${c.color}">${c.val}</div></div>`
+        `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px"><div style="font-size:9px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px">${c.lbl}</div><div style="font-size:18px;font-weight:800;letter-spacing:-.5px;color:var(--${c.color})">${c.val}</div></div>`
       ).join('');
     }
     // Campaign table
@@ -993,17 +993,18 @@ async function loadUnified(){
       const roasColor=m.roas>=2?'var(--green)':m.roas>=1.5?'var(--amber)':'var(--red)';
       const num=(c.campaign||'').match(/#(\d+)/);const id=num?num[1]:'?';
       const tag=c.funnel==='whatsapp'?'📱':'📸';
-      return `<tr>
-        <td style="font-size:11px">#${id} ${tag} ${(c.language||'').toUpperCase()}</td>
-        <td style="font-weight:700">${m.clicks||0}</td>
-        <td style="color:var(--green)">${cl.human||0}</td>
-        <td>${m.pageViews||0}</td>
-        <td>${m.initiateCheckout||0}</td>
-        <td style="font-weight:700;color:var(--green)">${m.purchases||0}</td>
-        <td style="color:var(--green)">R$${Math.round(m.revenue||0)}</td>
-        <td style="color:var(--red)">R$${Math.round(m.spend||0)}</td>
-        <td style="color:${roasColor};font-weight:700">${m.roas?m.roas.toFixed(1)+'x':'—'}</td>
-        <td>${f.cpa?'R$'+f.cpa:'—'}</td>
+      const saleColor=m.purchases>0?'var(--green)':'var(--muted2)';
+      return `<tr style="font-size:11px">
+        <td style="font-weight:700;white-space:nowrap">#${id}${tag}${(c.language||'').toUpperCase()}</td>
+        <td>${m.clicks||0}</td>
+        <td style="color:var(--green);font-weight:700">${cl.human||0}</td>
+        <td style="color:var(--muted)">${m.pageViews||0}</td>
+        <td style="color:var(--muted)">${m.initiateCheckout||0}</td>
+        <td style="font-weight:800;color:${saleColor}">${m.purchases||0}</td>
+        <td style="color:var(--green);font-size:10px">${m.revenue?'R$'+fmtNum(Math.round(m.revenue)):'—'}</td>
+        <td style="color:var(--red);font-size:10px">R$${fmtNum(Math.round(m.spend||0))}</td>
+        <td style="color:${roasColor};font-weight:800">${m.roas?m.roas.toFixed(1)+'x':'—'}</td>
+        <td style="font-size:10px;color:var(--muted)">${f.cpa?'R$'+f.cpa:'—'}</td>
       </tr>`;
     }).join('');
   }catch(e){if(e.message!=='session_expired')console.error('unified',e);}

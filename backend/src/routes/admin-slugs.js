@@ -857,55 +857,58 @@ async function utmifyCall(toolName, args) {
     return null;
 }
 
+// Cache UTMify (evita chamadas lentas a cada request — refresh a cada 5 min)
+let _utmCache = { metaByNum: {}, summary: null, fetchedAt: 0 };
+const UTM_CACHE_TTL = 5 * 60 * 1000;
+
+async function refreshUtmifyCache() {
+    try {
+        const dashboards = await utmifyCall('get_dashboards', {});
+        const dash = dashboards ? dashboards.find(d => d.name === 'A CUPULA') || dashboards[0] : null;
+        if (!dash) return;
+        const tz = dash.timeZone || -3;
+        const sign = tz <= 0 ? '+' : '-';
+        const tzStr = `${sign}${String(Math.abs(tz)).padStart(2, '0')}:00`;
+        const now = new Date();
+        const from = new Date(now); from.setDate(from.getDate() - 6);
+        const fromStr = from.toISOString().slice(0, 10) + 'T00:00:00' + tzStr;
+        const toStr = now.toISOString().slice(0, 10) + 'T23:59:59' + tzStr;
+        const dr = { from: fromStr, to: toStr };
+        // Paralelo: campaigns + summary ao mesmo tempo
+        const [meta, summary] = await Promise.all([
+            utmifyCall('get_meta_ad_objects', { dashboardId: dash.id, level: 'campaign', dateRange: dr }),
+            utmifyCall('get_dashboard_summary', { dashboardId: dash.id, dateRange: dr }).catch(() => null),
+        ]);
+        const metaByNum = {};
+        if (meta && meta.results) {
+            for (const r of meta.results) {
+                const m = (r.name || '').match(/#(\d+)/);
+                if (!m) continue;
+                metaByNum[m[1]] = {
+                    clicks: r.inlineLinkClicks || 0, pageViews: r.landingPageViews || 0,
+                    initiateCheckout: r.initiateCheckout || 0, purchases: r.totalOrdersCount || 0,
+                    revenue: (r.grossRevenue || 0) / 100, spend: (r.spend || 0) / 100,
+                    roas: r.roas || 0, status: r.effectiveStatus || '?',
+                };
+            }
+        }
+        _utmCache = { metaByNum, summary, fetchedAt: Date.now() };
+        console.log('[utmify] cache refreshed:', Object.keys(metaByNum).length, 'campaigns');
+    } catch (e) { console.error('[utmify] refresh error:', e.message); }
+}
+
 // GET /api/admin/entry-urls/unified — dados cruzados: nosso cloaker + UTMify Meta
 router.get('/api/admin/entry-urls/unified', authenticateToken, requireSlugOrAdmin, async (req, res) => {
     try {
         await ensureEntryTable();
         const ourData = await pool.query(`SELECT * FROM entry_ad_urls ORDER BY created_at DESC`);
 
-        // UTMify: pega campanhas Meta dos últimos 7 dias
-        let metaByNum = {};
-        let utmifySummary = null;
-        try {
-            const dashboards = await utmifyCall('get_dashboards', {});
-            const dash = dashboards ? dashboards.find(d => d.name === 'A CUPULA') || dashboards[0] : null;
-            if (dash) {
-                const tz = dash.timeZone || -3;
-                const sign = tz <= 0 ? '+' : '-';
-                const tzStr = `${sign}${String(Math.abs(tz)).padStart(2, '0')}:00`;
-                const now = new Date();
-                const from = new Date(now); from.setDate(from.getDate() - 6);
-                const fromStr = from.toISOString().slice(0, 10) + 'T00:00:00' + tzStr;
-                const toStr = now.toISOString().slice(0, 10) + 'T23:59:59' + tzStr;
-
-                const meta = await utmifyCall('get_meta_ad_objects', {
-                    dashboardId: dash.id, level: 'campaign',
-                    dateRange: { from: fromStr, to: toStr },
-                });
-                if (meta && meta.results) {
-                    for (const r of meta.results) {
-                        const m = (r.name || '').match(/#(\d+)/);
-                        if (!m) continue;
-                        metaByNum[m[1]] = {
-                            clicks: r.inlineLinkClicks || 0,
-                            pageViews: r.landingPageViews || 0,
-                            initiateCheckout: r.initiateCheckout || 0,
-                            purchases: r.totalOrdersCount || 0,
-                            revenue: (r.grossRevenue || 0) / 100,
-                            spend: (r.spend || 0) / 100,
-                            roas: r.roas || 0,
-                            status: r.effectiveStatus || '?',
-                        };
-                    }
-                }
-                // Summary
-                try {
-                    utmifySummary = await utmifyCall('get_dashboard_summary', {
-                        dashboardId: dash.id, dateRange: { from: fromStr, to: toStr },
-                    });
-                } catch (_) {}
-            }
-        } catch (e) { console.error('[utmify]', e.message); }
+        // Refresh cache se expirou (ou primeira chamada)
+        if (Date.now() - _utmCache.fetchedAt > UTM_CACHE_TTL) {
+            await refreshUtmifyCache();
+        }
+        const metaByNum = _utmCache.metaByNum;
+        const utmifySummary = _utmCache.summary;
 
         // Merge
         const campaigns = ourData.rows.map(c => {
