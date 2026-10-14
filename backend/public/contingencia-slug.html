@@ -424,30 +424,28 @@ tfoot td{padding:8px 12px;border-top:2px solid var(--border2);font-weight:800;fo
     </div>
   </div>
 
-  <!-- ══ LIVE FEED + FUNIL ══ -->
-  <div style="display:grid;grid-template-columns:5fr 7fr;gap:14px;margin-bottom:16px" id="liveAndFunnel">
-    <!-- LIVE FEED -->
-    <div class="panel" style="padding:14px 16px;display:flex;flex-direction:column">
-      <div class="row" style="justify-content:space-between;margin-bottom:10px">
-        <div class="panel-title" style="margin:0;display:flex;align-items:center;gap:7px">📡 Feed ao vivo <span class="live-dot-ind" id="liveDotInd"></span><span id="liveStatus" style="font-size:10px;color:var(--muted2);font-weight:400;text-transform:none;letter-spacing:0">conectando…</span></div>
-        <div class="row" style="gap:8px">
-          <span id="liveCounter" style="font-size:10px;color:var(--muted2)"></span>
-          <button class="btn btn-ghost btn-sm" id="liveToggle" onclick="toggleLive()" style="font-size:11px;padding:4px 10px">⏸ Pausar</button>
-        </div>
-      </div>
-      <div id="liveFeed" class="live-feed-box">
-        <div class="live-listening"><div class="radar"></div><span>ouvindo cliques em tempo real…</span></div>
+  <!-- ══ FUNIL + LIVE FEED (empilhados) ══ -->
+  <!-- FUNIL DE CONVERSÃO -->
+  <div class="panel" style="padding:14px 16px;display:flex;flex-direction:column">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <div class="panel-title" style="margin:0">📊 Funil de conversão <span id="funnelLegend" style="font-size:9px;color:var(--muted2);font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px"></span></div>
+      <button class="btn btn-ghost btn-sm" onclick="loadFunnel()" style="font-size:11px;padding:4px 10px">🔄</button>
+    </div>
+    <div id="funnelView">
+      <div class="live-waiting">Carregando...</div>
+    </div>
+  </div>
+  <!-- LIVE FEED -->
+  <div class="panel" style="padding:14px 16px;display:flex;flex-direction:column">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div class="panel-title" style="margin:0;display:flex;align-items:center;gap:7px">📡 Feed ao vivo <span class="live-dot-ind" id="liveDotInd"></span><span id="liveStatus" style="font-size:10px;color:var(--muted2);font-weight:400;text-transform:none;letter-spacing:0">conectando…</span></div>
+      <div class="row" style="gap:8px">
+        <span id="liveCounter" style="font-size:10px;color:var(--muted2)"></span>
+        <button class="btn btn-ghost btn-sm" id="liveToggle" onclick="toggleLive()" style="font-size:11px;padding:4px 10px">⏸ Pausar</button>
       </div>
     </div>
-    <!-- FUNIL DE CONVERSÃO -->
-    <div class="panel" style="padding:14px 16px;display:flex;flex-direction:column">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <div class="panel-title" style="margin:0">📊 Funil de conversão <span id="funnelLegend" style="font-size:9px;color:var(--muted2);font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px"></span></div>
-        <button class="btn btn-ghost btn-sm" onclick="loadFunnel()" style="font-size:11px;padding:4px 10px">🔄</button>
-      </div>
-      <div id="funnelView">
-        <div class="live-waiting">Carregando...</div>
-      </div>
+    <div id="liveFeed" class="live-feed-box">
+      <div class="live-listening"><div class="radar"></div><span>ouvindo cliques em tempo real…</span></div>
     </div>
   </div>
 
