@@ -382,7 +382,6 @@ async function ensureMonitorTable() {
 const liveClients = new Set();
 
 router.get('/api/admin/entry-urls/live', (req, res, next) => {
-    // SSE: EventSource não suporta headers, aceita token via query param
     if (req.query.token && !req.headers.authorization) {
         req.headers.authorization = 'Bearer ' + req.query.token;
     }
@@ -394,7 +393,11 @@ router.get('/api/admin/entry-urls/live', (req, res, next) => {
     });
     res.write('data: {"type":"connected"}\n\n');
     liveClients.add(res);
-    req.on('close', () => liveClients.delete(res));
+    // Heartbeat a cada 15s pra manter a conexão viva no Render
+    const hb = setInterval(() => {
+        try { res.write(': heartbeat\n\n'); } catch (_) { clearInterval(hb); liveClients.delete(res); }
+    }, 15000);
+    req.on('close', () => { clearInterval(hb); liveClients.delete(res); });
 });
 
 function broadcastHit(data) {
