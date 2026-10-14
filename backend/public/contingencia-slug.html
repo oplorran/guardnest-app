@@ -413,6 +413,18 @@ let tk='',allSlugs=[];
 const FUNNEL_NAME={instagram:'📸 Instagram',whatsapp:'📱 WhatsApp',snapchat:'👻 Snapchat',tinder:'🔥 Tinder'};
 const LANG_NAME={en:'EN',es:'ES',pt:'PT',fr:'FR',it:'IT',de:'DE'};
 const H=()=>({Authorization:'Bearer '+tk,'Content-Type':'application/json'});
+// Fetch com auto-detect de sessão expirada (401/403 → volta pro login)
+async function authFetch(url,opts={}){
+  if(!opts.headers)opts.headers=H();
+  const r=await fetch(url,opts);
+  if(r.status===401||r.status===403){
+    sessionStorage.removeItem('slug_tk');tk='';
+    toast('⏱ Sessão expirada — faça login novamente');
+    setTimeout(()=>location.reload(),1200);
+    throw new Error('session_expired');
+  }
+  return r;
+}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),3000);}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 function fmtDt(d){if(!d)return'—';const x=new Date(d);return x.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+x.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
@@ -424,7 +436,7 @@ function show(){document.getElementById('loginBox').style.display='none';documen
 // ══════════════════════════ DASHBOARD ══════════════════════════
 async function loadDashboard(){
   try{
-    const r=await fetch('/api/admin/entry-urls/dashboard',{headers:H()});
+    const r=await authFetch('/api/admin/entry-urls/dashboard',{headers:H()});
     const d=await r.json();
     const t=d.totals||{};
 
@@ -439,7 +451,7 @@ async function loadDashboard(){
     const pct=t.pct_human||0;
     pctEl.textContent=pct+'%';
     pctEl.className='val '+(pct>=50?'green':pct>=20?'amber':'red');
-    document.getElementById('dHumanPct').textContent=t.hits_human+' de '+t.hits_total+' cliques';
+    document.getElementById('dHumanPct').textContent=(t.hits_human||0)+' de '+(t.hits_total||0)+' cliques';
     document.getElementById('dHitsSub').textContent='desde o início';
 
     // Sparkline
@@ -539,7 +551,7 @@ function renderSparkline(daily){
 async function runMonitor(btn){
   const o=btn.textContent;btn.textContent='⏳ Verificando...';btn.disabled=true;
   try{
-    const r=await fetch('/api/admin/entry-urls/run-monitor',{method:'POST',headers:H()});
+    const r=await authFetch('/api/admin/entry-urls/run-monitor',{method:'POST',headers:H()});
     const d=await r.json();
     if(d.success)toast('✅ Monitor: '+d.healthy+'/'+d.total+' saudáveis'+(d.failed?' · '+d.failed+' com problema':''));
     else toast('❌ Erro: '+(d.error||'falhou'));
@@ -553,7 +565,7 @@ async function showMonitorLog(){
   const body=document.getElementById('monitorLogBody');
   body.innerHTML='<p class="empty">Carregando...</p>';
   try{
-    const r=await fetch('/api/admin/entry-urls/monitor-log',{headers:H()});
+    const r=await authFetch('/api/admin/entry-urls/monitor-log',{headers:H()});
     const d=await r.json();
     const runs=d.runs||[];
     if(!runs.length){body.innerHTML='<p class="empty">Nenhuma verificação ainda</p>';return;}
@@ -570,7 +582,7 @@ async function showMonitorLog(){
 let EW=null;
 async function loadEntryConfig(){
   try{
-    const r=await fetch('/api/admin/slugs/entry-config',{headers:H()});
+    const r=await authFetch('/api/admin/slugs/entry-config',{headers:H()});
     EW=await r.json();
     const f=document.getElementById('ewFunnel');
     f.innerHTML=(EW.funnels||[]).map(x=>`<option value="${x.hash}">${x.label}</option>`).join('');
@@ -630,7 +642,7 @@ async function autoSaveAdUrl(){
   const nameField=document.getElementById('ewCampLabel');
   try{
     const fn=_ewVals.fn||{};
-    const r=await fetch('/api/admin/entry-urls',{method:'POST',headers:H(),body:JSON.stringify({
+    const r=await authFetch('/api/admin/entry-urls',{method:'POST',headers:H(),body:JSON.stringify({
       domain:_ewVals.domain, hash:_ewVals.hash, funnel:fn.funnel||'', language:fn.language||'',
       gestor:_ewVals.gestor, full_url:_ewVals.full
     })});
@@ -656,7 +668,7 @@ async function autoSaveAdUrl(){
 let entryUrls=[];
 async function loadEntryUrls(){
   try{
-    const r=await fetch('/api/admin/entry-urls',{headers:H()});
+    const r=await authFetch('/api/admin/entry-urls',{headers:H()});
     const d=await r.json();
     entryUrls=d.urls||[];
     const p=document.getElementById('ewTrackPanel');
@@ -703,9 +715,9 @@ function renderEntryUrls(){
     </tr>`;
   }).join('');
 }
-async function setEntryStatus(id,st){await fetch('/api/admin/entry-urls/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});loadEntryUrls();loadDashboard();}
-async function delEntry(id){if(!confirm('Deletar esta campanha do rastreamento?'))return;await fetch('/api/admin/entry-urls/'+id,{method:'DELETE',headers:H()});loadEntryUrls();loadDashboard();}
-async function chkEntry(id,url,btn){const o=btn.textContent;btn.textContent='⏳';btn.disabled=true;try{const r=await fetch('/api/admin/entry-urls/check?id='+id+'&url='+encodeURIComponent(url),{headers:H()});const d=await r.json();if(d.all_ok){toast('✅ Tudo OK: bot→white, sem cid→white, oferta serve o funil');}else{const f=[];if(!d.bot_ok)f.push('Bot não cai na white');if(!d.nocid_ok)f.push('Sem cid não cai na white');if(!d.worker_alive)f.push('Worker não respondeu');if(d.offer_ok===false)f.push('Oferta não serve o funil'+(d.offer_title?' ('+d.offer_title+')':''));toast('❌ '+f.join('\\n'));}loadEntryUrls();}catch(e){toast('Erro no teste');}btn.textContent=o;btn.disabled=false;}
+async function setEntryStatus(id,st){await authFetch('/api/admin/entry-urls/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});loadEntryUrls();loadDashboard();}
+async function delEntry(id){if(!confirm('Deletar esta campanha do rastreamento?'))return;await authFetch('/api/admin/entry-urls/'+id,{method:'DELETE',headers:H()});loadEntryUrls();loadDashboard();}
+async function chkEntry(id,url,btn){const o=btn.textContent;btn.textContent='⏳';btn.disabled=true;try{const r=await authFetch('/api/admin/entry-urls/check?id='+id+'&url='+encodeURIComponent(url),{headers:H()});const d=await r.json();if(d.all_ok){toast('✅ Tudo OK: bot→white, sem cid→white, oferta serve o funil');}else{const f=[];if(!d.bot_ok)f.push('Bot não cai na white');if(!d.nocid_ok)f.push('Sem cid não cai na white');if(!d.worker_alive)f.push('Worker não respondeu');if(d.offer_ok===false)f.push('Oferta não serve o funil'+(d.offer_title?' ('+d.offer_title+')':''));toast('❌ '+f.join('\\n'));}loadEntryUrls();}catch(e){toast('Erro no teste');}btn.textContent=o;btn.disabled=false;}
 function viewEntry(id){
   const s=entryUrls.find(u=>u.id===id);if(!s)return;
   const fullUrl=s.full_url||'';
@@ -778,7 +790,7 @@ function exportEntryCSV(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='campanhas-isca-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
   toast('📥 CSV baixado ('+entryUrls.length+' campanhas)');
 }
-async function checkAllEntry(btn){const o=btn.textContent;btn.textContent='⏳ Testando...';btn.disabled=true;const act=entryUrls.filter(s=>s.status!=='burned');let ok=0;for(const s of act){try{const r=await fetch('/api/admin/entry-urls/check?id='+s.id+'&url='+encodeURIComponent(s.full_url),{headers:H()});const d=await r.json();if(d.all_ok)ok++;}catch(e){}}toast('✅ '+ok+'/'+act.length+' saudáveis');loadEntryUrls();loadDashboard();btn.textContent=o;btn.disabled=false;}
+async function checkAllEntry(btn){const o=btn.textContent;btn.textContent='⏳ Testando...';btn.disabled=true;const act=entryUrls.filter(s=>s.status!=='burned');let ok=0;for(const s of act){try{const r=await authFetch('/api/admin/entry-urls/check?id='+s.id+'&url='+encodeURIComponent(s.full_url),{headers:H()});const d=await r.json();if(d.all_ok)ok++;}catch(e){}}toast('✅ '+ok+'/'+act.length+' saudáveis');loadEntryUrls();loadDashboard();btn.textContent=o;btn.disabled=false;}
 function cpy(btn,key){const txt=_ewVals[key]||'';navigator.clipboard.writeText(txt);const o=btn.textContent;btn.textContent='✅ Copiado';toast('Copiado!');setTimeout(()=>btn.textContent=o,1800);}
 
 // ══════════════════════════ LEGACY SYSTEM ══════════════════════════
@@ -834,19 +846,19 @@ function renderTable(){
   }).join('');
 }
 
-async function load(){try{const r=await fetch('/api/admin/slugs',{headers:H()});const d=await r.json();allSlugs=d.slugs||[];renderStats(d.counts||{});populateFilterFL();renderTable();}catch(e){console.error(e);}}
-async function gerar(){const[f,l]=document.getElementById('sf').value.split(':');const c=document.getElementById('campName').value.trim();const r=await fetch('/api/admin/slugs',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,campaign:c})});const d=await r.json();if(d.full_url){navigator.clipboard.writeText(d.full_url);toast('✅ Slug criada e copiada:\n'+d.full_url);}document.getElementById('campName').value='';load();}
-async function gerarBatch(){const[f,l]=document.getElementById('sf').value.split(':');const c=document.getElementById('campName').value.trim();const r=await fetch('/api/admin/slugs/batch',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,count:5,campaign:c})});const d=await r.json();if(d.created)toast('✅ '+d.created.length+' slugs criadas');document.getElementById('campName').value='';load();}
-async function setStatus(id,st){await fetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});load();}
-async function saveCamp(id,val){await fetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({campaign:val})});toast('Campanha salva');}
-async function delSlug(id){if(!confirm('Deletar esta slug permanentemente?'))return;await fetch('/api/admin/slugs/'+id,{method:'DELETE',headers:H()});load();}
-async function chk1(url,id,btn){const o=btn.textContent;btn.textContent='⏳';btn.disabled=true;try{const r=await fetch('/api/admin/slugs/check?url='+encodeURIComponent(url)+'&id='+id,{headers:H()});const d=await r.json();if(d.all_ok){toast('✅ Tudo OK: '+url);}else{const f=[];if(!d.cloaker)f.push('Cloaker');if(!d.offer)f.push('Oferta: '+(d.offer_title||'?'));if(!d.pixel_ok)f.push('Pixel: '+d.pixel_id);if(!d.checkout_ok)f.push('Checkout: '+d.checkout_code);toast('❌ Falha:\n'+f.join('\n'));}load();}catch(e){toast('Erro no teste');}btn.textContent=o;btn.disabled=false;}
-async function checkAll(btn){const o=btn.textContent;btn.textContent='⏳ Testando...';btn.disabled=true;try{const r=await fetch('/api/admin/slugs/check-all',{method:'POST',headers:H()});const d=await r.json();const ok=(d.results||[]).filter(x=>x.all_ok).length;const fail=(d.results||[]).filter(x=>!x.all_ok);toast('✅ '+ok+'/'+(d.results||[]).length+' saudáveis'+(fail.length?'\n❌ '+fail.length+' com problema':''));load();}catch(e){toast('Erro');}btn.textContent=o;btn.disabled=false;}
-function exportCSV(){fetch('/api/admin/slugs/export',{headers:H()}).then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='slugs-contingencia.csv';l.click();toast('CSV baixado');});}
+async function load(){try{const r=await authFetch('/api/admin/slugs',{headers:H()});const d=await r.json();allSlugs=d.slugs||[];renderStats(d.counts||{});populateFilterFL();renderTable();}catch(e){console.error(e);}}
+async function gerar(){const[f,l]=document.getElementById('sf').value.split(':');const c=document.getElementById('campName').value.trim();const r=await authFetch('/api/admin/slugs',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,campaign:c})});const d=await r.json();if(d.full_url){navigator.clipboard.writeText(d.full_url);toast('✅ Slug criada e copiada:\n'+d.full_url);}document.getElementById('campName').value='';load();}
+async function gerarBatch(){const[f,l]=document.getElementById('sf').value.split(':');const c=document.getElementById('campName').value.trim();const r=await authFetch('/api/admin/slugs/batch',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,count:5,campaign:c})});const d=await r.json();if(d.created)toast('✅ '+d.created.length+' slugs criadas');document.getElementById('campName').value='';load();}
+async function setStatus(id,st){await authFetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});load();}
+async function saveCamp(id,val){await authFetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({campaign:val})});toast('Campanha salva');}
+async function delSlug(id){if(!confirm('Deletar esta slug permanentemente?'))return;await authFetch('/api/admin/slugs/'+id,{method:'DELETE',headers:H()});load();}
+async function chk1(url,id,btn){const o=btn.textContent;btn.textContent='⏳';btn.disabled=true;try{const r=await authFetch('/api/admin/slugs/check?url='+encodeURIComponent(url)+'&id='+id,{headers:H()});const d=await r.json();if(d.all_ok){toast('✅ Tudo OK: '+url);}else{const f=[];if(!d.cloaker)f.push('Cloaker');if(!d.offer)f.push('Oferta: '+(d.offer_title||'?'));if(!d.pixel_ok)f.push('Pixel: '+d.pixel_id);if(!d.checkout_ok)f.push('Checkout: '+d.checkout_code);toast('❌ Falha:\n'+f.join('\n'));}load();}catch(e){toast('Erro no teste');}btn.textContent=o;btn.disabled=false;}
+async function checkAll(btn){const o=btn.textContent;btn.textContent='⏳ Testando...';btn.disabled=true;try{const r=await authFetch('/api/admin/slugs/check-all',{method:'POST',headers:H()});const d=await r.json();const ok=(d.results||[]).filter(x=>x.all_ok).length;const fail=(d.results||[]).filter(x=>!x.all_ok);toast('✅ '+ok+'/'+(d.results||[]).length+' saudáveis'+(fail.length?'\n❌ '+fail.length+' com problema':''));load();}catch(e){toast('Erro');}btn.textContent=o;btn.disabled=false;}
+function exportCSV(){authFetch('/api/admin/slugs/export',{headers:H()}).then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='slugs-contingencia.csv';l.click();toast('CSV baixado');});}
 function copyAll(){const urls=allSlugs.filter(s=>s.status!=='burned'&&s.full_url).map(s=>s.full_url).join('\n');navigator.clipboard.writeText(urls);toast('📋 '+urls.split('\n').length+' URLs copiadas');}
 function toggleSelectAll(el){document.querySelectorAll('.slug-sel').forEach(c=>c.checked=el.checked);updateBulk();}
 function updateBulk(){const n=document.querySelectorAll('.slug-sel:checked').length;const b=document.getElementById('bulkBurnBtn');b.style.display=n>0?'':'none';b.textContent='🔥 Queimar '+n+' selecionadas';}
-async function bulkBurn(){const ids=[...document.querySelectorAll('.slug-sel:checked')].map(c=>parseInt(c.dataset.id)).filter(i=>i>0);if(!ids.length)return;if(!confirm('Queimar '+ids.length+' slugs?'))return;await fetch('/api/admin/slugs/bulk-burn',{method:'POST',headers:H(),body:JSON.stringify({ids})});load();}
+async function bulkBurn(){const ids=[...document.querySelectorAll('.slug-sel:checked')].map(c=>parseInt(c.dataset.id)).filter(i=>i>0);if(!ids.length)return;if(!confirm('Queimar '+ids.length+' slugs?'))return;await authFetch('/api/admin/slugs/bulk-burn',{method:'POST',headers:H(),body:JSON.stringify({ids})});load();}
 
 // Auto-refresh dashboard a cada 60s
 setInterval(()=>{if(tk)loadDashboard();},60000);
