@@ -362,6 +362,20 @@ async function ensureDailyTable() {
     await pool.query(`ALTER TABLE entry_hits_daily ADD COLUMN IF NOT EXISTS by_reason JSONB DEFAULT '{}'::jsonb`).catch(() => {});
 }
 
+async function ensureCampaignDailyTable() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS entry_campaign_daily (
+            campaign_id INTEGER NOT NULL,
+            day DATE NOT NULL,
+            hits_total INTEGER DEFAULT 0,
+            hits_human INTEGER DEFAULT 0,
+            hits_bot INTEGER DEFAULT 0,
+            hits_meta INTEGER DEFAULT 0,
+            PRIMARY KEY (campaign_id, day)
+        );
+    `).catch(() => {});
+}
+
 async function ensureMonitorTable() {
     await pool.query(`
         CREATE TABLE IF NOT EXISTS entry_monitor_runs (
@@ -435,6 +449,23 @@ router.post('/api/entry-hit', express.json(), async (req, res) => {
             WHERE full_url LIKE $1 AND status = 'active'
                 RETURNING id
         `, [`%/${code}/%`, humanInc, botInc, metaInc, reasonKey]);
+
+        // Tracking por-campanha-por-dia (pro filtro de período da visão unificada)
+        try {
+            const cid = result.rows[0]?.id;
+            if (cid) {
+                await ensureCampaignDailyTable();
+                await pool.query(`
+                    INSERT INTO entry_campaign_daily (campaign_id, day, hits_total, hits_human, hits_bot, hits_meta)
+                    VALUES ($1, CURRENT_DATE, 1, $2, $3, $4)
+                    ON CONFLICT (campaign_id, day) DO UPDATE SET
+                        hits_total = entry_campaign_daily.hits_total + 1,
+                        hits_human = entry_campaign_daily.hits_human + $2,
+                        hits_bot = entry_campaign_daily.hits_bot + $3,
+                        hits_meta = entry_campaign_daily.hits_meta + $4
+                `, [cid, humanInc, botInc, metaInc]);
+            }
+        } catch (_) {}
 
         // Tracking diário agregado (pro dashboard/sparkline)
         try {
@@ -937,22 +968,45 @@ router.get('/api/admin/entry-urls/unified', authenticateToken, requireSlugOrAdmi
         const metaByNum = cache.metaByNum || {};
         const utmifySummary = cache.summary;
 
+        // Humanos por período (por campanha) — da tabela entry_campaign_daily.
+        // Pra alinhar a coluna "Hum" com o filtro de data selecionado.
+        let humanByCampId = null;
+        try {
+            await ensureCampaignDailyTable();
+            const dr = computeDateRange(range, -3, cFrom, cTo);
+            const fromD = dr.from.slice(0, 10), toD = dr.to.slice(0, 10);
+            const pr = await pool.query(
+                `SELECT campaign_id, SUM(hits_human)::int AS human, SUM(hits_total)::int AS total
+                 FROM entry_campaign_daily WHERE day BETWEEN $1 AND $2 GROUP BY campaign_id`,
+                [fromD, toD]
+            );
+            if (pr.rows.length) {
+                humanByCampId = {};
+                for (const row of pr.rows) humanByCampId[row.campaign_id] = { human: row.human, total: row.total };
+            }
+        } catch (_) {}
+
         // Merge
         const campaigns = ourData.rows.map(c => {
             const num = ((c.campaign || '').match(/#(\d+)/) || [])[1] || null;
             const meta = num ? metaByNum[num] || null : null;
-            const humanPct = c.hits_total > 0 ? Math.round(100 * (c.hits_human || 0) / c.hits_total) : 0;
+            // Humanos do período (se houver tracking diário) ou cumulativo (fallback)
+            const periodData = humanByCampId ? humanByCampId[c.id] : null;
+            const humanVal = periodData ? periodData.human : (c.hits_human || 0);
+            const totalVal = periodData ? periodData.total : (c.hits_total || 0);
+            const humanPct = totalVal > 0 ? Math.round(100 * humanVal / totalVal) : 0;
             return {
                 id: c.id, campaign: c.campaign, funnel: c.funnel, language: c.language,
                 status: c.status, created_at: c.created_at, domain: c.domain,
                 cloaker: {
-                    total: c.hits_total || 0, human: c.hits_human || 0,
-                    bot: c.hits_bot || 0, meta_robot: c.hits_meta || 0,
+                    total: totalVal, human: humanVal,
+                    bot: (c.hits_bot || 0), meta_robot: (c.hits_meta || 0),
                     pct_human: humanPct, last_hit: c.last_hit_at,
+                    period_aware: !!periodData,
                 },
                 meta: meta, // null se não tem dados do UTMify
                 funnel_rates: meta ? {
-                    click_to_human: meta.clicks > 0 ? Math.round(100 * (c.hits_human || 0) / meta.clicks) : null,
+                    click_to_human: meta.clicks > 0 ? Math.round(100 * humanVal / meta.clicks) : null,
                     click_to_pv: meta.clicks > 0 ? Math.round(100 * meta.pageViews / meta.clicks) : null,
                     pv_to_ic: meta.pageViews > 0 ? Math.round(100 * meta.initiateCheckout / meta.pageViews) : null,
                     ic_to_sale: meta.initiateCheckout > 0 ? Math.round(100 * meta.purchases / meta.initiateCheckout) : null,

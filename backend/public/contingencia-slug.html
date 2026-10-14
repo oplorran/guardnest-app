@@ -420,7 +420,8 @@ tfoot td{padding:8px 12px;border-top:2px solid var(--border2);font-weight:800;fo
         <button class="btn btn-ghost btn-sm" onclick="loadUnified()" style="font-size:11px;padding:4px 10px">🔄</button>
       </div>
     </div>
-    <div id="unifiedSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-bottom:10px"></div>
+    <div id="unifiedSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-bottom:8px"></div>
+    <div id="unifiedWinLose" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:11px"></div>
     <div class="table-wrap" id="unifiedTableWrap" style="display:none;font-size:12px">
       <table>
         <thead><tr id="unifiedHead">
@@ -1171,7 +1172,7 @@ function renderUnifiedTable(){
     // Destaca quem gasta sem vender (>R$200 gasto, 0 venda)
     const waste=m.spend>200&&m.purchases===0;
     const statusDot=c.status==='active'?'<span title="Ativa" style="color:var(--green)">●</span>':'<span title="Queimada" style="color:var(--muted2)">○</span>';
-    return `<tr style="font-size:11px" class="${waste?'money-waste':''}">
+    return `<tr style="font-size:11px;cursor:pointer" class="${waste?'money-waste':''} ew-row" onclick="viewEntry(${c.id})">
       <td style="font-weight:700;white-space:nowrap">#${id}${tag}${(c.language||'').toUpperCase()}</td>
       <td>${statusDot}</td>
       <td>${m.clicks||0}</td>
@@ -1200,6 +1201,17 @@ function renderUnifiedTable(){
     <td style="color:${totRoas>=2?'var(--green)':totRoas>=1.5?'var(--amber)':'var(--red)'}">${totRoas.toFixed(2)}x</td>
     <td style="font-size:10px">R$${totCpa}</td>
   </tr>`;
+  // Resumo vencedoras vs perdedoras
+  const winners=camps.filter(c=>(c.meta?.roas||0)>=2);
+  const ok=camps.filter(c=>(c.meta?.roas||0)>=1&&(c.meta?.roas||0)<2);
+  const losers=camps.filter(c=>c.meta&&c.meta.spend>50&&(c.meta.roas||0)<1&&c.meta.purchases>0);
+  const wasters=camps.filter(c=>c.meta&&c.meta.spend>200&&c.meta.purchases===0);
+  const chip=(ic,lbl,n,color)=>`<span style="background:var(--bg);border:1px solid var(--border);border-left:3px solid ${color};border-radius:7px;padding:5px 10px"><b style="color:${color};font-size:13px">${n}</b> <span style="color:var(--muted)">${ic} ${lbl}</span></span>`;
+  document.getElementById('unifiedWinLose').innerHTML=
+    chip('🚀','escalar (ROAS≥2)',winners.length,'var(--green)')+
+    chip('👍','ok (ROAS 1-2)',ok.length,'var(--amber)')+
+    chip('⚠️','revisar (ROAS<1)',losers.length,'var(--red)')+
+    chip('🔥','queimando (gasto s/ venda)',wasters.length,'var(--red)');
 }
 
 // ══════════════════════════ LIVE FEED (SSE) ══════════════════════════
