@@ -137,6 +137,15 @@ function isDatacenterOrVerifiedBot(request) {
   return false;
 }
 
+// Robô do próprio Meta (crawler de revisão/preview do anúncio). Não é clique
+// pago — o painel separa isso dos bloqueios "de verdade".
+const META_ASNS = new Set([32934, 63293]);
+const META_UA_RE = /facebookexternalhit|facebot|meta-externalagent|meta-externalfetcher/i;
+function isMetaRequest(request) {
+  const asn = Number((request.cf || {}).asn || 0);
+  return META_ASNS.has(asn) || META_UA_RE.test(request.headers.get('user-agent') || '');
+}
+
 // Geo-targeting OPCIONAL. Se GEO_ALLOW estiver vazio, permite todos os países
 // (comportamento padrão). Se preenchido (ex: "US,GB,CA,AU"), só esses países
 // veem a oferta; o resto cai na white. Por rota: route.geo sobrepõe o global.
@@ -407,7 +416,9 @@ export default {
     if (!secret) {
       destination = 'offer';
       reason = 'no_secret_configured';
-    } else if (!cid || cid !== secret) {
+    } else if (!cid || !cid.startsWith(secret)) {
+      // startsWith: gestor às vezes cola a URL 2-3x no Meta e o cid vira
+      // "<segredo>https://...". Ainda exige o segredo, mas não perde o comprador.
       destination = 'safe';
       reason = cid ? 'cid_wrong' : 'cid_missing';
     } else if (isBot(ua)) {
@@ -506,6 +517,7 @@ function logAndReturn(response, log, request, route, destination, reason, ctx, e
     sendHitBeacon(ctx, env, {
       path: new URL(request.url).pathname,
       hash: route.hash, dest: destination, reason, country,
+      meta: isMetaRequest(request),
     });
   }
   return response;

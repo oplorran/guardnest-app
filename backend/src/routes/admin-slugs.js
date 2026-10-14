@@ -358,6 +358,8 @@ async function ensureDailyTable() {
             hits_bot INTEGER DEFAULT 0
         );
     `).catch(() => {});
+    await pool.query(`ALTER TABLE entry_hits_daily ADD COLUMN IF NOT EXISTS hits_meta INTEGER DEFAULT 0`).catch(() => {});
+    await pool.query(`ALTER TABLE entry_hits_daily ADD COLUMN IF NOT EXISTS by_reason JSONB DEFAULT '{}'::jsonb`).catch(() => {});
 }
 
 async function ensureMonitorTable() {
@@ -374,9 +376,12 @@ async function ensureMonitorTable() {
     `).catch(() => {});
 }
 
+let entrySchemaReady = null;
 router.post('/api/entry-hit', express.json(), async (req, res) => {
     try {
-        const { path: hitPath, dest, hash, country } = req.body || {};
+        if (!entrySchemaReady) entrySchemaReady = ensureEntryTable().catch(() => { entrySchemaReady = null; });
+        await entrySchemaReady;
+        const { path: hitPath, dest, reason, meta } = req.body || {};
         if (!hitPath) return res.status(400).json({ ok: false });
 
         const segments = String(hitPath).replace(/^\/+|\/+$/g, '').split('/');
@@ -386,28 +391,36 @@ router.post('/api/entry-hit', express.json(), async (req, res) => {
         const isHuman = dest === 'offer';
         const humanInc = isHuman ? 1 : 0;
         const botInc = isHuman ? 0 : 1;
+        const metaInc = !isHuman && meta === true ? 1 : 0;
+        const reasonKey = metaInc ? 'meta_robot' : String(reason || 'unknown').replace(/[^a-z_]/gi, '').slice(0, 30) || 'unknown';
 
         const result = await pool.query(`
             UPDATE entry_ad_urls SET
                 hits_total = COALESCE(hits_total, 0) + 1,
-                hits_human = COALESCE(hits_human, 0) + ${humanInc},
-                hits_bot = COALESCE(hits_bot, 0) + ${botInc},
+                hits_human = COALESCE(hits_human, 0) + $2,
+                hits_bot = COALESCE(hits_bot, 0) + $3,
+                hits_meta = COALESCE(hits_meta, 0) + $4,
+                by_reason = jsonb_set(COALESCE(by_reason, '{}'::jsonb), ARRAY[$5::text],
+                    to_jsonb(COALESCE((by_reason->>$5)::int, 0) + 1)),
                 last_hit_at = NOW()
             WHERE full_url LIKE $1 AND status = 'active'
                 RETURNING id
-        `, [`%/${code}/%`]);
+        `, [`%/${code}/%`, humanInc, botInc, metaInc, reasonKey]);
 
         // Tracking diário agregado (pro dashboard/sparkline)
         try {
             await ensureDailyTable();
             await pool.query(`
-                INSERT INTO entry_hits_daily (day, hits_total, hits_human, hits_bot)
-                VALUES (CURRENT_DATE, 1, $1, $2)
+                INSERT INTO entry_hits_daily (day, hits_total, hits_human, hits_bot, hits_meta, by_reason)
+                VALUES (CURRENT_DATE, 1, $1, $2, $3, jsonb_build_object($4::text, 1))
                 ON CONFLICT (day) DO UPDATE SET
                     hits_total = entry_hits_daily.hits_total + 1,
                     hits_human = entry_hits_daily.hits_human + $1,
-                    hits_bot = entry_hits_daily.hits_bot + $2
-            `, [humanInc, botInc]);
+                    hits_bot = entry_hits_daily.hits_bot + $2,
+                    hits_meta = COALESCE(entry_hits_daily.hits_meta, 0) + $3,
+                    by_reason = jsonb_set(COALESCE(entry_hits_daily.by_reason, '{}'::jsonb), ARRAY[$4::text],
+                        to_jsonb(COALESCE((entry_hits_daily.by_reason->>$4)::int, 0) + 1))
+            `, [humanInc, botInc, metaInc, reasonKey]);
         } catch (_) {}
 
         res.json({ ok: true, matched: result.rowCount > 0 });
@@ -447,6 +460,8 @@ async function ensureEntryTable() {
     await addCol('hits_human', 'INTEGER DEFAULT 0');
     await addCol('hits_bot', 'INTEGER DEFAULT 0');
     await addCol('last_hit_at', 'TIMESTAMPTZ');
+    await addCol('hits_meta', 'INTEGER DEFAULT 0');
+    await addCol('by_reason', "JSONB DEFAULT '{}'::jsonb");
 }
 
 // POST /api/admin/entry-urls — salva uma URL de anúncio gerada
@@ -616,12 +631,14 @@ router.get('/api/admin/entry-urls/dashboard', authenticateToken, requireSlugOrAd
                 COUNT(*) FILTER (WHERE status = 'burned') as campaigns_burned,
                 COALESCE(SUM(hits_total), 0) as hits_total,
                 COALESCE(SUM(hits_human), 0) as hits_human,
-                COALESCE(SUM(hits_bot), 0) as hits_bot
+                COALESCE(SUM(hits_bot), 0) as hits_bot,
+                COALESCE(SUM(hits_meta), 0) as hits_meta
             FROM entry_ad_urls
         `);
 
         const daily = await pool.query(`
-            SELECT day::text, hits_total, hits_human, hits_bot
+            SELECT day::text, hits_total, hits_human, hits_bot, COALESCE(hits_meta, 0) AS hits_meta,
+                COALESCE(by_reason, '{}'::jsonb) AS by_reason
             FROM entry_hits_daily
             WHERE day >= CURRENT_DATE - INTERVAL '14 days'
             ORDER BY day ASC
@@ -650,6 +667,20 @@ router.get('/api/admin/entry-urls/dashboard', authenticateToken, requireSlugOrAd
         const t = agg.rows[0] || {};
         const hitsTotal = parseInt(t.hits_total) || 0;
         const hitsHuman = parseInt(t.hits_human) || 0;
+        const hitsMeta = parseInt(t.hits_meta) || 0;
+        // Taxa "real" igual ao painel de cloaking: robô do Meta fica fora do denominador
+        // Só dias com motivo rastreado entram (o histórico antigo não separava o robô do Meta)
+        const byReason = {};
+        let rTotal = 0, rHuman = 0, rMeta = 0;
+        for (const row of daily.rows) {
+            const entries = Object.entries(row.by_reason || {});
+            if (!entries.length) continue;
+            for (const [k, v] of entries) byReason[k] = (byReason[k] || 0) + (+v || 0);
+            rTotal += entries.reduce((s, [, v]) => s + (+v || 0), 0);
+            rHuman += +row.hits_human || 0;
+            rMeta += +row.hits_meta || 0;
+        }
+        const realDen = rTotal - rMeta;
         res.json({
             totals: {
                 campaigns_active: parseInt(t.campaigns_active) || 0,
@@ -657,8 +688,14 @@ router.get('/api/admin/entry-urls/dashboard', authenticateToken, requireSlugOrAd
                 hits_total: hitsTotal,
                 hits_human: hitsHuman,
                 hits_bot: parseInt(t.hits_bot) || 0,
+                hits_meta: hitsMeta,
                 pct_human: hitsTotal > 0 ? Math.round(100 * hitsHuman / hitsTotal) : 0,
+                pct_real: realDen > 0 ? Math.round(100 * rHuman / realDen) : null,
+                tracked_total: rTotal,
+                tracked_meta: rMeta,
+                tracked_human: rHuman,
             },
+            by_reason: byReason,
             daily: daily.rows,
             at_risk: atRisk.rows,
             top_campaigns: top.rows,

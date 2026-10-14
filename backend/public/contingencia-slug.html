@@ -77,6 +77,10 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:500px;backgro
 /* ══ ALERT RISK ══ */
 .risk-bar{background:linear-gradient(90deg,rgba(239,68,68,.1),rgba(239,68,68,.05));border:1px solid rgba(239,68,68,.25);border-radius:var(--radius);padding:12px 18px;margin-bottom:16px;display:none;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--red)}
 .risk-bar.show{display:flex}
+.reason-bar{display:none;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 16px;font-size:11px;color:var(--muted)}
+.reason-bar.show{display:flex}
+.reason-bar .rb{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:4px 9px;white-space:nowrap}
+.reason-bar .rb b{color:var(--text);font-family:ui-monospace,monospace}
 
 /* ══ PANELS ══ */
 .panel{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;margin-bottom:16px;transition:border-color .2s}
@@ -251,8 +255,8 @@ tr.burned{opacity:.4}tr.burned .url-txt{text-decoration:line-through}
       <div class="dash-stat"><div class="lbl">🟢 Ativas</div><div class="val green" id="dActive">—</div><div class="sub">campanhas rodando</div></div>
       <div class="dash-stat"><div class="lbl">📊 Cliques total</div><div class="val" id="dHits">—</div><div class="sub" id="dHitsSub">todos os cliques</div></div>
       <div class="dash-stat"><div class="lbl">👤 Humanos</div><div class="val green" id="dHuman">—</div><div class="sub" id="dHumanPct">—</div></div>
-      <div class="dash-stat"><div class="lbl">🤖 Bots</div><div class="val red" id="dBot">—</div><div class="sub">filtrados pelo cloaker</div></div>
-      <div class="dash-stat"><div class="lbl">📈 % Humanos</div><div class="val" id="dPct">—</div><div class="sub">taxa de conversão real</div></div>
+      <div class="dash-stat"><div class="lbl">🤖 Robô do Meta</div><div class="val purple" id="dBot">—</div><div class="sub" id="dBotSub">crawler — não é clique pago</div></div>
+      <div class="dash-stat" title="Igual ao painel de Cloaking: humanos ÷ (acessos − robô do Meta)"><div class="lbl">📈 Taxa real</div><div class="val" id="dPct">—</div><div class="sub" id="dPctSub">sem o robô do Meta</div></div>
       <div class="dash-stat"><div class="lbl">🔴 Queimadas</div><div class="val amber" id="dBurned">—</div><div class="sub">domínios descartados</div></div>
     </div>
     <div class="dash-chart">
@@ -274,6 +278,7 @@ tr.burned{opacity:.4}tr.burned .url-txt{text-decoration:line-through}
 
   <!-- ALERTA DE RISCO -->
   <div class="risk-bar" id="riskBar"></div>
+  <div class="reason-bar" id="reasonBar"></div>
 
   <!-- ══ GERADOR DE URL DE ANÚNCIO ══ -->
   <div class="panel hero">
@@ -444,14 +449,34 @@ async function loadDashboard(){
     animateNum('dActive',t.campaigns_active||0);
     animateNum('dHits',t.hits_total||0);
     animateNum('dHuman',t.hits_human||0);
-    animateNum('dBot',t.hits_bot||0);
+    animateNum('dBot',t.tracked_meta||0);
     animateNum('dBurned',t.campaigns_burned||0);
+    const tm=t.tracked_total||0;
+    document.getElementById('dBotSub').textContent=tm?Math.round(100*(t.tracked_meta||0)/tm)+'% dos acessos · não é clique pago':'crawler — não é clique pago';
 
     const pctEl=document.getElementById('dPct');
-    const pct=t.pct_human||0;
-    pctEl.textContent=pct+'%';
-    pctEl.className='val '+(pct>=50?'green':pct>=20?'amber':'red');
-    document.getElementById('dHumanPct').textContent=(t.hits_human||0)+' de '+(t.hits_total||0)+' cliques';
+    if(t.pct_real==null){
+      pctEl.textContent='…';pctEl.className='val';
+      document.getElementById('dPctSub').textContent='coletando dados';
+    }else{
+      const pct=t.pct_real;
+      pctEl.textContent=pct+'%';
+      pctEl.className='val '+(pct>=50?'green':pct>=20?'amber':'red');
+      document.getElementById('dPctSub').textContent='sem o robô do Meta';
+    }
+    document.getElementById('dHumanPct').textContent=(t.hits_human||0)+' de '+(t.hits_total||0)+' acessos';
+
+    const REASON_LBL={meta_robot:'🤖 Robô do Meta',human_valid:'👤 Comprador',bot_ua:'🕷 Outros robôs',datacenter_asn:'🏢 Datacenter/VPN',cid_missing:'🔗 Sem cid',cid_wrong:'⚠️ cid errado',prefetch:'⏩ Pré-carregamento',geo_blocked:'🌍 País bloqueado',challenge_cookie:'👤 Comprador',challenge_passed:'👤 Comprador'};
+    const br=d.by_reason||{};
+    const merged={};
+    for(const [k,v] of Object.entries(br)){const l=REASON_LBL[k]||k;merged[l]=(merged[l]||0)+v;}
+    const rbEl=document.getElementById('reasonBar');
+    const ents=Object.entries(merged).sort((a,b)=>b[1]-a[1]);
+    if(ents.length){
+      rbEl.className='reason-bar show';
+      const firstDay=((d.daily||[]).find(x=>Object.keys(x.by_reason||{}).length)||{}).day||'';
+      rbEl.innerHTML='<span>Origem dos acessos'+(firstDay?' (desde '+firstDay.slice(8,10)+'/'+firstDay.slice(5,7)+')':'')+':</span>'+ents.map(([l,v])=>`<span class="rb">${l} <b>${fmtNum(v)}</b> · ${Math.round(100*v/tm)}%</span>`).join('');
+    }else{rbEl.className='reason-bar';}
     document.getElementById('dHitsSub').textContent='desde o início';
 
     // Sparkline
