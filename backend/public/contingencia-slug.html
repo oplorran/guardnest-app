@@ -80,30 +80,20 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:500px;backgro
 
 /* ══ PANELS ══ */
 .panel{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;margin-bottom:16px;transition:border-color .2s}
-.panel.hero{border-color:rgba(34,197,94,.3);box-shadow:0 0 0 1px rgba(34,197,94,.1) inset,0 8px 32px rgba(34,197,94,.06);position:relative;overflow:hidden}
-.panel.hero::before{content:'';position:absolute;top:-1px;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--green),var(--green2),var(--green),transparent);opacity:.6}
+.panel.hero{border-color:rgba(34,197,94,.3);box-shadow:0 0 0 1px rgba(34,197,94,.1) inset,0 8px 32px rgba(34,197,94,.06);position:relative;overflow:hidden;padding:16px 22px}
+.panel.hero::before{content:'';position:absolute;top:-1px;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),var(--green2),var(--green),transparent);opacity:.5}
 .badge-new{background:linear-gradient(135deg,var(--green),var(--green2));color:#042d16;font-size:9px;font-weight:800;padding:3px 10px;border-radius:999px;letter-spacing:.8px;text-transform:uppercase;margin-left:8px;box-shadow:0 2px 8px rgba(34,197,94,.3)}
-.hero-grid{display:grid;grid-template-columns:1fr 260px;gap:20px;align-items:start}
-.hero-left{display:flex;flex-direction:column;gap:10px}
-.hero-right{display:flex;flex-direction:column;gap:8px}
-.hero-desc{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:4px}
-.ew-form-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.steps-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
-.si-sep{color:var(--green);font-weight:700;opacity:.5}
-.step-hint{color:var(--muted2);font-size:11px;margin:0;line-height:1.5}
-.step-hint code{background:var(--card2);padding:1px 5px;border-radius:4px;font-size:10px;color:var(--green2)}
-.hero-mini{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
-.hero-mini .hm-row{display:flex;justify-content:space-between;align-items:center;font-size:12px}
-.hero-mini .hm-lbl{color:var(--muted);font-weight:500}
-.hero-mini .hm-val{font-weight:700;color:var(--text);font-family:ui-monospace,monospace;font-size:11px}
-.hero-mini .hm-val.green{color:var(--green2)}
-.hero-mini .hm-sep{height:1px;background:var(--border);margin:2px 0}
-.hero-how{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
-.hero-how .hw-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted2);margin-bottom:8px}
-.hero-how .hw-step{display:flex;align-items:flex-start;gap:8px;font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:6px}
-.hero-how .hw-step:last-child{margin-bottom:0}
-.hero-how .hw-num{width:18px;height:18px;border-radius:50%;background:var(--green);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
-@media(max-width:760px){.hero-grid{grid-template-columns:1fr}.hero-right{display:none}}
+.hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.hero-top-left{display:flex;align-items:center;gap:10px}
+.hero-desc{color:var(--muted);font-size:12px;line-height:1}
+.hero-badges{display:flex;gap:6px;flex-wrap:wrap}
+.hb{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:11px;color:var(--muted);font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.hb .hbv{color:var(--text);font-weight:800;font-family:ui-monospace,monospace;font-size:11px}
+.hb .hbv.green{color:var(--green2)}
+.hero-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero-hint{color:var(--muted2);font-size:11px;margin-left:auto;white-space:nowrap}
+.hero-hint code{background:var(--card2);padding:1px 5px;border-radius:4px;font-size:10px;color:var(--green2)}
+@media(max-width:760px){.hero-top{flex-direction:column;align-items:flex-start}.hero-badges{order:2}.hero-hint{margin-left:0;margin-top:6px}}
 .ew-result{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .ew-field{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:10px 14px;transition:border-color .2s}
 .ew-field:hover{border-color:var(--green)}
@@ -287,38 +277,24 @@ tr.burned{opacity:.4}tr.burned .url-txt{text-decoration:line-through}
 
   <!-- ══ GERADOR DE URL DE ANÚNCIO ══ -->
   <div class="panel hero">
-    <div class="panel-title">🎣 Gerador de URL de Anúncio <span class="badge-new">novo</span></div>
-    <div class="hero-grid">
-      <div class="hero-left">
-        <p class="hero-desc">Gere a URL de isca pro Meta Ads — o comprador vê a oferta, o Meta vê a white page.</p>
-        <div class="ew-form-inline">
-          <select id="ewFunnel" title="Funil e idioma"></select>
-          <select id="ewGestor" title="Gestor"></select>
-          <select id="ewDomain" title="Domínio-isca"></select>
-          <button class="btn btn-primary btn-gerar" onclick="gerarAdUrl()">⚡ Gerar URL</button>
-        </div>
-        <div class="steps-inline">
-          <span>① Funil e gestor</span><span class="si-sep">→</span><span>② Copie URL + UTMs + Nome</span><span class="si-sep">→</span><span>③ Cole no Meta Ads</span>
-        </div>
-        <p class="step-hint">⚠️ Não remova o <code>cid</code>. O <code>fbclid</code> o Meta preenche. Cada URL é independente e fica salva.</p>
+    <div class="hero-top">
+      <div class="hero-top-left">
+        <span class="panel-title" style="margin:0">🎣 Gerador de URL <span class="badge-new">novo</span></span>
+        <span class="hero-desc">Isca pro Meta Ads — comprador vê oferta, bot vê white page</span>
       </div>
-      <div class="hero-right">
-        <div class="hero-mini" id="heroMini">
-          <div class="hm-row"><span class="hm-lbl">🔗 URLs geradas</span><span class="hm-val" id="hmTotal">—</span></div>
-          <div class="hm-sep"></div>
-          <div class="hm-row"><span class="hm-lbl">🟢 Ativas</span><span class="hm-val green" id="hmActive">—</span></div>
-          <div class="hm-sep"></div>
-          <div class="hm-row"><span class="hm-lbl">📊 Cliques hoje</span><span class="hm-val" id="hmToday">—</span></div>
-          <div class="hm-sep"></div>
-          <div class="hm-row"><span class="hm-lbl">🛡️ Domínio-isca</span><span class="hm-val green" id="hmDomain">—</span></div>
-        </div>
-        <div class="hero-how">
-          <div class="hw-title">Como funciona</div>
-          <div class="hw-step"><span class="hw-num">1</span><span>Gere aqui → URL única com <code style="color:var(--green2);font-size:10px">cid</code> embutido</span></div>
-          <div class="hw-step"><span class="hw-num">2</span><span>Cole no Meta Ads → comprador real vê a <strong>oferta</strong></span></div>
-          <div class="hw-step"><span class="hw-num">3</span><span>Meta/bot vê a <strong>white page</strong> → sem bloqueio</span></div>
-        </div>
+      <div class="hero-badges">
+        <span class="hb">🔗 <span class="hbv" id="hmTotal">—</span></span>
+        <span class="hb">🟢 <span class="hbv green" id="hmActive">—</span> ativas</span>
+        <span class="hb">📊 <span class="hbv" id="hmToday">—</span> hoje</span>
+        <span class="hb">🛡️ <span class="hbv green" id="hmDomain">—</span></span>
       </div>
+    </div>
+    <div class="hero-form">
+      <select id="ewFunnel" title="Funil e idioma"></select>
+      <select id="ewGestor" title="Gestor"></select>
+      <select id="ewDomain" title="Domínio-isca"></select>
+      <button class="btn btn-primary btn-gerar" onclick="gerarAdUrl()">⚡ Gerar URL</button>
+      <span class="hero-hint">⚠️ Não remova o <code>cid</code></span>
     </div>
     <div id="ewResult" class="ew-result" style="display:none"></div>
   </div>
