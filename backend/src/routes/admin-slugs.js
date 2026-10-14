@@ -837,6 +837,127 @@ router.get('/api/admin/entry-urls/live-count', authenticateToken, requireSlugOrA
     res.json({ connected: liveClients.size });
 });
 
+// ═══════════════════════ UTMIFY INTEGRATION (MCP HTTP) ════════════════════════
+// Puxa dados do Meta Ads via UTMify MCP e cruza com nossas campanhas.
+
+async function utmifyCall(toolName, args) {
+    const mcpUrl = (process.env.UTMIFY_MCP_URL || '').trim();
+    if (!mcpUrl) return null;
+    const r = await fetch(mcpUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', id: Date.now(), params: { name: toolName, arguments: args } }),
+    });
+    const d = await r.json();
+    const content = (d.result || {}).content || [];
+    for (const c of content) { if (c.type === 'text') return JSON.parse(c.text); }
+    return null;
+}
+
+// GET /api/admin/entry-urls/unified — dados cruzados: nosso cloaker + UTMify Meta
+router.get('/api/admin/entry-urls/unified', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        await ensureEntryTable();
+        const ourData = await pool.query(`SELECT * FROM entry_ad_urls ORDER BY created_at DESC`);
+
+        // UTMify: pega campanhas Meta dos últimos 7 dias
+        let metaByNum = {};
+        let utmifySummary = null;
+        try {
+            const dashboards = await utmifyCall('get_dashboards', {});
+            const dash = dashboards ? dashboards.find(d => d.name === 'A CUPULA') || dashboards[0] : null;
+            if (dash) {
+                const tz = dash.timeZone || -3;
+                const sign = tz <= 0 ? '+' : '-';
+                const tzStr = `${sign}${String(Math.abs(tz)).padStart(2, '0')}:00`;
+                const now = new Date();
+                const from = new Date(now); from.setDate(from.getDate() - 6);
+                const fromStr = from.toISOString().slice(0, 10) + 'T00:00:00' + tzStr;
+                const toStr = now.toISOString().slice(0, 10) + 'T23:59:59' + tzStr;
+
+                const meta = await utmifyCall('get_meta_ad_objects', {
+                    dashboardId: dash.id, level: 'campaign',
+                    dateRange: { from: fromStr, to: toStr },
+                });
+                if (meta && meta.results) {
+                    for (const r of meta.results) {
+                        const m = (r.name || '').match(/#(\d+)/);
+                        if (!m) continue;
+                        metaByNum[m[1]] = {
+                            clicks: r.inlineLinkClicks || 0,
+                            pageViews: r.landingPageViews || 0,
+                            initiateCheckout: r.initiateCheckout || 0,
+                            purchases: r.totalOrdersCount || 0,
+                            revenue: (r.grossRevenue || 0) / 100,
+                            spend: (r.spend || 0) / 100,
+                            roas: r.roas || 0,
+                            status: r.effectiveStatus || '?',
+                        };
+                    }
+                }
+                // Summary
+                try {
+                    utmifySummary = await utmifyCall('get_dashboard_summary', {
+                        dashboardId: dash.id, dateRange: { from: fromStr, to: toStr },
+                    });
+                } catch (_) {}
+            }
+        } catch (e) { console.error('[utmify]', e.message); }
+
+        // Merge
+        const campaigns = ourData.rows.map(c => {
+            const num = ((c.campaign || '').match(/#(\d+)/) || [])[1] || null;
+            const meta = num ? metaByNum[num] || null : null;
+            const humanPct = c.hits_total > 0 ? Math.round(100 * (c.hits_human || 0) / c.hits_total) : 0;
+            return {
+                id: c.id, campaign: c.campaign, funnel: c.funnel, language: c.language,
+                status: c.status, created_at: c.created_at, domain: c.domain,
+                cloaker: {
+                    total: c.hits_total || 0, human: c.hits_human || 0,
+                    bot: c.hits_bot || 0, meta_robot: c.hits_meta || 0,
+                    pct_human: humanPct, last_hit: c.last_hit_at,
+                },
+                meta: meta, // null se não tem dados do UTMify
+                funnel_rates: meta ? {
+                    click_to_human: meta.clicks > 0 ? Math.round(100 * (c.hits_human || 0) / meta.clicks) : null,
+                    click_to_pv: meta.clicks > 0 ? Math.round(100 * meta.pageViews / meta.clicks) : null,
+                    pv_to_ic: meta.pageViews > 0 ? Math.round(100 * meta.initiateCheckout / meta.pageViews) : null,
+                    ic_to_sale: meta.initiateCheckout > 0 ? Math.round(100 * meta.purchases / meta.initiateCheckout) : null,
+                    click_to_sale: meta.clicks > 0 ? ((meta.purchases / meta.clicks) * 100).toFixed(1) : null,
+                    cpa: meta.purchases > 0 ? Math.round(meta.spend / meta.purchases) : null,
+                    roas: meta.roas || null,
+                } : null,
+            };
+        });
+
+        // Summary from UTMify
+        let summary = null;
+        if (utmifySummary) {
+            const s = utmifySummary;
+            const ads = s.ads || {};
+            const analytics = s.analytics || {};
+            const orders = s.ordersCount || {};
+            summary = {
+                revenue: (s.comissions?.gross || 0) / 100,
+                spend: (ads.spent || 0) / 100,
+                profit: (analytics.profit || 0) / 100,
+                roas: analytics.roas || 0,
+                roi: analytics.roi || 0,
+                orders_approved: orders.approved || 0,
+                orders_total: orders.total || 0,
+                clicks: ads.clicks || 0,
+                pageViews: ads.pageViews || 0,
+                ic: ads.initiateCheckouts || 0,
+                cpa: (analytics.cpa || 0) / 100,
+                avgTicket: (analytics.avgTicket || 0) / 100,
+                refundRate: (s.statistics?.refundRate || 0) * 100,
+            };
+        }
+
+        res.json({ campaigns, summary, utmify_connected: !!Object.keys(metaByNum).length });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // Exporta pro server.js iniciar o cron
 router.runAutoMonitor = runAutoMonitor;
 
