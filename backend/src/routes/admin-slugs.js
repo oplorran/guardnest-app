@@ -24,6 +24,23 @@ function requireSlugOrAdmin(req, res, next) {
 
 function genCode() { return crypto.randomBytes(4).toString('hex'); }
 
+const SLUG_SHORT = {
+    'instagram:en': 'S.GRAM.EN',
+    'instagram:es': 'S.GRAM.ES',
+    'whatsapp:en': 'S.ZAP.EN',
+    'whatsapp:es': 'S.ZAP.ES',
+};
+
+function slugCampaignLabel(id, gestor, funnel, language) {
+    const brt = new Date(Date.now() - 3 * 3600 * 1000);
+    const dd = String(brt.getUTCDate()).padStart(2, '0');
+    const mm = String(brt.getUTCMonth() + 1).padStart(2, '0');
+    const hh = String(brt.getUTCHours()).padStart(2, '0');
+    const mi = String(brt.getUTCMinutes()).padStart(2, '0');
+    const short = SLUG_SHORT[`${funnel}:${language}`] || `${funnel}.${language}`.toUpperCase();
+    return `[${dd}/${mm} ${hh}:${mi}] - [${gestor || '?'}] - [#${id}] - [${short}]`;
+}
+
 function fullUrl(domain, funnel, lang, code) {
     const prefix = PREFIX_MAP[`${funnel}:${lang}`];
     return prefix ? `https://${domain}${prefix}${code}/` : null;
@@ -162,16 +179,20 @@ router.get('/api/admin/slugs', authenticateToken, requireSlugOrAdmin, async (_re
 router.post('/api/admin/slugs', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
     try {
         await ensureTable();
-        const { funnel = 'instagram', language = 'en', domain = 'zapstalker.com', campaign = '' } = req.body || {};
+        const { funnel = 'instagram', language = 'en', domain = 'zapstalker.com', campaign = '', gestor = '' } = req.body || {};
         const key = `${funnel}:${language}`;
         if (!PREFIX_MAP[key]) return res.status(400).json({ error: `Combinação ${key} sem rota configurada` });
         const code = genCode();
-        const status = campaign ? 'in_use' : 'reserve';
-        await pool.query(
-            `INSERT INTO ${TABLE} (code, funnel, language, domain, campaign, status) VALUES ($1,$2,$3,$4,$5,$6)`,
-            [code, funnel, language, domain, campaign, status]
+        const auto = !campaign;
+        const status = 'in_use';
+        const ins = await pool.query(
+            `INSERT INTO ${TABLE} (code, funnel, language, domain, campaign, status) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+            [code, funnel, language, domain, campaign || '_pending_', status]
         );
-        res.json({ success: true, code, full_url: fullUrl(domain, funnel, language, code), funnel, language });
+        const id = ins.rows[0].id;
+        const label = auto ? slugCampaignLabel(id, gestor, funnel, language) : campaign;
+        await pool.query(`UPDATE ${TABLE} SET campaign=$1 WHERE id=$2`, [label, id]);
+        res.json({ success: true, id, code, campaign: label, full_url: fullUrl(domain, funnel, language, code), funnel, language });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -204,17 +225,21 @@ router.delete('/api/admin/slugs/:id', authenticateToken, requireSlugOrAdmin, asy
 router.post('/api/admin/slugs/batch', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
     try {
         await ensureTable();
-        const { funnel = 'instagram', language = 'en', domain = 'zapstalker.com', count = 5, campaign = '' } = req.body || {};
+        const { funnel = 'instagram', language = 'en', domain = 'zapstalker.com', count = 5, campaign = '', gestor = '' } = req.body || {};
         const key = `${funnel}:${language}`;
         if (!PREFIX_MAP[key]) return res.status(400).json({ error: `Combinação ${key} sem rota` });
         const n = Math.min(Math.max(parseInt(count) || 5, 1), 50);
-        const status = campaign ? 'in_use' : 'reserve';
         const created = [];
         for (let j = 0; j < n; j++) {
             const code = genCode();
-            await pool.query(`INSERT INTO ${TABLE} (code, funnel, language, domain, campaign, status) VALUES ($1,$2,$3,$4,$5,$6)`,
-                [code, funnel, language, domain, campaign, status]);
-            created.push({ code, full_url: fullUrl(domain, funnel, language, code) });
+            const ins = await pool.query(
+                `INSERT INTO ${TABLE} (code, funnel, language, domain, campaign, status) VALUES ($1,$2,$3,$4,$5,'in_use') RETURNING id`,
+                [code, funnel, language, domain, '_pending_']
+            );
+            const id = ins.rows[0].id;
+            const label = campaign || slugCampaignLabel(id, gestor, funnel, language);
+            await pool.query(`UPDATE ${TABLE} SET campaign=$1 WHERE id=$2`, [label, id]);
+            created.push({ id, code, campaign: label, full_url: fullUrl(domain, funnel, language, code) });
         }
         res.json({ success: true, created });
     } catch (e) { res.status(500).json({ error: e.message }); }

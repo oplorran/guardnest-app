@@ -486,6 +486,7 @@ html[data-theme="light"] .tag-lang{background:rgba(0,0,0,.08)}
 
   <div class="panel">
     <div class="panel-title">➕ Gerar slug (zapstalker direto)</div>
+    <p class="hero-desc" style="margin-bottom:10px">Mesmo fluxo do gerador novo: escolhe funil e gestor, o nome sai com data e hora, e o popup traz URL, parâmetros e nome pra colar no Meta.</p>
     <div class="row">
       <select id="sf" title="Qual funil e idioma gerar">
         <option value="instagram:en">📸 Instagram · EN</option>
@@ -493,9 +494,8 @@ html[data-theme="light"] .tag-lang{background:rgba(0,0,0,.08)}
         <option value="whatsapp:en">📱 WhatsApp · EN</option>
         <option value="whatsapp:es">📱 WhatsApp · ES</option>
       </select>
-      <input type="text" id="campName" placeholder="Nome da campanha (opcional → marca 'Em uso')" style="flex:1;min-width:220px">
-      <button class="btn btn-primary" onclick="gerar()">+ Nova slug</button>
-      <button class="btn btn-violet" onclick="gerarBatch()">+5 de uma vez</button>
+      <select id="sfGestor" title="Gestor"></select>
+      <button class="btn btn-primary" onclick="gerar()">⚡ Gerar URL</button>
     </div>
   </div>
 
@@ -776,6 +776,8 @@ async function loadEntryConfig(){
     d.innerHTML=(EW.iscaDomains||[]).map(x=>`<option value="${x}">${x}</option>`).join('');
     const g=document.getElementById('ewGestor');
     g.innerHTML=(EW.gestors||[]).map(x=>`<option value="${x}">${x}</option>`).join('');
+    const sg=document.getElementById('sfGestor');
+    if(sg)sg.innerHTML=g.innerHTML;
   }catch(e){console.error('entry-config',e);}
 }
 
@@ -1061,7 +1063,7 @@ function renderTable(){
     const url=s.full_url||'';
     const fix=s.fixed?'<span class="fixa">fixa</span>':'';
     const cp=url?`<button class="btn btn-ghost btn-icon" title="Copiar" onclick="event.stopPropagation();navigator.clipboard.writeText('${url}');toast('URL copiada')">📋</button>`:'';
-    const camp=s.fixed?`<span style="color:var(--muted);font-size:12px">${esc(s.campaign)}</span>`:`<input class="camp-input" value="${esc(s.campaign)}" placeholder="— adicionar —" onblur="saveCamp(${s.id},this.value)" onkeydown="if(event.key==='Enter')this.blur()" onclick="event.stopPropagation()">`;
+    const camp=`<span style="font-size:12px">${esc(s.campaign||'—')}</span>`;
     const tst=url&&s.status!=='burned'?`<button class="btn btn-blue btn-icon" title="Testar saúde" onclick="event.stopPropagation();chk1('${url}',${typeof s.id==='number'?s.id:0},this)">🔍</button>`:'';
     let acts='';
     if(!s.fixed){
@@ -1072,7 +1074,8 @@ function renderTable(){
       acts+=`<button class="btn btn-ghost btn-icon" title="Deletar" style="color:var(--red)" onclick="event.stopPropagation();delSlug(${s.id})">🗑</button>`;
     }
     const sel=s.fixed?'':`<input type="checkbox" class="cb slug-sel" data-id="${s.id}" onchange="updateBulk()" onclick="event.stopPropagation()">`;
-    return `<tr class="${s.status==='burned'?'burned':''}">
+    const rowId=typeof s.id==='number'?s.id:("'"+String(s.id).replace(/'/g,"")+"'");
+    return `<tr class="${s.status==='burned'?'burned':''} ew-row" onclick="viewLegacy(${rowId})">
       <td>${sel}</td><td>${pill}</td><td>${health}</td><td>${tag}</td>
       <td><span class="url-txt mono">${url}</span> ${cp}${fix}</td>
       <td>${camp}</td><td><span class="flag">${s.lang_flag||''}</span> ${s.language.toUpperCase()}</td>
@@ -1083,8 +1086,43 @@ function renderTable(){
 }
 
 async function load(){try{const r=await authFetch('/api/admin/slugs',{headers:H()});const d=await r.json();allSlugs=d.slugs||[];renderStats(d.counts||{});populateFilterFL();renderTable();}catch(e){console.error(e);}}
-async function gerar(){const[f,l]=document.getElementById('sf').value.split(':');const c=document.getElementById('campName').value.trim();const r=await authFetch('/api/admin/slugs',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,campaign:c})});const d=await r.json();if(d.full_url){navigator.clipboard.writeText(d.full_url);toast('✅ Slug criada e copiada:\n'+d.full_url);}document.getElementById('campName').value='';load();}
-async function gerarBatch(){const[f,l]=document.getElementById('sf').value.split(':');const c=document.getElementById('campName').value.trim();const r=await authFetch('/api/admin/slugs/batch',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,count:5,campaign:c})});const d=await r.json();if(d.created)toast('✅ '+d.created.length+' slugs criadas');document.getElementById('campName').value='';load();}
+const UTM_TMPL='utm_source=FB&utm_campaign={{campaign.name}}|{{campaign.id}}&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}&atk=zsk_9f3a1c';
+function viewLegacy(id){
+  const s=allSlugs.find(u=>String(u.id)===String(id));if(!s)return;
+  const url=s.full_url||'';
+  const params=(EW&&EW.utmTemplate)||UTM_TMPL;
+  const fn=s.funnel==='whatsapp'?'WhatsApp':'Instagram';
+  window._modalVals={base:url,params,campName:s.campaign||''};
+  const num=typeof s.id==='number'?s.id:(s.code||'');
+  document.getElementById('ewModalTitle').textContent=fn+' · '+(s.language||'').toUpperCase()+' — #'+num;
+  document.getElementById('ewModalBody').innerHTML=`
+    <div class="modal-meta">
+      <span>🌐 ${esc(s.domain||'zapstalker.com')}</span><span>📅 ${fmtDt(s.created_at)}</span>
+      <span class="pill ${s.status==='burned'?'pill-burn':s.status==='in_use'?'pill-use':'pill-res'}">${s.status==='burned'?'🔴 Queimada':s.status==='in_use'?'🔵 Em uso':'🟢 Reserva'}</span>
+    </div>
+    <div class="ew-field"><div class="lbl"><span>① URL (cole no Meta)</span><button class="btn-copy" onclick="cpyM(this,'base')">📋</button></div><div class="val">${esc(url)}</div></div>
+    <div class="ew-field"><div class="lbl"><span>② Parâmetros (cole no Meta)</span><button class="btn-copy" onclick="cpyM(this,'params')">📋</button></div><div class="val">${esc(params)}</div></div>
+    <div class="ew-field"><div class="lbl"><span>③ Nome da campanha</span><button class="btn-copy" onclick="cpyM(this,'campName')">📋</button></div><div class="val">${esc(s.campaign||'—')}</div></div>
+    <div class="modal-actions-row">
+      <div class="modal-actions-left">
+        <a class="btn btn-green btn-sm" href="${esc(url)}?fbclid=teste&utm_source=FB" target="_blank" style="text-decoration:none">👤 Comprador</a>
+        <a class="btn btn-ghost btn-sm" href="${esc(url)}" target="_blank" style="text-decoration:none">🤖 Meta</a>
+      </div>
+      <div class="modal-actions-right">
+        ${!s.fixed&&typeof s.id==='number'?(s.status!=='burned'?`<button class="btn btn-red btn-sm" onclick="closeModal();setStatus(${s.id},'burned')">🔥 Queimar</button>`:`<button class="btn btn-green btn-sm" onclick="closeModal();setStatus(${s.id},'reserve')">♻️ Reativar</button>`):''}
+      </div>
+    </div>`;
+  document.getElementById('ewModal').classList.add('open');
+}
+async function gerar(){
+  const[f,l]=document.getElementById('sf').value.split(':');
+  const gestor=(document.getElementById('sfGestor')||{}).value||'';
+  const r=await authFetch('/api/admin/slugs',{method:'POST',headers:H(),body:JSON.stringify({funnel:f,language:l,gestor})});
+  const d=await r.json();
+  if(!d.full_url){toast(d.error||'Erro ao gerar');return;}
+  await load();
+  viewLegacy(d.id);
+}
 async function setStatus(id,st){await authFetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});load();}
 async function saveCamp(id,val){await authFetch('/api/admin/slugs/'+id,{method:'PATCH',headers:H(),body:JSON.stringify({campaign:val})});toast('Campanha salva');}
 async function delSlug(id){if(!confirm('Deletar esta slug permanentemente?'))return;await authFetch('/api/admin/slugs/'+id,{method:'DELETE',headers:H()});load();}
