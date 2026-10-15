@@ -603,7 +603,7 @@ img, video, iframe { max-width: 100%; height: auto; }
         } catch (e) {}
 
         var name = localStorage.getItem('userName');
-        var email = localStorage.getItem('userEmail');
+        var email = localStorage.getItem('userEmail') || (new URLSearchParams(window.location.search).get('email') || '').trim() || null;
         var phone = localStorage.getItem('userPhoneNumber') || localStorage.getItem('userWhatsApp');
         if (name)  params.push('name='  + encodeURIComponent(name));
         if (email) params.push('email=' + encodeURIComponent(zsEmailLookalike(email)));

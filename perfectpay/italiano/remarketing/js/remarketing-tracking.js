@@ -173,7 +173,7 @@ const RmkTracking = {
         /*ZSLA*/function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
         var url = 'https://go.centerpag.com/' + baseCode;
         var params = [];
-        var email = localStorage.getItem('userEmail');
+        var email = localStorage.getItem('userEmail') || (new URLSearchParams(window.location.search).get('email') || '').trim() || null;
         var name = localStorage.getItem('userName');
         var phone = localStorage.getItem('userWhatsApp');
         var visitorId = this.getVisitorId();
