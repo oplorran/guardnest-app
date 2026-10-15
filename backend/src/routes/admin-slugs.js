@@ -547,13 +547,16 @@ router.post('/api/admin/entry-urls', authenticateToken, requireSlugOrAdmin, expr
         );
         const id = r.rows[0].id;
 
-        // Gera label padronizado: [DD/MM] - [GESTOR] - [#ID] - [FUNIL]
-        const now = new Date();
-        const dd = String(now.getDate()).padStart(2, '0');
-        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        // Gera label padronizado: [DD/MM HH:MM] - [GESTOR] - [#ID] - [FUNIL]
+        // Data/hora no fuso de Brasília (-3), pra bater com a coluna "Criada".
+        const brt = new Date(Date.now() - 3 * 3600 * 1000);
+        const dd = String(brt.getUTCDate()).padStart(2, '0');
+        const mm = String(brt.getUTCMonth() + 1).padStart(2, '0');
+        const hh = String(brt.getUTCHours()).padStart(2, '0');
+        const mi = String(brt.getUTCMinutes()).padStart(2, '0');
         const fnEntry = ENTRY_WORKER.funnels.find((f) => f.hash === hash);
         const shortLabel = fnEntry ? fnEntry.shortLabel : hash;
-        const label = `[${dd}/${mm}] - [${gestor || '?'}] - [#${id}] - [${shortLabel}]`;
+        const label = `[${dd}/${mm} ${hh}:${mi}] - [${gestor || '?'}] - [#${id}] - [${shortLabel}]`;
 
         await pool.query(`UPDATE ${ETABLE} SET campaign=$1 WHERE id=$2`, [label, id]);
 
