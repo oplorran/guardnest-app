@@ -85,11 +85,14 @@
         } catch (e) { /* localStorage indisponível */ }
 
         var cur = new URLSearchParams(window.location.search);
+        // A landing grava em insta_utm_* (persistInstaAttribution). A página do
+        // checkout quase nunca ainda tem a query do anúncio — sem o prefixo
+        // insta_ a venda ia pra PerfectPay/UTMify sem UTM ("UTMs inválidas").
         ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (p) {
-            var v = cur.get(p) || localStorage.getItem(p);
+            var v = cur.get(p) || localStorage.getItem('insta_' + p) || localStorage.getItem(p);
             if (v) url.searchParams.set(p, v);
         });
-        var fbclid = cur.get('fbclid') || localStorage.getItem('fbclid_raw');
+        var fbclid = cur.get('fbclid') || localStorage.getItem('insta_fbclid') || localStorage.getItem('fbclid_raw');
         if (fbclid) url.searchParams.set('fbclid', fbclid);
         var atk = localStorage.getItem('adToken');
         if (atk) url.searchParams.set('atk', atk);
@@ -152,7 +155,9 @@
             }
         } catch (e) { /* nunca bloquear o checkout */ }
 
-        return url.toString();
+        // UTMify lê o pipe cru (nome|id). searchParams troca | por %7C e a venda
+        // cai como "UTM inválida".
+        return url.toString().replace(/%7C/gi, '|');
     }
 
     // Fluxo real de checkout (apos capturar o lead, se necessario).
