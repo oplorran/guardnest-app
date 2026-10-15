@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Inteligência de Campanha · A Cúpula</title>
+<style>
+  :root{--bg:#0b0e14;--card:#131824;--card2:#1a2130;--bd:#232c3d;--tx:#e6eaf2;--mut:#8a94a6;--grn:#22c55e;--red:#ef4444;--yel:#eab308;--blu:#3b82f6;--pur:#8b5cf6}
+  [data-theme=light]{--bg:#f4f6fb;--card:#fff;--card2:#f0f3f9;--bd:#e3e8f0;--tx:#0b0e14;--mut:#5b6472}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+  a{color:var(--blu)}
+  .wrap{max-width:1240px;margin:0 auto;padding:20px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+  h1{font-size:19px;margin:0;font-weight:800;letter-spacing:-.3px}
+  .sub{color:var(--mut);font-size:12px}
+  .btn{padding:8px 14px;border-radius:9px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;font-weight:600;font-size:13px}
+  .btn.p{background:linear-gradient(135deg,var(--blu),#2563eb);border:0;color:#fff}
+  .btn:hover{filter:brightness(1.08)}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700}
+  .pill.on{background:rgba(34,197,94,.15);color:var(--grn)}
+  .pill.off{background:rgba(239,68,68,.15);color:var(--red)}
+  .pill.warn{background:rgba(234,179,8,.15);color:var(--yel)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+  .card h3{margin:0 0 4px;font-size:14px;font-weight:700}
+  .kv{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);padding:2px 0}
+  .kv b{color:var(--tx);font-weight:700}
+  .muted{color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd)}
+  th{color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+  .login{max-width:360px;margin:12vh auto;text-align:center}
+  input{width:100%;padding:11px 13px;border-radius:9px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:14px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:50}
+  .modal.show{display:flex}
+  .sheet{background:var(--card);border:1px solid var(--bd);border-radius:16px;max-width:900px;width:100%;padding:20px}
+  .verdict{background:var(--card2);border-left:3px solid var(--pur);border-radius:8px;padding:12px 14px;margin:12px 0;font-size:13px}
+  canvas{width:100%;height:220px;background:var(--card2);border-radius:10px;border:1px solid var(--bd)}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--mut);margin:6px 2px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  .evt{font-size:12px;padding:6px 0;border-bottom:1px solid var(--bd);display:flex;gap:8px}
+  .evt .t{color:var(--mut);white-space:nowrap}
+  .tabs{display:flex;gap:6px;margin:14px 0 10px;flex-wrap:wrap}
+  .tab{padding:7px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card2);cursor:pointer;font-size:12px;font-weight:600}
+  .tab.active{background:var(--blu);border-color:var(--blu);color:#fff}
+  .close{float:right;cursor:pointer;color:var(--mut);font-size:20px;line-height:1}
+</style>
+</head>
+<body>
+
+<div id="loginBox" class="login">
+  <h1>🎥 Inteligência de Campanha</h1>
+  <p class="sub">A Cúpula · acesso de gestor</p>
+  <input id="pw" type="password" placeholder="Senha" onkeydown="if(event.key==='Enter')doLogin()">
+  <div id="loginErr" style="color:var(--red);font-size:12px;margin:8px 0;min-height:16px"></div>
+  <button class="btn p" style="width:100%" onclick="doLogin()">Entrar</button>
+</div>
+
+<div id="appBox" class="wrap" style="display:none">
+  <div class="top">
+    <div>
+      <h1>🎥 Inteligência de Campanha <span class="sub" id="liveTag"></span></h1>
+      <div class="sub" id="pollStatus">—</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" onclick="loadAll()">↻ Atualizar</button>
+      <button class="btn" onclick="forcePoll()">⚡ Coletar agora</button>
+      <button class="btn" id="themeBtn" onclick="toggleTheme()">🌙</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-view="campaigns" onclick="switchView('campaigns')">Campanhas</div>
+    <div class="tab" data-view="map" onclick="switchView('map')">Mapa de vendas</div>
+  </div>
+
+  <div id="view-campaigns">
+    <div class="grid" id="campGrid"><div class="muted">Carregando…</div></div>
+  </div>
+
+  <div id="view-map" style="display:none">
+    <div class="grid" id="mapGrid"><div class="muted">Carregando…</div></div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <span class="close" onclick="closeModal()">✕</span>
+    <h3 id="mTitle">—</h3>
+    <div id="mVerdict" class="verdict">—</div>
+    <div class="legend">
+      <span><span class="dot" style="background:#ef4444"></span>Custo por venda (CPA)</span>
+      <span><span class="dot" style="background:#eab308"></span>Custo por IC</span>
+      <span><span class="dot" style="background:#3b82f6"></span>Orçamento/dia</span>
+      <span><span class="dot" style="background:#8b5cf6"></span>Mudança registrada</span>
+    </div>
+    <canvas id="chart" width="860" height="220"></canvas>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px">
+      <div>
+        <h3>Degraus de escala</h3>
+        <table id="scaleTbl"><tbody></tbody></table>
+      </div>
+      <div>
+        <h3>Linha do tempo (livro-razão)</h3>
+        <div id="timeline"><div class="muted">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){const t=localStorage.getItem('intel_theme');if(t)document.documentElement.setAttribute('data-theme',t);})();
+let tk = sessionStorage.getItem('intel_tk') || '';
+const H = () => ({Authorization:'Bearer '+tk,'Content-Type':'application/json'});
+const brl = n => n==null ? '—' : 'R$'+Number(n).toLocaleString('pt-BR',{maximumFractionDigits:0});
+const esc = s => String(s==null?'':s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+
+async function doLogin(){
+  const pw=document.getElementById('pw').value;
+  try{
+    const r=await fetch('/api/slug-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    const d=await r.json();
+    if(d.token){tk=d.token;sessionStorage.setItem('intel_tk',tk);boot();}
+    else document.getElementById('loginErr').textContent=d.error||'Erro';
+  }catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}
+}
+function boot(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('intel_theme')||'dark');loadAll();}
+function toggleTheme(){const cur=document.documentElement.getAttribute('data-theme');applyTheme(cur==='light'?'dark':'light');}
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('intel_theme',t);document.getElementById('themeBtn').textContent=t==='light'?'☀️':'🌙';}
+function switchView(v){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===v));document.getElementById('view-campaigns').style.display=v==='campaigns'?'block':'none';document.getElementById('view-map').style.display=v==='map'?'block':'none';if(v==='map')loadMap();}
+
+async function loadAll(){ await Promise.all([loadStatus(),loadCampaigns()]); }
+
+async function loadStatus(){
+  try{
+    const r=await fetch('/api/admin/intel/status',{headers:H()}); const d=await r.json();
+    const p=d.poll||{}; const c=d.copilot||{};
+    document.getElementById('pollStatus').textContent =
+      `Última coleta: ${p.at?new Date(p.at).toLocaleString('pt-BR'):'—'} · ${p.campaigns||0} campanhas` + (p.error?` · erro: ${p.error}`:'');
+    const live = c.live ? `<span class="pill on">copiloto LIVE</span>` : `<span class="pill warn">copiloto dry-run</span>`;
+    document.getElementById('liveTag').innerHTML = live + (c.channel?` <span class="sub">via ${c.channel}</span>`:' <span class="sub">(sem canal de escrita)</span>');
+  }catch(e){}
+}
+async function forcePoll(){document.getElementById('pollStatus').textContent='Coletando…';try{await fetch('/api/admin/intel/poll',{method:'POST',headers:H()});}catch(e){}loadAll();}
+
+let CAMPS=[];
+async function loadCampaigns(){
+  try{
+    const r=await fetch('/api/admin/intel/campaigns',{headers:H()}); const d=await r.json();
+    CAMPS=d.campaigns||[];
+    const g=document.getElementById('campGrid');
+    if(!CAMPS.length){g.innerHTML='<div class="muted">Sem dados ainda. O coletor roda a cada 5 min — volte em alguns minutos ou clique em “Coletar agora”.</div>';return;}
+    g.innerHTML=CAMPS.map((c,i)=>{
+      const st=(c.status||'').toUpperCase();
+      const pill = st.includes('ACTIVE')?'on':(/ISSUE|DISAPPROV|PENDING/.test(st)?'warn':'off');
+      return `<div class="card" style="cursor:pointer" onclick="openCamp(${i})">
+        <div style="display:flex;justify-content:space-between;gap:8px"><h3>${esc(c.name||c.meta_object_id)}</h3><span class="pill ${pill}">${esc(st||'?')}</span></div>
+        <div class="kv"><span>Orçamento/dia</span><b>${brl(c.daily_budget)}</b></div>
+        <div class="kv"><span>Gasto</span><b>${brl(c.spend)}</b></div>
+        <div class="kv"><span>Vendas</span><b>${c.purchases??'—'}</b></div>
+        <div class="kv"><span>CPA</span><b>${brl(c.cpa)}</b></div>
+        <div class="kv"><span>Custo/IC</span><b>${brl(c.cost_per_ic)}</b></div>
+        <div class="kv"><span>ROAS</span><b>${c.roas!=null?Number(c.roas).toFixed(2):'—'}</b></div>
+      </div>`;
+    }).join('');
+  }catch(e){document.getElementById('campGrid').innerHTML='<div class="muted">Erro ao carregar.</div>';}
+}
+
+async function openCamp(i){
+  const c=CAMPS[i]; if(!c)return;
+  document.getElementById('mTitle').textContent=c.name||c.meta_object_id;
+  document.getElementById('modal').classList.add('show');
+  document.getElementById('mVerdict').textContent='Analisando escala…';
+  document.getElementById('timeline').innerHTML='<div class="muted">Carregando…</div>';
+  const id=encodeURIComponent(c.meta_object_id);
+  const [series,scale,tl]=await Promise.all([
+    fetch(`/api/admin/intel/series/${id}?days=30`,{headers:H()}).then(r=>r.json()).catch(()=>({points:[]})),
+    fetch(`/api/admin/intel/scale/${id}?days=30`,{headers:H()}).then(r=>r.json()).catch(()=>({})),
+    fetch(`/api/admin/intel/timeline/${id}`,{headers:H()}).then(r=>r.json()).catch(()=>({events:[]})),
+  ]);
+  document.getElementById('mVerdict').textContent=scale.verdict||'Sem dado suficiente ainda.';
+  renderScale(scale.steps||[]);
+  renderTimeline(tl.events||[]);
+  drawChart(series.points||[], (tl.events||[]).filter(e=>e.type==='budget_change'||e.type==='action'));
+}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+
+function renderScale(steps){
+  const b=document.querySelector('#scaleTbl tbody');
+  if(!steps.length){b.innerHTML='<tr><td class="muted">Sem degraus registrados ainda.</td></tr>';return;}
+  b.innerHTML='<tr><th>Faixa/dia</th><th>CPA</th><th>Custo/IC</th><th>Vendas</th><th>Amostras</th></tr>'+
+    steps.map(s=>`<tr><td>${brl(s.budget_floor)}+</td><td>${brl(s.cpa)}</td><td>${brl(s.cost_per_ic)}</td><td>${s.purchases}</td><td>${s.samples}</td></tr>`).join('');
+}
+function renderTimeline(events){
+  const el=document.getElementById('timeline');
+  if(!events.length){el.innerHTML='<div class="muted">Nenhuma mudança registrada ainda.</div>';return;}
+  const label={budget_change:'💰 Orçamento',status_change:'🔁 Status',first_seen:'👁️ Visto',action:'🤖 Ação',slug_burned:'🔥 Slug',pixel_swap:'🎯 Pixel',note:'📝 Nota'};
+  el.innerHTML=events.slice(0,60).map(e=>{
+    let desc;
+    if(e.field==='daily_budget'||e.field==='lifetime_budget') desc=`${brl(e.old)} → ${brl(e.new)}`+(e.delta?` (${e.delta>0?'+':''}${brl(e.delta)})`:'');
+    else desc=`${esc(e.old||'')} → ${esc(e.new||'')}`.replace('→ ','→ ');
+    return `<div class="evt"><span class="t">${new Date(e.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span><span>${label[e.type]||e.type} <b>${desc}</b> <span class="muted">· ${esc(e.source)}</span></span></div>`;
+  }).join('');
+}
+
+// Gráfico: CPA (vermelho) + Custo/IC (amarelo) + orçamento (azul), com marcadores
+// verticais roxos nas mudanças — a leitura "subi o orçamento, o custo reagiu".
+function drawChart(points, markers){
+  const cv=document.getElementById('chart'); const ctx=cv.getContext('2d');
+  const W=cv.width,Hh=cv.height,pad=34; ctx.clearRect(0,0,W,Hh);
+  if(!points.length){ctx.fillStyle='#8a94a6';ctx.font='13px Inter';ctx.fillText('Sem histórico ainda — o coletor precisa de alguns ciclos.',pad,Hh/2);return;}
+  const xs=points.map(p=>new Date(p.at).getTime());
+  const x0=Math.min(...xs),x1=Math.max(...xs)||x0+1;
+  const sx=t=>pad+(W-2*pad)*((t-x0)/((x1-x0)||1));
+  function line(key,color){
+    const vals=points.map(p=>p[key]).filter(v=>v!=null);
+    if(!vals.length)return;
+    const mn=Math.min(...vals),mx=Math.max(...vals)||mn+1;
+    const sy=v=>Hh-pad-(Hh-2*pad)*((v-mn)/((mx-mn)||1));
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();let started=false;
+    points.forEach(p=>{if(p[key]==null)return;const X=sx(new Date(p.at).getTime()),Y=sy(p[key]);if(!started){ctx.moveTo(X,Y);started=true;}else ctx.lineTo(X,Y);});
+    ctx.stroke();
+  }
+  // marcadores primeiro (atrás das linhas)
+  ctx.strokeStyle='#8b5cf6';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  (markers||[]).forEach(m=>{const X=sx(new Date(m.at).getTime());ctx.beginPath();ctx.moveTo(X,pad-6);ctx.lineTo(X,Hh-pad);ctx.stroke();});
+  ctx.setLineDash([]);
+  line('cpa','#ef4444'); line('cost_per_ic','#eab308'); line('daily_budget','#3b82f6');
+}
+
+async function loadMap(){
+  const g=document.getElementById('mapGrid'); g.innerHTML='<div class="muted">Carregando…</div>';
+  try{
+    const r=await fetch('/api/admin/intel/map?days=14',{headers:H()}); const d=await r.json();
+    const m=d.map||{}; const titles={country:'🌎 País',src:'🔗 Origem (src)',hour:'🕐 Hora do dia',dayofweek:'📅 Dia da semana',product:'📦 Produto',utm_source:'📣 UTM source',utm_term:'🏷️ UTM term'};
+    const dows=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+    const keys=Object.keys(m); if(!keys.length){g.innerHTML='<div class="muted">Sem vendas rastreadas no período ainda.</div>';return;}
+    g.innerHTML=keys.map(dim=>{
+      const rows=(m[dim]||[]).slice(0,12).map(x=>{
+        let k=x.key; if(dim==='dayofweek')k=dows[+x.key]||x.key; if(dim==='hour')k=x.key+'h';
+        return `<tr><td>${esc(k)}</td><td style="text-align:right"><b>${x.orders}</b></td><td style="text-align:right" class="muted">${x.revenue?brl(x.revenue):''}</td></tr>`;
+      }).join('');
+      return `<div class="card"><h3>${titles[dim]||dim}</h3><table>${rows}</table></div>`;
+    }).join('');
+  }catch(e){g.innerHTML='<div class="muted">Erro ao carregar o mapa.</div>';}
+}
+
+if(tk) boot();
+</script>
+</body>
+</html>

@@ -1290,10 +1290,18 @@ app.use('/', adminDailyMetricsRoutes);
 app.use('/', adminLucroRealRoutes);
 app.use('/', require('./src/routes/admin-sales-report'));
 app.use('/', require('./src/routes/admin-slugs'));
+app.use('/', require('./src/routes/admin-campaign-intel'));
 app.get('/contingencia-slug', (_req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.set('Pragma', 'no-cache');
     res.sendFile(path.join(__dirname, 'public', 'contingencia-slug.html'));
+});
+// Painel de inteligência de campanha (caixa-preta + escala + mapa + copiloto).
+// Mesma senha de gestor do painel de slug (/api/slug-auth).
+app.get('/painel-campanhas', (_req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.sendFile(path.join(__dirname, 'public', 'painel-campanhas.html'));
 });
 app.use('/', adminEsteirasRoutes);
 app.use('/', adminAcHygieneRoutes);
@@ -1464,6 +1472,20 @@ app.listen(PORT, async () => {
                 }, 5 * 60 * 1000);
             }, 30 * 1000);
             console.log('⚡ UTMify cache: pre-warm every 5min');
+        }
+        // Caixa-preta das campanhas: coleta a cada 5min (diff de orçamento/status
+        // + snapshot de métricas + breakdowns do dia). 1ª rodada 45s após o boot.
+        if (process.env.UTMIFY_MCP_URL) {
+            const intelRouter = require('./src/routes/admin-campaign-intel');
+            if (typeof intelRouter.pollTick === 'function') {
+                setTimeout(() => {
+                    intelRouter.pollTick().catch((e) => console.error('[campaign-intel]', e.message));
+                    setInterval(() => {
+                        intelRouter.pollTick().catch((e) => console.error('[campaign-intel]', e.message));
+                    }, 5 * 60 * 1000);
+                }, 45 * 1000);
+                console.log('🎥 Campaign intelligence: flight recorder every 5min');
+            }
         }
     } catch (e) { console.error('⚠️ entry-monitor cron:', e.message); }
 
