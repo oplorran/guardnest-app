@@ -2477,9 +2477,15 @@ router.post('/capi', async (req, res) => {
     // via /api/insta/config, então o CAPI tem que ir pro MESMO pixel — senão não
     // deduplica com o evento do navegador e os dados se dividem entre dois pixels.
     try {
+        // O event_source_url do funil é neutro (go.zappdetect.com) de propósito.
+        // Ele não pode escolher o pixel: o token daquele host não alcança o pixel
+        // do zapstalker e a Meta recusa o evento. O pixel segue o domínio da página
+        // (Referer), o mesmo em que o pixel do navegador disparou.
         let host = req.hostname;
-        const src = event_source_url || req.headers.referer || req.headers.origin;
-        try { if (src) host = new URL(src).hostname; } catch (_e) {}
+        try {
+            const ref = req.headers.referer || req.headers.origin || '';
+            if (ref) host = new URL(ref).hostname || host;
+        } catch (_e) {}
         const px = gestorDomains.pixelForRequest(host, '/instagram/' + lang);
         if (px && px.id && px.token) { pixelId = px.id; accessToken = px.token; }
         // Pixel por BM (escopado): cookie cloak_px vence se host na allowlist.
