@@ -9,7 +9,21 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const { paidApiGuard } = require('../lib/paid-api-guard');
+const { consumeRapid } = require('../lib/rapid-budget');
 const router = express.Router();
+
+// Rotas que disparam RapidAPI. O resto do /api/insta (config, lead, pixel) passa.
+const PAID_INSTA_PATHS = new Set([
+    '/userid', '/userinfo', '/userinfo-username', '/userposts', '/userfollowers',
+    '/userfollowing', '/userstories', '/userreels', '/userhighlights', '/highlightdetail',
+    '/usertagged', '/similarusers', '/search', '/postinfo', '/postcomments', '/postlikers',
+    '/geo-locations'
+]);
+router.use((req, res, next) => {
+    if (!PAID_INSTA_PATHS.has(req.path)) return next();
+    return paidApiGuard(req, res, next);
+});
 const pool = require('../database');
 const { getDetailedGeoFromIP, getCountryLocal } = require('../services/geolocation');
 const { authenticateToken } = require('../middleware');
@@ -1103,12 +1117,14 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     let effProviders = providers.filter(p => !breakerOpen(p.tag));
     const allOpen = effProviders.length === 0;
     if (allOpen) effProviders = providers.slice();
-    for (let round = 1; round <= maxRounds; round++) {
+    let budgetHit = false;
+    for (let round = 1; round <= maxRounds && !budgetHit; round++) {
         for (let i = 0; i < effProviders.length; i++) {
             const p = effProviders[i];
             // Pode ter aberto DURANTE este request (rodada/provider anterior) — pula.
             // No modo "ultimo recurso" (allOpen) tentamos mesmo assim, p/ recuperar.
             if (!allOpen && breakerOpen(p.tag)) continue;
+            if (!consumeRapid('insta')) { budgetHit = true; break; }
             const startedAt = Date.now();
             try {
                 let json, statusCode = 200;
@@ -1182,14 +1198,14 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
             }
         }
         // Conta inexistente confirmada pelo fallback: para de re-tentar.
-        if (definitiveNotFound) break;
+        if (definitiveNotFound || budgetHit) break;
         // Fim da rodada: se e perfil e ainda deu vazio, espera e re-tenta.
         if (isUserInfoOp && round < maxRounds) await sleep(500 * round);
     }
 
     // Typo confirmado pelo fallback: devolve 200 not-found (o front trata) em vez
     // de estourar 500 na 1a busca. Fica consistente com o cache negativo.
-    if (definitiveNotFound) {
+    if (definitiveNotFound || budgetHit) {
         return Object.assign({}, NOT_FOUND_ENVELOPE);
     }
 

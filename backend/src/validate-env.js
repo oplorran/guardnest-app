@@ -35,8 +35,10 @@ function validateEnv() {
         { name: 'FRONTEND_URL', desc: 'Allowed CORS origins (using defaults)' },
         { name: 'AC_API_URL', desc: 'ActiveCampaign API URL (recovery automations disabled without it)' },
         { name: 'AC_API_KEY', desc: 'ActiveCampaign API Key (recovery automations disabled without it)' },
-        { name: 'RAPIDAPI_KEY_WHATSAPP_DATA', desc: 'RapidAPI key só para whatsapp-data1 (optional, uses RAPIDAPI_KEY)' },
-        { name: 'RAPIDAPI_KEY_SCRAPER', desc: 'RapidAPI key só para whatsapp-data-scraper (optional, uses RAPIDAPI_KEY)' },
+        { name: 'RAPIDAPI_KEY', desc: 'RapidAPI chave geral (fallback de todas as APIs pagas)' },
+        { name: 'RAPIDAPI_KEY_INSTA', desc: 'RapidAPI Pro Social / Instagram (senão usa RAPIDAPI_KEY)' },
+        { name: 'RAPIDAPI_KEY_WHATSAPP_DATA', desc: 'RapidAPI key só para wp-data (senão usa RAPIDAPI_KEY)' },
+        { name: 'RAPIDAPI_KEY_SCRAPER', desc: 'RapidAPI key só para whatsapp-data-scraper (senão usa RAPIDAPI_KEY)' },
         { name: 'WHATSAPP_ALERT_WEBHOOK_URL', desc: 'Webhook para alerta de taxa Rapid baixa (optional)' },
         { name: 'CLOAKING_WHITE_URL', desc: 'White page URL for cloaking redirect (cloaking disabled without it)' }
     ];

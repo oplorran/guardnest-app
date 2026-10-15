@@ -7,6 +7,7 @@
 const http = require('http');
 const https = require('https');
 const { logApiCall } = require('../lib/api-usage-log');
+const { consumeRapid } = require('../lib/rapid-budget');
 
 // Local offline GeoIP (MaxMind GeoLite shipped with geoip-lite). Sync, <1ms, no
 // rate limits, no external call — used as the PRIMARY country source for cloaking

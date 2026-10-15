@@ -18,6 +18,7 @@ const fs = require('fs');
 const pool = require('./src/database');
 const { ALLOWED_ORIGINS } = require('./src/config');
 const { adminLimiter } = require('./src/middleware');
+const { paidApiGuard } = require('./src/lib/paid-api-guard');
 const { initDatabase } = require('./src/init-database');
 const appSettings = require('./src/services/app-settings');
 const gestorDomains = require('./src/services/gestor-domains');

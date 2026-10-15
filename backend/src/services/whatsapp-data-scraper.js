@@ -9,6 +9,7 @@
  */
 
 const { getRapidApiKeyScraper } = require('../lib/rapid-keys');
+const { consumeRapid } = require('../lib/rapid-budget');
 
 const SCRAPER_HOST = 'whatsapp-data-scraper.p.rapidapi.com';
 const SCRAPER_TIMEOUT_MS = 8000;
@@ -114,6 +115,9 @@ async function _scraperRequest(endpoint, body, externalSignal) {
     if (!key) return { ok: false, data: null, error: 'no_key', durationMs: 0 };
     if (_isScraperDisabled()) {
         return { ok: false, data: null, error: 'no_subscription', status: null, durationMs: 0 };
+    }
+    if (!consumeRapid('wa')) {
+        return { ok: false, data: null, error: 'budget', status: null, durationMs: 0 };
     }
 
     if (externalSignal?.aborted) {

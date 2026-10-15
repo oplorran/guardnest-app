@@ -13,6 +13,9 @@ const { zapiProfilePicture } = require('../services/zapi');
 const { enrichWhatsappProfileFromRapid, getCircuitBreakerState, resetRapidCircuitBreaker } = require('../services/whatsapp-data-rapid');
 const { fetchProfileFromScraper, fetchProfilePicFromScraper, resetScraperCircuitBreaker, getScraperCBState } = require('../services/whatsapp-data-scraper');
 const { hasRapidKeyForWhatsAppCheck } = require('../lib/rapid-keys');
+const { consumeRapid } = require('../lib/rapid-budget');
+const { fetchAvatarFromApi33, isWa33Enabled } = require('../services/whatsapp-api33');
+const { fetchProfileFromData10, isData10Enabled } = require('../services/whatsapp-data10');
 const { negativeCacheTtlMs } = require('../lib/wa-error-classify');
 const { withWaCheckSlot, getWaCheckSlotState } = require('../services/wa-check-slot');
 const activeCampaign = require('../services/activecampaign');
@@ -314,6 +317,9 @@ function _scheduleBackgroundResolve(phone) {
 
             const hasRapidKey = hasRapidKeyForWhatsAppCheck();
             const ac = new AbortController();
+            const data10 = isData10Enabled() ? await fetchProfileFromData10(phone) : null;
+            let pic = (data10 && data10.pictureUrl) || null;
+            if (!pic) {
             const settled = await Promise.allSettled([
                 zapiProfilePicture(phone),
                 hasRapidKey ? enrichWhatsappProfileFromRapid(phone) : Promise.resolve({ fallbackImage: null }),
@@ -322,7 +328,8 @@ function _scheduleBackgroundResolve(phone) {
             const zapiPic = settled[0].status === 'fulfilled' ? settled[0].value : null;
             const rapidVal = settled[1].status === 'fulfilled' ? settled[1].value : null;
             const scraperVal = settled[2].status === 'fulfilled' ? settled[2].value : null;
-            let pic = (rapidVal && rapidVal.fallbackImage) || (scraperVal && scraperVal.pictureUrl) || zapiPic || null;
+            pic = (rapidVal && rapidVal.fallbackImage) || (scraperVal && scraperVal.pictureUrl) || zapiPic || null;
+            }
             if (!pic && hasRapidKey) {
                 try { pic = await fetchProfilePicFromScraper(phone); } catch (_) {}
             }
@@ -649,6 +656,9 @@ router.get('/api/avatar/:phone', async (req, res) => {
         /* AVATAR_PROXY_RESOLVE_V35: CDN URL expired or no cached URL — try re-resolve from Z-API/Rapid/Scraper SYNCHRONOUSLY before giving up. Prevents the "API said photo found, frontend shows broken" bug. */
         const hasRapidKey = hasRapidKeyForWhatsAppCheck();
         const ac = new AbortController();
+        const data10 = isData10Enabled() ? await fetchProfileFromData10(phone) : null;
+        let freshUrl = (data10 && data10.pictureUrl) || null;
+        if (!freshUrl) {
         const settled = await Promise.allSettled([
             zapiProfilePicture(phone),
             hasRapidKey ? enrichWhatsappProfileFromRapid(phone) : Promise.resolve({ fallbackImage: null }),
@@ -657,7 +667,8 @@ router.get('/api/avatar/:phone', async (req, res) => {
         const zapiPic = settled[0].status === 'fulfilled' ? settled[0].value : null;
         const rapidVal = settled[1].status === 'fulfilled' ? settled[1].value : null;
         const scraperVal = settled[2].status === 'fulfilled' ? settled[2].value : null;
-        let freshUrl = (rapidVal && rapidVal.fallbackImage) || (scraperVal && scraperVal.pictureUrl) || zapiPic || null;
+        freshUrl = (rapidVal && rapidVal.fallbackImage) || (scraperVal && scraperVal.pictureUrl) || zapiPic || null;
+        }
         if (!freshUrl && hasRapidKey) {
             try { freshUrl = await fetchProfilePicFromScraper(phone); } catch (_) {}
         }
@@ -760,20 +771,34 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
         const enrichOpts = positiveCacheHit ? { skipPictureBinary: true } : {};
 
         // AbortController: cancela scraper se Rapid/Z-API já encontrou foto
+        const data10 = (!positiveCacheHit && isData10Enabled())
+            ? await fetchProfileFromData10(phone) : null;
+        if (data10 && data10.attempted) {
+            console.log(`📷 DATA10 ${phone}: ${data10.pictureUrl ? 'foto' : (data10.error || 'sem foto')}${data10.name ? ' +nome' : ''} (${data10.durationMs}ms)`);
+        }
+        const data10HasPhoto = !!(data10 && data10.pictureUrl);
+
         const scraperAc = new AbortController();
-        const runScraper = !positiveCacheHit && hasRapidKey;
+        const runScraper = !positiveCacheHit && hasRapidKey && !data10HasPhoto;
+        const runWa33 = !positiveCacheHit && isWa33Enabled() && !data10HasPhoto;
+        const runOldRapid = !skipRapidForEnrichment && !data10HasPhoto;
 
         const settled = await Promise.allSettled([
             zapiProfilePicture(phone),
             (async () => {
-                const r = skipRapidForEnrichment
+                const r = !runOldRapid
                     ? _rapidSkippedWhenPhotoCached()
                     : await enrichWhatsappProfileFromRapid(phone, enrichOpts);
                 if (r.fallbackImage) scraperAc.abort();
                 return r;
             })(),
-            runScraper ? fetchProfileFromScraper(phone, { signal: scraperAc.signal }) : Promise.resolve(null)
+            runScraper ? fetchProfileFromScraper(phone, { signal: scraperAc.signal }) : Promise.resolve(null),
+            runWa33 ? fetchAvatarFromApi33(phone, { signal: scraperAc.signal }) : Promise.resolve(null)
         ]);
+        const wa33Result = settled[3] && settled[3].status === 'fulfilled' ? settled[3].value : null;
+        if (wa33Result && wa33Result.attempted) {
+            console.log(`📷 WA33 ${phone}: ${wa33Result.pictureUrl ? 'foto' : (wa33Result.error || 'sem foto')} (${wa33Result.durationMs}ms)`);
+        }
 
         const pictureZapi = settled[0].status === 'fulfilled' ? settled[0].value : null;
 
@@ -805,12 +830,14 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
             scraperResult = { pictureUrl: null, name: null, about: null, attempted: true, error: String(settled[2].reason?.message || settled[2].reason), durationMs: 0 };
         }
 
-        // Priority: Rapid photo > Scraper photo > Z-API photo
-        let pictureUrl = rapidResult.fallbackImage || scraperResult?.pictureUrl || pictureZapi || null;
-        let name = rapidResult.name || scraperResult?.name || positiveCacheName || null;
+        // Priority: WhatsApp Data 10 > Rapid photo > WA33 photo > Scraper photo > Z-API photo
+        let pictureUrl = data10?.pictureUrl || rapidResult.fallbackImage || wa33Result?.pictureUrl || scraperResult?.pictureUrl || pictureZapi || null;
+        let name = data10?.name || rapidResult.name || scraperResult?.name || positiveCacheName || null;
         let pictureSource = 'none';
         if (pictureUrl) {
-            if (rapidResult.fallbackImage) pictureSource = 'rapid';
+            if (data10?.pictureUrl) pictureSource = 'data10';
+            else if (rapidResult.fallbackImage) pictureSource = 'rapid';
+            else if (wa33Result?.pictureUrl) pictureSource = 'wa33';
             else if (scraperResult?.pictureUrl) pictureSource = 'scraper';
             else pictureSource = 'zapi';
         }

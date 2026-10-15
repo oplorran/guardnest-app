@@ -10,6 +10,7 @@
 
 const util = require('util');
 const { getWhatsappDataConfig } = require('../lib/rapid-keys');
+const { consumeRapid } = require('../lib/rapid-budget');
 
 /**
  * Monta headers para a API whatsapp-data1 respeitando o canal ativo.
@@ -469,6 +470,9 @@ async function _fetchPictureBinaryOnce(phoneDigits) {
 }
 
 async function _fetchPictureBinaryOnceInner(phoneDigits) {
+    if (!consumeRapid('wa')) {
+        return { ok: false, status: null, dataUrl: null, durationMs: 0, error: 'budget' };
+    }
     const slot = await _rateLimitAcquire();
     if (!slot.ok) {
         console.log(`📇 Rapid /picture ${phoneDigits}: rate-limit skip (fila ~${slot.projectedWaitMs}ms > teto)`);
@@ -605,6 +609,9 @@ async function _fetchRapidJsonOnce(phoneDigits) {
 }
 
 async function _fetchRapidJsonOnceInner(phoneDigits) {
+    if (!consumeRapid('wa')) {
+        return { ok: false, noKey: false, status: null, data: null, durationMs: 0, error: 'budget', snippet: '' };
+    }
     const slot = await _rateLimitAcquire();
     if (!slot.ok) {
         console.log(`📇 Rapid /number ${phoneDigits}: rate-limit skip (fila ~${slot.projectedWaitMs}ms > teto)`);
