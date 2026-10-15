@@ -25,7 +25,7 @@ router.use((req, res, next) => {
     return paidApiGuard(req, res, next);
 });
 const pool = require('../database');
-const { getDetailedGeoFromIP, getCountryLocal } = require('../services/geolocation');
+const { getDetailedGeoFromIP, getCountryLocal, getGeoLocal } = require('../services/geolocation');
 const { authenticateToken } = require('../middleware');
 const { INSTA_PIXELS } = require('../config');
 const { sendToFacebookCAPI, enrichUserDataFromLead } = require('../services/facebook-capi');
@@ -2513,7 +2513,18 @@ router.post('/capi', async (req, res) => {
         // Boost real de match quality (ct/st/country) mesmo sem lead capturado.
         let city = ud.city || null, state = ud.state || null;
         let country = ud.country || ud.country_code || null, zip = ud.zip || null;
-        if ((!city || !country) && typeof getDetailedGeoFromIP === 'function') {
+        // País/cidade/estado saem do banco offline. Não segura o PageView numa API paga.
+        try {
+            const gl = getGeoLocal(clientIP);
+            if (gl) {
+                city = city || gl.city || null;
+                state = state || gl.state || null;
+                country = country || gl.country_code || null;
+            }
+        } catch (e) {}
+        // CEP só na compra e no checkout. A Meta marca esses dois como o ganho que falta.
+        const wantZip = !zip && /^(InitiateCheckout|AddToCart|Purchase|Lead|CompleteRegistration)$/.test(String(event_name || ''));
+        if (wantZip) {
             try {
                 const g = await getDetailedGeoFromIP(clientIP);
                 if (g) {

@@ -306,20 +306,25 @@ async function enrichLeadFromInsta(leadData, opts) {
 // geoip-lite offline). Só no Purchase (volume baixo) e só quando realmente falta.
 async function fillGeoFromIP(userData) {
     if (!userData || !userData.ip) return userData;
-    if (userData.city && userData.state) return userData;
     try {
         const geo = require('./geolocation');
-        let g = null;
-        try { if (typeof geo.getDetailedGeoFromIP === 'function') g = await geo.getDetailedGeoFromIP(userData.ip); } catch (_e) {}
-        if ((!g || (!g.city && !g.state)) && typeof geo.getGeoLocal === 'function') {
+        if (typeof geo.getGeoLocal === 'function') {
             const gl = geo.getGeoLocal(userData.ip);
-            if (gl) g = Object.assign({}, g, gl);
+            if (gl) {
+                if (!userData.city && gl.city) userData.city = gl.city;
+                if (!userData.state && gl.state) userData.state = gl.state;
+                if (!userData.country && gl.country_code) userData.country = gl.country_code;
+            }
         }
-        if (g) {
-            if (!userData.city && g.city) userData.city = g.city;
-            if (!userData.state && g.state) userData.state = g.state;
-            if (!userData.country && g.country_code) userData.country = g.country_code;
-            if (!userData.zip && g.zip) userData.zip = g.zip;
+        // CEP só existe na consulta detalhada. Cidade já preenchida não pode pular isso.
+        if (!userData.zip && typeof geo.getDetailedGeoFromIP === 'function') {
+            const g = await geo.getDetailedGeoFromIP(userData.ip);
+            if (g) {
+                if (!userData.city && g.city) userData.city = g.city;
+                if (!userData.state && g.state) userData.state = g.state;
+                if (!userData.country && g.country_code) userData.country = g.country_code;
+                if (g.zip) userData.zip = g.zip;
+            }
         }
     } catch (e) { /* non-blocking */ }
     return userData;

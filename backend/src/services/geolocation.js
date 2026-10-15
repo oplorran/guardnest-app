@@ -215,17 +215,20 @@ async function getDetailedViaIpinfo(cleanIP, token) {
             return null;
         }
         const j = await r.json();
-        const g = j.geo || {};
-        if (!g.city && !g.country_code) {
+        const g = j.geo || j;
+        const countryCode = g.country_code || (g.country && String(g.country).length === 2 ? g.country : null);
+        const city = g.city || null;
+        if (!city && !countryCode) {
             logApiCall({ provider: 'geo', operation: 'ipinfo', ok: false, statusCode: 200, durationMs: Date.now() - t0, error: 'no_geo' });
             return null;
         }
         logApiCall({ provider: 'geo', operation: 'ipinfo', ok: true, statusCode: 200, durationMs: Date.now() - t0 });
         return {
             country: g.country || null,
-            country_code: g.country_code || null,
-            city: g.city || null,
-            state: g.region || null,
+            country_code: countryCode,
+            city: city,
+            state: g.region || g.region_code || null,
+            zip: g.postal_code || g.postal || j.postal || j.postal_code || null,
             latitude: (g.latitude != null) ? g.latitude : null,
             longitude: (g.longitude != null) ? g.longitude : null,
             timezone: g.timezone || null,
@@ -255,6 +258,10 @@ async function getDetailedGeoFromIP(ip) {
             return viaIpinfo;
         }
     }
+
+    // IPinfo falhou. Cidade/país offline, sem chamada paga. O CEP fica de fora.
+    const local = getGeoLocal(cleanIP);
+    if (local) return local;
 
     const rapidApiKey = process.env.RAPIDAPI_KEY;
     if (!rapidApiKey) {

@@ -5,7 +5,7 @@ const pool = require('../database');
 const funnelRegistry = require('../lib/funnel-registry');
 const { INSTA_PIXELS, TINDER_PIXELS } = require('../config');
 const { authenticateToken, requireAdmin, leadLimiter, apiLimiter, waCheckLimiter, invalidateCache } = require('../middleware');
-const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransactionFbcFbp, enrichUserDataFromLead } = require('../services/facebook-capi');
+const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransactionFbcFbp, enrichUserDataFromLead, fillGeoFromIP } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
 const { getCountryFromIP, getDetailedGeoFromIP, getGeoLocal, generateSuspiciousLocations } = require('../services/geolocation');
 const net = require('net');
@@ -1522,15 +1522,17 @@ const capiHandler = async (req, res) => {
         try { userData = await enrichUserDataFromLead(userData); } catch (_) {}
 
         // Sem lead ainda: país/estado/cidade pelo IP (offline). Idioma só em último caso.
-        if (!userData.country || !userData.city) {
+        if (!userData.country || !userData.city || !userData.state) {
             const g = getGeoLocal(userData.ip);
             if (g) {
-                userData.country = userData.country || g.country_code;
-                if (!userData.city && String(userData.country).toUpperCase() === g.country_code) {
-                    userData.city = g.city;
-                    userData.state = userData.state || g.state;
-                }
+                if (!userData.country && g.country_code) userData.country = g.country_code;
+                if (!userData.city && g.city) userData.city = g.city;
+                if (!userData.state && g.state) userData.state = g.state;
             }
+        }
+        // CEP no checkout e na compra. PageView não chama a API paga.
+        if (!userData.zip && /^(InitiateCheckout|AddToCart|Purchase|Lead|CompleteRegistration)$/.test(String(eventName || ''))) {
+            try { userData = await fillGeoFromIP(userData); } catch (_) {}
         }
         if (!userData.country) {
             const langToCountry = { 'es': 'mx', 'pt': 'br', 'en': 'us', 'fr': 'fr', 'it': 'it', 'de': 'de' };
