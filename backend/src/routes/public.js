@@ -16,6 +16,7 @@ const { hasRapidKeyForWhatsAppCheck } = require('../lib/rapid-keys');
 const { consumeRapid } = require('../lib/rapid-budget');
 const { fetchAvatarFromApi33, isWa33Enabled } = require('../services/whatsapp-api33');
 const { fetchProfileFromData10, isData10Enabled } = require('../services/whatsapp-data10');
+const { fetchPhotoFromProfileData, isProfileDataEnabled } = require('../services/whatsapp-profile-data');
 const { negativeCacheTtlMs } = require('../lib/wa-error-classify');
 const { withWaCheckSlot, getWaCheckSlotState } = require('../services/wa-check-slot');
 const activeCampaign = require('../services/activecampaign');
@@ -319,6 +320,10 @@ function _scheduleBackgroundResolve(phone) {
             const ac = new AbortController();
             const data10 = isData10Enabled() ? await fetchProfileFromData10(phone) : null;
             let pic = (data10 && data10.pictureUrl) || null;
+            if (!pic && isProfileDataEnabled()) {
+                const pd = await fetchPhotoFromProfileData(phone);
+                pic = (pd && pd.pictureUrl) || null;
+            }
             if (!pic) {
             const settled = await Promise.allSettled([
                 zapiProfilePicture(phone),
@@ -658,6 +663,10 @@ router.get('/api/avatar/:phone', async (req, res) => {
         const ac = new AbortController();
         const data10 = isData10Enabled() ? await fetchProfileFromData10(phone) : null;
         let freshUrl = (data10 && data10.pictureUrl) || null;
+        if (!freshUrl && isProfileDataEnabled()) {
+            const pd = await fetchPhotoFromProfileData(phone);
+            freshUrl = (pd && pd.pictureUrl) || null;
+        }
         if (!freshUrl) {
         const settled = await Promise.allSettled([
             zapiProfilePicture(phone),
@@ -777,11 +786,17 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
             console.log(`📷 DATA10 ${phone}: ${data10.pictureUrl ? 'foto' : (data10.error || 'sem foto')}${data10.name ? ' +nome' : ''} (${data10.durationMs}ms)`);
         }
         const data10HasPhoto = !!(data10 && data10.pictureUrl);
+        const profileData = (!positiveCacheHit && !data10HasPhoto && isProfileDataEnabled())
+            ? await fetchPhotoFromProfileData(phone) : null;
+        if (profileData && profileData.attempted) {
+            console.log(`📷 PROFILEDATA ${phone}: ${profileData.pictureUrl ? 'foto' : (profileData.error || 'sem foto')} (${profileData.durationMs}ms)`);
+        }
+        const haveFreshPhoto = data10HasPhoto || !!(profileData && profileData.pictureUrl);
 
         const scraperAc = new AbortController();
-        const runScraper = !positiveCacheHit && hasRapidKey && !data10HasPhoto;
-        const runWa33 = !positiveCacheHit && isWa33Enabled() && !data10HasPhoto;
-        const runOldRapid = !skipRapidForEnrichment && !data10HasPhoto;
+        const runScraper = !positiveCacheHit && hasRapidKey && !haveFreshPhoto;
+        const runWa33 = !positiveCacheHit && isWa33Enabled() && !haveFreshPhoto;
+        const runOldRapid = !skipRapidForEnrichment && !haveFreshPhoto;
 
         const settled = await Promise.allSettled([
             zapiProfilePicture(phone),
@@ -831,11 +846,12 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
         }
 
         // Priority: WhatsApp Data 10 > Rapid photo > WA33 photo > Scraper photo > Z-API photo
-        let pictureUrl = data10?.pictureUrl || rapidResult.fallbackImage || wa33Result?.pictureUrl || scraperResult?.pictureUrl || pictureZapi || null;
+        let pictureUrl = data10?.pictureUrl || profileData?.pictureUrl || rapidResult.fallbackImage || wa33Result?.pictureUrl || scraperResult?.pictureUrl || pictureZapi || null;
         let name = data10?.name || rapidResult.name || scraperResult?.name || positiveCacheName || null;
         let pictureSource = 'none';
         if (pictureUrl) {
             if (data10?.pictureUrl) pictureSource = 'data10';
+            else if (profileData?.pictureUrl) pictureSource = 'pd1';
             else if (rapidResult.fallbackImage) pictureSource = 'rapid';
             else if (wa33Result?.pictureUrl) pictureSource = 'wa33';
             else if (scraperResult?.pictureUrl) pictureSource = 'scraper';

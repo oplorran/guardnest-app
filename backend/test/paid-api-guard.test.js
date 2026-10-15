@@ -4,6 +4,7 @@ const { decidePaidAccess } = require('../src/lib/paid-api-guard');
 const { consumeRapid, _resetForTests } = require('../src/lib/rapid-budget');
 const { parseAvatar } = require('../src/services/whatsapp-api33');
 const { parsePicture, parseName } = require('../src/services/whatsapp-data10');
+const { parseProfilePhoto } = require('../src/services/whatsapp-profile-data');
 
 const allow = (host) => host === 'go.zappdetect.com' || host === 'perfect.zappdetect.com';
 
@@ -99,6 +100,16 @@ describe('whatsapp-data10', () => {
     it('ignora nome vazio', () => {
         assert.equal(parseName({ name: '   ' }), null);
         assert.equal(parseName({ name: 'Ana' }), 'Ana');
+    });
+});
+
+describe('whatsapp-profile-data', () => {
+    it('lê a URL quando status é success', () => {
+        assert.equal(parseProfilePhoto({ status: 'success', url: 'https://pps.whatsapp.net/v/a.jpg' }), 'https://pps.whatsapp.net/v/a.jpg');
+    });
+    it('ignora resposta sem foto', () => {
+        assert.equal(parseProfilePhoto({ status: 'success' }), null);
+        assert.equal(parseProfilePhoto({ status: 'error', url: 'https://pps.whatsapp.net/v/a.jpg' }), null);
     });
 });
 
