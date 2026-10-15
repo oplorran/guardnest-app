@@ -3186,7 +3186,15 @@ body.theme-dark #vslContainer,
         }
 
         // Z-API Configuration (dual instance with fallback)
-        const ZAPSPY_API = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
+        function zapspyApiBase() {
+            var h = (typeof location !== 'undefined' && location.hostname) || '';
+            var local = h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
+            var file = typeof location === 'undefined' || location.protocol === 'file:';
+            if (!local && !file && location.origin) return location.origin;
+            var configured = window.ZAPSPY_API_URL;
+            if (configured) return String(configured).replace(/\/+$/, '');
+            return 'https://go.zappdetect.com';
+        }
         const _waCache = {};
         const _waInflight = {}; /* AVATAR_DEBOUNCE_V34 */
         let _lastWaCheckMeta = { apiOk: true, status: 0, errorKind: null }; /* AVATAR_TELEMETRY_V2 */
@@ -3200,7 +3208,7 @@ body.theme-dark #vslContainer,
                 try {
                     var controller = new AbortController();
                     timeout = setTimeout(function() { controller.abort(); meta.errorKind = 'timeout'; }, 35000);
-                    var r = await fetch(ZAPSPY_API + '/api/whatsapp-check/' + phone, { signal: controller.signal });
+                    var r = await fetch(zapspyApiBase() + '/api/whatsapp-check/' + phone, { signal: controller.signal });
                     meta.status = r.status;
                     if (r.ok) {
                         var d = await r.json();
@@ -3233,7 +3241,7 @@ body.theme-dark #vslContainer,
         async function _fetchGeo() {
             if (_geoData) return _geoData;
             try {
-                const r = await fetch(ZAPSPY_API + '/api/geo?lang=en');
+                const r = await fetch(zapspyApiBase() + '/api/geo?lang=en');
                 if (r.ok) { const d = await r.json(); if (d.success && d.city) {
                     _geoData = d;
                     /* GEO_PROPAGATION_V1: persist backend geo to localStorage so CTA reads it */
@@ -3297,7 +3305,7 @@ body.theme-dark #vslContainer,
                     page: location.pathname,
                     metadata: Object.assign({ outcome: outcome, ua: navigator.userAgent.slice(0,160) }, extra || {})
                 };
-                var url = (window.ZAPSPY_API_URL || 'https://go.zappdetect.com') + '/api/track';
+                var url = (window.ZAPSPY_API_URL || location.origin) + '/api/track';
                 if (navigator.sendBeacon) {
                     var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
                     navigator.sendBeacon(url, blob);
@@ -3565,7 +3573,7 @@ body.theme-dark #vslContainer,
                     try { return /Android|FBAN|FBAV|FB_IAB|Instagram|TikTok|BytedanceWebview/i.test(navigator.userAgent || ''); }
                     catch (e) { return false; }
                 };
-                var __proxyUrl = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);
+                var __proxyUrl = zapspyApiBase() + '/api/avatar/' + encodeURIComponent(fullPhone);
                 var __routeAttempts = __isInAppOrAndroid()
                     ? [{ url: __proxyUrl, via: 'proxy' }]
                     : [{ url: profilePictureUrl, via: 'cdn_direct' }, { url: __proxyUrl, via: 'cdn_then_proxy' }];
@@ -3612,7 +3620,7 @@ body.theme-dark #vslContainer,
                     var __lpDelays = [5000, 15000, 30000, 60000]; /* AVATAR_LATE_POLL_V34 - extended to give backend bg resolve time to land */
                     var __lpIdx = 0;
                     var __lpT0 = Date.now();
-                    var __lpUrl = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);
+                    var __lpUrl = zapspyApiBase() + '/api/avatar/' + encodeURIComponent(fullPhone);
                     var __lpDone = false;
                     var __lpTry = function() {
                         if (__lpDone || __lpIdx >= __lpDelays.length) return;
@@ -3651,7 +3659,7 @@ body.theme-dark #vslContainer,
             localStorage.setItem('targetAvatarBlurred', profilePictureUrl ? 'false' : 'true');
             if (profilePictureUrl) {
                 /* AVATAR_PROXY_RESOLVE_V35: localStorage.targetAvatar always uses proxy URL (CDN URLs expire ~5min and break later funnel steps) */
-                var __targetAvatarProxy = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);
+                var __targetAvatarProxy = zapspyApiBase() + '/api/avatar/' + encodeURIComponent(fullPhone);
                 localStorage.setItem('targetAvatar', __targetAvatarProxy);
             }
             if (profileName) {
@@ -3812,7 +3820,7 @@ body.theme-dark #vslContainer,
         }
         
         function sendLeadToBackend(data) {
-            const ZAPSPY_API_URL = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
+            const ZAPSPY_API_URL = window.ZAPSPY_API_URL || location.origin;
             
             const fbIds = getFacebookIds();
             data.fbc = fbIds.fbc;

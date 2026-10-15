@@ -209,7 +209,7 @@
             var targetPhone = localStorage.getItem('targetPhone') || '';
             if (!email || !targetPhone) return;
             if (localStorage.getItem('targetBackfilled') === targetPhone) return;
-            var apiBase = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
+            var apiBase = window.ZAPSPY_API_URL || location.origin;
             var ownWa = localStorage.getItem('userWhatsApp') || '';
             if (ownWa.replace(/\D/g, '') === String(targetPhone).replace(/\D/g, '')) ownWa = '';
             fetch(apiBase + '/api/leads/target', {

@@ -20,10 +20,5 @@
             : location.protocol + '//' + h + ':3000';
         return;
     }
-    var railwayHosts = ['go.zappdetect.com', 'zapspy-funnel-production.up.railway.app'];
-    if (railwayHosts.indexOf(h) !== -1) {
-        window.ZAPSPY_API_URL = location.origin;
-        return;
-    }
-    window.ZAPSPY_API_URL = PROD;
+    window.ZAPSPY_API_URL = location.origin;
 })();

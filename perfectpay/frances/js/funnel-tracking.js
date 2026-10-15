@@ -6,7 +6,13 @@
 
 const FunnelTracker = {
     // Backend API URL - configure after deploying
-    API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
+    API_URL: (function () {
+        try {
+            var h = location.hostname || '';
+            if (h && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && location.protocol !== 'file:') return location.origin;
+        } catch (e) {}
+        return window.ZAPSPY_API_URL || location.origin;
+    })(),
     
     // Get or create visitor ID (uses TrackingUtils if available)
     getVisitorId: function() {

@@ -8,7 +8,13 @@
 (function () { try { var w = (localStorage.getItem('userWhatsApp') || '').replace(/\D/g, ''); if (w && w === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) localStorage.removeItem('userWhatsApp'); } catch (e) {} })();
 
 const RmkTracking = {
-    API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
+    API_URL: (function () {
+        try {
+            var h = location.hostname || '';
+            if (h && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && location.protocol !== 'file:') return location.origin;
+        } catch (e) {}
+        return window.ZAPSPY_API_URL || location.origin;
+    })(),
 
     generateEventId: function(eventName) {
         return eventName + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);

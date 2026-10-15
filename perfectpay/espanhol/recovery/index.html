@@ -485,7 +485,7 @@ img, video, iframe { max-width: 100%; height: auto; }
     // Produto sem-afiliado (só e-mail): busca o código novo do recovery ES.
     // Fallback embutido no buildCheckoutUrl se não carregar. Env-driven no Render.
     try {
-        var _base = window.ZAPSPY_API_URL || window.location.origin || 'https://go.zappdetect.com';
+        var _base = window.ZAPSPY_API_URL || window.location.origin || location.origin;
         fetch(_base + '/api/wa/checkout-config', { cache: 'no-store' })
             .then(function (r) { return r.json(); })
             .then(function (d) { if (d && d.success) window.WA_CK = d; })

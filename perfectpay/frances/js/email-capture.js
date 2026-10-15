@@ -8,7 +8,7 @@
 // After deploying to Railway, paste your URL below:
 // Example: 'https://Whats Spy-backend.up.railway.app'
 // ============================================================
-const ZAPSPY_API_URL = window.ZAPSPY_API_URL || 'https://go.zappdetect.com'; // Railway backend URL
+const ZAPSPY_API_URL = window.ZAPSPY_API_URL || location.origin; // Railway backend URL
 
 const EmailCapture = {
     modalShown: false,
@@ -513,7 +513,7 @@ window.EmailCapture = EmailCapture;
 
 /* ===== Correction de faute de frappe + validation douce de l'e-mail (ne bloque pas) ===== */
 (function () {
-    var API = (window.ZAPSPY_API_URL || 'https://go.zappdetect.com');
+    var API = (window.ZAPSPY_API_URL || location.origin);
     var DYM = 'Vouliez-vous dire';
     var WARN = "Cet e-mail pourrait ne pas exister — vérifiez-le pour recevoir votre accès.";
     var COMMON = ['gmail.com','googlemail.com','yahoo.com','yahoo.fr','ymail.com','hotmail.com','hotmail.fr','outlook.com','outlook.fr','live.com','live.fr','msn.com','icloud.com','me.com','aol.com','protonmail.com','proton.me','gmx.com','gmx.net','mail.com','yandex.com','zoho.com','orange.fr','wanadoo.fr','laposte.net','free.fr','sfr.fr','libero.it','web.de'];

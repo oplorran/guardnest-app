@@ -3,6 +3,12 @@
  * Centralized UTM capture, Visitor ID generation, and retry logic
  * Must be loaded FIRST before other tracking scripts
  */
+(function () {
+    if (typeof location === 'undefined' || location.protocol === 'file:') return;
+    var h = location.hostname || '';
+    if (h === 'localhost' || h === '127.0.0.1' || h === '[::1]') return;
+    window.ZAPSPY_API_URL = location.origin;
+})();
 
 const TrackingUtils = {
     // ============================================

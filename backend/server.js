@@ -601,6 +601,11 @@ function domainGuard(req, res, next) {
     };
     const host = checkHost(origin) || checkHost(referer);
     if (!host) return next();
+    // A própria página do funil (tryfidelo, zapstalker, o próximo domínio)
+    // pode chamar a API no mesmo host. Origem de outro site continua barrada.
+    const requestHost = String(req.headers['x-forwarded-host'] || req.get('host') || '')
+        .split(',')[0].trim().split(':')[0].toLowerCase();
+    if (requestHost && host === requestHost) return next();
     if (isAllowedFrontHost(host)) return next();
     console.warn(`🚫 Domain guard blocked: origin=${origin} referer=${referer}`);
     return res.status(403).json({ error: 'Forbidden' });

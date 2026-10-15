@@ -12,7 +12,7 @@
 // Trocável no Render (env-driven).
 (function () {
     try {
-        var base = window.ZAPSPY_API_URL || window.location.origin || 'https://go.zappdetect.com';
+        var base = window.ZAPSPY_API_URL || window.location.origin || location.origin;
         fetch(base + '/api/wa/checkout-config', { cache: 'no-store' })
             .then(function (r) { return r.json(); })
             .then(function (d) { if (d && d.success) window.WA_CK = d; })
@@ -21,7 +21,13 @@
 })();
 
 const RmkTracking = {
-    API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
+    API_URL: (function () {
+        try {
+            var h = location.hostname || '';
+            if (h && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && location.protocol !== 'file:') return location.origin;
+        } catch (e) {}
+        return window.ZAPSPY_API_URL || location.origin;
+    })(),
 
     generateEventId: function(eventName) {
         return eventName + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);

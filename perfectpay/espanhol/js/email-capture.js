@@ -3,7 +3,7 @@
  * Captura contacto del usuario antes de redirigir al checkout
  */
 
-const ZAPSPY_API_URL = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
+const ZAPSPY_API_URL = window.ZAPSPY_API_URL || location.origin;
 
 const EmailCapture = {
     modalShown: false,
@@ -349,7 +349,7 @@ window.EmailCapture = EmailCapture;
 
 /* ===== Corrección de errores de tipeo + validación suave del e-mail (no bloquea) ===== */
 (function () {
-    var API = (window.ZAPSPY_API_URL || 'https://go.zappdetect.com');
+    var API = (window.ZAPSPY_API_URL || location.origin);
     var DYM = '¿Quisiste decir';
     var WARN = 'Este correo podría no existir — verifícalo para recibir tu acceso.';
     var COMMON = ['gmail.com','googlemail.com','yahoo.com','yahoo.co.uk','ymail.com','hotmail.com','hotmail.co.uk','hotmail.es','outlook.com','outlook.es','live.com','msn.com','icloud.com','me.com','aol.com','protonmail.com','proton.me','gmx.com','gmx.net','mail.com','yandex.com','zoho.com','web.de','orange.fr','libero.it','uol.com.br','bol.com.br'];

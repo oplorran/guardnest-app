@@ -1,3 +1,12 @@
+/* A página e a API moram no mesmo domínio. Define isto antes de qualquer
+ * script que leia ZAPSPY_API_URL na hora em que carrega. */
+(function () {
+    if (typeof location === 'undefined' || location.protocol === 'file:') return;
+    var h = location.hostname || '';
+    if (h === 'localhost' || h === '127.0.0.1' || h === '[::1]') return;
+    window.ZAPSPY_API_URL = location.origin;
+})();
+
 /* ============================================================
  * shared/js/geo.js
  * --------------------------------------------------------------

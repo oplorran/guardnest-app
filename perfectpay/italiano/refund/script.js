@@ -398,7 +398,7 @@ function generateProtocol() {
 }
 
 async function sendRefundRequest(data, protocol) {
-    const API_URL = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
+    const API_URL = window.ZAPSPY_API_URL || location.origin;
 
     try {
         const response = await fetch(`${API_URL}/api/refund`, {

@@ -8,7 +8,7 @@
 // After deploying to Railway, paste your URL below:
 // Example: 'https://Whats Spy-backend.up.railway.app'
 // ============================================================
-const ZAPSPY_API_URL = window.ZAPSPY_API_URL || 'https://go.zappdetect.com'; // Railway backend URL
+const ZAPSPY_API_URL = window.ZAPSPY_API_URL || location.origin; // Railway backend URL
 
 const EmailCapture = {
     modalShown: false,

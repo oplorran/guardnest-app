@@ -639,7 +639,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 localStorage.setItem('funnelVisitorId', visitorId);
             }
 
-            var ZAPSPY_API_URL = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
+            var ZAPSPY_API_URL = window.ZAPSPY_API_URL || location.origin;
             var leadData = {
                 name: name,
                 email: email,
