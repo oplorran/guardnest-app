@@ -55,6 +55,25 @@ describe('decidePaidAccess', () => {
         assert.equal(d.ok, true);
     });
 
+    it('libera same-origin mesmo sem Origin, que é o fetch do próprio funil', () => {
+        const d = decidePaidAccess({
+            secFetchSite: 'same-origin',
+            requestHost: 'tryfidelo.com',
+            isAllowedHost: () => false
+        });
+        assert.equal(d.ok, true);
+    });
+
+    it('libera quem abriu o funil e ganhou o cookie', () => {
+        const d = decidePaidAccess({
+            ewCookie: 'ew_secret',
+            workerSecret: 'ew_secret',
+            requestHost: 'tryfidelo.com',
+            isAllowedHost: () => false
+        });
+        assert.equal(d.ok, true);
+        assert.equal(d.via, 'ew-cookie');
+    });
     it('libera a isca só com o segredo do Worker', () => {
         const ok = decidePaidAccess({
             origin: 'https://honesthearth.com',

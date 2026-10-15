@@ -35,12 +35,15 @@ function decidePaidAccess(input) {
     if (secretsMatch(input.proxyHeader, input.workerSecret)) {
         return { ok: true, via: 'worker' };
     }
+    if (secretsMatch(input.ewCookie, input.workerSecret)) {
+        return { ok: true, via: 'ew-cookie' };
+    }
 
     const caller = hostOf(origin) || hostOf(referer);
     const callerOk = () => !!caller && (caller === ownHost || isAllowedHost(caller));
 
     if (site === 'same-origin' || site === 'same-site') {
-        if (callerOk()) return { ok: true, via: site };
+        if (!caller || callerOk()) return { ok: true, via: site };
         return { ok: false, via: 'foreign-same-site' };
     }
     if (site === 'cross-site') {
@@ -61,6 +64,7 @@ function paidApiGuard(req, res, next) {
         referer: req.get('referer') || '',
         secFetchSite: req.get('sec-fetch-site') || '',
         proxyHeader: req.get('x-zp-proxy') || '',
+        ewCookie: (req.cookies && req.cookies.cloak_ew) || '',
         workerSecret: process.env.ENTRY_WORKER_SECRET || '',
         requestHost: req.hostname || '',
         isAllowedHost: isAllowed
