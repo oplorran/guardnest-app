@@ -37,7 +37,7 @@ const pool = require('../database');
 const acService = require('../services/activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
-const TYPES = ['abandoned_cart', 'abandoned_cart_2', 'low_balance', 'idle_credits', 'activate_first'];
+const TYPES = ['abandoned_cart', 'abandoned_cart_2', 'low_balance', 'idle_credits', 'activate_first', 'activate_2', 'activate_3', 'first_recharge'];
 const LOCALES = ['pt', 'es', 'en', 'fr', 'it', 'de'];
 const FIELD_PERSTAG = 'NUDGE_AMOUNT';
 const LIST_NAME = 'ZapSpy - Credit Nudges';
@@ -72,9 +72,12 @@ const IDLE_COOLDOWN_DAYS = Math.min(Math.max(parseInt(process.env.NUDGE_IDLE_COO
 // ---------- Ativação (1ª análise) — gatilho de maior alavanca ----------
 // Comprou, criou conta, tem os créditos do grant, mas nunca rodou. Rodar a 1ª
 // análise multiplica a recarga ~10x (1,3% -> 13,6%). Janela: espera ACT_MIN_H
-// horas (deixa o cara tentar sozinho) até ACT_WINDOW_DAYS. Toque único.
+// horas (deixa o cara tentar sozinho) até ACT_WINDOW_DAYS. Sequência de 3 toques.
 const ACT_WINDOW_DAYS = Math.min(Math.max(parseInt(process.env.NUDGE_ACTIVATE_WINDOW_DAYS || '10', 10), 1), 60);
 const ACT_MIN_HOURS = Math.min(Math.max(parseInt(process.env.NUDGE_ACTIVATE_MIN_HOURS || '4', 10), 1), 72);
+const ACT2_HOURS = Math.min(Math.max(parseInt(process.env.NUDGE_ACTIVATE2_HOURS || '20', 10), 4), 168);
+const ACT3_HOURS = Math.min(Math.max(parseInt(process.env.NUDGE_ACTIVATE3_HOURS || '48', 10), 12), 240);
+const FIRST_RECHARGE_DAYS = Math.min(Math.max(parseInt(process.env.NUDGE_FIRST_RECHARGE_DAYS || '21', 10), 3), 60);
 
 let lastBatchAt = 0;
 let fieldIdCache = null;
@@ -241,6 +244,84 @@ const COPY = {
             'Deine <strong>%NUDGE_AMOUNT% Credits</strong> sind geladen. Es dauert <strong>30 Sekunden</strong>: tippe auf den Button, gib die Nummer ein und finde alles heraus. Niemand wird benachrichtigt, <strong>100% anonym</strong>.',
         ] },
     },
+    activate_2: {
+        pt: { subject: 'Você entrou e a primeira análise ainda não rodou', cta: 'Fazer a primeira análise', paras: [
+            'Sua conta está aberta e os <strong>%NUDGE_AMOUNT% créditos</strong> já estão lá.',
+            'A primeira análise leva cerca de <strong>30 segundos</strong>. É ela que mostra o que você comprou para ver. Ninguém é avisado.',
+        ] },
+        es: { subject: 'Entraste y el primer análisis todavía no corrió', cta: 'Hacer el primer análisis', paras: [
+            'Tu cuenta está abierta y los <strong>%NUDGE_AMOUNT% créditos</strong> ya están ahí.',
+            'El primer análisis toma unos <strong>30 segundos</strong>. Es lo que muestra lo que compraste para ver. Nadie es notificado.',
+        ] },
+        en: { subject: 'You signed in and the first analysis still has not run', cta: 'Run the first analysis', paras: [
+            'Your account is open and the <strong>%NUDGE_AMOUNT% credits</strong> are already there.',
+            'The first analysis takes about <strong>30 seconds</strong>. That is what shows you what you paid to see. No one is notified.',
+        ] },
+        fr: { subject: 'Tu es entré et la première analyse n\'a pas encore tourné', cta: 'Lancer la première analyse', paras: [
+            'Ton compte est ouvert et les <strong>%NUDGE_AMOUNT% crédits</strong> sont déjà là.',
+            'La première analyse prend environ <strong>30 secondes</strong>. C\'est elle qui montre ce que tu as payé pour voir. Personne n\'est prévenu.',
+        ] },
+        it: { subject: 'Sei entrato e la prima analisi non è ancora partita', cta: 'Avviare la prima analisi', paras: [
+            'Il tuo account è aperto e i <strong>%NUDGE_AMOUNT% crediti</strong> sono già lì.',
+            'La prima analisi richiede circa <strong>30 secondi</strong>. È quella che mostra ciò che hai pagato per vedere. Nessuno viene avvisato.',
+        ] },
+        de: { subject: 'Du bist drin und die erste Analyse ist noch nicht gelaufen', cta: 'Erste Analyse starten', paras: [
+            'Dein Konto ist offen und die <strong>%NUDGE_AMOUNT% Credits</strong> liegen schon da.',
+            'Die erste Analyse dauert etwa <strong>30 Sekunden</strong>. Sie zeigt, wofür du bezahlt hast. Niemand wird benachrichtigt.',
+        ] },
+    },
+    activate_3: {
+        pt: { subject: 'Seus créditos continuam parados no painel', cta: 'Usar meus créditos', paras: [
+            'Faz dias que a conta está aberta e a primeira análise não rodou. Os <strong>%NUDGE_AMOUNT% créditos</strong> não mostram nada enquanto ficam parados.',
+            'Abra o painel e faça a primeira agora. Leva cerca de 30 segundos e ninguém é avisado.',
+        ] },
+        es: { subject: 'Tus créditos siguen parados en el panel', cta: 'Usar mis créditos', paras: [
+            'Hace días que la cuenta está abierta y el primer análisis no corrió. Los <strong>%NUDGE_AMOUNT% créditos</strong> no muestran nada mientras están parados.',
+            'Abre el panel y haz el primero ahora. Toma unos 30 segundos y nadie es notificado.',
+        ] },
+        en: { subject: 'Your credits are still sitting unused', cta: 'Use my credits', paras: [
+            'Your account has been open for days and the first analysis has not run. The <strong>%NUDGE_AMOUNT% credits</strong> show nothing while they sit there.',
+            'Open the dashboard and run the first one now. It takes about 30 seconds and no one is notified.',
+        ] },
+        fr: { subject: 'Tes crédits sont toujours inutilisés', cta: 'Utiliser mes crédits', paras: [
+            'Ça fait des jours que le compte est ouvert et la première analyse n\'a pas tourné. Les <strong>%NUDGE_AMOUNT% crédits</strong> ne montrent rien tant qu\'ils restent là.',
+            'Ouvre le tableau de bord et lance la première maintenant. Environ 30 secondes, et personne n\'est prévenu.',
+        ] },
+        it: { subject: 'I tuoi crediti sono ancora fermi', cta: 'Usare i miei crediti', paras: [
+            'Sono giorni che l\'account è aperto e la prima analisi non è partita. I <strong>%NUDGE_AMOUNT% crediti</strong> non mostrano nulla finché restano fermi.',
+            'Apri il pannello e fai la prima adesso. Circa 30 secondi, e nessuno viene avvisato.',
+        ] },
+        de: { subject: 'Deine Credits liegen weiter ungenutzt', cta: 'Meine Credits nutzen', paras: [
+            'Dein Konto ist seit Tagen offen und die erste Analyse ist nicht gelaufen. Die <strong>%NUDGE_AMOUNT% Credits</strong> zeigen nichts, solange sie liegen bleiben.',
+            'Öffne das Panel und starte die erste jetzt. Etwa 30 Sekunden, und niemand wird benachrichtigt.',
+        ] },
+    },
+    first_recharge: {
+        pt: { subject: 'Seu saldo não cobre a próxima análise', cta: 'Recarregar créditos', paras: [
+            'Você já usou o painel. O saldo atual (<strong>%NUDGE_AMOUNT% créditos</strong>) não cobre uma nova análise completa.',
+            'Recarregue e continue de onde parou. A recarga entra na hora e inclui bônus extra — até <strong>+50%</strong> na primeira recarga.',
+        ] },
+        es: { subject: 'Tu saldo no alcanza para el próximo análisis', cta: 'Recargar créditos', paras: [
+            'Ya usaste el panel. El saldo actual (<strong>%NUDGE_AMOUNT% créditos</strong>) no alcanza para un análisis completo nuevo.',
+            'Recarga y sigue donde lo dejaste. Entra al instante e incluye bonus extra — hasta <strong>+50%</strong> en la primera recarga.',
+        ] },
+        en: { subject: 'Your balance does not cover the next analysis', cta: 'Recharge credits', paras: [
+            'You already used the dashboard. Your current balance (<strong>%NUDGE_AMOUNT% credits</strong>) is not enough for another full analysis.',
+            'Top up and pick up where you left off. It lands instantly and includes an extra bonus — up to <strong>+50%</strong> on the first recharge.',
+        ] },
+        fr: { subject: 'Ton solde ne couvre pas la prochaine analyse', cta: 'Recharger des crédits', paras: [
+            'Tu as déjà utilisé le tableau de bord. Le solde actuel (<strong>%NUDGE_AMOUNT% crédits</strong>) ne couvre pas une nouvelle analyse complète.',
+            'Recharge et reprends où tu t\'es arrêté. Ça arrive aussitôt, avec un bonus — jusqu\'à <strong>+50%</strong> sur la première recharge.',
+        ] },
+        it: { subject: 'Il tuo saldo non copre la prossima analisi', cta: 'Ricaricare crediti', paras: [
+            'Hai già usato il pannello. Il saldo attuale (<strong>%NUDGE_AMOUNT% crediti</strong>) non copre una nuova analisi completa.',
+            'Ricarica e riprendi da dove eri. Entra subito e include un bonus — fino a <strong>+50%</strong> sulla prima ricarica.',
+        ] },
+        de: { subject: 'Dein Guthaben reicht nicht für die nächste Analyse', cta: 'Credits aufladen', paras: [
+            'Du hast das Panel schon benutzt. Das aktuelle Guthaben (<strong>%NUDGE_AMOUNT% Credits</strong>) reicht nicht für eine neue vollständige Analyse.',
+            'Lade auf und mach weiter. Es kommt sofort an und enthält einen Bonus — bis zu <strong>+50%</strong> auf die erste Aufladung.',
+        ] },
+    },
 };
 
 const GREETING = { pt: 'Olá,', es: 'Hola,', en: 'Hi,', fr: 'Bonjour,', it: 'Ciao,', de: 'Hallo,' };
@@ -257,7 +338,8 @@ const UNSUB = { pt: 'Cancelar inscrição', es: 'Cancelar suscripción', en: 'Un
 
 function ctaUrlFor(type) {
     // Ativação e consumo: levam a USAR crédito (dashboard). Demais: recarregar.
-    return (type === 'idle_credits' || type === 'activate_first') ? DASHBOARD_URL : RECHARGE_URL;
+    if (type === 'idle_credits' || type === 'activate_first' || type === 'activate_2' || type === 'activate_3') return DASHBOARD_URL;
+    return RECHARGE_URL;
 }
 
 function buildHtml(type, locale) {
@@ -541,6 +623,57 @@ async function fetchActivate(limit) {
     return r.rows;
 }
 
+// 2º e 3º toques: ainda nunca rodou análise, já recebeu o toque anterior
+// há tempo suficiente, e ainda não recebeu este.
+async function fetchActivateStep(limit, prevKind, thisKind, gapHours) {
+    await ensureFollowupTable();
+    const r = await pool.queryRetry(
+        `SELECT u.id, u.email, u.locale, u.credits, u.name
+           FROM zapspy_users u
+           JOIN nudge_followups prev ON prev.email = lower(u.email) AND prev.kind = $5
+          WHERE u.email IS NOT NULL
+            AND u.credits >= $1
+            AND prev.sent_at < now() - ($2 || ' hours')::interval
+            AND u.created_at > now() - ($3 || ' days')::interval
+            AND NOT EXISTS (
+              SELECT 1 FROM zapspy_analyses a WHERE lower(a.email) = lower(u.email))
+            AND NOT EXISTS (
+              SELECT 1 FROM nudge_followups f WHERE f.email = lower(u.email) AND f.kind = $6)
+          ORDER BY prev.sent_at ASC
+          LIMIT $4`,
+        [RUN_COST, String(gapHours), String(ACT_WINDOW_DAYS), limit, prevKind, thisKind],
+    );
+    return r.rows;
+}
+
+// Usou o painel, saldo não cobre outra análise, e nunca pagou recarga.
+// Quem já tem carrinho aberto fica no nudge de carrinho, que cita o valor.
+async function fetchFirstRecharge(limit) {
+    await ensureFollowupTable();
+    const r = await pool.queryRetry(
+        `SELECT u.id, u.email, u.locale, u.credits, u.name
+           FROM zapspy_users u
+          WHERE u.email IS NOT NULL
+            AND u.credits < $1
+            AND u.created_at > now() - ($2 || ' days')::interval
+            AND EXISTS (
+              SELECT 1 FROM zapspy_analyses a WHERE lower(a.email) = lower(u.email))
+            AND NOT EXISTS (
+              SELECT 1 FROM zapspy_recharges r
+               WHERE lower(r.email) = lower(u.email) AND r.status = 'approved')
+            AND NOT EXISTS (
+              SELECT 1 FROM zapspy_recharges p
+               WHERE lower(p.email) = lower(u.email) AND p.status = 'pending'
+                 AND p.created_at > now() - interval '7 days')
+            AND NOT EXISTS (
+              SELECT 1 FROM nudge_followups f WHERE f.email = lower(u.email) AND f.kind = 'first_recharge')
+          ORDER BY u.created_at DESC
+          LIMIT $3`,
+        [RUN_COST, String(FIRST_RECHARGE_DAYS), limit],
+    );
+    return r.rows;
+}
+
 async function markCart(email) {
     await pool.queryRetry(
         `UPDATE zapspy_recharges SET recovery_emailed_at = now()
@@ -550,15 +683,34 @@ async function markCart(email) {
 }
 
 async function fetchLow(limit) {
+    await ensureFollowupTable();
     const r = await pool.queryRetry(
         `SELECT id, email, locale, credits, name
            FROM zapspy_users
           WHERE credits < $1 AND email IS NOT NULL
             AND last_seen_at > now() - interval '30 days'
             AND (low_balance_emailed_at IS NULL OR low_balance_emailed_at < now() - interval '14 days')
+            AND NOT EXISTS (
+              SELECT 1 FROM nudge_followups f
+               WHERE f.email = lower(zapspy_users.email) AND f.kind = 'first_recharge'
+                 AND f.sent_at > now() - interval '2 days')
+            AND NOT EXISTS (
+              SELECT 1 FROM zapspy_analyses a
+               WHERE lower(a.email) = lower(zapspy_users.email)
+                 AND zapspy_users.created_at > now() - ($3 || ' days')::interval
+                 AND NOT EXISTS (
+                   SELECT 1 FROM zapspy_recharges r
+                    WHERE lower(r.email) = lower(zapspy_users.email) AND r.status = 'approved')
+                 AND NOT EXISTS (
+                   SELECT 1 FROM zapspy_recharges p
+                    WHERE lower(p.email) = lower(zapspy_users.email) AND p.status = 'pending'
+                      AND p.created_at > now() - interval '7 days')
+                 AND NOT EXISTS (
+                   SELECT 1 FROM nudge_followups f2
+                    WHERE f2.email = lower(zapspy_users.email) AND f2.kind = 'first_recharge'))
           ORDER BY last_seen_at DESC
           LIMIT $2`,
-        [RUN_COST, limit],
+        [RUN_COST, limit, String(FIRST_RECHARGE_DAYS)],
     );
     return r.rows;
 }
@@ -587,11 +739,14 @@ function isPermanentRefusal(msg) {
 // (ex.: 1º toque de carrinho após alargar a janela) não engolir o lote inteiro e
 // deixar consumo/2º toque na fome. Sobra de quem não tem fila é redistribuída.
 const SEGMENTS = [
-    { key: 'activate', share: 0.30, type: 'activate_first', fetch: fetchActivate, mark: (row) => markFollowup(row.email, 'activate'), on: () => process.env.NUDGE_ACTIVATE !== '0' },
-    { key: 'cart', share: 0.25, type: 'abandoned_cart', fetch: fetchCarts, mark: (row) => markCart(row.email), on: () => true },
-    { key: 'cart2', share: 0.15, type: 'abandoned_cart_2', fetch: fetchCarts2, mark: (row) => markFollowup(row.email, 'cart_2'), on: () => process.env.NUDGE_CART2 !== '0' },
-    { key: 'idle', share: 0.20, type: 'idle_credits', fetch: fetchIdle, mark: (row) => markFollowup(row.email, 'idle'), on: () => process.env.NUDGE_IDLE === '1' },
-    { key: 'low', share: 0.10, type: 'low_balance', fetch: fetchLow, mark: (row) => markLow(row.id), on: () => true },
+    { key: 'activate', share: 0.16, type: 'activate_first', fetch: fetchActivate, mark: (row) => markFollowup(row.email, 'activate'), on: () => process.env.NUDGE_ACTIVATE !== '0' },
+    { key: 'activate2', share: 0.12, type: 'activate_2', fetch: (n) => fetchActivateStep(n, 'activate', 'activate_2', ACT2_HOURS), mark: (row) => markFollowup(row.email, 'activate_2'), on: () => process.env.NUDGE_ACTIVATE2 !== '0' },
+    { key: 'cart', share: 0.20, type: 'abandoned_cart', fetch: fetchCarts, mark: (row) => markCart(row.email), on: () => true },
+    { key: 'firstRecharge', share: 0.14, type: 'first_recharge', fetch: fetchFirstRecharge, mark: (row) => markFollowup(row.email, 'first_recharge'), on: () => process.env.NUDGE_FIRST_RECHARGE !== '0' },
+    { key: 'cart2', share: 0.10, type: 'abandoned_cart_2', fetch: fetchCarts2, mark: (row) => markFollowup(row.email, 'cart_2'), on: () => process.env.NUDGE_CART2 !== '0' },
+    { key: 'activate3', share: 0.08, type: 'activate_3', fetch: (n) => fetchActivateStep(n, 'activate_2', 'activate_3', ACT3_HOURS), mark: (row) => markFollowup(row.email, 'activate_3'), on: () => process.env.NUDGE_ACTIVATE3 !== '0' },
+    { key: 'idle', share: 0.12, type: 'idle_credits', fetch: fetchIdle, mark: (row) => markFollowup(row.email, 'idle'), on: () => process.env.NUDGE_IDLE === '1' },
+    { key: 'low', share: 0.08, type: 'low_balance', fetch: fetchLow, mark: (row) => markLow(row.id), on: () => true },
 ];
 
 async function processSegment(seg, cap, out, dryRun) {
@@ -618,7 +773,7 @@ async function processSegment(seg, cap, out, dryRun) {
 // (recovery_emailed_at / nudge_followups / low_balance_emailed_at).
 async function runNudgeBatch({ batch = 25, dryRun = false } = {}) {
     if (!acService.isConfigured()) return { skipped: 'ac_not_configured' };
-    const out = { activate: 0, cart: 0, cart2: 0, idle: 0, low: 0, failed: 0, optedOut: 0, dryRun, errors: [] };
+    const out = { activate: 0, activate2: 0, activate3: 0, cart: 0, cart2: 0, firstRecharge: 0, idle: 0, low: 0, failed: 0, optedOut: 0, dryRun, errors: [] };
     const total = Math.max(1, batch);
 
     // 1ª passada: cada segmento até sua cota.
@@ -646,8 +801,10 @@ async function autoDriveNudge() {
     lastBatchAt = Date.now();
     try {
         const res = await runNudgeBatch({ batch, dryRun: false });
-        if ((res.cart || 0) + (res.cart2 || 0) + (res.idle || 0) + (res.low || 0) > 0 || res.failed || res.optedOut) {
-            console.log(`[nudge-credits] batch cart=${res.cart} cart2=${res.cart2} idle=${res.idle} low=${res.low} optedOut=${res.optedOut || 0} failed=${res.failed}`);
+        const enviados = ['activate', 'activate2', 'activate3', 'cart', 'cart2', 'firstRecharge', 'idle', 'low']
+            .reduce((s, k) => s + (res[k] || 0), 0);
+        if (enviados > 0 || res.failed || res.optedOut) {
+            console.log(`[nudge-credits] batch activate=${res.activate} activate2=${res.activate2} activate3=${res.activate3} cart=${res.cart} cart2=${res.cart2} firstRecharge=${res.firstRecharge} idle=${res.idle} low=${res.low} optedOut=${res.optedOut || 0} failed=${res.failed}`);
         }
     } catch (e) {
         console.error('[nudge-credits] batch error:', e.message);
@@ -708,9 +865,15 @@ router.get('/api/admin/nudge-credits/audience', authenticateToken, async (_req, 
         const idle = await fetchIdle(100000);
         const low = await fetchLow(100000);
         const activate = await fetchActivate(100000);
+        const activate2 = await fetchActivateStep(100000, 'activate', 'activate_2', ACT2_HOURS);
+        const activate3 = await fetchActivateStep(100000, 'activate_2', 'activate_3', ACT3_HOURS);
+        const firstRecharge = await fetchFirstRecharge(100000);
         res.json({
             success: true,
             activate: activate.length,
+            activate2: activate2.length,
+            activate3: activate3.length,
+            firstRecharge: firstRecharge.length,
             carts: carts.length,
             carts2: carts2.length,
             idle: idle.length,
@@ -864,3 +1027,5 @@ module.exports.fetchCarts = fetchCarts;
 module.exports.fetchCarts2 = fetchCarts2;
 module.exports.fetchIdle = fetchIdle;
 module.exports.fetchLow = fetchLow;
+module.exports.fetchActivate = fetchActivate;
+module.exports.fetchFirstRecharge = fetchFirstRecharge;

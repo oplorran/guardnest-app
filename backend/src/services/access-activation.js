@@ -22,15 +22,22 @@
  * Config:
  *   ACCESS_ACTIVATION_ENABLED  '1' liga (default DESLIGADO — é e-mail em volume).
  *   ACCESS_ACTIVATION_MIN      intervalo do tick em minutos (default 30).
- *   ACCESS_ACTIVATION_MAX      teto de toques por comprador (default 5).
+ *   ACCESS_ACTIVATION_MAX      teto de toques por comprador (default 6).
  *   ACCESS_ACTIVATION_JANELA   dias de compra pra trás que ainda valem (default 16).
- *   ACCESS_ACTIVATION_DAILY    teto de e-mails por 24h corridas (default 300).
- *   ACCESS_ACTIVATION_GAPS     gaps em dias entre toques (default "1,2,4,6").
+ *   ACCESS_ACTIVATION_DAILY    piso de 350/dia no modo rápido.
+ *   ACCESS_ACTIVATION_FAST     '0' desliga a cadência curta e volta aos gaps em dias.
+ *   ACCESS_ACTIVATION_GAPS_HOURS  intervalos em horas (default "4,10,24,48,72,120").
+ *
+ * O follow-up sai pelo Resend transacional (DELIVERY_FROM), com texto novo a
+ * cada toque. O link vem da ação access_link, que não dispara o e-mail genérico
+ * do console. Se o Resend falhar, cai no resend_access antigo.
  */
 
 const pool = require('../database');
 const zapi = require('./zapi-sender');
+const resendMailer = require('./resend-mailer');
 const { fixEmailTypo } = require('../lib/email-typo');
+const cadence = require('./access-activation-copy');
 
 // Mensagem de acesso por WhatsApp (2º canal) — curta, com o link de 1 clique.
 function waMensagem(lang, url) {
@@ -55,17 +62,16 @@ const FRONT_SQL = "('zapspy.ai','x ai monitor','gram detect','tinder detect')";
 
 function ligado() { return process.env.ACCESS_ACTIVATION_ENABLED === '1'; }
 function tickMin() { const n = parseInt(process.env.ACCESS_ACTIVATION_MIN || '30', 10); return Number.isFinite(n) && n >= 1 ? n : 30; }
-function maxToques() { const n = parseInt(process.env.ACCESS_ACTIVATION_MAX || '5', 10); return Number.isFinite(n) && n >= 1 ? n : 5; }
-function janelaDias() { const n = parseInt(process.env.ACCESS_ACTIVATION_JANELA || '16', 10); return Number.isFinite(n) && n >= 1 ? n : 16; }
-function tetoDia() { const n = parseInt(process.env.ACCESS_ACTIVATION_DAILY || '300', 10); return Number.isFinite(n) && n >= 1 ? n : 300; }
-function gaps() {
-    const raw = (process.env.ACCESS_ACTIVATION_GAPS || '1,2,4,6').split(',')
-        .map((s) => parseInt(s.trim(), 10)).filter((n) => Number.isFinite(n) && n >= 0);
-    return raw.length ? raw : [1, 2, 4, 6];
+function maxToques() {
+    const n = parseInt(process.env.ACCESS_ACTIVATION_MAX || '6', 10);
+    const base = Number.isFinite(n) && n >= 1 ? n : 6;
+    if (!cadence.fast()) return base;
+    return Math.max(base, 6);
 }
-// Carência inicial: horas após a compra antes do 1º re-envio (deixa o acesso
-// normal do postback chegar primeiro). Configurável pra apertar a cadência.
-function graceHoras() { const n = parseInt(process.env.ACCESS_ACTIVATION_GRACE_HOURS || '20', 10); return Number.isFinite(n) && n >= 1 ? n : 20; }
+function janelaDias() { const n = parseInt(process.env.ACCESS_ACTIVATION_JANELA || '16', 10); return Number.isFinite(n) && n >= 1 ? n : 16; }
+function tetoDia() { return cadence.tetoDia(); }
+function graceHoras() { return cadence.graceHoras(); }
+const DELIVERY_FROM = (process.env.DELIVERY_FROM || '').trim() || undefined;
 
 async function garanteTabela() {
     await pool.query(`
@@ -77,6 +83,14 @@ async function garanteTabela() {
             done_at    timestamptz
         )
     `).catch((e) => console.error('[ativacao] tabela:', e.message));
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS access_activation_log (
+            id      bigserial PRIMARY KEY,
+            email   text NOT NULL,
+            sent_at timestamptz NOT NULL DEFAULT now()
+        )
+    `).catch((e) => console.error('[ativacao] log:', e.message));
+    await pool.query(`CREATE INDEX IF NOT EXISTS access_activation_log_sent ON access_activation_log (sent_at)`).catch(() => {});
 }
 
 // Ponte funnel→console (mesma usada pelo CRM). Inline pra o serviço ser auto-contido.
@@ -98,6 +112,39 @@ async function resendAccess(email, lang) {
     } catch (e) {
         return { ok: false, reason: e.name === 'AbortError' ? 'timeout' : e.message };
     }
+}
+
+// Link de 1 clique SEM disparar o e-mail genérico do console. O follow-up
+// escreve o próprio texto, senão os 6 toques seriam a mesma mensagem.
+async function accessLink(email, lang) {
+    const url = (process.env.SUPPORT_ACTIONS_URL || '').trim();
+    const tok = (process.env.SUPPORT_ACTIONS_TOKEN || '').trim();
+    if (!url || !tok) return null;
+    try {
+        const ctrl = new AbortController();
+        const tm = setTimeout(() => ctrl.abort(), 12000);
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'access_link', email, lang }),
+            signal: ctrl.signal,
+        });
+        clearTimeout(tm);
+        const j = await r.json().catch(() => ({}));
+        return j && j.url ? j.url : null;
+    } catch (_e) { return null; }
+}
+
+async function enviaFollowup(email, lang, touch, url) {
+    if (!resendMailer.isConfigured() || !url) return { sent: false, reason: 'resend_indisponivel' };
+    const msg = cadence.renderFollowup(lang || 'en', touch, url);
+    return resendMailer.sendResendEmail({
+        to: email,
+        subject: msg.subject,
+        html: msg.html,
+        text: msg.text,
+        from: DELIVERY_FROM,
+    });
 }
 
 /**
@@ -152,17 +199,7 @@ async function candidatos() {
     return r.rows;
 }
 
-// Está na hora do próximo toque? Sem nenhum last_at (nunca tocado nem tentado)
-// o 1º toque sai já — a carência inicial já foi aplicada na query. Depois disso,
-// qualquer novo envio OU tentativa falha (ex.: endereço suprimido) respeita o
-// gap crescente; assim um e-mail queimado é reavaliado ~1x/dia, não a cada tick.
-function naHora(row, G) {
-    if (!row.last_at) return true;
-    const t = Number(row.touches || 0);
-    const gapDias = G[Math.min(Math.max(t - 1, 0), G.length - 1)];
-    const prox = new Date(row.last_at).getTime() + gapDias * 86400000;
-    return Date.now() >= prox;
-}
+function naHora(row, gapsMs) { return cadence.naHora(row, gapsMs); }
 
 async function marcaConta(email) {
     // Quem acessou (criou conta) desde o último tick: fecha a régua.
@@ -198,12 +235,11 @@ async function roda() {
     await garanteTabela();
     await marcaConta(); // fecha quem já entrou
 
-    const G = gaps();
-    // Teto REAL de 24h: conta quantos já saíram nas últimas 24h (cada linha com
-    // touches>0 tem last_at = último envio, e o gap mínimo é 1 dia, então no
-    // máximo 1 envio/24h por pessoa — a contagem bate com e-mails enviados).
+    const G = cadence.gapsMsList();
+    // Teto de 24h conta e-mails de verdade. Com intervalo de 4h a mesma pessoa
+    // pode receber mais de um, e contar last_at subestimaria o volume.
     const jaHoje = await pool.query(
-        `SELECT count(*)::int n FROM access_activation WHERE touches > 0 AND last_at > now() - interval '24 hours'`,
+        `SELECT count(*)::int n FROM access_activation_log WHERE sent_at > now() - interval '24 hours'`,
     ).then((r) => Number(r.rows[0]?.n || 0)).catch(() => 0);
     const teto = Math.max(0, tetoDia() - jaHoje);
 
@@ -218,8 +254,21 @@ async function roda() {
         // comprador que errou o e-mail no checkout nunca recebeu o acesso. Só
         // correção segura de provedor grande; na dúvida, mantém o original.
         const sendEmail = fixEmailTypo(l.email) || l.email;
-        const r = await resendAccess(sendEmail, l.lang || 'en');
-        const emailOk = !!(r && (r.ok || r.sent));
+        const lang = l.lang || 'en';
+        const touch = Number(l.touches || 0);
+        let url = await accessLink(sendEmail, lang);
+        let emailOk = false;
+        let r = null;
+        if (url) {
+            const sent = await enviaFollowup(sendEmail, lang, touch, url);
+            emailOk = !!sent.sent;
+            if (!emailOk) r = { reason: sent.reason || 'resend' };
+        }
+        if (!emailOk) {
+            r = await resendAccess(sendEmail, lang);
+            emailOk = !!(r && (r.ok || r.sent));
+            if (!url && r && r.url) url = r.url;
+        }
 
         // 2º canal: WhatsApp pro número do PRÓPRIO comprador (leads.whatsapp), com
         // o MESMO link de 1 clique — INDEPENDENTE do e-mail: o WhatsApp é o backup
@@ -227,8 +276,8 @@ async function roda() {
         // o e-mail falha. Só nos primeiros toques. Fail-open.
         let waOk = false;
         try {
-            if (l.whatsapp && r && r.url && zapi.isEnabled() && Number(l.touches || 0) < waToques()) {
-                const w = await zapi.sendText(l.whatsapp, waMensagem(l.lang || 'en', r.url));
+            if (l.whatsapp && url && zapi.isEnabled() && Number(l.touches || 0) < waToques()) {
+                const w = await zapi.sendText(l.whatsapp, waMensagem(l.lang || 'en', url));
                 waOk = !!w.sent;
                 if (w.sent) {
                     try { require('./zapi-log').recordSend({ messageId: w.id, phone: l.whatsapp, email: l.email, kind: 'access' }); } catch (_e) {}
@@ -239,10 +288,10 @@ async function roda() {
         // SMS de acesso via AC (sem risco de ban) — só pra NÃO-acessor com número,
         // nos primeiros toques (controla custo). Fire dentro do mesmo toque.
         try {
-            if (l.whatsapp && r && r.url && Number(l.touches || 0) < smsToques()) {
+            if (l.whatsapp && url && Number(l.touches || 0) < smsToques()) {
                 const smsSvc = require('./access-sms-ac');
                 if (smsSvc.enabled()) {
-                    const sres = await smsSvc.sendAccessSms({ email: l.email, phone: l.whatsapp, link: r.url });
+                    const sres = await smsSvc.sendAccessSms({ email: l.email, phone: l.whatsapp, link: url });
                     if (sres.sent) smsEnviados++;
                 }
             }
@@ -250,7 +299,13 @@ async function roda() {
 
         if (emailOk || waOk) {
             await registraToque(l.email);
-            if (emailOk) enviados++;
+            if (emailOk) {
+                enviados++;
+                await pool.query(
+                    `INSERT INTO access_activation_log (email, sent_at) VALUES ($1, now())`,
+                    [l.email],
+                ).catch(() => {});
+            }
             if (waOk) waEnviados++;
         } else {
             await registraFalha(l.email);
@@ -283,11 +338,12 @@ function startAutoDrive() {
         console.log('[ativacao] desligado (defina ACCESS_ACTIVATION_ENABLED=1 pra ligar)');
         return;
     }
+    const horas = cadence.gapsMsList().map((ms) => Math.round((ms / 3600000) * 10) / 10);
     console.log(`[ativacao] régua de acesso ativa: a cada ${tickMin()}min,`
         + ` carência ${graceHoras()}h, até ${maxToques()} toques, janela ${janelaDias()}d,`
-        + ` gaps ${gaps().join('/')}d, teto ${tetoDia()}/dia`);
+        + ` gaps ${horas.join('/')}h, teto ${tetoDia()}/dia`);
     setInterval(tick, tickMin() * 60 * 1000);
     setTimeout(tick, 90 * 1000);
 }
 
-module.exports = { roda, tick, startAutoDrive, FRONT };
+module.exports = { roda, tick, startAutoDrive, FRONT, graceHoras, naHora, renderFollowup: cadence.renderFollowup };
