@@ -99,3 +99,9 @@ GEO_ALLOW = ""
 
 # "1" = loga cada hit no Workers Logs (bom pra debug, desliga em produção)
 LOG_HITS = "1"
+
+# Libera serviços de privacidade de CONSUMIDOR (iCloud Private Relay / Cloudflare
+# WARP — comprador real de iPhone/Safari) quando o cid secreto já foi validado.
+# "1" (padrão) = libera; "0" = volta a tratar como datacenter e manda pra white.
+# É o kill switch do fix de PageView (iPhone em Private Relay não cai mais na white).
+ALLOW_CONSUMER_RELAY = "1"

@@ -112,7 +112,6 @@ const DATACENTER_ASNS = new Set([
   16509, 14618, 8987, // Amazon AWS
   15169, 396982, 139070, 139190, // Google / Google Cloud
   8075, 8068, 8069,   // Microsoft / Azure
-  13335,              // Cloudflare
   14061,              // DigitalOcean
   16276,              // OVH
   24940,              // Hetzner
@@ -125,14 +124,25 @@ const DATACENTER_ASNS = new Set([
   51167,              // Contabo
 ]);
 
-function isDatacenterOrVerifiedBot(request) {
+// ASNs de egress de serviços de privacidade de CONSUMIDOR: iCloud Private Relay
+// (Apple) e Cloudflare WARP saem por Cloudflare (13335); o Private Relay também
+// usa Fastly (54113) e Akamai (20940). Comprador real de iPhone/Safari navega
+// por aqui. Como o `cid` secreto JÁ foi validado antes deste check, relay + cid
+// válido = comprador real (scanner não tem o cid secreto) — então liberamos.
+// Kill switch sem redeploy: ALLOW_CONSUMER_RELAY=0 volta a bloquear.
+const CONSUMER_RELAY_ASNS = new Set([13335, 54113, 20940]);
+
+function isDatacenterOrVerifiedBot(request, env) {
   const cf = request.cf || {};
   // Bot verificado que o Cloudflare já conhece (Googlebot, facebookexternalhit…)
   if (cf.botManagement && cf.botManagement.verifiedBot) return true;
   // Score de bot (quando disponível): <=30 é muito provável bot
   if (cf.botManagement && typeof cf.botManagement.score === 'number' && cf.botManagement.score > 0 && cf.botManagement.score <= 30) return true;
-  // ASN de datacenter/cloud/Meta
   const asn = Number(cf.asn || 0);
+  // Relay de consumidor (Private Relay/WARP) + cid válido = comprador real.
+  const allowRelay = !env || String(env.ALLOW_CONSUMER_RELAY || '1') !== '0';
+  if (asn && CONSUMER_RELAY_ASNS.has(asn)) return allowRelay ? false : true;
+  // ASN de datacenter/cloud/Meta
   if (asn && DATACENTER_ASNS.has(asn)) return true;
   return false;
 }
@@ -424,7 +434,7 @@ export default {
     } else if (isBot(ua)) {
       destination = 'safe';
       reason = 'bot_ua';
-    } else if (isDatacenterOrVerifiedBot(request)) {
+    } else if (isDatacenterOrVerifiedBot(request, env)) {
       destination = 'safe';
       reason = 'datacenter_asn';
     } else if (isPrefetch(request)) {
