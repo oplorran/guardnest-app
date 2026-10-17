@@ -2411,6 +2411,25 @@ router.get('/config', (req, res) => {
     // swapConfigByLang detecta o host e troca PPU... antigos → PPU... novos.
     try { gestorDomains.swapConfigByLang(req.hostname, 'instagram', cfg); } catch (_e) {}
 
+    // AFILIADO: no host de afiliado (tryfidelo), o navegador dispara os pixels
+    // GRAM ANTIGOS por idioma (os que os afiliados usam), não o 1419 do produtor.
+    // Gated por host — zapstalker/produtor e domínios de gestor NÃO são tocados.
+    // Vem por ÚLTIMO de propósito: o afiliado manda no funil de afiliado.
+    try {
+        const affPix = require('../services/affiliate-pixel');
+        let affHost = req.headers['x-forwarded-host'] || req.hostname || '';
+        if (!affPix.isAffiliateHost(affHost)) {
+            try { const ref = req.get('referer') || ''; if (ref) affHost = new URL(ref).hostname; } catch (_e) {}
+        }
+        if (affPix.isAffiliateHost(affHost)) {
+            ['en', 'es', 'pt', 'fr', 'it', 'de'].forEach(l => {
+                const ap = affPix.affiliatePixel(l);
+                if (ap && ap.id) cfg['pixel_id_' + l] = ap.id;
+            });
+            res.set('Cache-Control', 'no-store');
+        }
+    } catch (_e) { /* fail-open: mantém pixel do produtor */ }
+
     res.json(cfg);
 });
 
@@ -2486,13 +2505,24 @@ router.post('/capi', async (req, res) => {
             const ref = req.headers.referer || req.headers.origin || '';
             if (ref) host = new URL(ref).hostname || host;
         } catch (_e) {}
-        const px = gestorDomains.pixelForRequest(host, '/instagram/' + lang);
-        if (px && px.id && px.token) { pixelId = px.id; accessToken = px.token; }
-        // Pixel por BM (escopado): cookie cloak_px vence se host na allowlist.
-        const pool = require('../services/cloak-pixel-pool');
-        if (pool.isPxHost(host)) {
-            const pxp = pool.resolve((req.cookies || {}).cloak_px, 'instagram');
-            if (pxp && pxp.id && pxp.token) { pixelId = pxp.id; accessToken = pxp.token; }
+
+        // AFILIADO: no host de afiliado (tryfidelo) o CAPI vai pro pixel GRAM
+        // ANTIGO do idioma — o mesmo que o navegador dispara lá — pra deduplicar.
+        // Gated por host; produtor/gestor não entram aqui. Se o token legado não
+        // estiver em env, cai no pixel/token padrão (navegador já marcou o antigo).
+        const affPix = require('../services/affiliate-pixel');
+        if (affPix.isAffiliateHost(host)) {
+            const ap = affPix.affiliatePixel(lang);
+            if (ap && ap.id && ap.token) { pixelId = ap.id; accessToken = ap.token; }
+        } else {
+            const px = gestorDomains.pixelForRequest(host, '/instagram/' + lang);
+            if (px && px.id && px.token) { pixelId = px.id; accessToken = px.token; }
+            // Pixel por BM (escopado): cookie cloak_px vence se host na allowlist.
+            const pool = require('../services/cloak-pixel-pool');
+            if (pool.isPxHost(host)) {
+                const pxp = pool.resolve((req.cookies || {}).cloak_px, 'instagram');
+                if (pxp && pxp.id && pxp.token) { pixelId = pxp.id; accessToken = pxp.token; }
+            }
         }
     } catch (_e) { /* fail-open: mantém o pixel padrão */ }
 

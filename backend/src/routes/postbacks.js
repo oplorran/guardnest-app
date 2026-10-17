@@ -1141,7 +1141,28 @@ router.all('/api/postback/monetizze', async (req, res) => {
                     const lang = String(funnelLanguage || 'en').toLowerCase();
                     for (const row of ev.rows) {
                         let u; try { u = new URL(row.page_url); } catch (_) { continue; }
-                        const rota = (u.pathname.includes('/instagram/')) ? `/instagram/${lang}` : `/whatsapp/${lang}`;
+                        const isInsta = u.pathname.includes('/instagram/');
+                        const rota = isInsta ? `/instagram/${lang}` : `/whatsapp/${lang}`;
+                        // AFILIADO: venda de Instagram num host de afiliado (tryfidelo) manda o
+                        // Purchase pro pixel GRAM ANTIGO do idioma — o mesmo que o navegador/CAPI
+                        // do funil dispara lá. Gated por host; só age se o token legado estiver em
+                        // env (senão cai no padrão do produtor abaixo). Produtor nunca é tocado.
+                        if (isInsta) {
+                            try {
+                                const affPix = require('../services/affiliate-pixel');
+                                if (affPix.isAffiliateHost(u.hostname)) {
+                                    const ap = affPix.affiliatePixel(lang);
+                                    if (ap && ap.id && ap.token) {
+                                        capiOptions.pixelIds = [ap.id];
+                                        capiOptions.accessToken = ap.token;
+                                        capiOptions.pixelName = 'GRAM afiliado';
+                                        eventSourceUrl = row.page_url;
+                                        console.log(`📸 Afiliado ${u.hostname} -> Purchase no pixel antigo ${ap.id}`);
+                                        break;
+                                    }
+                                }
+                            } catch (_e) { /* fail-open */ }
+                        }
                         const px = gd.pixelForRequest(u.hostname, rota);
                         if (px && px.id && px.token) {
                             capiOptions.pixelIds = [px.id];
@@ -2471,7 +2492,28 @@ async function perfectpayWebhookHandler(req, res) {
                     const lang = String(funnelLanguage || 'en').toLowerCase();
                     for (const row of ev.rows) {
                         let u; try { u = new URL(row.page_url); } catch (_) { continue; }
-                        const rota = (u.pathname.includes('/instagram/')) ? `/instagram/${lang}` : `/whatsapp/${lang}`;
+                        const isInsta = u.pathname.includes('/instagram/');
+                        const rota = isInsta ? `/instagram/${lang}` : `/whatsapp/${lang}`;
+                        // AFILIADO: venda de Instagram num host de afiliado (tryfidelo) manda o
+                        // Purchase pro pixel GRAM ANTIGO do idioma — o mesmo que o navegador/CAPI
+                        // do funil dispara lá. Gated por host; só age se o token legado estiver em
+                        // env (senão cai no padrão do produtor abaixo). Produtor nunca é tocado.
+                        if (isInsta) {
+                            try {
+                                const affPix = require('../services/affiliate-pixel');
+                                if (affPix.isAffiliateHost(u.hostname)) {
+                                    const ap = affPix.affiliatePixel(lang);
+                                    if (ap && ap.id && ap.token) {
+                                        capiOptions.pixelIds = [ap.id];
+                                        capiOptions.accessToken = ap.token;
+                                        capiOptions.pixelName = 'GRAM afiliado';
+                                        eventSourceUrl = row.page_url;
+                                        console.log(`📸 Afiliado ${u.hostname} -> Purchase no pixel antigo ${ap.id}`);
+                                        break;
+                                    }
+                                }
+                            } catch (_e) { /* fail-open */ }
+                        }
                         const px = gd.pixelForRequest(u.hostname, rota);
                         if (px && px.id && px.token) {
                             capiOptions.pixelIds = [px.id];
