@@ -1582,7 +1582,15 @@ function createCloakingMiddleware() {
         }
 
         // 4) Desktop check (fast, no async)
-        if (!blockReason && blockDesktop && !isMobile(ua)) {
+        // Libera desktop QUANDO há sinal de anúncio (fbclid/fbc/fbp/utm meta/
+        // navegador in-app/cookie de quem já entrou). Clique real de anúncio no
+        // computador marca PageView; varredura/revisor que abre a URL crua (sem
+        // sinal) continua na white. Antes bloqueava TODO desktop → perdia o
+        // comprador de desktop e derrubava o PageView. Kill switch sem deploy:
+        // CLOAKING_DESKTOP_ALLOW_SIGNAL=false volta a bloquear todo desktop.
+        const allowDesktopWithSignal = (process.env.CLOAKING_DESKTOP_ALLOW_SIGNAL || 'true').toLowerCase() !== 'false';
+        if (!blockReason && blockDesktop && !isMobile(ua)
+            && !(allowDesktopWithSignal && hasGoodTrafficSignal(req, { ignoreAffQuery: true }))) {
             blockReason = 'desktop';
         }
 
