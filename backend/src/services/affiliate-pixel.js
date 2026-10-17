@@ -47,7 +47,11 @@ function isAffiliateHost(host) {
 function affiliatePixel(lang) {
     const l = /^[a-z]{2}$/.test(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'en';
     const id = LEGACY_IDS[l] || LEGACY_IDS.en;
+    // Token do CAPI, em ordem: env dedicada do afiliado > INSTA_PIXEL_TOKEN_<LANG>
+    // (confirmado por teste na Meta que esses guardam o token do pixel ANTIGO) >
+    // dedicada EN. Sem token, o navegador marca mesmo assim (fbq dispensa token).
     const token = process.env['INSTA_AFF_PIXEL_TOKEN_' + l.toUpperCase()]
+        || process.env['INSTA_PIXEL_TOKEN_' + l.toUpperCase()]
         || process.env.INSTA_AFF_PIXEL_TOKEN_EN
         || '';
     return { id, token };
