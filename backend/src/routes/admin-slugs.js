@@ -41,8 +41,8 @@ function slugCampaignLabel(id, gestor, funnel, language) {
     // SEM '#' no id: o '#' no nome da campanha vira fragmento de URL quando o Meta
     // expande {{campaign.name}} cru, cortando o utm_campaign no '#' e levando junto
     // o |{{campaign.id}}} que a UTMify usa pra casar → "UTMs inválidas". '[id]' puro
-    // não corta. Os leitores aceitam '[id]' e '[#id]' (campanhas antigas).
-    return `[${dd}/${mm} ${hh}:${mi}] - [${gestor || '?'}] - [${id}] - [${short}]`;
+    // não corta. Marcador 'CP' (ex.: [CP92]); leitores aceitam [CPid], [id] e [#id].
+    return `[${dd}/${mm} ${hh}:${mi}] - [${gestor || '?'}] - [CP${id}] - [${short}]`;
 }
 
 function fullUrl(domain, funnel, lang, code) {
@@ -585,8 +585,8 @@ router.post('/api/admin/entry-urls', authenticateToken, requireSlugOrAdmin, expr
         const mi = String(brt.getUTCMinutes()).padStart(2, '0');
         const fnEntry = ENTRY_WORKER.funnels.find((f) => f.hash === hash);
         const shortLabel = fnEntry ? fnEntry.shortLabel : hash;
-        // Sem '#' no id (ver slugCampaignLabel): o '#' cortava o utm_campaign na URL.
-        const label = `[${dd}/${mm} ${hh}:${mi}] - [${gestor || '?'}] - [${id}] - [${shortLabel}]`;
+        // Marcador 'CP' no id (ver slugCampaignLabel): o '#' cortava o utm_campaign na URL.
+        const label = `[${dd}/${mm} ${hh}:${mi}] - [${gestor || '?'}] - [CP${id}] - [${shortLabel}]`;
 
         await pool.query(`UPDATE ${ETABLE} SET campaign=$1 WHERE id=$2`, [label, id]);
 
@@ -968,7 +968,7 @@ async function refreshUtmifyCache(range = '7d', customFrom = '', customTo = '') 
         const metaByNum = {};
         if (meta && meta.results) {
             for (const r of meta.results) {
-                const m = (r.name || '').match(/\[#?(\d+)\]/);
+                const m = (r.name || '').match(/\[(?:#|CP)?(\d+)\]/i);
                 if (!m) continue;
                 metaByNum[m[1]] = {
                     clicks: r.inlineLinkClicks || 0, pageViews: r.landingPageViews || 0,
@@ -1025,7 +1025,7 @@ router.get('/api/admin/entry-urls/unified', authenticateToken, requireSlugOrAdmi
 
         // Merge
         const campaigns = ourData.rows.map(c => {
-            const num = ((c.campaign || '').match(/\[#?(\d+)\]/) || [])[1] || null;
+            const num = ((c.campaign || '').match(/\[(?:#|CP)?(\d+)\]/i) || [])[1] || null;
             const meta = num ? metaByNum[num] || null : null;
             // Humanos do período (quando o tracking cobre todo o intervalo) ou
             // cumulativo (fallback p/ períodos antes do tracking começar).

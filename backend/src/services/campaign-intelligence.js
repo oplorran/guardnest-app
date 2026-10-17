@@ -128,7 +128,7 @@ function int(v) { const n = num(v); return n === null ? null : Math.round(n); }
 
 // Extrai o #ID do nosso padrão de nome de campanha e resolve pro entry_ad_urls.id.
 function ourIdFromName(name) {
-    const m = String(name || '').match(/\[#?(\d+)\]/);
+    const m = String(name || '').match(/\[(?:#|CP)?(\d+)\]/i);
     return m ? parseInt(m[1], 10) : null;
 }
 
