@@ -1462,6 +1462,19 @@ router.get('/userinfo-username', async (req, res) => {
  * GET /api/insta/userposts
  * Get user posts by user ID
  */
+// Desembrulha posts no formato GraphQL (items[].node.* / posts[].node.*) para o
+// shape nativo (campos no topo) que o funil lê. Idempotente e cobre respostas do
+// CACHE (que podem ter sido gravadas embrulhadas antes do fix no adaptador).
+function unwrapPostNodes(data) {
+    try {
+        if (!data || typeof data !== 'object') return data;
+        const unwrap = (arr) => Array.isArray(arr) ? arr.map((p) => (p && p.node) ? p.node : p) : arr;
+        if (Array.isArray(data.items)) data.items = unwrap(data.items);
+        if (Array.isArray(data.posts)) data.posts = unwrap(data.posts);
+    } catch (e) {}
+    return data;
+}
+
 router.get('/userposts', async (req, res) => {
     const ip = getClientIP(req);
     if (checkRateLimit(ip)) {
@@ -1478,7 +1491,7 @@ router.get('/userposts', async (req, res) => {
         if (max_id) params.max_id = max_id;
         
         const data = await proxyToRapidAPI('/userposts/', params);
-        res.json(sanitizeRateLimitFields(data));
+        res.json(sanitizeRateLimitFields(unwrapPostNodes(data)));
     } catch (error) {
         console.error('Insta userposts error:', error.message);
         res.status(500).json({ error: error.message });
