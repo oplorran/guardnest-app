@@ -1117,13 +1117,20 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     let effProviders = providers.filter(p => !breakerOpen(p.tag));
     const allOpen = effProviders.length === 0;
     if (allOpen) effProviders = providers.slice();
+    // BLINDAGEM (FUNIL NUNCA PARA): o lookup de PERFIL é a entrada do funil. Se o
+    // primário responde vazio e o breaker do provedor saudável está ABERTO, a
+    // cadeia ficava presa no vazio e nunca chegava no que funciona. Para essa op
+    // crítica, tentamos TODOS os provedores na ordem, ignorando o breaker —
+    // confiabilidade acima de eficiência (um hop morto a mais é barato; funil
+    // parado não é).
+    if (isUserInfoOp) effProviders = providers.slice();
     let budgetHit = false;
     for (let round = 1; round <= maxRounds && !budgetHit; round++) {
         for (let i = 0; i < effProviders.length; i++) {
             const p = effProviders[i];
             // Pode ter aberto DURANTE este request (rodada/provider anterior) — pula.
             // No modo "ultimo recurso" (allOpen) tentamos mesmo assim, p/ recuperar.
-            if (!allOpen && breakerOpen(p.tag)) continue;
+            if (!allOpen && !isUserInfoOp && breakerOpen(p.tag)) continue;
             if (!consumeRapid('insta')) { budgetHit = true; break; }
             const startedAt = Date.now();
             try {
