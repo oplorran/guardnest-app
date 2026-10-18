@@ -1113,7 +1113,11 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     // aceitar o vazio. Typos genuinos custam esse retry (raro); perfis reais
     // passam a resolver de forma confiavel.
     const isUserInfoOp = (operation === 'userinfo_username' || operation === 'userinfo');
-    const maxRounds = isUserInfoOp ? 3 : 1;
+    // Seguidores/seguindo (avatares dos contatos/stories) também são críticos:
+    // a Stable às vezes responde "try again later" e precisa de retry/failover.
+    const isFollowOp = (operation === 'userfollowing' || operation === 'userfollowers');
+    const isCriticalOp = isUserInfoOp || isFollowOp;
+    const maxRounds = isCriticalOp ? 3 : 1;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     let lastErr = null;
@@ -1130,14 +1134,14 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     // crítica, tentamos TODOS os provedores na ordem, ignorando o breaker —
     // confiabilidade acima de eficiência (um hop morto a mais é barato; funil
     // parado não é).
-    if (isUserInfoOp) effProviders = providers.slice();
+    if (isCriticalOp) effProviders = providers.slice();
     let budgetHit = false;
     for (let round = 1; round <= maxRounds && !budgetHit; round++) {
         for (let i = 0; i < effProviders.length; i++) {
             const p = effProviders[i];
             // Pode ter aberto DURANTE este request (rodada/provider anterior) — pula.
             // No modo "ultimo recurso" (allOpen) tentamos mesmo assim, p/ recuperar.
-            if (!allOpen && !isUserInfoOp && breakerOpen(p.tag)) continue;
+            if (!allOpen && !isCriticalOp && breakerOpen(p.tag)) continue;
             if (!consumeRapid('insta')) { budgetHit = true; break; }
             const startedAt = Date.now();
             try {
@@ -1213,8 +1217,9 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         }
         // Conta inexistente confirmada pelo fallback: para de re-tentar.
         if (definitiveNotFound || budgetHit) break;
-        // Fim da rodada: se e perfil e ainda deu vazio, espera e re-tenta.
-        if (isUserInfoOp && round < maxRounds) await sleep(500 * round);
+        // Fim da rodada: se e op critica (perfil/seguidores) e ainda deu vazio/erro,
+        // espera e re-tenta.
+        if (isCriticalOp && round < maxRounds) await sleep(500 * round);
     }
 
     // Typo confirmado pelo fallback: devolve 200 not-found (o front trata) em vez
