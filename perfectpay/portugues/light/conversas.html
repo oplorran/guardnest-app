@@ -2770,6 +2770,11 @@ img,video,iframe{max-width:100%;height:auto;}
         }, 4000);
 
         function goToCTAPage() {
+            /* FUNNEL_UNLOCK_V1 — dispara conversas_unlock_click (paridade com o inglês). */
+            try {
+                if (window.zapBeacon) window.zapBeacon('conversas_unlock_click');
+                else if (window.FunnelTracker && window.FunnelTracker.track) window.FunnelTracker.track('conversas_unlock_click');
+            } catch (e) {}
             var g = (typeof targetGender !== 'undefined' && targetGender) ? targetGender : (new URLSearchParams(window.location.search).get('gender') || localStorage.getItem('targetGender') || 'male');
             var p = new URLSearchParams(window.location.search).get('phone') || localStorage.getItem('targetPhone') || '';
             var url = 'cta-unified.html?gender=' + g + (p ? '&phone=' + encodeURIComponent(p) : '');
