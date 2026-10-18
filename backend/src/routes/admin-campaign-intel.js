@@ -167,6 +167,89 @@ router.post('/api/admin/intel/action/status', authenticateToken, requireSlugOrAd
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ── Monitor de COMPRA (Purchase) do CAPI em produção ──────────────────────────
+// Lê capi_purchase_logs (gravado pelo postback da PerfectPay/Monetizze). Mostra a
+// taxa real de sucesso da Compra no Meta, por pixel/idioma/dia, + qualidade de
+// match. Isso NÃO existia num endpoint de leitura; serve o painel /painel-capi.
+router.get('/api/admin/intel/capi-purchases', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const days = Math.min(Math.max(parseInt(req.query.days) || 3, 1), 60);
+        const iv = `${days} days`;
+
+        const summary = await pool.query(`
+            SELECT
+                COUNT(*)::int AS total,
+                SUM(CASE WHEN capi_success THEN 1 ELSE 0 END)::int AS success,
+                COALESCE(SUM(fb_events_received), 0)::int AS events_received,
+                SUM(CASE WHEN has_email THEN 1 ELSE 0 END)::int AS with_email,
+                SUM(CASE WHEN has_fbc THEN 1 ELSE 0 END)::int AS with_fbc,
+                SUM(CASE WHEN has_fbp THEN 1 ELSE 0 END)::int AS with_fbp,
+                SUM(CASE WHEN has_country THEN 1 ELSE 0 END)::int AS with_country,
+                SUM(CASE WHEN lead_found THEN 1 ELSE 0 END)::int AS lead_found
+            FROM capi_purchase_logs
+            WHERE created_at >= NOW() - $1::INTERVAL
+        `, [iv]);
+
+        const byDay = await pool.query(`
+            SELECT DATE(created_at) AS day,
+                   COUNT(*)::int AS total,
+                   SUM(CASE WHEN capi_success THEN 1 ELSE 0 END)::int AS success
+            FROM capi_purchase_logs
+            WHERE created_at >= NOW() - $1::INTERVAL
+            GROUP BY DATE(created_at) ORDER BY day DESC
+        `, [iv]);
+
+        const byPixel = await pool.query(`
+            SELECT COALESCE(pixel_id,'(nenhum)') AS pixel_id,
+                   COALESCE(pixel_name,'') AS pixel_name,
+                   COUNT(*)::int AS total,
+                   SUM(CASE WHEN capi_success THEN 1 ELSE 0 END)::int AS success
+            FROM capi_purchase_logs
+            WHERE created_at >= NOW() - $1::INTERVAL
+            GROUP BY pixel_id, pixel_name ORDER BY total DESC
+        `, [iv]);
+
+        const byLang = await pool.query(`
+            SELECT COALESCE(funnel_language,'?') AS lang,
+                   COUNT(*)::int AS total,
+                   SUM(CASE WHEN capi_success THEN 1 ELSE 0 END)::int AS success
+            FROM capi_purchase_logs
+            WHERE created_at >= NOW() - $1::INTERVAL
+            GROUP BY funnel_language ORDER BY total DESC
+        `, [iv]);
+
+        const failures = await pool.query(`
+            SELECT transaction_id, product, value, currency, funnel_language, funnel_source,
+                   pixel_id, pixel_name, match_method, capi_success, fb_events_received,
+                   has_email, has_fbc, has_fbp, has_country, lead_found, created_at
+            FROM capi_purchase_logs
+            WHERE created_at >= NOW() - $1::INTERVAL AND capi_success = false
+            ORDER BY created_at DESC LIMIT 40
+        `, [iv]);
+
+        const recent = await pool.query(`
+            SELECT transaction_id, product, value, currency, funnel_language, funnel_source,
+                   pixel_id, pixel_name, match_method, capi_success, fb_events_received,
+                   has_email, has_fbc, has_fbp, has_country, lead_found, created_at
+            FROM capi_purchase_logs
+            WHERE created_at >= NOW() - $1::INTERVAL
+            ORDER BY created_at DESC LIMIT 40
+        `, [iv]);
+
+        res.json({
+            days,
+            summary: summary.rows[0] || {},
+            byDay: byDay.rows,
+            byPixel: byPixel.rows,
+            byLanguage: byLang.rows,
+            failures: failures.rows,
+            recent: recent.rows,
+        });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 // Cron do coletor (chamado pelo server.js).
 async function pollTick() { return ci.pollOnce(); }
 router.pollTick = pollTick;

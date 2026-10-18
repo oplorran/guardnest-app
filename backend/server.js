@@ -1303,6 +1303,12 @@ app.get('/painel-campanhas', (_req, res) => {
     res.set('Pragma', 'no-cache');
     res.sendFile(path.join(__dirname, 'public', 'painel-campanhas.html'));
 });
+// Monitor de Compra (Purchase) do CAPI em produção. Mesma senha de gestor.
+app.get('/painel-capi', (_req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.sendFile(path.join(__dirname, 'public', 'painel-capi.html'));
+});
 app.use('/', adminEsteirasRoutes);
 app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);

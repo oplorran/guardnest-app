@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Monitor de Compra CAPI · A Cúpula</title>
+<style>
+  :root{--bg:#0b0e14;--card:#131824;--card2:#1a2130;--bd:#232c3d;--tx:#e6eaf2;--mut:#8a94a6;--grn:#22c55e;--red:#ef4444;--yel:#eab308;--blu:#3b82f6;--pur:#8b5cf6}
+  [data-theme=light]{--bg:#f4f6fb;--card:#fff;--card2:#f0f3f9;--bd:#e3e8f0;--tx:#0b0e14;--mut:#5b6472}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+  h1{font-size:19px;margin:0;font-weight:800;letter-spacing:-.3px}
+  .sub{color:var(--mut);font-size:12px}
+  .btn{padding:8px 14px;border-radius:9px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;font-weight:600;font-size:13px}
+  .btn.p{background:linear-gradient(135deg,var(--blu),#2563eb);border:0;color:#fff}
+  .btn:hover{filter:brightness(1.08)}
+  select{padding:7px 10px;border-radius:9px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+  .card h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+  .big{font-size:30px;font-weight:800;letter-spacing:-.5px}
+  .big.g{color:var(--grn)} .big.r{color:var(--red)} .big.y{color:var(--yel)}
+  .kv{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);padding:3px 0}
+  .kv b{color:var(--tx);font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd)}
+  th{color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+  .ok{color:var(--grn);font-weight:700} .fail{color:var(--red);font-weight:700}
+  .pill{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+  .pill.g{background:rgba(34,197,94,.15);color:var(--grn)}
+  .pill.r{background:rgba(239,68,68,.15);color:var(--red)}
+  .sec{margin:18px 0 8px;font-size:14px;font-weight:700}
+  .login{max-width:360px;margin:12vh auto;text-align:center}
+  input{width:100%;padding:11px 13px;border-radius:9px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:14px}
+  .muted{color:var(--mut)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:720px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="loginBox" class="login">
+  <h1>🧾 Monitor de Compra · CAPI</h1>
+  <p class="sub">A Cúpula · acesso de gestor</p>
+  <input id="pw" type="password" placeholder="Senha" onkeydown="if(event.key==='Enter')doLogin()">
+  <div id="loginErr" style="color:var(--red);font-size:12px;margin:8px 0;min-height:16px"></div>
+  <button class="btn p" style="width:100%" onclick="doLogin()">Entrar</button>
+</div>
+
+<div id="appBox" class="wrap" style="display:none">
+  <div class="top">
+    <div>
+      <h1>🧾 Monitor de Compra (Purchase) · CAPI Meta</h1>
+      <div class="sub">Lido de <code>capi_purchase_logs</code> (postback PerfectPay/Monetizze) · <span id="upd"></span></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select id="days" onchange="loadAll()">
+        <option value="1">Hoje (UTC)</option>
+        <option value="3" selected>3 dias</option>
+        <option value="7">7 dias</option>
+        <option value="14">14 dias</option>
+        <option value="30">30 dias</option>
+      </select>
+      <button class="btn" onclick="loadAll()">↻ Atualizar</button>
+      <button id="themeBtn" class="btn" onclick="toggleTheme()">🌙</button>
+    </div>
+  </div>
+
+  <div class="grid" id="cards"></div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Por pixel</h3>
+      <table><thead><tr><th>Pixel</th><th>Total</th><th>Sucesso</th><th>%</th></tr></thead><tbody id="byPixel"></tbody></table>
+    </div>
+    <div class="card">
+      <h3>Por idioma</h3>
+      <table><thead><tr><th>Idioma</th><th>Total</th><th>Sucesso</th><th>%</th></tr></thead><tbody id="byLang"></tbody></table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h3>Por dia</h3>
+    <table><thead><tr><th>Dia</th><th>Total</th><th>Sucesso</th><th>%</th></tr></thead><tbody id="byDay"></tbody></table>
+  </div>
+
+  <div class="sec" id="failSec" style="color:var(--red);display:none">⚠️ Compras que FALHARAM no CAPI</div>
+  <div class="card" id="failCard" style="display:none">
+    <table><thead><tr><th>Quando</th><th>Produto</th><th>Idioma</th><th>Pixel</th><th>Match</th><th>Sinais</th></tr></thead><tbody id="failRows"></tbody></table>
+  </div>
+
+  <div class="sec">Últimas compras</div>
+  <div class="card">
+    <table><thead><tr><th>Quando</th><th>Produto</th><th>Valor</th><th>Idioma</th><th>Pixel</th><th>CAPI</th><th>Match</th><th>Sinais</th></tr></thead><tbody id="recent"></tbody></table>
+  </div>
+</div>
+
+<script>
+let tk = localStorage.getItem('capi_tk') || '';
+const H = () => ({Authorization:'Bearer '+tk,'Content-Type':'application/json'});
+(function(){const t=localStorage.getItem('intel_theme');if(t)document.documentElement.setAttribute('data-theme',t);})();
+if(tk) boot();
+
+async function doLogin(){
+  const pw=document.getElementById('pw').value.trim();
+  document.getElementById('loginErr').textContent='';
+  try{
+    const r=await fetch('/api/slug-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    const d=await r.json();
+    if(!r.ok||!d.token){document.getElementById('loginErr').textContent=d.error||'Senha incorreta';return;}
+    tk=d.token; localStorage.setItem('capi_tk',tk); boot();
+  }catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}
+}
+function boot(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('intel_theme')||'dark');loadAll();}
+function toggleTheme(){applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light');}
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('intel_theme',t);document.getElementById('themeBtn').textContent=t==='light'?'☀️':'🌙';}
+
+function pct(s,t){return t>0?Math.round(1000*s/t)/10:0;}
+function esc(x){return String(x==null?'':x).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+function sig(r){const o=[];if(r.has_email)o.push('email');if(r.has_fbc)o.push('fbc');if(r.has_fbp)o.push('fbp');if(r.has_country)o.push('país');if(r.lead_found)o.push('lead');return o.join(' · ')||'—';}
+function when(ts){try{return new Date(ts).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return ts;}}
+
+async function loadAll(){
+  const days=document.getElementById('days').value;
+  let d;
+  try{
+    const r=await fetch('/api/admin/intel/capi-purchases?days='+days,{headers:H()});
+    if(r.status===401||r.status===403){localStorage.removeItem('capi_tk');location.reload();return;}
+    d=await r.json();
+  }catch(e){return;}
+  const s=d.summary||{};
+  const rate=pct(s.success||0,s.total||0);
+  const rc=rate>=98?'g':rate>=90?'y':'r';
+  document.getElementById('upd').textContent='atualizado '+when(Date.now());
+  document.getElementById('cards').innerHTML=`
+    <div class="card"><h3>Compras (CAPI)</h3><div class="big">${s.total||0}</div><div class="kv"><span>events_received</span><b>${s.events_received||0}</b></div></div>
+    <div class="card"><h3>Sucesso no Meta</h3><div class="big ${rc}">${rate}%</div><div class="kv"><span>sucesso / total</span><b>${s.success||0}/${s.total||0}</b></div></div>
+    <div class="card"><h3>Qualidade de match</h3>
+      <div class="kv"><span>com email</span><b>${pct(s.with_email,s.total)}%</b></div>
+      <div class="kv"><span>com fbc</span><b>${pct(s.with_fbc,s.total)}%</b></div>
+      <div class="kv"><span>com fbp</span><b>${pct(s.with_fbp,s.total)}%</b></div>
+      <div class="kv"><span>com país</span><b>${pct(s.with_country,s.total)}%</b></div>
+    </div>
+    <div class="card"><h3>Lead encontrado</h3><div class="big">${pct(s.lead_found,s.total)}%</div><div class="kv"><span>enriquecido</span><b>${s.lead_found||0}/${s.total||0}</b></div></div>`;
+
+  const row3=(a,t,su)=>`<tr><td>${a}</td><td>${t}</td><td>${su}</td><td><span class="pill ${pct(su,t)>=98?'g':pct(su,t)>=90?'y':'r'}">${pct(su,t)}%</span></td></tr>`;
+  document.getElementById('byPixel').innerHTML=(d.byPixel||[]).map(x=>row3(esc((x.pixel_id||'')+(x.pixel_name?' · '+x.pixel_name:'')),x.total,x.success)).join('')||'<tr><td colspan=4 class=muted>sem dados</td></tr>';
+  document.getElementById('byLang').innerHTML=(d.byLanguage||[]).map(x=>row3(esc(x.lang),x.total,x.success)).join('')||'<tr><td colspan=4 class=muted>sem dados</td></tr>';
+  document.getElementById('byDay').innerHTML=(d.byDay||[]).map(x=>row3(esc(x.day),x.total,x.success)).join('')||'<tr><td colspan=4 class=muted>sem dados</td></tr>';
+
+  const fails=d.failures||[];
+  document.getElementById('failSec').style.display=fails.length?'block':'none';
+  document.getElementById('failCard').style.display=fails.length?'block':'none';
+  document.getElementById('failRows').innerHTML=fails.map(r=>`<tr><td>${when(r.created_at)}</td><td>${esc((r.product||'').slice(0,40))}</td><td>${esc(r.funnel_language)}</td><td>${esc(r.pixel_id||'—')}</td><td>${esc(r.match_method||'—')}</td><td class=muted>${sig(r)}</td></tr>`).join('');
+
+  document.getElementById('recent').innerHTML=(d.recent||[]).map(r=>`<tr>
+    <td>${when(r.created_at)}</td>
+    <td>${esc((r.product||'').slice(0,34))}</td>
+    <td>${r.value!=null?esc(r.value)+' '+esc(r.currency||''):'—'}</td>
+    <td>${esc(r.funnel_language)}</td>
+    <td>${esc(r.pixel_id||'—')}</td>
+    <td class="${r.capi_success?'ok':'fail'}">${r.capi_success?'✓':'✗'}</td>
+    <td>${esc(r.match_method||'—')}</td>
+    <td class=muted>${sig(r)}</td></tr>`).join('')||'<tr><td colspan=8 class=muted>sem compras no período</td></tr>';
+}
+</script>
+</body>
+</html>
