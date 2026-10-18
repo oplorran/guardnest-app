@@ -2473,7 +2473,7 @@ router.post('/stealth-stats/reset', authenticateToken, (req, res) => {
  * Send event to Facebook Conversions API (Server-side tracking)
  */
 router.post('/capi', async (req, res) => {
-    const { event_name, event_time, event_id, event_source_url, user_data, custom_data, language } = req.body;
+    const { event_name, event_time, event_id, event_source_url, user_data, custom_data, language, test_event_code } = req.body;
 
     if (!event_name) {
         return res.status(400).json({ error: 'event_name required' });
@@ -2592,7 +2592,11 @@ router.post('/capi', async (req, res) => {
                 language: lang,
                 pixelIds: [pixelId],
                 accessToken: accessToken,
-                eventTime: event_time ? event_time * 1000 : null
+                eventTime: event_time ? event_time * 1000 : null,
+                // test_event_code (opcional): quando enviado, o evento vai pra aba
+                // "Eventos de teste" do Events Manager e NÃO conta como real — serve
+                // pra validar o funil sem poluir o pixel. Produção nunca manda isso.
+                testEventCode: test_event_code || null
             }
         );
 

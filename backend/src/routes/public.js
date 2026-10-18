@@ -1459,7 +1459,8 @@ const capiHandler = async (req, res) => {
             funnelLanguage,    // 'en' or 'es'
             pixelIds,          // Array of custom pixel IDs (from frontend)
             accessToken,       // Custom access token (from frontend)
-            funnel             // 'instagram' -> usa o pixel GRAM SPY do idioma (server-side)
+            funnel,            // 'instagram' -> usa o pixel GRAM SPY do idioma (server-side)
+            test_event_code    // opcional: rota o evento p/ a aba "Eventos de teste" (não conta como real)
         } = req.body;
 
         if (!eventName) {
@@ -1553,7 +1554,8 @@ const capiHandler = async (req, res) => {
         const options = {
             language: funnelLanguage || 'en',
             pixelIds: pixelIds,
-            accessToken: accessToken
+            accessToken: accessToken,
+            testEventCode: test_event_code || null
         };
 
         // Funil de Instagram (upsells/thankyou): reportar no pixel dedicado GRAM SPY
