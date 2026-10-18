@@ -250,6 +250,115 @@ router.get('/api/admin/intel/capi-purchases', authenticateToken, requireSlugOrAd
     }
 });
 
+// ── Funil por FUNIL × IDIOMA (Gram + Zap) ─────────────────────────────────────
+// Gram (Instagram) sai de insta_stalker_leads (furthest_step_rank); Zap (WhatsApp)
+// sai de funnel_events (funnel='whatsapp-<lang>'). Aceita ?days=N ou ?from&to
+// (YYYY-MM-DD) pra comparar antes/depois. Serve o painel /painel-funil.
+const GRAM_STEPS = [
+    { key: 'searches', label: 'Buscas (@)' },
+    { key: 'analyzing', label: 'Análise' },
+    { key: 'feed', label: 'Feed' },
+    { key: 'direct', label: 'Direct' },
+    { key: 'lead_capture', label: 'Captura (viu)' },
+    { key: 'cta', label: 'Passou do email → Oferta' },
+    { key: 'checkout', label: 'Checkout' },
+    { key: 'conversions', label: 'Compra' },
+];
+const ZAP_STEPS = [
+    { key: 'phone_view', label: 'Spy page' },
+    { key: 'gender_select', label: 'Gênero' },
+    { key: 'phone_submit', label: 'Número enviado' },
+    { key: 'account_view', label: 'Criar conta (viu)' },
+    { key: 'email_submit', label: 'Conta criada (email)' },
+    { key: 'conversas_view', label: 'Conversas' },
+    { key: 'conversas_unlock_click', label: 'Unlock' },
+    { key: 'cta_view', label: 'Oferta (pricing)' },
+    { key: 'plan_select', label: 'Plano' },
+    { key: 'checkout_click', label: 'Checkout click' },
+    { key: 'purchase', label: 'Compra' },
+];
+
+function intelDateClause(req) {
+    const rx = /^\d{4}-\d{2}-\d{2}$/;
+    const from = rx.test(req.query.from || '') ? req.query.from : null;
+    const to = rx.test(req.query.to || '') ? req.query.to : null;
+    if (from && to) return { clause: "created_at >= $1::date AND created_at < ($2::date + INTERVAL '1 day')", params: [from, to], label: `${from} → ${to}` };
+    if (from) return { clause: "created_at >= $1::date AND created_at < ($1::date + INTERVAL '1 day')", params: [from], label: from };
+    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 90);
+    return { clause: `created_at >= NOW() - ($1 || ' days')::interval`, params: [String(days)], label: `${days} dias` };
+}
+
+function buildSteps(defs, counts, captureKey, offerKey) {
+    const base = Number(counts[defs[0].key] || 0) || 0;
+    let prev = null;
+    const steps = defs.map((d) => {
+        const c = Number(counts[d.key] || 0);
+        const fromPrev = prev != null && prev > 0 ? Math.round(1000 * c / prev) / 10 : null;
+        const fromBase = base > 0 ? Math.round(1000 * c / base) / 10 : null;
+        prev = c;
+        return { key: d.key, label: d.label, count: c, fromPrev, fromBase };
+    });
+    const cap = Number(counts[captureKey] || 0), off = Number(counts[offerKey] || 0);
+    const captureToOffer = cap > 0 ? Math.round(1000 * off / cap) / 10 : null;
+    return { steps, captureToOffer };
+}
+
+router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const dc = intelDateClause(req);
+        const uid = `COALESCE(visitor_id, 'id:' || id::text)`;
+
+        // GRAM (Instagram) — insta_stalker_leads
+        const gramQ = await pool.query(`
+            WITH pv AS (
+                SELECT COALESCE(NULLIF(language,''),'en') AS lang, ${uid} AS v,
+                       MAX(COALESCE(furthest_step_rank,1)) AS mr,
+                       BOOL_OR(converted = true) AS conv
+                FROM insta_stalker_leads
+                WHERE ${dc.clause}
+                GROUP BY COALESCE(NULLIF(language,''),'en'), ${uid}
+            )
+            SELECT lang,
+                COUNT(*) AS searches,
+                COUNT(*) FILTER (WHERE mr>=2) AS analyzing,
+                COUNT(*) FILTER (WHERE mr>=3) AS feed,
+                COUNT(*) FILTER (WHERE mr>=4) AS direct,
+                COUNT(*) FILTER (WHERE mr>=5) AS lead_capture,
+                COUNT(*) FILTER (WHERE mr>=6) AS cta,
+                COUNT(*) FILTER (WHERE mr>=7) AS checkout,
+                COUNT(*) FILTER (WHERE conv) AS conversions
+            FROM pv GROUP BY lang
+        `, dc.params);
+
+        const gram = gramQ.rows
+            .map((r) => ({ lang: r.lang, total: Number(r.searches || 0), ...buildSteps(GRAM_STEPS, r, 'lead_capture', 'cta') }))
+            .sort((a, b) => b.total - a.total);
+
+        // ZAP (WhatsApp) — funnel_events (funnel = 'whatsapp-<lang>')
+        const zapQ = await pool.query(`
+            SELECT substring(funnel from 'whatsapp-(..)') AS lang,
+                   event_type,
+                   COUNT(DISTINCT visitor_id) AS users
+            FROM funnel_events
+            WHERE funnel LIKE 'whatsapp-%' AND ${dc.clause}
+            GROUP BY 1, event_type
+        `, dc.params);
+
+        const zapByLang = {};
+        for (const row of zapQ.rows) {
+            const lg = row.lang || '?';
+            (zapByLang[lg] = zapByLang[lg] || {})[row.event_type] = Number(row.users || 0);
+        }
+        const zap = Object.keys(zapByLang)
+            .map((lg) => ({ lang: lg, total: Number(zapByLang[lg].phone_view || 0), ...buildSteps(ZAP_STEPS, zapByLang[lg], 'email_submit', 'cta_view') }))
+            .sort((a, b) => b.total - a.total);
+
+        res.json({ range: dc.label, gram, zap });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 // Cron do coletor (chamado pelo server.js).
 async function pollTick() { return ci.pollOnce(); }
 router.pollTick = pollTick;
