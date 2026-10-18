@@ -412,7 +412,13 @@ async function fetchViaStable(operation, params, key) {
 
     if (op === 'userposts') {
         const j = await stableRequest('POST', '/get_ig_user_posts.php', { username_or_url: stableUrl(ident), amount: '12' }, key);
-        return { posts: (j && j.posts) || [], items: (j && j.posts) || [], pagination_token: (j && j.pagination_token) || null };
+        // A Stable devolve os posts embrulhados em `node` (estilo GraphQL:
+        // items[].node.image_versions2), mas o funil lê image_versions2 no topo
+        // (shape nativo do Pro-Social). DESEMBRULHA o node — sem isso o perfil/DMs
+        // aparecem mas as FOTOS do feed ficam em branco.
+        const raw = (j && j.posts) || [];
+        const items = raw.map(function (p) { return (p && p.node) ? p.node : p; });
+        return { posts: items, items, pagination_token: (j && j.pagination_token) || null };
     }
     if (op === 'userfollowing' || op === 'userfollowers') {
         const data = op === 'userfollowing' ? 'following' : 'followers';
@@ -427,7 +433,8 @@ async function fetchViaStable(operation, params, key) {
     }
     if (op === 'usertaggedposts') {
         const j = await stableRequest('POST', '/get_ig_user_tagged_posts.php', { username_or_url: stableUrl(ident), amount: '12' }, key);
-        const items = (j && (j.tagged_posts || j.items)) || [];
+        const rawT = (j && (j.tagged_posts || j.items)) || [];
+        const items = rawT.map(function (p) { return (p && p.node) ? p.node : p; });
         return { total_count: items.length, items };
     }
     throw skipErr('stable: operação sem adaptador: ' + operation);
