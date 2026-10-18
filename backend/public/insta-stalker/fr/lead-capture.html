@@ -87,7 +87,7 @@
         </div>
 
         <h1 class="lc-title">Ton rapport est prêt — <b>débloque-le maintenant</b></h1>
-        <p class="lc-sub">On a trouvé les messages privés, les photos cachées et les localisations. Saisis ton e-mail et ton rapport complet <b>s'ouvre sur l'écran suivant</b> — instantanément (on t'envoie aussi une copie de secours par e-mail).</p>
+        <p class="lc-sub">On a trouvé les messages privés, les photos cachées et les localisations. Saisis ton e-mail et ton WhatsApp — ton rapport complet <b>s'ouvre sur l'écran suivant</b>, et on envoie le lien d'accès privé aux deux pour que tu ne le perdes jamais.</p>
 
         <div class="card">
             <form id="lcForm" novalidate>
@@ -98,12 +98,13 @@
                 </div>
 
                 <div class="lc-field">
-                    <label class="lc-label" for="lcPhone">WhatsApp</label>
+                    <label class="lc-label" for="lcPhone">WhatsApp (accès immédiat)</label>
                     <div class="lc-phone">
                         <div class="lc-ddi"><select id="lcDdi" aria-label="Country code"></select></div>
                         <input class="lc-input" type="tel" id="lcPhone" name="phone" inputmode="tel" autocomplete="tel" placeholder="Votre numéro WhatsApp">
                     </div>
                     <div class="lc-err-msg" id="errPhone">Entrez un numéro WhatsApp valide.</div>
+                    <div class="lc-hint" style="font-size:11.5px;color:var(--text-muted);margin:6px 0 0 2px;">🔒 Uniquement pour t'envoyer TON rapport. 100% privé — on ne prévient jamais la personne.</div>
                 </div>
 
                 <div class="lc-field">
