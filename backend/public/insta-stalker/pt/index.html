@@ -523,5 +523,33 @@
     })();
 })();
 </script>
+<script>
+/* FUNNEL_TOPO_V1 — mede o TOPO do Gram (quiz + confirmar perfil) em funnel_events. */
+(function(){
+  try {
+    var LANG='pt';
+    var vid = localStorage.getItem('zap_visitor_id');
+    if(!vid){ vid='v_'+Date.now().toString(36)+'_'+Math.random().toString(36).substr(2,9); try{localStorage.setItem('zap_visitor_id',vid);}catch(e){} }
+    var fired={};
+    function ev(name){
+      if(fired[name]) return; fired[name]=true;
+      try{
+        var body=JSON.stringify({event:name,funnel:'insta-'+LANG,visitor_id:vid,page_url:location.href});
+        if(navigator.sendBeacon) navigator.sendBeacon('/api/t/event', new Blob([body],{type:'application/json'}));
+        else fetch('/api/t/event',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true}).catch(function(){});
+      }catch(e){}
+    }
+    ev('quiz_descobrir');
+    document.addEventListener('click', function(e){
+      var t = e.target && e.target.closest ? e.target.closest('button,[onclick]') : null;
+      if(!t) return;
+      var oc = (t.getAttribute && t.getAttribute('onclick')) || '';
+      if(oc.indexOf('quizNext')!==-1) ev('quiz_genero');
+      else if(oc.indexOf('pickGender')!==-1) ev('quiz_invisivel');
+      else if(t.id==='confirmYes') ev('confirmou_perfil');
+    }, true);
+  } catch(e){}
+})();
+</script>
 </body>
 </html>

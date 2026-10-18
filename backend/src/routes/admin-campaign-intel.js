@@ -254,27 +254,36 @@ router.get('/api/admin/intel/capi-purchases', authenticateToken, requireSlugOrAd
 // Gram (Instagram) sai de insta_stalker_leads (furthest_step_rank); Zap (WhatsApp)
 // sai de funnel_events (funnel='whatsapp-<lang>'). Aceita ?days=N ou ?from&to
 // (YYYY-MM-DD) pra comparar antes/depois. Serve o painel /painel-funil.
+// Topo do Gram (quiz + confirmar perfil) — vem de funnel_events (insta-<lang>),
+// porque a linha em insta_stalker_leads só nasce na busca. É um sub-funil próprio
+// (mesmo visitor_id), medido separado do funil principal pra não misturar bases.
+const GRAM_TOPO_STEPS = [
+    { key: 'quiz_descobrir', label: 'Quiz: o que descobrir' },
+    { key: 'quiz_genero', label: 'Quiz: gênero' },
+    { key: 'quiz_invisivel', label: 'Quiz: modo invisível' },
+    { key: 'confirmou_perfil', label: 'Confirmou perfil' },
+];
 const GRAM_STEPS = [
-    { key: 'searches', label: 'Buscas (@)' },
+    { key: 'searches', label: 'Digitou @ (buscou)' },
     { key: 'analyzing', label: 'Análise' },
     { key: 'feed', label: 'Feed' },
     { key: 'direct', label: 'Direct' },
-    { key: 'lead_capture', label: 'Captura (viu)' },
-    { key: 'cta', label: 'Passou do email → Oferta' },
+    { key: 'lead_capture', label: 'Captura (email)' },
+    { key: 'cta', label: 'Oferta' },
     { key: 'checkout', label: 'Checkout' },
     { key: 'conversions', label: 'Compra' },
 ];
 const ZAP_STEPS = [
     { key: 'phone_view', label: 'Spy page' },
     { key: 'gender_select', label: 'Gênero' },
-    { key: 'phone_submit', label: 'Número enviado' },
+    { key: 'phone_submit', label: 'Número' },
     { key: 'account_view', label: 'Criar conta (viu)' },
-    { key: 'email_submit', label: 'Conta criada (email)' },
+    { key: 'email_submit', label: 'Conta (email)' },
     { key: 'conversas_view', label: 'Conversas' },
-    { key: 'conversas_unlock_click', label: 'Unlock' },
-    { key: 'cta_view', label: 'Oferta (pricing)' },
+    { key: 'conversas_unlock_click', label: 'Desbloqueou' },
+    { key: 'cta_view', label: 'Oferta' },
     { key: 'plan_select', label: 'Plano' },
-    { key: 'checkout_click', label: 'Checkout click' },
+    { key: 'checkout_click', label: 'Checkout' },
     { key: 'purchase', label: 'Compra' },
 ];
 
@@ -330,8 +339,28 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
             FROM pv GROUP BY lang
         `, dc.params);
 
+        // Topo do Gram (quiz/confirmar perfil) — funnel_events insta-<lang>.
+        const gramTopoQ = await pool.query(`
+            SELECT substring(funnel from 'insta-(..)') AS lang,
+                   event_type,
+                   COUNT(DISTINCT visitor_id) AS users
+            FROM funnel_events
+            WHERE funnel LIKE 'insta-%' AND ${dc.clause}
+            GROUP BY 1, event_type
+        `, dc.params);
+        const gramTopoByLang = {};
+        for (const row of gramTopoQ.rows) {
+            const lg = row.lang || '?';
+            (gramTopoByLang[lg] = gramTopoByLang[lg] || {})[row.event_type] = Number(row.users || 0);
+        }
+
         const gram = gramQ.rows
-            .map((r) => ({ lang: r.lang, total: Number(r.searches || 0), ...buildSteps(GRAM_STEPS, r, 'lead_capture', 'cta') }))
+            .map((r) => ({
+                lang: r.lang,
+                total: Number(r.searches || 0),
+                topo: buildSteps(GRAM_TOPO_STEPS, gramTopoByLang[r.lang] || {}, 'quiz_descobrir', 'confirmou_perfil').steps,
+                ...buildSteps(GRAM_STEPS, r, 'lead_capture', 'cta'),
+            }))
             .sort((a, b) => b.total - a.total);
 
         // ZAP (WhatsApp) — funnel_events (funnel = 'whatsapp-<lang>')
