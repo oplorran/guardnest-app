@@ -466,6 +466,17 @@ async function realtimeRequest(path, params, key) {
 
 async function fetchViaRealtime(operation, params, key) {
     const op = operation.toLowerCase();
+    // Comentários (ou likes) de um POST por shortcode/code — não usa identificador
+    // de usuário. Fonte dos "engajadores": quem comenta as fotos do alvo.
+    if (op === 'postcomments' || op === 'postlikers') {
+        const code = params.code || params.shortcode || params.media_id || params.username_or_id;
+        if (!code) throw skipErr('realtime: sem code para ' + op);
+        const path = op === 'postcomments' ? '/v1/media_comments' : '/v1/media_likes';
+        const data = await realtimeRequest(path, { code_or_id_or_url: code }, key) || {};
+        const list = data.comments || data.likers || data.users || (Array.isArray(data) ? data : []);
+        const users = (list || []).map(function (c) { return (c && c.user) ? c.user : c; }).filter(Boolean);
+        return { users: users.map(mapUser) };
+    }
     const raw = params.username ? String(params.username).replace(/^@/, '')
         : (params.userid || params.username_or_id);
     const ident = raw != null ? String(raw).replace(/^@/, '') : null;
@@ -1539,31 +1550,6 @@ router.get('/userfollowers', async (req, res) => {
  * GET /api/insta/userfollowing
  * Get who the user is following
  */
-// Agrega seguidores de TODOS os provedores configurados e mescla por pk — não
-// depende de um só. Cada scraper devolve um subconjunto dos follows recentes;
-// juntando (dedup), achamos MAIS gente real (logo, mais do gênero desejado).
-async function aggregateFollowing(op, params) {
-    const seen = Object.create(null), users = [];
-    const add = (list) => {
-        (list || []).forEach((u) => {
-            const k = String((u && (u.pk || u.username)) || '').toLowerCase();
-            if (k && !seen[k]) { seen[k] = 1; users.push(u); }
-        });
-    };
-    const tryProvider = async (kind, keyFn, adapter) => {
-        try {
-            if (PROVIDER_DISABLED.has(kind)) return;
-            const key = keyFn();
-            if (!key) return;
-            const r = await adapter(op, params, key);
-            if (r && Array.isArray(r.users)) add(r.users);
-        } catch (e) { /* um provedor falhou: os outros cobrem */ }
-    };
-    await tryProvider('stable', getRapidAPIFallbackKey, fetchViaStable);
-    await tryProvider('realtime', getRealtimeKey, fetchViaRealtime);
-    return users;
-}
-
 router.get('/userfollowing', async (req, res) => {
     const ip = getClientIP(req);
     if (checkRateLimit(ip)) {
@@ -1580,14 +1566,19 @@ router.get('/userfollowing', async (req, res) => {
         if (max_id) params.max_id = max_id;
         if (pagination_token) params.pagination_token = pagination_token;
 
-        // USA TODOS OS PROVEDORES (mescla) — mais gente real que depender de 1.
-        let data;
-        const merged = await aggregateFollowing('userfollowing', params);
-        if (merged.length) {
-            data = { users: merged, pagination_token: null };
-        } else {
-            data = await proxyToRapidAPI('/userfollowing/', params); // fallback
+        // O "following" pagina FUNDO e de forma consistente no realtime (max_id
+        // numérico: 25,50,75...). A stable aqui costuma devolver "try again later"
+        // e, misturando providers entre páginas, os tokens não batem. Então para
+        // ESTA operação usamos o realtime direto (quando disponível), com a
+        // cadeia normal como fallback. userinfo/posts seguem inalterados.
+        let data = null;
+        if (getRealtimeKey() && !PROVIDER_DISABLED.has('realtime')) {
+            try {
+                const r = await fetchViaRealtime('userfollowing', params, getRealtimeKey());
+                if (r && Array.isArray(r.users) && r.users.length) data = r;
+            } catch (e) { /* cai para a cadeia padrão */ }
         }
+        if (!data) data = await proxyToRapidAPI('/userfollowing/', params);
         res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userfollowing error:', error.message);
@@ -1845,6 +1836,62 @@ router.get('/postlikers', async (req, res) => {
     } catch (error) {
         console.error('Insta postlikers error:', error.message);
         res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * GET /api/insta/engagers?userid=<id>
+ * Pessoas REAIS conectadas ao alvo = quem COMENTA as fotos dele. Muitas são do
+ * gênero oposto que o "following" recente (25 últimos) não traz. É ADITIVO e
+ * best-effort: alvo privado / sem posts / sem comentários -> volta vazio e o
+ * funil segue como antes (following + acervo). Nunca quebra o funil.
+ */
+const engagersCache = new Map(); // userid -> { t, users }
+const ENGAGERS_TTL = 12 * 60 * 60 * 1000;
+const ENGAGERS_MAX_POSTS = parseInt(process.env.INSTA_ENGAGERS_POSTS || '6', 10);
+const ENGAGERS_MAX_USERS = parseInt(process.env.INSTA_ENGAGERS_MAX || '80', 10);
+
+router.get('/engagers', async (req, res) => {
+    const ip = getClientIP(req);
+    if (checkRateLimit(ip)) return res.status(429).json({ error: 'Rate limit exceeded. Try again later.' });
+    const { userid } = req.query;
+    if (!userid) return res.status(400).json({ error: 'User ID required' });
+    try {
+        const cached = engagersCache.get(String(userid));
+        if (cached && (Date.now() - cached.t) < ENGAGERS_TTL) {
+            return res.json({ users: cached.users, cached: true });
+        }
+        // Comentários só existem no adaptador realtime (único que suporta).
+        if (!getRealtimeKey()) return res.json({ users: [] });
+
+        // 1) Posts do alvo (privado/sem posts -> vazio).
+        let posts = null;
+        try { posts = await proxyToRapidAPI('/userposts/', { userid }); } catch (e) { posts = null; }
+        const items = (posts && (posts.items || posts.posts)) || [];
+        const codes = items
+            .map(function (it) { const n = (it && it.node) ? it.node : it; return n && n.code; })
+            .filter(Boolean).slice(0, ENGAGERS_MAX_POSTS);
+        if (!codes.length) { engagersCache.set(String(userid), { t: Date.now(), users: [] }); return res.json({ users: [] }); }
+
+        // 2) Comentaristas de cada post (em paralelo p/ não travar a análise).
+        const key = getRealtimeKey();
+        const batches = await Promise.all(codes.map(function (code) {
+            return fetchViaRealtime('postcomments', { code }, key).catch(function () { return null; });
+        }));
+        const seen = Object.create(null), users = [];
+        seen[String(userid).toLowerCase()] = 1; // nunca inclui o próprio alvo
+        batches.forEach(function (r) {
+            (r && r.users || []).forEach(function (u) {
+                if (users.length >= ENGAGERS_MAX_USERS) return;
+                const k = String((u && (u.pk || u.username)) || '').toLowerCase();
+                if (k && !seen[k] && u && u.profile_pic_url) { seen[k] = 1; users.push(u); }
+            });
+        });
+        engagersCache.set(String(userid), { t: Date.now(), users });
+        res.json({ users });
+    } catch (error) {
+        console.error('Insta engagers error:', error.message);
+        res.json({ users: [] }); // best-effort: nunca quebra o funil
     }
 });
 

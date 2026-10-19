@@ -240,3 +240,6 @@
     setInterval(heartbeat, HEARTBEAT_INTERVAL);
     heartbeat();
 })();
+
+// Carrega o tracking PADRONIZADO (zspy-stage.js) — fonte única do funil. Idempotente.
+(function(){try{if(!window.__zspyStageLoaded){window.__zspyStageLoaded=1;var s=document.createElement('script');s.src='/shared/js/zspy-stage.js?v=1';s.async=true;(document.head||document.documentElement).appendChild(s);}}catch(e){}})();

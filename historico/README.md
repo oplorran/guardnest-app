@@ -11,12 +11,24 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-10-14 — 3055 arquivos, 842.1 MB.
+Atualizado em 2026-10-19 — 3067 arquivos, 852.7 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-10-14 | [`2026-10-14-5935a75e`](./2026-10-14-5935a75e.md) | 685 | uma pergunta, porque hoje tivemos menos vendas de créditos? |
-| 2026-10-14 | [`2026-10-14-5935a75e-subagentes`](./2026-10-14-5935a75e-subagentes.md) | 17 | Investigações delegadas nessa sessão (17) |
+| 2026-10-19 | [`2026-10-19-5935a75e`](./2026-10-19-5935a75e.md) | 811 | uma pergunta, porque hoje tivemos menos vendas de créditos? |
+| 2026-10-19 | [`2026-10-19-5935a75e-subagentes`](./2026-10-19-5935a75e-subagentes.md) | 17 | Investigações delegadas nessa sessão (17) |
+| 2026-10-18 | [`2026-10-18-5935a75e-subagentes`](./2026-10-18-5935a75e-subagentes.md) | — | Subagentes — 2026-10-18 |
+| 2026-10-18 | [`2026-10-18-5935a75e`](./2026-10-18-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
+| 2026-10-17 | [`2026-10-17-5935a75e-subagentes`](./2026-10-17-5935a75e-subagentes.md) | — | Subagentes — 2026-10-17 |
+| 2026-10-17 | [`2026-10-17-5935a75e`](./2026-10-17-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
+| 2026-10-15 | [`2026-10-15-2cc64b04`](./2026-10-15-2cc64b04.md) | 192 | dê uma olhada no nosso DRE e numeros, como estamos esse mês? https://painel.pablolorran... |
+| 2026-10-15 | [`2026-10-15-2cc64b04-subagentes`](./2026-10-15-2cc64b04-subagentes.md) | 5 | Investigações delegadas nessa sessão (5) |
+| 2026-10-15 | [`2026-10-15-5935a75e-subagentes`](./2026-10-15-5935a75e-subagentes.md) | — | Subagentes — 2026-10-15 |
+| 2026-10-15 | [`2026-10-15-5935a75e`](./2026-10-15-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
+| 2026-10-14 | [`2026-10-14-2cc64b04-subagentes`](./2026-10-14-2cc64b04-subagentes.md) | — | Subagentes — 2026-10-14 |
+| 2026-10-14 | [`2026-10-14-2cc64b04`](./2026-10-14-2cc64b04.md) | — | dê uma olhada no nosso DRE e numeros, como estamos esse mês? https://painel.pablolorran... |
+| 2026-10-14 | [`2026-10-14-5935a75e-subagentes`](./2026-10-14-5935a75e-subagentes.md) | — | Subagentes — 2026-10-14 |
+| 2026-10-14 | [`2026-10-14-5935a75e`](./2026-10-14-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
 | 2026-10-13 | [`2026-10-13-5935a75e-subagentes`](./2026-10-13-5935a75e-subagentes.md) | — | Subagentes — 2026-10-13 |
 | 2026-10-13 | [`2026-10-13-5935a75e`](./2026-10-13-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
 | 2026-10-12 | [`2026-10-12-5935a75e-subagentes`](./2026-10-12-5935a75e-subagentes.md) | — | Subagentes — 2026-10-12 |
@@ -887,7 +899,6 @@ Atualizado em 2026-10-14 — 3055 arquivos, 842.1 MB.
 | 2026-10-05 | [`2026-10-05-5935a75e-subagentes 99`](./2026-10-05-5935a75e-subagentes 99.md) | — | Subagentes — 2026-10-05 |
 | 2026-10-05 | [`2026-10-05-5935a75e-subagentes`](./2026-10-05-5935a75e-subagentes.md) | — | Subagentes — 2026-10-05 |
 | 2026-10-05 | [`2026-10-05-5935a75e`](./2026-10-05-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
-| 2026-10-04 | [`2026-10-04-2cc64b04`](./2026-10-04-2cc64b04.md) | 164 | dê uma olhada no nosso DRE e numeros, como estamos esse mês? https://painel.pablolorran... |
 | 2026-10-04 | [`2026-10-04-2cc64b04 10`](./2026-10-04-2cc64b04 10.md) | — | dê uma olhada no nosso DRE e numeros, como estamos esse mês? https://painel.pablolorran... |
 | 2026-10-04 | [`2026-10-04-2cc64b04 11`](./2026-10-04-2cc64b04 11.md) | — | dê uma olhada no nosso DRE e numeros, como estamos esse mês? https://painel.pablolorran... |
 | 2026-10-04 | [`2026-10-04-2cc64b04 12`](./2026-10-04-2cc64b04 12.md) | — | dê uma olhada no nosso DRE e numeros, como estamos esse mês? https://painel.pablolorran... |
@@ -958,6 +969,7 @@ Atualizado em 2026-10-14 — 3055 arquivos, 842.1 MB.
 | 2026-10-04 | [`2026-10-04-2cc64b04 71`](./2026-10-04-2cc64b04 71.md) | — | dê uma olhada no nosso DRE e numeros, como estamos esse mês? https://painel.pablolorran... |
 | 2026-10-04 | [`2026-10-04-2cc64b04 8`](./2026-10-04-2cc64b04 8.md) | — | dê uma olhada no nosso DRE e numeros, como estamos esse mês? https://painel.pablolorran... |
 | 2026-10-04 | [`2026-10-04-2cc64b04 9`](./2026-10-04-2cc64b04 9.md) | — | dê uma olhada no nosso DRE e numeros, como estamos esse mês? https://painel.pablolorran... |
+| 2026-10-04 | [`2026-10-04-2cc64b04`](./2026-10-04-2cc64b04.md) | — | dê uma olhada no nosso DRE e numeros, como estamos esse mês? https://painel.pablolorran... |
 | 2026-10-04 | [`2026-10-04-5935a75e 10`](./2026-10-04-5935a75e 10.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
 | 2026-10-04 | [`2026-10-04-5935a75e 11`](./2026-10-04-5935a75e 11.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
 | 2026-10-04 | [`2026-10-04-5935a75e 12`](./2026-10-04-5935a75e 12.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
