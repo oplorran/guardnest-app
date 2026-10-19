@@ -67,7 +67,7 @@
         + 'adriano damiano fabiano christiano '
         // ---- lote extra masculino (BR/PT/ES/EN) p/ cobertura ~95% ----
         + 'danuzio dario dauri delci dirceu edison edmilson edvaldo elton euclides evaristo ewerton '
-        + 'genesio gentil gilmar gilson haroldo helio hernane hildo ildo itamar ivanildo jadir jair '
+        + 'genesio gentil gilmar gilson haroldo helio hernane hildo ildo itamar ivanildo jadir jair jader jaderson jadson '
         + 'jonathas joelson josias josue jucelino laercio lindomar lourival marcio marcius nivaldo '
         + 'odair oseias osmar ozeias quintino reinaldo reni ronaldinho rosivaldo sidnei tarcisio '
         + 'ubirajara valdemar valmir vanderson vicente vitorino wanderley wilson zeca ze '
@@ -92,10 +92,13 @@
     }
     // Retorna 'female'/'male' se o token (handle concatenado) comeca com um
     // primeiro nome conhecido. Ex.: "mariacosta" -> female, "carloslima" -> male.
+    // Usa o MAIOR prefixo que casa nas DUAS listas (nao a 1a lista): assim
+    // "jaderpinheiro" casa "jader"(M,5) e nao "jade"(F,4) -> homem, nao mulher.
     function startsWithKnown(tk) {
-        for (var i = 0; i < FEMALE_LIST.length; i++) if (tk.indexOf(FEMALE_LIST[i]) === 0) return 'female';
-        for (var j = 0; j < MALE_LIST.length; j++) if (tk.indexOf(MALE_LIST[j]) === 0) return 'male';
-        return null;
+        var bestLen = 0, bestG = null;
+        for (var i = 0; i < FEMALE_LIST.length; i++) if (FEMALE_LIST[i].length > bestLen && tk.indexOf(FEMALE_LIST[i]) === 0) { bestLen = FEMALE_LIST[i].length; bestG = 'female'; }
+        for (var j = 0; j < MALE_LIST.length; j++) if (MALE_LIST[j].length > bestLen && tk.indexOf(MALE_LIST[j]) === 0) { bestLen = MALE_LIST[j].length; bestG = 'male'; }
+        return bestG;
     }
 
     function normalize(s) {
