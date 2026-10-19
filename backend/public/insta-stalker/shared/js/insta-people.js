@@ -341,10 +341,11 @@
         // namorada segue), nunca quem a segue.
         var following = readArr('instagram_following');
 
-        // Exclui VERIFICADOS (famosos/influencers): todo mundo segue celebridade,
-        // e mostrar "o alvo conversa com o Fulano verificado" denuncia o fake.
+        // Verificados ENTRAM no pool (muita gente real paga o selo Meta Verified),
+        // mas vão para o FIM da fila dos reais (famosos/influencers só aparecem se
+        // faltar gente comum) — ver separação wantedV/wantedWeakV abaixo.
         var pool = dedupe(following)
-            .filter(function (p) { return p && p.username && !p.is_verified && !looksLikeBrand(p); });
+            .filter(function (p) { return p && p.username && !looksLikeBrand(p); });
 
         var withGender = pool.filter(function (p) { return p.profile_pic_url; });
 
@@ -358,20 +359,25 @@
         //   completa o minimo com gente real antes de recorrer ao fallback.
         // sameG: confiantemente do MESMO genero do alvo (nunca entra nos suspeitos).
         // unknowns: sem sinal nenhum.
-        var wanted = [], wantedWeak = [], unknowns = [], sameG = [];
+        // wanted/wantedWeak: mulheres reais (não-verificadas). wantedV/wantedWeakV:
+        // mulheres reais VERIFICADAS (podem ser "famosas"/Meta Verified) — entram
+        // só DEPOIS das comuns, nunca nos primeiros slots.
+        var wanted = [], wantedV = [], wantedWeak = [], wantedWeakV = [], unknowns = [], sameG = [];
         withGender.forEach(function (p) {
             var gs = guessGender(p, true); // estrito
-            if (want && gs === want) { wanted.push(p); return; }
+            if (want && gs === want) { (p.is_verified ? wantedV : wanted).push(p); return; }
             if (want && gs && gs !== 'unknown') { sameG.push(p); return; } // mesmo genero do alvo
             var gw = guessGender(p, false); // fraco (terminacao)
-            if (want && gw === want) wantedWeak.push(p);
+            if (want && gw === want) { (p.is_verified ? wantedWeakV : wantedWeak).push(p); }
             else unknowns.push(p);
         });
 
         // Espalha a escolha por TODO o acervo (estavel por perfil).
         var seed = targetSeed();
         wanted = seededShuffle(wanted, seed + '|w');
+        wantedV = seededShuffle(wantedV, seed + '|wv');
         wantedWeak = seededShuffle(wantedWeak, seed + '|ww');
+        wantedWeakV = seededShuffle(wantedWeakV, seed + '|wwv');
         unknowns = seededShuffle(unknowns, seed + '|u');
         sameG = seededShuffle(sameG, seed + '|sg');
 
@@ -382,15 +388,23 @@
             // são a MAIORIA. O acervo de rostos só COMPLETA o que faltar — e é
             // ESPALHADO uniformemente entre as reais (nunca em bloco no fim, que
             // denunciava "um monte de desconhecidas juntas").
-            var reals = wanted.concat(wantedWeak);
+            // Ordem dos REAIS: mulheres comuns > comuns por terminação >
+            // verificadas (famosas por último). Tudo ANTES do acervo fake.
+            var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV);
             var fillers = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
             var nReal = Math.min(reals.length, min);
-            var nFake = Math.max(0, Math.min(fillers.length, min - nReal));
+            // LIMITA os fakes a ~35% das reais (mín. 3): o feed fica majoritariamente
+            // real; os posts restantes (o feed pede 30) REPETEM reais via wrap do
+            // getSuspect — melhor repetir uma real do que encher de acervo fake.
+            var fakeCap = Math.max(3, Math.round(nReal * 0.35));
+            var nFake = Math.max(0, Math.min(fillers.length, min - nReal, fakeCap));
             result = spreadFillers(reals.slice(0, nReal), fillers.slice(0, nFake));
-            // Rede de segurança (quase nunca): completa com ambíguos/mesmo-gênero
-            // REAIS se ainda faltar (ex.: alvo que segue pouquíssima gente).
-            for (var u2 = 0; u2 < unknowns.length && result.length < min; u2++) result.push(unknowns[u2]);
-            for (var sg = 0; sg < sameG.length && result.length < min; sg++) result.push(sameG[sg]);
+            // Só se houver POUQUÍSSIMAS reais (alvo que segue quase ninguém do gênero
+            // desejado) completamos com ambíguos/mesmo-gênero reais, evitando feed vazio.
+            if (nReal < 6) {
+                for (var u2 = 0; u2 < unknowns.length && result.length < min; u2++) result.push(unknowns[u2]);
+                for (var sg = 0; sg < sameG.length && result.length < min; sg++) result.push(sameG[sg]);
+            }
         } else {
             // Acesso direto sem quiz (genero-alvo desconhecido): usa ambiguos.
             result = wanted.slice();
@@ -419,7 +433,7 @@
         // Somente FOLLOWING (quem o alvo segue) — nunca seguidores.
         var following = readArr('instagram_following');
         var pool = dedupe(following)
-            .filter(function (p) { return p && p.username && p.profile_pic_url && !p.is_verified && !looksLikeBrand(p); });
+            .filter(function (p) { return p && p.username && p.profile_pic_url && !looksLikeBrand(p); });
 
         var matched = [], others = [];
         pool.forEach(function (p) {
@@ -498,14 +512,14 @@
                 //    desejado o nome já resolveu.
                 var haveWanted = 0;
                 following.forEach(function (p) {
-                    if (!p.is_verified && !looksLikeBrand(p) && guessGender(p, true) === want) haveWanted++;
+                    if (!looksLikeBrand(p) && guessGender(p, true) === want) haveWanted++;
                 });
 
                 // 2) Candidatos p/ VISÃO = só os que o nome NÃO resolveu (unknown),
                 //    não-marca, com foto. (homens/mulheres já achados pelo nome não
                 //    gastam visão.)
                 var cands = following.filter(function (p) {
-                    return p && p.pk && p.profile_pic_url && !p._vg && !p.is_verified
+                    return p && p.pk && p.profile_pic_url && !p._vg
                         && !looksLikeBrand(p) && guessGender(p, true) === 'unknown';
                 });
                 if (!cands.length || haveWanted >= VG_TARGET) return finish();
