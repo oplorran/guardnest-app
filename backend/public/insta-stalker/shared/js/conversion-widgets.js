@@ -224,6 +224,7 @@
 
     /* ---------------- modal de retencao / exit ---------------- */
     function armExitModal() {
+        return; // POPUP DESLIGADO (pedido do gestor): remove o modal "Seu relatório está prestes a bloquear".
         var fired = false;
         var mask = d.createElement('div'); mask.className = 'cv-mask';
         var nMsgs = 12 + Math.floor(Math.random() * 7), nMedia = 7 + Math.floor(Math.random() * 6);
