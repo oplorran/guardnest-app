@@ -85,12 +85,18 @@
         try {
             const params = new URLSearchParams(window.location.search);
             const fbclid = params.get('fbclid');
-            if (fbclid && !getCookie('_fbc')) {
-                setCookie('_fbc', 'fb.1.' + Date.now() + '.' + fbclid, 90);
-            }
-            if (!getCookie('_fbp')) {
-                setCookie('_fbp', 'fb.1.' + Date.now() + '.' + Math.floor(Math.random() * 1e10), 90);
-            }
+            // Backup em localStorage: Safari/ITP pode apagar o cookie. Guardamos
+            // fbclid/_fbc/_fbp e RESTAURAMOS o cookie se ele sumir, mantendo a
+            // atribuicao (match quality do CAPI) mesmo em retorno/sessao nova.
+            if (fbclid) { try { localStorage.setItem('fbclid_raw', fbclid); } catch (e) {} }
+            var fbc = getCookie('_fbc');
+            if (!fbc && fbclid) fbc = 'fb.1.' + Date.now() + '.' + fbclid;
+            if (!fbc) { try { fbc = localStorage.getItem('_fbc') || ''; } catch (e) {} }
+            if (fbc) { setCookie('_fbc', fbc, 90); try { localStorage.setItem('_fbc', fbc); } catch (e) {} }
+            var fbp = getCookie('_fbp');
+            if (!fbp) { try { fbp = localStorage.getItem('_fbp') || ''; } catch (e) {} }
+            if (!fbp) fbp = 'fb.1.' + Date.now() + '.' + Math.floor(Math.random() * 1e10);
+            setCookie('_fbp', fbp, 90); try { localStorage.setItem('_fbp', fbp); } catch (e) {}
         } catch (e) {}
     }
 
@@ -204,8 +210,8 @@
                     language: LANGUAGE,
                     client_ip: clientIp || undefined,
                     user_data: {
-                        fbc: getCookie('_fbc'),
-                        fbp: getCookie('_fbp'),
+                        fbc: getCookie('_fbc') || ls('_fbc'),
+                        fbp: getCookie('_fbp') || ls('_fbp'),
                         external_id: ls('visitor_id'),
                         email: ls('userEmail'),
                         phone: userPhone(),
