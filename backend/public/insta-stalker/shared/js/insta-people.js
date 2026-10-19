@@ -393,10 +393,12 @@
             var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV);
             var fillers = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
             var nReal = Math.min(reals.length, min);
-            // LIMITA os fakes a ~35% das reais (mín. 3): o feed fica majoritariamente
-            // real; os posts restantes (o feed pede 30) REPETEM reais via wrap do
-            // getSuspect — melhor repetir uma real do que encher de acervo fake.
-            var fakeCap = Math.max(3, Math.round(nReal * 0.35));
+            // LIMITE de fakes graduado pela qtde de reais:
+            //   >=12 reais -> 0 fakes (sobra gente real; o feed REPETE reais via
+            //                 wrap do getSuspect em vez de mostrar acervo);
+            //   >=6  reais -> no máx. 3 fakes (espalhados);
+            //   <6   reais -> até 8 (evita feed vazio p/ alvo que segue quase ninguém).
+            var fakeCap = (nReal >= 12) ? 0 : (nReal >= 6 ? 3 : 8);
             var nFake = Math.max(0, Math.min(fillers.length, min - nReal, fakeCap));
             result = spreadFillers(reals.slice(0, nReal), fillers.slice(0, nFake));
             // Só se houver POUQUÍSSIMAS reais (alvo que segue quase ninguém do gênero
