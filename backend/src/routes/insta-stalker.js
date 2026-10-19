@@ -2253,6 +2253,32 @@ router.post('/landing', async (req, res) => {
     }
 });
 
+/**
+ * POST /api/insta/gender-batch
+ * Classifica gênero pelo ROSTO (visão) — híbrido: o funil manda só os que o nome
+ * não resolveu. Body: { items: [{ pk, pic_url }] }. Resposta: { genders: {pk: g} }.
+ * Cache por pk no banco (cada rosto é classificado 1x globalmente).
+ */
+router.post('/gender-batch', async (req, res) => {
+    try {
+        const items = (req.body && req.body.items) || [];
+        if (!Array.isArray(items) || !items.length) return res.json({ genders: {} });
+        const gv = require('../services/gender-vision');
+        if (!gv.enabled()) return res.json({ genders: {}, disabled: true });
+        // OpenAI busca a imagem por URL pública -> usamos o nosso proxy (public + cache).
+        const base = process.env.PUBLIC_IMG_BASE || (req.protocol + '://' + req.get('host'));
+        const built = items
+            .filter((x) => x && x.pk && x.pic_url)
+            .slice(0, 60)
+            .map((x) => ({ pk: String(x.pk), url: base + '/api/insta/proxy-img?url=' + encodeURIComponent(x.pic_url) }));
+        const genders = await gv.classifyGenders(built);
+        res.json({ genders });
+    } catch (e) {
+        console.error('gender-batch error:', e.message);
+        res.status(500).json({ error: e.message, genders: {} });
+    }
+});
+
 router.post('/step', async (req, res) => {
     try {
         const { visitor_id, step } = req.body || {};

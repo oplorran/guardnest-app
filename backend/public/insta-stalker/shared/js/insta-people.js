@@ -117,6 +117,9 @@
        feed de um alvo homem. Sinais confiaveis apenas: dicionario ou prefixo. */
     function guessGender(person, strict) {
         if (!person) return 'unknown';
+        // Visão (rosto) é o sinal GOLD e culturalmente neutro: se já resolvemos o
+        // gênero pela foto (_vg), ele vence o dicionário de nomes.
+        if (person._vg === 'male' || person._vg === 'female') return person._vg;
         var candidates = [];
         if (person.full_name) candidates.push(firstToken(person.full_name));
         if (person.username) {
@@ -461,12 +464,53 @@
             pump();
         } catch (e) {}
     }
-    // Espera o following aparecer (durante a análise) e pré-aquece uma vez.
+    /* ---- VISÃO: resolve gênero pelo ROSTO nos que o NOME não reconheceu ----
+       Funil é mundial; nome não cobre todas as culturas. Mandamos só os
+       "unknown" (e não-marca) com foto pro backend classificar a cara, e
+       gravamos o resultado em _vg no following (o guessGender passa a usar). */
+    function resolveGendersViaVision() {
+        return new Promise(function (resolve) {
+            try {
+                if (sessionStorage.getItem('insta_vg_done')) return resolve();
+                var following = readArr('instagram_following');
+                if (!following.length) return resolve();
+                var need = [];
+                following.forEach(function (p) {
+                    if (!p || !p.pk || !p.profile_pic_url || p._vg) return;
+                    if (looksLikeBrand(p)) return;             // marca não precisa de rosto
+                    if (guessGender(p, true) !== 'unknown') return; // nome já resolveu
+                    need.push({ pk: p.pk, pic_url: p.profile_pic_url });
+                });
+                if (!need.length) { sessionStorage.setItem('insta_vg_done', '1'); return resolve(); }
+                fetch('/api/insta/gender-batch', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ items: need.slice(0, 40) })
+                }).then(function (r) { return r.json(); }).then(function (d) {
+                    var g = (d && d.genders) || {};
+                    var changed = false;
+                    following.forEach(function (p) {
+                        var v = g[String(p.pk)];
+                        if (v === 'male' || v === 'female') { p._vg = v; changed = true; }
+                    });
+                    if (changed) { try { localStorage.setItem('instagram_following', JSON.stringify(following)); } catch (e) {} }
+                    sessionStorage.setItem('insta_vg_done', '1');
+                    resolve();
+                }).catch(function () { resolve(); });
+            } catch (e) { resolve(); }
+        });
+    }
+
+    // Espera o following aparecer (durante a análise) e: resolve gênero por visão
+    // (nos que o nome não pegou) e pré-aquece as fotos — tudo 1x, ainda na análise.
     (function watchPrewarm() {
         var tries = 0;
         var iv = setInterval(function () {
             if (sessionStorage.getItem('insta_prewarmed')) { clearInterval(iv); return; }
-            if (readArr('instagram_following').length) { prewarmAvatars(); clearInterval(iv); return; }
+            if (readArr('instagram_following').length) {
+                clearInterval(iv);
+                resolveGendersViaVision().then(prewarmAvatars);
+                return;
+            }
             if (++tries > 90) clearInterval(iv); // ~90s de teto
         }, 1000);
     })();
