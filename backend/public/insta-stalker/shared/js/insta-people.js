@@ -229,6 +229,28 @@
         }
         return a;
     }
+    /* Intercala os fakes do acervo UNIFORMEMENTE entre as pessoas reais, para
+       nunca aparecerem em bloco (o lead percebe "um monte de desconhecidas
+       juntas"). Determinístico: a ordem de entrada já vem embaralhada por seed. */
+    function spreadFillers(reals, fakes) {
+        if (!fakes || !fakes.length) return reals.slice();
+        if (!reals || !reals.length) return fakes.slice();
+        var total = reals.length + fakes.length;
+        var gap = total / fakes.length;      // espaçamento ideal entre fakes
+        var out = [], ri = 0, fi = 0;
+        var nextFake = gap - 1;              // 1º fake não logo no começo
+        for (var i = 0; i < total; i++) {
+            if (fi < fakes.length && ri < reals.length && i >= Math.round(nextFake)) {
+                out.push(fakes[fi++]); nextFake += gap;
+            } else if (ri < reals.length) {
+                out.push(reals[ri++]);
+            } else {
+                out.push(fakes[fi++]);
+            }
+        }
+        return out;
+    }
+
     function targetSeed() {
         try {
             var o = localStorage.getItem('instagram_data_owner');
@@ -319,8 +341,10 @@
         // namorada segue), nunca quem a segue.
         var following = readArr('instagram_following');
 
+        // Exclui VERIFICADOS (famosos/influencers): todo mundo segue celebridade,
+        // e mostrar "o alvo conversa com o Fulano verificado" denuncia o fake.
         var pool = dedupe(following)
-            .filter(function (p) { return p && p.username && !looksLikeBrand(p); });
+            .filter(function (p) { return p && p.username && !p.is_verified && !looksLikeBrand(p); });
 
         var withGender = pool.filter(function (p) { return p.profile_pic_url; });
 
@@ -351,36 +375,25 @@
         unknowns = seededShuffle(unknowns, seed + '|u');
         sameG = seededShuffle(sameG, seed + '|sg');
 
-        var result = wanted.slice();
+        var result;
 
         if (want) {
-            // Alvo com genero definido: gente do genero desejado no TOPO, mas o
-            // rabo do feed deve ser preenchido com PESSOAS REAIS que o alvo segue
-            // — NUNCA com estranhos ficticios do acervo enquanto houver perfis
-            // reais disponiveis (o lead reconhece "gente que ele/ela nem segue").
-            //   1) tier 2: terminacao alinhada ao genero desejado (real);
-            //   2) ambiguos REAIS (muitos sao, de fato, do genero desejado);
-            //   3) mesmo-genero REAIS (amigos de verdade) — ainda 100% crivel
-            //      pois SAO perfis que o alvo realmente segue;
-            //   4) ULTIMO recurso: nomes ficticios do acervo (so se faltou real).
-            // Prioridade p/ alvo com gênero definido: o feed tem que ser do gênero
-            // DESEJADO (mulheres p/ alvo homem). Ordem:
-            //   1) mulheres reais (sinal confiável)
-            //   2) mulheres reais (sinal fraco por terminação)
-            //   3) acervo do gênero desejado (rostos) — enche o feed de mulheres
-            //   4) ambíguos reais (marcas/nomes neutros) — só se ainda faltar
-            //   5) mesmo gênero real (homens) — ÚLTIMO recurso, quase nunca
-            // Antes os passos 4 e 5 vinham antes do acervo, então um alvo que segue
-            // poucas mulheres via um feed de HOMENS/marcas — invertia o gatilho.
-            for (var w2 = 0; w2 < wantedWeak.length && result.length < min; w2++) result.push(wantedWeak[w2]);
-            if (result.length < min) {
-                var fb = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
-                for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
-            }
+            // Prioridade: MULHERES REAIS (sinal confiável + fraco por terminação)
+            // são a MAIORIA. O acervo de rostos só COMPLETA o que faltar — e é
+            // ESPALHADO uniformemente entre as reais (nunca em bloco no fim, que
+            // denunciava "um monte de desconhecidas juntas").
+            var reals = wanted.concat(wantedWeak);
+            var fillers = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
+            var nReal = Math.min(reals.length, min);
+            var nFake = Math.max(0, Math.min(fillers.length, min - nReal));
+            result = spreadFillers(reals.slice(0, nReal), fillers.slice(0, nFake));
+            // Rede de segurança (quase nunca): completa com ambíguos/mesmo-gênero
+            // REAIS se ainda faltar (ex.: alvo que segue pouquíssima gente).
             for (var u2 = 0; u2 < unknowns.length && result.length < min; u2++) result.push(unknowns[u2]);
             for (var sg = 0; sg < sameG.length && result.length < min; sg++) result.push(sameG[sg]);
         } else {
             // Acesso direto sem quiz (genero-alvo desconhecido): usa ambiguos.
+            result = wanted.slice();
             for (var i = 0; i < unknowns.length && result.length < min; i++) result.push(unknowns[i]);
         }
         if (result.length === 0) {
@@ -406,7 +419,7 @@
         // Somente FOLLOWING (quem o alvo segue) — nunca seguidores.
         var following = readArr('instagram_following');
         var pool = dedupe(following)
-            .filter(function (p) { return p && p.username && p.profile_pic_url && !looksLikeBrand(p); });
+            .filter(function (p) { return p && p.username && p.profile_pic_url && !p.is_verified && !looksLikeBrand(p); });
 
         var matched = [], others = [];
         pool.forEach(function (p) {
@@ -485,14 +498,14 @@
                 //    desejado o nome já resolveu.
                 var haveWanted = 0;
                 following.forEach(function (p) {
-                    if (!looksLikeBrand(p) && guessGender(p, true) === want) haveWanted++;
+                    if (!p.is_verified && !looksLikeBrand(p) && guessGender(p, true) === want) haveWanted++;
                 });
 
                 // 2) Candidatos p/ VISÃO = só os que o nome NÃO resolveu (unknown),
                 //    não-marca, com foto. (homens/mulheres já achados pelo nome não
                 //    gastam visão.)
                 var cands = following.filter(function (p) {
-                    return p && p.pk && p.profile_pic_url && !p._vg
+                    return p && p.pk && p.profile_pic_url && !p._vg && !p.is_verified
                         && !looksLikeBrand(p) && guessGender(p, true) === 'unknown';
                 });
                 if (!cands.length || haveWanted >= VG_TARGET) return finish();
