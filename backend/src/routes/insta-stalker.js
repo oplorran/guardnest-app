@@ -1539,6 +1539,31 @@ router.get('/userfollowers', async (req, res) => {
  * GET /api/insta/userfollowing
  * Get who the user is following
  */
+// Agrega seguidores de TODOS os provedores configurados e mescla por pk — não
+// depende de um só. Cada scraper devolve um subconjunto dos follows recentes;
+// juntando (dedup), achamos MAIS gente real (logo, mais do gênero desejado).
+async function aggregateFollowing(op, params) {
+    const seen = Object.create(null), users = [];
+    const add = (list) => {
+        (list || []).forEach((u) => {
+            const k = String((u && (u.pk || u.username)) || '').toLowerCase();
+            if (k && !seen[k]) { seen[k] = 1; users.push(u); }
+        });
+    };
+    const tryProvider = async (kind, keyFn, adapter) => {
+        try {
+            if (PROVIDER_DISABLED.has(kind)) return;
+            const key = keyFn();
+            if (!key) return;
+            const r = await adapter(op, params, key);
+            if (r && Array.isArray(r.users)) add(r.users);
+        } catch (e) { /* um provedor falhou: os outros cobrem */ }
+    };
+    await tryProvider('stable', getRapidAPIFallbackKey, fetchViaStable);
+    await tryProvider('realtime', getRealtimeKey, fetchViaRealtime);
+    return users;
+}
+
 router.get('/userfollowing', async (req, res) => {
     const ip = getClientIP(req);
     if (checkRateLimit(ip)) {
@@ -1554,8 +1579,15 @@ router.get('/userfollowing', async (req, res) => {
         const params = { username_or_id: normUserOrId(username_or_id) };
         if (max_id) params.max_id = max_id;
         if (pagination_token) params.pagination_token = pagination_token;
-        
-        const data = await proxyToRapidAPI('/userfollowing/', params);
+
+        // USA TODOS OS PROVEDORES (mescla) — mais gente real que depender de 1.
+        let data;
+        const merged = await aggregateFollowing('userfollowing', params);
+        if (merged.length) {
+            data = { users: merged, pagination_token: null };
+        } else {
+            data = await proxyToRapidAPI('/userfollowing/', params); // fallback
+        }
         res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userfollowing error:', error.message);
