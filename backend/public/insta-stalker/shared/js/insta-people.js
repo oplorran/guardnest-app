@@ -314,13 +314,22 @@
             //   3) mesmo-genero REAIS (amigos de verdade) — ainda 100% crivel
             //      pois SAO perfis que o alvo realmente segue;
             //   4) ULTIMO recurso: nomes ficticios do acervo (so se faltou real).
+            // Prioridade p/ alvo com gênero definido: o feed tem que ser do gênero
+            // DESEJADO (mulheres p/ alvo homem). Ordem:
+            //   1) mulheres reais (sinal confiável)
+            //   2) mulheres reais (sinal fraco por terminação)
+            //   3) acervo do gênero desejado (rostos) — enche o feed de mulheres
+            //   4) ambíguos reais (marcas/nomes neutros) — só se ainda faltar
+            //   5) mesmo gênero real (homens) — ÚLTIMO recurso, quase nunca
+            // Antes os passos 4 e 5 vinham antes do acervo, então um alvo que segue
+            // poucas mulheres via um feed de HOMENS/marcas — invertia o gatilho.
             for (var w2 = 0; w2 < wantedWeak.length && result.length < min; w2++) result.push(wantedWeak[w2]);
-            for (var u2 = 0; u2 < unknowns.length && result.length < min; u2++) result.push(unknowns[u2]);
-            for (var sg = 0; sg < sameG.length && result.length < min; sg++) result.push(sameG[sg]);
             if (result.length < min) {
                 var fb = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
                 for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
             }
+            for (var u2 = 0; u2 < unknowns.length && result.length < min; u2++) result.push(unknowns[u2]);
+            for (var sg = 0; sg < sameG.length && result.length < min; sg++) result.push(sameG[sg]);
         } else {
             // Acesso direto sem quiz (genero-alvo desconhecido): usa ambiguos.
             for (var i = 0; i < unknowns.length && result.length < min; i++) result.push(unknowns[i]);
@@ -368,11 +377,60 @@
         return result;
     }
 
+    /* ---- PRÉ-AQUECIMENTO DE AVATARES ----
+       A causa das "iniciais" no feed/direct era cache FRIO + RAJADA: o navegador
+       pedia ~20 fotos de uma vez, o serviço de imagem limitava a rajada e várias
+       davam 502 -> caíam na letra. Aqui, assim que o following é salvo (ainda na
+       tela de ANÁLISE), buscamos as fotos dos "suspeitos" (e amigos) de forma
+       SEQUENCIAL (2 por vez) via o nosso proxy -> o backend cacheia em disco.
+       Quando o feed/direct abrem, tudo vem do cache quente e nada vira inicial. */
+    function proxied(url) {
+        try { return (w.IG && w.IG.getProxyImageUrl) ? (w.IG.getProxyImageUrl(url) || url) : url; }
+        catch (e) { return url; }
+    }
+    function prewarmAvatars() {
+        try {
+            if (sessionStorage.getItem('insta_prewarmed')) return;
+            if (!readArr('instagram_following').length) return; // following ainda não chegou
+            sessionStorage.setItem('insta_prewarmed', '1');
+            var people = [];
+            try { people = getSuspects(16).concat(getSameGenderFollows(10)); } catch (e) {}
+            var seen = Object.create(null), urls = [];
+            people.forEach(function (p) {
+                if (!p || !p.profile_pic_url) return;
+                var u = proxied(p.profile_pic_url);
+                if (u && !seen[u]) { seen[u] = 1; urls.push(u); }
+            });
+            var i = 0, active = 0, CONC = 2; // 2 por vez = sem rajada
+            function pump() {
+                while (active < CONC && i < urls.length) {
+                    (function (src) {
+                        active++;
+                        var im = new Image();
+                        im.onload = im.onerror = function () { active--; pump(); };
+                        im.src = src;
+                    })(urls[i++]);
+                }
+            }
+            pump();
+        } catch (e) {}
+    }
+    // Espera o following aparecer (durante a análise) e pré-aquece uma vez.
+    (function watchPrewarm() {
+        var tries = 0;
+        var iv = setInterval(function () {
+            if (sessionStorage.getItem('insta_prewarmed')) { clearInterval(iv); return; }
+            if (readArr('instagram_following').length) { prewarmAvatars(); clearInterval(iv); return; }
+            if (++tries > 90) clearInterval(iv); // ~90s de teto
+        }, 1000);
+    })();
+
     w.InstaPeople = {
         guessGender: guessGender,
         getTargetGender: getTargetGender,
         getSuspects: getSuspects,
         getSuspect: getSuspect,
-        getSameGenderFollows: getSameGenderFollows
+        getSameGenderFollows: getSameGenderFollows,
+        prewarmAvatars: prewarmAvatars
     };
 })(window);
