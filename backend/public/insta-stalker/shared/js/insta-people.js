@@ -32,7 +32,19 @@
         + 'marianne nathaly rihanna sammy samara sarinha thabata thayna vitorinha yanca yanka '
         // ---- EN extras ----
         + 'mackenzie brooklyn savannah paisley kinsley naomi aubrey allison aaliyah gabriella anna '
-        + 'leah audrey bella claire skylar lucy paige alaia stella nova aurora hailey ');
+        + 'leah audrey bella claire skylar lucy paige alaia stella nova aurora hailey '
+        // ---- lote extra (BR/PT/ES/EN) p/ cobertura ~95% ----
+        + 'elisa elis elisama elisangela elisabete elizabeth gisele giselle gyselle gisela jaciara '
+        + 'lorrane lorraine marcele marcelle maju mayla nicoli nicolly rhayssa sheila suzana suzane '
+        + 'valesca vitorinha wanda zilda neusa ivone rute dulce edna celia sonia solange rosana '
+        + 'rosangela vania vilma zelia darlene joelma lidia lourdes lucimar marcia marlene nair neide '
+        + 'odete rosimar sueli terezinha cleide creuza divina elza eunice geni ilza iracema ivani '
+        + 'jandira lindalva luzia marinalva nilza orlanda rosilene sebastiana vilmaria zenaide '
+        + 'agatha agata analu analuiza anajulia catarina cecilia cristal esther ester jade kamilly '
+        + 'laisa lavinia liz lohana maite melissa mirela pietra sophya valentinna ysabella '
+        + 'abbie addie ariana brianna brittany cassandra courtney destiny gemma gwen heidi jade '
+        + 'jasmine jenna jordyn kayla kendra kiara kylie mallory marley mckenna mila miley molly '
+        + 'penelope piper rosie selena sienna summer tiffany vivienne willow ');
     var MALE = ('joao jose antonio francisco carlos pedro paulo lucas luiz marcos rafael daniel '
         + 'marcelo bruno felipe rodrigo gabriel gustavo eduardo leonardo mateus matheus vinicius '
         + 'thiago tiago andre fernando fabio diego alex alexandre ricardo roberto sergio miguel '
@@ -52,7 +64,17 @@
         + 'denis dennis welington maicon maykon jhon jhonatan jonatan robson rodolfo rian '
         // ---- nomes masculinos terminados em -ano/-iano (evita colisao c/ prefixo feminino) ----
         + 'luciano mariano feliciano emiliano sebastiano cipriano graciano severiano floriano '
-        + 'adriano damiano fabiano christiano ');
+        + 'adriano damiano fabiano christiano '
+        // ---- lote extra masculino (BR/PT/ES/EN) p/ cobertura ~95% ----
+        + 'danuzio dario dauri delci dirceu edison edmilson edvaldo elton euclides evaristo ewerton '
+        + 'genesio gentil gilmar gilson haroldo helio hernane hildo ildo itamar ivanildo jadir jair '
+        + 'jonathas joelson josias josue jucelino laercio lindomar lourival marcio marcius nivaldo '
+        + 'odair oseias osmar ozeias quintino reinaldo reni ronaldinho rosivaldo sidnei tarcisio '
+        + 'ubirajara valdemar valmir vanderson vicente vitorino wanderley wilson zeca ze '
+        + 'aaron adam blake brandon brett cody cole colin cooper dalton dean dillon dustin dylan '
+        + 'ethan grant hunter ian jake jared jax jayden jesse kai kyle liam logan mason maxwell '
+        + 'nathan nolan owen parker preston reed reid seth shane shawn tanner travis trevor tyler '
+        + 'wyatt xavier zachary zane kaio caio davi davy enzo gael heitor pietro ');
     var FEMALE_SET = toSet(FEMALE);
     var MALE_SET = toSet(MALE);
     // listas ordenadas do maior p/ menor nome (prefixo mais especifico primeiro)
@@ -131,6 +153,30 @@
             if (last === 'o') return 'male';
         }
         return 'unknown';
+    }
+
+    /* ---- Detector de MARCA / NÃO-PESSOA ----
+       A API não devolve is_business, então inferimos pelo nome. Contas de
+       marca/empresa/perfil-profissional não devem entrar como "mulheres que o
+       alvo segue" (quebram o gatilho). Sinais: símbolos de marca (™/®), palavras
+       de negócio/mídia, coletivos (gêmeos/irmãos) e handles tipo .ai/.io.
+       Conservador: só exclui com sinal CLARO (não derruba pessoa com bio longa). */
+    var BRAND_RE = new RegExp(
+        '[™®©]|\\b(oficial|official|store|shop|loja|news|journal|midia|media|press|'
+        + 'agency|agencia|studio|estudio|academy|academia|invest|investem|investimentos|'
+        + 'trader|traders|team|brand|marca|ltda|eireli|mei|group|grupo|podcast|'
+        + 'games?|gaming|tech|oficialll|canal|channel|tv|fc|club|clube|records|'
+        + 'produtora|editora|consultoria|solutions|labs?|company|co|inc|corp)\\b'
+        + '|\\.(ai|io|app|com|net|org|store|shop)\\b'
+        + '|\\b(g[eê]meos|irm[ãa]os|irm[ãa]s)\\b', 'i');
+    function looksLikeBrand(p) {
+        if (!p) return false;
+        var fn = String(p.full_name || '');
+        var un = String(p.username || '');
+        if (BRAND_RE.test(fn) || BRAND_RE.test(un)) return true;
+        // "Fulano e Beltrano" / "A & B" => dupla/coletivo (não é 1 pessoa).
+        if (/\b\w{3,}\s+(e|&|and|y)\s+\w{3,}/i.test(fn)) return true;
+        return false;
     }
 
     function getTargetGender() {
@@ -271,7 +317,7 @@
         var following = readArr('instagram_following');
 
         var pool = dedupe(following)
-            .filter(function (p) { return p && p.username; });
+            .filter(function (p) { return p && p.username && !looksLikeBrand(p); });
 
         var withGender = pool.filter(function (p) { return p.profile_pic_url; });
 
@@ -357,7 +403,7 @@
         // Somente FOLLOWING (quem o alvo segue) — nunca seguidores.
         var following = readArr('instagram_following');
         var pool = dedupe(following)
-            .filter(function (p) { return p && p.username && p.profile_pic_url; });
+            .filter(function (p) { return p && p.username && p.profile_pic_url && !looksLikeBrand(p); });
 
         var matched = [], others = [];
         pool.forEach(function (p) {
