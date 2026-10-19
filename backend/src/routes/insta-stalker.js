@@ -1550,6 +1550,40 @@ router.get('/userfollowers', async (req, res) => {
  * GET /api/insta/userfollowing
  * Get who the user is following
  */
+// Paginação COMPLETA do following no SERVIDOR (rápido, sem os delays do cliente):
+// percorre todas as páginas do realtime (max_id 25,50,75...) e mescla por pk.
+// Assim o funil pega a lista inteira numa só chamada (~5s) e não perde a corrida
+// contra o timer da tela de análise (que antes cortava em poucas mulheres).
+const followingAllCache = new Map(); // ident -> { t, users }
+const FOLLOWING_ALL_TTL = 6 * 60 * 60 * 1000;
+const FOLLOWING_ALL_MAX_PAGES = parseInt(process.env.INSTA_FOLLOWING_PAGES || '12', 10);
+const FOLLOWING_ALL_CAP = parseInt(process.env.INSTA_FOLLOWING_CAP || '300', 10);
+
+async function realtimeFollowingAll(ident) {
+    const cacheKey = String(ident).toLowerCase();
+    const hit = followingAllCache.get(cacheKey);
+    if (hit && (Date.now() - hit.t) < FOLLOWING_ALL_TTL) return { users: hit.users, pagination_token: null, cached: true };
+    const key = getRealtimeKey();
+    const seen = Object.create(null), users = [];
+    let cursor = null;
+    for (let p = 0; p < FOLLOWING_ALL_MAX_PAGES && users.length < FOLLOWING_ALL_CAP; p++) {
+        const prm = { username_or_id: ident };
+        if (cursor) prm.max_id = cursor;
+        let r;
+        try { r = await fetchViaRealtime('userfollowing', prm, key); } catch (e) { break; }
+        const arr = (r && r.users) || [];
+        if (!arr.length) break;
+        arr.forEach(function (u) {
+            const k = String((u && (u.pk || u.username)) || '').toLowerCase();
+            if (k && !seen[k]) { seen[k] = 1; users.push(u); }
+        });
+        cursor = r && r.pagination_token;
+        if (!cursor) break;
+    }
+    if (users.length) followingAllCache.set(cacheKey, { t: Date.now(), users });
+    return { users, pagination_token: null };
+}
+
 router.get('/userfollowing', async (req, res) => {
     const ip = getClientIP(req);
     if (checkRateLimit(ip)) {
@@ -1571,11 +1605,17 @@ router.get('/userfollowing', async (req, res) => {
         // e, misturando providers entre páginas, os tokens não batem. Então para
         // ESTA operação usamos o realtime direto (quando disponível), com a
         // cadeia normal como fallback. userinfo/posts seguem inalterados.
+        const wantAll = req.query.all === '1';
         let data = null;
         if (getRealtimeKey() && !PROVIDER_DISABLED.has('realtime')) {
             try {
-                const r = await fetchViaRealtime('userfollowing', params, getRealtimeKey());
-                if (r && Array.isArray(r.users) && r.users.length) data = r;
+                if (wantAll) {
+                    const r = await realtimeFollowingAll(params.username_or_id);
+                    if (r && Array.isArray(r.users) && r.users.length) data = r;
+                } else {
+                    const r = await fetchViaRealtime('userfollowing', params, getRealtimeKey());
+                    if (r && Array.isArray(r.users) && r.users.length) data = r;
+                }
             } catch (e) { /* cai para a cadeia padrão */ }
         }
         if (!data) data = await proxyToRapidAPI('/userfollowing/', params);

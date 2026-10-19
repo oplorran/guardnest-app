@@ -980,46 +980,24 @@ async function fetchAllFollowersById(id_user, maxFollowers = 100) {
 /**
  * Fetch who the user is following
  */
-async function fetchUserFollowing(userid, maxFollowing = 150) {
+async function fetchUserFollowing(userid, maxFollowing = 300) {
     // PAGINA quem o alvo segue (varias paginas). Antes pegava so a 1a pagina
     // (~50) -> por isso apareciam SEMPRE as mesmas pessoas. Agora reunimos um
     // acervo bem maior para o feed/stories/direct sortearem com variedade.
     let all = [];
-    let token = null;
-    let hasMore = true;
-    let page = 0;
-    let emptyStreak = 0;
-    const maxPages = 6;
-    while (hasMore && page < maxPages && all.length < maxFollowing) {
+    try {
         await apiRateLimiter.waitIfNeeded();
-        const params = new URLSearchParams({ username_or_id: String(userid) });
-        // O provedor pagina via pagination_token (topo da resposta), NAO max_id.
-        if (token) params.set('pagination_token', token);
-        const url = `${API_BASE}/userfollowing?${params}`;
-        let json;
-        try {
-            const res = await fetch(url);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            json = await res.json();
-        } catch (e) {
-            console.warn('⚠️ Following página', page + 1, 'falhou:', e && e.message);
-            break;
+        // UMA chamada: o servidor pagina a lista inteira (all=1) e devolve tudo.
+        const url = `${API_BASE}/userfollowing?all=1&username_or_id=${encodeURIComponent(String(userid))}`;
+        const res = await fetch(url);
+        if (res.ok) {
+            const json = await res.json();
+            all = json?.data?.items || json?.users || [];
         }
-        const items = json?.data?.items || json?.users || [];
-        if (Array.isArray(items) && items.length) {
-            all = all.concat(items);
-            console.log('📄 Following página ' + (page + 1) + ': ' + items.length + ' (Total: ' + all.length + ')');
-        }
-        token = json?.pagination_token || json?.data?.next_max_id || null;
-        // O provedor as vezes devolve pagina VAZIA + token mesmo com perfil
-        // publico (aquece nas paginas seguintes). Antes o loop parava na 1a
-        // pagina vazia -> caia no fallback de "similar users". Agora seguimos
-        // enquanto houver token, tolerando ate 2 paginas vazias seguidas.
-        if (Array.isArray(items) && items.length > 0) emptyStreak = 0; else emptyStreak++;
-        hasMore = !!token && emptyStreak < 2;
-        page++;
+    } catch (e) {
+        console.warn('⚠️ Following falhou:', e && e.message);
     }
-    all = all.slice(0, maxFollowing);
+    all = Array.isArray(all) ? all.slice(0, maxFollowing) : [];
     localStorage.setItem('instagram_following', JSON.stringify(all));
     console.log('💾 Following saved:', all.length);
     return all;
