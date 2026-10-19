@@ -442,8 +442,10 @@
             if (sessionStorage.getItem('insta_prewarmed')) return;
             if (!readArr('instagram_following').length) return; // following ainda não chegou
             sessionStorage.setItem('insta_prewarmed', '1');
+            // Só aquece as fotos de QUEM VAI APARECER (os suspeitos do gênero
+            // desejado) — não gasta proxy com same-gender que não é mostrado.
             var people = [];
-            try { people = getSuspects(16).concat(getSameGenderFollows(10)); } catch (e) {}
+            try { people = getSuspects(16); } catch (e) {}
             var seen = Object.create(null), urls = [];
             people.forEach(function (p) {
                 if (!p || !p.profile_pic_url) return;
@@ -468,35 +470,55 @@
        Funil é mundial; nome não cobre todas as culturas. Mandamos só os
        "unknown" (e não-marca) com foto pro backend classificar a cara, e
        gravamos o resultado em _vg no following (o guessGender passa a usar). */
+    var VG_TARGET = 16; // quantas do gênero desejado bastam p/ encher o feed
     function resolveGendersViaVision() {
         return new Promise(function (resolve) {
+            function finish() { try { sessionStorage.setItem('insta_vg_done', '1'); } catch (e) {} resolve(); }
             try {
                 if (sessionStorage.getItem('insta_vg_done')) return resolve();
                 var following = readArr('instagram_following');
                 if (!following.length) return resolve();
-                var need = [];
+                var want = opposite(getTargetGender());
+                if (!want) return finish(); // sem gênero-alvo: não precisa de visão
+
+                // 1) ACHAR PELO NOME primeiro (grátis). Conta quantas do gênero
+                //    desejado o nome já resolveu.
+                var haveWanted = 0;
                 following.forEach(function (p) {
-                    if (!p || !p.pk || !p.profile_pic_url || p._vg) return;
-                    if (looksLikeBrand(p)) return;             // marca não precisa de rosto
-                    if (guessGender(p, true) !== 'unknown') return; // nome já resolveu
-                    need.push({ pk: p.pk, pic_url: p.profile_pic_url });
+                    if (!looksLikeBrand(p) && guessGender(p, true) === want) haveWanted++;
                 });
-                if (!need.length) { sessionStorage.setItem('insta_vg_done', '1'); return resolve(); }
-                fetch('/api/insta/gender-batch', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ items: need.slice(0, 40) })
-                }).then(function (r) { return r.json(); }).then(function (d) {
-                    var g = (d && d.genders) || {};
-                    var changed = false;
-                    following.forEach(function (p) {
-                        var v = g[String(p.pk)];
-                        if (v === 'male' || v === 'female') { p._vg = v; changed = true; }
-                    });
-                    if (changed) { try { localStorage.setItem('instagram_following', JSON.stringify(following)); } catch (e) {} }
-                    sessionStorage.setItem('insta_vg_done', '1');
-                    resolve();
-                }).catch(function () { resolve(); });
-            } catch (e) { resolve(); }
+
+                // 2) Candidatos p/ VISÃO = só os que o nome NÃO resolveu (unknown),
+                //    não-marca, com foto. (homens/mulheres já achados pelo nome não
+                //    gastam visão.)
+                var cands = following.filter(function (p) {
+                    return p && p.pk && p.profile_pic_url && !p._vg
+                        && !looksLikeBrand(p) && guessGender(p, true) === 'unknown';
+                });
+                if (!cands.length || haveWanted >= VG_TARGET) return finish();
+
+                // 3) Visão em lotes, PARANDO assim que juntar gente suficiente do
+                //    gênero desejado — economiza chamadas (não classifica o acervo
+                //    inteiro à toa).
+                var idx = 0, BATCH = 6, changed = false;
+                function save() { if (changed) { try { localStorage.setItem('instagram_following', JSON.stringify(following)); } catch (e) {} } }
+                function nextBatch() {
+                    if (haveWanted >= VG_TARGET || idx >= cands.length) { save(); return finish(); }
+                    var chunk = cands.slice(idx, idx + BATCH); idx += BATCH;
+                    fetch('/api/insta/gender-batch', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ items: chunk.map(function (c) { return { pk: c.pk, pic_url: c.profile_pic_url }; }) })
+                    }).then(function (r) { return r.json(); }).then(function (d) {
+                        var g = (d && d.genders) || {};
+                        chunk.forEach(function (c) {
+                            var v = g[String(c.pk)];
+                            if (v === 'male' || v === 'female') { c._vg = v; changed = true; if (v === want) haveWanted++; }
+                        });
+                        nextBatch();
+                    }).catch(function () { save(); finish(); });
+                }
+                nextBatch();
+            } catch (e) { finish(); }
         });
     }
 

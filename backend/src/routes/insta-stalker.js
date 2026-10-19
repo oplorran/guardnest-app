@@ -493,7 +493,11 @@ async function fetchViaRealtime(operation, params, key) {
         // (shape GraphQL: data.edge_followed_by.edges[].node).
         const path = op === 'userfollowing' ? '/v1/user_following' : '/v1/user_followers_adv';
         const p = { username_or_id: ident, count: '50' };
-        if (params.max_id) p.max_id = params.max_id;
+        // PAGINAÇÃO: o cliente devolve o cursor como `pagination_token`; a Real-Time
+        // pagina por `max_id`. Sem mapear um no outro, toda página voltava os MESMOS
+        // 25 -> o funil achava pouquíssima gente do gênero desejado e enchia de acervo.
+        var cursor = params.max_id || params.pagination_token;
+        if (cursor) p.max_id = cursor;
         const data = await realtimeRequest(path, p, key) || {};
         let arr = data.users || data.following || data.followers || [];
         if ((!arr || !arr.length) && data.edge_followed_by && Array.isArray(data.edge_followed_by.edges)) {
