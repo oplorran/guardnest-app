@@ -370,7 +370,6 @@ async function loadRec(){
     if(r.status===401||r.status===403){localStorage.removeItem('funil_tk');location.reload();return;}
     const d=await r.json(); REC=d.sessions||[];
   }catch(e){return;}
-  document.getElementById('recCnt').textContent=REC.length+' sessões';
   syncStageOptions();
   renderRecList();
 }
