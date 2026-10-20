@@ -1319,12 +1319,9 @@ app.get('/painel-funil', (_req, res) => {
     res.set('Pragma', 'no-cache');
     res.sendFile(path.join(__dirname, 'public', 'painel-funil.html'));
 });
-// Gravação de sessão (replay rrweb): assistir a jornada real de cada lead. Senha de gestor.
-app.get('/painel-rec', (_req, res) => {
-    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
-    res.set('Pragma', 'no-cache');
-    res.sendFile(path.join(__dirname, 'public', 'painel-rec.html'));
-});
+// Gravações agora vivem dentro do /painel-funil (aba "Gravações"). Mantém o
+// link antigo funcionando redirecionando pra aba.
+app.get('/painel-rec', (_req, res) => res.redirect(302, '/painel-funil'));
 app.use('/', adminEsteirasRoutes);
 app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);

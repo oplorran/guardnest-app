@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/rrweb-player@1.0.0-alpha.4/dist/style.css">
 <style>
   :root{
     --bg:#070810; --bg2:#0c0e18; --card:#10131f; --card2:#161a28; --bd:#20263a; --bd2:#2b3350;
@@ -86,6 +87,22 @@
   .login .btn{width:100%;height:46px;justify-content:center;font-size:15px}
   .err{color:var(--red);font-size:12.5px;margin:4px 0 10px;min-height:16px}
   @media(max-width:560px){.row{grid-template-columns:96px 1fr auto;gap:9px}.rmeta{min-width:84px}.wrap{padding:16px 12px 50px}}
+
+  /* ---- gravações (aba) ---- */
+  .recgrid{display:grid;grid-template-columns:350px 1fr;gap:16px}
+  @media(max-width:860px){.recgrid{grid-template-columns:1fr}}
+  .reclist{display:flex;flex-direction:column;gap:8px;max-height:72vh;overflow:auto}
+  .sess{background:var(--card);border:1px solid var(--bd);border-radius:13px;padding:11px 13px;cursor:pointer;transition:.15s}
+  .sess:hover{border-color:var(--ac)} .sess.active{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+  .sess .r1{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+  .chip{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--mut)}
+  .chip.i{background:rgba(124,92,255,.15);color:var(--ac2)} .chip.w{background:rgba(45,212,167,.14);color:var(--grn)}
+  .sess .meta{font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .sess .url{font-size:11px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+  .stagebox{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;min-height:60vh;display:flex;align-items:center;justify-content:center}
+  #player{width:100%}
+  .rrweb-player{box-shadow:none!important}
+  .recbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -106,16 +123,18 @@
       <div class="sub">Gram &amp; Zap · por idioma · <span id="rangeLbl"></span></div>
     </div>
     <div class="controls">
-      <select id="days" onchange="loadAll()">
-        <option value="1" selected>Hoje</option>
-        <option value="7">7 dias</option>
-        <option value="14">14 dias</option>
-        <option value="30">30 dias</option>
-      </select>
-      <input id="from" type="date" title="de" style="max-width:140px">
-      <input id="to" type="date" title="até" style="max-width:140px">
-      <button class="btn" onclick="loadRange()">Aplicar</button>
-      <button class="btn icon" onclick="loadAll()" title="Atualizar">↻</button>
+      <span id="funnelControls" style="display:contents">
+        <select id="days" onchange="loadAll()">
+          <option value="1" selected>Hoje</option>
+          <option value="7">7 dias</option>
+          <option value="14">14 dias</option>
+          <option value="30">30 dias</option>
+        </select>
+        <input id="from" type="date" title="de" style="max-width:140px">
+        <input id="to" type="date" title="até" style="max-width:140px">
+        <button class="btn" onclick="loadRange()">Aplicar</button>
+        <button class="btn icon" onclick="loadAll()" title="Atualizar">↻</button>
+      </span>
       <button id="themeBtn" class="btn icon" onclick="toggleTheme()">🌙</button>
     </div>
   </div>
@@ -123,16 +142,44 @@
   <div class="tabs">
     <button class="tab active" data-f="gram" onclick="setTab('gram')">📸 Gram</button>
     <button class="tab" data-f="zap" onclick="setTab('zap')">💬 Zap</button>
+    <button class="tab" data-f="rec" onclick="setTab('rec')">🎬 Gravações</button>
   </div>
 
-  <div class="legend">Cada linha é uma etapa do funil. A barra mostra o tamanho relativo ao topo; a % é a passagem da etapa anterior. A etapa com a <b style="color:var(--red)">maior queda</b> fica destacada. Base = topo do funil (100%).</div>
+  <div id="legend" class="legend">Cada linha é uma etapa do funil. A barra mostra o tamanho relativo ao topo; a % é a passagem da etapa anterior. A etapa com a <b style="color:var(--red)">maior queda</b> fica destacada. Base = topo do funil (100%).</div>
 
   <div id="content"></div>
+
+  <!-- ABA GRAVAÇÕES -->
+  <div id="recBox" style="display:none">
+    <div class="recbar">
+      <select id="recFunnel" onchange="loadRec()">
+        <option value="">Todos os funis</option>
+        <option value="insta">📸 Gram</option>
+        <option value="whatsapp">💬 Zap</option>
+      </select>
+      <select id="recDays" onchange="loadRec()">
+        <option value="1" selected>Hoje</option>
+        <option value="3">3 dias</option>
+        <option value="7">7 dias</option>
+      </select>
+      <select id="recStage" onchange="renderRecList()">
+        <option value="">Parou em: qualquer</option>
+      </select>
+      <button class="btn icon" onclick="loadRec()" title="Atualizar">↻</button>
+      <span class="sub" style="margin-left:2px" id="recCnt"></span>
+    </div>
+    <div class="recgrid">
+      <div class="reclist" id="recListEl"></div>
+      <div class="stagebox"><div id="player"></div><div class="empty" id="emptyStage"><div class="big">▶</div>Selecione uma sessão à esquerda pra assistir.</div></div>
+    </div>
+  </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/rrweb-player@1.0.0-alpha.4/dist/index.js"></script>
 <script>
 let tk = localStorage.getItem('funil_tk') || '';
 let DATA = null, TAB = 'gram';
+let REC = [], recPlayer = null, recActiveId = null, REC_LOADED = false;
 const H = () => ({Authorization:'Bearer '+tk,'Content-Type':'application/json'});
 (function(){const t=localStorage.getItem('intel_theme');if(t)document.documentElement.setAttribute('data-theme',t);})();
 if(tk) boot();
@@ -150,7 +197,78 @@ async function doLogin(){
 function boot(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('intel_theme')||'dark');loadAll();}
 function toggleTheme(){applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light');}
 function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('intel_theme',t);document.getElementById('themeBtn').textContent=t==='light'?'☀️':'🌙';}
-function setTab(f){TAB=f;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.f===f));render();}
+function setTab(f){
+  TAB=f;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.f===f));
+  const rec=f==='rec';
+  document.getElementById('recBox').style.display=rec?'block':'none';
+  document.getElementById('content').style.display=rec?'none':'block';
+  document.getElementById('legend').style.display=rec?'none':'block';
+  document.getElementById('funnelControls').style.display=rec?'none':'contents';
+  if(rec){ if(!REC_LOADED) loadRec(); } else render();
+}
+
+/* ===== Gravações de sessão (rrweb) ===== */
+function fmtDur(ms){ms=ms||0;const s=Math.round(ms/1000);if(s<60)return s+'s';const m=Math.floor(s/60);return m+'m'+(s%60)+'s';}
+function fmtTime(t){try{return new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+async function loadRec(){
+  REC_LOADED=true;
+  const funnel=document.getElementById('recFunnel').value, days=document.getElementById('recDays').value;
+  let qs='days='+days+(funnel?'&funnel='+funnel:'');
+  try{
+    const r=await fetch('/api/admin/intel/rec-sessions?'+qs,{headers:H()});
+    if(r.status===401||r.status===403){localStorage.removeItem('funil_tk');location.reload();return;}
+    const d=await r.json(); REC=d.sessions||[];
+  }catch(e){return;}
+  document.getElementById('recCnt').textContent=REC.length+' sessões';
+  syncStageOptions();
+  renderRecList();
+}
+function syncStageOptions(){
+  const sel=document.getElementById('recStage'), cur=sel.value;
+  const stages=[...new Set(REC.map(s=>s.last_stage).filter(Boolean))];
+  sel.innerHTML='<option value="">Parou em: qualquer</option>'+stages.map(st=>`<option value="${esc(st)}">Parou em: ${esc(st)}</option>`).join('');
+  if(stages.indexOf(cur)>=0) sel.value=cur;
+}
+function renderRecList(){
+  const host=document.getElementById('recListEl');
+  const stageVal=document.getElementById('recStage').value;
+  const list=REC.filter(s=>!stageVal||s.last_stage===stageVal);
+  if(!list.length){host.innerHTML='<div class="empty"><div class="big">🫧</div>Nenhuma sessão.<br><span style="font-size:11px">Grava ~30% dos acessos; aguarde novos leads.</span></div>';return;}
+  let h='';
+  list.forEach(s=>{
+    const ch=(s.funnel||'').indexOf('insta')===0?'i':'w';
+    const lg=(s.funnel||'').split('-')[1]||'';
+    const fl=(LANG[lg]||{}).f||'';
+    const st=s.last_stage?`<div class="meta" style="color:var(--yel);margin-top:3px">⚑ parou em: ${esc(s.last_stage)}</div>`:'';
+    h+=`<div class="sess ${s.session_id===recActiveId?'active':''}" onclick="playRec('${s.session_id}')">
+      <div class="r1">
+        <span class="chip ${ch}">${ch==='i'?'📸 Gram':'💬 Zap'} ${fl}</span>
+        <span class="meta">${fmtTime(s.started)} · ${fmtDur(s.durationMs)}</span>
+      </div>
+      <div class="meta">${s.events} eventos · ${s.chunks} partes</div>
+      ${st}
+      <div class="url">${esc((s.last_url||s.first_url||'').replace(/^https?:\/\/[^/]+/,''))}</div>
+    </div>`;
+  });
+  host.innerHTML=h;
+}
+async function playRec(id){
+  recActiveId=id; renderRecList();
+  document.getElementById('emptyStage').style.display='none';
+  const pl=document.getElementById('player'); pl.innerHTML='<div class="empty" style="color:var(--mut)">Carregando…</div>';
+  let events=[];
+  try{
+    const r=await fetch('/api/admin/intel/rec-session/'+encodeURIComponent(id),{headers:H()});
+    const d=await r.json(); events=d.events||[];
+  }catch(e){}
+  pl.innerHTML='';
+  if(events.length<2){pl.innerHTML='<div class="empty">Gravação curta/incompleta.</div>';return;}
+  try{
+    const w=Math.min(pl.clientWidth||900,1000);
+    recPlayer=new rrwebPlayer({target:pl,props:{events:events,width:w,height:Math.round(w*0.62),autoPlay:true,showController:true,speedOption:[1,2,4,8]}});
+  }catch(e){pl.innerHTML='<div class="empty">Erro ao reproduzir: '+esc(e.message)+'</div>';}
+}
 
 const LANG={en:{n:'Inglês',f:'🇺🇸'},es:{n:'Espanhol',f:'🇪🇸'},pt:{n:'Português',f:'🇧🇷'},fr:{n:'Francês',f:'🇫🇷'},it:{n:'Italiano',f:'🇮🇹'},de:{n:'Alemão',f:'🇩🇪'}};
 function esc(x){return String(x==null?'':x).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
