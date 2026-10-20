@@ -436,12 +436,11 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
             `, dc.params);
             const m = {}; for (const r of q.rows) m[r.lang || '?'] = Number(r.n || 0); return m;
         }
-        // "reais" = TODAS as vendas de front do produto (ZapSpy.ai novo+antigo; Gram
-        // Detect), excluindo upsells ("—") e créditos. É o total real — a marcação de
-        // compra também cobre qualquer front, então atribuídas ≤ reais (consistente).
+        // "reais" = só os fronts da CAMPANHA ATUAL (2027), p/ bater com o dashboard.
+        // A marcação de compra também é gated por "2027", então atribuídas ≤ reais.
         let realGram = {}, realZap = {};
-        try { realZap = await realFrontByLang(`(product ILIKE 'ZapSpy%' AND product NOT ILIKE '%credit%')`); } catch (_) {}
-        try { realGram = await realFrontByLang(`(product ILIKE 'Gram Detect%' AND product NOT ILIKE '%—%' AND product NOT ILIKE '%credit%')`); } catch (_) {}
+        try { realZap = await realFrontByLang(`product ILIKE 'ZapSpy%2027%'`); } catch (_) {}
+        try { realGram = await realFrontByLang(`(product ILIKE 'Gram Detect%2027%' AND product NOT ILIKE '%—%')`); } catch (_) {}
         const attach = (arr, realMap) => arr.forEach((x) => {
             const last = x.steps[x.steps.length - 1];
             x.compraAttributed = last ? Number(last.count || 0) : 0;
@@ -953,7 +952,11 @@ router.get('/api/admin/intel/rec-session/:id', authenticateToken, requireSlugOrA
 router.post('/api/admin/intel/backfill-compras', authenticateToken, requireSlugOrAdmin, async (req, res) => {
     try {
         const days = Math.min(Math.max(parseInt(req.query.days, 10) || 3, 1), 60);
-        // (1) FRONT -> 'compra'
+        // reset=1 limpa os eventos de compra/upsell antes (recomputa do zero, só 2027)
+        if (req.query.reset === '1') {
+            try { await pool.query(`DELETE FROM funnel_events WHERE event_type IN ('compra','upsell1','upsell2','upsell3','upsell4','upsell5','upsell6','upsell7')`); } catch (_) {}
+        }
+        // (1) FRONT -> 'compra' (só compradores de produto 2027 = campanha atual)
         const r = await pool.query(`
             INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
             SELECT 'compra','compra', j.funnel, ap.visitor_id, j.page_url, ap.pat
@@ -963,6 +966,7 @@ router.post('/api/admin/intel/backfill-compras', authenticateToken, requireSlugO
                 WHERE l.visitor_id IS NOT NULL
                   AND l.first_purchase_at IS NOT NULL
                   AND l.first_purchase_at >= NOW() - ($1||' days')::interval
+                  AND l.products_purchased::text ILIKE '%2027%'
                 GROUP BY l.visitor_id
             ) ap
             JOIN LATERAL (
@@ -987,6 +991,7 @@ router.post('/api/admin/intel/backfill-compras', authenticateToken, requireSlugO
                   AND l.first_purchase_at IS NOT NULL
                   AND l.first_purchase_at >= NOW() - ($1||' days')::interval
                   AND split_part(p, ':', 1) ~ '^upsell[1-7]$'
+                  AND p ILIKE '%2027%'
                 GROUP BY l.visitor_id, split_part(p, ':', 1)
             ) u
             JOIN LATERAL (

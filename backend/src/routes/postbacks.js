@@ -1453,7 +1453,8 @@ router.all('/api/postback/monetizze', async (req, res) => {
         }
 
         // ESTÁGIO DE COMPRA/ESTEIRA DO FUNIL (painel) — helper único (Monetizze + PerfectPay).
-        if (mappedStatus === 'approved') {
+        // Só produtos da campanha ATUAL (2027) — bate com o dashboard e evita produto antigo.
+        if (mappedStatus === 'approved' && /2027/.test(productName || '')) {
             setImmediate(() => markFunnelPurchaseStage({
                 resolvedVid, leadVid: leadData && leadData.visitor_id,
                 email: finalEmail || buyerEmail, phone: finalPhone || buyerPhone,
@@ -2746,7 +2747,8 @@ async function perfectpayWebhookHandler(req, res) {
         }
 
         // ESTÁGIO DE COMPRA/ESTEIRA DO FUNIL (painel) — go-forward p/ PerfectPay (processador real).
-        if (mappedStatus === 'approved') {
+        // Só produtos da campanha ATUAL (2027).
+        if (mappedStatus === 'approved' && /2027/.test(productName || '')) {
             setImmediate(() => markFunnelPurchaseStage({
                 resolvedVid: postbackVid, leadVid: null,
                 email: buyerEmail, phone: finalPhone || buyerPhone,
