@@ -393,11 +393,16 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
         // RECONCILIAÇÃO: vendas REAIS do front (transactions) × atribuídas (compra
         // events). Front do Zap = 'ZapSpy%', do Gram = 'Gram Detect |%' (upsell usa
         // '—', crédito usa 'credits'). Só funnel_source='main' (produtor), aprovado.
+        // product.name identifica o PRODUTO do produtor (2027): Zap='ZapSpy.ai | 2027',
+        // Gram='Gram Detect | 2027'. Upsells têm product.name próprio ('X Ai -…' /
+        // 'Gram Detect — …') e créditos='Spy App Credits' — então o front é isolado
+        // pelo nome. funnel_source da PerfectPay é 'perfectpay'/utm (não 'main'), por
+        // isso NÃO filtramos por source aqui.
         async function realFrontByLang(productClause) {
             const q = await pool.query(`
                 SELECT funnel_language AS lang, COUNT(DISTINCT LOWER(email)) AS n
                 FROM transactions
-                WHERE status='approved' AND funnel_source='main'
+                WHERE status='approved'
                   AND ${dc.clause} AND (${productClause})
                 GROUP BY 1
             `, dc.params);
@@ -405,7 +410,7 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
         }
         let realGram = {}, realZap = {};
         try { realZap = await realFrontByLang(`product ILIKE 'ZapSpy%'`); } catch (_) {}
-        try { realGram = await realFrontByLang(`product ILIKE 'Gram Detect |%'`); } catch (_) {}
+        try { realGram = await realFrontByLang(`(product ILIKE 'Gram Detect |%' OR product ILIKE 'Gram Detect | 2027%')`); } catch (_) {}
         const attach = (arr, realMap) => arr.forEach((x) => {
             const last = x.steps[x.steps.length - 1];
             x.compraAttributed = last ? Number(last.count || 0) : 0;
