@@ -229,7 +229,7 @@
             <div class="quiz-opt on" data-disc="location"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Ubicación exacta en tiempo real</div>
             <div class="quiz-opt on" data-disc="feed"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Feed, historias y lo que le dio like</div>
             <button class="quiz-big" onclick="quizNext(2)">→ Confirmar y continuar</button>
-            <div class="center"><span class="step-pill">Paso 1 de 3</span></div>
+            <div class="center"><span class="step-pill">Paso 1 de 2</span></div>
                             </div>
                             
         <!-- Step 2 -->
@@ -248,7 +248,7 @@
                 <span class="gender-txt">Una mujer</span>
                 <span class="gender-chev"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span>
             </button>
-            <div class="center"><span class="step-pill">Paso 2 de 3</span></div>
+            <div class="center"><span class="step-pill">Paso 2 de 2</span></div>
                                 </div>
                                 
         <!-- Step 3 -->
@@ -338,7 +338,7 @@
         if (window.buzz) window.buzz([15, 25, 15]);
         quiz.gender = g;
         try { localStorage.setItem('insta_target_gender', g); } catch (e) {}
-        window.quizNext(3);
+        window.finishQuiz(true);
     };
     window.finishQuiz = function (invisible) {
         quiz.invisible = invisible;
