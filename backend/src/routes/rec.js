@@ -38,6 +38,8 @@ async function ensureTable() {
     // (antes o painel varria events::text de TODAS as sessões = 15-20s).
     await pool.query(`ALTER TABLE session_recordings ADD COLUMN IF NOT EXISTS has_rage BOOLEAN;`);
     await pool.query(`ALTER TABLE session_recordings ADD COLUMN IF NOT EXISTS has_error BOOLEAN;`);
+    // has_app_error = erro de JS ACIONÁVEL (nosso), excluindo ruído de WebView/terceiros.
+    await pool.query(`ALTER TABLE session_recordings ADD COLUMN IF NOT EXISTS has_app_error BOOLEAN;`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_rec_error ON session_recordings(created_at DESC) WHERE has_error;`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_rec_rage ON session_recordings(created_at DESC) WHERE has_rage;`);
     _ready = true;
@@ -72,9 +74,21 @@ router.post('/chunk', async (req, res) => {
 
         const hasRage = payload.indexOf('rage_click') >= 0;
         const hasError = payload.indexOf('js_error') >= 0;
+        // erro ACIONÁVEL (nosso): js_error cujo texto NÃO é ruído de WebView/terceiro.
+        let hasAppError = false;
+        if (hasError) {
+            const NOISE = /(Java object is gone|Script error|postMessage|ResizeObserver loop)/i;
+            for (let k = 0; k < events.length; k++) {
+                const ev = events[k];
+                if (ev && ev.type === 5 && ev.data && ev.data.tag === 'js_error') {
+                    const mm = (ev.data.payload && ev.data.payload.msg) || '';
+                    if (mm && !NOISE.test(mm)) { hasAppError = true; break; }
+                }
+            }
+        }
         await pool.query(
-            `INSERT INTO session_recordings (session_id, visitor_id, funnel, lang, host, page_url, seq, events, has_rage, has_error)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10)`,
+            `INSERT INTO session_recordings (session_id, visitor_id, funnel, lang, host, page_url, seq, events, has_rage, has_error, has_app_error)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11)`,
             [
                 String(sid).slice(0, 80),
                 String(b.visitor_id || '').slice(0, 80),
@@ -86,6 +100,7 @@ router.post('/chunk', async (req, res) => {
                 payload,
                 hasRage,
                 hasError,
+                hasAppError,
             ]
         );
         maybePrune();

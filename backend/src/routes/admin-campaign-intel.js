@@ -476,7 +476,7 @@ router.get('/api/admin/intel/funnel-diag', authenticateToken, requireSlugOrAdmin
             try {
                 const fr = await pool.query(`
                     WITH sess AS (SELECT session_id, MAX(visitor_id) vid,
-                            BOOL_OR(COALESCE(has_rage,false)) rage, BOOL_OR(COALESCE(has_error,false)) err
+                            BOOL_OR(COALESCE(has_rage,false)) rage, BOOL_OR(COALESCE(has_app_error,false)) err
                         FROM session_recordings WHERE ${dc.clause} AND funnel LIKE '${prefix}-%' GROUP BY session_id),
                     stg AS (SELECT COALESCE(visitor_id,'id:'||id::text) v, substring(funnel from '${prefix}-(..)') lang, MAX(${rc}) mr
                         FROM funnel_events WHERE funnel LIKE '${prefix}-%' AND ${dc.clause} AND created_at >= '${FUNNEL_EPOCH}'::timestamptz AND ${FUNNEL_HOST_SQL} GROUP BY 1,2)

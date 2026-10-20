@@ -1452,44 +1452,13 @@ router.all('/api/postback/monetizze', async (req, res) => {
             });
         }
 
-        // ============ ESTÁGIOS DE COMPRA DO FUNIL / ESTEIRA (painel) ============
-        // A PerfectPay NÃO devolve o visitor_id no postback (metadata.src vem nulo),
-        // então resolvemos o vid por: direto → lead casado → e-mail → telefone. E só
-        // marcamos se o visitante tiver jornada no HOST zapstalker — assim afiliado
-        // (tryfidelo/zappdetect) nunca entra. Front vira 'compra'; upsell vira
-        // 'upsell1'..'upsell7' (esteira de monetização). Idempotente por (vid,estágio).
-        const markZapstalkerStage = async (stageKey) => {
-            let vid = resolvedVid || (leadData && leadData.visitor_id) || null;
-            const emailLc = (finalEmail || buyerEmail || '').trim().toLowerCase();
-            const phoneDigits = (finalPhone || buyerPhone || '').replace(/\D/g, '');
-            if (!vid && emailLc) {
-                const r = await pool.query(`SELECT visitor_id FROM leads WHERE LOWER(email)=$1 AND visitor_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`, [emailLc]);
-                if (r.rows.length) vid = r.rows[0].visitor_id;
-            }
-            if (!vid && phoneDigits.length >= 8) {
-                const r = await pool.query(`SELECT visitor_id FROM leads WHERE REGEXP_REPLACE(COALESCE(whatsapp,''),'\\D','','g') LIKE $1 AND visitor_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`, ['%' + phoneDigits.slice(-10)]);
-                if (r.rows.length) vid = r.rows[0].visitor_id;
-            }
-            if (!vid) { console.log(`🎯 Funil ${stageKey}: sem vid (email=${emailLc || 'none'}) — ignorado`); return; }
-            const vr = await pool.query(
-                `SELECT funnel, page_url FROM funnel_events
-                 WHERE visitor_id = $1 AND funnel ~ '^(insta|whatsapp)-'
-                   AND (page_url ILIKE '%//zapstalker.com/%' OR page_url ILIKE '%//www.zapstalker.com/%')
-                 ORDER BY created_at DESC LIMIT 1`, [vid]);
-            if (!vr.rows.length) { console.log(`🎯 Funil ${stageKey}: vid ${vid} sem jornada zapstalker — ignorado`); return; }
-            await pool.query(
-                `INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
-                 SELECT $4,$4,$1,$2,$3,NOW()
-                 WHERE NOT EXISTS (SELECT 1 FROM funnel_events WHERE visitor_id=$2 AND event_type=$4)`,
-                [vr.rows[0].funnel, vid, vr.rows[0].page_url || null, stageKey]);
-            console.log(`🎯 Funil: ${stageKey} registrado (${vr.rows[0].funnel}) vid=${vid}`);
-        };
-        if (mappedStatus === 'approved' && productType === 'front') {
-            setImmediate(() => markZapstalkerStage('compra').catch((e) => console.error('funnel compra event error:', e.message)));
-        }
-        const upMatch = /^upsell([1-7])$/.exec(productType || '');
-        if (mappedStatus === 'approved' && upMatch) {
-            setImmediate(() => markZapstalkerStage('upsell' + upMatch[1]).catch((e) => console.error('funnel upsell event error:', e.message)));
+        // ESTÁGIO DE COMPRA/ESTEIRA DO FUNIL (painel) — helper único (Monetizze + PerfectPay).
+        if (mappedStatus === 'approved') {
+            setImmediate(() => markFunnelPurchaseStage({
+                resolvedVid, leadVid: leadData && leadData.visitor_id,
+                email: finalEmail || buyerEmail, phone: finalPhone || buyerPhone,
+                productType, mappedStatus,
+            }));
         }
 
         // ==================== CANCEL RECOVERY EMAIL FUNNEL ON PURCHASE ====================
@@ -2776,6 +2745,15 @@ async function perfectpayWebhookHandler(req, res) {
             });
         }
 
+        // ESTÁGIO DE COMPRA/ESTEIRA DO FUNIL (painel) — go-forward p/ PerfectPay (processador real).
+        if (mappedStatus === 'approved') {
+            setImmediate(() => markFunnelPurchaseStage({
+                resolvedVid: postbackVid, leadVid: null,
+                email: buyerEmail, phone: finalPhone || buyerPhone,
+                productType, mappedStatus,
+            }));
+        }
+
         // ==================== CANCEL EMAIL FUNNEL ON PURCHASE ====================
         if (buyerEmail && mappedStatus === 'approved') {
             setImmediate(async () => {
@@ -2992,5 +2970,44 @@ router.post('/api/admin/perfectpay/exc-backfill', authenticateToken, requireAdmi
 router.perfectpayHandler = perfectpayWebhookHandler;
 router.recentPostbacks = recentPostbacks;
 router.recentPerfectPayWebhooks = recentPerfectPayWebhooks;
+
+// ───────────────────────────────────────────────────────────────────────────
+// Marca o estágio de compra/esteira no funil (painel). Resolve o visitor_id por:
+// vid direto → lead casado → e-mail → telefone. Só conta jornada no HOST zapstalker
+// (afiliado tryfidelo/zappdetect nunca entra). Front→'compra'; upsell→'upsell1..7'.
+// Idempotente por (vid, estágio). Chamado pelos DOIS handlers (Monetizze + PerfectPay).
+async function markFunnelPurchaseStage({ resolvedVid, leadVid, email, phone, productType, mappedStatus }) {
+    try {
+        if (mappedStatus !== 'approved') return;
+        let stageKey = null;
+        if (productType === 'front') stageKey = 'compra';
+        else { const m = /^upsell([1-7])$/.exec(productType || ''); if (m) stageKey = 'upsell' + m[1]; }
+        if (!stageKey) return;
+        let vid = resolvedVid || leadVid || null;
+        const emailLc = (email || '').trim().toLowerCase();
+        const phoneDigits = (phone || '').replace(/\D/g, '');
+        if (!vid && emailLc) {
+            const r = await pool.query(`SELECT visitor_id FROM leads WHERE LOWER(email)=$1 AND visitor_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`, [emailLc]);
+            if (r.rows.length) vid = r.rows[0].visitor_id;
+        }
+        if (!vid && phoneDigits.length >= 8) {
+            const r = await pool.query(`SELECT visitor_id FROM leads WHERE REGEXP_REPLACE(COALESCE(whatsapp,''),'\\D','','g') LIKE $1 AND visitor_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`, ['%' + phoneDigits.slice(-10)]);
+            if (r.rows.length) vid = r.rows[0].visitor_id;
+        }
+        if (!vid) { console.log(`🎯 Funil ${stageKey}: sem vid (email=${emailLc || 'none'}) — ignorado`); return; }
+        const vr = await pool.query(
+            `SELECT funnel, page_url FROM funnel_events
+             WHERE visitor_id = $1 AND funnel ~ '^(insta|whatsapp)-'
+               AND (page_url ILIKE '%//zapstalker.com/%' OR page_url ILIKE '%//www.zapstalker.com/%')
+             ORDER BY created_at DESC LIMIT 1`, [vid]);
+        if (!vr.rows.length) { console.log(`🎯 Funil ${stageKey}: vid ${vid} sem jornada zapstalker — ignorado`); return; }
+        await pool.query(
+            `INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
+             SELECT $4,$4,$1,$2,$3,NOW()
+             WHERE NOT EXISTS (SELECT 1 FROM funnel_events WHERE visitor_id=$2 AND event_type=$4)`,
+            [vr.rows[0].funnel, vid, vr.rows[0].page_url || null, stageKey]);
+        console.log(`🎯 Funil: ${stageKey} registrado (${vr.rows[0].funnel}) vid=${vid}`);
+    } catch (e) { console.error('markFunnelPurchaseStage error (non-blocking):', e.message); }
+}
 
 module.exports = router;
