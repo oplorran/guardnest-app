@@ -4,77 +4,128 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Funil por Funil × Idioma · A Cúpula</title>
+<title>Funil · A Cúpula</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#0b0e14;--card:#131824;--card2:#1a2130;--bd:#232c3d;--tx:#e6eaf2;--mut:#8a94a6;--grn:#22c55e;--red:#ef4444;--yel:#eab308;--blu:#3b82f6;--pur:#8b5cf6}
-  [data-theme=light]{--bg:#f4f6fb;--card:#fff;--card2:#f0f3f9;--bd:#e3e8f0;--tx:#0b0e14;--mut:#5b6472}
+  :root{
+    --bg:#070810; --bg2:#0c0e18; --card:#10131f; --card2:#161a28; --bd:#20263a; --bd2:#2b3350;
+    --tx:#eef1f7; --mut:#7b85a0; --mut2:#565f78;
+    --ac:#7c5cff; --ac2:#9d7bff; --grn:#2dd4a7; --red:#ff5c7a; --yel:#ffcc4d; --cya:#38bdf8;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 30px rgba(0,0,0,.25);
+  }
+  [data-theme=light]{
+    --bg:#f6f7fb; --bg2:#eef1f7; --card:#ffffff; --card2:#f5f7fb; --bd:#e7ebf3; --bd2:#dce2ee;
+    --tx:#0b0e17; --mut:#687089; --mut2:#99a1b5; --shadow:0 1px 2px rgba(16,24,40,.06),0 10px 30px rgba(16,24,40,.08);
+  }
   *{box-sizing:border-box}
-  body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
-  .wrap{max-width:1240px;margin:0 auto;padding:20px}
-  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap}
-  h1{font-size:19px;margin:0;font-weight:800;letter-spacing:-.3px}
-  .sub{color:var(--mut);font-size:12px}
-  .btn{padding:8px 14px;border-radius:9px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;font-weight:600;font-size:13px}
-  .btn.p{background:linear-gradient(135deg,var(--blu),#2563eb);border:0;color:#fff}
-  .btn:hover{filter:brightness(1.08)}
-  select,input{padding:7px 10px;border-radius:9px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:13px}
-  .login{max-width:360px;margin:12vh auto;text-align:center}
-  .login input{width:100%;padding:11px 13px;font-size:14px}
-  .tabs{display:flex;gap:6px;margin:6px 0 14px;flex-wrap:wrap}
-  .tab{padding:7px 14px;border-radius:9px;border:1px solid var(--bd);background:var(--card2);cursor:pointer;font-size:13px;font-weight:700}
-  .tab.active{background:var(--blu);border-color:var(--blu);color:#fff}
-  .langcard{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;margin-bottom:12px}
-  .langhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-  .langhead .name{font-weight:800;font-size:15px;text-transform:uppercase}
-  .c2o{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
-  .c2o.g{background:rgba(34,197,94,.15);color:var(--grn)} .c2o.y{background:rgba(234,179,8,.15);color:var(--yel)} .c2o.r{background:rgba(239,68,68,.15);color:var(--red)}
-  .steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-  .step{flex:0 0 auto;min-width:96px;background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;position:relative}
-  .step .lbl{font-size:10.5px;color:var(--mut);line-height:1.2;min-height:26px}
-  .step .cnt{font-size:17px;font-weight:800;margin-top:3px}
-  .step .cv{font-size:10.5px;font-weight:700;margin-top:2px}
-  .step .cv.ok{color:var(--grn)} .step .cv.mid{color:var(--yel)} .step .cv.bad{color:var(--red)}
-  .step.worst{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
-  .muted{color:var(--mut)}
-  .legend{font-size:11px;color:var(--mut);margin:2px 0 12px}
+  html,body{margin:0}
+  body{font-family:Inter,system-ui,-apple-system,sans-serif;background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(124,92,255,.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, rgba(56,189,248,.06), transparent 55%), var(--bg);
+    color:var(--tx);font-size:14px;-webkit-font-smoothing:antialiased;min-height:100vh}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
+  .tnum{font-variant-numeric:tabular-nums}
+
+  /* ---- header ---- */
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  .brand h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.4px;display:flex;align-items:center;gap:9px}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 4px rgba(45,212,167,.15)}
+  .brand .sub{color:var(--mut);font-size:12.5px;margin-top:3px}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select,input,.btn{height:38px;border-radius:11px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:13px;font-weight:600;font-family:inherit}
+  select,input{padding:0 12px}
+  .btn{padding:0 15px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+  .btn:hover{border-color:var(--bd2);transform:translateY(-1px)}
+  .btn.p{background:linear-gradient(135deg,var(--ac),var(--ac2));border:0;color:#fff;box-shadow:0 6px 18px rgba(124,92,255,.35)}
+  .btn.icon{width:38px;padding:0;justify-content:center}
+
+  /* ---- tabs ---- */
+  .tabs{display:inline-flex;gap:4px;background:var(--card);border:1px solid var(--bd);border-radius:13px;padding:4px;margin-bottom:18px}
+  .tab{padding:8px 16px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:700;color:var(--mut);border:0;background:transparent;transition:.15s;display:flex;align-items:center;gap:7px}
+  .tab.active{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;box-shadow:0 4px 14px rgba(124,92,255,.3)}
+
+  /* ---- language card ---- */
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow)}
+  .chead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .chead .lname{font-weight:800;font-size:15px;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+  .flag{font-size:18px}
+  .pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;background:var(--card2);border:1px solid var(--bd);color:var(--mut)}
+  .pill b{color:var(--tx);font-variant-numeric:tabular-nums}
+  .pill.g{background:rgba(45,212,167,.12);border-color:transparent;color:var(--grn)}
+  .pill.y{background:rgba(255,204,77,.12);border-color:transparent;color:var(--yel)}
+  .pill.r{background:rgba(255,92,122,.12);border-color:transparent;color:var(--red)}
+
+  /* ---- funnel rows ---- */
+  .funnel{display:flex;flex-direction:column;gap:3px}
+  .row{display:grid;grid-template-columns:140px 1fr auto;align-items:center;gap:14px;padding:7px 10px;border-radius:11px;transition:.15s;position:relative}
+  .row:hover{background:var(--card2)}
+  .row .rlbl{font-size:12.5px;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bartrack{height:30px;border-radius:8px;background:var(--card2);overflow:hidden;position:relative}
+  .bar{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .6s cubic-bezier(.2,.8,.2,1);min-width:2px}
+  .barnum{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:12.5px;font-weight:800;color:#fff;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
+  .rmeta{display:flex;align-items:center;gap:9px;justify-content:flex-end;min-width:118px}
+  .conv{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+  .conv.ok{color:var(--grn)} .conv.mid{color:var(--yel)} .conv.bad{color:var(--red)} .conv.mut{color:var(--mut2)}
+  .drop{font-size:10.5px;font-weight:700;color:var(--red);background:rgba(255,92,122,.12);padding:2px 7px;border-radius:999px;white-space:nowrap}
+  .row.worst .bartrack{box-shadow:0 0 0 1.5px var(--red)}
+  .row.worst .bar{background:linear-gradient(90deg,#ff5c7a,#ff8aa0)}
+
+  .legend{font-size:11.5px;color:var(--mut);margin:-4px 0 16px;line-height:1.5;max-width:720px}
+  .empty{text-align:center;color:var(--mut);padding:50px 20px;font-size:14px}
+  .empty .big{font-size:34px;margin-bottom:8px;opacity:.5}
+
+  /* ---- login ---- */
+  .login{max-width:360px;margin:16vh auto;text-align:center;padding:0 20px}
+  .login .logo{font-size:38px;margin-bottom:6px}
+  .login h1{font-size:19px;margin:0 0 4px;font-weight:800}
+  .login .sub{color:var(--mut);font-size:13px;margin-bottom:22px}
+  .login input{width:100%;height:46px;font-size:15px;text-align:center;margin-bottom:12px}
+  .login .btn{width:100%;height:46px;justify-content:center;font-size:15px}
+  .err{color:var(--red);font-size:12.5px;margin:4px 0 10px;min-height:16px}
+  @media(max-width:560px){.row{grid-template-columns:96px 1fr auto;gap:9px}.rmeta{min-width:84px}.wrap{padding:16px 12px 50px}}
 </style>
 </head>
 <body>
 
 <div id="loginBox" class="login">
-  <h1>📉 Funil por Funil × Idioma</h1>
-  <p class="sub">A Cúpula · acesso de gestor</p>
+  <div class="logo">📉</div>
+  <h1>Funil × Idioma</h1>
+  <div class="sub">A Cúpula · acesso de gestor</div>
   <input id="pw" type="password" placeholder="Senha" onkeydown="if(event.key==='Enter')doLogin()">
-  <div id="loginErr" style="color:var(--red);font-size:12px;margin:8px 0;min-height:16px"></div>
-  <button class="btn p" style="width:100%" onclick="doLogin()">Entrar</button>
+  <div id="loginErr" class="err"></div>
+  <button class="btn p" onclick="doLogin()">Entrar</button>
 </div>
 
 <div id="appBox" class="wrap" style="display:none">
   <div class="top">
-    <div>
-      <h1>📉 Onde o lead cai — por funil × idioma</h1>
-      <div class="sub">Gram (Instagram) e Zap (WhatsApp), cada idioma separado · <span id="rangeLbl"></span></div>
+    <div class="brand">
+      <h1><span class="dot"></span> Onde o lead cai</h1>
+      <div class="sub">Gram &amp; Zap · por idioma · <span id="rangeLbl"></span></div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <div class="controls">
       <select id="days" onchange="loadAll()">
         <option value="1" selected>Hoje</option>
         <option value="7">7 dias</option>
         <option value="14">14 dias</option>
         <option value="30">30 dias</option>
       </select>
-      <span class="sub">ou</span>
-      <input id="from" type="date" title="de"> <input id="to" type="date" title="até">
-      <button class="btn" onclick="loadRange()">Aplicar período</button>
-      <button class="btn" onclick="loadAll()">↻</button>
-      <button id="themeBtn" class="btn" onclick="toggleTheme()">🌙</button>
+      <input id="from" type="date" title="de" style="max-width:140px">
+      <input id="to" type="date" title="até" style="max-width:140px">
+      <button class="btn" onclick="loadRange()">Aplicar</button>
+      <button class="btn icon" onclick="loadAll()" title="Atualizar">↻</button>
+      <button id="themeBtn" class="btn icon" onclick="toggleTheme()">🌙</button>
     </div>
   </div>
 
   <div class="tabs">
-    <div class="tab active" data-f="gram" onclick="setTab('gram')">📸 Gram (Instagram)</div>
-    <div class="tab" data-f="zap" onclick="setTab('zap')">💬 Zap (WhatsApp)</div>
+    <button class="tab active" data-f="gram" onclick="setTab('gram')">📸 Gram</button>
+    <button class="tab" data-f="zap" onclick="setTab('zap')">💬 Zap</button>
   </div>
-  <div class="legend">Cada caixa = etapa. O número grande é quantos visitantes únicos chegaram; a % embaixo é quanto passou da etapa anterior. Caixa vermelha = maior queda do funil. A pílula ao lado do idioma é a passagem <b>captura → oferta</b>.</div>
+
+  <div class="legend">Cada linha é uma etapa do funil. A barra mostra o tamanho relativo ao topo; a % é a passagem da etapa anterior. A etapa com a <b style="color:var(--red)">maior queda</b> fica destacada. Base = topo do funil (100%).</div>
 
   <div id="content"></div>
 </div>
@@ -101,7 +152,7 @@ function toggleTheme(){applyTheme(document.documentElement.getAttribute('data-th
 function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('intel_theme',t);document.getElementById('themeBtn').textContent=t==='light'?'☀️':'🌙';}
 function setTab(f){TAB=f;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.f===f));render();}
 
-const LANGNAME={en:'Inglês',es:'Espanhol',pt:'Português',fr:'Francês',it:'Italiano',de:'Alemão'};
+const LANG={en:{n:'Inglês',f:'🇺🇸'},es:{n:'Espanhol',f:'🇪🇸'},pt:{n:'Português',f:'🇧🇷'},fr:{n:'Francês',f:'🇫🇷'},it:{n:'Italiano',f:'🇮🇹'},de:{n:'Alemão',f:'🇩🇪'}};
 function esc(x){return String(x==null?'':x).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
 function fmt(n){return (n||0).toLocaleString('pt-BR');}
 
@@ -112,7 +163,7 @@ async function loadAll(){
 }
 async function loadRange(){
   const f=document.getElementById('from').value, t=document.getElementById('to').value;
-  if(!f||!t){alert('Escolha as duas datas (de e até).');return;}
+  if(!f||!t){alert('Escolha as duas datas.');return;}
   await fetchData('from='+f+'&to='+t);
 }
 async function fetchData(qs){
@@ -121,38 +172,52 @@ async function fetchData(qs){
     if(r.status===401||r.status===403){localStorage.removeItem('funil_tk');location.reload();return;}
     DATA=await r.json();
   }catch(e){return;}
-  document.getElementById('rangeLbl').textContent='período: '+(DATA.range||'');
+  document.getElementById('rangeLbl').textContent=(DATA.range||'');
   render();
 }
 
-function cvClass(p){return p==null?'':(p>=80?'ok':(p>=50?'mid':'bad'));}
-function c2oClass(p){return p==null?'r':(p>=70?'g':(p>=50?'y':'r'));}
+function convClass(p){return p==null?'mut':(p>=80?'ok':(p>=50?'mid':'bad'));}
+function pillClass(p){return p==null?'r':(p>=70?'g':(p>=50?'y':'r'));}
 
 function render(){
   if(!DATA){document.getElementById('content').innerHTML='';return;}
   const list = TAB==='gram' ? (DATA.gram||[]) : (DATA.zap||[]);
-  if(!list.length){document.getElementById('content').innerHTML='<div class="muted" style="padding:20px">Sem dados no período para este funil.</div>';return;}
+  if(!list.length){
+    document.getElementById('content').innerHTML='<div class="empty"><div class="big">🫧</div>Sem dados no período para este funil.<br><span style="font-size:12px;color:var(--mut2)">Começa a contar conforme os leads entram.</span></div>';
+    return;
+  }
   let html='';
   for(const lg of list){
-    // acha a maior queda (menor fromPrev entre etapas com prev)
+    const base = lg.total || (lg.steps[0] && lg.steps[0].count) || 0;
+    const last = lg.steps[lg.steps.length-1];
+    const overall = base>0 ? Math.round(1000*(last.count||0)/base)/10 : 0;
+    // maior queda
     let worstIdx=-1, worstVal=101;
     lg.steps.forEach((s,i)=>{ if(s.fromPrev!=null && s.fromPrev<worstVal){worstVal=s.fromPrev;worstIdx=i;} });
-    const c2o=lg.captureToOffer;
-    html+=`<div class="langcard">
-      <div class="langhead">
-        <span class="name">${esc(LANGNAME[lg.lang]||lg.lang)} <span class="muted" style="font-weight:600;font-size:12px">· ${fmt(lg.total)} no topo</span></span>
-        <span class="c2o ${c2oClass(c2o)}">captura → oferta: ${c2o==null?'–':c2o+'%'}</span>
-      </div>
-      <div class="steps">`;
+    const meta = LANG[lg.lang]||{n:lg.lang,f:'🏳️'};
+
+    let rows='';
     lg.steps.forEach((s,i)=>{
-      const cv = s.fromPrev==null?'':`<div class="cv ${cvClass(s.fromPrev)}">${s.fromPrev}%</div>`;
-      html+=`<div class="step ${i===worstIdx?'worst':''}">
-        <div class="lbl">${esc(s.label)}</div>
-        <div class="cnt">${fmt(s.count)}</div>
-        ${cv||'<div class="cv muted">busca</div>'}
+      const w = base>0 ? Math.max(2, Math.round(100*(s.count||0)/base)) : 2;
+      const cv = s.fromPrev==null ? '<span class="conv mut">—</span>' : `<span class="conv ${convClass(s.fromPrev)}">${s.fromPrev}%</span>`;
+      const dropTag = (i===worstIdx && s.fromPrev!=null) ? '<span class="drop">maior queda</span>' : '';
+      rows+=`<div class="row ${i===worstIdx?'worst':''}">
+        <div class="rlbl">${esc(s.label)}</div>
+        <div class="bartrack"><div class="bar" style="width:${w}%"></div><div class="barnum">${fmt(s.count)}</div></div>
+        <div class="rmeta">${dropTag}${cv}</div>
       </div>`;
     });
-    html+=`</div></div>`;
+
+    html+=`<div class="card">
+      <div class="chead">
+        <div class="lname"><span class="flag">${meta.f}</span> ${esc(meta.n)}</div>
+        <div class="pills">
+          <span class="pill"><b>${fmt(base)}</b> no topo</span>
+          <span class="pill ${pillClass(overall)}">conversão total <b>${overall}%</b></span>
+        </div>
+      </div>
+      <div class="funnel">${rows}</div>
+    </div>`;
   }
   document.getElementById('content').innerHTML=html;
 }
