@@ -542,6 +542,65 @@ router.get('/api/admin/intel/esteira', authenticateToken, requireSlugOrAdmin, as
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ── DIAGNÓSTICO: segmentação (dispositivo/campanha) + log de erros JS ──────
+router.get('/api/admin/intel/diagnostics', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const dc = intelDateClause(req);
+        const fn = req.query.funnel === 'insta' ? 'insta' : (req.query.funnel === 'whatsapp' ? 'whatsapp' : null);
+        const prefixes = fn ? [fn] : ['insta', 'whatsapp'];
+        const prefClause = `(${prefixes.map(p => `funnel LIKE '${p}-%'`).join(' OR ')})`;
+
+        const deviceCase = `CASE
+            WHEN ua ILIKE '%iphone%' OR ua ILIKE '%ipad%' THEN 'iPhone/iOS'
+            WHEN ua ILIKE '%android%' THEN 'Android'
+            WHEN ua ILIKE '%windows%' OR ua ILIKE '%macintosh%' OR ua ILIKE '%mac os%' OR ua ILIKE '%linux%' THEN 'Desktop'
+            ELSE 'Outro' END`;
+        const segBase = `
+            WITH v AS (
+                SELECT COALESCE(visitor_id,'id:'||id::text) vid,
+                       (array_agg(user_agent ORDER BY created_at))[1] ua,
+                       (array_agg(utm_campaign ORDER BY created_at))[1] utm_campaign,
+                       MAX(CASE WHEN event_type='compra' THEN 1 ELSE 0 END) bought
+                FROM funnel_events
+                WHERE ${prefClause} AND ${dc.clause} AND created_at >= '${FUNNEL_EPOCH}'::timestamptz AND ${FUNNEL_HOST_SQL}
+                GROUP BY 1
+            )`;
+        async function seg(expr) {
+            const q = await pool.query(`${segBase}
+                SELECT COALESCE(NULLIF(${expr},''),'(sem)') k, COUNT(*) leads, SUM(bought) compras
+                FROM v GROUP BY 1 ORDER BY leads DESC LIMIT 12`, dc.params);
+            return q.rows.map(r => ({ key: r.k, leads: Number(r.leads || 0), compras: Number(r.compras || 0), conv: Number(r.leads) > 0 ? Math.round(1000 * Number(r.compras) / Number(r.leads)) / 10 : 0 }));
+        }
+        let device = [], campaign = [];
+        try { device = await seg(deviceCase); } catch (_) {}
+        try { campaign = await seg('utm_campaign'); } catch (_) {}
+
+        // Log de erros JS: extrai mensagens dos custom events das sessões flagueadas
+        const errors = [];
+        try {
+            const es = await pool.query(`
+                SELECT events, page_url, funnel FROM session_recordings
+                WHERE ${dc.clause} AND ${prefClause} AND position('js_error' in events::text) > 0
+                ORDER BY created_at DESC LIMIT 150`, dc.params);
+            const agg = {};
+            for (const row of es.rows) {
+                const evs = Array.isArray(row.events) ? row.events : [];
+                for (const e of evs) {
+                    if (e && e.type === 5 && e.data && e.data.tag === 'js_error') {
+                        const msg = (((e.data.payload && e.data.payload.msg) || '') + '').slice(0, 160) || '(sem mensagem)';
+                        const page = (row.page_url || '').replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+                        if (!agg[msg]) agg[msg] = { msg, count: 0, pages: new Set() };
+                        agg[msg].count++; if (page) agg[msg].pages.add(page);
+                    }
+                }
+            }
+            Object.values(agg).sort((a, b) => b.count - a.count).slice(0, 20).forEach(a => errors.push({ msg: a.msg, count: a.count, pages: [...a.pages].slice(0, 4) }));
+        } catch (_) {}
+
+        res.json({ range: dc.label, device, campaign, errors });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── GRAVAÇÃO DE SESSÃO: lista + replay (reusa auth slug/admin) ──────────────
 // Lista sessões gravadas (agrupadas por session_id) com metadados leves.
 router.get('/api/admin/intel/rec-sessions', authenticateToken, requireSlugOrAdmin, async (req, res) => {

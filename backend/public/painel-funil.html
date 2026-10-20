@@ -155,6 +155,7 @@
     <button class="tab active" data-f="gram" onclick="setTab('gram')">📸 Gram</button>
     <button class="tab" data-f="zap" onclick="setTab('zap')">💬 Zap</button>
     <button class="tab" data-f="esteira" onclick="setTab('esteira')">💰 Esteira</button>
+    <button class="tab" data-f="diag" onclick="setTab('diag')">🔧 Diagnóstico</button>
     <button class="tab" data-f="rec" onclick="setTab('rec')">🎬 Gravações</button>
   </div>
 
@@ -164,6 +165,19 @@
 
   <!-- ABA ESTEIRA -->
   <div id="esteiraBox" style="display:none"></div>
+
+  <!-- ABA DIAGNÓSTICO -->
+  <div id="diagBox" style="display:none">
+    <div class="recbar">
+      <select id="diagFunnel" onchange="loadDiag()">
+        <option value="">Gram + Zap</option>
+        <option value="insta">📸 Gram</option>
+        <option value="whatsapp">💬 Zap</option>
+      </select>
+      <span class="sub" id="diagRange"></span>
+    </div>
+    <div id="diagContent"></div>
+  </div>
 
   <!-- ABA GRAVAÇÕES -->
   <div id="recBox" style="display:none">
@@ -217,15 +231,17 @@ function applyTheme(t){document.documentElement.setAttribute('data-theme',t);loc
 function setTab(f){
   TAB=f;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.f===f));
-  const rec=f==='rec', est=f==='esteira', funnel=!rec&&!est;
+  const rec=f==='rec', est=f==='esteira', diag=f==='diag', funnel=!rec&&!est&&!diag;
   document.getElementById('recBox').style.display=rec?'block':'none';
   document.getElementById('esteiraBox').style.display=est?'block':'none';
+  document.getElementById('diagBox').style.display=diag?'block':'none';
   document.getElementById('content').style.display=funnel?'block':'none';
   document.getElementById('legend').style.display=funnel?'block':'none';
-  // Esteira usa o MESMO range (funnelControls); Gravações tem controles próprios.
+  // Esteira e Diagnóstico usam o MESMO range (funnelControls); Gravações tem os próprios.
   document.getElementById('funnelControls').style.display=rec?'none':'contents';
   if(rec){ loadRec(); }
   else if(est){ loadEsteira(); }
+  else if(diag){ loadDiag(); }
   else render();
 }
 
@@ -266,6 +282,45 @@ function renderEsteira(d){
     }
   }
   document.getElementById('esteiraBox').innerHTML=any?html:'<div class="empty"><div class="big">🫧</div>Sem compras no período.<br><span style="font-size:12px;color:var(--mut2)">A esteira aparece conforme as vendas entram.</span></div>';
+}
+
+/* ===== Diagnóstico (segmentação + erros) ===== */
+async function loadDiag(qs){
+  const fn=document.getElementById('diagFunnel').value;
+  if(!qs){ const days=document.getElementById('days').value; const f=document.getElementById('from').value,t=document.getElementById('to').value; qs=(f&&t)?('from='+f+'&to='+t):('days='+days); }
+  if(fn) qs+='&funnel='+fn;
+  let d;
+  try{
+    const r=await fetch('/api/admin/intel/diagnostics?'+qs,{headers:H()});
+    if(r.status===401||r.status===403){localStorage.removeItem('funil_tk');location.reload();return;}
+    d=await r.json();
+  }catch(e){return;}
+  document.getElementById('diagRange').textContent=d.range||'';
+  renderDiag(d);
+}
+function segCard(title, rows, hint){
+  if(!rows||!rows.length) return '';
+  const max=Math.max(...rows.map(r=>r.leads),1);
+  let body='';
+  rows.forEach(r=>{
+    const w=Math.max(2,Math.round(100*r.leads/max));
+    body+=`<div class="row"><div class="rlbl" title="${esc(r.key)}">${esc(String(r.key).slice(0,38))}</div><div class="bartrack"><div class="bar" style="width:${w}%"></div><div class="barnum">${fmt(r.leads)}</div></div><div class="rmeta"><span class="meta">${fmt(r.compras)} cmp</span><span class="conv ${convClass(r.conv)}">${r.conv}%</span></div></div>`;
+  });
+  return `<div class="card"><div class="chead"><div class="lname">${title}</div><div class="sub">${hint||''}</div></div><div class="funnel">${body}</div></div>`;
+}
+function renderDiag(d){
+  let html='';
+  html+=segCard('📱 Por dispositivo', d.device, 'leads · compras · conversão');
+  html+=segCard('🎯 Por campanha (utm)', d.campaign, 'leads · compras · conversão');
+  // erros JS
+  if(d.errors&&d.errors.length){
+    let e='';
+    d.errors.forEach(x=>{ e+=`<div class="row"><div class="rlbl" style="color:var(--red)" title="${esc(x.msg)}">🐞 ${esc(x.msg.slice(0,60))}</div><div class="bartrack"><div class="bar" style="width:${Math.max(2,Math.min(100,x.count*4))}%;background:linear-gradient(90deg,#ff5c7a,#ff8aa0)"></div><div class="barnum">${fmt(x.count)}</div></div><div class="rmeta"><span class="meta">${esc((x.pages||[]).join(' '))}</span></div></div>`; });
+    html+=`<div class="card"><div class="chead"><div class="lname">🐞 Erros de JavaScript</div><div class="sub">quantas vezes · páginas</div></div><div class="funnel">${e}</div></div>`;
+  } else {
+    html+='<div class="card"><div class="chead"><div class="lname">🐞 Erros de JavaScript</div></div><div class="sub" style="padding:6px 2px">Nenhum erro capturado no período. 👌</div></div>';
+  }
+  document.getElementById('diagContent').innerHTML=html||'<div class="empty"><div class="big">🫧</div>Sem dados no período.</div>';
 }
 
 /* ===== Gravações de sessão (rrweb) ===== */
@@ -341,12 +396,14 @@ async function loadAll(){
   const days=document.getElementById('days').value;
   document.getElementById('from').value=''; document.getElementById('to').value='';
   if(TAB==='esteira'){ await loadEsteira('days='+days); return; }
+  if(TAB==='diag'){ await loadDiag('days='+days); return; }
   await fetchData('days='+days);
 }
 async function loadRange(){
   const f=document.getElementById('from').value, t=document.getElementById('to').value;
   if(!f||!t){alert('Escolha as duas datas.');return;}
   if(TAB==='esteira'){ await loadEsteira('from='+f+'&to='+t); return; }
+  if(TAB==='diag'){ await loadDiag('from='+f+'&to='+t); return; }
   await fetchData('from='+f+'&to='+t);
 }
 async function fetchData(qs){
