@@ -34,7 +34,18 @@ async function ensureTable() {
     `);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_rec_session ON session_recordings(session_id);`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_rec_created ON session_recordings(created_at DESC);`);
+    // Flags de fricção pré-computadas no ingest → consulta vira instantânea
+    // (antes o painel varria events::text de TODAS as sessões = 15-20s).
+    await pool.query(`ALTER TABLE session_recordings ADD COLUMN IF NOT EXISTS has_rage BOOLEAN;`);
+    await pool.query(`ALTER TABLE session_recordings ADD COLUMN IF NOT EXISTS has_error BOOLEAN;`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_rec_error ON session_recordings(created_at DESC) WHERE has_error;`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_rec_rage ON session_recordings(created_at DESC) WHERE has_rage;`);
     _ready = true;
+    // Backfill único das linhas antigas (detached, não bloqueia a request).
+    setImmediate(async () => {
+        try { await pool.query(`UPDATE session_recordings SET has_rage = position('rage_click' in events::text)>0, has_error = position('js_error' in events::text)>0 WHERE has_error IS NULL`); }
+        catch (e) {}
+    });
 }
 
 const REC_RETENTION_DAYS = parseInt(process.env.REC_RETENTION_DAYS || '10', 10);
@@ -62,9 +73,11 @@ router.post('/chunk', async (req, res) => {
         const payload = JSON.stringify(events);
         if (payload.length > 11000000) return res.json({ ok: true, skipped: 'size' }); // ~11MB (cabe o FullSnapshot)
 
+        const hasRage = payload.indexOf('rage_click') >= 0;
+        const hasError = payload.indexOf('js_error') >= 0;
         await pool.query(
-            `INSERT INTO session_recordings (session_id, visitor_id, funnel, lang, host, page_url, seq, events)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)`,
+            `INSERT INTO session_recordings (session_id, visitor_id, funnel, lang, host, page_url, seq, events, has_rage, has_error)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10)`,
             [
                 String(sid).slice(0, 80),
                 String(b.visitor_id || '').slice(0, 80),
@@ -74,6 +87,8 @@ router.post('/chunk', async (req, res) => {
                 String(b.page_url || '').slice(0, 500),
                 parseInt(b.seq, 10) || 0,
                 payload,
+                hasRage,
+                hasError,
             ]
         );
         maybePrune();

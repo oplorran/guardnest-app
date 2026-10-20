@@ -449,7 +449,7 @@ router.get('/api/admin/intel/funnel-diag', authenticateToken, requireSlugOrAdmin
             try {
                 const fr = await pool.query(`
                     WITH sess AS (SELECT session_id, MAX(visitor_id) vid,
-                            BOOL_OR(position('rage_click' in events::text)>0) rage, BOOL_OR(position('js_error' in events::text)>0) err
+                            BOOL_OR(COALESCE(has_rage,false)) rage, BOOL_OR(COALESCE(has_error,false)) err
                         FROM session_recordings WHERE ${dc.clause} AND funnel LIKE '${prefix}-%' GROUP BY session_id),
                     stg AS (SELECT COALESCE(visitor_id,'id:'||id::text) v, substring(funnel from '${prefix}-(..)') lang, MAX(${rc}) mr
                         FROM funnel_events WHERE funnel LIKE '${prefix}-%' AND ${dc.clause} AND created_at >= '${FUNNEL_EPOCH}'::timestamptz AND ${FUNNEL_HOST_SQL} GROUP BY 1,2)
@@ -558,7 +558,7 @@ router.get('/api/admin/intel/diagnostics', authenticateToken, requireSlugOrAdmin
         try {
             const es = await pool.query(`
                 SELECT events, page_url, funnel FROM session_recordings
-                WHERE ${dc.clause} AND ${prefClause} AND position('js_error' in events::text) > 0
+                WHERE ${dc.clause} AND ${prefClause} AND has_error = true
                 ORDER BY created_at DESC LIMIT 150`, dc.params);
             const agg = {};
             for (const row of es.rows) {
@@ -609,8 +609,8 @@ router.get('/api/admin/intel/rec-sessions', authenticateToken, requireSlugOrAdmi
                    MAX(created_at) AS ended,
                    COUNT(*)::int AS chunks,
                    COALESCE(SUM(jsonb_array_length(events)),0)::int AS n_events,
-                   BOOL_OR(position('rage_click' in events::text) > 0) AS has_rage,
-                   BOOL_OR(position('js_error' in events::text) > 0) AS has_error,
+                   BOOL_OR(COALESCE(has_rage,false)) AS has_rage,
+                   BOOL_OR(COALESCE(has_error,false)) AS has_error,
                    (array_agg(page_url ORDER BY seq ASC))[1] AS first_url,
                    (array_agg(page_url ORDER BY seq DESC))[1] AS last_url
             FROM session_recordings
