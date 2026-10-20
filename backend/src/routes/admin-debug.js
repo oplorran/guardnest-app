@@ -2585,4 +2585,100 @@ router.get('/api/admin/debug/insta-privacy-diag', authenticateToken, requireAdmi
     }
 });
 
+// ==================== PERFECTPAY INTERCEPT (debug) ====================
+// Recebe os dados capturados pelo interceptor JS nas páginas de checkout/upsell.
+// CORS aberto porque roda no domínio da PerfectPay (centerpag.com).
+// Endpoint público (sem auth) porque o script roda no browser do comprador.
+// Grava tudo em pp_intercept_logs pra análise posterior no painel.
+
+router.options('/api/debug/pp-intercept', (_req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+    res.set('Access-Control-Max-Age', '86400');
+    res.status(204).end();
+});
+
+// Aceita tanto auth quanto público (o script no checkout não tem token admin)
+router.post('/api/debug/pp-intercept', async (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cache-Control', 'no-store');
+    try {
+        const data = req.body || {};
+        console.log('🔍 [PP-INTERCEPT]', JSON.stringify(data).slice(0, 500));
+
+        // Garante que a tabela existe (create if not exists, idempotente)
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS pp_intercept_logs (
+                id SERIAL PRIMARY KEY,
+                intercept_type VARCHAR(20),
+                url TEXT,
+                method VARCHAR(10),
+                body TEXT,
+                headers TEXT,
+                page_url TEXT,
+                ppay_id VARCHAR(80),
+                email VARCHAR(255),
+                metadata JSONB DEFAULT '{}',
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            )
+        `);
+
+        await pool.query(`
+            INSERT INTO pp_intercept_logs (intercept_type, url, method, body, headers, page_url, ppay_id, email, metadata)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        `, [
+            data.type || 'fetch',
+            data.url || null,
+            data.method || null,
+            typeof data.body === 'string' ? data.body.slice(0, 5000) : JSON.stringify(data.body || '').slice(0, 5000),
+            JSON.stringify(data.headers || {}),
+            data.pageUrl || null,
+            data.ppayId || null,
+            data.email || null,
+            JSON.stringify({
+                timestamp: data.timestamp,
+                response_status: data.responseStatus,
+                response_body: typeof data.responseBody === 'string' ? data.responseBody.slice(0, 2000) : null,
+            })
+        ]);
+
+        res.json({ ok: true });
+    } catch (e) {
+        console.error('pp-intercept error:', e.message);
+        res.json({ ok: false });
+    }
+});
+
+// Ver os logs capturados (admin)
+router.get('/api/admin/debug/pp-intercept-logs', authenticateToken, async (req, res) => {
+    try {
+        // Garante tabela
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS pp_intercept_logs (
+                id SERIAL PRIMARY KEY,
+                intercept_type VARCHAR(20),
+                url TEXT,
+                method VARCHAR(10),
+                body TEXT,
+                headers TEXT,
+                page_url TEXT,
+                ppay_id VARCHAR(80),
+                email VARCHAR(255),
+                metadata JSONB DEFAULT '{}',
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            )
+        `);
+        const limit = Math.min(parseInt(req.query.limit) || 100, 500);
+        const q = await pool.query(`
+            SELECT * FROM pp_intercept_logs
+            ORDER BY created_at DESC
+            LIMIT $1
+        `, [limit]);
+        res.json({ success: true, total: q.rows.length, logs: q.rows });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 module.exports = router;

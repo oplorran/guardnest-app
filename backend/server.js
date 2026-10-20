@@ -450,6 +450,46 @@ app.post('/api/checkout-analytics', express.json({ limit: '50kb', type: () => tr
 app.options('/api/w/metrics', checkoutAnalytics.corsPreflight);
 app.post('/api/w/metrics', express.json({ limit: '50kb', type: () => true }), checkoutAnalytics.createHandler(pool));
 
+// PerfectPay interceptor JS — servido com CORS aberto pra poder carregar de dentro da PP.
+app.get('/js/pp-interceptor.js', (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'no-cache');
+    res.type('application/javascript');
+    res.sendFile(path.join(__dirname, 'public/js/pp-interceptor.js'));
+});
+
+// PerfectPay intercept — captura requests que a PP faz durante checkout/upsell.
+// Público (sem auth) porque roda no browser do comprador, no domínio da PP.
+// sendBeacon manda text/plain, por isso type: () => true.
+app.options('/api/debug/pp-intercept', (_req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+    res.status(204).end();
+});
+app.post('/api/debug/pp-intercept', express.json({ limit: '50kb', type: () => true }), async (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    try {
+        const data = req.body || {};
+        console.log('🔍 [PP-INTERCEPT]', JSON.stringify(data).slice(0, 500));
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS pp_intercept_logs (
+                id SERIAL PRIMARY KEY, intercept_type VARCHAR(20), url TEXT, method VARCHAR(10),
+                body TEXT, headers TEXT, page_url TEXT, ppay_id VARCHAR(80), email VARCHAR(255),
+                metadata JSONB DEFAULT '{}', created_at TIMESTAMPTZ DEFAULT NOW()
+            )
+        `);
+        await pool.query(
+            `INSERT INTO pp_intercept_logs (intercept_type, url, method, body, page_url, ppay_id, email, metadata)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+            [data.type || 'fetch', data.url, data.method, JSON.stringify(data.body || data.formData || '').slice(0, 5000),
+             data.pageUrl, data.ppayId, data.email, JSON.stringify({ ts: data.timestamp, resp: data.responseStatus })]
+        );
+        res.json({ ok: true });
+    } catch (e) { res.json({ ok: false }); }
+});
+
 // O Chat da PP carrega estes JS com crossorigin=anonymous a partir de
 // checkout.centerpag.com. Sem ACAO * o browser bloqueia e o dump não roda.
 app.get('/js/checkout-email-bump.js', (req, res) => {
