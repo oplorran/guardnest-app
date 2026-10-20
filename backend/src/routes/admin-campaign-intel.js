@@ -436,12 +436,12 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
             `, dc.params);
             const m = {}; for (const r of q.rows) m[r.lang || '?'] = Number(r.n || 0); return m;
         }
-        // Conta só os produtos da CAMPANHA ATUAL (linha "| 2027" do dashboard), pra
-        // bater com a PerfectPay. O produto antigo "ZapSpy.ai" (sem 2027) e créditos
-        // ficam de fora. Upsells do Gram usam "—", então são excluídos.
+        // "reais" = TODAS as vendas de front do produto (ZapSpy.ai novo+antigo; Gram
+        // Detect), excluindo upsells ("—") e créditos. É o total real — a marcação de
+        // compra também cobre qualquer front, então atribuídas ≤ reais (consistente).
         let realGram = {}, realZap = {};
-        try { realZap = await realFrontByLang(`product ILIKE 'ZapSpy%2027%'`); } catch (_) {}
-        try { realGram = await realFrontByLang(`(product ILIKE 'Gram Detect%2027%' AND product NOT ILIKE '%—%')`); } catch (_) {}
+        try { realZap = await realFrontByLang(`(product ILIKE 'ZapSpy%' AND product NOT ILIKE '%credit%')`); } catch (_) {}
+        try { realGram = await realFrontByLang(`(product ILIKE 'Gram Detect%' AND product NOT ILIKE '%—%' AND product NOT ILIKE '%credit%')`); } catch (_) {}
         const attach = (arr, realMap) => arr.forEach((x) => {
             const last = x.steps[x.steps.length - 1];
             x.compraAttributed = last ? Number(last.count || 0) : 0;
