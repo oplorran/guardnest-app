@@ -545,7 +545,9 @@ router.post('/api/admin/intel/ai-analysis', authenticateToken, requireSlugOrAdmi
             const r = await fetch('https://api.anthropic.com/v1/messages', {
                 method: 'POST',
                 headers,
-                body: JSON.stringify({ model, max_tokens: 1800, system, messages: [{ role: 'user', content: prompt }] })
+                // Opus 5.5 usa parte do orçamento "pensando" (thinking) — precisa de
+                // folga pra sobrar texto; 1800 estourava no thinking e vinha vazio.
+                body: JSON.stringify({ model, max_tokens: 6000, system, messages: [{ role: 'user', content: prompt }] })
             });
             d = await r.json();
             if (!r.ok) return res.json({ ok: false, error: (d && d.error && d.error.message) || ('HTTP ' + r.status) });
