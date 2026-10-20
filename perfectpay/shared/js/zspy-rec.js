@@ -49,17 +49,35 @@
     }
     var D = detect();
 
-    var buf = [], seq = 0;
-    function flush(useBeacon) {
+    // seq GLOBAL por sessão (monotônico entre páginas) — o Zap troca de página
+    // (phone→conversas→cta) e cada uma reiniciava o seq, bagunçando a ordem.
+    function nextSeq() {
+        try { var n = parseInt(sessionStorage.getItem('zspy_seq') || '0', 10) || 0; sessionStorage.setItem('zspy_seq', String(n + 1)); return n; }
+        catch (e) { return Date.now() % 1e9; }
+    }
+
+    var buf = [];
+    // Limite prático do sendBeacon / fetch(keepalive): ~64KB. Acima disso o
+    // próprio navegador RECUSA o envio (foi o que sumia com o FullSnapshot do Zap).
+    var BEACON_MAX = 60000;
+    function flush(unload) {
         if (!buf.length) return;
         var chunk = buf; buf = [];
         var body;
         try {
-            body = JSON.stringify({ session_id: SID, visitor_id: VID, funnel: D.funnel, lang: D.lang, page_url: location.href, seq: seq++, events: chunk });
+            body = JSON.stringify({ session_id: SID, visitor_id: VID, funnel: D.funnel, lang: D.lang, page_url: location.href, seq: nextSeq(), events: chunk });
         } catch (e) { return; }
         try {
-            if (useBeacon && navigator.sendBeacon) { navigator.sendBeacon('/api/rec/chunk', new Blob([body], { type: 'application/json' })); return; }
-            fetch('/api/rec/chunk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+            if (unload) {
+                // Saindo da página: beacon só se couber; senão fetch keepalive (também
+                // limitado, mas o snapshot já foi enviado antes via fetch normal).
+                if (navigator.sendBeacon && body.length < BEACON_MAX) { navigator.sendBeacon('/api/rec/chunk', new Blob([body], { type: 'application/json' })); return; }
+                fetch('/api/rec/chunk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: body.length < BEACON_MAX }).catch(function () {});
+                return;
+            }
+            // Meio da sessão: fetch NORMAL (sem keepalive) → sem o teto de 64KB,
+            // então o FullSnapshot (grande) é aceito e enviado.
+            fetch('/api/rec/chunk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }).catch(function () {});
         } catch (e) {}
     }
 
@@ -67,7 +85,10 @@
         if (!w.rrweb || !w.rrweb.record) return;
         try {
             w.rrweb.record({
-                emit: function (ev) { buf.push(ev); if (buf.length >= 80) flush(false); },
+                // Ao chegar o FullSnapshot (type 2) OU meta (type 4), descarrega NA
+                // HORA via fetch normal — é o chunk-base do replay e não pode esperar
+                // (se esperasse a saída da página iria por beacon e seria descartado).
+                emit: function (ev) { buf.push(ev); if (ev && (ev.type === 2 || ev.type === 4) || buf.length >= 50) flush(false); },
                 maskAllInputs: true,
                 sampling: { scroll: 150, media: 800, input: 'last', mousemove: true },
                 recordCanvas: false,
