@@ -424,6 +424,25 @@ async function fetchData(qs){
   }catch(e){return;}
   document.getElementById('rangeLbl').textContent=(DATA.range||'');
   render();
+  loadFunnelDiag(qs); // lazy: tempo/fricção/tendência por etapa (não trava o funil)
+}
+async function loadFunnelDiag(qs){
+  try{
+    const r=await fetch('/api/admin/intel/funnel-diag?'+qs,{headers:H()});
+    if(!r.ok) return;
+    const d=await r.json();
+    if(!DATA) return;
+    mergeDiag(DATA.gram, d.gram); mergeDiag(DATA.zap, d.zap);
+    if(TAB==='gram'||TAB==='zap') render();
+  }catch(e){}
+}
+function mergeDiag(arr, src){
+  if(!arr||!src) return;
+  arr.forEach(lg=>{
+    const dg=(src.diag||{})[lg.lang]||{};
+    lg.prevConv = (src.prev||{})[lg.lang]!=null ? src.prev[lg.lang] : null;
+    lg.steps.forEach((s,i)=>{ const info=dg[i+1]||{}; s.medianSecs=info.median!=null?info.median:null; s.rage=info.rage||0; s.err=info.err||0; });
+  });
 }
 
 function fmtSecs(s){s=s||0;if(s<60)return s+'s';const m=Math.floor(s/60);return m+'m'+(s%60?(s%60)+'s':'');}
