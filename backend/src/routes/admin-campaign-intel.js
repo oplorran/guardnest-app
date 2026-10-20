@@ -475,6 +475,37 @@ router.get('/api/admin/intel/rec-session/:id', authenticateToken, requireSlugOrA
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Backfill do estágio 'compra' pras vendas que já aconteceram (o postback não
+// marcava por falta de visitor_id). Idempotente. Só conta jornada zapstalker.
+router.post('/api/admin/intel/backfill-compras', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 3, 1), 60);
+        const r = await pool.query(`
+            INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
+            SELECT 'compra','compra', j.funnel, ap.visitor_id, j.page_url, ap.pat
+            FROM (
+                SELECT l.visitor_id, MAX(l.first_purchase_at) AS pat
+                FROM leads l
+                WHERE l.visitor_id IS NOT NULL
+                  AND l.first_purchase_at IS NOT NULL
+                  AND l.first_purchase_at >= NOW() - ($1||' days')::interval
+                GROUP BY l.visitor_id
+            ) ap
+            JOIN LATERAL (
+                SELECT fe.funnel, fe.page_url FROM funnel_events fe
+                WHERE fe.visitor_id = ap.visitor_id AND fe.funnel ~ '^(insta|whatsapp)-'
+                  AND (fe.page_url ILIKE '%//zapstalker.com/%' OR fe.page_url ILIKE '%//www.zapstalker.com/%')
+                ORDER BY fe.created_at DESC LIMIT 1
+            ) j ON true
+            WHERE NOT EXISTS (
+                SELECT 1 FROM funnel_events fx WHERE fx.visitor_id = ap.visitor_id AND fx.event_type = 'compra'
+            )
+            RETURNING visitor_id
+        `, [String(days)]);
+        res.json({ ok: true, inserted: r.rowCount, days });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // Cron do coletor (chamado pelo server.js).
 async function pollTick() { return ci.pollOnce(); }
 router.pollTick = pollTick;

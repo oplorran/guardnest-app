@@ -1453,23 +1453,39 @@ router.all('/api/postback/monetizze', async (req, res) => {
         }
 
         // ==================== ESTÁGIO 'compra' DO FUNIL (painel) ====================
-        // Só no FRONT aprovado. Reaproveita o funil/host REAIS da jornada do
-        // visitante (funnel_events) para cair no idioma/canal certos e respeitar o
-        // filtro de domínio do painel (só zapstalker conta). Fail-open, não bloqueia.
-        if (mappedStatus === 'approved' && productType === 'front' && resolvedVid) {
+        // Só FRONT aprovado. A PerfectPay NÃO devolve o visitor_id no postback
+        // (metadata.src vem nulo), então resolvemos o vid por: direto → lead casado →
+        // e-mail → telefone. E só marcamos se o visitante tiver jornada no HOST
+        // zapstalker — assim afiliado (tryfidelo/zappdetect) nunca entra no painel.
+        if (mappedStatus === 'approved' && productType === 'front') {
             setImmediate(async () => {
                 try {
+                    let compraVid = resolvedVid || (leadData && leadData.visitor_id) || null;
+                    const emailLc = (finalEmail || buyerEmail || '').trim().toLowerCase();
+                    const phoneDigits = (finalPhone || buyerPhone || '').replace(/\D/g, '');
+                    if (!compraVid && emailLc) {
+                        const r = await pool.query(
+                            `SELECT visitor_id FROM leads WHERE LOWER(email)=$1 AND visitor_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`, [emailLc]);
+                        if (r.rows.length) compraVid = r.rows[0].visitor_id;
+                    }
+                    if (!compraVid && phoneDigits.length >= 8) {
+                        const r = await pool.query(
+                            `SELECT visitor_id FROM leads WHERE REGEXP_REPLACE(COALESCE(whatsapp,''),'\\D','','g') LIKE $1 AND visitor_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`, ['%' + phoneDigits.slice(-10)]);
+                        if (r.rows.length) compraVid = r.rows[0].visitor_id;
+                    }
+                    if (!compraVid) { console.log(`🎯 Funil compra: sem vid (email=${emailLc || 'none'}) — ignorado`); return; }
                     const vr = await pool.query(
                         `SELECT funnel, page_url FROM funnel_events
                          WHERE visitor_id = $1 AND funnel ~ '^(insta|whatsapp)-'
-                         ORDER BY created_at DESC LIMIT 1`, [resolvedVid]);
-                    if (vr.rows.length) {
-                        await pool.query(
-                            `INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
-                             VALUES ('compra','compra',$1,$2,$3,NOW())`,
-                            [vr.rows[0].funnel, resolvedVid, vr.rows[0].page_url || null]);
-                        console.log(`🎯 Funil: estágio 'compra' registrado (${vr.rows[0].funnel}) vid=${resolvedVid}`);
-                    }
+                           AND (page_url ILIKE '%//zapstalker.com/%' OR page_url ILIKE '%//www.zapstalker.com/%')
+                         ORDER BY created_at DESC LIMIT 1`, [compraVid]);
+                    if (!vr.rows.length) { console.log(`🎯 Funil compra: vid ${compraVid} sem jornada zapstalker — ignorado`); return; }
+                    await pool.query(
+                        `INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
+                         SELECT 'compra','compra',$1,$2,$3,NOW()
+                         WHERE NOT EXISTS (SELECT 1 FROM funnel_events WHERE visitor_id=$2 AND event_type='compra')`,
+                        [vr.rows[0].funnel, compraVid, vr.rows[0].page_url || null]);
+                    console.log(`🎯 Funil: compra registrada (${vr.rows[0].funnel}) vid=${compraVid}`);
                 } catch (e) { console.error('funnel compra event error (non-blocking):', e.message); }
             });
         }
