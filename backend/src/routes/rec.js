@@ -41,11 +41,8 @@ async function ensureTable() {
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_rec_error ON session_recordings(created_at DESC) WHERE has_error;`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_rec_rage ON session_recordings(created_at DESC) WHERE has_rage;`);
     _ready = true;
-    // Backfill único das linhas antigas (detached, não bloqueia a request).
-    setImmediate(async () => {
-        try { await pool.query(`UPDATE session_recordings SET has_rage = position('rage_click' in events::text)>0, has_error = position('js_error' in events::text)>0 WHERE has_error IS NULL`); }
-        catch (e) {}
-    });
+    // (sem backfill: reescrever todas as linhas com o JSON gigante travava o banco.
+    //  As flags são preenchidas no ingest; sessões antigas ficam como false.)
 }
 
 const REC_RETENTION_DAYS = parseInt(process.env.REC_RETENTION_DAYS || '10', 10);
