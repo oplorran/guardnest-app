@@ -540,9 +540,11 @@ router.post('/api/admin/intel/ai-analysis', authenticateToken, requireSlugOrAdmi
             + 'DADOS (JSON):\n' + JSON.stringify(snap).slice(0, 80000);
         let d;
         try {
+            const headers = { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' };
+            if (process.env.ANTHROPIC_WORKSPACE_ID) headers['anthropic-workspace-id'] = process.env.ANTHROPIC_WORKSPACE_ID;
             const r = await fetch('https://api.anthropic.com/v1/messages', {
                 method: 'POST',
-                headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+                headers,
                 body: JSON.stringify({ model, max_tokens: 1800, system, messages: [{ role: 'user', content: prompt }] })
             });
             d = await r.json();
