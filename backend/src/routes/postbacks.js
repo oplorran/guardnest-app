@@ -489,19 +489,19 @@ router.all('/api/postback/monetizze', async (req, res) => {
         // English products - Main: 341972=Front, 349241=UP1, 349242=UP2, 349243=UP3
         //                  - Affiliates: 330254=Front, 341443=UP1, 341444=UP2, 341448=UP3
         //                  - MZ line: 353034=Front (ZapSpy.AI MZ), 353035=UP1 (Vault), 353037=UP2 (Tracker), 353038=UP3 (Instant)
-        if (productNameLower.includes('message vault') || ['349241', '341443', '353035', 'PPPBF591'].includes(productCodeStr)) {
+        if (productNameLower.includes('message vault') || ['349241', '341443', '353035', 'PPPBF591', 'PPPBFG5D', 'PPPBFG55'].includes(productCodeStr)) {
             productType = 'upsell1';
-        } else if (productNameLower.includes('360') || productNameLower.includes('tracker') || ['349242', '341444', '353037', 'PPPBF592'].includes(productCodeStr)) {
+        } else if (productNameLower.includes('360') || productNameLower.includes('tracker') || ['349242', '341444', '353037', 'PPPBF592', 'PPPBFG5E', 'PPPBFG56'].includes(productCodeStr)) {
             productType = 'upsell2';
-        } else if (productNameLower.includes('instant access') || productNameLower.includes('vip priority') || productNameLower.includes('priority access') || ['349243', '341448', '353038', 'PPPBF593'].includes(productCodeStr)) {
+        } else if (productNameLower.includes('instant access') || productNameLower.includes('vip priority') || productNameLower.includes('priority access') || ['349243', '341448', '353038', 'PPPBF593', 'PPPBFG5F', 'PPPBFG57'].includes(productCodeStr)) {
             productType = 'upsell3';
-        } else if (productNameLower.includes('invisibility cloak') || productNameLower.includes('invisible mode') || productNameLower.includes('manto invisible') || productNameLower.includes('capa invisible') || productCodeStr === 'PPPBF594') {
+        } else if (productNameLower.includes('invisibility cloak') || productNameLower.includes('invisible mode') || productNameLower.includes('manto invisible') || productNameLower.includes('capa invisible') || ['PPPBF594', 'PPPBFG5G', 'PPPBFG58'].includes(productCodeStr)) {
             productType = 'upsell4';
-        } else if (productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('live activity') || productNameLower.includes('activity radar') || productNameLower.includes('acceso en vivo') || productNameLower.includes('cámara en vivo') || productCodeStr === 'PPPBF595') {
+        } else if (productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('live activity') || productNameLower.includes('activity radar') || productNameLower.includes('acceso en vivo') || productNameLower.includes('cámara en vivo') || ['PPPBF595', 'PPPBFG5H', 'PPPBFG59'].includes(productCodeStr)) {
             productType = 'upsell5';
-        } else if (productNameLower.includes('multi-device') || productNameLower.includes('multi-profile') || productNameLower.includes('multi profile') || productNameLower.includes('multi-dispositivo') || productCodeStr === 'PPPBF596') {
+        } else if (productNameLower.includes('multi-device') || productNameLower.includes('multi-profile') || productNameLower.includes('multi profile') || productNameLower.includes('multi-dispositivo') || ['PPPBF596', 'PPPBFG5I', 'PPPBFG5A'].includes(productCodeStr)) {
             productType = 'upsell6';
-        } else if (productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento') || productCodeStr === 'PPPBF597') {
+        } else if (productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento') || ['PPPBF597', 'PPPBFG5J', 'PPPBFG5B'].includes(productCodeStr)) {
             productType = 'upsell7';
         }
         // Spanish products - Main: 349260=Front, 349261=UP1, 349266=UP2, 349267=UP3
@@ -1452,42 +1452,44 @@ router.all('/api/postback/monetizze', async (req, res) => {
             });
         }
 
-        // ==================== ESTÁGIO 'compra' DO FUNIL (painel) ====================
-        // Só FRONT aprovado. A PerfectPay NÃO devolve o visitor_id no postback
-        // (metadata.src vem nulo), então resolvemos o vid por: direto → lead casado →
-        // e-mail → telefone. E só marcamos se o visitante tiver jornada no HOST
-        // zapstalker — assim afiliado (tryfidelo/zappdetect) nunca entra no painel.
+        // ============ ESTÁGIOS DE COMPRA DO FUNIL / ESTEIRA (painel) ============
+        // A PerfectPay NÃO devolve o visitor_id no postback (metadata.src vem nulo),
+        // então resolvemos o vid por: direto → lead casado → e-mail → telefone. E só
+        // marcamos se o visitante tiver jornada no HOST zapstalker — assim afiliado
+        // (tryfidelo/zappdetect) nunca entra. Front vira 'compra'; upsell vira
+        // 'upsell1'..'upsell7' (esteira de monetização). Idempotente por (vid,estágio).
+        const markZapstalkerStage = async (stageKey) => {
+            let vid = resolvedVid || (leadData && leadData.visitor_id) || null;
+            const emailLc = (finalEmail || buyerEmail || '').trim().toLowerCase();
+            const phoneDigits = (finalPhone || buyerPhone || '').replace(/\D/g, '');
+            if (!vid && emailLc) {
+                const r = await pool.query(`SELECT visitor_id FROM leads WHERE LOWER(email)=$1 AND visitor_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`, [emailLc]);
+                if (r.rows.length) vid = r.rows[0].visitor_id;
+            }
+            if (!vid && phoneDigits.length >= 8) {
+                const r = await pool.query(`SELECT visitor_id FROM leads WHERE REGEXP_REPLACE(COALESCE(whatsapp,''),'\\D','','g') LIKE $1 AND visitor_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`, ['%' + phoneDigits.slice(-10)]);
+                if (r.rows.length) vid = r.rows[0].visitor_id;
+            }
+            if (!vid) { console.log(`🎯 Funil ${stageKey}: sem vid (email=${emailLc || 'none'}) — ignorado`); return; }
+            const vr = await pool.query(
+                `SELECT funnel, page_url FROM funnel_events
+                 WHERE visitor_id = $1 AND funnel ~ '^(insta|whatsapp)-'
+                   AND (page_url ILIKE '%//zapstalker.com/%' OR page_url ILIKE '%//www.zapstalker.com/%')
+                 ORDER BY created_at DESC LIMIT 1`, [vid]);
+            if (!vr.rows.length) { console.log(`🎯 Funil ${stageKey}: vid ${vid} sem jornada zapstalker — ignorado`); return; }
+            await pool.query(
+                `INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
+                 SELECT $4,$4,$1,$2,$3,NOW()
+                 WHERE NOT EXISTS (SELECT 1 FROM funnel_events WHERE visitor_id=$2 AND event_type=$4)`,
+                [vr.rows[0].funnel, vid, vr.rows[0].page_url || null, stageKey]);
+            console.log(`🎯 Funil: ${stageKey} registrado (${vr.rows[0].funnel}) vid=${vid}`);
+        };
         if (mappedStatus === 'approved' && productType === 'front') {
-            setImmediate(async () => {
-                try {
-                    let compraVid = resolvedVid || (leadData && leadData.visitor_id) || null;
-                    const emailLc = (finalEmail || buyerEmail || '').trim().toLowerCase();
-                    const phoneDigits = (finalPhone || buyerPhone || '').replace(/\D/g, '');
-                    if (!compraVid && emailLc) {
-                        const r = await pool.query(
-                            `SELECT visitor_id FROM leads WHERE LOWER(email)=$1 AND visitor_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`, [emailLc]);
-                        if (r.rows.length) compraVid = r.rows[0].visitor_id;
-                    }
-                    if (!compraVid && phoneDigits.length >= 8) {
-                        const r = await pool.query(
-                            `SELECT visitor_id FROM leads WHERE REGEXP_REPLACE(COALESCE(whatsapp,''),'\\D','','g') LIKE $1 AND visitor_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`, ['%' + phoneDigits.slice(-10)]);
-                        if (r.rows.length) compraVid = r.rows[0].visitor_id;
-                    }
-                    if (!compraVid) { console.log(`🎯 Funil compra: sem vid (email=${emailLc || 'none'}) — ignorado`); return; }
-                    const vr = await pool.query(
-                        `SELECT funnel, page_url FROM funnel_events
-                         WHERE visitor_id = $1 AND funnel ~ '^(insta|whatsapp)-'
-                           AND (page_url ILIKE '%//zapstalker.com/%' OR page_url ILIKE '%//www.zapstalker.com/%')
-                         ORDER BY created_at DESC LIMIT 1`, [compraVid]);
-                    if (!vr.rows.length) { console.log(`🎯 Funil compra: vid ${compraVid} sem jornada zapstalker — ignorado`); return; }
-                    await pool.query(
-                        `INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
-                         SELECT 'compra','compra',$1,$2,$3,NOW()
-                         WHERE NOT EXISTS (SELECT 1 FROM funnel_events WHERE visitor_id=$2 AND event_type='compra')`,
-                        [vr.rows[0].funnel, compraVid, vr.rows[0].page_url || null]);
-                    console.log(`🎯 Funil: compra registrada (${vr.rows[0].funnel}) vid=${compraVid}`);
-                } catch (e) { console.error('funnel compra event error (non-blocking):', e.message); }
-            });
+            setImmediate(() => markZapstalkerStage('compra').catch((e) => console.error('funnel compra event error:', e.message)));
+        }
+        const upMatch = /^upsell([1-7])$/.exec(productType || '');
+        if (mappedStatus === 'approved' && upMatch) {
+            setImmediate(() => markZapstalkerStage('upsell' + upMatch[1]).catch((e) => console.error('funnel upsell event error:', e.message)));
         }
 
         // ==================== CANCEL RECOVERY EMAIL FUNNEL ON PURCHASE ====================

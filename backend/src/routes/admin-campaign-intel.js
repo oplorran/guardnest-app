@@ -396,6 +396,46 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
     }
 });
 
+// ── ESTEIRA DE MONETIZAÇÃO: de quem comprou o FRONT, quantos levaram cada upsell ──
+// Base = compradores (event_type='compra'); cada upsell = % dos compradores.
+// Só zapstalker. Separado do funil de aquisição pra não poluir a leitura.
+const UPSELL_LABELS = {
+    insta: ['Message Vault', '360° Tracker', 'VIP Priority Access', 'Invisible Mode Pro', 'Live Activity Radar', 'Multi-Profile License', 'AI Behavior Analyst'],
+    whatsapp: ['Message Vault', '360° Tracker', 'Instant Access', 'Invisibility Cloak', 'Live Room & Camera', 'Multi-Device', 'Behavior Analyst'],
+};
+router.get('/api/admin/intel/esteira', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const dc = intelDateClause(req);
+        const stages = ['compra', 'upsell1', 'upsell2', 'upsell3', 'upsell4', 'upsell5', 'upsell6', 'upsell7'];
+        async function ladder(prefix) {
+            const v = `COALESCE(visitor_id,'id:'||id::text)`;
+            const filters = stages.map((s) => `COUNT(DISTINCT ${v}) FILTER (WHERE event_type='${s}') AS "${s}"`).join(', ');
+            const q = await pool.query(`
+                SELECT substring(funnel from '${prefix}-(..)') AS lang, ${filters}
+                FROM funnel_events
+                WHERE funnel LIKE '${prefix}-%' AND ${dc.clause}
+                  AND created_at >= '${FUNNEL_EPOCH}'::timestamptz
+                  AND ${FUNNEL_HOST_SQL}
+                  AND event_type IN (${stages.map((s) => `'${s}'`).join(',')})
+                GROUP BY 1
+            `, dc.params);
+            const labels = UPSELL_LABELS[prefix === 'insta' ? 'insta' : 'whatsapp'];
+            return q.rows.map((row) => {
+                const front = Number(row.compra || 0);
+                const upsells = [];
+                for (let i = 1; i <= 7; i++) {
+                    const c = Number(row['upsell' + i] || 0);
+                    upsells.push({ n: i, label: labels[i - 1], count: c, pct: front > 0 ? Math.round(1000 * c / front) / 10 : null });
+                }
+                return { lang: row.lang || '?', front, upsells, totalUpsellUnits: upsells.reduce((a, u) => a + u.count, 0) };
+            }).filter((x) => x.front > 0).sort((a, b) => b.front - a.front);
+        }
+        const gram = await ladder('insta');
+        const zap = await ladder('whatsapp');
+        res.json({ range: dc.label, gram, zap });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── GRAVAÇÃO DE SESSÃO: lista + replay (reusa auth slug/admin) ──────────────
 // Lista sessões gravadas (agrupadas por session_id) com metadados leves.
 router.get('/api/admin/intel/rec-sessions', authenticateToken, requireSlugOrAdmin, async (req, res) => {
@@ -480,6 +520,7 @@ router.get('/api/admin/intel/rec-session/:id', authenticateToken, requireSlugOrA
 router.post('/api/admin/intel/backfill-compras', authenticateToken, requireSlugOrAdmin, async (req, res) => {
     try {
         const days = Math.min(Math.max(parseInt(req.query.days, 10) || 3, 1), 60);
+        // (1) FRONT -> 'compra'
         const r = await pool.query(`
             INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
             SELECT 'compra','compra', j.funnel, ap.visitor_id, j.page_url, ap.pat
@@ -502,7 +543,31 @@ router.post('/api/admin/intel/backfill-compras', authenticateToken, requireSlugO
             )
             RETURNING visitor_id
         `, [String(days)]);
-        res.json({ ok: true, inserted: r.rowCount, days });
+        // (2) UPSELLS -> 'upsell1'..'upsell7' (lidos do products_purchased: 'upsellN:nome')
+        const up = await pool.query(`
+            INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
+            SELECT u.stage, u.stage, j.funnel, u.visitor_id, j.page_url, u.pat
+            FROM (
+                SELECT l.visitor_id, split_part(p, ':', 1) AS stage, MAX(l.first_purchase_at) AS pat
+                FROM leads l, unnest(l.products_purchased) AS p
+                WHERE l.visitor_id IS NOT NULL
+                  AND l.first_purchase_at IS NOT NULL
+                  AND l.first_purchase_at >= NOW() - ($1||' days')::interval
+                  AND split_part(p, ':', 1) ~ '^upsell[1-7]$'
+                GROUP BY l.visitor_id, split_part(p, ':', 1)
+            ) u
+            JOIN LATERAL (
+                SELECT fe.funnel, fe.page_url FROM funnel_events fe
+                WHERE fe.visitor_id = u.visitor_id AND fe.funnel ~ '^(insta|whatsapp)-'
+                  AND (fe.page_url ILIKE '%//zapstalker.com/%' OR fe.page_url ILIKE '%//www.zapstalker.com/%')
+                ORDER BY fe.created_at DESC LIMIT 1
+            ) j ON true
+            WHERE NOT EXISTS (
+                SELECT 1 FROM funnel_events fx WHERE fx.visitor_id = u.visitor_id AND fx.event_type = u.stage
+            )
+            RETURNING visitor_id
+        `, [String(days)]);
+        res.json({ ok: true, inserted: r.rowCount, upsells_inserted: up.rowCount, days });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

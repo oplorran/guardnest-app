@@ -142,12 +142,16 @@
   <div class="tabs">
     <button class="tab active" data-f="gram" onclick="setTab('gram')">📸 Gram</button>
     <button class="tab" data-f="zap" onclick="setTab('zap')">💬 Zap</button>
+    <button class="tab" data-f="esteira" onclick="setTab('esteira')">💰 Esteira</button>
     <button class="tab" data-f="rec" onclick="setTab('rec')">🎬 Gravações</button>
   </div>
 
   <div id="legend" class="legend">Cada linha é uma etapa do funil. A barra mostra o tamanho relativo ao topo; a % é a passagem da etapa anterior. A etapa com a <b style="color:var(--red)">maior queda</b> fica destacada. Base = topo do funil (100%).</div>
 
   <div id="content"></div>
+
+  <!-- ABA ESTEIRA -->
+  <div id="esteiraBox" style="display:none"></div>
 
   <!-- ABA GRAVAÇÕES -->
   <div id="recBox" style="display:none">
@@ -200,12 +204,48 @@ function applyTheme(t){document.documentElement.setAttribute('data-theme',t);loc
 function setTab(f){
   TAB=f;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.f===f));
-  const rec=f==='rec';
+  const rec=f==='rec', est=f==='esteira', funnel=!rec&&!est;
   document.getElementById('recBox').style.display=rec?'block':'none';
-  document.getElementById('content').style.display=rec?'none':'block';
-  document.getElementById('legend').style.display=rec?'none':'block';
+  document.getElementById('esteiraBox').style.display=est?'block':'none';
+  document.getElementById('content').style.display=funnel?'block':'none';
+  document.getElementById('legend').style.display=funnel?'block':'none';
+  // Esteira usa o MESMO range (funnelControls); Gravações tem controles próprios.
   document.getElementById('funnelControls').style.display=rec?'none':'contents';
-  if(rec){ if(!REC_LOADED) loadRec(); } else render();
+  if(rec){ if(!REC_LOADED) loadRec(); }
+  else if(est){ loadEsteira(); }
+  else render();
+}
+
+/* ===== Esteira de upsells ===== */
+async function loadEsteira(qs){
+  if(!qs){ const days=document.getElementById('days').value; const f=document.getElementById('from').value,t=document.getElementById('to').value; qs=(f&&t)?('from='+f+'&to='+t):('days='+days); }
+  let d;
+  try{
+    const r=await fetch('/api/admin/intel/esteira?'+qs,{headers:H()});
+    if(r.status===401||r.status===403){localStorage.removeItem('funil_tk');location.reload();return;}
+    d=await r.json();
+  }catch(e){return;}
+  document.getElementById('rangeLbl').textContent=d.range||'';
+  renderEsteira(d);
+}
+function renderEsteira(d){
+  const groups=[['💬 Zap',d.zap],['📸 Gram',d.gram]];
+  let html='<div class="legend">De quem comprou o <b>front</b> (100%), quantos levaram cada upsell. Base = compradores. Só zapstalker. Separado do funil de aquisição.</div>';
+  let any=false;
+  for(const [title,list] of groups){
+    if(!list||!list.length) continue;
+    for(const lg of list){
+      any=true;
+      const meta=LANG[lg.lang]||{n:lg.lang,f:'🏳️'};
+      let rows=`<div class="row"><div class="rlbl" style="color:var(--tx);font-weight:800">Comprou (front)</div><div class="bartrack"><div class="bar" style="width:100%"></div><div class="barnum">${fmt(lg.front)}</div></div><div class="rmeta"><span class="conv ok">100%</span></div></div>`;
+      for(const u of lg.upsells){
+        const w=Math.max(2,Math.round(u.pct||0));
+        rows+=`<div class="row"><div class="rlbl">${u.n}. ${esc(u.label)}</div><div class="bartrack"><div class="bar" style="width:${w}%"></div><div class="barnum">${fmt(u.count)}</div></div><div class="rmeta"><span class="conv" style="color:var(--ac2)">${u.pct==null?'—':u.pct+'%'}</span></div></div>`;
+      }
+      html+=`<div class="card"><div class="chead"><div class="lname"><span class="flag">${meta.f}</span> ${title} · ${esc(meta.n)}</div><div class="pills"><span class="pill"><b>${fmt(lg.front)}</b> compradores</span><span class="pill g"><b>${fmt(lg.totalUpsellUnits)}</b> upsells vendidos</span></div></div><div class="funnel">${rows}</div></div>`;
+    }
+  }
+  document.getElementById('esteiraBox').innerHTML=any?html:'<div class="empty"><div class="big">🫧</div>Sem compras no período.<br><span style="font-size:12px;color:var(--mut2)">A esteira aparece conforme as vendas entram.</span></div>';
 }
 
 /* ===== Gravações de sessão (rrweb) ===== */
@@ -277,11 +317,13 @@ function fmt(n){return (n||0).toLocaleString('pt-BR');}
 async function loadAll(){
   const days=document.getElementById('days').value;
   document.getElementById('from').value=''; document.getElementById('to').value='';
+  if(TAB==='esteira'){ await loadEsteira('days='+days); return; }
   await fetchData('days='+days);
 }
 async function loadRange(){
   const f=document.getElementById('from').value, t=document.getElementById('to').value;
   if(!f||!t){alert('Escolha as duas datas.');return;}
+  if(TAB==='esteira'){ await loadEsteira('from='+f+'&to='+t); return; }
   await fetchData('from='+f+'&to='+t);
 }
 async function fetchData(qs){
