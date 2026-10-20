@@ -277,6 +277,9 @@ const GRAM_STEPS = [
     { key: 'oferta', label: 'Oferta (CTA)' },
     { key: 'checkout', label: 'Checkout' },
 ];
+// Zap é fluxo de PÁGINA ÚNICA (phone.html faz gênero→número→análise), depois
+// conversas.html e cta-unified.html. NÃO há página de captura/email no fluxo real
+// (account.html é só um redirect condicional do CTA, não uma etapa).
 const ZAP_STEPS = [
     { key: 'entrada', label: 'Entrada (telefone)' },
     { key: 'quiz_genero', label: 'Gênero' },
@@ -284,8 +287,6 @@ const ZAP_STEPS = [
     { key: 'analise', label: 'Análise' },
     { key: 'previa', label: 'Conversas' },
     { key: 'desbloqueio', label: 'Desbloqueou' },
-    { key: 'captura_view', label: 'Captura (viu)' },
-    { key: 'captura', label: 'Captura (enviou)' },
     { key: 'oferta', label: 'Oferta (CTA)' },
     { key: 'plano', label: 'Plano' },
     { key: 'checkout', label: 'Checkout' },
@@ -373,7 +374,7 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
             .map((lg) => ({
                 lang: lg,
                 total: Number(zapByLang[lg][ZAP_STEPS[0].key] || 0),
-                ...buildSteps(ZAP_STEPS, zapByLang[lg], 'captura', 'oferta'),
+                ...buildSteps(ZAP_STEPS, zapByLang[lg], 'desbloqueio', 'oferta'),
             }))
             .filter((x) => x.total > 0)
             .sort((a, b) => b.total - a.total);
