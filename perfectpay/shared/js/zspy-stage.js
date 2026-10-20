@@ -28,7 +28,7 @@
         try {
             if (window.__zspyRecLoaded) return; window.__zspyRecLoaded = 1;
             var r = document.createElement('script');
-            r.src = '/shared/js/zspy-rec.js?v=4'; r.async = true;
+            r.src = '/shared/js/zspy-rec.js?v=5'; r.async = true;
             (document.head || document.documentElement).appendChild(r);
         } catch (e) {}
     })();

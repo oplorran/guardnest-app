@@ -89,8 +89,12 @@
                 // HORA via fetch normal — é o chunk-base do replay e não pode esperar
                 // (se esperasse a saída da página iria por beacon e seria descartado).
                 emit: function (ev) { buf.push(ev); if (ev && (ev.type === 2 || ev.type === 4) || buf.length >= 50) flush(false); },
-                maskAllInputs: true,
-                sampling: { scroll: 150, media: 800, input: 'last', mousemove: true },
+                // Grava o que o lead digita (telefone/e-mail) pra você ver o
+                // comportamento real. Só o painel (com senha) acessa. Mantém
+                // campos de SENHA mascarados por segurança.
+                maskAllInputs: false,
+                maskInputOptions: { password: true },
+                sampling: { scroll: 150, media: 800, input: 'all', mousemove: true },
                 recordCanvas: false,
                 collectFonts: false,
                 inlineStylesheet: true
