@@ -294,6 +294,8 @@ body::before {
 .badge-neutral { background: var(--surface-2); color: var(--text-muted); }
 
 /* Step indicator (ETAPA 1 DE 3) */
+/* quiz de 1 etapa (só gênero) — sem contador/pontinhos */
+.step-pill, .step-dots { display: none !important; }
 .step-pill {
     display: inline-block;
     font-size: 11px;

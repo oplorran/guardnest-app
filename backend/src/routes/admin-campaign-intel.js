@@ -273,8 +273,7 @@ const FUNNEL_HOST_SQL = `(page_url ILIKE '%//${FUNNEL_HOST}/%' OR page_url ILIKE
 const GRAM_STEPS = [
     // No Gram, 'entrada' (load) e 'quiz_descobrir' (quiz 1) disparam juntos — o
     // quiz abre com a página. Então o TOPO do Gram é o quiz 1 (evita etapa dupla).
-    { key: 'quiz_descobrir', label: 'Entrada · Quiz 1 (descobrir)' },
-    { key: 'quiz_genero', label: 'Viu tela de gênero' },
+    { key: 'quiz_descobrir', label: 'Entrada (abriu)' },
     { key: 'quiz_invisivel', label: 'Escolheu gênero' },
     { key: 'alvo', label: 'Digitou @ (start)' },
     { key: 'confirmacao', label: 'Confirmou perfil' },
