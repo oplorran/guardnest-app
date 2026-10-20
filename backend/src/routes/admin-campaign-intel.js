@@ -520,6 +520,39 @@ router.get('/api/admin/intel/esteira', authenticateToken, requireSlugOrAdmin, as
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ── IA DO PAINEL: manda os números pro Claude e devolve diagnóstico + ações ──
+router.post('/api/admin/intel/ai-analysis', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const key = process.env.ANTHROPIC_API_KEY;
+        if (!key) return res.json({ ok: false, error: 'Chave da Anthropic não configurada (ANTHROPIC_API_KEY no Render).' });
+        const model = process.env.ANTHROPIC_MODEL || 'claude-opus-4-20250514';
+        const snap = (req.body && req.body.snapshot) ? req.body.snapshot : {};
+        const system = 'Você é um analista sênior de growth/CRO especialista em funis de aquisição pagos (Meta Ads). '
+            + 'Responda em português do Brasil, direto e acionável, em bullets curtos. O foco é DIAGNÓSTICO: onde e por que o lead cai. '
+            + 'Use SOMENTE os dados fornecidos (funil do zapstalker). Nunca invente números — cite os números reais que vierem no JSON. '
+            + 'Quando houver fricção (rage-click), erros de JS, velocidade (LCP) ou tempo por etapa, use isso pra explicar a causa. '
+            + 'Não sugira ações de mídia/revenue-ops; foque em tracking, gargalos e o que corrigir/testar no funil.';
+        const prompt = 'Analise os dados abaixo e responda em 4 blocos curtos:\n'
+            + '1) LEITURA GERAL (2-3 bullets)\n'
+            + '2) MAIORES GARGALOS (os 3 piores pontos, com o número real e quantos leads/vendas se perdem)\n'
+            + '3) PROVÁVEL CAUSA de cada gargalo (use fricção/erros/LCP/tempo quando existir)\n'
+            + '4) O QUE FAZER PRIMEIRO (recomendações priorizadas por impacto)\n\n'
+            + 'DADOS (JSON):\n' + JSON.stringify(snap).slice(0, 80000);
+        let d;
+        try {
+            const r = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+                body: JSON.stringify({ model, max_tokens: 1800, system, messages: [{ role: 'user', content: prompt }] })
+            });
+            d = await r.json();
+            if (!r.ok) return res.json({ ok: false, error: (d && d.error && d.error.message) || ('HTTP ' + r.status) });
+        } catch (e) { return res.json({ ok: false, error: 'Falha ao chamar a Anthropic: ' + e.message }); }
+        const text = (d.content && d.content[0] && d.content[0].text) || '';
+        res.json({ ok: true, text, model });
+    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
 // ── DIAGNÓSTICO: segmentação (dispositivo/campanha) + log de erros JS ──────
 router.get('/api/admin/intel/diagnostics', authenticateToken, requireSlugOrAdmin, async (req, res) => {
     try {
