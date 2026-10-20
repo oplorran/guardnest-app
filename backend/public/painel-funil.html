@@ -123,6 +123,18 @@
   .stagetag.deep{background:rgba(124,92,255,.16);color:var(--ac2)}
   .stagetag.mid{background:var(--card2);color:var(--tx)}
   .stagetag.mut{background:var(--card2);color:var(--mut)}
+  .aimsgs{max-height:62vh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:6px 2px 14px}
+  .aimsg{font-size:14px;line-height:1.6;border-radius:14px;padding:12px 15px;max-width:88%;word-wrap:break-word}
+  .aimsg.user{align-self:flex-end;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;font-weight:600}
+  .aimsg.ai{align-self:flex-start;background:var(--card);border:1px solid var(--bd)}
+  .aimsg.ai h4{font-size:14.5px;margin:14px 0 6px;color:var(--ac2);font-weight:800} .aimsg.ai h4:first-child{margin-top:0}
+  .aimsg.ai ul{margin:4px 0;padding-left:20px} .aimsg.ai li{margin:3px 0}
+  .aiinput{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+  .aiinput input{flex:1;min-width:220px;height:42px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:0 14px;font-size:14px}
+  .aiempty{text-align:center;color:var(--mut);padding:40px 20px} .aiempty .big{font-size:34px;margin-bottom:8px;opacity:.6}
+  .aichips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+  .aichip{font-size:12.5px;font-weight:600;padding:8px 13px;border-radius:999px;background:var(--card);border:1px solid var(--bd);color:var(--ac2);cursor:pointer;transition:.15s}
+  .aichip:hover{border-color:var(--ac)}
   .airesult{font-size:14px;line-height:1.6;color:var(--tx)}
   .airesult h4{font-size:14.5px;margin:16px 0 6px;color:var(--ac2);font-weight:800}
   .airesult h4:first-child{margin-top:0}
@@ -188,13 +200,15 @@
   <!-- ABA ESTEIRA -->
   <div id="esteiraBox" style="display:none"></div>
 
-  <!-- ABA IA -->
+  <!-- ABA IA (chat com streaming) -->
   <div id="aiBox" style="display:none">
-    <div class="recbar">
-      <button class="btn p" onclick="loadAI()">🧠 Analisar os números agora</button>
-      <span class="sub">O Claude lê o funil, esteira, segmentação, erros e velocidade do período e devolve diagnóstico + o que fazer.</span>
+    <div id="aiMessages" class="aimsgs"></div>
+    <div class="aiinput">
+      <input id="aiInput" placeholder="Pergunte sobre os números… ex.: por que o Android converte menos?" onkeydown="if(event.key==='Enter')aiSend()" autocomplete="off">
+      <button class="btn p" id="aiSendBtn" onclick="aiSend()">Enviar</button>
+      <button class="btn" id="aiDiagBtn" onclick="aiDiagnose()">🧠 Diagnóstico completo</button>
+      <button class="btn icon" onclick="aiReset()" title="Limpar conversa">🗑️</button>
     </div>
-    <div id="aiContent"><div class="empty"><div class="big">🧠</div>Clique em <b>Analisar</b> pra a IA ler os números do período e apontar gargalos e ações.</div></div>
   </div>
 
   <!-- ABA DIAGNÓSTICO -->
@@ -280,7 +294,7 @@ function setTab(f){
   if(rec){ loadRec(); }
   else if(est){ loadEsteira(); }
   else if(diag){ loadDiag(); }
-  else if(ai){ /* não roda sozinho (custa token) — espera o clique */ }
+  else if(ai){ aiInit(); }
   else render();
 }
 
@@ -324,7 +338,8 @@ function renderEsteira(d){
   document.getElementById('esteiraBox').innerHTML=any?html:'<div class="empty"><div class="big">🫧</div>Sem compras no período.<br><span style="font-size:12px;color:var(--mut2)">A esteira aparece conforme as vendas entram.</span></div>';
 }
 
-/* ===== IA (Claude) ===== */
+/* ===== IA conversacional (Claude, streaming) ===== */
+let AI_MSGS=[], AI_SNAP=null, AI_SNAP_QS='', AI_BUSY=false;
 function mdToHtml(t){
   if(!t) return '';
   let h=esc(t);
@@ -336,30 +351,75 @@ function mdToHtml(t){
   h=h.replace(/<br>\s*(<h4>|<ul>|<\/ul>|<li>)/g,'$1').replace(/(<\/h4>|<\/ul>)\s*<br>/g,'$1');
   return h;
 }
-async function loadAI(){
-  const box=document.getElementById('aiContent');
-  box.innerHTML='<div class="loading"><div class="spin"></div>Claude analisando os números…</div>';
-  const days=document.getElementById('days').value, f=document.getElementById('from').value, t=document.getElementById('to').value;
-  const qs=(f&&t)?('from='+f+'&to='+t):('days='+days);
+function curQS(){const days=document.getElementById('days').value,f=document.getElementById('from').value,t=document.getElementById('to').value;return (f&&t)?('from='+f+'&to='+t):('days='+days);}
+function aiInit(){
+  if(AI_MSGS.length) { aiRender(); return; }
+  document.getElementById('aiMessages').innerHTML=
+    '<div class="aiempty"><div class="big">🧠</div><b>Analista do funil (Opus 5.5)</b>'
+    +'<div class="sub" style="margin-top:6px">Clique em <b>Diagnóstico completo</b> ou pergunte algo. Ele lê o funil, esteira, segmentação, erros e velocidade do período — só zapstalker.</div>'
+    +'<div class="aichips">'
+    +'<span class="aichip" onclick="aiAsk(this)">Quais os 3 maiores gargalos?</span>'
+    +'<span class="aichip" onclick="aiAsk(this)">Por que o Android converte menos?</span>'
+    +'<span class="aichip" onclick="aiAsk(this)">Onde a fricção e os erros estão?</span>'
+    +'<span class="aichip" onclick="aiAsk(this)">O que eu corrijo primeiro?</span>'
+    +'</div></div>';
+}
+function aiAsk(el){ document.getElementById('aiInput').value=el.textContent; aiSend(); }
+async function aiGather(){
+  const qs=curQS();
+  if(AI_SNAP && AI_SNAP_QS===qs) return AI_SNAP;
+  const [fx,fd,es,dg]=await Promise.all([
+    fetch('/api/admin/intel/funnel-xlang?'+qs,{headers:H()}).then(r=>r.json()),
+    fetch('/api/admin/intel/funnel-diag?'+qs,{headers:H()}).then(r=>r.json()).catch(()=>({})),
+    fetch('/api/admin/intel/esteira?'+qs,{headers:H()}).then(r=>r.json()).catch(()=>({})),
+    fetch('/api/admin/intel/diagnostics?'+qs,{headers:H()}).then(r=>r.json()).catch(()=>({})),
+  ]);
+  mergeDiag(fx.gram,fd.gram); mergeDiag(fx.zap,fd.zap);
+  const cf=(arr)=>(arr||[]).map(lg=>({idioma:lg.lang,topo:lg.total,
+    conv_total:(lg.steps&&lg.steps.length?Math.round(1000*(lg.steps[lg.steps.length-1].count||0)/(lg.total||1))/10:null),
+    vendas_atribuidas:lg.compraAttributed,vendas_reais:lg.compraReal,match_pct:lg.matchPct,
+    etapas:(lg.steps||[]).map(s=>({etapa:s.label,leads:s.count,passagem_pct:s.fromPrev,tempo_mediano_s:s.medianSecs,rage:s.rage,erros_js:s.err}))}));
+  AI_SNAP={periodo:fx.range||qs,gram:cf(fx.gram),zap:cf(fx.zap),esteira:{gram:es.gram,zap:es.zap},dispositivo:dg.device,campanha:(dg.campaign||[]).slice(0,8),erros_js:dg.errors,velocidade_lcp:dg.perf};
+  AI_SNAP_QS=qs;
+  return AI_SNAP;
+}
+function aiRender(){
+  const box=document.getElementById('aiMessages');
+  box.innerHTML=AI_MSGS.map(m=>`<div class="aimsg ${m.role}">${m.role==='ai'?mdToHtml(m.content):esc(m.content)}</div>`).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function aiReset(){ AI_MSGS=[]; AI_SNAP=null; AI_SNAP_QS=''; aiInit(); }
+function aiDiagnose(){ aiStream('Faça o diagnóstico completo do período: leitura geral, os 3 maiores gargalos (com números e leads/vendas perdidos), a provável causa de cada um (use fricção/erros/LCP/tempo) e o que corrigir primeiro.'); }
+function aiSend(){ const i=document.getElementById('aiInput'); const q=(i.value||'').trim(); if(!q)return; i.value=''; aiStream(q); }
+async function aiStream(userText){
+  if(AI_BUSY) return; AI_BUSY=true;
+  document.getElementById('aiSendBtn').disabled=true; document.getElementById('aiDiagBtn').disabled=true;
+  AI_MSGS.push({role:'user',content:userText});
+  AI_MSGS.push({role:'ai',content:''});
+  aiRender();
+  const box=document.getElementById('aiMessages');
+  const aiIdx=AI_MSGS.length-1;
   try{
-    const [fx,fd,es,dg]=await Promise.all([
-      fetch('/api/admin/intel/funnel-xlang?'+qs,{headers:H()}).then(r=>r.json()),
-      fetch('/api/admin/intel/funnel-diag?'+qs,{headers:H()}).then(r=>r.json()).catch(()=>({})),
-      fetch('/api/admin/intel/esteira?'+qs,{headers:H()}).then(r=>r.json()).catch(()=>({})),
-      fetch('/api/admin/intel/diagnostics?'+qs,{headers:H()}).then(r=>r.json()).catch(()=>({})),
-    ]);
-    mergeDiag(fx.gram, fd.gram); mergeDiag(fx.zap, fd.zap);
-    const cf=(arr)=>(arr||[]).map(lg=>({idioma:lg.lang,topo:lg.total,
-      conv_total:(lg.steps&&lg.steps.length?Math.round(1000*(lg.steps[lg.steps.length-1].count||0)/(lg.total||1))/10:null),
-      vendas_atribuidas:lg.compraAttributed,vendas_reais:lg.compraReal,match_pct:lg.matchPct,
-      etapas:(lg.steps||[]).map(s=>({etapa:s.label,leads:s.count,passagem_pct:s.fromPrev,tempo_mediano_s:s.medianSecs,rage:s.rage,erros_js:s.err}))}));
-    const snapshot={periodo:fx.range||qs, gram:cf(fx.gram), zap:cf(fx.zap),
-      esteira:{gram:es.gram,zap:es.zap}, dispositivo:dg.device, campanha:(dg.campaign||[]).slice(0,8), erros_js:dg.errors, velocidade_lcp:dg.perf};
-    const r=await fetch('/api/admin/intel/ai-analysis',{method:'POST',headers:H(),body:JSON.stringify({snapshot})});
-    const d=await r.json();
-    if(!d.ok){ box.innerHTML='<div class="hitem bad">⚠️ '+esc(d.error||'Erro ao analisar')+'</div>'; return; }
-    box.innerHTML='<div class="card airesult">'+mdToHtml(d.text)+'</div><div class="sub" style="margin:4px 2px">Gerado por '+esc(d.model||'Claude')+' · só dados do zapstalker · '+esc(fx.range||'')+'</div>';
-  }catch(e){ box.innerHTML='<div class="hitem bad">⚠️ '+esc(e.message)+'</div>'; }
+    const snap=await aiGather();
+    const r=await fetch('/api/admin/intel/ai-chat',{method:'POST',headers:H(),body:JSON.stringify({snapshot:snap,messages:AI_MSGS.slice(0,-1).map(m=>({role:m.role==='ai'?'assistant':'user',content:m.content}))})});
+    if(!r.ok||!r.body){ AI_MSGS[aiIdx].content='⚠️ Erro ao conectar na IA ('+r.status+').'; aiRender(); throw 0; }
+    const reader=r.body.getReader(), dec=new TextDecoder(); let buf='';
+    while(true){
+      const {done,value}=await reader.read(); if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      let nl; while((nl=buf.indexOf('\n'))>=0){ const line=buf.slice(0,nl).trim(); buf=buf.slice(nl+1);
+        if(!line.startsWith('data:'))continue;
+        try{ const ev=JSON.parse(line.slice(5).trim());
+          if(ev.text){ AI_MSGS[aiIdx].content+=ev.text; const bs=box.querySelectorAll('.aimsg.ai'); const last=bs[bs.length-1]; if(last){ last.innerHTML=mdToHtml(AI_MSGS[aiIdx].content); box.scrollTop=box.scrollHeight; } }
+          else if(ev.error){ AI_MSGS[aiIdx].content='⚠️ '+ev.error; aiRender(); }
+        }catch(_){}
+      }
+    }
+    if(!AI_MSGS[aiIdx].content) AI_MSGS[aiIdx].content='(sem resposta)';
+    aiRender();
+  }catch(e){ if(AI_MSGS[aiIdx]&&!AI_MSGS[aiIdx].content) AI_MSGS[aiIdx].content='⚠️ '+(e.message||'falha'); aiRender(); }
+  AI_BUSY=false;
+  document.getElementById('aiSendBtn').disabled=false; document.getElementById('aiDiagBtn').disabled=false;
 }
 
 /* ===== Diagnóstico (segmentação + erros) ===== */

@@ -558,6 +558,63 @@ router.post('/api/admin/intel/ai-analysis', authenticateToken, requireSlugOrAdmi
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
+// ── IA CONVERSACIONAL (streaming SSE): analista que você interroga ──────────
+router.post('/api/admin/intel/ai-chat', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    const key = process.env.ANTHROPIC_API_KEY;
+    const model = process.env.ANTHROPIC_MODEL || 'claude-opus-4-5';
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (res.flushHeaders) res.flushHeaders();
+    const send = (obj) => { res.write(`data: ${JSON.stringify(obj)}\n\n`); if (res.flush) res.flush(); };
+    if (!key) { send({ error: 'Chave da Anthropic não configurada no Render.' }); return res.end(); }
+    try {
+        const snap = (req.body && req.body.snapshot) || null;
+        const history = Array.isArray(req.body && req.body.messages) ? req.body.messages : [];
+        const system = 'Você é um analista sênior de growth/CRO e tracking, conversando com o dono de um funil de aquisição pago (zapstalker). '
+            + 'Responda em português do Brasil, CURTO e direto, em bullets quando fizer sentido. Foque em DIAGNÓSTICO: onde e por que o lead cai. '
+            + 'Use SOMENTE os números do contexto (não invente). Cite os números reais. Use fricção (rage-click), erros de JS, velocidade (LCP) e tempo por etapa pra explicar causas. '
+            + 'Nada de mídia/revenue-ops; foque em gargalos, causas e o que corrigir/testar no funil. Quando te perguntarem algo específico, responda só aquilo.';
+        const msgs = [];
+        if (snap) {
+            msgs.push({ role: 'user', content: 'CONTEXTO — dados do funil do zapstalker (JSON). Use como base de todas as respostas:\n' + JSON.stringify(snap).slice(0, 80000) });
+            msgs.push({ role: 'assistant', content: 'Contexto recebido. Pode pedir o diagnóstico ou perguntar.' });
+        }
+        for (const m of history) {
+            const role = m.role === 'assistant' ? 'assistant' : 'user';
+            msgs.push({ role, content: String(m.content || '').slice(0, 6000) });
+        }
+        const r = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: (() => { const h = { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }; if (process.env.ANTHROPIC_WORKSPACE_ID) h['anthropic-workspace-id'] = process.env.ANTHROPIC_WORKSPACE_ID; return h; })(),
+            body: JSON.stringify({ model, max_tokens: 6000, system, stream: true, messages: msgs })
+        });
+        if (!r.ok || !r.body) { const e = await r.json().catch(() => ({})); send({ error: (e.error && e.error.message) || ('HTTP ' + r.status) }); return res.end(); }
+        const reader = r.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            let nl;
+            while ((nl = buf.indexOf('\n')) >= 0) {
+                const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+                if (!line.startsWith('data:')) continue;
+                const payload = line.slice(5).trim();
+                if (payload === '[DONE]') continue;
+                try {
+                    const ev = JSON.parse(payload);
+                    if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') send({ text: ev.delta.text });
+                } catch (_) {}
+            }
+        }
+        send({ done: true });
+        res.end();
+    } catch (e) { send({ error: e.message }); res.end(); }
+});
+
 // ── DIAGNÓSTICO: segmentação (dispositivo/campanha) + log de erros JS ──────
 router.get('/api/admin/intel/diagnostics', authenticateToken, requireSlugOrAdmin, async (req, res) => {
     try {
