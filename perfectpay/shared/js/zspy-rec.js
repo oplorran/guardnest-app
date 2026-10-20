@@ -81,7 +81,7 @@
     }
 
     var s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/rrweb@2.0.0-alpha.4/dist/rrweb.min.js';
+    s.src = 'https://cdn.jsdelivr.net/npm/rrweb@1.1.3/dist/rrweb.min.js';
     s.async = true;
     s.onload = start;
     s.onerror = function () {};
