@@ -681,6 +681,41 @@ router.delete('/api/admin/intel/changes/:id', authenticateToken, requireSlugOrAd
     catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ── FUNIL POR DISPOSITIVO: onde o Android cai mais que o iPhone (etapa a etapa) ─
+router.get('/api/admin/intel/funnel-by-device', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const dc = intelDateClause(req);
+        const pre = req.query.funnel === 'whatsapp' ? 'whatsapp' : 'insta';
+        const defs = pre === 'insta' ? GRAM_STEPS : ZAP_STEPS;
+        const rc = 'CASE event_type ' + defs.map((d, i) => `WHEN '${d.key}' THEN ${i + 1}`).join(' ') + ' ELSE 0 END';
+        const devCase = `CASE
+            WHEN uac ILIKE '%iphone%' OR uac ILIKE '%ipad%' THEN 'iPhone'
+            WHEN uac ILIKE '%android%' THEN 'Android'
+            WHEN uac ILIKE '%windows%' OR uac ILIKE '%macintosh%' OR uac ILIKE '%mac os%' OR uac ILIKE '%linux%' THEN 'Desktop'
+            ELSE 'Outro' END`;
+        const filters = defs.map((d, i) => `COUNT(*) FILTER (WHERE mr >= ${i + 1}) AS "${d.key}"`).join(', ');
+        const q = await pool.query(`
+            WITH ua AS (
+                SELECT COALESCE(visitor_id,'id:'||id::text) v,
+                       (array_agg(user_agent ORDER BY created_at))[1] uac,
+                       MAX(${rc}) mr
+                FROM funnel_events
+                WHERE funnel LIKE '${pre}-%' AND ${dc.clause} AND created_at >= '${FUNNEL_EPOCH}'::timestamptz AND ${FUNNEL_HOST_SQL}
+                GROUP BY 1
+            )
+            SELECT ${devCase} dev, ${filters} FROM ua WHERE mr > 0 GROUP BY 1
+        `, dc.params);
+        const devices = q.rows.map((r) => {
+            const counts = {}; for (const k in r) { if (k !== 'dev') counts[k] = Number(r[k] || 0); }
+            const base = Number(counts[defs[0].key] || 0);
+            let prev = null;
+            const steps = defs.map((d) => { const c = Number(counts[d.key] || 0); const fromPrev = prev != null && prev > 0 ? Math.round(1000 * c / prev) / 10 : null; prev = c; return { label: d.label, count: c, fromPrev }; });
+            return { device: r.dev, total: base, steps };
+        }).filter((x) => x.total > 0).sort((a, b) => b.total - a.total);
+        res.json({ funnel: pre, range: dc.label, devices });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── AO VIVO: visitantes ativos agora (últimos 3 min), só zapstalker ─────────
 router.get('/api/admin/intel/live', authenticateToken, requireSlugOrAdmin, async (req, res) => {
     try {

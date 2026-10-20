@@ -110,7 +110,42 @@
   .login input{width:100%;height:46px;font-size:15px;text-align:center;margin-bottom:12px}
   .login .btn{width:100%;height:46px;justify-content:center;font-size:15px}
   .err{color:var(--red);font-size:12.5px;margin:4px 0 10px;min-height:16px}
-  @media(max-width:560px){.row{grid-template-columns:96px 1fr auto;gap:9px}.rmeta{min-width:84px}.wrap{padding:16px 12px 50px}}
+  /* comparativo Android x iPhone */
+  .dvcmp{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+  .dvand,.dvios{flex:1;display:flex;align-items:center;gap:5px;padding:7px 11px;border-radius:9px;background:var(--card2)}
+  .dvios{justify-content:flex-end;color:var(--grn)}
+  .dvand{color:var(--mut)} .dvand.bad{color:var(--red);background:rgba(255,107,132,.12)}
+
+  /* ---- responsivo ---- */
+  @media(max-width:720px){
+    .wrap{padding:18px 13px 54px}
+    .top{gap:12px;margin-bottom:16px}
+    .brand h1{font-size:19px}
+    .controls{width:100%}
+    .tabs{display:flex;width:100%;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+    .tabs::-webkit-scrollbar{display:none}
+    .tab{flex:0 0 auto;padding:9px 13px}
+    .row{grid-template-columns:104px 1fr auto;gap:10px}
+    .rmeta{min-width:72px;gap:6px}
+    .chead{gap:8px} .pills{gap:6px}
+    .card{padding:16px 15px;border-radius:14px}
+    .aimsg{max-width:94%}
+    .aimsgs{max-height:none}
+    .chgbar input,.aiinput input{min-width:140px}
+    .recgrid{grid-template-columns:1fr}
+    .reclist{max-height:none}
+  }
+  @media(max-width:420px){
+    .row{grid-template-columns:1fr;gap:4px}
+    .row .rlbl{white-space:normal}
+    .rmeta{justify-content:flex-start;min-width:0}
+    .dvcmp{gap:6px}
+  }
+  /* ---- ajustes tema claro ---- */
+  [data-theme=light] .barnum{color:#fff;text-shadow:0 1px 3px rgba(80,60,180,.55)}
+  [data-theme=light] .bar{box-shadow:none}
+  [data-theme=light] .aimsg.ai{background:#fff}
+  [data-theme=light] .skel{background:linear-gradient(90deg,#eef1f7 25%,#e4e8f1 37%,#eef1f7 63%);background-size:400% 100%}
 
   /* ---- gravações (aba) ---- */
   .recgrid{display:grid;grid-template-columns:350px 1fr;gap:16px}
@@ -491,16 +526,38 @@ async function aiStream(userText){
 async function loadDiag(qs){
   const fn=document.getElementById('diagFunnel').value;
   if(!qs){ const days=document.getElementById('days').value; const f=document.getElementById('from').value,t=document.getElementById('to').value; qs=(f&&t)?('from='+f+'&to='+t):('days='+days); }
-  if(fn) qs+='&funnel='+fn;
+  const dqs=qs+(fn?'&funnel='+fn:'');
+  const devFn=fn||'insta'; // comparativo por dispositivo precisa de 1 funil
   showLoading('diagContent');
-  let d;
+  let d,dev;
   try{
-    const r=await fetch('/api/admin/intel/diagnostics?'+qs,{headers:H()});
+    const r=await fetch('/api/admin/intel/diagnostics?'+dqs,{headers:H()});
     if(r.status===401||r.status===403){localStorage.removeItem('funil_tk');location.reload();return;}
     d=await r.json();
+    dev=await fetch('/api/admin/intel/funnel-by-device?'+qs+'&funnel='+devFn,{headers:H()}).then(r=>r.json()).catch(()=>null);
   }catch(e){return;}
   document.getElementById('diagRange').textContent=d.range||'';
-  renderDiag(d);
+  renderDiag(d,dev);
+}
+function deviceFunnelCard(dev){
+  if(!dev||!dev.devices||!dev.devices.length) return '';
+  var byName={}; dev.devices.forEach(function(x){byName[x.device]=x;});
+  var A=byName['Android'], I=byName['iPhone'];
+  if(!A||!I) return ''; // precisa dos dois pra comparar
+  var fname=dev.funnel==='insta'?'📸 Gram':'💬 Zap';
+  var rows='';
+  A.steps.forEach(function(s,i){
+    var a=s.fromPrev, ip=(I.steps[i]||{}).fromPrev;
+    var worse=(a!=null&&ip!=null&&(ip-a)>=6); // Android ≥6pp pior que iPhone
+    rows+='<div class="row'+(worse?' worst':'')+'"><div class="rlbl">'+esc(s.label)+'</div>'
+      +'<div class="dvcmp"><span class="dvand '+(worse?'bad':'')+'">🤖 '+(a==null?'—':a+'%')+'</span>'
+      +'<span class="dvios">'+(ip==null?'—':ip+'%')+' 🍏</span></div>'
+      +'<div class="rmeta">'+(worse?'<span class="drop">Android pior</span>':'')+'</div></div>';
+  });
+  return '<div class="card"><div class="chead"><div class="lname">📱 Android × iPhone — '+fname+'</div>'
+    +'<div class="pills"><span class="pill">🤖 '+fmt(A.total)+'</span><span class="pill">🍏 '+fmt(I.total)+'</span></div></div>'
+    +'<div class="sub" style="margin:-8px 0 12px">% de passagem por etapa. Vermelho = Android ≥6pp pior que iPhone (onde o Android trava).</div>'
+    +'<div class="funnel">'+rows+'</div></div>';
 }
 function segCard(title, rows, hint){
   if(!rows||!rows.length) return '';
@@ -512,8 +569,9 @@ function segCard(title, rows, hint){
   });
   return `<div class="card"><div class="chead"><div class="lname">${title}</div><div class="sub">${hint||''}</div></div><div class="funnel">${body}</div></div>`;
 }
-function renderDiag(d){
+function renderDiag(d,dev){
   let html='';
+  html+=deviceFunnelCard(dev);
   html+=segCard('📱 Por dispositivo', d.device, 'leads · compras · conversão');
   html+=segCard('🎯 Por campanha (utm)', d.campaign, 'leads · compras · conversão');
   // velocidade (LCP) por página — mais lentas primeiro
