@@ -575,6 +575,9 @@ router.post('/api/admin/intel/ai-chat', authenticateToken, requireSlugOrAdmin, a
         const system = 'Você é um analista sênior de growth/CRO e tracking, conversando com o dono de um funil de aquisição pago (zapstalker). '
             + 'Responda em português do Brasil, CURTO e direto, em bullets quando fizer sentido. Foque em DIAGNÓSTICO: onde e por que o lead cai. '
             + 'Use SOMENTE os números do contexto (não invente). Cite os números reais. Use fricção (rage-click), erros de JS, velocidade (LCP) e tempo por etapa pra explicar causas. '
+            + 'O contexto também traz: "golden_path" (comportamento de COMPRADORES vs quem NÃO comprou — duração, eventos, % fricção), "tendencia" (conversão vs período anterior), '
+            + '"historico_diario" (série dia-a-dia de topo/compras/conversão por funil) e "mudancas" (alterações que o operador fez, com data). '
+            + 'MUITO IMPORTANTE: quando houver uma mudança registrada, COMPARE os números dos dias ANTES vs DEPOIS da data dela no historico_diario e diga claramente se a mudança MELHOROU, PIOROU ou foi NEUTRA (em conversão/vendas/gargalo), citando os números. Se ainda não há dados suficientes depois da mudança, diga que falta amostra e quantos dias esperar. '
             + 'Nada de mídia/revenue-ops; foque em gargalos, causas e o que corrigir/testar no funil. Quando te perguntarem algo específico, responda só aquilo.';
         const msgs = [];
         if (snap) {
@@ -613,6 +616,116 @@ router.post('/api/admin/intel/ai-chat', authenticateToken, requireSlugOrAdmin, a
         send({ done: true });
         res.end();
     } catch (e) { send({ error: e.message }); res.end(); }
+});
+
+// ── HISTÓRICO DIÁRIO: série dia-a-dia (topo, compras, conversão) por funil ───
+// Computado dos próprios funnel_events (sem tabela extra). Alimenta a IA p/ ela
+// avaliar tendência e se uma mudança melhorou os números.
+router.get('/api/admin/intel/history', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 14, 1), 90);
+        async function serie(pre, defs) {
+            const rc = 'CASE event_type ' + defs.map((d, i) => `WHEN '${d.key}' THEN ${i + 1}`).join(' ') + ' ELSE 0 END';
+            try {
+                const q = await pool.query(`
+                    WITH sr AS (
+                        SELECT DATE(created_at AT TIME ZONE 'America/Sao_Paulo') d,
+                               substring(funnel from '${pre}-(..)') lang,
+                               COALESCE(visitor_id,'id:'||id::text) v, MAX(${rc}) mr
+                        FROM funnel_events
+                        WHERE funnel LIKE '${pre}-%' AND created_at >= NOW() - ($1||' days')::interval
+                          AND created_at >= '${FUNNEL_EPOCH}'::timestamptz AND ${FUNNEL_HOST_SQL}
+                        GROUP BY 1,2,3
+                    )
+                    SELECT d::text AS dia, lang,
+                           COUNT(*) FILTER (WHERE mr>=1) topo,
+                           COUNT(*) FILTER (WHERE mr>=${defs.length}) compra
+                    FROM sr WHERE mr>0 GROUP BY 1,2 ORDER BY 1
+                `, [String(days)]);
+                return q.rows.map(r => ({ dia: r.dia, idioma: r.lang, topo: Number(r.topo || 0), compra: Number(r.compra || 0), conv: Number(r.topo) > 0 ? Math.round(1000 * Number(r.compra) / Number(r.topo)) / 10 : 0 }));
+            } catch (_) { return []; }
+        }
+        const [gram, zap] = await Promise.all([serie('insta', GRAM_STEPS), serie('whatsapp', ZAP_STEPS)]);
+        res.json({ gram, zap });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── REGISTRO DE MUDANÇAS: você marca o que mexeu; a IA avalia o antes/depois ─
+let _chgReady = false;
+async function ensureChangesTable() {
+    if (_chgReady) return;
+    await pool.query(`CREATE TABLE IF NOT EXISTS funnel_changes (
+        id SERIAL PRIMARY KEY, funnel TEXT, title TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());`);
+    _chgReady = true;
+}
+router.get('/api/admin/intel/changes', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        await ensureChangesTable();
+        const q = await pool.query(`SELECT id, funnel, title, created_at FROM funnel_changes ORDER BY created_at DESC LIMIT 60`);
+        res.json({ changes: q.rows.map(r => ({ id: r.id, funnel: r.funnel, title: r.title, data: r.created_at })) });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/api/admin/intel/changes', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        await ensureChangesTable();
+        const title = String((req.body && req.body.title) || '').trim().slice(0, 300);
+        const funnel = String((req.body && req.body.funnel) || 'ambos').slice(0, 20);
+        if (!title) return res.status(400).json({ error: 'título vazio' });
+        const q = await pool.query(`INSERT INTO funnel_changes (funnel, title) VALUES ($1,$2) RETURNING id, funnel, title, created_at`, [funnel, title]);
+        const r = q.rows[0];
+        res.json({ ok: true, change: { id: r.id, funnel: r.funnel, title: r.title, data: r.created_at } });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.delete('/api/admin/intel/changes/:id', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try { await ensureChangesTable(); await pool.query(`DELETE FROM funnel_changes WHERE id=$1`, [parseInt(req.params.id, 10) || 0]); res.json({ ok: true }); }
+    catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── AO VIVO: visitantes ativos agora (últimos 3 min), só zapstalker ─────────
+router.get('/api/admin/intel/live', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const q = await pool.query(`
+            SELECT substring(funnel from '^(insta|whatsapp)') fn, COUNT(DISTINCT visitor_id) n
+            FROM funnel_events
+            WHERE created_at >= NOW() - INTERVAL '3 minutes'
+              AND funnel ~ '^(insta|whatsapp)-' AND ${FUNNEL_HOST_SQL}
+            GROUP BY 1`);
+        let gram = 0, zap = 0;
+        for (const r of q.rows) { if (r.fn === 'insta') gram = Number(r.n || 0); else if (r.fn === 'whatsapp') zap = Number(r.n || 0); }
+        res.json({ total: gram + zap, gram, zap });
+    } catch (e) { res.json({ total: 0, gram: 0, zap: 0 }); }
+});
+
+// ── GOLDEN PATH: comportamento de COMPRADORES × quem NÃO comprou (gravações) ─
+router.get('/api/admin/intel/golden', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const dc = intelDateClause(req);
+        async function g(pre) {
+            try {
+                const q = await pool.query(`
+                    WITH b AS (
+                        SELECT DISTINCT visitor_id FROM funnel_events
+                        WHERE event_type='compra' AND ${dc.clause} AND created_at >= '${FUNNEL_EPOCH}'::timestamptz AND ${FUNNEL_HOST_SQL} AND funnel LIKE '${pre}-%'
+                    ),
+                    sess AS (
+                        SELECT MAX(visitor_id) vid,
+                               EXTRACT(EPOCH FROM (MAX(created_at)-MIN(created_at))) dur,
+                               COALESCE(SUM(jsonb_array_length(events)),0) ev,
+                               BOOL_OR(COALESCE(has_rage,false)) rage, BOOL_OR(COALESCE(has_error,false)) err
+                        FROM session_recordings WHERE ${dc.clause} AND funnel LIKE '${pre}-%' GROUP BY session_id
+                    )
+                    SELECT CASE WHEN b.visitor_id IS NOT NULL THEN 'comprador' ELSE 'nao_comprador' END grp,
+                           COUNT(*) n, ROUND(AVG(dur))::int dur_s, ROUND(AVG(ev))::int ev,
+                           ROUND(100.0*AVG(CASE WHEN rage THEN 1 ELSE 0 END))::int rage_pct,
+                           ROUND(100.0*AVG(CASE WHEN err THEN 1 ELSE 0 END))::int err_pct
+                    FROM sess LEFT JOIN b ON b.visitor_id=sess.vid GROUP BY 1
+                `, dc.params);
+                return q.rows.map(r => ({ grupo: r.grp, sessoes: Number(r.n || 0), duracao_media_s: Number(r.dur_s || 0), eventos_medio: Number(r.ev || 0), rage_pct: Number(r.rage_pct || 0), erro_pct: Number(r.err_pct || 0) }));
+            } catch (_) { return []; }
+        }
+        const [gram, zap] = await Promise.all([g('insta'), g('whatsapp')]);
+        res.json({ range: dc.label, gram, zap });
+    } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // ── DIAGNÓSTICO: segmentação (dispositivo/campanha) + log de erros JS ──────
