@@ -231,15 +231,20 @@
       <span id="funnelControls" class="fctl">
         <select id="days" onchange="onDaysChange()">
           <option value="1" selected>Hoje</option>
+          <option value="ontem">Ontem</option>
           <option value="7">Últimos 7 dias</option>
           <option value="14">Últimos 14 dias</option>
           <option value="30">Últimos 30 dias</option>
+          <option value="semana">Esta semana</option>
+          <option value="semana_passada">Semana passada</option>
+          <option value="mes">Este mês</option>
+          <option value="mes_passado">Mês passado</option>
           <option value="custom">Personalizado…</option>
         </select>
         <span id="customRange" class="crange" style="display:none">
-          <input id="from" type="date" title="de">
+          <input id="from" type="datetime-local" title="de (horário de Brasília)">
           <span class="crsep">→</span>
-          <input id="to" type="date" title="até">
+          <input id="to" type="datetime-local" title="até (horário de Brasília)">
           <button class="btn p" onclick="loadRange()">Aplicar</button>
         </span>
         <button class="btn icon" onclick="loadAll()" title="Atualizar">↻</button>
@@ -379,7 +384,7 @@ function gotoReplays(stageLabel){
 
 /* ===== Esteira de upsells ===== */
 async function loadEsteira(qs){
-  if(!qs){ const days=document.getElementById('days').value; const f=document.getElementById('from').value,t=document.getElementById('to').value; qs=(f&&t)?('from='+f+'&to='+t):('days='+days); }
+  if(!qs) qs=periodQS();
   showLoading('esteiraBox');
   let d;
   try{
@@ -423,7 +428,7 @@ function mdToHtml(t){
   h=h.replace(/<br>\s*(<h4>|<ul>|<\/ul>|<li>)/g,'$1').replace(/(<\/h4>|<\/ul>)\s*<br>/g,'$1');
   return h;
 }
-function curQS(){const days=document.getElementById('days').value,f=document.getElementById('from').value,t=document.getElementById('to').value;return (f&&t)?('from='+f+'&to='+t):('days='+days);}
+function curQS(){ return periodQS(); }
 function aiInit(){
   loadChanges();
   if(AI_MSGS.length) { aiRender(); return; }
@@ -533,7 +538,7 @@ async function aiStream(userText){
 /* ===== Diagnóstico (segmentação + erros) ===== */
 async function loadDiag(qs){
   const fn=document.getElementById('diagFunnel').value;
-  if(!qs){ const days=document.getElementById('days').value; const f=document.getElementById('from').value,t=document.getElementById('to').value; qs=(f&&t)?('from='+f+'&to='+t):('days='+days); }
+  if(!qs) qs=periodQS();
   const dqs=qs+(fn?'&funnel='+fn:'');
   const devFn=fn||'insta'; // comparativo por dispositivo precisa de 1 funil
   showLoading('diagContent');
@@ -693,27 +698,29 @@ function esc(x){return String(x==null?'':x).replace(/[<>&]/g,c=>({'<':'&lt;','>'
 function fmt(n){return (n||0).toLocaleString('pt-BR');}
 function showLoading(elId,kind){const el=document.getElementById(elId);if(!el)return;el.innerHTML=kind==='list'?'<div class="skel"></div>'.repeat(7):'<div class="loading"><div class="spin"></div>Carregando…</div>';}
 
+// monta a querystring do período a partir do seletor (dias / preset / personalizado BRT)
+function periodQS(){
+  const v=document.getElementById('days').value;
+  if(v==='custom'){ const f=document.getElementById('from').value,t=document.getElementById('to').value; return (f&&t)?('from='+encodeURIComponent(f)+'&to='+encodeURIComponent(t)):'preset=hoje'; }
+  if(/^\d+$/.test(v)) return 'days='+v;
+  return 'preset='+v;
+}
 function onDaysChange(){
   const v=document.getElementById('days').value;
-  const cr=document.getElementById('customRange');
-  if(v==='custom'){ cr.style.display='inline-flex'; return; } // espera escolher datas + Aplicar
-  cr.style.display='none';
+  document.getElementById('customRange').style.display = (v==='custom')?'inline-flex':'none';
+  if(v==='custom') return; // espera escolher data/hora + Aplicar
   loadAll();
 }
 async function loadAll(){
-  let days=document.getElementById('days').value;
-  if(days==='custom') days='1';
-  document.getElementById('from').value=''; document.getElementById('to').value='';
-  if(TAB==='esteira'){ await loadEsteira('days='+days); return; }
-  if(TAB==='diag'){ await loadDiag('days='+days); return; }
-  await fetchData('days='+days);
+  const qs=periodQS();
+  if(TAB==='esteira'){ await loadEsteira(qs); return; }
+  if(TAB==='diag'){ await loadDiag(qs); return; }
+  await fetchData(qs);
 }
 async function loadRange(){
   const f=document.getElementById('from').value, t=document.getElementById('to').value;
-  if(!f||!t){alert('Escolha as duas datas.');return;}
-  if(TAB==='esteira'){ await loadEsteira('from='+f+'&to='+t); return; }
-  if(TAB==='diag'){ await loadDiag('from='+f+'&to='+t); return; }
-  await fetchData('from='+f+'&to='+t);
+  if(!f||!t){alert('Escolha as duas datas/horas.');return;}
+  await loadAll();
 }
 async function fetchData(qs){
   showLoading('content');

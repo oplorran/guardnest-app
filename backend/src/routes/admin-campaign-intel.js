@@ -302,14 +302,40 @@ const ZAP_STEPS = [
     { key: 'compra', label: 'Compra aprovada' },
 ];
 
+// Filtro de período com fuso de BRASÍLIA (America/Sao_Paulo), presets ricos e
+// precisão de hora/minuto no modo personalizado. As comparações convertem o
+// LIMITE p/ timestamptz (não a coluna) → o índice de created_at continua valendo.
+const BRT = 'America/Sao_Paulo';
 function intelDateClause(req) {
-    const rx = /^\d{4}-\d{2}-\d{2}$/;
-    const from = rx.test(req.query.from || '') ? req.query.from : null;
-    const to = rx.test(req.query.to || '') ? req.query.to : null;
-    if (from && to) return { clause: "created_at >= $1::date AND created_at < ($2::date + INTERVAL '1 day')", params: [from, to], label: `${from} → ${to}` };
-    if (from) return { clause: "created_at >= $1::date AND created_at < ($1::date + INTERVAL '1 day')", params: [from], label: from };
-    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 90);
-    return { clause: `created_at >= NOW() - ($1 || ' days')::interval`, params: [String(days)], label: days === 1 ? 'hoje' : `últimos ${days} dias` };
+    const q = req.query || {};
+    // datas ou datetime-local (YYYY-MM-DD ou YYYY-MM-DDTHH:MM), interpretadas como BRT
+    const rx = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
+    const from = rx.test(q.from || '') ? q.from : null;
+    const to = rx.test(q.to || '') ? q.to : null;
+    const nowBrt = `(now() AT TIME ZONE '${BRT}')`;                 // "agora" em hora de parede BRT
+    const toUtc = (wall) => `((${wall}) AT TIME ZONE '${BRT}')`;    // hora de parede BRT -> timestamptz
+    const dayStart = toUtc(`date_trunc('day', ${nowBrt})`);
+    const weekStart = toUtc(`date_trunc('week', ${nowBrt})`);       // semana começa na segunda
+    const monthStart = toUtc(`date_trunc('month', ${nowBrt})`);
+
+    if (from && to) {
+        const fU = toUtc(`'${from.replace('T', ' ')}'::timestamp`);
+        const tWall = to.length > 10 ? `'${to.replace('T', ' ')}'::timestamp` : `('${to}'::timestamp + interval '1 day')`;
+        const tU = toUtc(tWall);
+        return { clause: `created_at >= ${fU} AND created_at < ${tU}`, params: [], label: `${from.replace('T', ' ')} → ${to.replace('T', ' ')}` };
+    }
+    const preset = String(q.preset || '').toLowerCase();
+    switch (preset) {
+        case 'hoje': return { clause: `created_at >= ${dayStart}`, params: [], label: 'hoje' };
+        case 'ontem': return { clause: `created_at >= ${dayStart} - interval '1 day' AND created_at < ${dayStart}`, params: [], label: 'ontem' };
+        case 'semana': return { clause: `created_at >= ${weekStart}`, params: [], label: 'esta semana' };
+        case 'semana_passada': return { clause: `created_at >= ${weekStart} - interval '7 days' AND created_at < ${weekStart}`, params: [], label: 'semana passada' };
+        case 'mes': return { clause: `created_at >= ${monthStart}`, params: [], label: 'este mês' };
+        case 'mes_passado': return { clause: `created_at >= ${monthStart} - interval '1 month' AND created_at < ${monthStart}`, params: [], label: 'mês passado' };
+    }
+    const days = Math.min(Math.max(parseInt(q.days, 10) || 7, 1), 90);
+    if (days === 1) return { clause: `created_at >= ${dayStart}`, params: [], label: 'hoje' };
+    return { clause: `created_at >= ${dayStart} - interval '${days - 1} days'`, params: [], label: `últimos ${days} dias` };
 }
 
 function buildSteps(defs, counts, captureKey, offerKey) {
