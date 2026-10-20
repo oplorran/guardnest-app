@@ -39,6 +39,10 @@
   .brand .dot{width:8px;height:8px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 4px rgba(52,216,170,.14),0 0 12px rgba(52,216,170,.6)}
   .brand .sub{color:var(--mut);font-size:12.5px;margin-top:4px;letter-spacing:0}
   .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .fctl{display:contents}
+  .crange{display:inline-flex;align-items:center;gap:7px}
+  .crange input{max-width:136px}
+  .crsep{color:var(--mut2);font-weight:700;font-size:13px}
   select,input,.btn{height:40px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:13px;font-weight:600;font-family:inherit;transition:.18s cubic-bezier(.2,.8,.2,1)}
   select,input{padding:0 13px} select:hover,input:hover{border-color:var(--bd2)}
   select:focus,input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px rgba(124,107,255,.18)}
@@ -224,19 +228,23 @@
       <div class="sub">Gram &amp; Zap · por idioma · <span id="rangeLbl"></span></div>
     </div>
     <div class="controls">
-      <span id="funnelControls" style="display:contents">
-        <select id="days" onchange="loadAll()">
+      <span id="funnelControls" class="fctl">
+        <select id="days" onchange="onDaysChange()">
           <option value="1" selected>Hoje</option>
-          <option value="7">7 dias</option>
-          <option value="14">14 dias</option>
-          <option value="30">30 dias</option>
+          <option value="7">Últimos 7 dias</option>
+          <option value="14">Últimos 14 dias</option>
+          <option value="30">Últimos 30 dias</option>
+          <option value="custom">Personalizado…</option>
         </select>
-        <input id="from" type="date" title="de" style="max-width:140px">
-        <input id="to" type="date" title="até" style="max-width:140px">
-        <button class="btn" onclick="loadRange()">Aplicar</button>
+        <span id="customRange" class="crange" style="display:none">
+          <input id="from" type="date" title="de">
+          <span class="crsep">→</span>
+          <input id="to" type="date" title="até">
+          <button class="btn p" onclick="loadRange()">Aplicar</button>
+        </span>
         <button class="btn icon" onclick="loadAll()" title="Atualizar">↻</button>
       </span>
-      <button id="themeBtn" class="btn icon" onclick="toggleTheme()">🌙</button>
+      <button id="themeBtn" class="btn icon" onclick="toggleTheme()" title="Tema">🌙</button>
     </div>
   </div>
 
@@ -685,8 +693,16 @@ function esc(x){return String(x==null?'':x).replace(/[<>&]/g,c=>({'<':'&lt;','>'
 function fmt(n){return (n||0).toLocaleString('pt-BR');}
 function showLoading(elId,kind){const el=document.getElementById(elId);if(!el)return;el.innerHTML=kind==='list'?'<div class="skel"></div>'.repeat(7):'<div class="loading"><div class="spin"></div>Carregando…</div>';}
 
+function onDaysChange(){
+  const v=document.getElementById('days').value;
+  const cr=document.getElementById('customRange');
+  if(v==='custom'){ cr.style.display='inline-flex'; return; } // espera escolher datas + Aplicar
+  cr.style.display='none';
+  loadAll();
+}
 async function loadAll(){
-  const days=document.getElementById('days').value;
+  let days=document.getElementById('days').value;
+  if(days==='custom') days='1';
   document.getElementById('from').value=''; document.getElementById('to').value='';
   if(TAB==='esteira'){ await loadEsteira('days='+days); return; }
   if(TAB==='diag'){ await loadDiag('days='+days); return; }

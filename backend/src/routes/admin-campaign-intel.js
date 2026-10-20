@@ -309,7 +309,7 @@ function intelDateClause(req) {
     if (from && to) return { clause: "created_at >= $1::date AND created_at < ($2::date + INTERVAL '1 day')", params: [from, to], label: `${from} → ${to}` };
     if (from) return { clause: "created_at >= $1::date AND created_at < ($1::date + INTERVAL '1 day')", params: [from], label: from };
     const days = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 90);
-    return { clause: `created_at >= NOW() - ($1 || ' days')::interval`, params: [String(days)], label: `${days} dias` };
+    return { clause: `created_at >= NOW() - ($1 || ' days')::interval`, params: [String(days)], label: days === 1 ? 'hoje' : `últimos ${days} dias` };
 }
 
 function buildSteps(defs, counts, captureKey, offerKey) {
