@@ -72,6 +72,12 @@
   .conv.ok{color:var(--grn)} .conv.mid{color:var(--yel)} .conv.bad{color:var(--red)} .conv.mut{color:var(--mut2)}
   .drop{font-size:10.5px;font-weight:700;color:var(--red);background:rgba(255,92,122,.12);padding:2px 7px;border-radius:999px;white-space:nowrap}
   .lost{font-size:10.5px;font-weight:700;color:var(--mut2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .diagrow{display:inline-flex;gap:7px;margin-left:9px;vertical-align:middle}
+  .diag{font-size:10px;font-weight:700;color:var(--mut2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .diag.warn{color:var(--yel)} .diag.bad{color:var(--red)}
+  .health{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .hitem{font-size:12px;font-weight:600;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--bd)}
+  .hitem.warn{border-color:rgba(255,204,77,.4);color:var(--yel)} .hitem.bad{border-color:rgba(255,92,122,.4);color:var(--red)}
   .row.clk{cursor:pointer}
   .row.clk:hover{background:var(--card2);box-shadow:inset 0 0 0 1px var(--bd2)}
   .row.clk:hover .rlbl::after{content:' 🎬';opacity:.7}
@@ -353,6 +359,21 @@ async function fetchData(qs){
   render();
 }
 
+function fmtSecs(s){s=s||0;if(s<60)return s+'s';const m=Math.floor(s/60);return m+'m'+(s%60?(s%60)+'s':'');}
+function buildHealth(list){
+  const w=[];
+  (list||[]).forEach(lg=>{
+    const meta=LANG[lg.lang]||{n:lg.lang,f:'🏳️'};
+    const tag=`${meta.f} ${meta.n}`;
+    if(lg.matchPct!=null && lg.matchPct<60) w.push({lvl:'warn',t:`Atribuição baixa em ${tag}: ${lg.matchPct}% das vendas rastreadas`});
+    (lg.steps||[]).forEach(s=>{
+      if((s.err||0)>=3) w.push({lvl:'bad',t:`Erros de JS na etapa "${s.label}" (${tag}): ${s.err} sessões`});
+      else if((s.rage||0)>=5) w.push({lvl:'warn',t:`Fricção (rage-click) na etapa "${s.label}" (${tag}): ${s.rage} sessões`});
+    });
+  });
+  if(!w.length) return '';
+  return `<div class="health">${w.slice(0,6).map(x=>`<div class="hitem ${x.lvl}">${x.lvl==='bad'?'🐞':'⚠️'} ${esc(x.t)}</div>`).join('')}</div>`;
+}
 function convClass(p){return p==null?'mut':(p>=80?'ok':(p>=50?'mid':'bad'));}
 function pillClass(p){return p==null?'r':(p>=70?'g':(p>=50?'y':'r'));}
 
@@ -363,7 +384,7 @@ function render(){
     document.getElementById('content').innerHTML='<div class="empty"><div class="big">🫧</div>Sem dados no período para este funil.<br><span style="font-size:12px;color:var(--mut2)">Começa a contar conforme os leads entram.</span></div>';
     return;
   }
-  let html='';
+  let html=buildHealth(list);
   for(const lg of list){
     const base = lg.total || (lg.steps[0] && lg.steps[0].count) || 0;
     const last = lg.steps[lg.steps.length-1];
@@ -380,8 +401,11 @@ function render(){
       const dropTag = (i===worstIdx && s.fromPrev!=null) ? '<span class="drop">maior queda</span>' : '';
       const lost = i>0 ? (lg.steps[i-1].count-s.count) : 0;
       const lostTag = (i>0 && lost>0) ? `<span class="lost">−${fmt(lost)}</span>` : '';
+      const tTag = s.medianSecs!=null ? `<span class="diag" title="tempo mediano até avançar p/ próxima etapa">⏱ ${fmtSecs(s.medianSecs)}</span>` : '';
+      const rgTag = s.rage>0 ? `<span class="diag warn" title="sessões com rage-click que pararam aqui">⚡${s.rage}</span>` : '';
+      const erTag = s.err>0 ? `<span class="diag bad" title="sessões com erro de JS que pararam aqui">🐞${s.err}</span>` : '';
       rows+=`<div class="row clk ${i===worstIdx?'worst':''}" onclick="gotoReplays('${esc(s.label).replace(/'/g,"\\'")}')" title="Ver gravações de quem parou aqui">
-        <div class="rlbl">${esc(s.label)}</div>
+        <div class="rlbl">${esc(s.label)}<span class="diagrow">${tTag}${rgTag}${erTag}</span></div>
         <div class="bartrack"><div class="bar" style="width:${w}%"></div><div class="barnum">${fmt(s.count)}</div></div>
         <div class="rmeta">${lostTag}${dropTag}${cv}</div>
       </div>`;
@@ -396,6 +420,7 @@ function render(){
         <div class="pills">
           <span class="pill"><b>${fmt(base)}</b> no topo</span>
           <span class="pill ${pillClass(overall)}">conversão total <b>${overall}%</b></span>
+          ${lg.prevConv!=null?`<span class="pill" title="conversão total vs período anterior">${overall>=lg.prevConv?'▲':'▼'} ${Math.abs(Math.round((overall-lg.prevConv)*10)/10)}pp</span>`:''}
           ${reconPill}
         </div>
       </div>

@@ -421,6 +421,81 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
         });
         attach(gram, realGram); attach(zap, realZap);
 
+        // ===== DIAGNÓSTICO POR ETAPA: tempo mediano até avançar + fricção =====
+        async function stepDiag(prefix, defs) {
+            const rc = 'CASE event_type ' + defs.map((d, i) => `WHEN '${d.key}' THEN ${i + 1}`).join(' ') + ' ELSE 0 END';
+            const keyList = defs.map(d => `'${d.key}'`).join(',');
+            const out = {};
+            // tempo mediano do rank r -> r+1 (quem avançou)
+            try {
+                const t = await pool.query(`
+                    WITH ev AS (
+                        SELECT COALESCE(visitor_id,'id:'||id::text) v, substring(funnel from '${prefix}-(..)') lang, ${rc} r, created_at
+                        FROM funnel_events
+                        WHERE funnel LIKE '${prefix}-%' AND ${dc.clause} AND created_at >= '${FUNNEL_EPOCH}'::timestamptz AND ${FUNNEL_HOST_SQL} AND event_type IN (${keyList})
+                    ),
+                    firsts AS (SELECT v,lang,r,MIN(created_at) t FROM ev WHERE r>0 GROUP BY v,lang,r),
+                    pairs AS (SELECT f.lang, f.r r, EXTRACT(EPOCH FROM (n.t-f.t)) secs FROM firsts f JOIN firsts n ON n.v=f.v AND n.lang=f.lang AND n.r=f.r+1 WHERE n.t>=f.t)
+                    SELECT lang, r, percentile_cont(0.5) WITHIN GROUP (ORDER BY secs) median FROM pairs GROUP BY lang,r
+                `, dc.params);
+                for (const row of t.rows) { const lg = row.lang || '?'; (out[lg] = out[lg] || {}); out[lg][row.r] = { median: Math.round(Number(row.median || 0)) }; }
+            } catch (_) {}
+            // fricção (rage/erro) por estágio onde a sessão parou
+            try {
+                const fr = await pool.query(`
+                    WITH sess AS (
+                        SELECT session_id, MAX(visitor_id) vid,
+                               BOOL_OR(position('rage_click' in events::text)>0) rage,
+                               BOOL_OR(position('js_error' in events::text)>0) err
+                        FROM session_recordings
+                        WHERE ${dc.clause} AND funnel LIKE '${prefix}-%'
+                        GROUP BY session_id
+                    ),
+                    stg AS (
+                        SELECT COALESCE(visitor_id,'id:'||id::text) v, substring(funnel from '${prefix}-(..)') lang, MAX(${rc}) mr
+                        FROM funnel_events
+                        WHERE funnel LIKE '${prefix}-%' AND ${dc.clause} AND created_at >= '${FUNNEL_EPOCH}'::timestamptz AND ${FUNNEL_HOST_SQL}
+                        GROUP BY 1,2
+                    )
+                    SELECT stg.lang, stg.mr r, COUNT(*) FILTER (WHERE sess.rage) rage, COUNT(*) FILTER (WHERE sess.err) err
+                    FROM sess JOIN stg ON stg.v=sess.vid WHERE stg.mr>0 GROUP BY 1,2
+                `, dc.params);
+                for (const row of fr.rows) { const lg = row.lang || '?'; (out[lg] = out[lg] || {}); (out[lg][row.r] = out[lg][row.r] || {}); out[lg][row.r].rage = Number(row.rage || 0); out[lg][row.r].err = Number(row.err || 0); }
+            } catch (_) {}
+            return out;
+        }
+        const attachDiag = (arr, diag, defs) => arr.forEach((x) => {
+            const d = diag[x.lang] || {};
+            x.steps.forEach((s, i) => { const info = d[i + 1] || {}; s.medianSecs = info.median != null ? info.median : null; s.rage = info.rage || 0; s.err = info.err || 0; });
+        });
+        try { attachDiag(gram, await stepDiag('insta', GRAM_STEPS), GRAM_STEPS); } catch (_) {}
+        try { attachDiag(zap, await stepDiag('whatsapp', ZAP_STEPS), ZAP_STEPS); } catch (_) {}
+
+        // ===== TENDÊNCIA: conversão total vs período anterior (só modo "dias") =====
+        let prevGram = {}, prevZap = {};
+        const daysParam = (!req.query.from && !req.query.to) ? (parseInt(req.query.days, 10) || 7) : null;
+        if (daysParam) {
+            const prevClause = `created_at >= NOW() - ((${daysParam}*2)||' days')::interval AND created_at < NOW() - (${daysParam}||' days')::interval`;
+            async function prevConv(prefix, defs) {
+                const rc = 'CASE event_type ' + defs.map((d, i) => `WHEN '${d.key}' THEN ${i + 1}`).join(' ') + ' ELSE 0 END';
+                try {
+                    const q = await pool.query(`
+                        WITH sr AS (SELECT substring(funnel from '${prefix}-(..)') lang, COALESCE(visitor_id,'id:'||id::text) v, MAX(${rc}) mr
+                            FROM funnel_events WHERE funnel LIKE '${prefix}-%' AND ${prevClause} AND created_at >= '${FUNNEL_EPOCH}'::timestamptz AND ${FUNNEL_HOST_SQL} GROUP BY 1,2)
+                        SELECT lang, COUNT(*) FILTER (WHERE mr>=1) base, COUNT(*) FILTER (WHERE mr>=${defs.length}) last FROM sr WHERE mr>0 GROUP BY 1
+                    `);
+                    const m = {}; for (const r of q.rows) m[r.lang || '?'] = { base: Number(r.base || 0), last: Number(r.last || 0) }; return m;
+                } catch (_) { return {}; }
+            }
+            prevGram = await prevConv('insta', GRAM_STEPS);
+            prevZap = await prevConv('whatsapp', ZAP_STEPS);
+        }
+        const attachTrend = (arr, prev) => arr.forEach((x) => {
+            const p = prev[x.lang]; if (!p || !p.base) { x.prevConv = null; return; }
+            x.prevConv = Math.round(1000 * p.last / p.base) / 10;
+        });
+        attachTrend(gram, prevGram); attachTrend(zap, prevZap);
+
         res.json({ range: dc.label, gram, zap });
     } catch (e) {
         res.status(500).json({ error: e.message });

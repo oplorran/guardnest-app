@@ -11,11 +11,11 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-10-20 — 3069 arquivos, 855.5 MB.
+Atualizado em 2026-10-20 — 3069 arquivos, 855.6 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-10-20 | [`2026-10-20-5935a75e`](./2026-10-20-5935a75e.md) | 895 | uma pergunta, porque hoje tivemos menos vendas de créditos? |
+| 2026-10-20 | [`2026-10-20-5935a75e`](./2026-10-20-5935a75e.md) | 899 | uma pergunta, porque hoje tivemos menos vendas de créditos? |
 | 2026-10-20 | [`2026-10-20-5935a75e-subagentes`](./2026-10-20-5935a75e-subagentes.md) | 17 | Investigações delegadas nessa sessão (17) |
 | 2026-10-19 | [`2026-10-19-5935a75e-subagentes`](./2026-10-19-5935a75e-subagentes.md) | — | Subagentes — 2026-10-19 |
 | 2026-10-19 | [`2026-10-19-5935a75e`](./2026-10-19-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
