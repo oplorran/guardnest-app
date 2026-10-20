@@ -403,7 +403,9 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
                 SELECT funnel_language AS lang, COUNT(DISTINCT LOWER(email)) AS n
                 FROM transactions
                 WHERE status='approved'
-                  AND ${dc.clause} AND (${productClause})
+                  AND ${dc.clause}
+                  AND created_at >= '${FUNNEL_EPOCH}'::timestamptz
+                  AND (${productClause})
                 GROUP BY 1
             `, dc.params);
             const m = {}; for (const r of q.rows) m[r.lang || '?'] = Number(r.n || 0); return m;

@@ -388,7 +388,7 @@ function render(){
     });
 
     const reconPill = lg.compraReal>0
-      ? `<span class="pill ${lg.matchPct>=80?'g':(lg.matchPct>=50?'y':'r')}" title="Compras atribuídas ao funil vs vendas reais (PerfectPay). Baixo = atribuição perdendo venda.">match venda <b>${lg.matchPct}%</b> · ${fmt(lg.compraAttributed)}/${fmt(lg.compraReal)}</span>`
+      ? `<span class="pill ${lg.matchPct>=80?'g':(lg.matchPct>=50?'y':'r')}" title="Compras atribuídas ao funil zapstalker (${fmt(lg.compraAttributed)}) vs total de vendas desse produto na PerfectPay (${fmt(lg.compraReal)}) na mesma janela. % = quanto do total conseguimos rastrear até o funil.">atribuído <b>${lg.matchPct}%</b> · ${fmt(lg.compraAttributed)}/${fmt(lg.compraReal)} vendas</span>`
       : '';
     html+=`<div class="card">
       <div class="chead">
