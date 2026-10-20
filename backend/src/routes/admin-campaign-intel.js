@@ -257,6 +257,10 @@ router.get('/api/admin/intel/capi-purchases', authenticateToken, requireSlugOrAd
 // Topo do Gram (quiz + confirmar perfil) — vem de funnel_events (insta-<lang>),
 // porque a linha em insta_stalker_leads só nasce na busca. É um sub-funil próprio
 // (mesmo visitor_id), medido separado do funil principal pra não misturar bases.
+// EPOCH do tracking padronizado: só contamos eventos a partir deste instante
+// (começo limpo com o vocabulário canônico). Override via env FUNNEL_TRACK_EPOCH.
+const FUNNEL_EPOCH = process.env.FUNNEL_TRACK_EPOCH || '2026-10-20T05:25:00Z';
+
 // VOCABULÁRIO CANÔNICO (zspy-stage.js) — fonte única, lê tudo de funnel_events.
 // Os estágios abaixo são EXATAMENTE os que o zspy-stage dispara nos 2 funis.
 const GRAM_STEPS = [
@@ -298,7 +302,13 @@ function intelDateClause(req) {
 }
 
 function buildSteps(defs, counts, captureKey, offerKey) {
-    const base = Number(counts[defs[0].key] || 0) || 0;
+    // Base ROBUSTA: maior entre as 2 primeiras etapas — o 'entrada' pode subfirar
+    // em alguns idiomas (beacon async perde o evento de load), então usamos o topo
+    // real do funil como denominador.
+    const base = Math.max(
+        Number(counts[defs[0].key] || 0),
+        Number(counts[(defs[1] || defs[0]).key] || 0)
+    ) || 0;
     let prev = null;
     const steps = defs.map((d) => {
         const c = Number(counts[d.key] || 0);
@@ -326,6 +336,7 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
                        COUNT(DISTINCT visitor_id) AS users
                 FROM funnel_events
                 WHERE funnel LIKE '${prefix}-%' AND ${dc.clause}
+                  AND created_at >= '${FUNNEL_EPOCH}'::timestamptz
                 GROUP BY 1, event_type
             `, dc.params);
             const byLang = {};
@@ -340,18 +351,20 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
         const gram = Object.keys(gramByLang)
             .map((lg) => ({
                 lang: lg,
-                total: Number(gramByLang[lg].entrada || 0),
+                total: Math.max(Number(gramByLang[lg].entrada || 0), Number(gramByLang[lg].quiz_descobrir || 0)),
                 ...buildSteps(GRAM_STEPS, gramByLang[lg], 'captura', 'oferta'),
             }))
+            .filter((x) => x.total > 0)
             .sort((a, b) => b.total - a.total);
 
         const zapByLang = await countsByLang('whatsapp');
         const zap = Object.keys(zapByLang)
             .map((lg) => ({
                 lang: lg,
-                total: Number(zapByLang[lg].entrada || 0),
+                total: Math.max(Number(zapByLang[lg].entrada || 0), Number(zapByLang[lg].quiz_genero || 0)),
                 ...buildSteps(ZAP_STEPS, zapByLang[lg], 'captura', 'oferta'),
             }))
+            .filter((x) => x.total > 0)
             .sort((a, b) => b.total - a.total);
 
         res.json({ range: dc.label, gram, zap });

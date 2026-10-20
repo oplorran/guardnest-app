@@ -539,14 +539,15 @@
         else fetch('/api/t/event',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true}).catch(function(){});
       }catch(e){}
     }
-    ev('quiz_descobrir');
+    ev('entrada'); ev('quiz_descobrir');
     document.addEventListener('click', function(e){
       var t = e.target && e.target.closest ? e.target.closest('button,[onclick]') : null;
       if(!t) return;
       var oc = (t.getAttribute && t.getAttribute('onclick')) || '';
       if(oc.indexOf('quizNext')!==-1) ev('quiz_genero');
       else if(oc.indexOf('pickGender')!==-1) ev('quiz_invisivel');
-      else if(t.id==='confirmYes') ev('confirmou_perfil');
+      else if(t.id==='startBtn') ev('alvo');
+      else if(t.id==='confirmYes') ev('confirmacao');
     }, true);
   } catch(e){}
 })();

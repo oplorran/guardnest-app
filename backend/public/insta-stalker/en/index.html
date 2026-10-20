@@ -537,14 +537,15 @@
         else fetch('/api/t/event',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true}).catch(function(){});
       }catch(e){}
     }
-    ev('quiz_descobrir'); // topo: lead viu o quiz
+    ev('entrada'); ev('quiz_descobrir'); // entrada (landing) + topo (quiz) — canonico
     document.addEventListener('click', function(e){
       var t = e.target && e.target.closest ? e.target.closest('button,[onclick]') : null;
       if(!t) return;
       var oc = (t.getAttribute && t.getAttribute('onclick')) || '';
       if(oc.indexOf('quizNext')!==-1) ev('quiz_genero');        // avançou p/ gênero
       else if(oc.indexOf('pickGender')!==-1) ev('quiz_invisivel'); // avançou p/ invisível
-      else if(t.id==='confirmYes') ev('confirmou_perfil');       // confirmou o perfil
+      else if(t.id==='startBtn') ev('alvo');                      // digitou @ e iniciou (canonico)
+      else if(t.id==='confirmYes') ev('confirmacao');            // confirmou o perfil (canonico)
     }, true);
   } catch(e){}
 })();

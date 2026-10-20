@@ -125,6 +125,14 @@
     }
 
     function boot() {
+        // O index do Gram (quiz) tem tracker inline SÍNCRONO que dispara os
+        // estágios de entrada no load (entrada, quiz_*, alvo, confirmacao) — o
+        // zspy é async e perderia esses eventos de load. Para não duplicar, no
+        // index do Gram o zspy não participa (o inline é a fonte única ali).
+        if (FUNNEL === 'insta') {
+            var pg0 = pageFile();
+            if (pg0 === 'index' || pg0 === '') return;
+        }
         trackView();
         document.addEventListener('click', onClick, true);
         document.addEventListener('submit', onSubmit, true);

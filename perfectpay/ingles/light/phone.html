@@ -18,6 +18,7 @@
                     fetch('/api/t/event',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true});
                 }catch(e){}
             };
+            try{ window.zapBeacon('entrada'); }catch(e){} // entrada canonica (sincrona, no load)
         }catch(e){}
     })();
     </script>
