@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+    <script>if(/[?&]ppay[Ii]d=/i.test(location.search))try{localStorage.setItem('_qb','1')}catch(e){}</script>
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -148,7 +149,7 @@
     function __pa() {
         var el = document.getElementById('qbx'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) { links[i].href = '../thankyou/'; }
+        for (var i = 0; i < links.length; i++) { links[i].href = '../thankyou/' + window.location.search; }
     }
     function __pb() {
         localStorage.setItem('_qb', '1');
@@ -158,12 +159,12 @@
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
     }
-    if (localStorage.getItem('_qb') === '1') {
+    var zsp = new URLSearchParams(window.location.search);
+    var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+    if (zsPpay || localStorage.getItem('_qb') === '1') {
         __pb();
     } else {
         __pa();
-        var zsp = new URLSearchParams(window.location.search);
-        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
         var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
         var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
         if (zsPpay || zsEmail || zsMtz) {
