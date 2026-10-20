@@ -654,14 +654,14 @@ router.get('/api/admin/intel/history', authenticateToken, requireSlugOrAdmin, as
 let _chgReady = false;
 async function ensureChangesTable() {
     if (_chgReady) return;
-    await pool.query(`CREATE TABLE IF NOT EXISTS funnel_changes (
+    await pool.query(`CREATE TABLE IF NOT EXISTS intel_changes (
         id SERIAL PRIMARY KEY, funnel TEXT, title TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());`);
     _chgReady = true;
 }
 router.get('/api/admin/intel/changes', authenticateToken, requireSlugOrAdmin, async (req, res) => {
     try {
         await ensureChangesTable();
-        const q = await pool.query(`SELECT id, funnel, title, created_at FROM funnel_changes ORDER BY created_at DESC LIMIT 60`);
+        const q = await pool.query(`SELECT id, funnel, title, created_at FROM intel_changes ORDER BY created_at DESC LIMIT 60`);
         res.json({ changes: q.rows.map(r => ({ id: r.id, funnel: r.funnel, title: r.title, data: r.created_at })) });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -671,13 +671,13 @@ router.post('/api/admin/intel/changes', authenticateToken, requireSlugOrAdmin, a
         const title = String((req.body && req.body.title) || '').trim().slice(0, 300);
         const funnel = String((req.body && req.body.funnel) || 'ambos').slice(0, 20);
         if (!title) return res.status(400).json({ error: 'título vazio' });
-        const q = await pool.query(`INSERT INTO funnel_changes (funnel, title) VALUES ($1,$2) RETURNING id, funnel, title, created_at`, [funnel, title]);
+        const q = await pool.query(`INSERT INTO intel_changes (funnel, title) VALUES ($1,$2) RETURNING id, funnel, title, created_at`, [funnel, title]);
         const r = q.rows[0];
         res.json({ ok: true, change: { id: r.id, funnel: r.funnel, title: r.title, data: r.created_at } });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 router.delete('/api/admin/intel/changes/:id', authenticateToken, requireSlugOrAdmin, async (req, res) => {
-    try { await ensureChangesTable(); await pool.query(`DELETE FROM funnel_changes WHERE id=$1`, [parseInt(req.params.id, 10) || 0]); res.json({ ok: true }); }
+    try { await ensureChangesTable(); await pool.query(`DELETE FROM intel_changes WHERE id=$1`, [parseInt(req.params.id, 10) || 0]); res.json({ ok: true }); }
     catch (e) { res.status(500).json({ error: e.message }); }
 });
 
