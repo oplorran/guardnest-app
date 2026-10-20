@@ -290,6 +290,7 @@
 let tk = localStorage.getItem('funil_tk') || '';
 let DATA = null, TAB = 'gram';
 let REC = [], recPlayer = null, recActiveId = null, REC_LOADED = false, pendingRecStage = null;
+let LIVE_TIMER = null; // declarado no topo: boot() chama startLive() antes da posição antiga (TDZ)
 const H = () => ({Authorization:'Bearer '+tk,'Content-Type':'application/json'});
 (function(){const t=localStorage.getItem('intel_theme');if(t)document.documentElement.setAttribute('data-theme',t);})();
 if(tk) boot();
@@ -417,7 +418,6 @@ async function delChange(id){
   AI_SNAP=null; loadChanges();
 }
 /* ao vivo */
-let LIVE_TIMER=null;
 async function pollLive(){
   try{
     const d=await fetch('/api/admin/intel/live',{headers:H()}).then(r=>r.json());
