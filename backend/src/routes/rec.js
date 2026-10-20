@@ -84,4 +84,38 @@ router.post('/chunk', async (req, res) => {
     }
 });
 
+// ── PERFORMANCE (LCP/FCP/load) — tabela leve, agregação barata ──
+let _perfReady = false;
+async function ensurePerfTable() {
+    if (_perfReady) return;
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS session_perf (
+            id BIGSERIAL PRIMARY KEY,
+            visitor_id TEXT, funnel TEXT, lang TEXT, host TEXT, page TEXT, device TEXT,
+            lcp INT, fcp INT, dcl INT, load INT, ttfb INT,
+            created_at TIMESTAMPTZ DEFAULT NOW()
+        );`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_perf_created ON session_perf(created_at DESC);`);
+    _perfReady = true;
+}
+router.post('/perf', async (req, res) => {
+    try {
+        await ensurePerfTable();
+        const b = req.body || {};
+        const host = hostOf(b.page_url);
+        if (!/(^|\.)zapstalker\.com$/i.test(host)) return res.json({ ok: true, skipped: 'host' });
+        const ua = String(req.headers['user-agent'] || '');
+        const device = /iphone|ipad/i.test(ua) ? 'iPhone/iOS' : (/android/i.test(ua) ? 'Android' : (/windows|macintosh|mac os|linux/i.test(ua) ? 'Desktop' : 'Outro'));
+        const page = String(b.page_url || '').replace(/^https?:\/\/[^/]+/, '').split('?')[0].slice(0, 120);
+        const n = (x) => { const v = parseInt(x, 10); return (isFinite(v) && v >= 0 && v < 600000) ? v : null; };
+        await pool.query(
+            `INSERT INTO session_perf (visitor_id, funnel, lang, host, page, device, lcp, fcp, dcl, load, ttfb)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+            [String(b.visitor_id || '').slice(0, 80), String(b.funnel || '').slice(0, 40), String(b.lang || '').slice(0, 5), host, page, device,
+             n(b.lcp), n(b.fcp), n(b.dcl), n(b.load), n(b.ttfb)]
+        );
+        res.json({ ok: true });
+    } catch (e) { res.status(500).json({ ok: false }); }
+});
+
 module.exports = router;

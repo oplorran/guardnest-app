@@ -597,7 +597,22 @@ router.get('/api/admin/intel/diagnostics', authenticateToken, requireSlugOrAdmin
             Object.values(agg).sort((a, b) => b.count - a.count).slice(0, 20).forEach(a => errors.push({ msg: a.msg, count: a.count, pages: [...a.pages].slice(0, 4) }));
         } catch (_) {}
 
-        res.json({ range: dc.label, device, campaign, errors });
+        // Velocidade/LCP por página (mediana) — carga lenta = causa de queda
+        let perf = [];
+        try {
+            const pf = await pool.query(`
+                SELECT page, COUNT(*) n,
+                    ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY lcp)) lcp,
+                    ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY load)) load
+                FROM session_perf
+                WHERE ${dc.clause} AND host LIKE '%zapstalker.com'
+                  ${fn ? `AND funnel LIKE '${fn}-%'` : ''} AND lcp IS NOT NULL AND lcp > 0
+                GROUP BY page HAVING COUNT(*) >= 3
+                ORDER BY lcp DESC NULLS LAST LIMIT 20`, dc.params);
+            perf = pf.rows.map(r => ({ page: r.page, n: Number(r.n || 0), lcp: Number(r.lcp || 0), load: Number(r.load || 0) }));
+        } catch (_) {}
+
+        res.json({ range: dc.label, device, campaign, errors, perf });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

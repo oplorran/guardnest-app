@@ -15,6 +15,36 @@
 
     try { if (!/(^|\.)zapstalker\.com$/i.test(location.host)) return; } catch (e) { return; }
 
+    // ── PERFORMANCE (LCP/FCP/load) — roda pra TODOS os visitantes (não só os 30%
+    // gravados), porque carga lenta é causa direta de queda nas 1as telas. 1 envio.
+    (function () {
+        try {
+            var sent = false;
+            try { var po = new PerformanceObserver(function (l) { var es = l.getEntries(); if (es.length) w.__zsLCP = es[es.length - 1].startTime; }); po.observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
+            function sendPerf() {
+                if (sent) return; sent = true;
+                try {
+                    var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+                    var fcp = 0; try { var pe = performance.getEntriesByType('paint').filter(function (e) { return e.name === 'first-contentful-paint'; })[0]; fcp = pe ? Math.round(pe.startTime) : 0; } catch (e) {}
+                    var p = (location.pathname || '').toLowerCase();
+                    var ch = (p.indexOf('/instagram') >= 0 || p.indexOf('/insta') >= 0) ? 'insta' : 'whatsapp';
+                    var lang = 'en';
+                    if (/\/es(\/|$)/.test(p) || p.indexOf('/espanhol') >= 0) lang = 'es';
+                    else if (/\/pt(\/|$)/.test(p) || p.indexOf('/portugues') >= 0) lang = 'pt';
+                    else if (/\/fr(\/|$)/.test(p) || p.indexOf('/frances') >= 0) lang = 'fr';
+                    else if (/\/it(\/|$)/.test(p) || p.indexOf('/italiano') >= 0) lang = 'it';
+                    else if (/\/de(\/|$)/.test(p) || p.indexOf('/alemao') >= 0) lang = 'de';
+                    var vid = ''; try { vid = localStorage.getItem('visitor_id') || localStorage.getItem('zap_visitor_id') || localStorage.getItem('zspy_vid') || ''; } catch (e) {}
+                    var body = JSON.stringify({ page_url: location.href, visitor_id: vid, funnel: ch + '-' + lang, lang: lang, lcp: Math.round(w.__zsLCP || 0), fcp: fcp, dcl: Math.round(nav.domContentLoadedEventEnd || 0), load: Math.round(nav.loadEventEnd || 0), ttfb: Math.round(nav.responseStart || 0) });
+                    if (navigator.sendBeacon) navigator.sendBeacon('/api/rec/perf', new Blob([body], { type: 'application/json' }));
+                    else fetch('/api/rec/perf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+                } catch (e) {}
+            }
+            window.addEventListener('pagehide', sendPerf);
+            document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') sendPerf(); });
+        } catch (e) {}
+    })();
+
     var SAMPLE = (typeof w.ZSPY_REC_SAMPLE === 'number') ? w.ZSPY_REC_SAMPLE : 0.3;
 
     function sid() {

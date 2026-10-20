@@ -312,6 +312,16 @@ function renderDiag(d){
   let html='';
   html+=segCard('📱 Por dispositivo', d.device, 'leads · compras · conversão');
   html+=segCard('🎯 Por campanha (utm)', d.campaign, 'leads · compras · conversão');
+  // velocidade (LCP) por página — mais lentas primeiro
+  if(d.perf&&d.perf.length){
+    let p='';
+    d.perf.forEach(x=>{
+      const cls=x.lcp>4000?'bad':(x.lcp>2500?'mid':'ok');
+      const w=Math.max(2,Math.min(100,Math.round(x.lcp/60)));
+      p+=`<div class="row"><div class="rlbl" title="${esc(x.page)}">${esc(String(x.page).slice(0,40))}</div><div class="bartrack"><div class="bar" style="width:${w}%"></div><div class="barnum">${(x.lcp/1000).toFixed(1)}s LCP</div></div><div class="rmeta"><span class="meta">${fmt(x.n)} amostras</span><span class="conv ${cls}">${x.lcp>4000?'lento':(x.lcp>2500?'médio':'ok')}</span></div></div>`;
+    });
+    html+=`<div class="card"><div class="chead"><div class="lname">⚡ Velocidade (LCP por página)</div><div class="sub">mediana · menor = mais rápido · >2,5s já pesa na conversão</div></div><div class="funnel">${p}</div></div>`;
+  }
   // erros JS
   if(d.errors&&d.errors.length){
     let e='';
