@@ -326,42 +326,53 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
     try {
         const dc = intelDateClause(req);
 
-        // Conta usuários ÚNICOS por (idioma, estágio) a partir de funnel_events,
-        // para um prefixo de funil ('insta' ou 'whatsapp'). Vocabulário canônico
-        // do zspy-stage. Também traz a COMPRA do postback (capi_purchase_logs).
-        async function countsByLang(prefix) {
+        // FUNIL EM ESCADA (monotônico) por VISITANTE. Para cada visitor_id, acha a
+        // etapa MAIS FUNDA que alcançou (rank) e conta quantos chegaram AO MENOS a
+        // cada etapa. Assim NUNCA há "captura > análise": quem chega numa etapa
+        // conta em todas as anteriores — e é robusto a beacon perdido (se um evento
+        // do meio não chegou mas um posterior chegou, o visitante ainda é contado
+        // nas etapas intermediárias). Baseado no visitor_id real, não é chute.
+        async function funnelStaircase(prefix, defs) {
+            const rc = 'CASE event_type ' + defs.map((d, i) => `WHEN '${d.key}' THEN ${i + 1}`).join(' ') + ' ELSE 0 END';
+            const filters = defs.map((d, i) => `COUNT(*) FILTER (WHERE mr >= ${i + 1}) AS "${d.key}"`).join(', ');
             const q = await pool.query(`
-                SELECT substring(funnel from '${prefix}-(..)') AS lang,
-                       event_type,
-                       COUNT(DISTINCT visitor_id) AS users
-                FROM funnel_events
-                WHERE funnel LIKE '${prefix}-%' AND ${dc.clause}
-                  AND created_at >= '${FUNNEL_EPOCH}'::timestamptz
-                GROUP BY 1, event_type
+                WITH sr AS (
+                    SELECT substring(funnel from '${prefix}-(..)') AS lang,
+                           COALESCE(visitor_id, 'id:' || id::text) AS v,
+                           MAX(${rc}) AS mr
+                    FROM funnel_events
+                    WHERE funnel LIKE '${prefix}-%' AND ${dc.clause}
+                      AND created_at >= '${FUNNEL_EPOCH}'::timestamptz
+                    GROUP BY 1, 2
+                )
+                SELECT lang, ${filters}
+                FROM sr WHERE mr > 0 GROUP BY lang
             `, dc.params);
             const byLang = {};
             for (const row of q.rows) {
                 const lg = row.lang || '?';
-                (byLang[lg] = byLang[lg] || {})[row.event_type] = Number(row.users || 0);
+                const c = {};
+                for (const k in row) { if (k !== 'lang') c[k] = Number(row[k] || 0); }
+                byLang[lg] = c;
             }
             return byLang;
         }
 
-        const gramByLang = await countsByLang('insta');
+        const gramByLang = await funnelStaircase('insta', GRAM_STEPS);
         const gram = Object.keys(gramByLang)
             .map((lg) => ({
                 lang: lg,
-                total: Math.max(Number(gramByLang[lg].entrada || 0), Number(gramByLang[lg].quiz_descobrir || 0)),
+                total: Number(gramByLang[lg][GRAM_STEPS[0].key] || 0),
                 ...buildSteps(GRAM_STEPS, gramByLang[lg], 'captura', 'oferta'),
             }))
             .filter((x) => x.total > 0)
             .sort((a, b) => b.total - a.total);
 
-        const zapByLang = await countsByLang('whatsapp');
+        const zapByLang = await funnelStaircase('whatsapp', ZAP_STEPS);
         const zap = Object.keys(zapByLang)
             .map((lg) => ({
                 lang: lg,
-                total: Math.max(Number(zapByLang[lg].entrada || 0), Number(zapByLang[lg].quiz_genero || 0)),
+                total: Number(zapByLang[lg][ZAP_STEPS[0].key] || 0),
                 ...buildSteps(ZAP_STEPS, zapByLang[lg], 'captura', 'oferta'),
             }))
             .filter((x) => x.total > 0)
