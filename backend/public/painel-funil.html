@@ -113,7 +113,18 @@
   .chip{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--mut)}
   .chip.i{background:rgba(124,92,255,.15);color:var(--ac2)} .chip.w{background:rgba(45,212,167,.14);color:var(--grn)}
   .sess .meta{font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
-  .sess .url{font-size:11px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+  .sess .url{font-size:11px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px;display:flex;justify-content:space-between;gap:8px}
+  .sess .url .evs{flex:none;color:var(--mut2)}
+  .sess{border-left-width:3px}
+  .sess.win{border-left-color:var(--grn)} .sess.deep{border-left-color:var(--ac)} .sess.mid{border-left-color:var(--bd2)} .sess.mut{border-left-color:var(--bd)}
+  .sess .r2{margin-top:7px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .stagetag{font-size:12px;font-weight:800;padding:3px 9px;border-radius:8px;letter-spacing:.1px}
+  .stagetag.win{background:rgba(45,212,167,.16);color:var(--grn)}
+  .stagetag.deep{background:rgba(124,92,255,.16);color:var(--ac2)}
+  .stagetag.mid{background:var(--card2);color:var(--tx)}
+  .stagetag.mut{background:var(--card2);color:var(--mut)}
+  .recsum{font-size:12.5px;color:var(--mut);margin-bottom:12px;font-weight:600}
+  .recsum b{color:var(--tx);font-variant-numeric:tabular-nums}
   .stagebox{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;min-height:60vh;display:flex;align-items:center;justify-content:center}
   #player{width:100%}
   .rrweb-player{box-shadow:none!important}
@@ -200,10 +211,16 @@
       <select id="recStage" onchange="renderRecList()">
         <option value="">Parou em: qualquer</option>
       </select>
+      <select id="recSort" onchange="renderRecList()">
+        <option value="recent">↕ Mais recentes</option>
+        <option value="duration">↕ Mais longas</option>
+        <option value="friction">↕ Com fricção 1º</option>
+        <option value="events">↕ Mais eventos</option>
+      </select>
       <label class="frick" title="Só sessões com rage-click ou erro de JS"><input type="checkbox" id="recFriction" onchange="renderRecList()"> ⚡ só fricção</label>
       <button class="btn icon" onclick="loadRec()" title="Atualizar">↻</button>
-      <span class="sub" style="margin-left:2px" id="recCnt"></span>
     </div>
+    <div id="recSummary" class="recsum"></div>
     <div class="recgrid">
       <div class="reclist" id="recListEl"></div>
       <div class="stagebox"><div id="player"></div><div class="empty" id="emptyStage"><div class="big">▶</div>Selecione uma sessão à esquerda pra assistir.</div></div>
@@ -364,27 +381,47 @@ function syncStageOptions(){
   if(stages.indexOf(cur)>=0) sel.value=cur;
   pendingRecStage=null;
 }
+// Estágios "fundos" (perto da compra) → destaque; rasos → neutro.
+const DEEP_STAGES=['Compra aprovada','Checkout','Plano','Oferta (CTA)','Desbloqueou','Captura (enviou)','Conversas','Prévia (direct)','Prévia (conversas)'];
+function stageTone(label){
+  if(!label) return 'mut';
+  if(label.indexOf('Compra')===0) return 'win';
+  if(DEEP_STAGES.indexOf(label)>=0) return 'deep';
+  return 'mid';
+}
 function renderRecList(){
   const host=document.getElementById('recListEl');
   const stageVal=document.getElementById('recStage').value;
   const fOnly=document.getElementById('recFriction').checked;
-  const list=REC.filter(s=>(!stageVal||s.last_stage===stageVal)&&(!fOnly||s.rage||s.error));
+  const sort=document.getElementById('recSort').value;
+  let list=REC.filter(s=>(!stageVal||s.last_stage===stageVal)&&(!fOnly||s.rage||s.error));
+  if(sort==='duration') list=list.slice().sort((a,b)=>(b.durationMs||0)-(a.durationMs||0));
+  else if(sort==='events') list=list.slice().sort((a,b)=>(b.events||0)-(a.events||0));
+  else if(sort==='friction') list=list.slice().sort((a,b)=>((b.rage||b.error?1:0)-(a.rage||a.error?1:0))|| (b.durationMs||0)-(a.durationMs||0));
+  // resumo
+  const fric=REC.filter(s=>s.rage||s.error).length;
+  const win=REC.filter(s=>(s.last_stage||'').indexOf('Compra')===0).length;
+  document.getElementById('recSummary').innerHTML=
+    `<b>${REC.length}</b> sessões`+
+    (fric?` · <span style="color:var(--yel)">⚡ ${fric} com fricção</span>`:'')+
+    (win?` · <span style="color:var(--grn)">🏆 ${win} compraram</span>`:'')+
+    (list.length!==REC.length?` · <span style="color:var(--mut2)">${list.length} no filtro</span>`:'');
   if(!list.length){host.innerHTML='<div class="empty"><div class="big">🫧</div>Nenhuma sessão.<br><span style="font-size:11px">Grava ~30% dos acessos; aguarde novos leads.</span></div>';return;}
   let h='';
   list.forEach(s=>{
-    const ch=(s.funnel||'').indexOf('insta')===0?'i':'w';
+    const isI=(s.funnel||'').indexOf('insta')===0;
     const lg=(s.funnel||'').split('-')[1]||'';
     const fl=(LANG[lg]||{}).f||'';
-    const st=s.last_stage?`<div class="meta" style="color:var(--yel);margin-top:3px">⚑ parou em: ${esc(s.last_stage)}</div>`:'';
-    const fr=(s.rage||s.error)?`<span class="frickbadge" title="${s.rage?'rage-click ':''}${s.error?'erro JS':''}">⚡ ${s.rage?'rage':''}${s.rage&&s.error?' + ':''}${s.error?'erro':''}</span>`:'';
-    h+=`<div class="sess ${s.session_id===recActiveId?'active':''}" onclick="playRec('${s.session_id}')">
+    const tone=stageTone(s.last_stage);
+    const stage=s.last_stage?`<span class="stagetag ${tone}">${tone==='win'?'🏆':'⚑'} ${esc(s.last_stage)}</span>`:'<span class="stagetag mut">— sem etapa</span>';
+    const fr=(s.rage||s.error)?`<span class="frickbadge">⚡${s.rage?' rage':''}${s.rage&&s.error?'+':''}${s.error?' erro':''}</span>`:'';
+    h+=`<div class="sess ${tone} ${s.session_id===recActiveId?'active':''}" onclick="playRec('${s.session_id}')">
       <div class="r1">
-        <span class="chip ${ch}">${ch==='i'?'📸 Gram':'💬 Zap'} ${fl}</span>
-        <span class="meta">${fmtTime(s.started)} · ${fmtDur(s.durationMs)}</span>
+        <span class="chip ${isI?'i':'w'}">${isI?'📸 Gram':'💬 Zap'} ${fl}</span>
+        <span class="meta">${fmtTime(s.started)} · ⏱ ${fmtDur(s.durationMs)}</span>
       </div>
-      <div class="meta">${s.events} eventos · ${s.chunks} partes ${fr}</div>
-      ${st}
-      <div class="url">${esc((s.last_url||s.first_url||'').replace(/^https?:\/\/[^/]+/,''))}</div>
+      <div class="r2">${stage}${fr}</div>
+      <div class="url">${esc((s.last_url||s.first_url||'').replace(/^https?:\/\/[^/]+/,''))}<span class="evs">${fmt(s.events)} ev</span></div>
     </div>`;
   });
   host.innerHTML=h;
