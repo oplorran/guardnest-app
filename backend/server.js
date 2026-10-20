@@ -1315,6 +1315,12 @@ app.get('/painel-funil', (_req, res) => {
     res.set('Pragma', 'no-cache');
     res.sendFile(path.join(__dirname, 'public', 'painel-funil.html'));
 });
+// Gravação de sessão (replay rrweb): assistir a jornada real de cada lead. Senha de gestor.
+app.get('/painel-rec', (_req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.sendFile(path.join(__dirname, 'public', 'painel-rec.html'));
+});
 app.use('/', adminEsteirasRoutes);
 app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);
@@ -1329,6 +1335,7 @@ app.use('/api/admin/subscriptions', adminSubscriptionsRoutes);
 app.use('/api/admin/perfectpay', perfectpayApiRoutes);
 app.use('/api/admin/criativos', require('./src/routes/admin-criativos'));
 app.use('/api/admin/afiliados', require('./src/routes/admin-afiliados'));
+app.use('/api/rec', require('./src/routes/rec'));  // Gravação de sessão (ingest público)
 app.use('/api/t', funnelAnalyticsRoutes);  // Public tracking endpoints
 app.use('/api/admin/funnel-analytics', funnelAnalyticsRoutes);  // Admin analytics
 app.use('/', fixPlaceholdersRoutes);

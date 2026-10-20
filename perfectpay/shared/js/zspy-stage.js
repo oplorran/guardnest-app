@@ -22,6 +22,17 @@
     if (window.__zspyStage) return; // guarda contra carga dupla
     window.__zspyStage = true;
 
+    // Carrega o gravador de sessão (rrweb, self-hosted). Idempotente; ele mesmo
+    // decide se grava (amostragem + só zapstalker). Não bloqueia nada.
+    (function () {
+        try {
+            if (window.__zspyRecLoaded) return; window.__zspyRecLoaded = 1;
+            var r = document.createElement('script');
+            r.src = '/shared/js/zspy-rec.js?v=1'; r.async = true;
+            (document.head || document.documentElement).appendChild(r);
+        } catch (e) {}
+    })();
+
     var EP = '/api/t/event';
 
     function path() { return (location.pathname || '').toLowerCase(); }

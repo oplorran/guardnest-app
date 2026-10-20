@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Gravações · A Cúpula</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/rrweb-player@2.0.0-alpha.4/dist/style.css">
+<style>
+  :root{--bg:#070810;--card:#10131f;--card2:#161a28;--bd:#20263a;--bd2:#2b3350;--tx:#eef1f7;--mut:#7b85a0;--mut2:#565f78;--ac:#7c5cff;--ac2:#9d7bff;--grn:#2dd4a7;--red:#ff5c7a;--yel:#ffcc4d}
+  *{box-sizing:border-box} html,body{margin:0}
+  body{font-family:Inter,system-ui,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,rgba(124,92,255,.10),transparent 60%),var(--bg);color:var(--tx);font-size:14px;-webkit-font-smoothing:antialiased;min-height:100vh}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 60px}
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.4px;display:flex;align-items:center;gap:9px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 4px rgba(45,212,167,.15)}
+  .sub{color:var(--mut);font-size:12.5px;margin-top:3px}
+  select,.btn{height:38px;border-radius:11px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:13px;font-weight:600;font-family:inherit;padding:0 13px}
+  .btn{cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{border-color:var(--bd2)} .btn.icon{width:38px;padding:0;justify-content:center}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:16px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .list{display:flex;flex-direction:column;gap:8px;max-height:72vh;overflow:auto}
+  .sess{background:var(--card);border:1px solid var(--bd);border-radius:13px;padding:11px 13px;cursor:pointer;transition:.15s}
+  .sess:hover{border-color:var(--ac)} .sess.active{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+  .sess .r1{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+  .chip{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--mut)}
+  .chip.i{background:rgba(124,92,255,.15);color:var(--ac2)} .chip.w{background:rgba(45,212,167,.14);color:var(--grn)}
+  .sess .meta{font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .sess .url{font-size:11px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+  .stage{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;min-height:60vh;display:flex;align-items:center;justify-content:center}
+  #player{width:100%}
+  .empty{color:var(--mut);text-align:center;padding:40px} .empty .big{font-size:32px;opacity:.5;margin-bottom:8px}
+  .login{max-width:360px;margin:16vh auto;text-align:center;padding:0 20px}
+  .login .logo{font-size:38px;margin-bottom:6px}.login h1{justify-content:center;font-size:19px;margin:0 0 4px}.login .sub{margin-bottom:20px}
+  .login input{width:100%;height:46px;font-size:15px;text-align:center;border-radius:11px;border:1px solid var(--bd);background:var(--card);color:var(--tx);margin-bottom:12px}
+  .login .btn{width:100%;height:46px;justify-content:center;background:linear-gradient(135deg,var(--ac),var(--ac2));border:0;color:#fff}
+  .err{color:var(--red);font-size:12.5px;min-height:16px;margin-bottom:8px}
+  .rrweb-player{box-shadow:none!important}
+</style>
+</head>
+<body>
+<div id="loginBox" class="login">
+  <div class="logo">🎬</div>
+  <h1>Gravações de sessão</h1>
+  <div class="sub">A Cúpula · acesso de gestor</div>
+  <input id="pw" type="password" placeholder="Senha" onkeydown="if(event.key==='Enter')doLogin()">
+  <div id="loginErr" class="err"></div>
+  <button class="btn" onclick="doLogin()">Entrar</button>
+</div>
+
+<div id="appBox" class="wrap" style="display:none">
+  <div class="top">
+    <div>
+      <h1><span class="dot"></span> Gravações de sessão</h1>
+      <div class="sub">Assista a jornada real de cada lead (só zapstalker) · <span id="cnt"></span></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select id="funnel" onchange="load()">
+        <option value="">Todos os funis</option>
+        <option value="insta">📸 Gram</option>
+        <option value="whatsapp">💬 Zap</option>
+      </select>
+      <select id="days" onchange="load()">
+        <option value="1" selected>Hoje</option>
+        <option value="3">3 dias</option>
+        <option value="7">7 dias</option>
+      </select>
+      <button class="btn icon" onclick="load()" title="Atualizar">↻</button>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="list" id="list"></div>
+    <div class="stage"><div id="player"></div><div class="empty" id="emptyStage"><div class="big">▶</div>Selecione uma sessão à esquerda pra assistir.</div></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/rrweb-player@2.0.0-alpha.4/dist/index.js"></script>
+<script>
+let tk = localStorage.getItem('funil_tk') || '';
+const H = () => ({Authorization:'Bearer '+tk});
+let SESS = [], player = null, activeId = null;
+if (tk) boot();
+
+async function doLogin(){
+  const pw=document.getElementById('pw').value.trim();
+  document.getElementById('loginErr').textContent='';
+  try{
+    const r=await fetch('/api/slug-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    const d=await r.json();
+    if(!r.ok||!d.token){document.getElementById('loginErr').textContent=d.error||'Senha incorreta';return;}
+    tk=d.token; localStorage.setItem('funil_tk',tk); boot();
+  }catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}
+}
+function boot(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';load();}
+function esc(x){return String(x==null?'':x).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+function fmtDur(ms){ms=ms||0;const s=Math.round(ms/1000);if(s<60)return s+'s';const m=Math.floor(s/60);return m+'m'+(s%60)+'s';}
+function fmtTime(t){try{return new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+const LF={en:'🇺🇸',es:'🇪🇸',pt:'🇧🇷',fr:'🇫🇷',it:'🇮🇹',de:'🇩🇪'};
+
+async function load(){
+  const funnel=document.getElementById('funnel').value, days=document.getElementById('days').value;
+  let qs='days='+days+(funnel?'&funnel='+funnel:'');
+  try{
+    const r=await fetch('/api/admin/intel/rec-sessions?'+qs,{headers:H()});
+    if(r.status===401||r.status===403){localStorage.removeItem('funil_tk');location.reload();return;}
+    const d=await r.json(); SESS=d.sessions||[];
+  }catch(e){return;}
+  document.getElementById('cnt').textContent=SESS.length+' sessões';
+  renderList();
+}
+function renderList(){
+  const host=document.getElementById('list');
+  if(!SESS.length){host.innerHTML='<div class="empty"><div class="big">🫧</div>Nenhuma sessão ainda.<br><span style="font-size:11px">Grava ~30% dos acessos; aguarde novos leads.</span></div>';return;}
+  let h='';
+  SESS.forEach(s=>{
+    const ch=(s.funnel||'').indexOf('insta')===0?'i':'w';
+    const lg=(s.funnel||'').split('-')[1]||'';
+    h+=`<div class="sess ${s.session_id===activeId?'active':''}" onclick="play('${s.session_id}')">
+      <div class="r1">
+        <span class="chip ${ch}">${ch==='i'?'📸 Gram':'💬 Zap'} ${LF[lg]||''}</span>
+        <span class="meta">${fmtTime(s.started)} · ${fmtDur(s.durationMs)}</span>
+      </div>
+      <div class="meta">${s.events} eventos · ${s.chunks} partes</div>
+      <div class="url">${esc((s.last_url||s.first_url||'').replace(/^https?:\/\/[^/]+/,''))}</div>
+    </div>`;
+  });
+  host.innerHTML=h;
+}
+async function play(id){
+  activeId=id; renderList();
+  document.getElementById('emptyStage').style.display='none';
+  const pl=document.getElementById('player'); pl.innerHTML='<div class="empty" style="color:var(--mut)">Carregando…</div>';
+  let events=[];
+  try{
+    const r=await fetch('/api/admin/intel/rec-session/'+encodeURIComponent(id),{headers:H()});
+    const d=await r.json(); events=d.events||[];
+  }catch(e){}
+  pl.innerHTML='';
+  if(events.length<2){pl.innerHTML='<div class="empty">Gravação curta/incompleta.</div>';return;}
+  try{
+    const w=Math.min(pl.clientWidth||900, 1000);
+    player=new rrwebPlayer({target:pl,props:{events:events,width:w,height:Math.round(w*0.62),autoPlay:true,showController:true,speedOption:[1,2,4,8]}});
+  }catch(e){pl.innerHTML='<div class="empty">Erro ao reproduzir: '+esc(e.message)+'</div>';}
+}
+</script>
+</body>
+</html>

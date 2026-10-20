@@ -396,6 +396,54 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
     }
 });
 
+// ── GRAVAÇÃO DE SESSÃO: lista + replay (reusa auth slug/admin) ──────────────
+// Lista sessões gravadas (agrupadas por session_id) com metadados leves.
+router.get('/api/admin/intel/rec-sessions', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 1, 1), 30);
+        const funnelLike = req.query.funnel ? `${req.query.funnel}%` : '%';
+        const q = await pool.query(`
+            SELECT session_id,
+                   MAX(funnel) AS funnel,
+                   MAX(lang)   AS lang,
+                   MIN(created_at) AS started,
+                   MAX(created_at) AS ended,
+                   COUNT(*)::int AS chunks,
+                   COALESCE(SUM(jsonb_array_length(events)),0)::int AS n_events,
+                   (array_agg(page_url ORDER BY seq ASC))[1] AS first_url,
+                   (array_agg(page_url ORDER BY seq DESC))[1] AS last_url
+            FROM session_recordings
+            WHERE created_at >= NOW() - ($1||' days')::interval
+              AND funnel LIKE $2
+            GROUP BY session_id
+            ORDER BY started DESC
+            LIMIT 200
+        `, [String(days), funnelLike]);
+        const rows = q.rows.map((r) => ({
+            session_id: r.session_id,
+            funnel: r.funnel, lang: r.lang,
+            started: r.started, ended: r.ended,
+            durationMs: (new Date(r.ended) - new Date(r.started)) || 0,
+            chunks: r.chunks, events: r.n_events,
+            first_url: r.first_url, last_url: r.last_url,
+        }));
+        res.json({ sessions: rows });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Eventos completos de UMA sessão (concatenados por seq) pro rrweb-player.
+router.get('/api/admin/intel/rec-session/:id', authenticateToken, requireSlugOrAdmin, async (req, res) => {
+    try {
+        const q = await pool.query(
+            `SELECT events FROM session_recordings WHERE session_id = $1 ORDER BY seq ASC, id ASC`,
+            [String(req.params.id).slice(0, 80)]
+        );
+        let events = [];
+        for (const row of q.rows) { if (Array.isArray(row.events)) events = events.concat(row.events); }
+        res.json({ session_id: req.params.id, count: events.length, events });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // Cron do coletor (chamado pelo server.js).
 async function pollTick() { return ci.pollOnce(); }
 router.pollTick = pollTick;
