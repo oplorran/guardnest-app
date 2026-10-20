@@ -271,10 +271,11 @@ const FUNNEL_HOST_SQL = `(page_url ILIKE '%//${FUNNEL_HOST}/%' OR page_url ILIKE
 // VOCABULÁRIO CANÔNICO (zspy-stage.js) — fonte única, lê tudo de funnel_events.
 // Os estágios abaixo são EXATAMENTE os que o zspy-stage dispara nos 2 funis.
 const GRAM_STEPS = [
-    { key: 'entrada', label: 'Entrada (landing)' },
-    { key: 'quiz_descobrir', label: 'Quiz: o que descobrir' },
-    { key: 'quiz_genero', label: 'Quiz: gênero' },
-    { key: 'quiz_invisivel', label: 'Quiz: invisível' },
+    // No Gram, 'entrada' (load) e 'quiz_descobrir' (quiz 1) disparam juntos — o
+    // quiz abre com a página. Então o TOPO do Gram é o quiz 1 (evita etapa dupla).
+    { key: 'quiz_descobrir', label: 'Entrada · Quiz 1 (descobrir)' },
+    { key: 'quiz_genero', label: 'Quiz 2 (gênero)' },
+    { key: 'quiz_invisivel', label: 'Quiz 3 (invisível)' },
     { key: 'alvo', label: 'Digitou @ (start)' },
     { key: 'confirmacao', label: 'Confirmou perfil' },
     { key: 'analise', label: 'Análise' },
