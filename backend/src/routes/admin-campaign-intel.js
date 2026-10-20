@@ -257,34 +257,34 @@ router.get('/api/admin/intel/capi-purchases', authenticateToken, requireSlugOrAd
 // Topo do Gram (quiz + confirmar perfil) — vem de funnel_events (insta-<lang>),
 // porque a linha em insta_stalker_leads só nasce na busca. É um sub-funil próprio
 // (mesmo visitor_id), medido separado do funil principal pra não misturar bases.
-const GRAM_TOPO_STEPS = [
+// VOCABULÁRIO CANÔNICO (zspy-stage.js) — fonte única, lê tudo de funnel_events.
+// Os estágios abaixo são EXATAMENTE os que o zspy-stage dispara nos 2 funis.
+const GRAM_STEPS = [
+    { key: 'entrada', label: 'Entrada (landing)' },
     { key: 'quiz_descobrir', label: 'Quiz: o que descobrir' },
     { key: 'quiz_genero', label: 'Quiz: gênero' },
-    { key: 'quiz_invisivel', label: 'Quiz: modo invisível' },
-    { key: 'confirmou_perfil', label: 'Confirmou perfil' },
-];
-const GRAM_STEPS = [
-    { key: 'searches', label: 'Digitou @ (buscou)' },
-    { key: 'analyzing', label: 'Análise' },
-    { key: 'feed', label: 'Feed' },
-    { key: 'direct', label: 'Direct' },
-    { key: 'lead_capture', label: 'Captura (email)' },
-    { key: 'cta', label: 'Oferta' },
+    { key: 'quiz_invisivel', label: 'Quiz: invisível' },
+    { key: 'alvo', label: 'Digitou @ (start)' },
+    { key: 'confirmacao', label: 'Confirmou perfil' },
+    { key: 'analise', label: 'Análise' },
+    { key: 'previa', label: 'Prévia (direct)' },
+    { key: 'captura_view', label: 'Captura (viu)' },
+    { key: 'captura', label: 'Captura (enviou)' },
+    { key: 'oferta', label: 'Oferta (CTA)' },
     { key: 'checkout', label: 'Checkout' },
-    { key: 'conversions', label: 'Compra' },
 ];
 const ZAP_STEPS = [
-    { key: 'phone_view', label: 'Spy page' },
-    { key: 'gender_select', label: 'Gênero' },
-    { key: 'phone_submit', label: 'Número' },
-    { key: 'account_view', label: 'Criar conta (viu)' },
-    { key: 'email_submit', label: 'Conta (email)' },
-    { key: 'conversas_view', label: 'Conversas' },
-    { key: 'conversas_unlock_click', label: 'Desbloqueou' },
-    { key: 'cta_view', label: 'Oferta' },
-    { key: 'plan_select', label: 'Plano' },
-    { key: 'checkout_click', label: 'Checkout' },
-    { key: 'purchase', label: 'Compra' },
+    { key: 'entrada', label: 'Entrada (telefone)' },
+    { key: 'quiz_genero', label: 'Gênero' },
+    { key: 'alvo', label: 'Número (start)' },
+    { key: 'analise', label: 'Análise' },
+    { key: 'previa', label: 'Conversas' },
+    { key: 'desbloqueio', label: 'Desbloqueou' },
+    { key: 'captura_view', label: 'Captura (viu)' },
+    { key: 'captura', label: 'Captura (enviou)' },
+    { key: 'oferta', label: 'Oferta (CTA)' },
+    { key: 'plano', label: 'Plano' },
+    { key: 'checkout', label: 'Checkout' },
 ];
 
 function intelDateClause(req) {
@@ -315,71 +315,43 @@ function buildSteps(defs, counts, captureKey, offerKey) {
 router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmin, async (req, res) => {
     try {
         const dc = intelDateClause(req);
-        const uid = `COALESCE(visitor_id, 'id:' || id::text)`;
 
-        // GRAM (Instagram) — insta_stalker_leads
-        const gramQ = await pool.query(`
-            WITH pv AS (
-                SELECT COALESCE(NULLIF(language,''),'en') AS lang, ${uid} AS v,
-                       MAX(COALESCE(furthest_step_rank,1)) AS mr,
-                       BOOL_OR(converted = true) AS conv
-                FROM insta_stalker_leads
-                WHERE ${dc.clause}
-                GROUP BY COALESCE(NULLIF(language,''),'en'), ${uid}
-            )
-            SELECT lang,
-                COUNT(*) AS searches,
-                COUNT(*) FILTER (WHERE mr>=2) AS analyzing,
-                COUNT(*) FILTER (WHERE mr>=3) AS feed,
-                COUNT(*) FILTER (WHERE mr>=4) AS direct,
-                COUNT(*) FILTER (WHERE mr>=5) AS lead_capture,
-                COUNT(*) FILTER (WHERE mr>=6) AS cta,
-                COUNT(*) FILTER (WHERE mr>=7) AS checkout,
-                COUNT(*) FILTER (WHERE conv) AS conversions
-            FROM pv GROUP BY lang
-        `, dc.params);
-
-        // Topo do Gram (quiz/confirmar perfil) — funnel_events insta-<lang>.
-        const gramTopoQ = await pool.query(`
-            SELECT substring(funnel from 'insta-(..)') AS lang,
-                   event_type,
-                   COUNT(DISTINCT visitor_id) AS users
-            FROM funnel_events
-            WHERE funnel LIKE 'insta-%' AND ${dc.clause}
-            GROUP BY 1, event_type
-        `, dc.params);
-        const gramTopoByLang = {};
-        for (const row of gramTopoQ.rows) {
-            const lg = row.lang || '?';
-            (gramTopoByLang[lg] = gramTopoByLang[lg] || {})[row.event_type] = Number(row.users || 0);
+        // Conta usuários ÚNICOS por (idioma, estágio) a partir de funnel_events,
+        // para um prefixo de funil ('insta' ou 'whatsapp'). Vocabulário canônico
+        // do zspy-stage. Também traz a COMPRA do postback (capi_purchase_logs).
+        async function countsByLang(prefix) {
+            const q = await pool.query(`
+                SELECT substring(funnel from '${prefix}-(..)') AS lang,
+                       event_type,
+                       COUNT(DISTINCT visitor_id) AS users
+                FROM funnel_events
+                WHERE funnel LIKE '${prefix}-%' AND ${dc.clause}
+                GROUP BY 1, event_type
+            `, dc.params);
+            const byLang = {};
+            for (const row of q.rows) {
+                const lg = row.lang || '?';
+                (byLang[lg] = byLang[lg] || {})[row.event_type] = Number(row.users || 0);
+            }
+            return byLang;
         }
 
-        const gram = gramQ.rows
-            .map((r) => ({
-                lang: r.lang,
-                total: Number(r.searches || 0),
-                topo: buildSteps(GRAM_TOPO_STEPS, gramTopoByLang[r.lang] || {}, 'quiz_descobrir', 'confirmou_perfil').steps,
-                ...buildSteps(GRAM_STEPS, r, 'lead_capture', 'cta'),
+        const gramByLang = await countsByLang('insta');
+        const gram = Object.keys(gramByLang)
+            .map((lg) => ({
+                lang: lg,
+                total: Number(gramByLang[lg].entrada || 0),
+                ...buildSteps(GRAM_STEPS, gramByLang[lg], 'captura', 'oferta'),
             }))
             .sort((a, b) => b.total - a.total);
 
-        // ZAP (WhatsApp) — funnel_events (funnel = 'whatsapp-<lang>')
-        const zapQ = await pool.query(`
-            SELECT substring(funnel from 'whatsapp-(..)') AS lang,
-                   event_type,
-                   COUNT(DISTINCT visitor_id) AS users
-            FROM funnel_events
-            WHERE funnel LIKE 'whatsapp-%' AND ${dc.clause}
-            GROUP BY 1, event_type
-        `, dc.params);
-
-        const zapByLang = {};
-        for (const row of zapQ.rows) {
-            const lg = row.lang || '?';
-            (zapByLang[lg] = zapByLang[lg] || {})[row.event_type] = Number(row.users || 0);
-        }
+        const zapByLang = await countsByLang('whatsapp');
         const zap = Object.keys(zapByLang)
-            .map((lg) => ({ lang: lg, total: Number(zapByLang[lg].phone_view || 0), ...buildSteps(ZAP_STEPS, zapByLang[lg], 'email_submit', 'cta_view') }))
+            .map((lg) => ({
+                lang: lg,
+                total: Number(zapByLang[lg].entrada || 0),
+                ...buildSteps(ZAP_STEPS, zapByLang[lg], 'captura', 'oferta'),
+            }))
             .sort((a, b) => b.total - a.total);
 
         res.json({ range: dc.label, gram, zap });
