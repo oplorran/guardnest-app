@@ -2487,15 +2487,15 @@ body.theme-dark #vslContainer,
         <div class="screen active" id="screen1">
             <!-- GENDER_FIRST_V1: hook headline (matches mtz) -->
             <div class="hero-head" style="text-align:center;margin:4px 0 18px;">
-                <h1 style="font-size:clamp(22px,6vw,26px);line-height:1.2;font-weight:800;letter-spacing:-0.5px;color:#ffffff;margin:0 0 8px;">Entdecke die verborgene Wahrheit in seinem/ihrem WhatsApp</h1>
-                <p style="font-size:14px;line-height:1.45;color:#9ca3af;margin:0 auto;max-width:340px;">Stelle gelöschte Nachrichten, versteckte Gespräche und geheime Kontakte wieder her — in weniger als einer Minute, 100% anonym.</p>
+                <h1 style="font-size:clamp(22px,6vw,26px);line-height:1.2;font-weight:800;letter-spacing:-0.5px;color:#ffffff;margin:0 0 8px;">Jeder Betrug beginnt mit geheimen Chats</h1>
+                <p style="font-size:14px;line-height:1.45;color:#9ca3af;margin:0 auto;max-width:340px;">Warte nicht, bis es zu spät ist. Hör auf zu zweifeln — sieh jetzt die Wahrheit.</p>
             </div>
             <div class="phone-section">
                 <!-- GENDER_FIRST_V2 -->
                 <style>
 .gender-pick-label{font-size:13px;font-weight:600;color:#9ca3af;text-align:center;margin:0 0 8px;}
 .gender-pick{display:flex;flex-direction:column;gap:12px;margin:0 0 14px;}
-.gender-opt{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:18px 16px;border:none;border-radius:14px;color:#fff;font-size:17px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .12s ease, box-shadow .2s ease;letter-spacing:.2px;box-shadow:0 4px 14px rgba(0,0,0,0.14);-webkit-tap-highlight-color:transparent;}
+.gender-opt{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:22px 18px;border:none;border-radius:14px;color:#fff;font-size:18px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .12s ease, box-shadow .2s ease;letter-spacing:.2px;box-shadow:0 4px 14px rgba(0,0,0,0.14);-webkit-tap-highlight-color:transparent;}
 .gender-opt[data-gender="male"]{background:linear-gradient(135deg,#3b82f6,#2563eb);}
 .gender-opt[data-gender="female"]{background:linear-gradient(135deg,#f472b6,#db2777);}
 .gender-opt:hover{box-shadow:0 7px 20px rgba(0,0,0,0.22);}
@@ -2505,11 +2505,12 @@ body.theme-dark #vslContainer,
 
                 <!-- GENDER_FIRST_V2: passo 1 = gênero (auto-avança ao tocar) -->
                 <div id="s1Gender">
-                    <div class="gender-pick-label">Wen möchtest du überprüfen?</div>
+                    <div class="gender-pick-label">Wen möchtest du überwachen?</div>
                     <div class="gender-pick" id="genderPick">
-                        <button type="button" class="gender-opt" data-gender="male" onclick="selectGender('male', this)">👨 Einen Mann</button>
-                        <button type="button" class="gender-opt" data-gender="female" onclick="selectGender('female', this)">👩 Eine Frau</button>
+                        <button type="button" class="gender-opt" data-gender="male" onclick="selectGender('male', this)">&#9794; Meinen Freund überwachen</button>
+                        <button type="button" class="gender-opt" data-gender="female" onclick="selectGender('female', this)">&#9792; Meine Freundin überwachen</button>
                     </div>
+                    <div class="gender-pick-note" style="text-align:center;font-size:12.5px;color:#9ca3af;margin-top:14px;">&#128274; 100% anonym. Dein Partner wird es nie erfahren.</div>
                 </div>
 
                 <!-- GENDER_FIRST_V2: passo 2 = número (revelado após escolher o gênero) -->
@@ -3329,7 +3330,7 @@ body.theme-dark #vslContainer,
             var gp = document.getElementById('s1Gender');
             var np = document.getElementById('s1Number');
             if (np) np.style.display = 'none';
-            if (gp) gp.style.display = 'block';
+            if (gp) gp.style.display = 'block'; var _afH=document.getElementById('activityFeed'); if(_afH)_afH.style.display='none';
         }
         function requireGender(){
             var g = window._selectedGender || localStorage.getItem('targetGender') || '';
