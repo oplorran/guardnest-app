@@ -430,28 +430,11 @@
         </div>
 
         <div class="plans">
-            <!-- Basic -->
-            <div class="plan">
-                <div class="plan-name">Base</div>
-                <div class="plan-price"><small>€</small><span id="priceBasic">37</span></div>
-                <div class="plan-old">€97</div>
-                <ul class="plan-feats">
-                    <li>Accesso completo ai messaggi del Direct (incl. eliminati)</li>
-                    <li>Foto e video nascosti e archiviati</li>
-                    <li>Storie che ha salvato / archiviato</li>
-                    <li class="zss-access" style="background:linear-gradient(90deg,rgba(245,158,11,.16),rgba(245,158,11,.04));border-radius:8px;padding:6px 9px;font-weight:800;color:#b45309;">30 giorni di accesso</li>
-                    <li class="off">Posizione GPS in tempo reale</li>
-                    <li class="off">Trascrizioni audio e avvisi</li>
-                    <li style="color:#16a34a;font-weight:700;">🛡️ Garanzia di 7 giorni</li>
-                </ul>
-                <button class="btn btn-basic" data-checkout data-plan="basic">Ottieni Base — €<span class="pb">37</span></button>
-            </div>
-
             <!-- Complete -->
             <div class="plan featured">
                 <div class="plan-tag">★ Miglior rapporto qualità-prezzo</div>
                 <div class="plan-name gradient-text">Completo</div>
-                <div class="plan-price"><small>€</small><span id="priceComplete">67</span></div>
+                <div class="plan-price"><small>€</small><span class="pb">37</span></div>
                 <div class="plan-old">€197</div>
                 <ul class="plan-feats">
                     <li><b>Tutto del Base</b></li>
@@ -477,7 +460,7 @@
                     <div class="vs-row now2"><span>Il tuo prezzo oggi</span><b>€67</b></div>
                     <div class="vs-note">Pagamento unico · Accesso a vita · Rimborso entro 60 giorni</div>
                 </div>
-                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Sblocca Completo — €<span class="pc">67</span></button>
+                <button class="btn btn-gradient glow" data-checkout data-plan="basic">Sblocca Completo — €<span class="pb">37</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> sbloccati oggi · <b id="bumpHour">41</b> nell'ultima ora</div>
             </div>
         </div>
@@ -621,7 +604,7 @@
 </div>
 
 <!-- Exit / retention modal -->
-<div class="exit-ov" id="exitOv">
+<div class="exit-ov" id="exitOvDisabled">
     <div class="exit-card">
         <span class="ex-x" id="exitX">✕</span>
         <div class="ex-ic">⚠️</div>
@@ -634,7 +617,7 @@
 </div>
 
 <!-- Floating CTA -->
-<button class="btn btn-gradient float-cta glow" onclick="scrollToPlans()">🔓 Sblocca il rapporto completo</button>
+
 
 <script src="/insta-stalker/shared/js/geo-locations-widget.js?v=14" defer></script>
 <script>

@@ -442,23 +442,6 @@
         </div>
 
         <div class="plans">
-            <!-- Basic -->
-            <div class="plan">
-                <div class="plan-name">Básico</div>
-                <div class="plan-price"><small>R$</small><span id="priceBasic">47</span></div>
-                <div class="plan-old">R$197</div>
-                <ul class="plan-feats">
-                    <li>Acesso completo às mensagens do Direct (incl. apagadas)</li>
-                    <li>Fotos e vídeos ocultos e arquivados</li>
-                    <li>Stories que ele salvou / arquivou</li>
-                    <li class="zss-access" style="background:linear-gradient(90deg,rgba(245,158,11,.16),rgba(245,158,11,.04));border-radius:8px;padding:6px 9px;font-weight:800;color:#b45309;">30 dias de acesso</li>
-                    <li class="off">Localização GPS em tempo real</li>
-                    <li class="off">Transcrições de áudio e alertas</li>
-                    <li style="color:#16a34a;font-weight:700;">🛡️ Garantia de 7 dias</li>
-                </ul>
-                <button class="btn btn-basic" data-checkout data-plan="basic">Obter Básico — R$<span class="pb">47</span></button>
-            </div>
-
             <!-- Complete -->
             <div class="plan featured">
                 <div class="plan-tag">★ Melhor custo-benefício</div>
@@ -490,7 +473,7 @@
                     <div class="vs-row now2"><span>Seu preço hoje</span><b>R$97</b></div>
                     <div class="vs-note">Pagamento único · Acesso vitalício · Devolução do dinheiro em 60 dias</div>
                 </div>
-                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Desbloquear Completo — R$<span class="pc">97</span></button>
+                <button class="btn btn-gradient glow" data-checkout data-plan="basic">Desbloquear Completo — R$<span class="pc">97</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> desbloqueados hoje · <b id="bumpHour">41</b> na última hora</div>
             </div>
         </div>
@@ -636,7 +619,7 @@
 </div>
 
 <!-- Exit / retention modal -->
-<div class="exit-ov" id="exitOv">
+<div class="exit-ov" id="exitOvDisabled">
     <div class="exit-card">
         <span class="ex-x" id="exitX">✕</span>
         <div class="ex-ic">⚠️</div>

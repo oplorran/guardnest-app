@@ -430,28 +430,11 @@
         </div>
 
         <div class="plans">
-            <!-- Basic -->
-            <div class="plan">
-                <div class="plan-name">Básico</div>
-                <div class="plan-price"><small>$</small><span id="priceBasic">37</span></div>
-                <div class="plan-old">$97</div>
-                <ul class="plan-feats">
-                    <li>Acceso completo a los mensajes del Direct (incl. borrados)</li>
-                    <li>Fotos y videos ocultos y archivados</li>
-                    <li>Historias que guardó / archivó</li>
-                    <li class="zss-access" style="background:linear-gradient(90deg,rgba(245,158,11,.16),rgba(245,158,11,.04));border-radius:8px;padding:6px 9px;font-weight:800;color:#b45309;">30 días de acceso</li>
-                    <li class="off">Ubicación GPS en tiempo real</li>
-                    <li class="off">Transcripciones de audio y alertas</li>
-                    <li style="color:#16a34a;font-weight:700;">🛡️ Garantía de 7 días</li>
-                </ul>
-                <button class="btn btn-basic" data-checkout data-plan="basic">Obtener Básico — $<span class="pb">37</span></button>
-        </div>
-
             <!-- Complete -->
             <div class="plan featured">
                 <div class="plan-tag">★ Mejor valor</div>
                 <div class="plan-name gradient-text">Completo</div>
-                <div class="plan-price"><small>$</small><span id="priceComplete">67</span></div>
+                <div class="plan-price"><small>$</small><span class="pb">37</span></div>
                 <div class="plan-old">$197</div>
                 <ul class="plan-feats">
                     <li><b>Todo lo del Básico</b></li>
@@ -474,10 +457,10 @@
                 </ul>
                 <div class="vstack">
                     <div class="vs-row"><span>Todo lo anterior — valor real total</span><b class="old2">$597</b></div>
-                    <div class="vs-row now2"><span>Tu precio hoy</span><b>$67</b></div>
+                    <div class="vs-row now2"><span>Tu precio hoy</span><b>$<span class="pb">37</span></b></div>
                     <div class="vs-note">Pago único · Acceso de por vida · Devolución del dinero en 60 días</div>
                                 </div>
-                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Desbloquear Completo — $<span class="pc">67</span></button>
+                <button class="btn btn-gradient glow" data-checkout data-plan="basic">Desbloquear Completo — $<span class="pb">37</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> desbloqueados hoy · <b id="bumpHour">41</b> en la última hora</div>
                                 </div>
                             </div>
@@ -621,7 +604,7 @@
         </div>
 
 <!-- Exit / retention modal -->
-<div class="exit-ov" id="exitOv">
+<div class="exit-ov" id="exitOvDisabled">
     <div class="exit-card">
         <span class="ex-x" id="exitX">✕</span>
         <div class="ex-ic">⚠️</div>
@@ -634,7 +617,7 @@
     </div>
 
 <!-- Floating CTA -->
-<button class="btn btn-gradient float-cta glow" onclick="scrollToPlans()">🔓 Desbloquear informe completo</button>
+
 
 <script src="/insta-stalker/shared/js/geo-locations-widget.js?v=14" defer></script>
     <script>

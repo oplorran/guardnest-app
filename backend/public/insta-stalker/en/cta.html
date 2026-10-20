@@ -430,28 +430,11 @@
         </div>
 
         <div class="plans">
-            <!-- Basic -->
-            <div class="plan">
-                <div class="plan-name">Basic</div>
-                <div class="plan-price"><small>$</small><span id="priceBasic">37</span></div>
-                <div class="plan-old">$97</div>
-                <ul class="plan-feats">
-                    <li>Full access to Direct messages (incl. deleted)</li>
-                    <li>Hidden &amp; archived photos and videos</li>
-                    <li>Stories they saved / archived</li>
-                    <li class="zss-access" style="background:linear-gradient(90deg,rgba(245,158,11,.16),rgba(245,158,11,.04));border-radius:8px;padding:6px 9px;font-weight:800;color:#b45309;">30 days of access</li>
-                    <li class="off">Real-time GPS location</li>
-                    <li class="off">Audio transcriptions &amp; alerts</li>
-                    <li style="color:#16a34a;font-weight:700;">🛡️ 7-day guarantee</li>
-                </ul>
-                <button class="btn btn-basic" data-checkout data-plan="basic">Get Basic — $<span class="pb">37</span></button>
-        </div>
-
             <!-- Complete -->
             <div class="plan featured">
                 <div class="plan-tag">★ Best value</div>
                 <div class="plan-name gradient-text">Complete</div>
-                <div class="plan-price"><small>$</small><span id="priceComplete">67</span></div>
+                <div class="plan-price"><small>$</small><span class="pb">37</span></div>
                 <div class="plan-old">$197</div>
                 <ul class="plan-feats">
                     <li><b>Everything in Basic</b></li>
@@ -474,10 +457,10 @@
                 </ul>
                 <div class="vstack">
                     <div class="vs-row"><span>Everything above — total real value</span><b class="old2">$597</b></div>
-                    <div class="vs-row now2"><span>Your price today</span><b>$67</b></div>
+                    <div class="vs-row now2"><span>Your price today</span><b>$<span class="pb">37</span></b></div>
                     <div class="vs-note">One-time payment · Lifetime access · 60-day money-back</div>
                                 </div>
-                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Unlock Complete — $<span class="pc">67</span></button>
+                <button class="btn btn-gradient glow" data-checkout data-plan="basic">Unlock Complete — $<span class="pb">37</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> unlocked today · <b id="bumpHour">41</b> in the last hour</div>
                                 </div>
                             </div>
@@ -621,7 +604,7 @@
         </div>
 
 <!-- Exit / retention modal -->
-<div class="exit-ov" id="exitOv">
+<div class="exit-ov" id="exitOvDisabled">
     <div class="exit-card">
         <span class="ex-x" id="exitX">✕</span>
         <div class="ex-ic">⚠️</div>
@@ -634,7 +617,7 @@
     </div>
 
 <!-- Floating CTA -->
-<button class="btn btn-gradient float-cta glow" onclick="scrollToPlans()">🔓 Unlock full report</button>
+
 
 <script src="/insta-stalker/shared/js/geo-locations-widget.js?v=14" defer></script>
     <script>
