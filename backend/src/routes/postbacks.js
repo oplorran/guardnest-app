@@ -1452,6 +1452,28 @@ router.all('/api/postback/monetizze', async (req, res) => {
             });
         }
 
+        // ==================== ESTÁGIO 'compra' DO FUNIL (painel) ====================
+        // Só no FRONT aprovado. Reaproveita o funil/host REAIS da jornada do
+        // visitante (funnel_events) para cair no idioma/canal certos e respeitar o
+        // filtro de domínio do painel (só zapstalker conta). Fail-open, não bloqueia.
+        if (mappedStatus === 'approved' && productType === 'front' && resolvedVid) {
+            setImmediate(async () => {
+                try {
+                    const vr = await pool.query(
+                        `SELECT funnel, page_url FROM funnel_events
+                         WHERE visitor_id = $1 AND funnel ~ '^(insta|whatsapp)-'
+                         ORDER BY created_at DESC LIMIT 1`, [resolvedVid]);
+                    if (vr.rows.length) {
+                        await pool.query(
+                            `INSERT INTO funnel_events (event, event_type, funnel, visitor_id, page_url, created_at)
+                             VALUES ('compra','compra',$1,$2,$3,NOW())`,
+                            [vr.rows[0].funnel, resolvedVid, vr.rows[0].page_url || null]);
+                        console.log(`🎯 Funil: estágio 'compra' registrado (${vr.rows[0].funnel}) vid=${resolvedVid}`);
+                    }
+                } catch (e) { console.error('funnel compra event error (non-blocking):', e.message); }
+            });
+        }
+
         // ==================== CANCEL RECOVERY EMAIL FUNNEL ON PURCHASE ====================
         if (finalEmail && mappedStatus === 'approved') {
             setImmediate(async () => {

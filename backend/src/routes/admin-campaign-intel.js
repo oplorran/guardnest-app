@@ -283,6 +283,7 @@ const GRAM_STEPS = [
     { key: 'captura', label: 'Captura (enviou)' },
     { key: 'oferta', label: 'Oferta (CTA)' },
     { key: 'checkout', label: 'Checkout' },
+    { key: 'compra', label: 'Compra aprovada' },
 ];
 // Zap é fluxo de PÁGINA ÚNICA (phone.html faz gênero→número→análise), depois
 // conversas.html e cta-unified.html. NÃO há página de captura/email no fluxo real
@@ -297,6 +298,7 @@ const ZAP_STEPS = [
     { key: 'oferta', label: 'Oferta (CTA)' },
     { key: 'plano', label: 'Plano' },
     { key: 'checkout', label: 'Checkout' },
+    { key: 'compra', label: 'Compra aprovada' },
 ];
 
 function intelDateClause(req) {
