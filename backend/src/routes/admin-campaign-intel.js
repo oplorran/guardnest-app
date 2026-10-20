@@ -281,9 +281,9 @@ const GRAM_STEPS = [
 // conversas.html e cta-unified.html. NÃO há página de captura/email no fluxo real
 // (account.html é só um redirect condicional do CTA, não uma etapa).
 const ZAP_STEPS = [
-    { key: 'entrada', label: 'Entrada (telefone)' },
+    { key: 'entrada', label: 'Entrada (abriu)' },
     { key: 'quiz_genero', label: 'Gênero' },
-    { key: 'alvo', label: 'Número (start)' },
+    { key: 'alvo', label: 'Número (digitou)' },
     { key: 'analise', label: 'Análise' },
     { key: 'previa', label: 'Conversas' },
     { key: 'desbloqueio', label: 'Desbloqueou' },
