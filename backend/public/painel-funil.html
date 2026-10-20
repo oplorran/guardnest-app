@@ -548,7 +548,7 @@ function deviceFunnelCard(dev){
   var rows='';
   A.steps.forEach(function(s,i){
     var a=s.fromPrev, ip=(I.steps[i]||{}).fromPrev;
-    var worse=(a!=null&&ip!=null&&(ip-a)>=6); // Android ≥6pp pior que iPhone
+    var worse=(a!=null&&ip!=null&&ip>0&&((ip-a)>=6||a<ip*0.6)); // Android bem pior que iPhone (absoluto ou proporcional)
     rows+='<div class="row'+(worse?' worst':'')+'"><div class="rlbl">'+esc(s.label)+'</div>'
       +'<div class="dvcmp"><span class="dvand '+(worse?'bad':'')+'">🤖 '+(a==null?'—':a+'%')+'</span>'
       +'<span class="dvios">'+(ip==null?'—':ip+'%')+' 🍏</span></div>'
