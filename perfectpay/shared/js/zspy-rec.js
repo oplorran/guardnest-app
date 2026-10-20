@@ -72,11 +72,25 @@
                 sampling: { scroll: 150, media: 800, input: 'last', mousemove: true },
                 recordCanvas: false,
                 collectFonts: false,
-                checkoutEveryNms: 60000
+                inlineStylesheet: true
             });
             setInterval(function () { flush(false); }, 5000);
             window.addEventListener('pagehide', function () { flush(true); });
             document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(true); });
+
+            // Eventos custom viram MARCADORES na timeline do player.
+            function custom(tag, payload) { try { if (w.rrweb && w.rrweb.record && w.rrweb.record.addCustomEvent) w.rrweb.record.addCustomEvent(tag, payload || {}); } catch (e) {} }
+            // Erros de JS (explicam travadas que a tela não mostra)
+            window.addEventListener('error', function (ev) { custom('js_error', { msg: (ev && ev.message) || '', src: (ev && ev.filename) || '' }); });
+            window.addEventListener('unhandledrejection', function (ev) { custom('js_error', { msg: 'promise: ' + ((ev && ev.reason && ev.reason.message) || (ev && ev.reason) || '') }); });
+            // Rage click (frustração): 3+ cliques rápidos no mesmo ponto
+            var lt = 0, lx = 0, ly = 0, cc = 0;
+            document.addEventListener('click', function (e) {
+                var t = Date.now();
+                if (t - lt < 700 && Math.abs(e.clientX - lx) < 40 && Math.abs(e.clientY - ly) < 40) { cc++; if (cc >= 3) { custom('rage_click', { x: e.clientX, y: e.clientY }); cc = 0; } }
+                else cc = 1;
+                lt = t; lx = e.clientX; ly = e.clientY;
+            }, true);
         } catch (e) {}
     }
 

@@ -406,6 +406,7 @@ router.get('/api/admin/intel/rec-sessions', authenticateToken, requireSlugOrAdmi
             SELECT session_id,
                    MAX(funnel) AS funnel,
                    MAX(lang)   AS lang,
+                   MAX(visitor_id) AS vid,
                    MIN(created_at) AS started,
                    MAX(created_at) AS ended,
                    COUNT(*)::int AS chunks,
@@ -419,6 +420,35 @@ router.get('/api/admin/intel/rec-sessions', authenticateToken, requireSlugOrAdmi
             ORDER BY started DESC
             LIMIT 200
         `, [String(days), funnelLike]);
+
+        // "Parou em: X" — cruza o visitor_id da sessão com funnel_events e pega
+        // o estágio canônico mais FUNDO que ele alcançou (escada monotônica).
+        const vids = [...new Set(q.rows.map((r) => r.vid).filter(Boolean))];
+        const stageByVid = {};
+        if (vids.length) {
+            const fe = await pool.query(
+                `SELECT visitor_id AS vid, funnel, event_type
+                 FROM funnel_events
+                 WHERE visitor_id = ANY($1::text[])
+                   AND created_at >= NOW() - ($2||' days')::interval`,
+                [vids, String(days)]
+            );
+            for (const row of fe.rows) {
+                const pre = String(row.funnel || '').split('-')[0];
+                (stageByVid[row.vid] = stageByVid[row.vid] || {});
+                (stageByVid[row.vid][pre] = stageByVid[row.vid][pre] || {})[row.event_type] = 1;
+            }
+        }
+        function lastStage(funnel, vid) {
+            if (!vid) return null;
+            const pre = String(funnel || '').split('-')[0];
+            const defs = pre === 'insta' ? GRAM_STEPS : ZAP_STEPS;
+            const have = (stageByVid[vid] || {})[pre] || {};
+            let best = null;
+            for (let i = 0; i < defs.length; i++) { if (have[defs[i].key]) best = defs[i]; }
+            return best ? best.label : null;
+        }
+
         const rows = q.rows.map((r) => ({
             session_id: r.session_id,
             funnel: r.funnel, lang: r.lang,
@@ -426,6 +456,7 @@ router.get('/api/admin/intel/rec-sessions', authenticateToken, requireSlugOrAdmi
             durationMs: (new Date(r.ended) - new Date(r.started)) || 0,
             chunks: r.chunks, events: r.n_events,
             first_url: r.first_url, last_url: r.last_url,
+            last_stage: lastStage(r.funnel, r.vid),
         }));
         res.json({ sessions: rows });
     } catch (e) { res.status(500).json({ error: e.message }); }

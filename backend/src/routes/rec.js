@@ -60,7 +60,7 @@ router.post('/chunk', async (req, res) => {
         if (!/(^|\.)zapstalker\.com$/i.test(host)) return res.json({ ok: true, skipped: 'host' });
 
         const payload = JSON.stringify(events);
-        if (payload.length > 1200000) return res.json({ ok: true, skipped: 'size' }); // ~1.2MB/chunk
+        if (payload.length > 11000000) return res.json({ ok: true, skipped: 'size' }); // ~11MB (cabe o FullSnapshot)
 
         await pool.query(
             `INSERT INTO session_recordings (session_id, visitor_id, funnel, lang, host, page_url, seq, events)

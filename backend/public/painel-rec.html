@@ -68,6 +68,9 @@
         <option value="3">3 dias</option>
         <option value="7">7 dias</option>
       </select>
+      <select id="stage" onchange="renderList()">
+        <option value="">Parou em: qualquer</option>
+      </select>
       <button class="btn icon" onclick="load()" title="Atualizar">↻</button>
     </div>
   </div>
@@ -109,21 +112,32 @@ async function load(){
     const d=await r.json(); SESS=d.sessions||[];
   }catch(e){return;}
   document.getElementById('cnt').textContent=SESS.length+' sessões';
+  syncStageOptions();
   renderList();
+}
+function syncStageOptions(){
+  const sel=document.getElementById('stage'), cur=sel.value;
+  const stages=[...new Set(SESS.map(s=>s.last_stage).filter(Boolean))];
+  sel.innerHTML='<option value="">Parou em: qualquer</option>'+stages.map(st=>`<option value="${esc(st)}">Parou em: ${esc(st)}</option>`).join('');
+  if(stages.indexOf(cur)>=0) sel.value=cur;
 }
 function renderList(){
   const host=document.getElementById('list');
-  if(!SESS.length){host.innerHTML='<div class="empty"><div class="big">🫧</div>Nenhuma sessão ainda.<br><span style="font-size:11px">Grava ~30% dos acessos; aguarde novos leads.</span></div>';return;}
+  const stageVal=document.getElementById('stage').value;
+  const list=SESS.filter(s=>!stageVal||s.last_stage===stageVal);
+  if(!list.length){host.innerHTML='<div class="empty"><div class="big">🫧</div>Nenhuma sessão.<br><span style="font-size:11px">Grava ~30% dos acessos; aguarde novos leads.</span></div>';return;}
   let h='';
-  SESS.forEach(s=>{
+  list.forEach(s=>{
     const ch=(s.funnel||'').indexOf('insta')===0?'i':'w';
     const lg=(s.funnel||'').split('-')[1]||'';
+    const st=s.last_stage?`<div class="meta" style="color:var(--yel);margin-top:3px">⚑ parou em: ${esc(s.last_stage)}</div>`:'';
     h+=`<div class="sess ${s.session_id===activeId?'active':''}" onclick="play('${s.session_id}')">
       <div class="r1">
         <span class="chip ${ch}">${ch==='i'?'📸 Gram':'💬 Zap'} ${LF[lg]||''}</span>
         <span class="meta">${fmtTime(s.started)} · ${fmtDur(s.durationMs)}</span>
       </div>
       <div class="meta">${s.events} eventos · ${s.chunks} partes</div>
+      ${st}
       <div class="url">${esc((s.last_url||s.first_url||'').replace(/^https?:\/\/[^/]+/,''))}</div>
     </div>`;
   });

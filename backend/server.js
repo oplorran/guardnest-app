@@ -624,6 +624,10 @@ app.use('/api/admin/criativos/prompt-from-image', express.json({ limit: '8mb' })
 // Relatorio de afiliados da PerfectPay em base64. O de 1.979 linhas dá 84 KB,
 // que em base64 passa de 100 KB e estouraria o limite padrão com 413.
 app.use('/api/admin/afiliados/importar-arquivo', express.json({ limit: '25mb' }));
+// Gravação de sessão: o chunk do FullSnapshot do rrweb (DOM inteiro + CSS inline)
+// pode passar de 1MB — sem isto o express.json() global (100kb) rejeitava o
+// snapshot base e o replay ficava em branco (só eventos incrementais chegavam).
+app.use('/api/rec', express.json({ limit: '12mb' }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
