@@ -438,7 +438,8 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
         }
         let realGram = {}, realZap = {};
         try { realZap = await realFrontByLang(`product ILIKE 'ZapSpy%'`); } catch (_) {}
-        try { realGram = await realFrontByLang(`(product ILIKE 'Gram Detect |%' OR product ILIKE 'Gram Detect | 2027%')`); } catch (_) {}
+        // Front do Gram = "Gram Detect" (com ou sem "| 2027"); exclui upsells (usam "—") e créditos.
+        try { realGram = await realFrontByLang(`(product ILIKE 'Gram Detect%' AND product NOT ILIKE '%—%' AND product NOT ILIKE '%credit%')`); } catch (_) {}
         const attach = (arr, realMap) => arr.forEach((x) => {
             const last = x.steps[x.steps.length - 1];
             x.compraAttributed = last ? Number(last.count || 0) : 0;
