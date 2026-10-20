@@ -390,6 +390,30 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
             .filter((x) => x.total > 0)
             .sort((a, b) => b.total - a.total);
 
+        // RECONCILIAÇÃO: vendas REAIS do front (transactions) × atribuídas (compra
+        // events). Front do Zap = 'ZapSpy%', do Gram = 'Gram Detect |%' (upsell usa
+        // '—', crédito usa 'credits'). Só funnel_source='main' (produtor), aprovado.
+        async function realFrontByLang(productClause) {
+            const q = await pool.query(`
+                SELECT funnel_language AS lang, COUNT(DISTINCT LOWER(email)) AS n
+                FROM transactions
+                WHERE status='approved' AND funnel_source='main'
+                  AND ${dc.clause} AND (${productClause})
+                GROUP BY 1
+            `, dc.params);
+            const m = {}; for (const r of q.rows) m[r.lang || '?'] = Number(r.n || 0); return m;
+        }
+        let realGram = {}, realZap = {};
+        try { realZap = await realFrontByLang(`product ILIKE 'ZapSpy%'`); } catch (_) {}
+        try { realGram = await realFrontByLang(`product ILIKE 'Gram Detect |%'`); } catch (_) {}
+        const attach = (arr, realMap) => arr.forEach((x) => {
+            const last = x.steps[x.steps.length - 1];
+            x.compraAttributed = last ? Number(last.count || 0) : 0;
+            x.compraReal = Number(realMap[x.lang] || 0);
+            x.matchPct = x.compraReal > 0 ? Math.round(1000 * x.compraAttributed / x.compraReal) / 10 : null;
+        });
+        attach(gram, realGram); attach(zap, realZap);
+
         res.json({ range: dc.label, gram, zap });
     } catch (e) {
         res.status(500).json({ error: e.message });
@@ -451,6 +475,8 @@ router.get('/api/admin/intel/rec-sessions', authenticateToken, requireSlugOrAdmi
                    MAX(created_at) AS ended,
                    COUNT(*)::int AS chunks,
                    COALESCE(SUM(jsonb_array_length(events)),0)::int AS n_events,
+                   BOOL_OR(position('rage_click' in events::text) > 0) AS has_rage,
+                   BOOL_OR(position('js_error' in events::text) > 0) AS has_error,
                    (array_agg(page_url ORDER BY seq ASC))[1] AS first_url,
                    (array_agg(page_url ORDER BY seq DESC))[1] AS last_url
             FROM session_recordings
@@ -497,6 +523,7 @@ router.get('/api/admin/intel/rec-sessions', authenticateToken, requireSlugOrAdmi
             chunks: r.chunks, events: r.n_events,
             first_url: r.first_url, last_url: r.last_url,
             last_stage: lastStage(r.funnel, r.vid),
+            rage: !!r.has_rage, error: !!r.has_error,
         }));
         res.json({ sessions: rows });
     } catch (e) { res.status(500).json({ error: e.message }); }

@@ -71,6 +71,10 @@
   .conv{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
   .conv.ok{color:var(--grn)} .conv.mid{color:var(--yel)} .conv.bad{color:var(--red)} .conv.mut{color:var(--mut2)}
   .drop{font-size:10.5px;font-weight:700;color:var(--red);background:rgba(255,92,122,.12);padding:2px 7px;border-radius:999px;white-space:nowrap}
+  .lost{font-size:10.5px;font-weight:700;color:var(--mut2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .row.clk{cursor:pointer}
+  .row.clk:hover{background:var(--card2);box-shadow:inset 0 0 0 1px var(--bd2)}
+  .row.clk:hover .rlbl::after{content:' 🎬';opacity:.7}
   .row.worst .bartrack{box-shadow:0 0 0 1.5px var(--red)}
   .row.worst .bar{background:linear-gradient(90deg,#ff5c7a,#ff8aa0)}
 
@@ -103,6 +107,8 @@
   #player{width:100%}
   .rrweb-player{box-shadow:none!important}
   .recbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .frick{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--mut);height:38px;padding:0 11px;border:1px solid var(--bd);border-radius:11px;background:var(--card);cursor:pointer}
+  .frickbadge{font-size:10px;font-weight:800;color:var(--yel);background:rgba(255,204,77,.14);padding:1px 6px;border-radius:999px;margin-left:4px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -169,6 +175,7 @@
       <select id="recStage" onchange="renderRecList()">
         <option value="">Parou em: qualquer</option>
       </select>
+      <label class="frick" title="Só sessões com rage-click ou erro de JS"><input type="checkbox" id="recFriction" onchange="renderRecList()"> ⚡ só fricção</label>
       <button class="btn icon" onclick="loadRec()" title="Atualizar">↻</button>
       <span class="sub" style="margin-left:2px" id="recCnt"></span>
     </div>
@@ -183,7 +190,7 @@
 <script>
 let tk = localStorage.getItem('funil_tk') || '';
 let DATA = null, TAB = 'gram';
-let REC = [], recPlayer = null, recActiveId = null, REC_LOADED = false;
+let REC = [], recPlayer = null, recActiveId = null, REC_LOADED = false, pendingRecStage = null;
 const H = () => ({Authorization:'Bearer '+tk,'Content-Type':'application/json'});
 (function(){const t=localStorage.getItem('intel_theme');if(t)document.documentElement.setAttribute('data-theme',t);})();
 if(tk) boot();
@@ -211,9 +218,16 @@ function setTab(f){
   document.getElementById('legend').style.display=funnel?'block':'none';
   // Esteira usa o MESMO range (funnelControls); Gravações tem controles próprios.
   document.getElementById('funnelControls').style.display=rec?'none':'contents';
-  if(rec){ if(!REC_LOADED) loadRec(); }
+  if(rec){ loadRec(); }
   else if(est){ loadEsteira(); }
   else render();
+}
+
+// Clica numa etapa do funil -> abre Gravações filtrado por "parou em" aquela etapa.
+function gotoReplays(stageLabel){
+  document.getElementById('recFunnel').value = (TAB==='gram')?'insta':'whatsapp';
+  pendingRecStage = stageLabel;
+  setTab('rec');
 }
 
 /* ===== Esteira de upsells ===== */
@@ -265,15 +279,17 @@ async function loadRec(){
   renderRecList();
 }
 function syncStageOptions(){
-  const sel=document.getElementById('recStage'), cur=sel.value;
+  const sel=document.getElementById('recStage'), cur=pendingRecStage||sel.value;
   const stages=[...new Set(REC.map(s=>s.last_stage).filter(Boolean))];
   sel.innerHTML='<option value="">Parou em: qualquer</option>'+stages.map(st=>`<option value="${esc(st)}">Parou em: ${esc(st)}</option>`).join('');
   if(stages.indexOf(cur)>=0) sel.value=cur;
+  pendingRecStage=null;
 }
 function renderRecList(){
   const host=document.getElementById('recListEl');
   const stageVal=document.getElementById('recStage').value;
-  const list=REC.filter(s=>!stageVal||s.last_stage===stageVal);
+  const fOnly=document.getElementById('recFriction').checked;
+  const list=REC.filter(s=>(!stageVal||s.last_stage===stageVal)&&(!fOnly||s.rage||s.error));
   if(!list.length){host.innerHTML='<div class="empty"><div class="big">🫧</div>Nenhuma sessão.<br><span style="font-size:11px">Grava ~30% dos acessos; aguarde novos leads.</span></div>';return;}
   let h='';
   list.forEach(s=>{
@@ -281,12 +297,13 @@ function renderRecList(){
     const lg=(s.funnel||'').split('-')[1]||'';
     const fl=(LANG[lg]||{}).f||'';
     const st=s.last_stage?`<div class="meta" style="color:var(--yel);margin-top:3px">⚑ parou em: ${esc(s.last_stage)}</div>`:'';
+    const fr=(s.rage||s.error)?`<span class="frickbadge" title="${s.rage?'rage-click ':''}${s.error?'erro JS':''}">⚡ ${s.rage?'rage':''}${s.rage&&s.error?' + ':''}${s.error?'erro':''}</span>`:'';
     h+=`<div class="sess ${s.session_id===recActiveId?'active':''}" onclick="playRec('${s.session_id}')">
       <div class="r1">
         <span class="chip ${ch}">${ch==='i'?'📸 Gram':'💬 Zap'} ${fl}</span>
         <span class="meta">${fmtTime(s.started)} · ${fmtDur(s.durationMs)}</span>
       </div>
-      <div class="meta">${s.events} eventos · ${s.chunks} partes</div>
+      <div class="meta">${s.events} eventos · ${s.chunks} partes ${fr}</div>
       ${st}
       <div class="url">${esc((s.last_url||s.first_url||'').replace(/^https?:\/\/[^/]+/,''))}</div>
     </div>`;
@@ -361,19 +378,25 @@ function render(){
       const w = base>0 ? Math.max(2, Math.round(100*(s.count||0)/base)) : 2;
       const cv = s.fromPrev==null ? '<span class="conv mut">—</span>' : `<span class="conv ${convClass(s.fromPrev)}">${s.fromPrev}%</span>`;
       const dropTag = (i===worstIdx && s.fromPrev!=null) ? '<span class="drop">maior queda</span>' : '';
-      rows+=`<div class="row ${i===worstIdx?'worst':''}">
+      const lost = i>0 ? (lg.steps[i-1].count-s.count) : 0;
+      const lostTag = (i>0 && lost>0) ? `<span class="lost">−${fmt(lost)}</span>` : '';
+      rows+=`<div class="row clk ${i===worstIdx?'worst':''}" onclick="gotoReplays('${esc(s.label).replace(/'/g,"\\'")}')" title="Ver gravações de quem parou aqui">
         <div class="rlbl">${esc(s.label)}</div>
         <div class="bartrack"><div class="bar" style="width:${w}%"></div><div class="barnum">${fmt(s.count)}</div></div>
-        <div class="rmeta">${dropTag}${cv}</div>
+        <div class="rmeta">${lostTag}${dropTag}${cv}</div>
       </div>`;
     });
 
+    const reconPill = lg.compraReal>0
+      ? `<span class="pill ${lg.matchPct>=80?'g':(lg.matchPct>=50?'y':'r')}" title="Compras atribuídas ao funil vs vendas reais (PerfectPay). Baixo = atribuição perdendo venda.">match venda <b>${lg.matchPct}%</b> · ${fmt(lg.compraAttributed)}/${fmt(lg.compraReal)}</span>`
+      : '';
     html+=`<div class="card">
       <div class="chead">
         <div class="lname"><span class="flag">${meta.f}</span> ${esc(meta.n)}</div>
         <div class="pills">
           <span class="pill"><b>${fmt(base)}</b> no topo</span>
           <span class="pill ${pillClass(overall)}">conversão total <b>${overall}%</b></span>
+          ${reconPill}
         </div>
       </div>
       <div class="funnel">${rows}</div>
