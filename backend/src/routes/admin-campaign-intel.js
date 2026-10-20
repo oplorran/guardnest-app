@@ -261,6 +261,13 @@ router.get('/api/admin/intel/capi-purchases', authenticateToken, requireSlugOrAd
 // (começo limpo com o vocabulário canônico). Override via env FUNNEL_TRACK_EPOCH.
 const FUNNEL_EPOCH = process.env.FUNNEL_TRACK_EPOCH || '2026-10-20T05:25:00Z';
 
+// SÓ contamos tráfego do domínio do PRODUTOR (zapstalker.com) — as campanhas do
+// Pablo no Meta Ads. Afiliados/outros (tryfidelo.com, go.zappdetect.com, etc.)
+// rodam o MESMO código do funil, então filtramos pelo host na page_url para o
+// painel bater com os números do Gerenciador de Anúncios. Override: FUNNEL_TRACK_HOST.
+const FUNNEL_HOST = (process.env.FUNNEL_TRACK_HOST || 'zapstalker.com').replace(/[^a-z0-9.\-]/gi, '');
+const FUNNEL_HOST_SQL = `(page_url ILIKE '%//${FUNNEL_HOST}/%' OR page_url ILIKE '%//www.${FUNNEL_HOST}/%')`;
+
 // VOCABULÁRIO CANÔNICO (zspy-stage.js) — fonte única, lê tudo de funnel_events.
 // Os estágios abaixo são EXATAMENTE os que o zspy-stage dispara nos 2 funis.
 const GRAM_STEPS = [
@@ -344,6 +351,7 @@ router.get('/api/admin/intel/funnel-xlang', authenticateToken, requireSlugOrAdmi
                     FROM funnel_events
                     WHERE funnel LIKE '${prefix}-%' AND ${dc.clause}
                       AND created_at >= '${FUNNEL_EPOCH}'::timestamptz
+                      AND ${FUNNEL_HOST_SQL}
                     GROUP BY 1, 2
                 )
                 SELECT lang, ${filters}
