@@ -1393,18 +1393,20 @@ if (typeof window !== 'undefined') {
     // fallback, cai no bloco cinza via window.__postImgFail.
     window.__igImgCascade = function (img) {
         if (!img) return;
+        img.onerror = null; // corta recursão SÍNCRONA (WebView Android dispara onerror na hora -> Maximum call stack)
         try {
             var cands = [];
             try { cands = JSON.parse(img.getAttribute('data-cands') || '[]'); } catch (e) { cands = []; }
             var i = (parseInt(img.getAttribute('data-ci') || '0', 10) || 0) + 1;
             if (cands && i < cands.length && cands[i]) {
                 img.setAttribute('data-ci', String(i));
+                // re-arma o onerror ASSÍNCRONO (só no próximo tick) p/ nunca recursar síncrono
+                setTimeout(function () { try { img.onerror = function () { window.__igImgCascade(this); }; } catch (e) {} }, 0);
                 img.src = cands[i];
                 return;
             }
-            img.onerror = null;
             var fin = img.getAttribute('data-fb-final') || '';
-            if (fin) { img.src = fin; return; }
+            if (fin && img.getAttribute('src') !== fin) { img.src = fin; return; }
             if (typeof window.__postImgFail === 'function') window.__postImgFail(img);
         } catch (e) {}
     };
