@@ -550,7 +550,8 @@ router.post('/api/admin/intel/ai-analysis', authenticateToken, requireSlugOrAdmi
             d = await r.json();
             if (!r.ok) return res.json({ ok: false, error: (d && d.error && d.error.message) || ('HTTP ' + r.status) });
         } catch (e) { return res.json({ ok: false, error: 'Falha ao chamar a Anthropic: ' + e.message }); }
-        const text = (d.content && d.content[0] && d.content[0].text) || '';
+        // Opus 5.5 pode retornar blocos de 'thinking' antes do texto — pega só os de texto.
+        const text = (Array.isArray(d.content) ? d.content : []).filter(c => c && c.type === 'text').map(c => c.text).join('\n').trim();
         res.json({ ok: true, text, model });
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
