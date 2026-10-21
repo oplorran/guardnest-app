@@ -553,22 +553,9 @@ const UpsellTracker = {
             return;
         }
 
-        // Captura cookie upsell via redirect por centerpag.com (iframe bloqueado por SameSite)
-        try {
-            var ppayParam = new URLSearchParams(window.location.search).get('ppayId') || new URLSearchParams(window.location.search).get('ppayid') || '';
-            if (ppayParam && /^PPC[A-Z0-9]{10,}$/i.test(ppayParam)) {
-                var alreadyCaptured = new URLSearchParams(window.location.search).get('zs_captured') === '1';
-                var capturedInSession = false;
-                try { capturedInSession = sessionStorage.getItem('zs_cc') === '1'; } catch(e) {}
-                if (!alreadyCaptured && !capturedInSession) {
-                    try { sessionStorage.setItem('zs_cc', '1'); } catch(e) {}
-                    var retUrl = window.location.href + (window.location.href.indexOf('?') === -1 ? '?' : '&') + 'zs_captured=1';
-                    var captureUrl = 'https://checkout.centerpag.com/pay/PPU38CQEQHP?zs_capture=1&zs_return=' + encodeURIComponent(retUrl);
-                    console.log('🔑 Cookie capture redirect:', captureUrl);
-                    window.location.href = captureUrl;
-                }
-            }
-        } catch (e) {}
+        // Cookie upsell capturado automaticamente pelo checkout-analytics.js
+        // que roda na thanks page via widget.js (já configurado no Script do PerfectPay).
+        // Não redirecionamos mais pelo checkout pois ele sobrescreve o cookie com httpOnly.
 
         // Enrich purchase data on FIRST upsell page (buyer just completed checkout)
         // This captures fbc/fbp from browser and associates with the transaction
