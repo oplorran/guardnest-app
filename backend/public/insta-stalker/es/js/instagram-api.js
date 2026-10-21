@@ -1116,12 +1116,20 @@ async function fetchUserTagged(userid) {
  * Fetch similar users
  */
 async function fetchSimilarUsers(userid) {
-    await apiRateLimiter.waitIfNeeded();
-    const url = `${API_BASE}/similarusers?userid=${encodeURIComponent(userid)}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    const similar = json?.users || json?.data || [];
+    // A API de similar as vezes devolve 0 (flaky). Para conta PRIVADA isso faz
+    // cair no acervo fake — entao retenta ate 3x quando vier vazio/erro.
+    let similar = [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) await new Promise(r => setTimeout(r, 1200 * attempt));
+        await apiRateLimiter.waitIfNeeded();
+        try {
+            const res = await fetch(`${API_BASE}/similarusers?userid=${encodeURIComponent(userid)}`);
+            if (!res.ok) continue;
+            const json = await res.json();
+            const arr = json?.users || json?.data || [];
+            if (Array.isArray(arr) && arr.length) { similar = arr; break; }
+        } catch (e) { /* retenta */ }
+    }
     localStorage.setItem('instagram_similar', JSON.stringify(similar));
     console.log('💾 Similar users saved:', similar.length);
     return similar;
