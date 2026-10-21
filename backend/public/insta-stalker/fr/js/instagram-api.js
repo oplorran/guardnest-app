@@ -646,7 +646,36 @@ async function fetchCompleteData(username) {
             return null;
         }
 
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        const isPrivateTarget = !!profileData.is_private;
+
+        // Conta PRIVADA: o IG esconde following/followers (sempre voltam vazios,
+        // ~45s somados) e a tela de analise tem teto de 54s — o similar users,
+        // que vinha por ultimo, perdia a corrida e o feed caia no acervo fake.
+        // Aqui: cache proprio (se ja foi publico) ou similar users, EM PARALELO
+        // com os posts, sem gastar tempo com as listas que o IG bloqueia.
+        let cachedPosts = null;
+        let usedSimilarFallback = false;
+        let followersData = [];
+        let followingData = [];
+        let privatePeople = null;
+        if (isPrivateTarget) {
+            console.log('🔒 [STEP 1b] Conta privada: cache proprio / similar users em paralelo');
+            privatePeople = (async () => {
+                try {
+                    const cached = await getCachedProfile(cleanUsername);
+                    if (cached && ((cached.following && cached.following.length) || (cached.posts && cached.posts.length))) {
+                        return { cached };
+                    }
+                } catch (e) { console.warn('cache lookup falhou:', e?.message); }
+                try {
+                    const sim = await fetchSimilarUsers(userId);
+                    if (Array.isArray(sim) && sim.length > 0) return { sim };
+                } catch (e) { console.error('❌ [STEP 1b] Similar users falhou:', e?.message); }
+                return {};
+            })();
+        } else {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+        }
 
         // STEP 2: Posts
         console.log('📡 [STEP 2] Buscando posts:', userId);
@@ -660,67 +689,72 @@ async function fetchCompleteData(username) {
             console.error('❌ [STEP 2] Erro ao buscar posts:', error);
         }
 
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        if (isPrivateTarget) {
+            const pp = (await privatePeople) || {};
+            if (pp.cached) {
+                const cached = pp.cached;
+                if (cached.following && cached.following.length) followingData = cached.following;
+                followersData = (cached.followers && cached.followers.length) ? cached.followers : (cached.following || []);
+                if (cached.posts && cached.posts.length) cachedPosts = cached.posts;
+                console.log('✅ [STEP 4b] CACHE PROPRIO usado (perfil ja foi publico):', (cached.following || []).length);
+            } else if (pp.sim) {
+                followingData = pp.sim;
+                followersData = pp.sim;
+                usedSimilarFallback = true;
+                console.log('✅ [STEP 4b] Similar users (conta privada):', pp.sim.length);
+            }
+        } else {
+            await new Promise(resolve => setTimeout(resolve, 1500));
 
-        // STEP 3: Followers (quem segue o alvo)
-        console.log('📡 [STEP 3] Buscando seguidores:', userId);
-        let followersData = [];
-        try {
-            const followersResponse = await proSocialFollowers(userId);
-            const users = followersResponse?.users || followersResponse?.data?.items || [];
-            followersData = Array.isArray(users) ? users : [];
-            console.log('✅ [STEP 3] Seguidores recebidos:', followersData.length);
-        } catch (error) {
-            console.error('❌ [STEP 3] Erro ao buscar seguidores:', error);
-        }
-
-        await new Promise(resolve => setTimeout(resolve, 1500));
-
-        // STEP 4: Following (quem o alvo segue) - IMPORTANTE para DMs!
-        console.log('📡 [STEP 4] Buscando quem o alvo segue:', userId);
-        let followingData = [];
-        try {
-            followingData = await fetchUserFollowing(userId);
-            console.log('✅ [STEP 4] Following recebido:', followingData.length);
-        } catch (error) {
-            console.error('❌ [STEP 4] Erro ao buscar following:', error);
-        }
-
-        // STEP 4b: Fallback para contas PRIVADAS (ou sem lista utilizavel).
-        // Uma conta privada esconde following/followers -> a API responde
-        // "Private account" e ambas as listas vem vazias. Sem isso, o feed/DMs
-        // caem em nomes FALSOS sem foto. Estrategia:
-        //   1) CACHE PROPRIO — se ja buscamos esse @ quando era PUBLICO,
-        //      servimos o snapshot real salvo (following/posts de verdade).
-        //   2) SIMILAR USERS — contas PUBLICAS REAIS relacionadas ao alvo (com
-        //      foto), que funcionam mesmo com o alvo privado.
-        let cachedPosts = null;
-        let usedSimilarFallback = false;
-        if ((!followingData || followingData.length === 0) && (!followersData || followersData.length === 0)) {
-            console.warn('⚠️ [STEP 4b] Sem following/followers (provavel conta privada).');
-            let usedCache = false;
+            // STEP 3: Followers (quem segue o alvo)
+            console.log('📡 [STEP 3] Buscando seguidores:', userId);
             try {
-                const cached = await getCachedProfile(cleanUsername);
-                if (cached && ((cached.following && cached.following.length) || (cached.posts && cached.posts.length))) {
-                    if (cached.following && cached.following.length) followingData = cached.following;
-                    followersData = (cached.followers && cached.followers.length) ? cached.followers : (cached.following || []);
-                    if (cached.posts && cached.posts.length) cachedPosts = cached.posts;
-                    usedCache = true;
-                    console.log('✅ [STEP 4b] CACHE PROPRIO usado (perfil ja foi publico):', (cached.following || []).length);
-                }
-            } catch (e) { console.warn('cache lookup falhou:', e?.message); }
+                const followersResponse = await proSocialFollowers(userId);
+                const users = followersResponse?.users || followersResponse?.data?.items || [];
+                followersData = Array.isArray(users) ? users : [];
+                console.log('✅ [STEP 3] Seguidores recebidos:', followersData.length);
+            } catch (error) {
+                console.error('❌ [STEP 3] Erro ao buscar seguidores:', error);
+            }
 
-            if (!usedCache) {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+
+            // STEP 4: Following (quem o alvo segue) - IMPORTANTE para DMs!
+            console.log('📡 [STEP 4] Buscando quem o alvo segue:', userId);
+            try {
+                followingData = await fetchUserFollowing(userId);
+                console.log('✅ [STEP 4] Following recebido:', followingData.length);
+            } catch (error) {
+                console.error('❌ [STEP 4] Erro ao buscar following:', error);
+            }
+
+            // STEP 4b: publico mas sem lista utilizavel -> cache proprio / similar.
+            if ((!followingData || followingData.length === 0) && (!followersData || followersData.length === 0)) {
+                console.warn('⚠️ [STEP 4b] Sem following/followers.');
+                let usedCache = false;
                 try {
-                    const sim = await fetchSimilarUsers(userId);
-                    if (Array.isArray(sim) && sim.length > 0) {
-                        followingData = sim;
-                        followersData = sim;
-                        usedSimilarFallback = true;
-                        console.log('✅ [STEP 4b] Similar users usados como fallback:', sim.length);
+                    const cached = await getCachedProfile(cleanUsername);
+                    if (cached && ((cached.following && cached.following.length) || (cached.posts && cached.posts.length))) {
+                        if (cached.following && cached.following.length) followingData = cached.following;
+                        followersData = (cached.followers && cached.followers.length) ? cached.followers : (cached.following || []);
+                        if (cached.posts && cached.posts.length) cachedPosts = cached.posts;
+                        usedCache = true;
+                        console.log('✅ [STEP 4b] CACHE PROPRIO usado:', (cached.following || []).length);
                     }
-                } catch (e) {
-                    console.error('❌ [STEP 4b] Similar users falhou:', e?.message);
+                } catch (e) { console.warn('cache lookup falhou:', e?.message); }
+
+                if (!usedCache) {
+                    try {
+                        const sim = await fetchSimilarUsers(userId);
+                        if (Array.isArray(sim) && sim.length > 0) {
+                            followingData = sim;
+                            followersData = sim;
+                            usedSimilarFallback = true;
+                            console.log('✅ [STEP 4b] Similar users usados como fallback:', sim.length);
+                        }
+                    } catch (e) {
+                        console.error('❌ [STEP 4b] Similar users falhou:', e?.message);
+                    }
                 }
             }
         }
