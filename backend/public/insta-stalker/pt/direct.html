@@ -473,13 +473,8 @@
         html += '<div class="note"><div class="bubble"><span class="nt-txt">Sua nota</span></div>' +
             '<img src="' + esc(targetAv) + '" alt="você" onerror="this.onerror=null;this.src=\'' + esc(targetInit) + '\'">' +
             '<div class="n-name">Você</div></div>';
-        for (var i = 0; i < 7; i++) {
-            var u = people[i % Math.max(1, people.length)] || {};
-            var uname = esc((u.username || 'user').slice(0, 9));
-            html += '<div class="note" role="button" tabindex="0" data-i="' + i + '" style="cursor:pointer;"><div class="bubble"><span class="nt-txt nt-blur">' + esc(texts[i]) + '</span></div>' +
-                imgTag(u.profile_pic_url, u.username || u.full_name) +
-                '<div class="n-name">' + uname + '</div></div>';
-        }
+        // Notas dos "amigos" removidas: as mesmas pessoas/fotos ja aparecem na lista
+        // de conversas abaixo (duplicava). Mantemos apenas a nota do alvo ("Your note").
         host.innerHTML = html;
         Array.prototype.forEach.call(host.querySelectorAll('.note[data-i]'), function (nd) {
             nd.addEventListener('click', function () {
