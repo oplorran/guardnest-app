@@ -20,6 +20,11 @@
 
 const { sendResendEmail, isConfigured } = require('./resend-mailer');
 
+// Recuperação de recusa é e-mail que mexe com dinheiro: sai do domínio LIMPO
+// (stalkerspy.xyz via RESEND_FROM_RECOVERY) pra NÃO dividir reputação com o
+// blast frio (xaimonitor). Cai no RESEND_FROM padrão se o env não estiver setado.
+const RECOVERY_FROM = () => process.env.RESEND_FROM_RECOVERY || process.env.RESEND_FROM;
+
 // PPP (product.code, o que chega no webhook) -> PPU (código do checkout).
 // Mesma ordem cu1→cu7 das listas em lib/credit-product.js.
 const UPSELL_CHECKOUT = {
@@ -307,6 +312,7 @@ async function sendCreditRefusalRecovery(pool, {
 
         const r = await sendResendEmail({
             to,
+            from: RECOVERY_FROM(),
             subject: c.subject,
             html: renderHtml(c, { name, productName: product, link }),
             text: renderText(c, { name, productName: product, link }),

@@ -36,6 +36,14 @@ const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
+const { sendResendEmail, isConfigured: resendConfigured } = require('../services/resend-mailer');
+
+// Nudges (saldo baixo / carrinho de recarga) saem melhor pelo Resend no domínio
+// LIMPO (stalkerspy.xyz) do que pelo AC. Ligado por NUDGE_VIA_RESEND=1 (default
+// OFF: sem a flag nada muda e o fluxo AC segue igual — rollback é só desligar).
+// Remetente = RESEND_FROM_RECOVERY (mesmo das recuperações), senão o padrão.
+const NUDGE_VIA_RESEND = () => String(process.env.NUDGE_VIA_RESEND ?? '0').trim() === '1';
+const RECOVERY_FROM = () => process.env.RESEND_FROM_RECOVERY || process.env.RESEND_FROM;
 
 const TYPES = ['abandoned_cart', 'abandoned_cart_2', 'low_balance', 'idle_credits', 'activate_first', 'activate_2', 'activate_3', 'first_recharge'];
 const LOCALES = ['pt', 'es', 'en', 'fr', 'it', 'de'];
@@ -460,7 +468,35 @@ async function ensureAssets(type, locale, force = false) {
 
 // ==================== send ====================
 
+// Unsub por mailto (mesmo padrão do delivery-content) — nudge no domínio limpo.
+const NUDGE_UNSUB = `mailto:${(process.env.ADMIN_EMAIL || 'suportwhatsdetect@gmail.com')}?subject=unsubscribe`;
+
+// Envio do nudge via Resend: mesmo HTML/subject do AC, mas com %NUDGE_AMOUNT%
+// já resolvido e unsub por mailto. Sai do domínio limpo (RESEND_FROM_RECOVERY).
+async function sendNudgeResend(email, amount, type, locale, name = '') {
+    const c = COPY[type][locale];
+    const formatted = Number(amount || 0).toLocaleString(locale);
+    const subject = c.subject.replace(/%NUDGE_AMOUNT%/g, formatted);
+    const html = buildHtml(type, locale)
+        .replace(/%NUDGE_AMOUNT%/g, formatted)
+        .replace(/%UNSUBSCRIBELINK%/g, NUDGE_UNSUB);
+    const text = html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const r = await sendResendEmail({ to: email, from: RECOVERY_FROM(), subject, html, text });
+    if (!r.sent) throw new Error(`resend: ${r.reason || 'fail'}`);
+    await pool.queryRetry(`
+        INSERT INTO email_dispatch_log (email, category, language, email_num, status, dispatched_at, sent_at)
+        VALUES (lower($1), 'nudge_credits', $2, $3, 'sent', NOW(), NOW())
+        ON CONFLICT (email, category, language, email_num)
+        DO UPDATE SET status='sent', sent_at=NOW()
+    `, [email, locale, TYPES.indexOf(type) + 1]).catch(() => {});
+    return true;
+}
+
 async function sendNudge(email, amount, type, locale, name = '') {
+    // Caminho Resend (domínio limpo) quando ligado; senão segue o fluxo AC.
+    if (NUDGE_VIA_RESEND() && resendConfigured()) {
+        return sendNudgeResend(email, amount, type, locale, name);
+    }
     const fieldId = await ensureField();
     const assets = await ensureAssets(type, locale);
     const formatted = Number(amount || 0).toLocaleString(locale);
@@ -772,7 +808,8 @@ async function processSegment(seg, cap, out, dryRun) {
 // sobra em ordem de prioridade. Idempotente via marcadores
 // (recovery_emailed_at / nudge_followups / low_balance_emailed_at).
 async function runNudgeBatch({ batch = 25, dryRun = false } = {}) {
-    if (!acService.isConfigured()) return { skipped: 'ac_not_configured' };
+    // Precisa de PELO MENOS um remetente: AC (padrão) ou Resend (se a flag liga).
+    if (!acService.isConfigured() && !(NUDGE_VIA_RESEND() && resendConfigured())) return { skipped: 'no_sender' };
     const out = { activate: 0, activate2: 0, activate3: 0, cart: 0, cart2: 0, firstRecharge: 0, idle: 0, low: 0, failed: 0, optedOut: 0, dryRun, errors: [] };
     const total = Math.max(1, batch);
 

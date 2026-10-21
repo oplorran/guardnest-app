@@ -19,6 +19,10 @@
 
 const { sendResendEmail, isConfigured } = require('./resend-mailer');
 
+// 2º toque da recuperação de recusa: mesmo domínio LIMPO do 1º toque
+// (stalkerspy.xyz via RESEND_FROM_RECOVERY), isolado do blast frio.
+const RECOVERY_FROM = () => process.env.RESEND_FROM_RECOVERY || process.env.RESEND_FROM;
+
 const CONSOLE_RECHARGE_URL = require('../lib/link-base')
     .baseConsole(process.env.CONSOLE_APP_URL) + '/dashboard?recharge=1';
 
@@ -113,7 +117,7 @@ async function tick(pool) {
             ).catch(() => ({ rows: [] }));
             if (!slot.rows.length) { skipped++; continue; }
             const r = await sendResendEmail({
-                to, subject: c.subject,
+                to, from: RECOVERY_FROM(), subject: c.subject,
                 html: renderHtml(c, CONSOLE_RECHARGE_URL),
                 text: renderText(c, CONSOLE_RECHARGE_URL),
             }).catch(() => ({ sent: false }));
