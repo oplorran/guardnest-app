@@ -323,42 +323,54 @@
     // 16 mulheres + 16 homens, etnias/idades/cenarios variados. Global.
     // Sao embaralhados por seed do alvo, entao cada perfil privado ve um
     // subconjunto diferente (evita "sempre os mesmos" entre alvos distintos).
-    var FALLBACK_F = [
-        { username: 'sophh.bennett', full_name: 'Sophia Bennett', profile_pic_url: IMG + 'fw01.jpg' },
-        { username: 'emma.carterr', full_name: 'Emma Carter', profile_pic_url: IMG + 'fw02.jpg' },
-        { username: 'camii.torres', full_name: 'Camila Torres', profile_pic_url: IMG + 'fw03.jpg' },
-        { username: 'nia.robinson', full_name: 'Nia Robinson', profile_pic_url: IMG + 'fw04.jpg' },
-        { username: 'yuki.tnk', full_name: 'Yuki Tanaka', profile_pic_url: IMG + 'fw05.jpg' },
-        { username: 'chloe.wlkr', full_name: 'Chloe Walker', profile_pic_url: IMG + 'fw06.jpg' },
-        { username: 'layla.hassan', full_name: 'Layla Hassan', profile_pic_url: IMG + 'fw07.jpg' },
-        { username: 'bibi.reyes', full_name: 'Bianca Reyes', profile_pic_url: IMG + 'fw08.jpg' },
-        { username: 'hannah.cole', full_name: 'Hannah Cole', profile_pic_url: IMG + 'fw09.jpg' },
-        { username: 'vale.cruz', full_name: 'Valentina Cruz', profile_pic_url: IMG + 'fw10.jpg' },
-        { username: 'mari.silvaa', full_name: 'Mariana Silva', profile_pic_url: IMG + 'fw11.jpg' },
-        { username: 'aria.santos', full_name: 'Aria Santos', profile_pic_url: IMG + 'fw12.jpg' },
-        { username: 'isa.moreira', full_name: 'Isabela Moreira', profile_pic_url: IMG + 'fw13.jpg' },
-        { username: 'julia.ferr', full_name: 'Julia Ferreira', profile_pic_url: IMG + 'fw14.jpg' },
-        { username: 'amandaa.rocha', full_name: 'Amanda Rocha', profile_pic_url: IMG + 'fw15.jpg' },
-        { username: 'rafa.oliveiraa', full_name: 'Rafaela Oliveira', profile_pic_url: IMG + 'fw16.jpg' }
-    ];
-    var FALLBACK_M = [
-        { username: 'diego.ramoss', full_name: 'Diego Ramos', profile_pic_url: IMG + 'fm01.jpg' },
-        { username: 'lucas.bennett', full_name: 'Lucas Bennett', profile_pic_url: IMG + 'fm02.jpg' },
-        { username: 'marcus.jhnsn', full_name: 'Marcus Johnson', profile_pic_url: IMG + 'fm03.jpg' },
-        { username: 'kenji.sato', full_name: 'Kenji Sato', profile_pic_url: IMG + 'fm04.jpg' },
-        { username: 'ryan.colee', full_name: 'Ryan Cole', profile_pic_url: IMG + 'fm05.jpg' },
-        { username: 'omar.khalil', full_name: 'Omar Khalil', profile_pic_url: IMG + 'fm06.jpg' },
-        { username: 'bruno.costaa', full_name: 'Bruno Costa', profile_pic_url: IMG + 'fm07.jpg' },
-        { username: 'gabe.reyes', full_name: 'Gabriel Reyes', profile_pic_url: IMG + 'fm08.jpg' },
-        { username: 'arjun.mehta', full_name: 'Arjun Mehta', profile_pic_url: IMG + 'fm09.jpg' },
-        { username: 'thiago.alvess', full_name: 'Thiago Alves', profile_pic_url: IMG + 'fm10.jpg' },
-        { username: 'matt.brooks', full_name: 'Matthew Brooks', profile_pic_url: IMG + 'fm11.jpg' },
-        { username: 'andre.santoss', full_name: 'Andre Santos', profile_pic_url: IMG + 'fm12.jpg' },
-        { username: 'rafa.limaa', full_name: 'Rafael Lima', profile_pic_url: IMG + 'fm13.jpg' },
-        { username: 'pedro.alvess', full_name: 'Pedro Alves', profile_pic_url: IMG + 'fm14.jpg' },
-        { username: 'caio.santoss', full_name: 'Caio Santos', profile_pic_url: IMG + 'fm15.jpg' },
-        { username: 'felipe.moreira', full_name: 'Felipe Moreira', profile_pic_url: IMG + 'fm16.jpg' }
-    ];
+    var FB_NAMES = {
+        pt: {
+            f: ['Mariana Silva','Júlia Ferreira','Amanda Rocha','Rafaela Oliveira','Isabela Moreira','Camila Torres','Larissa Souza','Beatriz Costa','Gabriela Lima','Letícia Alves','Fernanda Dias','Carolina Mendes','Aline Ramos','Natália Rocha','Patrícia Nunes','Bruna Martins'],
+            m: ['Lucas Oliveira','Thiago Alves','Bruno Costa','Rafael Lima','Pedro Alves','Caio Santos','Felipe Moreira','Gabriel Reis','Matheus Souza','Rodrigo Dias','André Santos','Vinícius Rocha','Diego Ramos','Leonardo Martins','Guilherme Nunes','Eduardo Lima']
+        },
+        en: {
+            f: ['Sophia Bennett','Emma Carter','Chloe Walker','Hannah Cole','Olivia Brooks','Mia Robinson','Ava Mitchell','Grace Turner','Lily Parker','Ella Hughes','Zoe Bennett','Lauren Scott','Nina Reed','Ruby Collins','Isla Morgan','Daisy Ward'],
+            m: ['Lucas Bennett','Ryan Cole','Marcus Johnson','Matthew Brooks','Ethan Carter','Noah Mitchell','Liam Turner','Jack Parker','Dylan Hughes','Nathan Scott','Caleb Reed','Owen Collins','Luke Morgan','Aaron Ward','Jacob Hayes','Connor Bell']
+        },
+        es: {
+            f: ['Sofía Martínez','Valentina Cruz','Camila Torres','Lucía Fernández','Daniela Gómez','Mariana López','Paula Ramírez','Carla Díaz','Andrea Morales','Natalia Castro','Elena Ruiz','Laura Jiménez','Marta Vargas','Sara Romero','Alba Navarro','Clara Ortega'],
+            m: ['Diego Ramírez','Mateo Torres','Javier Gómez','Carlos Fernández','Sergio Morales','Andrés López','Pablo Díaz','Alejandro Ruiz','Daniel Castro','Fernando Vargas','Hugo Romero','Álvaro Navarro','Iván Ortega','Rubén Jiménez','Marcos Herrera','Adrián Gil']
+        },
+        fr: {
+            f: ['Emma Dubois','Léa Martin','Chloé Bernard','Manon Petit','Camille Durand','Sarah Moreau','Julie Laurent','Léna Simon','Clara Michel','Inès Girard','Jade Roux','Louise Fontaine','Alice Mercier','Juliette Blanc','Anaïs Garnier','Océane Faure'],
+            m: ['Lucas Martin','Hugo Bernard','Nathan Petit','Enzo Durand','Léo Moreau','Louis Laurent','Jules Simon','Gabriel Michel','Théo Girard','Mathis Roux','Antoine Fontaine','Maxime Mercier','Thomas Blanc','Clément Garnier','Alexandre Faure','Romain Lefèvre']
+        },
+        de: {
+            f: ['Mia Müller','Emma Schmidt','Hannah Fischer','Lena Weber','Lea Wagner','Lina Becker','Marie Schulz','Laura Hoffmann','Anna Koch','Sophie Richter','Clara Wolf','Johanna Neumann','Emilia Braun','Lara Krüger','Nele Hartmann','Paula Schäfer'],
+            m: ['Leon Müller','Luca Schmidt','Paul Fischer','Finn Weber','Jonas Wagner','Noah Becker','Felix Schulz','Max Hoffmann','Tim Koch','Lukas Richter','Elias Wolf','David Neumann','Niklas Braun','Jan Krüger','Moritz Hartmann','Ben Schäfer']
+        },
+        it: {
+            f: ['Giulia Rossi','Sofia Russo','Aurora Ferrari','Alice Esposito','Martina Bianchi','Chiara Romano','Sara Colombo','Francesca Ricci','Giorgia Marino','Elisa Greco','Beatrice Conti','Alessia Gallo','Valentina Costa','Noemi Fontana','Emma Rizzo','Ludovica Moretti'],
+            m: ['Lorenzo Rossi','Francesco Russo','Leonardo Ferrari','Alessandro Esposito','Matteo Bianchi','Andrea Romano','Riccardo Colombo','Davide Ricci','Gabriele Marino','Luca Greco','Simone Conti','Federico Gallo','Marco Costa','Tommaso Fontana','Giuseppe Rizzo','Antonio Moretti']
+        }
+    };
+    function fbDetectLang() {
+        try { var m = (location.pathname || '').toLowerCase().match(/\/(en|es|pt|fr|de|it)(\/|$)/); if (m) return m[1]; } catch (e) {}
+        return 'en';
+    }
+    function fbUser(name) {
+        var s = name;
+        try { s = name.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+        return s.toLowerCase().replace(/[^a-z ]/g, '').trim().split(/\s+/).slice(0, 2).join('.');
+    }
+    // Acervo de ROSTOS (fw01..16 / fm01..16) com NOMES localizados por idioma —
+    // ultimo recurso quando nao ha reais nem semente. Mesmas fotos, nomes do pais.
+    function buildFallback(gender) {
+        var set = FB_NAMES[fbDetectLang()] || FB_NAMES.en;
+        var names = set[gender] || FB_NAMES.en[gender];
+        var prefix = (gender === 'f') ? 'fw' : 'fm';
+        return names.map(function (nm, i) {
+            var n = i + 1, num = (n < 10 ? '0' + n : '' + n);
+            return { username: fbUser(nm), full_name: nm, profile_pic_url: IMG + prefix + num + '.jpg' };
+        });
+    }
+    var FALLBACK_F = buildFallback('f');
+    var FALLBACK_M = buildFallback('m');
 
     /**
      * Retorna a lista ordenada de "suspeitos": pessoas REAIS do genero

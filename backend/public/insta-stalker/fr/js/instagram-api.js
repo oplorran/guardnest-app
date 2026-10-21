@@ -599,6 +599,56 @@ async function fetchTaggedCount(userid) {
     } catch (e) { return 0; }
 }
 
+// ── SEMENTE DE PESSOAS COMUNS (beco sem saida) ──
+// Alvo PRIVADO (ou publico sem lista) cujo Instagram NAO tem "contas parecidas"
+// e um beco sem saida: sem seguindo/seguidores e sem similar, cairia no acervo
+// fake. Aqui semeamos com contas cujo "semelhantes" devolve GENTE COMUM (nunca
+// famosos) do genero desejado, filtrando verificados. Os PKs foram escolhidos
+// por teste (devolvem pessoas nao-verificadas).
+const SEED_SIMILAR_PKS = {
+    female: ['2730876', '29866126'],   // -> mulheres comuns
+    male:   ['1565065195', '6829554']  // -> homens comuns
+};
+function seedWantGender(profileData) {
+    var tg = null;
+    try {
+        if (window.InstaPeople && typeof InstaPeople.getTargetGender === 'function') tg = InstaPeople.getTargetGender();
+    } catch (e) {}
+    if (tg !== 'male' && tg !== 'female') {
+        try {
+            tg = localStorage.getItem('insta_target_gender');
+            if (tg !== 'male' && tg !== 'female') {
+                var q = JSON.parse(localStorage.getItem('insta_quiz') || '{}');
+                tg = (q && (q.gender === 'male' || q.gender === 'female')) ? q.gender : null;
+            }
+        } catch (e) { tg = null; }
+    }
+    if (tg === 'male') return 'female';
+    if (tg === 'female') return 'male';
+    return null;
+}
+async function fetchSeedSimilar(wantGender) {
+    var seeds = (SEED_SIMILAR_PKS[wantGender] || []).slice();
+    for (var i = seeds.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = seeds[i]; seeds[i] = seeds[j]; seeds[j] = t; }
+    var out = [];
+    for (var s = 0; s < seeds.length; s++) {
+        try {
+            await apiRateLimiter.waitIfNeeded();
+            const res = await fetch(`${API_BASE}/similarusers?userid=${encodeURIComponent(seeds[s])}`);
+            if (!res.ok) continue;
+            const json = await res.json();
+            const arr = json?.users || json?.data || [];
+            const clean = (Array.isArray(arr) ? arr : []).filter(function (u) {
+                return u && u.username && u.profile_pic_url && !u.is_verified;
+            });
+            out = out.concat(clean);
+            if (out.length >= 24) break;
+        } catch (e) { /* proximo seed */ }
+    }
+    console.log('🌱 Semente de pessoas comuns:', out.length, wantGender);
+    return out;
+}
+
 async function fetchCompleteData(username) {
     try {
         const cleanUsername = username.replace(/^@+/, '').trim();
@@ -703,6 +753,19 @@ async function fetchCompleteData(username) {
                 usedSimilarFallback = true;
                 console.log('✅ [STEP 4b] Similar users (conta privada):', pp.sim.length);
             }
+            if ((!followingData || !followingData.length) && (!followersData || !followersData.length)) {
+                try {
+                    const wantG = seedWantGender(profileData);
+                    if (wantG) {
+                        const seeded = await fetchSeedSimilar(wantG);
+                        if (seeded.length) {
+                            followingData = seeded; followersData = seeded; usedSimilarFallback = true;
+                            try { localStorage.setItem('instagram_similar', JSON.stringify(seeded)); } catch (e) {}
+                            console.log('✅ [STEP 4b] Semente de pessoas comuns (privado):', seeded.length, wantG);
+                        }
+                    }
+                } catch (e) { console.error('seed fallback (privado) falhou:', e && e.message); }
+            }
         } else {
             // CONTAS SEMELHANTES (reais) em paralelo — completam o direct quando o
             // alvo segue poucas pessoas do genero desejado (em vez de acervo fake).
@@ -759,6 +822,19 @@ async function fetchCompleteData(username) {
                     } catch (e) {
                         console.error('❌ [STEP 4b] Similar users falhou:', e?.message);
                     }
+                }
+                if ((!followingData || !followingData.length) && (!followersData || !followersData.length)) {
+                    try {
+                        const wantG = seedWantGender(profileData);
+                        if (wantG) {
+                            const seeded = await fetchSeedSimilar(wantG);
+                            if (seeded.length) {
+                                followingData = seeded; followersData = seeded; usedSimilarFallback = true;
+                                try { localStorage.setItem('instagram_similar', JSON.stringify(seeded)); } catch (e) {}
+                                console.log('✅ [STEP 4b] Semente de pessoas comuns (publico):', seeded.length, wantG);
+                            }
+                        }
+                    } catch (e) { console.error('seed fallback (publico) falhou:', e && e.message); }
                 }
             }
         }
