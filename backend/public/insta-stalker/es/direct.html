@@ -285,11 +285,10 @@
                 <span class="la-dur">0:47</span>
                 <span class="la-lock">🔒</span>
                     </div>
-            <div class="lc-count">🔒 <span><b>23 mensajes</b>, 2 fotos y 1 audio ocultos — incluidos los borrados</span></div>
+            <div class="lc-count">🔒 <span><b><span id="lcMsgs">23</span> mensajes</b>, <span id="lcPhotos">2</span> fotos y <span id="lcAudios">1</span> audio ocultos — incluidos los borrados</span></div>
                     </div>
         <button class="btn btn-gradient glow lc-cta" id="lcUnlock" type="button">🔓 DESBLOQUEAR ESTA CONVERSACIÓN</button>
         <p class="lc-note">Ve cada mensaje, foto y nota de voz — hasta los que borraron.</p>
-        <button class="lc-close" id="lcClose" type="button">Ahora no</button>
                 </div>
     </div>
 
@@ -391,7 +390,15 @@
         setImg(el('lcAv'), u.profile_pic_url, u.username || u.full_name);
         el('lcName').textContent = nameOfSafe(u);
         try { var _pv = document.querySelector('#lockPop .lc-name .v'); if (_pv) _pv.style.display = (u && u.is_verified) ? '' : 'none'; } catch (e) {}
-        try { el('lcUnread').textContent = String(2 + Math.floor(Math.random() * 6)); } catch (e) {}
+        try {
+            var _s = String(u.username || u.full_name || 'x').toLowerCase();
+            var _h = 0; for (var _i = 0; _i < _s.length; _i++) _h = (_h * 31 + _s.charCodeAt(_i)) >>> 0;
+            var _set = function (id, v) { var n = el(id); if (n) n.textContent = String(v); };
+            _set('lcMsgs', 12 + (_h % 38));
+            _set('lcPhotos', 1 + ((_h >> 3) % 6));
+            _set('lcAudios', 1 + ((_h >> 7) % 3));
+            _set('lcUnread', 2 + ((_h >> 11) % 7));
+        } catch (e) {}
         (function buildWave() {
             var w = el('lcWave'); if (!w || w.childNodes.length) return;
             var h = '';
@@ -406,8 +413,6 @@
     function closeLock() { el('lockPop').classList.remove('open'); }
 
     el('lcUnlock').addEventListener('click', goCta);
-    el('lcClose').addEventListener('click', closeLock);
-    el('lockPop').addEventListener('click', function (e) { if (e.target === this) closeLock(); });
 
     /* ---------------- Lead tracking (event_id comum -> dedup) ---------------- */
     try {
