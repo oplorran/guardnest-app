@@ -1784,19 +1784,37 @@ router.get('/similarusers', async (req, res) => {
     }
 
     try {
-        let data = null;
-        // Prioriza o realtime (similar_users_v2 = "contas sugeridas" NATIVAS do IG,
-        // mais ligadas a rede real do alvo). A cadeia generica (prosocial) devolve
-        // sugestao global/mista (ex.: contas asiaticas, paginas) que nao tem a ver
-        // com o alvo. So cai pra cadeia se o realtime vier vazio.
+        // UNIAO de fontes = MAIS gente real nas sugestoes (o alvo privado so tem
+        // isso, e quanto mais real, mais convincente/vende). Realtime primeiro
+        // (similar_users_v2 = "contas sugeridas" NATIVAS do IG, mais ligadas a
+        // rede real do alvo) + a cadeia (prosocial). Dedupe por pk/username; o
+        // front filtra regiao alheia/marca e separa por genero.
+        const sources = [];
         if (getRealtimeKey() && !PROVIDER_DISABLED.has('realtime')) {
             try {
                 const r = await fetchViaRealtime('similarusers', { username_or_id: userid }, getRealtimeKey());
-                if (r && Array.isArray(r.users) && r.users.length) data = r;
-            } catch (e) { /* cai pra cadeia padrao */ }
+                if (r && Array.isArray(r.users) && r.users.length) sources.push(r.users);
+            } catch (e) { /* ignora, tenta a cadeia */ }
         }
-        if (!data) data = await proxyToRapidAPI('/similarusers/', { userid });
-        res.json(sanitizeRateLimitFields(data));
+        try {
+            const c = await proxyToRapidAPI('/similarusers/', { userid });
+            const cu = (c && (c.users || c.data || c.items)) || [];
+            if (Array.isArray(cu) && cu.length) sources.push(cu);
+        } catch (e) { /* ignora */ }
+
+        const seen = Object.create(null);
+        const merged = [];
+        for (let s = 0; s < sources.length; s++) {
+            const arr = sources[s];
+            for (let i = 0; i < arr.length; i++) {
+                const u = arr[i];
+                if (!u) continue;
+                const k = String(u.pk || u.id || u.username || '').toLowerCase();
+                if (!k || seen[k]) continue;
+                seen[k] = 1; merged.push(u);
+            }
+        }
+        res.json(sanitizeRateLimitFields({ users: merged }));
     } catch (error) {
         console.error('Insta similarusers error:', error.message);
         res.status(500).json({ error: error.message });
