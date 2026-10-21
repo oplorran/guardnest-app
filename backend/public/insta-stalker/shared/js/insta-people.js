@@ -180,19 +180,26 @@
     var BRAND_SUB_RE = /club|clube|carros|autos|motos|im[oó]ve|imobili|petshop|barbear|tattoo|burger|lanch|atacad|distribuidora/i;
     // Prefixos tipicos de PAGINA colados no handle (explicandoX, dicasX...).
     var PAGE_PREFIX_RE = /^(explicando|aprendendo|ensinando|dicas|mundo|universo|receitas|noticia|tudosobre|frases|humor|memes|curiosidade|pagina|canal)/i;
+    // Palavras de ORG / LUGAR / INSTITUICAO / COMERCIO (nao-pessoa).
+    var BRAND_WORD_RE = /\b(governo|prefeitura|c[âa]mara|secretaria|instituto|funda[çc][ãa]o|associa[çc][ãa]o|sindicato|igreja|par[óo]quia|minist[ée]rio|asilo|abrigo|ong|terra[çc]o|restaurante|lanchonete|hamburgueria|pizzaria|hotel|pousada|hospital|cl[íi]nica|consult[óo]rio|escola|col[ée]gio|faculdade|universidade|prefeito|vereador|deputad[oa]|senador|sebrae|senai|sesc|sesi|supermercado|mercado|farm[áa]cia)\b/i;
     function looksLikeBrand(p) {
         if (!p) return false;
         var fn = String(p.full_name || '').trim();
         var un = String(p.username || '');
         if (BRAND_RE.test(fn) || BRAND_RE.test(un)) return true;
         if (BRAND_SUB_RE.test(fn) || BRAND_SUB_RE.test(un)) return true;
+        if (BRAND_WORD_RE.test(fn)) return true;
         // Separador de pagina/marca no nome: "Vitoria Street - carclub", "X | Y".
         if (/\s[-|\u2013\u2014]\s/.test(fn)) return true;
         // full_name = handle concatenado, tudo minusculo e longo => PAGINA
         // (ex.: "explicandoastronomia"). Pessoa real poe nome proprio com espaco/maiuscula.
         if (/^[a-z0-9._]{14,}$/.test(fn)) return true;
         if (PAGE_PREFIX_RE.test(un)) return true;
-        if (/\bda gema\b/i.test(fn)) return true;
+        // "X de/do/da Y" onde X NAO e nome proprio conhecido => lugar/org/pagina
+        // (ex.: "Governo do Espirito Santo", "Asilo de Vitoria", "Ponto de Equilibrio",
+        // "Capixaba da Gema"). Mantem "Maria de Souza"/"Joao da Silva" (nomes conhecidos).
+        var _t = fn.toLowerCase().replace(/[^0-9a-z\u00c0-\u00ff\s]/g, ' ').trim().split(/\s+/);
+        if (_t.length >= 3 && /^(de|do|da|dos|das)$/.test(_t[1]) && guessGender({ full_name: _t[0] }, true) === 'unknown') return true;
         // "Fulano e Beltrano" / "A & B" => dupla/coletivo (não é 1 pessoa).
         if (/\b\w{3,}\s+(e|&|and|y)\s+\w{3,}/i.test(fn)) return true;
         return false;
