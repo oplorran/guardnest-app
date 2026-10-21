@@ -22,7 +22,7 @@ services:
     plan: starter          # ~US$7/mo. NÃO use free (dorme e derruba vendas).
     region: virginia
     rootDir: .
-    buildCommand: cd backend && npm install
+    buildCommand: cd backend && npm install && npx playwright install chromium --with-deps
     startCommand: cd backend && npm run start:migrate
     healthCheckPath: /healthz
     autoDeploy: true
