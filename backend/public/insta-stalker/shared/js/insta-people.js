@@ -182,6 +182,12 @@
     var PAGE_PREFIX_RE = /^(explicando|aprendendo|ensinando|dicas|mundo|universo|receitas|noticia|tudosobre|frases|humor|memes|curiosidade|pagina|canal)/i;
     // Palavras de ORG / LUGAR / INSTITUICAO / COMERCIO (nao-pessoa).
     var BRAND_WORD_RE = /\b(governo|prefeitura|c[âa]mara|secretaria|instituto|conselho|federal|funda[çc][ãa]o|associa[çc][ãa]o|sindicato|igreja|par[óo]quia|minist[ée]rio|asilo|abrigo|ong|terra[çc]o|restaurante|lanchonete|hamburgueria|pizzaria|hotel|pousada|hospital|cl[íi]nica|consult[óo]rio|escola|col[ée]gio|faculdade|universidade|prefeito|vereador|deputad[oa]|senador|sebrae|senai|sesc|sesi|supermercado|mercado|farm[áa]cia|banda|skincare|barbershop|version)\b/i;
+    // Script NAO-LATINO (kana/kanji/hangul/arabe/cirilico/tailandes/devanagari):
+    // irrelevante pros nossos funis (todos em idioma latino). O alvo brasileiro/
+    // ocidental nao conversa com 'りーもー'/'원재' — e a API de semelhantes as vezes
+    // devolve esse lixo. So filtramos quando o nome NAO tem NENHUMA letra latina.
+    var NONLATIN_LETTER_RE = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0600-\u06ff\u0400-\u04ff\u0e00-\u0e7f\u0900-\u097f]/;
+    var LATIN_LETTER_RE = /[a-zA-Z]/;
     // Remove acentos (inclusive NFD decomposto, que o IG costuma mandar: "ç" => "c" + combinante).
     function stripDia(s) { try { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); } catch (e) { return String(s || '').toLowerCase(); } }
     function firstTokenIsName(fnN) {
@@ -192,6 +198,8 @@
         if (!p) return false;
         var fn = String(p.full_name || '').trim();
         var un = String(p.username || '');
+        // Nome puramente em script nao-latino -> irrelevante pro alvo (funil latino).
+        if (fn && NONLATIN_LETTER_RE.test(fn) && !LATIN_LETTER_RE.test(fn)) return true;
         var fnN = stripDia(fn), unN = stripDia(un);     // sem acento (NFD-safe)
         var known = firstTokenIsName(fnN);              // 1o token e nome proprio conhecido?
         if (BRAND_RE.test(fn) || BRAND_RE.test(fnN) || BRAND_RE.test(un)) return true;
@@ -211,7 +219,7 @@
         if (!known) {
             var toks = fnN.replace(/[^0-9a-z\s]/g, ' ').trim().split(/\s+/);
             for (var ti = 1; ti < toks.length; ti++) {
-                if (/^(de|do|da|dos|das)$/.test(toks[ti])) return true;
+                if (/^(de|do|da|dos|das|of|the|for)$/.test(toks[ti])) return true;
             }
         }
         // "Fulano e Beltrano" / "A & B" => dupla/coletivo (não é 1 pessoa).
@@ -306,11 +314,18 @@
     }
 
     function dedupe(list) {
-        var seen = Object.create(null), out = [];
+        var seen = Object.create(null), seenName = Object.create(null), out = [];
         list.forEach(function (p) {
-            var k = (p && (p.username || p.full_name) || '').toLowerCase();
-            if (!k || seen[k]) return;
-            seen[k] = 1; out.push(p);
+            var k = (p && p.username || '').toLowerCase();
+            // nome de exibicao normalizado: pega "perfil repetido" (contas
+            // diferentes com o MESMO nome), que ficava feio na caixa.
+            var nm = stripDia(String(p && p.full_name || '')).replace(/[^a-z0-9]/g, '');
+            if (k && seen[k]) return;
+            if (nm && nm.length >= 4 && seenName[nm]) return;
+            if (!k && !nm) return;
+            if (k) seen[k] = 1;
+            if (nm && nm.length >= 4) seenName[nm] = 1;
+            out.push(p);
         });
         return out;
     }
