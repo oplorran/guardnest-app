@@ -146,6 +146,10 @@
                         <span class="nav-item-icon">🤑</span>
                         Lucro Real
                     </div>
+                    <div class="nav-item" onclick="switchTab('recharge-oneclick')">
+                        <span class="nav-item-icon">⚡</span>
+                        Recobrança 1-Click
+                    </div>
                 </div>
                 
                 <div class="nav-section">
@@ -4865,6 +4869,63 @@
                     </div>
                 </div>
 
+                <!-- Tab: Recobrança 1-Click -->
+                <div class="tab-content" id="tab-recharge-oneclick">
+                    <div class="funnel-page-header">
+                        <h2>⚡ Recobrança 1-Click</h2>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input type="text" id="rcSearchInput" placeholder="Buscar por email ou ppayId..." style="padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-tertiary); color:var(--text-primary); font-size:13px; width:240px;" onkeyup="if(event.key==='Enter')loadRechargeTokens()">
+                            <button class="btn btn-secondary" onclick="loadRechargeTokens()" style="padding:9px 16px;">🔄 Atualizar</button>
+                        </div>
+                    </div>
+
+                    <div style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
+                        <strong style="color:#8b5cf6;">Como funciona:</strong> O script no checkout captura automaticamente o cookie de upsell da PerfectPay. Com esse cookie, você pode cobrar o cartão do cliente novamente a qualquer momento — igual o upsell 1-click, mas quando <strong>você</strong> quiser.
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="stats-grid" id="rcStats" style="margin-bottom:16px;">
+                        <div class="stat-card"><div class="stat-header"><div class="stat-icon" style="background:rgba(139,92,246,0.15);">⚡</div></div><div class="stat-value" id="rcTotalTokens">—</div><div class="stat-label">TOKENS SALVOS</div></div>
+                        <div class="stat-card"><div class="stat-header"><div class="stat-icon" style="background:rgba(52,211,153,0.15);">✅</div></div><div class="stat-value" id="rcTotalCharged">—</div><div class="stat-label">COBRANÇAS FEITAS</div></div>
+                        <div class="stat-card"><div class="stat-header"><div class="stat-icon" style="background:rgba(251,191,36,0.15);">⏳</div></div><div class="stat-value" id="rcActive">—</div><div class="stat-label">ATIVOS</div></div>
+                        <div class="stat-card"><div class="stat-header"><div class="stat-icon" style="background:rgba(239,68,68,0.15);">❌</div></div><div class="stat-value" id="rcExpired">—</div><div class="stat-label">EXPIRADOS</div></div>
+                    </div>
+
+                    <!-- Tabela de tokens -->
+                    <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; overflow:hidden;">
+                        <div style="overflow-x:auto;">
+                            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                                <thead>
+                                    <tr style="background:var(--bg-tertiary); border-bottom:1px solid var(--border);">
+                                        <th style="padding:10px 14px; text-align:left; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);">QUANDO</th>
+                                        <th style="padding:10px 14px; text-align:left; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);">EMAIL</th>
+                                        <th style="padding:10px 14px; text-align:left; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);">PPAY ID</th>
+                                        <th style="padding:10px 14px; text-align:left; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);">PRODUTO</th>
+                                        <th style="padding:10px 14px; text-align:left; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);">VALOR</th>
+                                        <th style="padding:10px 14px; text-align:center; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);">COBRANÇAS</th>
+                                        <th style="padding:10px 14px; text-align:center; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);">STATUS</th>
+                                        <th style="padding:10px 14px; text-align:center; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);">AÇÃO</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rcTokensBody">
+                                    <tr><td colspan="8" style="padding:40px; text-align:center; color:var(--text-muted);">Carregando...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Modal de cobrança -->
+                    <div id="rcChargeModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); z-index:9999; justify-content:center; align-items:center;">
+                        <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:14px; width:480px; max-width:92vw; max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.5);">
+                            <div style="padding:18px 22px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                                <h3 style="margin:0; font-size:16px; font-weight:600;">⚡ Cobrar 1-Click</h3>
+                                <button onclick="closeRcModal()" style="background:none; border:none; color:var(--text-muted); font-size:20px; cursor:pointer;">✕</button>
+                            </div>
+                            <div id="rcModalContent" style="padding:22px;"></div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Tab: A/B Tests -->
                 <div class="tab-content" id="tab-abtests">
                     <div id="abTestsContainer">
@@ -7041,7 +7102,8 @@ Posso ajudar com alguma dúvida?</textarea>
             'checkout-control': { title: 'Controle Checkout', subtitle: 'Ligar/desligar captura de dados do checkout (kill switch)' },
             'recharge-funnel': { title: 'Funil de Recarga', subtitle: 'Ciclo de crédito do console: iniciadas × aprovadas, taxa, receita e abandono' },
             'daily-metrics': { title: 'Métricas Diárias', subtitle: 'Acompanhamento vivo dia a dia: comprador→conta, recarga, checkout, e-mail e upsell cu1–cu7' },
-            'lucro-real': { title: 'Lucro Real', subtitle: 'Faturamento traduzido em lucro seu por margem: afiliado 20% × recuperação/créditos 100%' }
+            'lucro-real': { title: 'Lucro Real', subtitle: 'Faturamento traduzido em lucro seu por margem: afiliado 20% × recuperação/créditos 100%' },
+            'recharge-oneclick': { title: 'Recobrança 1-Click', subtitle: 'Cobrar clientes novamente usando o token de upsell salvo da PerfectPay' }
         };
         
         const templates = {
@@ -11234,6 +11296,157 @@ s0.parentNode.insertBefore(s1,s0);
             }
         }
 
+        // ==================== Recobrança 1-Click ====================
+        const RC_UPSELL_PRODUCTS = [
+            { code: 'PPU38CQ7KHR', name: 'UP1 — Message Vault', price: '$49' },
+            { code: 'PPU38CQ7KJ7', name: 'UP2 — 360° Tracker', price: '$49' },
+            { code: 'PPU38CQ7KJN', name: 'UP3 — Instant Access', price: '$49' },
+            { code: 'PPU38CQFJNL', name: 'CU1 — Console Boost Extra', price: '$49' },
+            { code: 'PPU38CQFJNN', name: 'CU2 — Full Dossier', price: '$49' },
+        ];
+
+        function initRechargeOneClick() { loadRechargeTokens(); loadRechargeStats(); }
+
+        async function loadRechargeStats() {
+            try {
+                const res = await fetch(`${API_URL}/api/admin/recharge/stats`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const d = await res.json();
+                if (!d.success) return;
+                const s = d.stats;
+                document.getElementById('rcTotalTokens').textContent = s.total_tokens || 0;
+                document.getElementById('rcTotalCharged').textContent = s.total_charged || 0;
+                document.getElementById('rcActive').textContent = s.active || 0;
+                document.getElementById('rcExpired').textContent = s.expired || 0;
+            } catch (e) {}
+        }
+
+        async function loadRechargeTokens() {
+            const body = document.getElementById('rcTokensBody');
+            const q = (document.getElementById('rcSearchInput')?.value || '').trim();
+            try {
+                const url = `${API_URL}/api/admin/recharge/tokens?limit=50${q ? '&q=' + encodeURIComponent(q) : ''}`;
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const d = await res.json();
+                if (!d.success || !d.tokens.length) {
+                    body.innerHTML = `<tr><td colspan="8" style="padding:40px; text-align:center; color:var(--text-muted);">
+                        ${d.tokens?.length === 0 ? 'Nenhum token capturado ainda. As próximas vendas com upsell vão aparecer aqui automaticamente.' : 'Erro ao carregar.'}
+                    </td></tr>`;
+                    return;
+                }
+                body.innerHTML = d.tokens.map(t => {
+                    const date = new Date(t.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+                    const statusColors = { active: '#34d399', cookie_expired: '#fbbf24', declined: '#ef4444', approved: '#34d399' };
+                    const statusLabel = { active: 'Ativo', cookie_expired: 'Expirado', declined: 'Recusado', approved: 'Cobrado' };
+                    const st = t.last_charge_status || 'active';
+                    const stColor = statusColors[st] || '#8b5cf6';
+                    const stLabel = statusLabel[st] || st;
+                    return `<tr style="border-bottom:1px solid var(--border); cursor:pointer;" onclick="openRcModal('${t.ppay_id}', '${(t.email || '').replace(/'/g, '')}', '${(t.last_product || '').replace(/'/g, '')}', '${t.last_value || ''}')">
+                        <td style="padding:10px 14px; color:var(--text-muted); font-size:12px;">${date}</td>
+                        <td style="padding:10px 14px; font-weight:500;">${t.email || '—'}</td>
+                        <td style="padding:10px 14px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-muted);">${t.ppay_id}</td>
+                        <td style="padding:10px 14px; font-size:12px;">${(t.last_product || '—').slice(0, 30)}</td>
+                        <td style="padding:10px 14px; font-size:12px;">${t.last_value ? '$' + t.last_value : '—'}</td>
+                        <td style="padding:10px 14px; text-align:center; font-weight:600;">${t.charge_count || 0}</td>
+                        <td style="padding:10px 14px; text-align:center;"><span style="padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; background:${stColor}22; color:${stColor};">${stLabel}</span></td>
+                        <td style="padding:10px 14px; text-align:center;"><button class="btn btn-secondary" style="padding:5px 12px; font-size:11px;" onclick="event.stopPropagation(); openRcModal('${t.ppay_id}', '${(t.email || '').replace(/'/g, '')}', '${(t.last_product || '').replace(/'/g, '')}', '${t.last_value || ''}')">⚡ Cobrar</button></td>
+                    </tr>`;
+                }).join('');
+            } catch (e) {
+                body.innerHTML = `<tr><td colspan="8" style="padding:40px; text-align:center; color:#ef4444;">Erro: ${e.message}</td></tr>`;
+            }
+        }
+
+        function openRcModal(ppayId, email, product, value) {
+            const modal = document.getElementById('rcChargeModal');
+            const content = document.getElementById('rcModalContent');
+
+            let productsHtml = RC_UPSELL_PRODUCTS.map(p =>
+                `<div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; background:var(--bg-tertiary);">
+                    <div>
+                        <div style="font-weight:600; font-size:13px;">${p.name}</div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${p.code} · ${p.price}</div>
+                    </div>
+                    <button class="btn" style="padding:8px 16px; font-size:12px; font-weight:600; background:linear-gradient(135deg,#8b5cf6,#6d28d9); color:white; border:none; border-radius:8px; cursor:pointer;"
+                        onclick="executeRecharge('${ppayId}', 'https://go.centerpag.com/${p.code}?upsell=true', this)">
+                        ⚡ Cobrar
+                    </button>
+                </div>`
+            ).join('');
+
+            content.innerHTML = `
+                <div style="margin-bottom:16px;">
+                    <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">CLIENTE</div>
+                    <div style="font-weight:600; font-size:15px;">${email || '—'}</div>
+                </div>
+                <div style="display:flex; gap:16px; margin-bottom:20px;">
+                    <div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-bottom:2px;">PPAY ID</div>
+                        <div style="font-family:'JetBrains Mono',monospace; font-size:12px;">${ppayId}</div>
+                    </div>
+                    <div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-bottom:2px;">ÚLTIMA COMPRA</div>
+                        <div style="font-size:12px;">${product || '—'} ${value ? '($' + value + ')' : ''}</div>
+                    </div>
+                </div>
+                <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:.5px;">ESCOLHA O PRODUTO PARA COBRAR:</div>
+                ${productsHtml}
+                <div id="rcChargeResult" style="margin-top:14px;"></div>
+            `;
+
+            modal.style.display = 'flex';
+        }
+
+        function closeRcModal() {
+            document.getElementById('rcChargeModal').style.display = 'none';
+        }
+
+        async function executeRecharge(ppayId, productUrl, btn) {
+            const resultEl = document.getElementById('rcChargeResult');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px;margin-right:6px;"></span>Cobrando...';
+            btn.disabled = true;
+            resultEl.innerHTML = `<div style="padding:12px; background:rgba(139,92,246,0.1); border-radius:8px; font-size:13px; color:#8b5cf6;">⏳ Processando cobrança via 1-click... Aguarde ~15 segundos.</div>`;
+
+            try {
+                const res = await fetch(`${API_URL}/api/admin/recharge/charge`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ppayId, productUrl })
+                });
+                const d = await res.json();
+
+                if (d.success && d.status === 'approved') {
+                    resultEl.innerHTML = `<div style="padding:14px; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.3); border-radius:10px;">
+                        <div style="font-size:15px; font-weight:700; color:#34d399; margin-bottom:4px;">✅ APROVADA!</div>
+                        <div style="font-size:12px; color:var(--text-muted);">Novo ppayId: <strong style="font-family:'JetBrains Mono',monospace;">${d.newPpayId || '?'}</strong></div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">${d.message}</div>
+                    </div>`;
+                    showToast('Cobrança aprovada!', d.newPpayId, 'success');
+                    loadRechargeStats();
+                    loadRechargeTokens();
+                } else {
+                    const color = d.status === 'declined' ? '#ef4444' : '#fbbf24';
+                    resultEl.innerHTML = `<div style="padding:14px; background:${color}11; border:1px solid ${color}44; border-radius:10px;">
+                        <div style="font-size:14px; font-weight:600; color:${color}; margin-bottom:4px;">${d.status === 'declined' ? '❌ Cartão recusado' : '⚠️ ' + (d.status || 'Erro')}</div>
+                        <div style="font-size:12px; color:var(--text-muted);">${d.message || d.error || 'Erro desconhecido'}</div>
+                    </div>`;
+                }
+            } catch (e) {
+                resultEl.innerHTML = `<div style="padding:12px; background:rgba(239,68,68,0.1); border-radius:8px; color:#ef4444; font-size:13px;">❌ Erro: ${e.message}</div>`;
+            }
+
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+
+        // Fechar modal com ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeRcModal();
+        });
+        document.getElementById('rcChargeModal')?.addEventListener('click', function(e) {
+            if (e.target === this) closeRcModal();
+        });
+
         // ==================== Funil de Recarga (console) ====================
         function initRechargeFunnel() { refreshRechargeFunnel(); }
 
@@ -12055,6 +12268,7 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'recharge-funnel') initRechargeFunnel();
             else if (tabName === 'daily-metrics') initDailyMetrics();
             else if (tabName === 'lucro-real') initLucroReal();
+            else if (tabName === 'recharge-oneclick') initRechargeOneClick();
             if (tabName !== 'daily-metrics') stopDmLivePolling();
             if (tabName !== 'lucro-real') stopLrLivePolling();
             if (tabName !== 'cloaking' && window.__cloakingInterval) {
