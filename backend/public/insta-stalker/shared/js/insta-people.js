@@ -181,7 +181,7 @@
     // Prefixos tipicos de PAGINA colados no handle (explicandoX, dicasX...).
     var PAGE_PREFIX_RE = /^(explicando|aprendendo|ensinando|dicas|mundo|universo|receitas|noticia|tudosobre|frases|humor|memes|curiosidade|pagina|canal)/i;
     // Palavras de ORG / LUGAR / INSTITUICAO / COMERCIO (nao-pessoa).
-    var BRAND_WORD_RE = /\b(governo|prefeitura|c[âa]mara|secretaria|instituto|funda[çc][ãa]o|associa[çc][ãa]o|sindicato|igreja|par[óo]quia|minist[ée]rio|asilo|abrigo|ong|terra[çc]o|restaurante|lanchonete|hamburgueria|pizzaria|hotel|pousada|hospital|cl[íi]nica|consult[óo]rio|escola|col[ée]gio|faculdade|universidade|prefeito|vereador|deputad[oa]|senador|sebrae|senai|sesc|sesi|supermercado|mercado|farm[áa]cia|banda|skincare|barbershop)\b/i;
+    var BRAND_WORD_RE = /\b(governo|prefeitura|c[âa]mara|secretaria|instituto|conselho|federal|funda[çc][ãa]o|associa[çc][ãa]o|sindicato|igreja|par[óo]quia|minist[ée]rio|asilo|abrigo|ong|terra[çc]o|restaurante|lanchonete|hamburgueria|pizzaria|hotel|pousada|hospital|cl[íi]nica|consult[óo]rio|escola|col[ée]gio|faculdade|universidade|prefeito|vereador|deputad[oa]|senador|sebrae|senai|sesc|sesi|supermercado|mercado|farm[áa]cia|banda|skincare|barbershop|version)\b/i;
     // Remove acentos (inclusive NFD decomposto, que o IG costuma mandar: "ç" => "c" + combinante).
     function stripDia(s) { try { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); } catch (e) { return String(s || '').toLowerCase(); } }
     function firstTokenIsName(fnN) {
@@ -203,9 +203,17 @@
         // full_name = handle concatenado, tudo minusculo e longo => PAGINA (ex: explicandoastronomia).
         if (/^[a-z0-9._]{14,}$/.test(fn)) return true;
         if (PAGE_PREFIX_RE.test(un)) return true;
-        // "X de/do/da Y" onde X NAO e nome proprio => lugar/org ("Governo do...", "Asilo de...").
-        var toks = fnN.replace(/[^0-9a-z\s]/g, ' ').trim().split(/\s+/);
-        if (toks.length >= 3 && /^(de|do|da|dos|das)$/.test(toks[1]) && !known) return true;
+        // Sigla institucional entre parenteses: "(CFP)", "(CRP-06)" => org.
+        if (/\([A-Z]{2,6}[-0-9]*\)/.test(fn)) return true;
+        // Conector "de/do/da" em QUALQUER posicao quando o 1o token NAO e nome
+        // proprio => lugar/org ("Governo do...", "Asilo de...", "Conselho Federal
+        // de Psicologia"). Mantem "Rafael Santos de Oliveira" (Rafael e nome).
+        if (!known) {
+            var toks = fnN.replace(/[^0-9a-z\s]/g, ' ').trim().split(/\s+/);
+            for (var ti = 1; ti < toks.length; ti++) {
+                if (/^(de|do|da|dos|das)$/.test(toks[ti])) return true;
+            }
+        }
         // "Fulano e Beltrano" / "A & B" => dupla/coletivo (não é 1 pessoa).
         if (/\b\w{3,}\s+(e|&|and|y)\s+\w{3,}/i.test(fn)) return true;
         return false;
@@ -415,17 +423,19 @@
         // de recorrer ao acervo fake. Mesma estrategia do perfil privado.
         var followSet = {};
         pool.forEach(function (p) { var k = (p.username || '').toLowerCase(); if (k) followSet[k] = 1; });
-        var simWanted = [], simWeak = [];
+        var simWanted = [], simWeak = [], simUnknowns = [];
         dedupe(readArr('instagram_similar'))
             .filter(function (p) { return p && p.username && p.profile_pic_url && !looksLikeBrand(p) && !followSet[(p.username || '').toLowerCase()]; })
             .forEach(function (p) {
                 var gs = guessGender(p, true);
                 if (want && gs === want) { simWanted.push(p); return; }
                 if (want && gs && gs !== 'unknown') return; // mesmo genero do alvo -> fora
-                if (want && guessGender(p, false) === want) simWeak.push(p);
+                if (want && guessGender(p, false) === want) { simWeak.push(p); return; }
+                simUnknowns.push(p); // semelhante REAL de genero ambiguo (completa a caixa)
             });
         simWanted = seededShuffle(simWanted, seed + '|sw');
         simWeak = seededShuffle(simWeak, seed + '|swk');
+        simUnknowns = seededShuffle(simUnknowns, seed + '|swu');
 
         var result;
 
@@ -441,8 +451,12 @@
             // estrangeiros, reais e nao-marca) — TUDO antes de semelhantes. Assim
             // perfil publico fica cheio com gente que o alvo segue de verdade.
             // Semelhantes so completam o que faltar; acervo fake e o ULTIMO recurso.
-            var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV).concat(unknowns)
-                .concat(simWanted).concat(simWeak);
+            // Ordem: HOMENS/mulheres reais (oposto) primeiro — follows antes de
+            // semelhantes — depois AMBIGUOS reais (follows e semelhantes) pra
+            // encher a caixa. Tudo real; acervo fake so abaixo do piso.
+            var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV)
+                .concat(simWanted).concat(simWeak)
+                .concat(unknowns).concat(simUnknowns);
             var fillers = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
             var nReal = Math.min(reals.length, min);
             // Piso: abaixo disso completamos (com REAIS ambiguos/mesmo-genero ou, so
