@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=28"></script>
     <script src="js/instagram-api.js?v=28"></script>
-    <script src="/insta-stalker/shared/js/insta-people.js?v=21"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=22"></script>
     <script>window.CONVERSION_CONFIG = { social: false, viewers: false, exit: false, exitCta: 'cta.html' };</script>
     <script src="/insta-stalker/shared/js/conversion-widgets.js?v=16" defer></script>
     <style>
@@ -530,7 +530,7 @@
     }
     var times = ['maintenant', '2 min', '12 min', '48 min', '1 h', '2 h', '3 h', 'hier', 'hier', '1 j', '2 j', '3 j', '5 j', '1 sem'];
     var onlineIdx = { 0: 1, 2: 1, 4: 1, 7: 1 };
-    var CONV_COUNT = 14;
+    var CONV_COUNT = Math.max(1, Math.min(14, people.length));  // so a qtde de pessoas REAIS que existir (sem padding fake/repeticao)
 
     (function renderConvs() {
         var host = el('convList');

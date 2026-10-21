@@ -411,37 +411,29 @@
             // Ordem dos REAIS: mulheres comuns > comuns por terminação >
             // verificadas (famosas por último). Tudo ANTES do acervo fake.
             // Reais primeiro: quem o alvo SEGUE (comuns > terminacao > verificadas),
-            // depois CONTAS SEMELHANTES reais. O acervo fake so entra se faltar.
+            // depois CONTAS SEMELHANTES reais. O acervo fake so entra como ULTIMO
+            // recurso — e so o suficiente pra caixa nao ficar vazia.
             var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV).concat(simWanted).concat(simWeak);
             var fillers = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
             var nReal = Math.min(reals.length, min);
-            // Conta privada (lista = contas semelhantes): o lead não sabe quem o
-            // alvo segue, então completar com gente REAL do outro gênero/ambígua
-            // é melhor que repetir pessoas ou usar o acervo fake. Fake só se ainda faltar.
+            // Piso: abaixo disso completamos (com REAIS ambiguos/mesmo-genero ou, so
+            // em ultimo caso, acervo fake) pra caixa nao parecer vazia/quebrada.
+            var FLOOR_MIN = Math.min(min, 8);
             var fromSimilar = false;
             try { fromSimilar = localStorage.getItem('stories_source') === 'similar'; } catch (e) {}
             if (fromSimilar) {
                 var extras = unknowns.concat(sameG);
                 var nExtra = Math.max(0, Math.min(extras.length, min - nReal));
                 result = spreadFillers(reals.slice(0, nReal), extras.slice(0, nExtra));
-                var nFakeP = Math.max(0, Math.min(fillers.length, min - result.length, 8));
-                if (nFakeP) result = spreadFillers(result, fillers.slice(0, nFakeP));
+                var nFakeP = Math.max(0, Math.min(fillers.length, FLOOR_MIN - result.length));
+                if (nFakeP > 0) result = spreadFillers(result, fillers.slice(0, nFakeP));
                 return result;
             }
-            // LIMITE de fakes graduado pela qtde de reais:
-            //   >=12 reais -> 0 fakes (sobra gente real; o feed REPETE reais via
-            //                 wrap do getSuspect em vez de mostrar acervo);
-            //   >=6  reais -> no máx. 3 fakes (espalhados);
-            //   <6   reais -> até 8 (evita feed vazio p/ alvo que segue quase ninguém).
-            var fakeCap = (nReal >= 12) ? 0 : (nReal >= 6 ? 3 : 8);
-            var nFake = Math.max(0, Math.min(fillers.length, min - nReal, fakeCap));
+            // PUBLICO: com reais suficientes (>= piso), ZERO acervo fake — a tela
+            // mostra exatamente os reais que existirem (o direct ajusta a qtde de
+            // linhas). Abaixo do piso, completa so o necessario com acervo.
+            var nFake = (nReal >= FLOOR_MIN) ? 0 : Math.max(0, Math.min(fillers.length, FLOOR_MIN - nReal));
             result = spreadFillers(reals.slice(0, nReal), fillers.slice(0, nFake));
-            // Só se houver POUQUÍSSIMAS reais (alvo que segue quase ninguém do gênero
-            // desejado) completamos com ambíguos/mesmo-gênero reais, evitando feed vazio.
-            if (nReal < 6) {
-                for (var u2 = 0; u2 < unknowns.length && result.length < min; u2++) result.push(unknowns[u2]);
-                for (var sg = 0; sg < sameG.length && result.length < min; sg++) result.push(sameG[sg]);
-            }
         } else {
             // Acesso direto sem quiz (genero-alvo desconhecido): usa ambiguos.
             result = wanted.slice();
