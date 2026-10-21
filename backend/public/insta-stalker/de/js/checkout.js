@@ -25,18 +25,19 @@
             .catch(function () {});
     } catch (e) {}
 
+    var _cfgPromise = null;
     function loadConfig() {
         if (_cfg) return Promise.resolve(_cfg);
-        return fetch(API_BASE + '/config')
+        if (_cfgPromise) return _cfgPromise;           // dedup: cliques simultâneos compartilham 1 fetch
+        _cfgPromise = fetch(API_BASE + '/config')
             .then(function (r) { return r.json(); })
-            .then(function (c) { _cfg = c || {}; return _cfg; })
+            .then(function (c) { _cfg = c || {}; _cfgPromise = null; return _cfg; })
             .catch(function (e) {
-                // NAO grava a falha em _cfg: {} e truthy, então o memo no topo
-                // devolveria esse objeto vazio pelo resto da visita — o botao de
-                // comprar quebrava de vez e o aviso "tente novamente" era mentira.
                 console.warn('Insta config failed:', e);
+                _cfgPromise = null;                    // permite retry no próximo clique
                 return {};
             });
+        return _cfgPromise;
     }
 
     function urlForPlan(config, plan) {
@@ -199,9 +200,17 @@
     // Captura de lead acontece ANTES da oferta (lead-capture.html), entao no
     // clique de comprar seguimos direto pro checkout — sem pedir dados no pior
     // momento (a pessoa ja informou nome/email/WhatsApp antes de ver o preco).
+    function _resetCheckoutBtns() {
+        window.__zsGoingCheckout = false;
+        try { document.querySelectorAll('[data-checkout]').forEach(function (b) { if (b.dataset.origHtml) b.innerHTML = b.dataset.origHtml; b.style.opacity = ''; b.style.pointerEvents = ''; }); } catch (e) {}
+    }
     window.goToCheckout = function (plan, username) {
+        if (window.__zsGoingCheckout) return;          // trava duplo-clique / spam de cliques
+        window.__zsGoingCheckout = true;
         plan = (plan === 'basic') ? 'basic' : 'complete';
-        return _proceedCheckout(plan, username);
+        try { document.querySelectorAll('[data-checkout]').forEach(function (b) { if (!b.dataset.origHtml) b.dataset.origHtml = b.innerHTML; b.innerHTML = '\u23f3 ' + b.dataset.origHtml; b.style.opacity = '.8'; b.style.pointerEvents = 'none'; }); } catch (e) {}
+        setTimeout(_resetCheckoutBtns, 4000);          // se nao redirecionou (config lento/erro), libera p/ tentar de novo
+        return _proceedCheckout(plan, username).catch(function () { _resetCheckoutBtns(); });
     };
 
     function initButtons() {
