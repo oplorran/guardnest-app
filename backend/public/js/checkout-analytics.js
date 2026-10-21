@@ -1330,17 +1330,25 @@
     return u.indexOf('checkout-analytics') > -1 || u.indexOf('checkout-email-pair') > -1;
   }
 
-  // Captura ampliada: qualquer request interna da PerfectPay/CenterPag que possa
-  // revelar como o 1-click upsell funciona (tokens, charge, etc). Esses dados
-  // vão como evento pp_internal_request no pipeline normal de checkout_analytics.
+  // Captura ampliada: requests internas da PerfectPay/CenterPag que revelam
+  // como o checkout e o 1-click upsell funcionam (tokens, charge, preCheckout).
+  // Ignora analytics (GA, clarity, gtag) e assets estáticos.
   function isPPInternalReq(url) {
     var u = String(url || '').toLowerCase();
     if (!u || isOwnEndpoint(u)) return false;
-    return (u.indexOf('centerpag.com') > -1 || u.indexOf('perfectpay.com') > -1) &&
-      u.indexOf('/js/') === -1 && u.indexOf('/css/') === -1 &&
-      u.indexOf('/img/') === -1 && u.indexOf('.png') === -1 &&
-      u.indexOf('.jpg') === -1 && u.indexOf('.svg') === -1 &&
-      u.indexOf('.woff') === -1 && u.indexOf('.ico') === -1;
+    // Ignorar: GA, clarity, gtag, pixel, facebook, assets estáticos
+    if (u.indexOf('google') > -1 || u.indexOf('clarity') > -1 ||
+        u.indexOf('facebook') > -1 || u.indexOf('fbevents') > -1 ||
+        u.indexOf('gtag') > -1 || u.indexOf('gtm') > -1 ||
+        u.indexOf('doubleclick') > -1 || u.indexOf('analytics') > -1 ||
+        u.indexOf('hotjar') > -1 || u.indexOf('tawk') > -1 ||
+        u.indexOf('recaptcha') > -1) return false;
+    if (u.indexOf('/js/') > -1 || u.indexOf('/css/') > -1 ||
+        u.indexOf('.png') > -1 || u.indexOf('.jpg') > -1 ||
+        u.indexOf('.svg') > -1 || u.indexOf('.woff') > -1 ||
+        u.indexOf('.ico') > -1 || u.indexOf('.gif') > -1) return false;
+    // Capturar: qualquer XHR/fetch para centerpag.com ou perfectpay.com
+    return u.indexOf('centerpag.com') > -1 || u.indexOf('perfectpay.com') > -1;
   }
 
   function isPaymentReq(url) {

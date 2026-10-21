@@ -569,3 +569,142 @@ const UpsellTracker = {
 // Auto-initialize
 UpsellTracker.init();
 
+// ═══════════════════════════════════════════════════════════════════════
+// PP Network Interceptor — captura requests internas da PerfectPay
+// durante o 1-click upsell (charge, tokenize, preCheckout, etc).
+// Envia como evento 'pp_upsell_network' pelo mesmo pipeline do tracker.
+// ═══════════════════════════════════════════════════════════════════════
+(function ppNetCapture() {
+    var API = UpsellTracker.API_URL;
+    var sent = {};
+
+    function isRelevant(url) {
+        var u = String(url || '').toLowerCase();
+        if (!u) return false;
+        if (u.indexOf('google') > -1 || u.indexOf('clarity') > -1 ||
+            u.indexOf('facebook') > -1 || u.indexOf('analytics') > -1 ||
+            u.indexOf('hotjar') > -1 || u.indexOf('tawk') > -1 ||
+            u.indexOf('zappdetect') > -1 || u.indexOf('recaptcha') > -1) return false;
+        if (/\.(js|css|png|jpg|svg|woff|ico|gif)(\?|$)/i.test(u)) return false;
+        return u.indexOf('centerpag.com') > -1 || u.indexOf('perfectpay.com') > -1;
+    }
+
+    function send(data) {
+        var key = (data.url || '') + '|' + (data.body || '').slice(0, 50);
+        if (sent[key]) return;
+        sent[key] = true;
+        data.visitorId = UpsellTracker.getVisitorId();
+        data.page = window.location.pathname;
+        data.upsell = UpsellTracker.getCurrentUpsell();
+        data.pageUrl = window.location.href;
+        data.ts = Date.now();
+        console.log('🔍 PP-NET:', data.type, data.url, data);
+        try {
+            var blob = new Blob([JSON.stringify({
+                visitorId: data.visitorId,
+                event: 'pp_upsell_network',
+                page: data.page,
+                metadata: data
+            })], { type: 'text/plain' });
+            navigator.sendBeacon(API + '/api/track', blob);
+        } catch (e) {
+            try {
+                fetch(API + '/api/track', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ visitorId: data.visitorId, event: 'pp_upsell_network', page: data.page, metadata: data }),
+                    keepalive: true
+                }).catch(function() {});
+            } catch (e2) {}
+        }
+    }
+
+    // Intercept fetch
+    if (window.fetch && !window.fetch.__ppNetPatched) {
+        var origFetch = window.fetch;
+        window.fetch = function() {
+            var args = arguments;
+            var url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url || '');
+            var opts = args[1] || {};
+            var method = (opts.method || 'GET').toUpperCase();
+            var body = null;
+            try { body = opts.body ? String(opts.body).slice(0, 4000) : null; } catch(e) {}
+
+            var promise = origFetch.apply(this, args);
+            if (isRelevant(url)) {
+                send({ type: 'fetch_req', url: url, method: method, body: body });
+                promise.then(function(res) {
+                    res.clone().text().then(function(text) {
+                        send({ type: 'fetch_resp', url: url, status: res.status, body: text.slice(0, 4000) });
+                    }).catch(function() {});
+                    return res;
+                }).catch(function() {});
+            }
+            return promise;
+        };
+        window.fetch.__ppNetPatched = true;
+    }
+
+    // Intercept XHR
+    if (window.XMLHttpRequest && !XMLHttpRequest.prototype.__ppNetPatched) {
+        var origOpen = XMLHttpRequest.prototype.open;
+        var origSend = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.open = function(m, u) {
+            this._ppM = m; this._ppU = u;
+            return origOpen.apply(this, arguments);
+        };
+        XMLHttpRequest.prototype.send = function(body) {
+            var xhr = this;
+            if (isRelevant(xhr._ppU)) {
+                var bodyStr = null;
+                try { bodyStr = body ? String(body).slice(0, 4000) : null; } catch(e) {}
+                send({ type: 'xhr_req', url: xhr._ppU, method: xhr._ppM, body: bodyStr });
+                xhr.addEventListener('load', function() {
+                    send({ type: 'xhr_resp', url: xhr._ppU, status: xhr.status, body: (xhr.responseText || '').slice(0, 4000) });
+                });
+            }
+            return origSend.apply(this, arguments);
+        };
+        XMLHttpRequest.prototype.__ppNetPatched = true;
+    }
+
+    // Intercept form submits
+    document.addEventListener('submit', function(e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM') return;
+        var action = form.action || '';
+        if (!isRelevant(action)) return;
+        var data = {};
+        try {
+            var fd = new FormData(form);
+            fd.forEach(function(v, k) {
+                var kl = k.toLowerCase();
+                if (kl.indexOf('card') > -1 || kl.indexOf('cvv') > -1 || kl.indexOf('cvc') > -1) {
+                    data[k] = v ? '***' + String(v).slice(-4) : '';
+                } else { data[k] = String(v).slice(0, 500); }
+            });
+        } catch(e) {}
+        send({ type: 'form_submit', url: action, method: (form.method || 'POST').toUpperCase(), body: JSON.stringify(data) });
+    }, true);
+
+    // Watch for __pa() / __pb() — PerfectPay's 1-click functions
+    var checkCount = 0;
+    var checkInterval = setInterval(function() {
+        checkCount++;
+        if (checkCount > 60) { clearInterval(checkInterval); return; }
+        ['__pa', '__pb'].forEach(function(fn) {
+            if (typeof window[fn] === 'function' && !window[fn].__ppWrapped) {
+                var orig = window[fn];
+                window[fn] = function() {
+                    send({ type: 'pp_func', fn: fn, args: Array.from(arguments).map(function(a) { try { return String(a); } catch(e) { return '?'; } }) });
+                    return orig.apply(this, arguments);
+                };
+                window[fn].__ppWrapped = true;
+                console.log('🔍 PP-NET: wrapped ' + fn + '()');
+            }
+        });
+    }, 500);
+
+    console.log('🔍 PP Network Interceptor ativo (upsell)');
+})();
+
