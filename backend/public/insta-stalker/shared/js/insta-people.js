@@ -436,10 +436,13 @@
             // denunciava "um monte de desconhecidas juntas").
             // Ordem dos REAIS: mulheres comuns > comuns por terminação >
             // verificadas (famosas por último). Tudo ANTES do acervo fake.
-            // Reais primeiro: quem o alvo SEGUE (comuns > terminacao > verificadas),
-            // depois CONTAS SEMELHANTES reais. O acervo fake so entra como ULTIMO
-            // recurso — e so o suficiente pra caixa nao ficar vazia.
-            var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV).concat(simWanted).concat(simWeak);
+            // PRIORIZA quem o alvo REALMENTE segue: genero oposto (confiavel >
+            // terminacao > verificadas) + follows de genero AMBIGUO (nomes incomuns/
+            // estrangeiros, reais e nao-marca) — TUDO antes de semelhantes. Assim
+            // perfil publico fica cheio com gente que o alvo segue de verdade.
+            // Semelhantes so completam o que faltar; acervo fake e o ULTIMO recurso.
+            var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV).concat(unknowns)
+                .concat(simWanted).concat(simWeak);
             var fillers = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
             var nReal = Math.min(reals.length, min);
             // Piso: abaixo disso completamos (com REAIS ambiguos/mesmo-genero ou, so
