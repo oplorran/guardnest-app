@@ -823,19 +823,6 @@ async function fetchCompleteData(username) {
                         console.error('❌ [STEP 4b] Similar users falhou:', e?.message);
                     }
                 }
-                if ((!followingData || !followingData.length) && (!followersData || !followersData.length)) {
-                    try {
-                        const wantG = seedWantGender(profileData);
-                        if (wantG) {
-                            const seeded = await fetchSeedSimilar(wantG);
-                            if (seeded.length) {
-                                followingData = seeded; followersData = seeded; usedSimilarFallback = true;
-                                try { localStorage.setItem('instagram_similar', JSON.stringify(seeded)); } catch (e) {}
-                                console.log('✅ [STEP 4b] Semente de pessoas comuns (publico):', seeded.length, wantG);
-                            }
-                        }
-                    } catch (e) { console.error('seed fallback (publico) falhou:', e && e.message); }
-                }
             }
         }
 
