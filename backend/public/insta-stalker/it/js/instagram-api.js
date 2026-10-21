@@ -1550,6 +1550,7 @@ console.log('✅ Instagram API loaded (Backend Proxy) - Full Penetration Mode');
     try {
         var path = (location.pathname || '').toLowerCase();
         var map = [
+            ['analyzing', 'analyzing'],
             ['lead-capture', 'lead_capture'],
             ['feed', 'feed'],
             ['direct', 'direct'],
