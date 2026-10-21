@@ -181,25 +181,31 @@
     // Prefixos tipicos de PAGINA colados no handle (explicandoX, dicasX...).
     var PAGE_PREFIX_RE = /^(explicando|aprendendo|ensinando|dicas|mundo|universo|receitas|noticia|tudosobre|frases|humor|memes|curiosidade|pagina|canal)/i;
     // Palavras de ORG / LUGAR / INSTITUICAO / COMERCIO (nao-pessoa).
-    var BRAND_WORD_RE = /\b(governo|prefeitura|c[âa]mara|secretaria|instituto|funda[çc][ãa]o|associa[çc][ãa]o|sindicato|igreja|par[óo]quia|minist[ée]rio|asilo|abrigo|ong|terra[çc]o|restaurante|lanchonete|hamburgueria|pizzaria|hotel|pousada|hospital|cl[íi]nica|consult[óo]rio|escola|col[ée]gio|faculdade|universidade|prefeito|vereador|deputad[oa]|senador|sebrae|senai|sesc|sesi|supermercado|mercado|farm[áa]cia)\b/i;
+    var BRAND_WORD_RE = /\b(governo|prefeitura|c[âa]mara|secretaria|instituto|funda[çc][ãa]o|associa[çc][ãa]o|sindicato|igreja|par[óo]quia|minist[ée]rio|asilo|abrigo|ong|terra[çc]o|restaurante|lanchonete|hamburgueria|pizzaria|hotel|pousada|hospital|cl[íi]nica|consult[óo]rio|escola|col[ée]gio|faculdade|universidade|prefeito|vereador|deputad[oa]|senador|sebrae|senai|sesc|sesi|supermercado|mercado|farm[áa]cia|banda|skincare|barbershop)\b/i;
+    // Remove acentos (inclusive NFD decomposto, que o IG costuma mandar: "ç" => "c" + combinante).
+    function stripDia(s) { try { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); } catch (e) { return String(s || '').toLowerCase(); } }
+    function firstTokenIsName(fnN) {
+        var t0 = (fnN.replace(/[^0-9a-z\s]/g, ' ').trim().split(/\s+/)[0]) || '';
+        return !!t0 && guessGender({ full_name: t0 }, true) !== 'unknown';
+    }
     function looksLikeBrand(p) {
         if (!p) return false;
         var fn = String(p.full_name || '').trim();
         var un = String(p.username || '');
-        if (BRAND_RE.test(fn) || BRAND_RE.test(un)) return true;
-        if (BRAND_SUB_RE.test(fn) || BRAND_SUB_RE.test(un)) return true;
-        if (BRAND_WORD_RE.test(fn)) return true;
-        // Separador de pagina/marca no nome: "Vitoria Street - carclub", "X | Y".
-        if (/\s[-|\u2013\u2014]\s/.test(fn)) return true;
-        // full_name = handle concatenado, tudo minusculo e longo => PAGINA
-        // (ex.: "explicandoastronomia"). Pessoa real poe nome proprio com espaco/maiuscula.
+        var fnN = stripDia(fn), unN = stripDia(un);     // sem acento (NFD-safe)
+        var known = firstTokenIsName(fnN);              // 1o token e nome proprio conhecido?
+        if (BRAND_RE.test(fn) || BRAND_RE.test(fnN) || BRAND_RE.test(un)) return true;
+        if (BRAND_SUB_RE.test(fn) || BRAND_SUB_RE.test(fnN) || BRAND_SUB_RE.test(unN)) return true;
+        if (BRAND_WORD_RE.test(fn) || BRAND_WORD_RE.test(fnN)) return true;
+        // Separador de pagina/marca ("X | Y", "X - Y") SO quando o 1o token NAO e
+        // nome proprio (mantem "Leonardo Pessanha | Psicologo"; pega "BBC News | Brasil").
+        if (/\s[-|\u2013\u2014]\s/.test(fn) && !known) return true;
+        // full_name = handle concatenado, tudo minusculo e longo => PAGINA (ex: explicandoastronomia).
         if (/^[a-z0-9._]{14,}$/.test(fn)) return true;
         if (PAGE_PREFIX_RE.test(un)) return true;
-        // "X de/do/da Y" onde X NAO e nome proprio conhecido => lugar/org/pagina
-        // (ex.: "Governo do Espirito Santo", "Asilo de Vitoria", "Ponto de Equilibrio",
-        // "Capixaba da Gema"). Mantem "Maria de Souza"/"Joao da Silva" (nomes conhecidos).
-        var _t = fn.toLowerCase().replace(/[^0-9a-z\u00c0-\u00ff\s]/g, ' ').trim().split(/\s+/);
-        if (_t.length >= 3 && /^(de|do|da|dos|das)$/.test(_t[1]) && guessGender({ full_name: _t[0] }, true) === 'unknown') return true;
+        // "X de/do/da Y" onde X NAO e nome proprio => lugar/org ("Governo do...", "Asilo de...").
+        var toks = fnN.replace(/[^0-9a-z\s]/g, ' ').trim().split(/\s+/);
+        if (toks.length >= 3 && /^(de|do|da|dos|das)$/.test(toks[1]) && !known) return true;
         // "Fulano e Beltrano" / "A & B" => dupla/coletivo (não é 1 pessoa).
         if (/\b\w{3,}\s+(e|&|and|y)\s+\w{3,}/i.test(fn)) return true;
         return false;
