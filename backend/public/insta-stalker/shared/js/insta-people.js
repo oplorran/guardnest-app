@@ -175,11 +175,24 @@
         + 'produtora|editora|consultoria|solutions|labs?|company|co|inc|corp)\\b'
         + '|\\.(ai|io|app|com|net|org|store|shop)\\b'
         + '|\\b(g[eê]meos|irm[ãa]os|irm[ãa]s)\\b', 'i');
+    // Substring (sem limite de palavra) — pega marcas coladas: "carclub",
+    // "Carros Capixabas", "petshop...", etc. Palavras de negocio comuns.
+    var BRAND_SUB_RE = /club|clube|carros|autos|motos|im[oó]ve|imobili|petshop|barbear|tattoo|burger|lanch|atacad|distribuidora/i;
+    // Prefixos tipicos de PAGINA colados no handle (explicandoX, dicasX...).
+    var PAGE_PREFIX_RE = /^(explicando|aprendendo|ensinando|dicas|mundo|universo|receitas|noticia|tudosobre|frases|humor|memes|curiosidade|pagina|canal)/i;
     function looksLikeBrand(p) {
         if (!p) return false;
-        var fn = String(p.full_name || '');
+        var fn = String(p.full_name || '').trim();
         var un = String(p.username || '');
         if (BRAND_RE.test(fn) || BRAND_RE.test(un)) return true;
+        if (BRAND_SUB_RE.test(fn) || BRAND_SUB_RE.test(un)) return true;
+        // Separador de pagina/marca no nome: "Vitoria Street - carclub", "X | Y".
+        if (/\s[-|\u2013\u2014]\s/.test(fn)) return true;
+        // full_name = handle concatenado, tudo minusculo e longo => PAGINA
+        // (ex.: "explicandoastronomia"). Pessoa real poe nome proprio com espaco/maiuscula.
+        if (/^[a-z0-9._]{14,}$/.test(fn)) return true;
+        if (PAGE_PREFIX_RE.test(un)) return true;
+        if (/\bda gema\b/i.test(fn)) return true;
         // "Fulano e Beltrano" / "A & B" => dupla/coletivo (não é 1 pessoa).
         if (/\b\w{3,}\s+(e|&|and|y)\s+\w{3,}/i.test(fn)) return true;
         return false;
@@ -418,7 +431,7 @@
             var nReal = Math.min(reals.length, min);
             // Piso: abaixo disso completamos (com REAIS ambiguos/mesmo-genero ou, so
             // em ultimo caso, acervo fake) pra caixa nao parecer vazia/quebrada.
-            var FLOOR_MIN = Math.min(min, 8);
+            var FLOOR_MIN = Math.min(min, 6);
             var fromSimilar = false;
             try { fromSimilar = localStorage.getItem('stories_source') === 'similar'; } catch (e) {}
             if (fromSimilar) {
