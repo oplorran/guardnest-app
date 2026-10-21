@@ -396,6 +396,19 @@
             var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV);
             var fillers = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
             var nReal = Math.min(reals.length, min);
+            // Conta privada (lista = contas semelhantes): o lead não sabe quem o
+            // alvo segue, então completar com gente REAL do outro gênero/ambígua
+            // é melhor que repetir pessoas ou usar o acervo fake. Fake só se ainda faltar.
+            var fromSimilar = false;
+            try { fromSimilar = localStorage.getItem('stories_source') === 'similar'; } catch (e) {}
+            if (fromSimilar) {
+                var extras = unknowns.concat(sameG);
+                var nExtra = Math.max(0, Math.min(extras.length, min - nReal));
+                result = spreadFillers(reals.slice(0, nReal), extras.slice(0, nExtra));
+                var nFakeP = Math.max(0, Math.min(fillers.length, min - result.length, 8));
+                if (nFakeP) result = spreadFillers(result, fillers.slice(0, nFakeP));
+                return result;
+            }
             // LIMITE de fakes graduado pela qtde de reais:
             //   >=12 reais -> 0 fakes (sobra gente real; o feed REPETE reais via
             //                 wrap do getSuspect em vez de mostrar acervo);
