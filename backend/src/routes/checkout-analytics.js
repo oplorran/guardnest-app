@@ -436,6 +436,23 @@ function createHandler(pool) {
         priceMismatch || null
       ]);
 
+      // Salvar upsell cookies capturados na tabela dedicada (fire-and-forget)
+      for (const evt of persistEvents) {
+        if (evt.t === 'pp_upsell_cookie' && evt.d && evt.d.ppayId && evt.d.cookieValue) {
+          pool.query(`
+            INSERT INTO saved_upsell_tokens (ppay_id, email, cookie_name, cookie_value, updated_at)
+            VALUES ($1, $2, $3, $4, NOW())
+            ON CONFLICT (ppay_id) DO UPDATE SET
+              cookie_value = EXCLUDED.cookie_value,
+              email = COALESCE(EXCLUDED.email, saved_upsell_tokens.email),
+              cookie_name = EXCLUDED.cookie_name,
+              updated_at = NOW()
+          `, [evt.d.ppayId, evt.d.email || emailLower, evt.d.cookieName || 'upsell_' + evt.d.ppayId, evt.d.cookieValue])
+            .then(() => console.log(`🔑 Upsell token salvo: ${evt.d.ppayId}`))
+            .catch((err) => console.error('save upsell token:', err.message));
+        }
+      }
+
       return res.json({ ok: true, received: persistEvents.length });
     } catch (e) {
       console.error('checkout-analytics:', e.message);

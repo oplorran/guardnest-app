@@ -2025,6 +2025,11 @@
           if (!_upsellCookieSent[name] && value.length > 10) {
             _upsellCookieSent[name] = true;
             var ppayId = name.replace('upsell_', '');
+            // ESTENDE o cookie pra 1 ano no browser
+            try {
+              document.cookie = name + '=' + value + '; path=/; secure; max-age=31536000; samesite=none';
+              log('🔑 Cookie estendido pra 1 ano:', name);
+            } catch (ex) {}
             queueEvent('pp_upsell_cookie', {
               ppayId: ppayId,
               cookieName: name,

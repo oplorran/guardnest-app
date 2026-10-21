@@ -1374,6 +1374,7 @@ app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
 app.use('/api/admin/upsell', require('./src/routes/admin-upsell'));
 app.use('/api/admin/subscriptions', adminSubscriptionsRoutes);
 app.use('/api/admin/perfectpay', perfectpayApiRoutes);
+app.use('/', require('./src/routes/admin-recharge')(pool));
 app.use('/api/admin/criativos', require('./src/routes/admin-criativos'));
 app.use('/api/admin/afiliados', require('./src/routes/admin-afiliados'));
 app.use('/api/rec', require('./src/routes/rec'));  // Gravação de sessão (ingest público)

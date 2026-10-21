@@ -1378,6 +1378,31 @@ async function _initDatabaseCore() {
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_schg_status ON subscription_charges(status);`);
         console.log('✅ Subscription tables ready (subscriptions, subscription_charges)');
 
+        // ── Tokens de upsell capturados (1-click recharge) ──
+        // Cookie upsell_{ppayId} capturado do checkout da PerfectPay.
+        // Permite recobrança via Playwright setando o cookie no browser.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS saved_upsell_tokens (
+                id SERIAL PRIMARY KEY,
+                ppay_id VARCHAR(60) NOT NULL,
+                email VARCHAR(255),
+                cookie_name VARCHAR(80) NOT NULL,
+                cookie_value TEXT NOT NULL,
+                product_url VARCHAR(500),
+                charge_count INTEGER DEFAULT 0,
+                last_charged_at TIMESTAMPTZ,
+                last_charge_status VARCHAR(30),
+                last_charge_ppay_id VARCHAR(60),
+                status VARCHAR(20) DEFAULT 'active',
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                updated_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+        await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_saved_upsell_ppay ON saved_upsell_tokens(ppay_id);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_saved_upsell_email ON saved_upsell_tokens(email);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_saved_upsell_status ON saved_upsell_tokens(status);`);
+        console.log('✅ Saved upsell tokens table ready');
+
     } catch (error) {
         console.error('❌ Database init error:', error.message);
         throw error;
