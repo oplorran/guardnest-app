@@ -16,7 +16,7 @@
     <script>window.CONVERSION_CONFIG = { social: false, viewers: false, exit: false, exitCta: 'cta.html' };</script>
     <script src="/insta-stalker/shared/js/conversion-widgets.js?v=16" defer></script>
     <style>
-        body { background: #efefef; }
+        body { background: #efefef; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important; }
         .ig-app {
             width: 100%; max-width: 480px; margin: 0 auto; background: #ffffff;
             min-height: 100vh; position: relative; box-shadow: 0 0 40px rgba(0,0,0,.06);
@@ -183,7 +183,7 @@
         .dm-tabs .tab { padding: 7px 14px; border-radius: 999px; background: transparent; color: #262626; font-weight: 600; font-size: 15px; }
         .dm-tabs .tab.active { background: #efefef; font-weight: 700; }
         .dm-tabs .tab.active::after { display: none; }
-        .dm-search .pill .metai { width: 18px; height: 18px; flex: none; }
+        .dm-search .pill .metai { width: 16px; height: 16px; flex: none; opacity: .95; }
         .conv .cv-right { flex-direction: row; align-items: center; gap: 11px; }
         .conv .cv-cam { display: grid; place-items: center; flex: none; }
         .conv .cv-cam svg { width: 24px; height: 24px; stroke: #262626; fill: none; }
@@ -213,7 +213,7 @@
     <!-- Search -->
     <div class="dm-search">
         <div class="pill">
-            <svg class="metai" viewBox="0 0 24 24"><defs><linearGradient id="maiGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0082FB"/><stop offset=".5" stop-color="#8E5BF0"/><stop offset="1" stop-color="#FF3C78"/></linearGradient></defs><path fill="url(#maiGrad)" d="M12 2.2c1.5 3.5 3.3 5.3 6.8 6.8-3.5 1.5-5.3 3.3-6.8 6.8-1.5-3.5-3.3-5.3-6.8-6.8C8.7 7.5 10.5 5.7 12 2.2z"/></svg>
+            <svg class="metai" viewBox="0 0 24 24"><defs><linearGradient id="maiGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A8CF8"/><stop offset=".55" stop-color="#7A5AF0"/><stop offset="1" stop-color="#A75AD6"/></linearGradient></defs><path fill="url(#maiGrad)" d="M12 2.6c1.4 3.3 3.1 5 6.4 6.4-3.3 1.4-5 3.1-6.4 6.4-1.4-3.3-3.1-5-6.4-6.4C8.9 7.7 10.6 6 12 2.6z"/></svg>
             Demande à Meta AI ou recherche
         </div>
     </div>
@@ -366,6 +366,7 @@
     }
 
     el('dmUser').textContent = (profile.full_name || TARGET);
+    try { var _vf = document.querySelector('.dm-top .dm-verif'); if (_vf && !(profile && profile.is_verified)) _vf.style.display = 'none'; } catch (e) {}
 
     function goCta() {
         // IC "limpo": indo ver a oferta -> ViewContent. O InitiateCheckout real
@@ -386,6 +387,7 @@
         u = u || {};
         setImg(el('lcAv'), u.profile_pic_url, u.username || u.full_name);
         el('lcName').textContent = nameOfSafe(u);
+        try { var _pv = document.querySelector('#lockPop .lc-name .v'); if (_pv) _pv.style.display = (u && u.is_verified) ? '' : 'none'; } catch (e) {}
         try { el('lcUnread').textContent = String(2 + Math.floor(Math.random() * 6)); } catch (e) {}
         (function buildWave() {
             var w = el('lcWave'); if (!w || w.childNodes.length) return;
