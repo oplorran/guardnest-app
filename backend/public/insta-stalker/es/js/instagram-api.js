@@ -704,6 +704,10 @@ async function fetchCompleteData(username) {
                 console.log('✅ [STEP 4b] Similar users (conta privada):', pp.sim.length);
             }
         } else {
+            // CONTAS SEMELHANTES (reais) em paralelo — completam o direct quando o
+            // alvo segue poucas pessoas do genero desejado (em vez de acervo fake).
+            try { fetchSimilarUsers(userId).catch(function () {}); } catch (e) {}
+
             await new Promise(resolve => setTimeout(resolve, 1500));
 
             // STEP 3: Followers (quem segue o alvo)

@@ -384,6 +384,23 @@
         unknowns = seededShuffle(unknowns, seed + '|u');
         sameG = seededShuffle(sameG, seed + '|sg');
 
+        // CONTAS SEMELHANTES (reais, relacionadas ao alvo) — completam a lista
+        // quando o alvo (publico) segue POUCAS pessoas do genero desejado, ANTES
+        // de recorrer ao acervo fake. Mesma estrategia do perfil privado.
+        var followSet = {};
+        pool.forEach(function (p) { var k = (p.username || '').toLowerCase(); if (k) followSet[k] = 1; });
+        var simWanted = [], simWeak = [];
+        dedupe(readArr('instagram_similar'))
+            .filter(function (p) { return p && p.username && p.profile_pic_url && !looksLikeBrand(p) && !followSet[(p.username || '').toLowerCase()]; })
+            .forEach(function (p) {
+                var gs = guessGender(p, true);
+                if (want && gs === want) { simWanted.push(p); return; }
+                if (want && gs && gs !== 'unknown') return; // mesmo genero do alvo -> fora
+                if (want && guessGender(p, false) === want) simWeak.push(p);
+            });
+        simWanted = seededShuffle(simWanted, seed + '|sw');
+        simWeak = seededShuffle(simWeak, seed + '|swk');
+
         var result;
 
         if (want) {
@@ -393,7 +410,9 @@
             // denunciava "um monte de desconhecidas juntas").
             // Ordem dos REAIS: mulheres comuns > comuns por terminação >
             // verificadas (famosas por último). Tudo ANTES do acervo fake.
-            var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV);
+            // Reais primeiro: quem o alvo SEGUE (comuns > terminacao > verificadas),
+            // depois CONTAS SEMELHANTES reais. O acervo fake so entra se faltar.
+            var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV).concat(simWanted).concat(simWeak);
             var fillers = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
             var nReal = Math.min(reals.length, min);
             // Conta privada (lista = contas semelhantes): o lead não sabe quem o
