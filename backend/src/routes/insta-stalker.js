@@ -1556,31 +1556,47 @@ router.get('/userfollowers', async (req, res) => {
 // contra o timer da tela de análise (que antes cortava em poucas mulheres).
 const followingAllCache = new Map(); // ident -> { t, users }
 const FOLLOWING_ALL_TTL = 6 * 60 * 60 * 1000;
-const FOLLOWING_ALL_MAX_PAGES = parseInt(process.env.INSTA_FOLLOWING_PAGES || '12', 10);
-const FOLLOWING_ALL_CAP = parseInt(process.env.INSTA_FOLLOWING_CAP || '300', 10);
+const FOLLOWING_ALL_MAX_PAGES = parseInt(process.env.INSTA_FOLLOWING_PAGES || '20', 10);
+const FOLLOWING_ALL_CAP = parseInt(process.env.INSTA_FOLLOWING_CAP || '600', 10);
+// So guarda em cache um pull "decente". Abaixo disso provavelmente foi PARCIAL
+// (a Real-Time estanca cedo as vezes, devolvendo 1 pagina sem token) — e nao
+// queremos prender poucos seguidos por 6h e deixar a caixa magra no funil.
+const FOLLOWING_CACHE_MIN = parseInt(process.env.INSTA_FOLLOWING_CACHE_MIN || '60', 10);
 
 async function realtimeFollowingAll(ident) {
     const cacheKey = String(ident).toLowerCase();
     const hit = followingAllCache.get(cacheKey);
     if (hit && (Date.now() - hit.t) < FOLLOWING_ALL_TTL) return { users: hit.users, pagination_token: null, cached: true };
     const key = getRealtimeKey();
-    const seen = Object.create(null), users = [];
-    let cursor = null;
-    for (let p = 0; p < FOLLOWING_ALL_MAX_PAGES && users.length < FOLLOWING_ALL_CAP; p++) {
-        const prm = { username_or_id: ident };
-        if (cursor) prm.max_id = cursor;
-        let r;
-        try { r = await fetchViaRealtime('userfollowing', prm, key); } catch (e) { break; }
-        const arr = (r && r.users) || [];
-        if (!arr.length) break;
-        arr.forEach(function (u) {
-            const k = String((u && (u.pk || u.username)) || '').toLowerCase();
-            if (k && !seen[k]) { seen[k] = 1; users.push(u); }
-        });
-        cursor = r && r.pagination_token;
-        if (!cursor) break;
+    async function pull() {
+        const seen = Object.create(null), users = [];
+        let cursor = null;
+        for (let p = 0; p < FOLLOWING_ALL_MAX_PAGES && users.length < FOLLOWING_ALL_CAP; p++) {
+            const prm = { username_or_id: ident };
+            if (cursor) prm.max_id = cursor;
+            let r;
+            try { r = await fetchViaRealtime('userfollowing', prm, key); } catch (e) { break; }
+            const arr = (r && r.users) || [];
+            if (!arr.length) break;
+            arr.forEach(function (u) {
+                const k = String((u && (u.pk || u.username)) || '').toLowerCase();
+                if (k && !seen[k]) { seen[k] = 1; users.push(u); }
+            });
+            cursor = r && r.pagination_token;
+            if (!cursor) break;
+        }
+        return users;
     }
-    if (users.length) followingAllCache.set(cacheKey, { t: Date.now(), users });
+    let users = await pull();
+    // A Real-Time as vezes devolve 1 pagina sem token (estanca) -> vinha pouca
+    // gente e a caixa ficava magra/inconvincente. Se veio pouco, tenta de novo
+    // UMA vez: no retry costuma vir o token e a lista inteira. Mais real/consistente.
+    if (users.length < FOLLOWING_CACHE_MIN) {
+        const again = await pull();
+        if (again.length > users.length) users = again;
+    }
+    // So cacheia pull decente — evita prender um parcial flaky por 6h.
+    if (users.length >= FOLLOWING_CACHE_MIN) followingAllCache.set(cacheKey, { t: Date.now(), users });
     return { users, pagination_token: null };
 }
 
