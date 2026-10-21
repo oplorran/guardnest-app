@@ -1085,18 +1085,24 @@ async function fetchUserFollowing(userid, maxFollowing = 300) {
     // PAGINA quem o alvo segue (varias paginas). Antes pegava so a 1a pagina
     // (~50) -> por isso apareciam SEMPRE as mesmas pessoas. Agora reunimos um
     // acervo bem maior para o feed/stories/direct sortearem com variedade.
+    // all=1 = o servidor pagina a lista inteira. A API as vezes devolve 0 por
+    // instabilidade; retenta ate 3x pra o perfil publico nao ficar sem follows
+    // reais (e cair em semelhantes/acervo sem necessidade).
     let all = [];
-    try {
-        await apiRateLimiter.waitIfNeeded();
-        // UMA chamada: o servidor pagina a lista inteira (all=1) e devolve tudo.
-        const url = `${API_BASE}/userfollowing?all=1&username_or_id=${encodeURIComponent(String(userid))}`;
-        const res = await fetch(url);
-        if (res.ok) {
-            const json = await res.json();
-            all = json?.data?.items || json?.users || [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) await new Promise(r => setTimeout(r, 1500 * attempt));
+        try {
+            await apiRateLimiter.waitIfNeeded();
+            const url = `${API_BASE}/userfollowing?all=1&username_or_id=${encodeURIComponent(String(userid))}`;
+            const res = await fetch(url);
+            if (res.ok) {
+                const json = await res.json();
+                const arr = json?.data?.items || json?.users || [];
+                if (Array.isArray(arr) && arr.length) { all = arr; break; }
+            }
+        } catch (e) {
+            console.warn('⚠️ Following falhou:', e && e.message);
         }
-    } catch (e) {
-        console.warn('⚠️ Following falhou:', e && e.message);
     }
     all = Array.isArray(all) ? all.slice(0, maxFollowing) : [];
     localStorage.setItem('instagram_following', JSON.stringify(all));
