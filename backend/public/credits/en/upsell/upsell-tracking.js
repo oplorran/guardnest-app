@@ -553,6 +553,21 @@ const UpsellTracker = {
             return;
         }
 
+        // Captura o cookie upsell da PerfectPay via iframe invisível
+        try {
+            var ppayParam = new URLSearchParams(window.location.search).get('ppayId') || new URLSearchParams(window.location.search).get('ppayid') || '';
+            if (ppayParam && /^PPC[A-Z0-9]{10,}$/i.test(ppayParam)) {
+                var captureIframe = document.createElement('iframe');
+                captureIframe.src = 'https://checkout.centerpag.com/pay/PPU38CQEQHP?zs_cookie_capture=1&zs_ppay=' + ppayParam;
+                captureIframe.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:none;';
+                captureIframe.setAttribute('tabindex', '-1');
+                captureIframe.setAttribute('aria-hidden', 'true');
+                document.body.appendChild(captureIframe);
+                console.log('🔑 Cookie capture iframe loaded for', ppayParam);
+                setTimeout(function() { try { captureIframe.remove(); } catch(e) {} }, 30000);
+            }
+        } catch (e) {}
+
         // Enrich purchase data on FIRST upsell page (buyer just completed checkout)
         // This captures fbc/fbp from browser and associates with the transaction
         this.enrichPurchase();
