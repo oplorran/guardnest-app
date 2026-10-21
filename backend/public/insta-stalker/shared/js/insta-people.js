@@ -182,12 +182,22 @@
     var PAGE_PREFIX_RE = /^(explicando|aprendendo|ensinando|dicas|mundo|universo|receitas|noticia|tudosobre|frases|humor|memes|curiosidade|pagina|canal)/i;
     // Palavras de ORG / LUGAR / INSTITUICAO / COMERCIO (nao-pessoa).
     var BRAND_WORD_RE = /\b(governo|prefeitura|c[âa]mara|secretaria|instituto|conselho|federal|funda[çc][ãa]o|associa[çc][ãa]o|sindicato|igreja|par[óo]quia|minist[ée]rio|asilo|abrigo|ong|terra[çc]o|restaurante|lanchonete|hamburgueria|pizzaria|hotel|pousada|hospital|cl[íi]nica|consult[óo]rio|escola|col[ée]gio|faculdade|universidade|prefeito|vereador|deputad[oa]|senador|sebrae|senai|sesc|sesi|supermercado|mercado|farm[áa]cia|banda|skincare|barbershop|version)\b/i;
-    // Script NAO-LATINO (kana/kanji/hangul/arabe/cirilico/tailandes/devanagari):
-    // irrelevante pros nossos funis (todos em idioma latino). O alvo brasileiro/
-    // ocidental nao conversa com 'りーもー'/'원재' — e a API de semelhantes as vezes
-    // devolve esse lixo. So filtramos quando o nome NAO tem NENHUMA letra latina.
-    var NONLATIN_LETTER_RE = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0600-\u06ff\u0400-\u04ff\u0e00-\u0e7f\u0900-\u097f]/;
-    var LATIN_LETTER_RE = /[a-zA-Z]/;
+    // Deteccao de ESCRITA do nome, pra casar a REGIAO das sugestoes com a do ALVO
+    // (o funil e GLOBAL). Mantemos a escrita do alvo + latim (base universal) e
+    // descartamos regiao alheia (ruido que a API injeta: 'りーもー'/'원재' num alvo
+    // brasileiro, por ex.). Assim serve pra QUALQUER perfil do mundo: alvo arabe
+    // mantem arabes, alvo japones mantem japoneses, alvo latino dropa o CJK.
+    function scriptOf(name) {
+        var s = String(name || '');
+        if (/[\u3040-\u30ff\u3400-\u9fff]/.test(s)) return 'cjk';        // kana/kanji
+        if (/[\uac00-\ud7af]/.test(s)) return 'hangul';                 // coreano
+        if (/[\u0600-\u06ff]/.test(s)) return 'arabic';
+        if (/[\u0400-\u04ff]/.test(s)) return 'cyrillic';
+        if (/[\u0e00-\u0e7f]/.test(s)) return 'thai';
+        if (/[\u0900-\u097f]/.test(s)) return 'devanagari';
+        if (/[a-zA-Z]/.test(s)) return 'latin';
+        return 'other';
+    }
     // Remove acentos (inclusive NFD decomposto, que o IG costuma mandar: "ç" => "c" + combinante).
     function stripDia(s) { try { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); } catch (e) { return String(s || '').toLowerCase(); } }
     function firstTokenIsName(fnN) {
@@ -198,8 +208,6 @@
         if (!p) return false;
         var fn = String(p.full_name || '').trim();
         var un = String(p.username || '');
-        // Nome puramente em script nao-latino -> irrelevante pro alvo (funil latino).
-        if (fn && NONLATIN_LETTER_RE.test(fn) && !LATIN_LETTER_RE.test(fn)) return true;
         var fnN = stripDia(fn), unN = stripDia(un);     // sem acento (NFD-safe)
         var known = firstTokenIsName(fnN);              // 1o token e nome proprio conhecido?
         if (BRAND_RE.test(fn) || BRAND_RE.test(fnN) || BRAND_RE.test(un)) return true;
@@ -398,6 +406,16 @@
         var targetG = getTargetGender();
         var want = opposite(targetG); // genero que queremos mostrar (mulheres p/ alvo homem)
 
+        // ESCRITA do alvo: casamos a regiao das sugestoes com a do alvo (funil
+        // global). Mantemos a MESMA escrita do alvo + latim (base universal) e
+        // descartamos regiao alheia (ruido da API). Funciona p/ qualquer perfil.
+        var targetScript = 'latin';
+        try { var _tp = JSON.parse(localStorage.getItem('instagram_profile') || '{}'); if (_tp && _tp.full_name) targetScript = scriptOf(_tp.full_name); } catch (e) {}
+        function scriptOK(p) {
+            var sc = scriptOf((p && p.full_name) || '');
+            return sc === 'latin' || sc === targetScript;
+        }
+
         // SO usamos quem o alvo SEGUE (following). Seguidores (quem segue o
         // alvo) NUNCA entram como "suspeitos": sao estranhos que o alvo nem
         // segue de volta e o lead reconhece na hora ("ela nem segue esse cara").
@@ -409,7 +427,7 @@
         // mas vão para o FIM da fila dos reais (famosos/influencers só aparecem se
         // faltar gente comum) — ver separação wantedV/wantedWeakV abaixo.
         var pool = dedupe(following)
-            .filter(function (p) { return p && p.username && !looksLikeBrand(p); });
+            .filter(function (p) { return p && p.username && !looksLikeBrand(p) && scriptOK(p); });
 
         var withGender = pool.filter(function (p) { return p.profile_pic_url; });
 
@@ -452,7 +470,7 @@
         pool.forEach(function (p) { var k = (p.username || '').toLowerCase(); if (k) followSet[k] = 1; });
         var simWanted = [], simWeak = [], simUnknowns = [];
         dedupe(readArr('instagram_similar'))
-            .filter(function (p) { return p && p.username && p.profile_pic_url && !looksLikeBrand(p) && !followSet[(p.username || '').toLowerCase()]; })
+            .filter(function (p) { return p && p.username && p.profile_pic_url && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
             .forEach(function (p) {
                 var gs = guessGender(p, true);
                 if (want && gs === want) { simWanted.push(p); return; }
@@ -492,12 +510,18 @@
             var fromSimilar = false;
             try { fromSimilar = localStorage.getItem('stories_source') === 'similar'; } catch (e) {}
             if (fromSimilar) {
-                var extras = unknowns.concat(sameG);
-                var nExtra = Math.max(0, Math.min(extras.length, min - nReal));
-                result = spreadFillers(reals.slice(0, nReal), extras.slice(0, nExtra));
-                var nFakeP = Math.max(0, Math.min(fillers.length, FLOOR_MIN - result.length));
-                if (nFakeP > 0) result = spreadFillers(result, fillers.slice(0, nFakeP));
-                return result;
+                // PRIVADO: so existem "sugestoes". Preenche com QUALIDADE pra
+                // qualquer perfil do mundo: (1) reais do GENERO desejado, (2)
+                // acervo LOCALIZADO (limpo, genero certo) pra completar a caixa,
+                // (3) ambiguos reais so no fim, se ainda faltar. NUNCA o mesmo
+                // genero do alvo (quebra o ciume) — sameG fica de fora de proposito.
+                var realWanted = wanted.concat(wantedWeak).concat(simWanted).concat(simWeak)
+                    .concat(wantedV).concat(wantedWeakV);
+                var ambig = unknowns.concat(simUnknowns);
+                var out = realWanted.slice(0, min);
+                if (out.length < min) out = spreadFillers(out, fillers.slice(0, min - out.length));
+                if (out.length < min && ambig.length) out = spreadFillers(out, ambig.slice(0, min - out.length));
+                return out;
             }
             // PUBLICO: com reais suficientes (>= piso), ZERO acervo fake — a tela
             // mostra exatamente os reais que existirem (o direct ajusta a qtde de
