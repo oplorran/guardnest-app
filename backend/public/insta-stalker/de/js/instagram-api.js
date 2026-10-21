@@ -607,7 +607,7 @@ async function fetchTaggedCount(userid) {
 // por teste (devolvem pessoas nao-verificadas).
 const SEED_SIMILAR_PKS = {
     female: ['2730876', '29866126'],   // -> mulheres comuns
-    male:   ['1565065195', '6829554']  // -> homens comuns
+    male:   ['1565065195']             // -> homens comuns (thiagonigro, so-homens limpa)
 };
 function seedWantGender(profileData) {
     var tg = null;
