@@ -544,7 +544,7 @@
             var online = onlineIdx[i] ? '<span class="cv-online"></span>' : '';
             var ring = ringIdx[i] ? ' ring' : '';
             html += '<div class="conv" role="button" tabindex="0" data-i="' + i + '">' +
-                '<div class="cv-av' + ring + '">' + imgTag(u.profile_pic_url, u.username || u.full_name) + online + '<span class="cv-lockmini">🔒</span></div>' +
+                '<div class="cv-av' + ring + '">' + imgTag(u.profile_pic_url, u.username || u.full_name) + online + '</div>' +
                 '<div class="cv-body">' +
                     '<div class="cv-name">' + esc(nameOf(u)) + '</div>' +
                     '<div class="cv-preview' + (unread ? ' unread' : '') + '">' + previewHtml(i, u) + ' · ' + esc(times[i % times.length]) + '</div>' +
