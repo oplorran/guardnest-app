@@ -1784,7 +1784,18 @@ router.get('/similarusers', async (req, res) => {
     }
 
     try {
-        const data = await proxyToRapidAPI('/similarusers/', { userid });
+        let data = null;
+        // Prioriza o realtime (similar_users_v2 = "contas sugeridas" NATIVAS do IG,
+        // mais ligadas a rede real do alvo). A cadeia generica (prosocial) devolve
+        // sugestao global/mista (ex.: contas asiaticas, paginas) que nao tem a ver
+        // com o alvo. So cai pra cadeia se o realtime vier vazio.
+        if (getRealtimeKey() && !PROVIDER_DISABLED.has('realtime')) {
+            try {
+                const r = await fetchViaRealtime('similarusers', { username_or_id: userid }, getRealtimeKey());
+                if (r && Array.isArray(r.users) && r.users.length) data = r;
+            } catch (e) { /* cai pra cadeia padrao */ }
+        }
+        if (!data) data = await proxyToRapidAPI('/similarusers/', { userid });
         res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta similarusers error:', error.message);
