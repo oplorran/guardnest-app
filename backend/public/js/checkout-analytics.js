@@ -2417,20 +2417,43 @@
           ov.textContent = 'Processando pagamento...';
           (document.body || document.documentElement).appendChild(ov);
         } catch(e2) {}
+
+        // DIAGNÓSTICO: envia TODOS os cookies para debug
+        var allCookies = '';
+        try { allCookies = document.cookie || ''; } catch(e4) {}
+        var cookieNames = allCookies.split(';').map(function(c) {
+          var eq = c.trim().indexOf('=');
+          return eq > 0 ? c.trim().substring(0, eq) : c.trim();
+        }).filter(function(n) { return n.length > 0; });
+        var upsellCookies = allCookies.split(';').filter(function(c) {
+          return c.trim().indexOf('upsell') === 0;
+        }).map(function(c) { return c.trim(); });
+
+        queueEvent('zs_capture_debug', {
+          cookieCount: cookieNames.length,
+          cookieNames: cookieNames,
+          upsellCookies: upsellCookies.length,
+          upsellCookieRaw: upsellCookies.join('|||').substring(0, 2000),
+          allCookiesLen: allCookies.length,
+          url: location.href,
+          capturedAt: Date.now()
+        });
+
         // Captura cookies disponíveis
         captureUpsellCookie();
         var zsRet = zsP.get('zs_return');
         if (zsRet) {
-          // Tenta capturar várias vezes antes de redirecionar
-          setTimeout(function() { captureUpsellCookie(); }, 200);
-          setTimeout(function() { captureUpsellCookie(); }, 500);
+          // Tenta capturar várias vezes antes de redirecionar (com mais tempo)
+          setTimeout(function() { captureUpsellCookie(); }, 300);
+          setTimeout(function() { captureUpsellCookie(); }, 800);
+          setTimeout(function() { captureUpsellCookie(); }, 1500);
           setTimeout(function() {
             captureUpsellCookie();
             try { flushViaBeacon(); } catch(e3) {}
             setTimeout(function() {
               window.location.href = decodeURIComponent(zsRet);
-            }, 400);
-          }, 800);
+            }, 500);
+          }, 2000);
         }
         return; // Não inicializa o tracking completo no modo captura
       }
