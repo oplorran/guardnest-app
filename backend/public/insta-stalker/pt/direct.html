@@ -187,8 +187,11 @@
         .conv .cv-right { flex-direction: row; align-items: center; gap: 11px; }
         .conv .cv-cam { display: grid; place-items: center; flex: none; }
         .conv .cv-cam svg { width: 24px; height: 24px; stroke: #262626; fill: none; }
-        .conv .cv-av.ring::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(from 25deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888, #f09433); z-index: 0; }
-        .conv .cv-av.ring img { position: relative; z-index: 1; border: 2.5px solid #fff; }
+        .conv .cv-av.ring { border-radius: 50%; }
+        .conv .cv-av.ring::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(from 150deg at 50% 50%, #feda75, #fa7e1e 15%, #d62976 45%, #962fbf 70%, #4f5bd5 90%, #feda75); z-index: 0; }
+        .conv .cv-av.ring::after { content: ""; position: absolute; inset: -1.5px; border-radius: 50%; background: #fff; z-index: 0; }
+        .conv .cv-av.ring img { position: relative; z-index: 1; border: 2px solid #fff; }
+        .conv .cv-av.ring .cv-online { z-index: 2; }
         .ig-nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 45; width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: space-around; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: #ffffff; border-top: 1px solid #dbdbdb; }
         .ig-nav .nav-ic { position: relative; display: grid; place-items: center; cursor: pointer; }
         .ig-nav .nav-ic svg { width: 26px; height: 26px; stroke: #262626; }
