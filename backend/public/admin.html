@@ -7146,14 +7146,22 @@ Estou aqui para esclarecer tudo! 😊`
                 });
                 
                 if (response.status === 401 || response.status === 403) {
-                    // Token expired or invalid - force re-login
-                    console.log('Token expired, forcing re-login');
-                    localStorage.removeItem('adminToken');
-                    localStorage.removeItem('adminUser');
-                    authToken = null;
-                    token = null;
-                    location.reload();
-                    return;
+                    // Retry uma vez antes de forçar re-login (evita restart por 401 transitório)
+                    console.warn('⚠️ 401 na validação — tentando de novo em 2s...');
+                    await new Promise(r => setTimeout(r, 2000));
+                    const retry = await fetch(`${API_URL}/api/admin/stats`, {
+                        headers: { 'Authorization': `Bearer ${authToken}` }
+                    });
+                    if (retry.status === 401 || retry.status === 403) {
+                        console.log('Token expired, forcing re-login');
+                        localStorage.removeItem('adminToken');
+                        localStorage.removeItem('adminUser');
+                        authToken = null;
+                        token = null;
+                        location.reload();
+                        return;
+                    }
+                    console.warn('✅ 401 era transitório — continuando');
                 }
                 
                 // Token is valid - fetch profile if needed
@@ -17052,10 +17060,31 @@ s0.parentNode.insertBefore(s1,s0);
         }
         // ==================== END GOOGLE CLOAKING MONITOR ====================
 
-        function logout() {
-            localStorage.removeItem('adminToken');
-            localStorage.removeItem('adminUser');
-            location.reload();
+        let __logoutInProgress = false;
+        async function logout() {
+            // Confirma se o 401 é real (token morto) ou transitório (server
+            // reiniciando, deploy, rate-limit) antes de derrubar a sessão.
+            if (__logoutInProgress) return;
+            __logoutInProgress = true;
+            console.warn('⚠️ logout() chamado — confirmando se o token realmente expirou...', new Error('trace').stack);
+            try {
+                await new Promise(r => setTimeout(r, 1500));
+                const tk = localStorage.getItem('adminToken');
+                if (!tk) { __logoutInProgress = false; return; }
+                const r = await fetch(`${API_URL}/api/admin/stats`, { headers: { 'Authorization': `Bearer ${tk}` } });
+                if (r.status === 401 || r.status === 403) {
+                    console.warn('🔒 Token confirmado inválido — fazendo logout');
+                    localStorage.removeItem('adminToken');
+                    localStorage.removeItem('adminUser');
+                    location.reload();
+                    return;
+                }
+                console.warn('✅ 401 era transitório — sessão mantida, sem restart');
+            } catch (e) {
+                console.warn('✅ Falha de rede ao confirmar logout — sessão mantida, sem restart', e);
+            } finally {
+                __logoutInProgress = false;
+            }
         }
         
         // Store current user info
@@ -28407,7 +28436,7 @@ Posso ajudar em algo mais? 😊`
         }
         
         // ==================== REAL-TIME ACTIVE USERS ====================
-        let activeUsersInterval = null;
+        var activeUsersInterval;
         let lastActiveUsersCount = null;
         
         async function loadActiveUsers() {
@@ -29366,7 +29395,7 @@ Posso ajudar em algo mais? 😊`
         }
         
         // ==================== TRAFFIC SOURCES CHART ====================
-        let trafficChart = null;
+        var trafficChart;
         
         function initTrafficSourcesChart() {
             const ctx = document.getElementById('trafficSourcesChart')?.getContext('2d');
