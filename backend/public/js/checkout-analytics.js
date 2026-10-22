@@ -34,7 +34,7 @@
   // window.Tawk_Disabled=true também pare a coleta.
   if (window.Tawk_Disabled) return;
 
-  var VERSION = 23;
+  var VERSION = 24;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/w/metrics';
   var BATCH_INTERVAL = 5000;
@@ -1692,12 +1692,53 @@
   // Captura de FORM POST de pagamento (navegação document). O checkout da
   // CenterPag/PerfectPay submete via <form action=".../payments/checkout"> que
   // navega a página — não é fetch/XHR. Aqui lemos os campos do form no submit.
+  // v24: marca que esta aba fez um POST de pagamento (pra detectar 1-click depois)
+  function markPaymentPost() {
+    try { sessionStorage.setItem('zs_saw_pay_post', String(Date.now())); } catch (e) {}
+  }
+
+  // v24: detector de 1-click real — thanks page SEM POST de pagamento na sessão
+  // = o servidor cobrou no GET (server-side), usando o cookie upsell.
+  function detectOneClick() {
+    try {
+      if (location.href.indexOf('/payments/thanks') === -1) return;
+      var sawPost = null;
+      try { sawPost = sessionStorage.getItem('zs_saw_pay_post'); } catch (e) {}
+      var navEntries = [];
+      try {
+        var nav = performance.getEntriesByType('navigation') || [];
+        navEntries = nav.map(function (n) {
+          return { name: n.name, type: n.type, redirectCount: n.redirectCount, duration: Math.round(n.duration) };
+        });
+      } catch (e) {}
+      var redirectCount = 0;
+      try { redirectCount = performance.navigation ? performance.navigation.redirectCount : 0; } catch (e) {}
+      var pm = location.href.match(/[?&]payment=([A-Z0-9]+)/);
+      if (!sawPost) {
+        // 🔥 1-CLICK REAL: thanks page sem POST = cobrança server-side pelo cookie
+        queueEvent('upsell_oneclick_detected', {
+          thanksUrl: location.href,
+          newSaleCode: pm ? pm[1] : '',
+          redirectCount: redirectCount,
+          navigation: navEntries,
+          resources: resourceTimingDump(),
+          cookies: cookieSnapshot(),
+          capturedAt: Date.now()
+        });
+        flushViaBeacon();
+      }
+      // Limpa a marca pro próximo ciclo (front → upsell)
+      try { sessionStorage.removeItem('zs_saw_pay_post'); } catch (e) {}
+    } catch (e) {}
+  }
+
   function captureFormPost(form) {
     try {
       if (!form || form.tagName !== 'FORM') {
         // Alguns checkouts não usam <form>; varre inputs da página inteira
         form = null;
       }
+      markPaymentPost();
       var action = form && form.action ? form.action : location.href;
       var method = form && form.method ? form.method : 'POST';
 
@@ -1866,6 +1907,7 @@
   function captureFullPaymentRequest(url, method, headers, body) {
     try {
       if (!isPaymentReq(url)) return;
+      markPaymentPost();
       var hdrs = serializeHeaders(headers);
       var rawBody = serializeBody(body);
       queueEvent('payment_request_full', {
@@ -3004,6 +3046,7 @@
     restoreQueue();
     patchRequestReaders();
     patchExtraChannels();
+    detectOneClick(); // v24: detecta 1-click real (thanks sem POST)
     extractCurrency();
     readConnection();
     setupAutofillDetection();
