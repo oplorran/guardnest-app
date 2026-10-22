@@ -31,6 +31,14 @@ services:
         value: production
       - key: NODE_VERSION
         value: "20"
+      # ⚠️ CLOAKER DE WHITE — DESLIGADO GLOBALMENTE (pedido do operador, 22/10/2026).
+      # Com "false", a oferta (página preta) é servida para TODOS os hosts e TODOS
+      # os visitantes — incluindo crawler e revisor do Meta. Risco de ban permanente
+      # de conta enquanto não houver outro cloaker (comercial) na frente.
+      # Reative trocando para "true" (ou removendo esta chave). Mudança de env só
+      # vale após restart/redeploy no Render.
+      - key: CLOAKING_ENABLED
+        value: "false"
       - key: DATABASE_URL
         fromDatabase:
           name: zapspy-db
