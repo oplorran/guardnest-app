@@ -39,6 +39,11 @@ services:
       # vale após restart/redeploy no Render.
       - key: CLOAKING_ENABLED
         value: "false"
+      # Funis diretos por domínio (1 domínio por funil/idioma, servido na RAIZ,
+      # sem slug). host=dir (dir relativo a backend/public), separados por vírgula.
+      # Ex.: kidshield.online serve o funil Instagram EN em "/".
+      - key: DIRECT_FUNNEL_DOMAINS
+        value: "kidshield.online=insta-stalker/en"
       - key: DATABASE_URL
         fromDatabase:
           name: zapspy-db

@@ -1084,6 +1084,51 @@ Object.entries(WA_CONTINGENCY).forEach(([prefix, folder]) => {
     app.use(`/whatsapp/${prefix}/:code`, express.static(path.join(funnelPath, folder), staticOpts));
 });
 
+// ════════════════════════════════════════════════════════════════════════
+// DOMÍNIOS DE FUNIL DIRETO (1 domínio por funil/idioma, servido na RAIZ, sem slug)
+// Ex.: kidshield.online → funil Instagram EN em "/". Mesma API/CAPI/pixel do
+// /instagram/en (mesmo backend): só muda o host e o funil nasce na raiz.
+// A navegação do funil é relativa (analyzing.html, cta.html…) e o CAPI manda
+// event_source_url NEUTRO, então nada mais precisa mudar.
+// Config via env DIRECT_FUNNEL_DOMAINS="host=dir,host2=dir2" (dir relativo a
+// backend/public). O default já inclui kidshield.online=insta-stalker/en.
+// ════════════════════════════════════════════════════════════════════════
+const DIRECT_FUNNEL_DOMAINS = (() => {
+    const raw = (process.env.DIRECT_FUNNEL_DOMAINS || 'kidshield.online=insta-stalker/en').trim();
+    const map = {};
+    raw.split(',').map(s => s.trim()).filter(Boolean).forEach(pair => {
+        const i = pair.indexOf('=');
+        if (i < 0) return;
+        const host = pair.slice(0, i).trim().toLowerCase().replace(/^www\./, '');
+        const dir = pair.slice(i + 1).trim().replace(/^\/+|\/+$/g, '');
+        if (host && dir) map[host] = dir;
+    });
+    return map;
+})();
+// Prefixos que NÃO são o funil — caem nos handlers normais (API, assets
+// compartilhados, white, health, etc.). Sem barra final; casa exato ou "/pref/".
+const DIRECT_FUNNEL_SKIP = [
+    '/api', '/insta-stalker', '/instagram', '/whatsapp', '/shared',
+    '/familyguard', '/cybershield', '/credits', '/snap', '/g',
+    '/robots.txt', '/sitemap', '/healthz', '/.well-known', '/app-pt',
+];
+const _directFunnelStatic = {};
+if (Object.keys(DIRECT_FUNNEL_DOMAINS).length) {
+    console.log('🎯 Funis diretos por domínio:', JSON.stringify(DIRECT_FUNNEL_DOMAINS));
+}
+app.use((req, res, next) => {
+    const host = (req.hostname || '').toLowerCase().replace(/^www\./, '');
+    const dir = DIRECT_FUNNEL_DOMAINS[host];
+    if (!dir) return next();
+    const p = req.path || '/';
+    if (DIRECT_FUNNEL_SKIP.some(s => p === s || p.startsWith(s + '/'))) return next();
+    if (!_directFunnelStatic[dir]) {
+        _directFunnelStatic[dir] = express.static(path.join(__dirname, 'public', dir), staticOpts);
+    }
+    // express.static chama next() se o arquivo não existir → cai nos handlers normais.
+    return _directFunnelStatic[dir](req, res, next);
+});
+
 // Instagram Spy
 const instaStalkerPath_forTryfidelo = path.join(__dirname, 'public', 'insta-stalker');
 const INSTAGRAM_LANGS = ['en', 'es', 'pt', 'fr', 'de', 'it'];
