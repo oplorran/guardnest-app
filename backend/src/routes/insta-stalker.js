@@ -381,14 +381,23 @@ function stableIdentifier(params) {
     return id ? String(id).replace(/^@/, '') : null;
 }
 function stableUrl(u) { return `https://www.instagram.com/${u}/`; }
-function mapUser(x) {
+// Lista do IG onde ha profile_pic_id em quem tem foto: quem vier SEM a chave
+// (o IG omite, nao manda null) e conta sem foto. So da pra inferir em lista.
+function listHasPicIds(arr) {
+    return Array.isArray(arr) && arr.some((u) => u && u.profile_pic_id);
+}
+function mapUsers(arr) {
+    const picIdKnown = listHasPicIds(arr);
+    return (arr || []).map((u) => mapUser(u, picIdKnown));
+}
+function mapUser(x, picIdKnown) {
     if (!x || typeof x !== 'object') return x;
     // Conta SEM foto: o IG devolve o boneco cinza como profile_pic_url normal
     // (id de arquivo variável — impossível reconhecer pela URL), mas marca
-    // has_anonymous_profile_picture ou vem sem profile_pic_id. Repassamos a
-    // flag e zeramos a URL p/ o front (direct/chats/seeds) descartar na hora.
+    // has_anonymous_profile_picture ou vem sem profile_pic_id (chave omitida).
+    // Repassamos a flag e zeramos a URL p/ o front (direct/chats) descartar.
     const anon = x.has_anonymous_profile_picture === true
-        || (Object.prototype.hasOwnProperty.call(x, 'profile_pic_id') && !x.profile_pic_id);
+        || (picIdKnown === true && !x.profile_pic_id);
     return {
         pk: x.pk || x.id || x.user_id || null,
         username: x.username || '',
@@ -431,12 +440,12 @@ async function fetchViaStable(operation, params, key) {
         const data = op === 'userfollowing' ? 'following' : 'followers';
         const j = await stableRequest('POST', '/get_ig_user_followers_v2.php', { username_or_url: stableUrl(ident), data, amount: '50', pagination_token: params.pagination_token || '' }, key);
         const arr = (j && (j.users || j.data || j.following || j.followers)) || (Array.isArray(j) ? j : []);
-        return { users: arr.map(mapUser), pagination_token: (j && j.pagination_token) || null };
+        return { users: mapUsers(arr), pagination_token: (j && j.pagination_token) || null };
     }
     if (op === 'similarusers') {
         const j = await stableRequest('GET', '/get_ig_similar_accounts.php', { username_or_url: stableUrl(ident) }, key);
         const arr = Array.isArray(j) ? j : ((j && (j.users || j.data)) || []);
-        return { users: arr.map(mapUser) };
+        return { users: mapUsers(arr) };
     }
     if (op === 'usertaggedposts') {
         const j = await stableRequest('POST', '/get_ig_user_tagged_posts.php', { username_or_url: stableUrl(ident), amount: '12' }, key);
@@ -482,7 +491,7 @@ async function fetchViaRealtime(operation, params, key) {
         const data = await realtimeRequest(path, { code_or_id_or_url: code }, key) || {};
         const list = data.comments || data.likers || data.users || (Array.isArray(data) ? data : []);
         const users = (list || []).map(function (c) { return (c && c.user) ? c.user : c; }).filter(Boolean);
-        return { users: users.map(mapUser) };
+        return { users: mapUsers(users) };
     }
     const raw = params.username ? String(params.username).replace(/^@/, '')
         : (params.userid || params.username_or_id);
@@ -527,12 +536,12 @@ async function fetchViaRealtime(operation, params, key) {
         if (!Array.isArray(arr)) arr = [];
         const pag = data.next_max_id || data.pagination_token ||
             (data.edge_followed_by && data.edge_followed_by.page_info && data.edge_followed_by.page_info.end_cursor) || null;
-        return { users: arr.map(mapUser), pagination_token: pag };
+        return { users: mapUsers(arr), pagination_token: pag };
     }
     if (op === 'similarusers') {
         const data = await realtimeRequest('/v1/similar_users_v2', { username_or_id: ident }, key) || {};
         const arr = data.users || data.items || (Array.isArray(data) ? data : []);
-        return { users: arr.map(mapUser) };
+        return { users: mapUsers(arr) };
     }
     if (op === 'usertaggedposts') {
         const data = await realtimeRequest('/v1/user_tagged_posts', { username_or_id: ident }, key) || {};
@@ -629,7 +638,7 @@ async function fetchViaFlash(operation, params, key) {
         if (!Array.isArray(arr)) arr = [];
         const pag = j.next_max_id || j.pagination_token ||
             (j.data && (j.data.next_max_id || j.data.pagination_token)) || null;
-        return { users: arr.map(mapUser), pagination_token: pag };
+        return { users: mapUsers(arr), pagination_token: pag };
     }
     if (op === 'userposts') {
         const p = { id_user: idUser };
@@ -645,7 +654,7 @@ async function fetchViaFlash(operation, params, key) {
         let arr = j.users || j.chaining_results || (u && u.chaining_results) ||
             (j.data && (j.data.users || j.data.chaining_results)) || (Array.isArray(j) ? j : []);
         if (!Array.isArray(arr)) arr = [];
-        return { users: arr.map(mapUser) };
+        return { users: mapUsers(arr) };
     }
     throw skipErr('flash: operação sem adaptador: ' + operation);
 }
@@ -786,7 +795,7 @@ async function fetchViaInsta120(operation, params, key, host = INSTA120_HOST) {
         const path = op === 'userfollowing' ? '/api/instagram/followings' : '/api/instagram/followers';
         const r = await insta120Request(path, { username: uu }, key, host) || {};
         const arr = (r && r.users) || [];
-        return { users: arr.map(mapUser), pagination_token: (r && (r.next_max_id || (r.page_info && r.page_info.end_cursor))) || null };
+        return { users: mapUsers(arr), pagination_token: (r && (r.next_max_id || (r.page_info && r.page_info.end_cursor))) || null };
     }
 
     // similarusers / usertaggedposts / userstories: instagram120 nao tem -> falha
@@ -869,7 +878,7 @@ async function fetchViaScraper2025(operation, params, key) {
         const d = (j.data !== undefined && j.data !== null) ? j.data : j;
         let arr = d.items || d.users || d.following || d.followers || (Array.isArray(d) ? d : []);
         if (!Array.isArray(arr)) arr = [];
-        return { users: arr.map(mapUser), pagination_token: j.pagination_token || d.pagination_token || null };
+        return { users: mapUsers(arr), pagination_token: j.pagination_token || d.pagination_token || null };
     }
     throw skipErr('scraper2025: operação sem adaptador: ' + operation);
 }
@@ -1800,7 +1809,10 @@ router.get('/similarusers', async (req, res) => {
         let realtimeCount = 0;
         if (getRealtimeKey() && !PROVIDER_DISABLED.has('realtime')) {
             try {
-                const r = await fetchViaRealtime('similarusers', { username_or_id: userid }, getRealtimeKey());
+                // Pelo @ a Realtime devolve ~80 sugestoes; pelo id numerico, ~30.
+                // O perfil ja foi resolvido antes, entao o @ costuma estar no mapa.
+                const ident = (/^\d+$/.test(String(userid)) && useridToUsername.get(String(userid))) || userid;
+                const r = await fetchViaRealtime('similarusers', { username_or_id: ident }, getRealtimeKey());
                 if (r && Array.isArray(r.users) && r.users.length) { sources.push(r.users); realtimeCount = r.users.length; }
             } catch (e) { /* ignora, tenta a cadeia */ }
         }
