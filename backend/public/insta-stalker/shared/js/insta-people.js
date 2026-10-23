@@ -515,12 +515,16 @@
                 // acervo LOCALIZADO (limpo, genero certo) pra completar a caixa,
                 // (3) ambiguos reais so no fim, se ainda faltar. NUNCA o mesmo
                 // genero do alvo (quebra o ciume) — sameG fica de fora de proposito.
+                // Ordem: mulheres reais > ambíguos REAIS (nomes não reconhecidos
+                // pelo dicionário, mas pessoas de verdade) > acervo fake SÓ no fim.
+                // Antes o fake entrava antes dos ambíguos e enchia a caixa com
+                // "Ava Mitchell / Hannah Cole" enquanto sobravam reais de fora.
                 var realWanted = wanted.concat(wantedWeak).concat(simWanted).concat(simWeak)
                     .concat(wantedV).concat(wantedWeakV);
                 var ambig = unknowns.concat(simUnknowns);
                 var out = realWanted.slice(0, min);
-                if (out.length < min) out = spreadFillers(out, fillers.slice(0, min - out.length));
                 if (out.length < min && ambig.length) out = spreadFillers(out, ambig.slice(0, min - out.length));
+                if (out.length < min) out = spreadFillers(out, fillers.slice(0, min - out.length));
                 return out;
             }
             // PUBLICO: com reais suficientes (>= piso), ZERO acervo fake — a tela
