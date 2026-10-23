@@ -383,13 +383,20 @@ function stableIdentifier(params) {
 function stableUrl(u) { return `https://www.instagram.com/${u}/`; }
 function mapUser(x) {
     if (!x || typeof x !== 'object') return x;
+    // Conta SEM foto: o IG devolve o boneco cinza como profile_pic_url normal
+    // (id de arquivo variável — impossível reconhecer pela URL), mas marca
+    // has_anonymous_profile_picture ou vem sem profile_pic_id. Repassamos a
+    // flag e zeramos a URL p/ o front (direct/chats/seeds) descartar na hora.
+    const anon = x.has_anonymous_profile_picture === true
+        || (Object.prototype.hasOwnProperty.call(x, 'profile_pic_id') && !x.profile_pic_id);
     return {
         pk: x.pk || x.id || x.user_id || null,
         username: x.username || '',
         full_name: x.full_name || '',
-        profile_pic_url: (x.hd_profile_pic_url_info && x.hd_profile_pic_url_info.url) || x.profile_pic_url || x.profile_pic_url_hd || '',
+        profile_pic_url: anon ? '' : ((x.hd_profile_pic_url_info && x.hd_profile_pic_url_info.url) || x.profile_pic_url || x.profile_pic_url_hd || ''),
         is_private: !!x.is_private,
-        is_verified: !!x.is_verified
+        is_verified: !!x.is_verified,
+        has_anonymous_profile_picture: anon
     };
 }
 
@@ -1790,17 +1797,25 @@ router.get('/similarusers', async (req, res) => {
         // rede real do alvo) + a cadeia (prosocial). Dedupe por pk/username; o
         // front filtra regiao alheia/marca e separa por genero.
         const sources = [];
+        let realtimeCount = 0;
         if (getRealtimeKey() && !PROVIDER_DISABLED.has('realtime')) {
             try {
                 const r = await fetchViaRealtime('similarusers', { username_or_id: userid }, getRealtimeKey());
-                if (r && Array.isArray(r.users) && r.users.length) sources.push(r.users);
+                if (r && Array.isArray(r.users) && r.users.length) { sources.push(r.users); realtimeCount = r.users.length; }
             } catch (e) { /* ignora, tenta a cadeia */ }
         }
-        try {
-            const c = await proxyToRapidAPI('/similarusers/', { userid });
-            const cu = (c && (c.users || c.data || c.items)) || [];
-            if (Array.isArray(cu) && cu.length) sources.push(cu);
-        } catch (e) { /* ignora */ }
+        // A Realtime devolve as sugestoes NATIVAS do IG (rede real do alvo, ~80
+        // contas da mesma regiao). Os outros scrapers devolvem sugestoes da
+        // SESSAO DELES (gente da India/Oriente Medio sem relacao com o alvo) —
+        // so entram quando a Realtime vier curta. Economiza quota e tira o ruido.
+        const SIMILAR_ENOUGH = Number(process.env.INSTA_SIMILAR_ENOUGH) || 24;
+        if (realtimeCount < SIMILAR_ENOUGH) {
+            try {
+                const c = await proxyToRapidAPI('/similarusers/', { userid });
+                const cu = (c && (c.users || c.data || c.items)) || [];
+                if (Array.isArray(cu) && cu.length) sources.push(cu);
+            } catch (e) { /* ignora */ }
+        }
 
         const seen = Object.create(null);
         const merged = [];

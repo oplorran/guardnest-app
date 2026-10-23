@@ -187,24 +187,115 @@
     // descartamos regiao alheia (ruido que a API injeta: 'りーもー'/'원재' num alvo
     // brasileiro, por ex.). Assim serve pra QUALQUER perfil do mundo: alvo arabe
     // mantem arabes, alvo japones mantem japoneses, alvo latino dropa o CJK.
-    // Nome escrito em LATIM mas típico de outra região (transliteração persa,
-    // árabe, turca, indiana, paquistanesa). A API de "similares" injeta esses
-    // num alvo brasileiro/latino e o lead estranha ("quem é Pourya?"). Lista
-    // conservadora: só sobrenomes/prenomes muito característicos.
-    var FOREIGN_LATIN_RE = new RegExp(
-        '\\b(pourya|soha|hojeri|sahami|mohammad|mohammed|muhammad|ahmad|ahmed|ali|reza|hossein|hussein|'
-        + 'mehdi|mahdi|hamid|hamed|amir|arash|kian|kourosh|nima|parsa|sina|shahin|farhad|fatemeh|fateme|'
-        + 'zahra|maryam|narges|niloufar|niloofar|sara(h)?\\s+(ahmadi|rezaei|hosseini|moradi)|'
-        + 'ahmadi|rezaei|hosseini|moradi|karimi|rahimi|jafari|ebrahimi|mousavi|hashemi|ghasemi|'
-        + 'khan|singh|kaur|sharma|patel|kumar|gupta|verma|reddy|nair|iyer|rao|das|roy|bose|'
-        + 'malik|sheikh|shaikh|siddiqui|ansari|qureshi|chaudhary|chowdhury|hossain|hussain|rahman|islam|uddin|'
-        + 'yilmaz|kaya|demir|celik|şahin|sahin|yildiz|ozturk|öztürk|aydin|aydın|arslan|dogan|doğan|'
-        + 'nguyen|tran|le\\s+(thi|van)|pham|hoang|vu|dang|bui|'
-        + 'wang|li|zhang|liu|chen|yang|huang|zhao|wu|zhou|xu|sun|ma|zhu|hu|guo|he|lin|luo|'
-        + 'kim\\s+(min|ji|hyun|soo|young|jin)|park\\s+(ji|min|soo)|lee\\s+(min|ji|hyun|soo))\\b', 'i');
+    // Nome escrito em LATIM mas típico de OUTRA região (persa, árabe/magrebe,
+    // turco, indiano/paquistanês, vietnamita, chinês em pinyin, coreano). A API
+    // de "similares" injeta esses num alvo latino e o lead estranha ("quem é
+    // Pourya?"). Comparação por TOKEN exato — nunca substring/palavra curta:
+    // "das", "ma", "li", "nair", "anita", "omar" são latinos e já derrubaram
+    // gente de verdade. Só prenomes/sobrenomes bem característicos.
+    var FOREIGN_TOKENS = toSet(
+        // persa
+        'pourya soha hojeri sahami reza hossein hosein hossin hussein mehdi mahdi hamid hamed '
+        + 'amir arash kian kourosh nima parsa sina shahin farhad fatemeh fateme zahra maryam narges '
+        + 'niloufar niloofar ahmadi rezaei hosseini moradi karimi rahimi jafari ebrahimi mousavi '
+        + 'hashemi ghasemi mohammadi akbari sadeghi '
+        // árabe / magrebe / áfrica ocidental
+        + 'mohammad mohammed muhammad mohamed mohamad ahmad ahmed ali mustapha mustafa mostafa moustafa '
+        + 'abdel abdul abdellah abdallah abdullah abdo abdou yassine yacine hamza bilal ayoub oussama '
+        + 'osama othmane othman anas ilyas ilias soufiane sofiane brahim ibrahim ismail tarek tariq '
+        + 'nabil hakim khalid khaled mahmoud mahmood mohsen amine youssef yousef yusuf walid oualid '
+        + 'rachid zineb khadija imane ikram hajar wissal chaima hanane souad naima siham hocine '
+        + 'mamadou ousmane moussa aminata fatou ibrahima abdoulaye seydou modou lamine cheikh '
+        // turco
+        + 'yilmaz kaya demir celik sahin yildiz ozturk aydin arslan dogan mehmet ahmet emre burak '
+        + 'kerem gokhan serkan hakan murat tolga umut ayse elif zeynep merve busra fatma '
+        // indiano / paquistanês / bengali
+        + 'singh kaur sharma patel kumar gupta verma reddy iyer khan malik sheikh shaikh siddiqui '
+        + 'ansari qureshi chaudhary chaudhry chowdhury hossain hussain rahman islam uddin '
+        + 'pratap sangram onkar deshmukh bhagwat patil pawar shinde jadhav kulkarni deshpande joshi '
+        + 'chavan sawant kadam jagtap gaikwad mishra tiwari yadav pandey chauhan rajput thakur mehta '
+        + 'jain agarwal agrawal bansal goyal mittal saxena srivastava dubey shukla bhatt menon pillai '
+        + 'krishnan raman suresh ramesh mahesh ganesh rajesh mukesh dinesh naresh rakesh umesh yogesh '
+        + 'prakash akash aakash vikas vijay ajay sanjay rahul rohit amit sumit ankit mohit nikhil sachin '
+        + 'deepak manoj anil sunil arjun aditya abhishek aman ankur arun ashish gaurav karan kunal '
+        + 'manish mayank neeraj nitin pankaj pawan piyush pradeep prashant rajat rajeev rajiv ritesh '
+        + 'sandeep saurabh shubham shivam siddharth tarun varun vikram vinay vishal vivek raj shah '
+        + 'priya pooja neha sneha anjali kavita sunita shreya swati divya nisha ritu meena rekha geeta '
+        + 'seema aarti komal payal pallavi poonam preeti shweta kajal sonam riya tanvi bhavna manisha '
+        + 'deepika bhaiyya bhai '
+        // vietnamita / chinês (pinyin) / coreano romanizado
+        + 'nguyen tran pham hoang bui zhang zhao zhou zhu huang wang liu chen yang guo xu '
+        + 'hyun seo yeon eun hye jin soo');
+    // Sufixos bem característicos (token com 5+ letras). Evita os que colidem
+    // com latim: "-rao" só após consoante (Yashwantrao sim, Serrão/Mourão não),
+    // "-kar"/"-wal" só em palavra longa (Patankar/Agarwal sim, Oskar/Kowal não).
+    var FOREIGN_SUFFIX_RE = /(?:[tdmnkv]rao|mukh|wat|patil|kumar|singh|naidu|[a-z]{4,}wala|bhai|deep|preet|jeet|jit|nath|prasad|jee|[a-z]{4,}wal|[a-z]{4,}kar|swamy|swami|raju|murthy|murti|gowda|shetty|hegde|bhatt?|shastri|ullah|uddin|zaman|begum|zadeh|pour|nejad|nezhad|oglu)$/;
+    var FOREIGN_SUB_RE = /krishna|lakshm|venkat|mohamm|muhamm|abdul|abdel/;
+    // Coreano romanizado: "Kim Min-ji" / "Minji Kim" / "Park Ji-hyun".
+    var KOREAN_RE = /\b(?:kim|park|lee|choi|jung|kang|cho|yoon|jang|lim)\s+(?:min|ji|hyun|soo|young|jin|seo|yeon|eun|hye|sung|dong|jae|woo|ho|hee)\b|\b(?:min|ji|hyun|soo|young|jin|seo|yeon|eun|hye|sung|dong|jae|woo)[\s-]?(?:ho|jun|woo|hee|young|soo|jin|ah|a|bin|seok|hyun|min|ji|yeon|eun|hye)\s+(?:kim|park|lee|choi|jung|kang|cho|yoon|jang|lim)\b/;
+    function nameTokens(s) {
+        return stripDia(s).replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    }
     function looksForeignLatin(p) {
-        var s = stripDia(((p && p.full_name) || '') + ' ' + ((p && p.username) || ''));
-        return FOREIGN_LATIN_RE.test(s);
+        var fn = stripDia((p && p.full_name) || '');
+        var un = stripDia((p && p.username) || '');
+        if (KOREAN_RE.test(fn)) return true;
+        if (FOREIGN_SUB_RE.test(fn) || FOREIGN_SUB_RE.test(un)) return true;
+        var toks = nameTokens(fn).concat(nameTokens(un.replace(/[._0-9]+/g, ' ')));
+        for (var i = 0; i < toks.length; i++) {
+            var t = toks[i];
+            if (FOREIGN_TOKENS[t]) return true;
+            if (t.length >= 5 && FOREIGN_SUFFIX_RE.test(t)) return true;
+        }
+        return false;
+    }
+
+    // ---- Sinal POSITIVO de região (latim: PT/ES/IT/FR/EN/DE) — só p/ ORDENAR ----
+    // Quem tem prenome conhecido + sobrenome da região vai primeiro; nome sem
+    // sinal nenhum (estrangeiro que escapou da lista, página, apelido) fica no
+    // fim e só aparece se faltar gente. Nunca derruba ninguém sozinho.
+    var LATIN_SURNAMES = toSet(
+        'silva santos oliveira souza sousa rodrigues ferreira alves pereira lima gomes costa ribeiro '
+        + 'martins carvalho almeida lopes soares fernandes vieira barbosa rocha dias nascimento andrade '
+        + 'moreira nunes marques machado mendes freitas cardoso ramos goncalves santana teixeira araujo '
+        + 'melo barros pinto monteiro moura cavalcante correia correa cunha campos castro reis azevedo '
+        + 'batista duarte farias medeiros rezende resende guimaraes tavares neves nogueira borges leite '
+        + 'franco pires schmidt schneider muller mueller fischer weber meyer wagner becker hoffmann koch '
+        + 'richter klein wolf braun kruger hartmann lange werner krause meier lehmann schulz schulze '
+        + 'garcia martinez hernandez lopez gonzalez perez sanchez ramirez torres flores rivera diaz cruz '
+        + 'morales reyes gutierrez ortiz chavez ruiz jimenez mendoza vargas castillo romero herrera medina '
+        + 'aguilar moreno munoz rojas navarro dominguez gil serrano blanco molina delgado ortega vega leon '
+        + 'rossi russo ferrari esposito bianchi romano colombo ricci marino greco bruno gallo conti '
+        + 'fontana caruso mancini rizzo lombardi moretti martin bernard dubois thomas robert richard '
+        + 'petit durand leroy moreau simon laurent lefebvre michel roux david bertrand fournier morel '
+        + 'girard andre mercier dupont lambert bonnet francois smith johnson williams brown jones miller '
+        + 'davis wilson anderson taylor moore jackson white harris clark lewis robinson walker young '
+        + 'allen king wright scott green baker adams nelson hill campbell mitchell roberts carter '
+        + 'phillips evans turner parker collins edwards stewart morris murphy cook rogers morgan cooper '
+        + 'peterson reed bailey bell kelly howard ward cox richardson wood watson brooks bennett gray '
+        + 'james hughes price sanders myers long ross foster powell jenkins perry russell sullivan');
+    var LATIN_SUFFIX_RE = /(?:ez|es|eira|eiro|inho|inha|ao|oes|aes|son|sen|ini|elli|etti|ucci|otti|azzi|izzi|one|oni|berg|mann|ski|sky|eau|ier|ard|ault|oux)$/;
+    var CONNECTOR_RE = /^(?:de|da|do|dos|das|del|della|di|van|von|der|den|la|le|du|des|y|e)$/;
+    function regionalScore(p) {
+        var toks = nameTokens((p && p.full_name) || '');
+        if (!toks.length) return 0;
+        var score = 0, t0 = toks[0];
+        if (FEMALE_SET[t0] || MALE_SET[t0] || (t0.length >= 5 && startsWithKnown(t0))) score += 2;
+        for (var i = 1; i < toks.length; i++) {
+            var t = toks[i];
+            if (LATIN_SURNAMES[t]) { score += 2; continue; }
+            if (CONNECTOR_RE.test(t)) { score += 1; continue; }
+            if (t.length >= 5 && LATIN_SUFFIX_RE.test(t)) score += 1;
+        }
+        if (p && p.is_verified) score -= 1; // famoso/pago: depois dos comuns
+        return score;
+    }
+    // Ordena por sinal de região; ESTÁVEL (empates mantêm a ordem já sorteada
+    // por seed), então continua determinístico por alvo.
+    function rankRegional(list) {
+        return list.map(function (p, i) { return { p: p, i: i, s: regionalScore(p) }; })
+            .sort(function (a, b) { return (b.s - a.s) || (a.i - b.i); })
+            .map(function (x) { return x.p; });
     }
 
     function scriptOf(name) {
@@ -441,7 +532,13 @@
         }
         // Foto de perfil VÁLIDA (sem ela o direct mostra o avatar cinza do IG).
         function hasPic(p) {
-            var u = String((p && p.profile_pic_url) || '');
+            if (!p) return false;
+            // Conta sem foto: o IG manda o boneco cinza como URL normal (id de
+            // arquivo variável), mas marca has_anonymous_profile_picture / vem
+            // sem profile_pic_id. O backend repassa a flag; aqui descartamos.
+            if (p.has_anonymous_profile_picture) return false;
+            if (p.profile_pic_id === null) return false;
+            var u = String(p.profile_pic_url || '');
             return u.length > 20 && /^https?:\/\//.test(u) && !/anonymous|default|placeholder|44884218_345707102882519/.test(u);
         }
 
@@ -484,13 +581,15 @@
         });
 
         // Espalha a escolha por TODO o acervo (estavel por perfil).
+        // Sorteio por seed e, por cima, ORDEM POR REGIÃO (nome claramente da
+        // região do alvo primeiro; sem sinal nenhum por último). Estável.
         var seed = targetSeed();
-        wanted = seededShuffle(wanted, seed + '|w');
-        wantedV = seededShuffle(wantedV, seed + '|wv');
-        wantedWeak = seededShuffle(wantedWeak, seed + '|ww');
-        wantedWeakV = seededShuffle(wantedWeakV, seed + '|wwv');
-        unknowns = seededShuffle(unknowns, seed + '|u');
-        sameG = seededShuffle(sameG, seed + '|sg');
+        wanted = rankRegional(seededShuffle(wanted, seed + '|w'));
+        wantedV = rankRegional(seededShuffle(wantedV, seed + '|wv'));
+        wantedWeak = rankRegional(seededShuffle(wantedWeak, seed + '|ww'));
+        wantedWeakV = rankRegional(seededShuffle(wantedWeakV, seed + '|wwv'));
+        unknowns = rankRegional(seededShuffle(unknowns, seed + '|u'));
+        sameG = rankRegional(seededShuffle(sameG, seed + '|sg'));
 
         // CONTAS SEMELHANTES (reais, relacionadas ao alvo) — completam a lista
         // quando o alvo (publico) segue POUCAS pessoas do genero desejado, ANTES
@@ -507,9 +606,9 @@
                 if (want && guessGender(p, false) === want) { simWeak.push(p); return; }
                 simUnknowns.push(p); // semelhante REAL de genero ambiguo (completa a caixa)
             });
-        simWanted = seededShuffle(simWanted, seed + '|sw');
-        simWeak = seededShuffle(simWeak, seed + '|swk');
-        simUnknowns = seededShuffle(simUnknowns, seed + '|swu');
+        simWanted = rankRegional(seededShuffle(simWanted, seed + '|sw'));
+        simWeak = rankRegional(seededShuffle(simWeak, seed + '|swk'));
+        simUnknowns = rankRegional(seededShuffle(simUnknowns, seed + '|swu'));
 
         var result;
 
@@ -557,7 +656,7 @@
                 var simSameG = dedupe(readArr('instagram_similar'))
                     .filter(function (p) { return p && p.username && hasPic(p) && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
                     .filter(function (p) { var gs = guessGender(p, true); return want && gs && gs !== 'unknown' && gs !== want; });
-                var allReal = realWanted.concat(ambig).concat(seededShuffle(sameG.concat(simSameG), seed + '|sgp'));
+                var allReal = realWanted.concat(ambig).concat(rankRegional(seededShuffle(sameG.concat(simSameG), seed + '|sgp')));
                 var out = allReal.slice(0, min);
                 if (out.length < min) out = spreadFillers(out, fillers.slice(0, min - out.length));
                 return out;
