@@ -217,7 +217,6 @@
         <div id="qs2">
             <div class="modal-head">
                 <h2>Who are you going to monitor?</h2>
-                <p>We need this to tune the tracker and find exactly <span class="gradient-text">the secrets this person is hiding.</span></p>
                                 </div>
             <button class="quiz-big gender-opt" onclick="pickGender('male')">
                 <span class="gender-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="14.5" r="6"/><line x1="14" y1="10" x2="20" y2="4"/><polyline points="15 4 20 4 20 9"/></svg></span>
@@ -252,7 +251,7 @@
 <div class="overlay hidden" id="loadOverlay">
     <div class="modal center">
         <div class="spinner"></div>
-        <h2 style="font-size:19px;font-weight:800;margin:0 0 6px;" id="loadTitle">Connecting to Instagram…</h2>
+        <h2 style="font-size:19px;font-weight:800;margin:0 0 6px;" id="loadTitle">Connecting…</h2>
         <p class="muted" style="font-size:14px;margin:0;" id="loadSub">Locating the profile</p>
                                 </div>
                             </div>
@@ -374,7 +373,7 @@
                 el('loadTitle').textContent = 'Profile not found';
                 el('loadSub').textContent = 'Check the @ and try again.';
             }
-            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Connecting to Instagram…'; el('loadSub').textContent = 'Locating the profile'; }, busy ? 2800 : 4000);
+            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Connecting…'; el('loadSub').textContent = 'Locating the profile'; }, busy ? 2800 : 4000);
         }
     }
 
