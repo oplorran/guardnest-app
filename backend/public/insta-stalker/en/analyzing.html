@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=30"></script>
-    <script src="js/instagram-api.js?v=34"></script>
+    <script src="js/instagram-api.js?v=35"></script>
     <style>
         .top-pill {
             display: inline-flex; align-items: center; gap: 8px;
@@ -429,7 +429,7 @@
             okT: 'Encryption cracked successfully!',
             okS: 'Account access granted!',
             steps: [
-                { t: 'Connecting to Instagram servers', s: 'Establishing a secure connection…' },
+                { t: 'Connecting to secure servers', s: 'Establishing an encrypted connection…' },
                 { t: 'Account located', s: 'Profile @' + username + ' verified' },
                 { t: 'Recovery email found', s: mEmail },
                 { t: 'Linked phone number found', s: mPhone },
@@ -730,7 +730,7 @@
         if (typeof sendCAPIEvent === 'function') {
             sendCAPIEvent('Lead', {
                 content_name: 'Profile Submitted',
-                content_category: 'Instagram Monitoring',
+                content_category: 'Profile Monitoring',
                 value: 47,
                 currency: 'USD',
                 content_ids: [username]

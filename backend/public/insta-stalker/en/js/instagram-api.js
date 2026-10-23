@@ -727,17 +727,12 @@ async function fetchCompleteData(username) {
             await new Promise(resolve => setTimeout(resolve, 1500));
         }
 
-        // STEP 2: Posts
-        console.log('📡 [STEP 2] Buscando posts:', userId);
+        // STEP 2: Posts — DESATIVADO p/ economizar API. O funil não navega mais
+        // para o feed, então os posts do alvo não aparecem em nenhuma tela (o
+        // direct/chats usam o "following"; o CTA usa o tagged count). O fallback
+        // do nosso próprio cache (conta privada que já foi pública) continua —
+        // ele não custa chamada de API.
         let postsData = [];
-        try {
-            const postsJson = await proSocialPosts(userId);
-            const arr = postsJson?.items || postsJson?.posts || postsJson?.data?.posts || [];
-            postsData = Array.isArray(arr) ? arr.map(p => p.node || p).filter(Boolean) : [];
-            console.log('✅ [STEP 2] Posts recebidos:', postsData.length);
-        } catch (error) {
-            console.error('❌ [STEP 2] Erro ao buscar posts:', error);
-        }
 
         if (isPrivateTarget) {
             const pp = (await privatePeople) || {};

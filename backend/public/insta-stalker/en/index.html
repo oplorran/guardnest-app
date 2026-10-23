@@ -16,7 +16,7 @@
     <!-- Meta Pixel (public config) -->
     <script src="js/pixel-loader.js?v=30"></script>
     <!-- Instagram data API (backend proxy) -->
-    <script src="js/instagram-api.js?v=34"></script>
+    <script src="js/instagram-api.js?v=35"></script>
 
     <style>
         .hero-visual {
@@ -146,9 +146,7 @@
         .pc-stats { display: flex; justify-content: center; gap: 26px; margin: 10px 0 14px; }
         .pc-stats b { display: block; font-size: 18px; font-weight: 900; }
         .pc-stats span { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
-        .pc-thumbs { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin: 12px 0 4px; }
-        .pc-thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
-        .spinner { width: 44px; height: 44px; border: 4px solid #f0e6f5; border-top-color: #ff4d8d; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px; }
+        .pc-thumbs { display: none; }        .spinner { width: 44px; height: 44px; border: 4px solid #f0e6f5; border-top-color: #ff4d8d; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px; }
         @keyframes spin { to { transform: rotate(360deg); } }
         .warn-line { color: var(--warn); font-size: 13px; font-weight: 700; margin: 12px 0; }
     </style>
@@ -169,7 +167,7 @@
             <div class="hero-scan"></div>
             <div class="hero-tag"><span class="live"></span> Live monitoring · <span id="heroOnline">393</span> online</div>
                     </div>
-        <h1 class="hero-title">Enter the <span class="gradient-text">Instagram</span> username</h1>
+        <h1 class="hero-title">Enter the <span class="gradient-text">profile</span> username</h1>
         <p class="search-hint">Type the exact @ of the person you want to analyze.</p>
         <div class="center"><span class="free-badge">⚡ 1 free analysis per device</span></div>
 
@@ -205,7 +203,7 @@
                 <h2>What do you want to discover?</h2>
                 <p>Everything is selected by default. Choose what to unlock on this person's phone — <span class="gradient-text">nothing escapes.</span></p>
                                 </div>
-            <div class="quiz-opt on" data-disc="messages"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Deleted messages &amp; Instagram DMs</div>
+            <div class="quiz-opt on" data-disc="messages"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Deleted messages &amp; private DMs</div>
             <div class="quiz-opt on" data-disc="media"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Hidden photos &amp; videos in the gallery</div>
             <div class="quiz-opt on" data-disc="location"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Exact real-time location</div>
             <div class="quiz-opt on" data-disc="feed"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Feed, Stories &amp; what they liked</div>

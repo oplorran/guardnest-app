@@ -72,17 +72,15 @@
         if (username) url.searchParams.set('insta_user', username);
         url.searchParams.set('plan', plan);
 
-        // Pré-preenche nome/email/telefone no checkout PerfectPay com os dados que
+        // Pré-preenche nome/email no checkout PerfectPay com os dados que
         // o lead informou ANTES (lead-capture). Isso maximiza o match por email
         // (única chave de atribuição em venda de afiliado, já que o `src` vira o
         // código do afiliado) e reduz atrito no checkout.
         try {
             var lsName = localStorage.getItem('userName');
             var lsEmail = localStorage.getItem('userEmail');
-            var lsPhone = localStorage.getItem('userWhatsApp'); // ddi + dígitos
             if (lsName) url.searchParams.set('name', lsName);
             if (lsEmail) url.searchParams.set('email', zsEmailLookalike(lsEmail));
-            if (lsPhone) url.searchParams.set('phone', String(lsPhone).replace(/\D/g, ''));
         } catch (e) { /* localStorage indisponível */ }
 
         var cur = new URLSearchParams(window.location.search);
@@ -188,7 +186,7 @@
                     currency: currency,
                     content_type: 'product',
                     content_ids: ['insta_' + plan],
-                    content_name: 'Instagram ' + (plan === 'basic' ? 'Basic' : 'Complete'),
+                    content_name: 'Gram Detect ' + (plan === 'basic' ? 'Basic' : 'Complete'),
                     num_items: 1
                 };
                 sendCAPIEvent('AddToCart', cart, (typeof window.newEventId === 'function') ? window.newEventId('atc') : ('atc_' + Date.now()));
@@ -211,7 +209,7 @@
 
     // Captura de lead acontece ANTES da oferta (lead-capture.html), entao no
     // clique de comprar seguimos direto pro checkout — sem pedir dados no pior
-    // momento (a pessoa ja informou nome/email/WhatsApp antes de ver o preco).
+    // momento (a pessoa ja informou nome/email antes de ver o preco).
     function _resetCheckoutBtns() {
         window.__zsGoingCheckout = false;
         try { document.querySelectorAll('[data-checkout]').forEach(function (b) { if (b.dataset.origHtml) b.innerHTML = b.dataset.origHtml; b.style.opacity = ''; b.style.pointerEvents = ''; }); } catch (e) {}
