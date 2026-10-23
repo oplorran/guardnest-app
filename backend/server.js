@@ -1102,6 +1102,14 @@ Object.entries(WA_CONTINGENCY).forEach(([prefix, folder]) => {
 // event_source_url NEUTRO, então nada mais precisa mudar.
 // Config via env DIRECT_FUNNEL_DOMAINS="host=dir,host2=dir2" (dir relativo a
 // backend/public). O default já inclui kidshield.online=insta-stalker/en.
+//
+// Funil de WHATSAPP (pasta em perfectpay/, fora de backend/public): dir com o
+// prefixo "perfectpay/" resolve a partir da raiz do repo (perfectpay/ingles,
+// perfectpay/espanhol…). A entrada é light/phone.html, igual ao /whatsapp/{lang}:
+// "/" responde 200 com a própria phone.html + <base href="/light/"> (sem
+// redirect — a Meta conta salto), e os relativos (../js, ../css, ../../shared)
+// caem em /js, /css, /shared — servidos por este static ou pelo /shared global.
+// O JS do funil detecta idioma/canal pela URL e, sem slug, cai em whatsapp-en.
 // ════════════════════════════════════════════════════════════════════════
 const DIRECT_FUNNEL_DOMAINS = (() => {
     const raw = (process.env.DIRECT_FUNNEL_DOMAINS || 'kidshield.online=insta-stalker/en').trim();
@@ -1122,7 +1130,15 @@ const DIRECT_FUNNEL_SKIP = [
     '/familyguard', '/cybershield', '/credits', '/snap', '/g',
     '/robots.txt', '/sitemap', '/healthz', '/.well-known', '/app-pt',
 ];
+// Raiz em disco do dir: "perfectpay/<pasta>" → <repo>/perfectpay/<pasta>;
+// qualquer outro → backend/public/<dir>.
+function directFunnelRoot(dir) {
+    return dir.startsWith('perfectpay/')
+        ? path.join(__dirname, '..', dir)
+        : path.join(__dirname, 'public', dir);
+}
 const _directFunnelStatic = {};
+const _directFunnelLight = {}; // dir → caminho da light/phone.html (ou null se não é funil Zap)
 if (Object.keys(DIRECT_FUNNEL_DOMAINS).length) {
     console.log('🎯 Funis diretos por domínio:', JSON.stringify(DIRECT_FUNNEL_DOMAINS));
 }
@@ -1132,8 +1148,25 @@ app.use((req, res, next) => {
     if (!dir) return next();
     const p = req.path || '/';
     if (DIRECT_FUNNEL_SKIP.some(s => p === s || p.startsWith(s + '/'))) return next();
+    const root = directFunnelRoot(dir);
+    if (!(dir in _directFunnelLight)) {
+        const light = path.join(root, 'light', 'phone.html');
+        _directFunnelLight[dir] = fs.existsSync(light) ? light : null;
+    }
+    // Funil Zap: a raiz é a phone.html LIGHT (o index.html da pasta manda pro
+    // phone.html não-light, desatualizado). Mesmo truque do /whatsapp/{lang}.
+    if (_directFunnelLight[dir] && (p === '/' || p === '/index.html') && (req.method === 'GET' || req.method === 'HEAD')) {
+        try {
+            let html = fs.readFileSync(_directFunnelLight[dir], 'utf8');
+            if (!/<base\s/i.test(html)) html = html.replace('<head>', '<head>\n    <base href="/light/">');
+            res.set('Cache-Control', 'no-cache');
+            return res.type('html').send(html);
+        } catch (e) {
+            return res.redirect(302, '/light/phone.html');
+        }
+    }
     if (!_directFunnelStatic[dir]) {
-        _directFunnelStatic[dir] = express.static(path.join(__dirname, 'public', dir), staticOpts);
+        _directFunnelStatic[dir] = express.static(root, staticOpts);
     }
     // express.static chama next() se o arquivo não existir → cai nos handlers normais.
     return _directFunnelStatic[dir](req, res, next);
