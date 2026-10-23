@@ -187,6 +187,26 @@
     // descartamos regiao alheia (ruido que a API injeta: 'りーもー'/'원재' num alvo
     // brasileiro, por ex.). Assim serve pra QUALQUER perfil do mundo: alvo arabe
     // mantem arabes, alvo japones mantem japoneses, alvo latino dropa o CJK.
+    // Nome escrito em LATIM mas típico de outra região (transliteração persa,
+    // árabe, turca, indiana, paquistanesa). A API de "similares" injeta esses
+    // num alvo brasileiro/latino e o lead estranha ("quem é Pourya?"). Lista
+    // conservadora: só sobrenomes/prenomes muito característicos.
+    var FOREIGN_LATIN_RE = new RegExp(
+        '\\b(pourya|soha|hojeri|sahami|mohammad|mohammed|muhammad|ahmad|ahmed|ali|reza|hossein|hussein|'
+        + 'mehdi|mahdi|hamid|hamed|amir|arash|kian|kourosh|nima|parsa|sina|shahin|farhad|fatemeh|fateme|'
+        + 'zahra|maryam|narges|niloufar|niloofar|sara(h)?\\s+(ahmadi|rezaei|hosseini|moradi)|'
+        + 'ahmadi|rezaei|hosseini|moradi|karimi|rahimi|jafari|ebrahimi|mousavi|hashemi|ghasemi|'
+        + 'khan|singh|kaur|sharma|patel|kumar|gupta|verma|reddy|nair|iyer|rao|das|roy|bose|'
+        + 'malik|sheikh|shaikh|siddiqui|ansari|qureshi|chaudhary|chowdhury|hossain|hussain|rahman|islam|uddin|'
+        + 'yilmaz|kaya|demir|celik|şahin|sahin|yildiz|ozturk|öztürk|aydin|aydın|arslan|dogan|doğan|'
+        + 'nguyen|tran|le\\s+(thi|van)|pham|hoang|vu|dang|bui|'
+        + 'wang|li|zhang|liu|chen|yang|huang|zhao|wu|zhou|xu|sun|ma|zhu|hu|guo|he|lin|luo|'
+        + 'kim\\s+(min|ji|hyun|soo|young|jin)|park\\s+(ji|min|soo)|lee\\s+(min|ji|hyun|soo))\\b', 'i');
+    function looksForeignLatin(p) {
+        var s = stripDia(((p && p.full_name) || '') + ' ' + ((p && p.username) || ''));
+        return FOREIGN_LATIN_RE.test(s);
+    }
+
     function scriptOf(name) {
         var s = String(name || '');
         if (/[\u3040-\u30ff\u3400-\u9fff]/.test(s)) return 'cjk';        // kana/kanji
@@ -413,7 +433,16 @@
         try { var _tp = JSON.parse(localStorage.getItem('instagram_profile') || '{}'); if (_tp && _tp.full_name) targetScript = scriptOf(_tp.full_name); } catch (e) {}
         function scriptOK(p) {
             var sc = scriptOf((p && p.full_name) || '');
-            return sc === 'latin' || sc === targetScript;
+            if (!(sc === 'latin' || sc === targetScript)) return false;
+            // Nome em latim mas de outra região (persa/árabe/indiano transliterado):
+            // alvo latino não deve ver "Pourya Sahami" / "Soha hojeri" como sugestão.
+            if (targetScript === 'latin' && sc === 'latin' && looksForeignLatin(p)) return false;
+            return true;
+        }
+        // Foto de perfil VÁLIDA (sem ela o direct mostra o avatar cinza do IG).
+        function hasPic(p) {
+            var u = String((p && p.profile_pic_url) || '');
+            return u.length > 20 && /^https?:\/\//.test(u) && !/anonymous|default|placeholder|44884218_345707102882519/.test(u);
         }
 
         // SO usamos quem o alvo SEGUE (following). Seguidores (quem segue o
@@ -429,7 +458,7 @@
         var pool = dedupe(following)
             .filter(function (p) { return p && p.username && !looksLikeBrand(p) && scriptOK(p); });
 
-        var withGender = pool.filter(function (p) { return p.profile_pic_url; });
+        var withGender = pool.filter(hasPic);
 
         // Separa em: genero desejado (ex.: mulheres), ambiguos (unknown) e o
         // MESMO genero do alvo (ex.: homens). Nunca queremos "encher" a lista
@@ -470,7 +499,7 @@
         pool.forEach(function (p) { var k = (p.username || '').toLowerCase(); if (k) followSet[k] = 1; });
         var simWanted = [], simWeak = [], simUnknowns = [];
         dedupe(readArr('instagram_similar'))
-            .filter(function (p) { return p && p.username && p.profile_pic_url && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
+            .filter(function (p) { return p && p.username && hasPic(p) && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
             .forEach(function (p) {
                 var gs = guessGender(p, true);
                 if (want && gs === want) { simWanted.push(p); return; }
@@ -526,7 +555,7 @@
                 // Similares do MESMO gênero do alvo (descartados acima no forEach;
                 // recupera aqui só pro privado).
                 var simSameG = dedupe(readArr('instagram_similar'))
-                    .filter(function (p) { return p && p.username && p.profile_pic_url && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
+                    .filter(function (p) { return p && p.username && hasPic(p) && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
                     .filter(function (p) { var gs = guessGender(p, true); return want && gs && gs !== 'unknown' && gs !== want; });
                 var allReal = realWanted.concat(ambig).concat(seededShuffle(sameG.concat(simSameG), seed + '|sgp'));
                 var out = allReal.slice(0, min);
