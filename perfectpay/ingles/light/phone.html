@@ -849,88 +849,6 @@
         /* Trust badges removidos */
         .trust-section { display: none; }
 
-        /* Live Activity Feed */
-        .activity-feed {
-            max-width: 420px;
-            margin: 20px auto 0;
-            background: #ffffff;
-            border: 1px solid #eef0f3;
-            border-radius: 14px;
-            padding: 12px;
-            box-shadow: 0 2px 10px rgba(16, 24, 40, 0.06);
-        }
-
-        .af-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin: 0 0 10px;
-            padding: 0 2px;
-        }
-
-        .af-live {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            color: #dc2626;
-        }
-
-        .af-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #22c55e;
-            animation: afPulse 1.6s infinite;
-        }
-
-        @keyframes afPulse {
-            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
-            70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-        }
-
-        .af-count { font-size: 11px; color: #6b7280; }
-        .af-count b { color: #111827; font-variant-numeric: tabular-nums; }
-
-        .af-list {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            overflow: hidden;
-        }
-
-        .af-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: #f6f8fb;
-            border-radius: 10px;
-            padding: 9px 10px;
-            font-size: 12.5px;
-            color: #374151;
-            animation: afIn 0.45s ease;
-        }
-
-        .af-rdot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #22c55e;
-            flex-shrink: 0;
-        }
-
-        .af-row b { color: #111827; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .af-row .af-act { color: #4b5563; }
-
-        @keyframes afIn {
-            from { opacity: 0; transform: translateY(-6px); }
-            to { opacity: 1; transform: none; }
-        }
-
         /* Screens */
         .screen {
             display: none;
@@ -2539,6 +2457,85 @@ body.theme-dark #vslContainer,
 .gender-opt:hover{box-shadow:0 7px 20px rgba(0,0,0,0.22);}
 .gender-opt:active{transform:scale(0.98);}
 .gender-opt.selected{transform:scale(0.98);filter:brightness(0.95);}
+
+/* ============================================================
+   ENTRY SCREEN — UI/UX REFRESH (2026-10-23)
+   Escopo: só a tela de entrada (#screen1). Classes usadas uma
+   única vez no arquivo, então estes overrides não vazam para
+   as outras telas. Sem mudança de copy, fluxo, IDs ou tracking.
+   ============================================================ */
+/* Card principal — mais elevado e limpo */
+#screen1 .phone-section{
+    border-radius:24px;
+    padding:30px 26px;
+    border:1px solid #edf0f2;
+    box-shadow:0 1px 2px rgba(16,24,40,.04), 0 12px 32px -12px rgba(16,24,40,.18);
+}
+/* Título da etapa do número */
+#screen1 .phone-section h3{
+    font-size:20px;
+    font-weight:700;
+    line-height:1.3;
+    letter-spacing:-0.3px;
+    color:#0f172a;
+    margin-bottom:20px;
+}
+/* "← Change" vira um chip discreto alinhado à esquerda */
+#screen1 #s1Number > button[onclick="backToGender()"]{
+    display:inline-flex;align-items:center;gap:4px;
+    background:#f1f5f9 !important;border-radius:999px !important;
+    color:#64748b !important;font-size:12.5px !important;font-weight:600 !important;
+    padding:7px 14px !important;margin:0 0 14px !important;
+    transition:background .15s ease,color .15s ease;
+}
+#screen1 #s1Number > button[onclick="backToGender()"]:hover{background:#e2e8f0 !important;color:#334155 !important;}
+/* Linha do telefone: campo e DDI na MESMA altura, cantos suaves */
+#screen1 .phone-input-wrapper{gap:10px;margin-bottom:18px;}
+#screen1 .country-select,
+#screen1 .phone-input{
+    height:56px;
+    background:#fff;
+    border:1.5px solid #e5e7eb;
+    border-radius:14px;
+    font-size:17px;
+    box-shadow:0 1px 2px rgba(16,24,40,.03);
+    transition:border-color .15s ease, box-shadow .15s ease;
+}
+#screen1 .country-select{min-width:94px;padding:0 34px 0 14px;font-weight:600;color:#0f172a;}
+#screen1 .phone-input{padding:0 16px;font-weight:600;letter-spacing:.3px;}
+#screen1 .country-select:focus,
+#screen1 .phone-input:focus{
+    border-color:var(--brand-primary);
+    box-shadow:0 0 0 4px rgba(0,168,132,.14);
+}
+/* Lista de confiança — painel leve, formato checklist */
+#screen1 .phone-trust-micro{
+    display:flex;flex-direction:column;gap:2px;
+    margin:6px 0 18px;padding:12px 14px;
+    background:#f8faf9;border:1px solid #eef2f1;border-radius:14px;
+}
+#screen1 .phone-trust-micro > div{
+    text-align:left;font-size:12.5px;line-height:1.55;color:#475569;padding:3px 0;
+}
+#screen1 .phone-trust-micro > div + div{border-top:1px solid #eef2f1;}
+#screen1 .phone-trust-micro > div strong{color:#0f172a;font-weight:600;}
+/* Botão principal — mais presença e profundidade */
+#screen1 .spy-btn{
+    padding:17px 20px;
+    border-radius:16px;
+    font-size:17px;
+    font-weight:700;
+    letter-spacing:.2px;
+    background:linear-gradient(135deg,#00c29a,#008f74);
+    box-shadow:0 10px 24px -6px rgba(0,168,132,.45), inset 0 1px 0 rgba(255,255,255,.22);
+}
+#screen1 .spy-btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 14px 30px -8px rgba(0,168,132,.5), inset 0 1px 0 rgba(255,255,255,.22);
+}
+#screen1 .spy-btn svg{width:20px;height:20px;}
+/* Botões de gênero — mesmo raio/sombra do novo padrão */
+#screen1 .gender-opt{border-radius:16px;padding:20px 18px;font-size:17px;box-shadow:0 8px 20px -8px rgba(0,0,0,.28);}
 </style>
 
     <script src="../../shared/js/vsl-resume.js"></script>
@@ -2803,10 +2800,10 @@ body.theme-dark #vslContainer,
                 </div>
 
                 <div id="phoneError" style="display:none;color:#ef4444;font-size:12px;margin-top:-8px;margin-bottom:8px;text-align:center;"></div>
-                <div class="phone-trust-micro" style="display:flex;flex-direction:column;gap:6px;margin:8px 0 12px;font-size:12px;color:#4b5563;text-align:center;">
-                    <div>⏱ <strong style="color:#111;">Avg scan time:</strong> 47 seconds</div>
-                    <div>🔥 Number is <strong style="color:#111;">deleted from our servers</strong> after the scan</div>
-                    <div>🚫 They will <strong style="color:#111;">never know</strong> you scanned them</div>
+                <div class="phone-trust-micro">
+                    <div>⏱ <strong>Avg scan time:</strong> 47 seconds</div>
+                    <div>🔥 Number is <strong>deleted from our servers</strong> after the scan</div>
+                    <div>🚫 They will <strong>never know</strong> you scanned them</div>
                 </div>
 
                                 <button class="spy-btn" onclick="startSpy()">
@@ -2819,13 +2816,6 @@ body.theme-dark #vslContainer,
                 </div><!-- /#s1Number -->
             </div>
 
-            <div class="activity-feed" id="activityFeed" style="display:none">
-                <div class="af-head">
-                    <span class="af-live"><span class="af-dot"></span> Live activity</span>
-                    <span class="af-count"><b id="afOnline">1,284</b> scanning now</span>
-                </div>
-                <div class="af-list" id="afList" data-lang="en"></div>
-            </div>
         </div>
 
         <!-- Screen Loading: Progress bar while fetching data -->
@@ -3351,7 +3341,7 @@ body.theme-dark #vslContainer,
             var gp = document.getElementById('s1Gender');
             var np = document.getElementById('s1Number');
             if (gp) gp.style.display = 'none';
-            if (np) np.style.display = 'block'; var _afS=document.getElementById('activityFeed'); if(_afS)_afS.style.display='';
+            if (np) np.style.display = 'block';
             var hh = document.getElementById('heroHead'); if (hh) hh.style.display = 'none';
             var hl = document.getElementById('numberHeadline');
             if (hl) hl.textContent = (g === 'female')
@@ -3365,7 +3355,7 @@ body.theme-dark #vslContainer,
             var gp = document.getElementById('s1Gender');
             var np = document.getElementById('s1Number');
             if (np) np.style.display = 'none';
-            if (gp) gp.style.display = 'block'; var _afH=document.getElementById('activityFeed'); if(_afH)_afH.style.display='none';
+            if (gp) gp.style.display = 'block';
             var hh = document.getElementById('heroHead'); if (hh) hh.style.display = 'block';
         }
         function requireGender(){
@@ -4515,55 +4505,6 @@ and language fingerprints across 247 messages...</div>
         }, totalMs + 1800);
     };
     </script>
-<script>
-(function activityFeed(){
-    var list = document.getElementById('afList');
-    if (!list) return;
-    var PREFIXES = [
-        '1 646 802', '1 305 490', '1 786 554', '1 213 998', '1 312 770',
-        '44 20 7946', '44 161 850', '44 7911 3', '61 2 8006', '61 4 1180',
-        '353 1 8730', '64 9 8010', '27 11 4520', '65 6011 2', '55 11 9812'
-    ];
-    var ACTIONS = [
-        'scan started', 'scan completed', 'hidden chats found',
-        'deleted photos retrieved', 'private media retrieved',
-        'suspicious content flagged', 'location history mapped',
-        'scan history selected'
-    ];
-    function rint(a, b){ return Math.floor(Math.random() * (b - a + 1)) + a; }
-    function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
-    function maskedNumber(){ return pick(PREFIXES) + ' ' + rint(10, 99) + ' XXXX'; }
-    function action(){
-        if (Math.random() < 0.28) return rint(38, 412) + ' messages recovered';
-        return pick(ACTIONS);
-    }
-    function makeRow(){
-        var row = document.createElement('div');
-        row.className = 'af-row';
-        row.innerHTML = '<span class="af-rdot"></span><b>' + maskedNumber() + '</b><span class="af-act">— ' + action() + '</span>';
-        return row;
-    }
-    var MAX = 5;
-    for (var i = 0; i < MAX; i++) list.appendChild(makeRow());
-    function tick(){
-        list.insertBefore(makeRow(), list.firstChild);
-        while (list.children.length > MAX) list.removeChild(list.lastChild);
-        setTimeout(tick, rint(2200, 4200));
-    }
-    setTimeout(tick, rint(2200, 4200));
-    var online = document.getElementById('afOnline');
-    if (online){
-        var base = rint(980, 2600);
-        function fmt(n){ return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
-        online.textContent = fmt(base);
-        setInterval(function(){
-            base += rint(-6, 9);
-            if (base < 800) base = 800 + rint(0, 40);
-            online.textContent = fmt(base);
-        }, 3000);
-    }
-})();
-</script>
 <script src="/shared/js/funnel-tracker.js?v=5"></script>
 </body>
 </html>
