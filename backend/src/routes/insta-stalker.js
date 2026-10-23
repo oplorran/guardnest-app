@@ -2742,7 +2742,17 @@ router.post('/capi', async (req, res) => {
             if (ap && ap.id && ap.token) { pixelId = ap.id; accessToken = ap.token; }
         } else {
             const px = gestorDomains.pixelForRequest(host, '/instagram/' + lang);
-            if (px && px.id && px.token) { pixelId = px.id; accessToken = px.token; }
+            if (px && px.id && px.token) {
+                pixelId = px.id; accessToken = px.token;
+                // Gestor apontando pro MESMO pixel da casa (env): o token da env
+                // vence o gravado no painel — deploy-controlled, sempre mais novo.
+                // (O token velho do painel derrubou a CAPI do kidshield quando a
+                // Meta invalidou o antigo.)
+                const envTok = process.env['INSTA_PIXEL_TOKEN_' + LANG] || process.env.INSTA_PIXEL_TOKEN_EN;
+                const houseId = process.env['INSTA_PIXEL_ID_' + LANG] || process.env.INSTA_PIXEL_ID_EN
+                    || (instaPixel('en') || {}).id;
+                if (envTok && houseId && String(px.id) === String(houseId)) accessToken = envTok;
+            }
             // Pixel por BM (escopado): cookie cloak_px vence se host na allowlist.
             const pool = require('../services/cloak-pixel-pool');
             if (pool.isPxHost(host)) {

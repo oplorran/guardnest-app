@@ -1084,10 +1084,15 @@ async function sendMissingCAPIPurchases() {
                             const ge = gd.gestorForRequest(u.hostname, rota);
                             if (!ge) continue; // host não é de gestor -> ignora (afiliado/tryfidelo)
                             if (ge.pixel && ge.pixel.id && ge.pixel.token) {
+                                // Gestor apontando pro MESMO pixel já resolvido pela
+                                // env: o token da env (deploy-controlled, mais novo)
+                                // vence o gravado no painel.
+                                const sameAsEnv = capiOptions.accessToken
+                                    && (capiOptions.pixelIds || []).some((id) => String(id) === String(ge.pixel.id));
                                 capiOptions.pixelIds = [ge.pixel.id];
-                                capiOptions.accessToken = ge.pixel.token;
+                                capiOptions.accessToken = sameAsEnv ? capiOptions.accessToken : ge.pixel.token;
                                 capiOptions.pixelName = ge.pixel.name || null;
-                                console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} -> pixel próprio ${ge.pixel.id}${ge.pixel.name ? ' (' + ge.pixel.name + ')' : ''}`);
+                                console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} -> pixel próprio ${ge.pixel.id}${ge.pixel.name ? ' (' + ge.pixel.name + ')' : ''}${sameAsEnv ? ' [token env]' : ''}`);
                             } else {
                                 // Domínio de gestor SEM pixel próprio (ex.: xstalkerapp
                                 // testando os pixels ANTIGOS) -> mantém o pixel padrão por
