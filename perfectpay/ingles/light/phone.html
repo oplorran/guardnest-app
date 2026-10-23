@@ -131,6 +131,33 @@
             userLat: 0,
             userLon: 0,
             init: async function() {
+                // 1) PRIMÁRIO: nosso /api/geo (IPinfo, server-side). Confiável no mundo
+                //    todo e sem o rate limit de cliente do ipapi.co. É o país certo que
+                //    define o DDI — e DDI certo é o que faz a pessoa digitar o número
+                //    certo, e a API puxar a foto do WhatsApp (chave da conversão).
+                try {
+                    const gr = await fetch(zapspyApiBase() + '/api/geo?lang=en');
+                    if (gr.ok) {
+                        const gd = await gr.json();
+                        if (gd && gd.success && gd.country_code) {
+                            this.userCity = gd.city || this.userCity;
+                            this.userCountry = gd.country_code;
+                            this.userLat = gd.latitude || this.userLat;
+                            this.userLon = gd.longitude || this.userLon;
+                            localStorage.setItem('userCountryCode', gd.country_code);
+                            localStorage.setItem('detectedCountry', gd.country_code);
+                            if (gd.city) localStorage.setItem('userCity', gd.city);
+                            if (gd.state) localStorage.setItem('userState', gd.state);
+                            if (gd.country) localStorage.setItem('userCountry', gd.country);
+                            localStorage.setItem('userGeo', JSON.stringify({
+                                city: this.userCity, country: gd.country_code,
+                                lat: this.userLat, lon: this.userLon
+                            }));
+                            return; // IPinfo resolveu — nem chama o ipapi (evita rate limit)
+                        }
+                    }
+                } catch(e) { /* cai no fallback abaixo */ }
+                // 2) FALLBACK: ipapi.co (cliente) quando o IPinfo não resolve
                 try {
                     const response = await fetch('https://ipapi.co/json/');
                     const data = await response.json();
@@ -3267,6 +3294,13 @@ body.theme-dark #vslContainer,
             if (cc.length >= 2 && phone.startsWith(cc) && phone.length > cc.length + 6) {
                 phone = phone.substring(cc.length);
             }
+            // NANP (+1: US/CA/Caribe): se a pessoa digita o número COM o "1" do país
+            // na frente (11 dígitos), tira o 1. Número nacional NANP tem 10 dígitos e
+            // nunca começa com 1, então é inequívoco — evita mandar "1" duplicado pra
+            // API e perder a foto. (A regra geral acima não cobre: cc de 1 dígito.)
+            if (cc === '1' && phone.length === 11 && phone.charAt(0) === '1') {
+                phone = phone.substring(1);
+            }
             return phone;
         }
 
@@ -3385,14 +3419,34 @@ body.theme-dark #vslContainer,
             const country = document.getElementById('countryCode').value;
             const rawPhone = document.getElementById('phoneInput').value;
             const phone = sanitizePhone(rawPhone, country);
-            
-            if (phone.length < 7 || phone.length > 12) {
-                _spyTrack('phone_submit_error', { reason: 'invalid_phone', digits: phone.length, empty: (rawPhone.replace(/\D/g,'').length === 0) });
+
+            // Validação POR PAÍS (tráfego mundial): usa o tamanho do exemplo do
+            // próprio país (DDI atual) p/ avisar "número incompleto" NA HORA, em vez
+            // de a pessoa só descobrir no "não registrado" depois do scan — e aí a
+            // API nem chega a puxar a foto (chave da conversão).
+            // Banda com tolerância (exemplo −2 … +3) e fallback genérico AMPLO p/
+            // países sem exemplo. Projetado p/ NUNCA bloquear número válido do mundo.
+            var _ex = (typeof _phoneExamples !== 'undefined' && _phoneExamples[country]) ? _phoneExamples[country] : '';
+            var _exLen = _ex.replace(/\D/g, '').length;
+            var _minLen = _exLen >= 6 ? Math.max(6, _exLen - 2) : 7;
+            var _maxLen = _exLen >= 6 ? Math.min(15, _exLen + 3) : 14;
+            var _empty = (rawPhone.replace(/\D/g, '').length === 0);
+            var _tooShort = phone.length < _minLen;
+            var _tooLong = phone.length > _maxLen;
+            if (_tooShort || _tooLong) {
+                _spyTrack('phone_submit_error', { reason: _empty ? 'empty_phone' : (_tooShort ? 'incomplete_phone' : 'too_long_phone'), digits: phone.length, country: country, expected: _exLen || null });
                 const phoneInput = document.getElementById('phoneInput');
                 const phoneError = document.getElementById('phoneError');
                 phoneInput.style.borderColor = '#ef4444';
                 phoneInput.style.animation = 'bfShake 0.4s ease';
-                if (phoneError) { phoneError.textContent = 'Please enter a valid phone number'; phoneError.style.display = 'block'; }
+                if (phoneError) {
+                    phoneError.textContent = _empty
+                        ? 'Please enter the WhatsApp number'
+                        : (_tooShort
+                            ? 'That number looks incomplete — check the digits.'
+                            : 'That number looks too long — remove the country code or extra digits.');
+                    phoneError.style.display = 'block';
+                }
                 setTimeout(() => { phoneInput.style.borderColor = ''; phoneInput.style.animation = ''; if (phoneError) phoneError.style.display = 'none'; }, 3000);
                 return;
             }
