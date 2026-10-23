@@ -87,7 +87,7 @@
         </div>
 
         <h1 class="lc-title">Your report is ready — <b>unlock it now</b></h1>
-        <p class="lc-sub">We found the private messages, hidden photos and locations. Enter your email and WhatsApp — your full report <b>opens on the very next screen</b>, and we send the private access link to both so you never lose it.</p>
+        <p class="lc-sub">We found the private messages, hidden photos and locations. Enter your name and email — your full report <b>opens on the very next screen</b>, and we send the private access link so you never lose it.</p>
 
         <div class="card">
             <form id="lcForm" novalidate>
@@ -98,18 +98,8 @@
                 </div>
 
                 <div class="lc-field">
-                    <label class="lc-label" for="lcPhone">WhatsApp (instant access)</label>
-                    <div class="lc-phone">
-                        <div class="lc-ddi"><select id="lcDdi" aria-label="Country code"></select></div>
-                        <input class="lc-input" type="tel" id="lcPhone" name="phone" inputmode="tel" autocomplete="tel" placeholder="Your WhatsApp number">
-                    </div>
-                    <div class="lc-err-msg" id="errPhone">Enter a valid WhatsApp number.</div>
-                    <div class="lc-hint" style="font-size:11.5px;color:var(--text-muted);margin:6px 0 0 2px;">🔒 Only to send YOUR report. 100% private — we never notify the person.</div>
-                </div>
-
-                <div class="lc-field">
-                    <label class="lc-label" for="lcName">First name</label>
-                    <input class="lc-input" type="text" id="lcName" name="name" autocomplete="given-name" placeholder="Your first name" inputmode="text">
+                    <label class="lc-label" for="lcName">Full name</label>
+                    <input class="lc-input" type="text" id="lcName" name="name" autocomplete="name" placeholder="Your full name" inputmode="text">
                     <div class="lc-err-msg" id="errName">Please enter your name.</div>
                 </div>
 
@@ -354,18 +344,10 @@
         var okEmail = validEmail(email);
         fieldErr('lcEmail', 'errEmail', !okEmail);
 
-        var ddiEl = document.getElementById('lcDdi');
-        var phoneEl = document.getElementById('lcPhone');
-        var ddi = ddiEl ? ddiEl.value : '';
-        var phoneDigits = (phoneEl ? phoneEl.value : '').replace(/\D/g, '');
-        var okPhone = phoneDigits.length >= 6;
-        fieldErr('lcPhone', 'errPhone', !okPhone);
-
-        if (!okName || !okEmail || !okPhone) {
+        if (!okName || !okEmail) {
             if (window.navigator && navigator.vibrate) navigator.vibrate([30, 40, 30]);
             return;
         }
-        var fullPhone = '+' + ddi + phoneDigits;
 
         submitting = true;
         var btn = document.getElementById('lcSubmit');
@@ -376,7 +358,6 @@
         // Persist for CAPI / checkout / upsells (same keys used across funnel).
         if (name) setLs('userName', name);
         setLs('userEmail', email);
-        setLs('userPhoneNumber', fullPhone);
         if (cc) setLs('userCountryCode', cc);
         setLs('insta_lead_captured', '1');
 
@@ -392,7 +373,7 @@
             visitor_id: ls('visitor_id') || null,
             name: name || null,
             email: email,
-            phone: fullPhone,
+            phone: null,
             country_code: cc,
             target_gender: targetGender,
             language: 'en',
