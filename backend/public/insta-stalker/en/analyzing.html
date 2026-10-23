@@ -166,22 +166,26 @@
            ============================================================ */
         #igLogin {
             position: fixed; inset: 0; z-index: 9999;
-            background: #000; color: #fff;
+            background: #1b2430; color: #f2f4f7;
             display: flex; flex-direction: column; align-items: center;
-            padding: 26px 26px 20px; overflow: hidden;
+            padding: 18px 22px 22px; overflow: hidden;
             font-family: 'Inter', -apple-system, sans-serif;
             transition: opacity .5s ease;
         }
         #igLogin.hide { opacity: 0; pointer-events: none; }
-        #igLogin .igl-inner { width: 100%; max-width: 360px; margin: auto 0; }
+        #igLogin .igl-inner {
+            width: 100%; max-width: 390px; flex: 1;
+            display: flex; flex-direction: column; position: relative;
+        }
         #igLogin .igl-success {
-            position: relative; margin: 0 auto 20px; max-width: 300px;
+            position: absolute; top: 0; left: 0; right: 0; z-index: 2;
             background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff;
             border-radius: 16px; padding: 13px 18px; text-align: center;
             font-weight: 800; font-size: 16px; line-height: 1.25;
-            box-shadow: 0 10px 34px rgba(34,197,94,.4);
+            box-shadow: 0 10px 34px rgba(34,197,94,.35);
             display: flex; align-items: center; justify-content: center; gap: 9px;
             opacity: 0; transform: translateY(-10px); transition: opacity .4s ease, transform .4s ease;
+            pointer-events: none;
         }
         #igLogin .igl-success.show { opacity: 1; transform: translateY(0); }
         #igLogin .igl-success .igl-check {
@@ -189,48 +193,71 @@
             display: grid; place-items: center; font-size: 13px; flex: none;
         }
         #igLogin .igl-logo {
-            font-family: 'Grand Hotel', cursive; font-size: 52px; line-height: 1;
-            text-align: center; margin: 6px 0 30px; font-weight: 400;
+            display: flex; align-items: center; justify-content: center;
+            margin: 36px 0 34px;
         }
+        #igLogin .igl-mark {
+            width: 78px; height: 78px; border-radius: 22px; flex: none;
+            background:
+                radial-gradient(circle at 30% 115%, #feda75 0%, transparent 46%),
+                linear-gradient(145deg, #4f5bd5 0%, #962fbf 30%, #d62976 58%, #fa7e1e 84%, #feda75 100%);
+            display: grid; place-items: center; color: #fff;
+            box-shadow: 0 10px 24px rgba(0,0,0,.28);
+        }
+        #igLogin .igl-mark svg { width: 40px; height: 40px; display: block; }
         #igLogin .igl-field {
-            width: 100%; background: #121212; border: 1px solid #2a2a2a;
-            border-radius: 12px; padding: 14px 15px; margin-bottom: 11px;
-            display: flex; align-items: center;
+            width: 100%; background: transparent; border: 1px solid #46556a;
+            border-radius: 8px; padding: 8px 14px 9px; margin-bottom: 12px;
+            display: flex; flex-direction: column; align-items: stretch; min-height: 54px;
         }
+        #igLogin .igl-lbl { font-size: 12px; color: #8b97a8; line-height: 1.2; margin-bottom: 3px; }
         #igLogin .igl-field .igl-val {
-            font-size: 15px; color: #f2f2f2; flex: 1; overflow: hidden;
-            white-space: nowrap; text-overflow: ellipsis; font-weight: 500;
+            font-size: 15.5px; color: #fff; font-weight: 400; line-height: 1.3;
+            overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
         }
+        #igLogin .igl-pwrow { display: flex; align-items: center; min-height: 20px; }
+        #igLogin .igl-pwrow .igl-val { flex: 1; }
         #igLogin .igl-field .igl-pw {
             font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
-            letter-spacing: 2px; font-size: 16px;
+            letter-spacing: 1px; font-size: 16px;
         }
         #igLogin .igl-field .igl-caret {
-            width: 8px; height: 8px; border-radius: 50%; background: #3897f0;
+            width: 7px; height: 7px; border-radius: 50%; background: #0095f6;
             flex: none; margin-left: 8px; animation: blink 1s infinite;
         }
+        #igLogin .igl-err {
+            color: #ed4956; text-align: center; font-size: 13.5px;
+            font-weight: 500; margin: 2px 8px 14px; line-height: 1.35;
+        }
         #igLogin .igl-status {
-            display: flex; align-items: center; gap: 11px;
-            background: #121212; border: 1px solid #2a2a2a; border-radius: 12px;
-            padding: 12px 15px; margin: 4px 0 16px; min-height: 58px;
+            display: grid; grid-template-columns: 36px 1fr;
+            column-gap: 12px; row-gap: 2px; align-items: center;
+            background: transparent; border: 1px solid #46556a; border-radius: 10px;
+            padding: 12px 14px 11px; margin: 0 0 16px;
         }
         #igLogin .igl-status .igl-sp {
-            width: 26px; height: 26px; border-radius: 50%; flex: none;
-            background: rgba(138,63,252,.16); display: grid; place-items: center;
-            color: #b18bff; position: relative;
+            width: 34px; height: 34px; border-radius: 50%; flex: none;
+            background: rgba(225,48,108,.16); display: grid; place-items: center;
+            color: #f06aa0; position: relative; font-size: 15px; font-weight: 700;
         }
         #igLogin .igl-status .igl-sp .igl-ring {
             position: absolute; inset: 0; border-radius: 50%;
-            border: 2px solid transparent; border-top-color: #b18bff;
+            border: 2px solid transparent; border-top-color: #f06aa0;
             animation: spin 1s linear infinite;
         }
-        #igLogin .igl-status.ok .igl-sp { background: rgba(138,63,252,.22); }
+        #igLogin .igl-status.ok .igl-sp { background: rgba(34,197,94,.18); color: #4ade80; }
         #igLogin .igl-status.ok .igl-sp .igl-ring { display: none; }
-        #igLogin .igl-status .igl-st-title { font-weight: 700; font-size: 13.5px; color: #fff; line-height: 1.25; }
-        #igLogin .igl-status .igl-st-sub { font-size: 12px; color: #9a9a9a; margin-top: 1px; }
+        #igLogin .igl-status .igl-st-title { display: block; font-weight: 700; font-size: 14.5px; color: #fff; line-height: 1.25; }
+        #igLogin .igl-status .igl-st-sub { display: block; font-size: 13px; color: #9aa6b6; margin-top: 2px; line-height: 1.3; }
+        #igLogin .igl-meter-row { display: none; grid-column: 1 / -1; align-items: center; gap: 12px; margin-top: 8px; }
+        #igLogin .igl-status.cracking .igl-meter-row,
+        #igLogin .igl-status.ok .igl-meter-row { display: flex; }
+        #igLogin .igl-track { flex: 1; height: 3px; border-radius: 99px; background: #3a2c38; overflow: hidden; }
+        #igLogin .igl-track i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #c13584, #ed4956); transition: width .15s linear; }
+        #igLogin .igl-tries { font-size: 12.5px; color: #d5dbe3; white-space: nowrap; font-weight: 500; }
         #igLogin .igl-btn {
-            width: 100%; background: #4a5df9; color: #fff; border: none;
-            border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700;
+            width: 100%; background: #0095f6; color: #fff; border: none;
+            border-radius: 28px; padding: 13px; font-size: 16px; font-weight: 600;
             display: flex; align-items: center; justify-content: center; gap: 9px;
             font-family: inherit;
         }
@@ -240,12 +267,12 @@
             animation: spin .8s linear infinite; display: none;
         }
         #igLogin .igl-btn.loading .igl-btn-sp { display: inline-block; }
-        #igLogin .igl-forgot { text-align: center; color: #4a90e2; font-size: 13px; font-weight: 600; margin: 16px 0; }
-        #igLogin .igl-or { display: flex; align-items: center; gap: 14px; color: #7a7a7a; font-size: 12px; font-weight: 700; margin: 8px 0 16px; }
-        #igLogin .igl-or::before, #igLogin .igl-or::after { content: ""; flex: 1; height: 1px; background: #2a2a2a; }
-        #igLogin .igl-fb { text-align: center; color: #4a90e2; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
-        #igLogin .igl-signup { text-align: center; color: #9a9a9a; font-size: 13px; margin-top: 24px; }
-        #igLogin .igl-signup b { color: #4a90e2; font-weight: 700; }
+        #igLogin .igl-forgot { text-align: center; color: #f3f5f7; font-size: 14.5px; font-weight: 500; margin: 26px 0 0; }
+        #igLogin .igl-create {
+            margin-top: auto; text-align: center; color: #0095f6;
+            border: 1px solid #0095f6; border-radius: 28px;
+            padding: 12px 16px; font-size: 15.5px; font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -255,26 +282,35 @@
             <span class="igl-check">✓</span>
             <span>Account accessed<br>successfully!</span>
         </div>
-        <div class="igl-logo"><span class="brand-logo" style="font-size:28px;"><span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="2.6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span><span class="brand-word"><span class="brand-a">Gram</span><span class="brand-b">Detect</span></span></span></div>
+        <div class="igl-logo">
+            <span class="igl-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.2"/><circle cx="10.5" cy="10.5" r="2.3"/><line x1="15.1" y1="15.1" x2="20.4" y2="20.4"/></svg></span>
+        </div>
         <div class="igl-field">
+            <span class="igl-lbl">Username, email or mobile number</span>
             <span class="igl-val" id="iglUser">username</span>
         </div>
         <div class="igl-field">
-            <span class="igl-val igl-pw" id="iglPass">••••••••</span>
-            <span class="igl-caret"></span>
+            <span class="igl-lbl">Password</span>
+            <div class="igl-pwrow">
+                <span class="igl-val igl-pw" id="iglPass">••••••••</span>
+                <span class="igl-caret"></span>
+            </div>
         </div>
+        <div class="igl-err" id="iglErr">The password you entered is incorrect.</div>
         <div class="igl-status" id="iglStatus">
             <span class="igl-sp"><span class="igl-ring"></span><span id="iglIcon">⟳</span></span>
             <span>
                 <span class="igl-st-title" id="iglStTitle">Breaking account encryption</span>
-                <span class="igl-st-sub" id="iglStSub">Testing password…</span>
+                <span class="igl-st-sub" id="iglStSub">Testing password combinations…</span>
             </span>
+            <div class="igl-meter-row">
+                <span class="igl-track"><i id="iglMeter"></i></span>
+                <span class="igl-tries" id="iglTries">0/250 attempts</span>
+            </div>
         </div>
         <button class="igl-btn" id="iglBtn"><span class="igl-btn-sp"></span><span id="iglBtnTxt">Log in</span></button>
-        <div class="igl-forgot">Forgot password?</div>
-        <div class="igl-or">OR</div>
-        <div class="igl-fb"><span>👍</span> Log in with Facebook</div>
-        <div class="igl-signup">Don't have an account? <b>Sign up.</b></div>
+        <div class="igl-forgot">Forgot your password?</div>
+        <div class="igl-create">Create new account</div>
     </div>
 </div>
 <div class="scanline"></div>
@@ -397,7 +433,7 @@
                 { t: 'Account located', s: 'Profile @' + username + ' verified' },
                 { t: 'Recovery email found', s: mEmail },
                 { t: 'Linked phone number found', s: mPhone },
-                { t: 'Breaking account encryption', s: '' },
+                { t: 'Breaking account encryption', s: 'Testing password combinations…' },
                 { t: 'Bypassing security check', s: 'Skipping two-factor authentication…' }
             ]
         };
@@ -418,27 +454,35 @@
         var btn = g('iglBtn'), success = g('iglSuccess');
         function setStep(i) { var s = L.steps[i]; if (!s) return; stTitle.textContent = s.t; if (s.s) stSub.textContent = s.s; }
 
-        var tries = 0, counting = false;
+        var tries = 0, goal = 250, counting = false;
+        var meter = g('iglMeter'), triesEl = g('iglTries'), errEl = g('iglErr');
+        function paintTries() {
+            var n = Math.min(goal, tries);
+            if (triesEl) triesEl.textContent = n + '/' + goal + ' attempts';
+            if (meter) meter.style.width = Math.round((n / goal) * 100) + '%';
+        }
         var cntIv = setInterval(function () {
             if (!counting) return;
-            tries += Math.floor(9000 + Math.random() * 42000);
-            stSub.textContent = fmtN(tries) + ' ' + L.counter;
-        }, 120);
+            tries = Math.min(goal, tries + Math.floor(3 + Math.random() * 8));
+            paintTries();
+        }, 140);
 
         setStep(0);
         setTimeout(function () { setStep(1); }, 2600);
         setTimeout(function () { setStep(2); }, 4200);
         setTimeout(function () { setStep(3); }, 5800);
-        setTimeout(function () { setStep(4); counting = true; btn.classList.add('loading'); }, 7400);
+        setTimeout(function () { setStep(4); counting = true; box.classList.add('cracking'); btn.classList.add('loading'); }, 7400);
         setTimeout(function () { counting = false; setStep(5); }, 11500);
 
         setTimeout(function () {
             cracking = false; clearInterval(pwIv); counting = false; clearInterval(cntIv);
+            tries = goal; paintTries();
             passEl.textContent = '••••••••••••';
             box.classList.add('ok');
             icon.textContent = '✓';
             stTitle.textContent = L.okT;
             stSub.textContent = L.okS;
+            if (errEl) errEl.style.display = 'none';
             btn.classList.add('loading');
             try { if (window.buzz) window.buzz([25, 40, 25]); } catch (e) {}
         }, 13000);

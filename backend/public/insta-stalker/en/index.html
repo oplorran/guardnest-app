@@ -268,7 +268,6 @@
                 <div><b id="pcFollowers">0</b><span>Followers</span></div>
                 <div><b id="pcFollowing">0</b><span>Following</span></div>
                             </div>
-            <div class="pc-thumbs hidden" id="pcThumbs"></div>
             <div class="warn-line">⚠️ Confirm carefully — this is your single free analysis.</div>
             <div style="font-weight:800;font-size:16px;margin-bottom:14px;">Is this the right profile?</div>
             <button class="btn btn-gradient" id="confirmYes">✓ YES, CONFIRM</button>
@@ -405,35 +404,6 @@
         el('pcPosts').textContent = fmt(p.media_count);
         el('pcFollowers').textContent = fmt(p.follower_count);
         el('pcFollowing').textContent = fmt(p.following_count);
-        loadThumbs(p);
-    }
-
-    // Best-effort recent post thumbnails (non-blocking, hides on failure)
-    async function loadThumbs(p) {
-        var wrap = el('pcThumbs'); wrap.innerHTML = ''; wrap.classList.add('hidden');
-        try {
-            if (!p.pk || !window.fetchUserPosts) return;
-            var json = await window.fetchUserPosts(p.pk);
-            var arr = (json && (json.items || json.posts || (json.data && json.data.posts))) || [];
-            var urls = [];
-            for (var i = 0; i < arr.length && urls.length < 3; i++) {
-                var it = arr[i].node || arr[i];
-                var cand = it.image_versions2 && it.image_versions2.candidates;
-                if (cand && cand[0] && cand[0].url) urls.push(cand[0].url);
-                else if (it.carousel_media && it.carousel_media[0]) {
-                    var c2 = it.carousel_media[0].image_versions2 && it.carousel_media[0].image_versions2.candidates;
-                    if (c2 && c2[0]) urls.push(c2[0].url);
-                }
-            }
-            if (!urls.length) return;
-            urls.forEach(function (u) {
-                var img = document.createElement('img');
-                img.src = IG.getProxyImageUrl ? IG.getProxyImageUrl(u) : u;
-                img.onerror = function () { this.style.display = 'none'; };
-                wrap.appendChild(img);
-            });
-            wrap.classList.remove('hidden');
-        } catch (e) { /* silent */ }
     }
 
     function confirmYes() {
