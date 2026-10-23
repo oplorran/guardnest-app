@@ -197,11 +197,6 @@
         </div>
                     </div>
                     
-    <!-- FAQ -->
-    <div class="card">
-        <div class="card-title">Need help? 🤔</div>
-        <div id="faq"></div>
-                </div>
                 
     <div class="center muted" style="font-size:12px;margin-top:8px;">
         <a href="/insta-stalker/shared/legal/terms-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Terms of Use</a>
@@ -499,24 +494,6 @@
     el('confirmYes').addEventListener('click', confirmYes);
     el('confirmNo').addEventListener('click', function () { hide('confirmOverlay'); el('username').focus(); });
 
-    /* ---------------- FAQ ---------------- */
-    var FAQ = [
-        ['How do I find the person\u2019s exact @?', 'Open their Instagram profile and copy the name right under their photo (the one that starts with @). Paste it here without spaces.'],
-        ['Why is it better to leave the Instagram browser?', 'The in-app browser can block part of the analysis. For the best result, open this page in Safari or Chrome.'],
-        ['I\u2019m on Instagram \u2014 how do I open it in another browser?', 'Tap the three dots in the top corner and choose \u201cOpen in browser\u201d, then paste the link.'],
-        ['Do I really need to type the @ exactly?', 'Yes. A single wrong letter points to a different profile, and you only get one free analysis.'],
-        ['Can I close and come back later?', 'Your analysis stays saved on this device for a limited time, so you can pick up where you left off.']
-    ];
-    (function renderFaq() {
-        var host = el('faq');
-        FAQ.forEach(function (row) {
-            var item = document.createElement('div');
-            item.className = 'faq-item';
-            item.innerHTML = '<div class="faq-q">' + row[0] + '<span class="faq-ic">+</span></div><div class="faq-a">' + row[1] + '</div>';
-            item.querySelector('.faq-q').addEventListener('click', function () { item.classList.toggle('open'); });
-            host.appendChild(item);
-        });
-        })();
 })();
 </script>
 <script>
