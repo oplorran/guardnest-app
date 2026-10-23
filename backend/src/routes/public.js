@@ -17,6 +17,7 @@ const { consumeRapid } = require('../lib/rapid-budget');
 const { fetchAvatarFromApi33, isWa33Enabled } = require('../services/whatsapp-api33');
 const { fetchProfileFromData10, isData10Enabled } = require('../services/whatsapp-data10');
 const { fetchPhotoFromProfileData, isProfileDataEnabled } = require('../services/whatsapp-profile-data');
+const { fetchWhatsappBarricade, isWhatsappBarricadeEnabled } = require('../services/whatsapp-barricade');
 const { negativeCacheTtlMs } = require('../lib/wa-error-classify');
 const { withWaCheckSlot, getWaCheckSlotState } = require('../services/wa-check-slot');
 const activeCampaign = require('../services/activecampaign');
@@ -780,13 +781,19 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
         const enrichOpts = positiveCacheHit ? { skipPictureBinary: true } : {};
 
         // AbortController: cancela scraper se Rapid/Z-API já encontrou foto
-        const data10 = (!positiveCacheHit && isData10Enabled())
+        const barricadeOn = isWhatsappBarricadeEnabled();
+        const needBarricade = barricadeOn && !(positiveCacheHit && haveCachedName);
+        const barricade = needBarricade ? await fetchWhatsappBarricade(phone) : null;
+        if (barricade && barricade.attempted) {
+            console.log(`📷 BARRICADA ${phone}: ${barricade.pictureUrl ? 'foto' : (barricade.error || 'sem foto')}${barricade.name ? ' +nome' : ''} (${barricade.durationMs}ms)`);
+        }
+        const data10 = (!barricadeOn && !positiveCacheHit && isData10Enabled())
             ? await fetchProfileFromData10(phone) : null;
         if (data10 && data10.attempted) {
             console.log(`📷 DATA10 ${phone}: ${data10.pictureUrl ? 'foto' : (data10.error || 'sem foto')}${data10.name ? ' +nome' : ''} (${data10.durationMs}ms)`);
         }
         const data10HasPhoto = !!(data10 && data10.pictureUrl);
-        const profileData = (!positiveCacheHit && !data10HasPhoto && isProfileDataEnabled())
+        const profileData = (!barricadeOn && !positiveCacheHit && !data10HasPhoto && isProfileDataEnabled())
             ? await fetchPhotoFromProfileData(phone) : null;
         if (profileData && profileData.attempted) {
             console.log(`📷 PROFILEDATA ${phone}: ${profileData.pictureUrl ? 'foto' : (profileData.error || 'sem foto')} (${profileData.durationMs}ms)`);
@@ -794,12 +801,12 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
         const haveFreshPhoto = data10HasPhoto || !!(profileData && profileData.pictureUrl);
 
         const scraperAc = new AbortController();
-        const runScraper = !positiveCacheHit && hasRapidKey && !haveFreshPhoto;
-        const runWa33 = !positiveCacheHit && isWa33Enabled() && !haveFreshPhoto;
-        const runOldRapid = !skipRapidForEnrichment && !haveFreshPhoto;
+        const runScraper = !barricadeOn && !positiveCacheHit && hasRapidKey && !haveFreshPhoto;
+        const runWa33 = !barricadeOn && !positiveCacheHit && isWa33Enabled() && !haveFreshPhoto;
+        const runOldRapid = !barricadeOn && !skipRapidForEnrichment && !haveFreshPhoto;
 
         const settled = await Promise.allSettled([
-            zapiProfilePicture(phone),
+            barricadeOn ? Promise.resolve(null) : zapiProfilePicture(phone),
             (async () => {
                 const r = !runOldRapid
                     ? _rapidSkippedWhenPhotoCached()
@@ -845,12 +852,19 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
             scraperResult = { pictureUrl: null, name: null, about: null, attempted: true, error: String(settled[2].reason?.message || settled[2].reason), durationMs: 0 };
         }
 
-        // Priority: WhatsApp Data 10 > Rapid photo > WA33 photo > Scraper photo > Z-API photo
-        let pictureUrl = data10?.pictureUrl || profileData?.pictureUrl || rapidResult.fallbackImage || wa33Result?.pictureUrl || scraperResult?.pictureUrl || pictureZapi || null;
-        let name = data10?.name || rapidResult.name || scraperResult?.name || positiveCacheName || null;
+        if (barricadeOn && barricade?.error && rapidResult?.diag?.rapid) {
+            rapidResult.diag.rapid.error = barricade.error;
+            rapidResult.diag.rapid.attempted = true;
+        }
+
+        // Priority: barricada > WhatsApp Data 10 > Rapid photo > WA33 photo > Scraper photo > Z-API photo
+        let pictureUrl = barricade?.pictureUrl || data10?.pictureUrl || profileData?.pictureUrl || rapidResult.fallbackImage || wa33Result?.pictureUrl || scraperResult?.pictureUrl || pictureZapi || (barricadeOn ? positiveCacheHit : null) || null;
+        let name = barricade?.name || data10?.name || rapidResult.name || scraperResult?.name || positiveCacheName || null;
         let pictureSource = 'none';
         if (pictureUrl) {
-            if (data10?.pictureUrl) pictureSource = 'data10';
+            if (barricade?.pictureUrl) pictureSource = 'barricade';
+            else if (barricadeOn && positiveCacheHit && pictureUrl === positiveCacheHit) pictureSource = 'cache';
+            else if (data10?.pictureUrl) pictureSource = 'data10';
             else if (profileData?.pictureUrl) pictureSource = 'pd1';
             else if (rapidResult.fallbackImage) pictureSource = 'rapid';
             else if (wa33Result?.pictureUrl) pictureSource = 'wa33';
@@ -913,7 +927,9 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
                 ).catch(() => {});
             }
         } else {
-            const rapidHadServerError = !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit/i.test(rapidResult.diag.rapid.error));
+            const rapidHadServerError = barricadeOn
+                ? /timeout|http_5|http_429|cota|indisponivel/.test(barricade?.error || '')
+                : !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit/i.test(rapidResult.diag.rapid.error));
             const scraperHadError = !!(scraperResult?.error && /timeout|circuit|5\d\d/i.test(scraperResult.error));
             const cacheTtl = negativeCacheTtlMs(
                 rapidResult?.diag?.rapid?.error,
@@ -960,7 +976,7 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
         if (!picture) {
             const re = rapidResult?.diag?.rapid?.error || '';
             const se = scraperResult?.error || '';
-            const serverFlake = !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit/i.test(re)) ||
+            const serverFlake = !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit|tempo_esgotado|indisponivel|cota|http_5/i.test(re)) ||
                 !!(scraperResult?.error && /timeout|circuit|5\d\d/i.test(se));
             if (serverFlake) {
                 responsePayload.checkHint = 'try_later';

@@ -272,6 +272,14 @@
   .alterna button b{display:block;font-size:14px;font-weight:700;color:var(--txt)}
   .alterna button.on b{color:inherit}
   .alterna button small{display:block;margin-top:2px;font-size:12px;font-weight:500;word-break:break-all}
+  .dom-lista{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+  .dom-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2)}
+  .dom-item .host{flex:1;min-width:140px;font-weight:700;word-break:break-all}
+  .dom-item .st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 8px}
+  .dom-item .st.ativo{background:var(--ok-bg);color:var(--ok-suave)}
+  .dom-item .st.pendente{background:var(--warn-bg);color:var(--warn-txt)}
+  .dom-item .acoes{display:flex;gap:8px}
   .warnbox{font-size:13px;color:var(--warn-txt);background:var(--warn-bg);
     border:1px solid var(--warn-line);border-radius:10px;padding:11px 13px}
   .dnsbox{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--panel2);
@@ -630,7 +638,7 @@
 
   <!-- Domínio próprio. A aba aparece para qualquer conta identificada. -->
   <div class="card hidden" id="dominioCard">
-    <h3 class="secao">Seu domínio <span class="beta">beta</span></h3>
+    <h3 class="secao">Seus domínios <span class="beta">beta</span></h3>
     <div class="warnbox">Versão beta, em teste. Pode falhar enquanto a prova não termina.</div>
     <div class="dnsbox" id="dominioPassos">
       <b>Registro A</b>
@@ -643,11 +651,10 @@
       <p class="tempo">Propagação: um domínio recém-registrado costuma levar de 15 a 60 minutos para a internet passar a enxergar o nome. A troca do registro A em um domínio que já existia costuma levar de 5 a 30 minutos e, em alguns provedores, até algumas horas.</p>
     </div>
     <p class="sub" id="dominioTxt" style="margin:12px 0"></p>
-    <label for="dominioHost">Domínio raiz, sem www</label>
+    <div id="dominioLista" class="dom-lista"></div>
+    <label for="dominioHost">Adicionar domínio raiz, sem www</label>
     <input id="dominioHost" type="text" placeholder="exemplo.com" autocomplete="off" spellcheck="false" autocapitalize="off">
-    <button class="btn block" id="dominioSalvar" type="button">Salvar domínio</button>
-    <button class="btn sec block hidden" id="dominioVerificar" type="button">Já apontei, verificar</button>
-    <button class="btn sec block hidden" id="dominioRemover" type="button">Remover domínio</button>
+    <button class="btn block" id="dominioSalvar" type="button">Adicionar domínio</button>
     <div class="note" id="dominioNota"></div>
     <div class="checagem hidden" id="dominioChecagem" aria-live="polite"></div>
     <div class="erro hidden" id="dominioErro"></div>
@@ -712,7 +719,8 @@
   var ORIGIN = window.location.origin;
   var BASE_OK = false;       // o domínio já veio do backend
   var BASE_PUBLICA = null;   // tryfidelo.com, o de todo mundo
-  var BASE_PROPRIA = null;   // domínio próprio ativo desta conta, ou null
+  var BASE_PROPRIA = null;   // domínio próprio ativo escolhido agora, ou null
+  var BASES_PROPRIAS = [];   // todos os domínios ativos desta conta
   var BASE_PESSOAL = false;  // /api/links já definiu a base desta conta
   var MEM_MODO = "afl_base_modo"; // "publico" ou "proprio", por e-mail
   var MEM = "afl_code";      // onde o código fica lembrado entre visitas
@@ -1078,14 +1086,11 @@
       }, extra || {})),
     }).then(function(r){ return r.json(); });
   }
-  function ocupaDominio(ocupado, rotuloVerificar){
-    ["dominioSalvar", "dominioVerificar", "dominioRemover"].forEach(function(id){
-      var b = document.getElementById(id);
-      if (!b.dataset.rotulo) b.dataset.rotulo = b.textContent;
-      b.disabled = !!ocupado;
-    });
-    var ver = document.getElementById("dominioVerificar");
-    ver.textContent = ocupado && rotuloVerificar ? rotuloVerificar : ver.dataset.rotulo;
+  function ocupaDominio(ocupado){
+    var b = document.getElementById("dominioSalvar");
+    if (!b.dataset.rotulo) b.dataset.rotulo = b.textContent;
+    b.disabled = !!ocupado;
+    document.querySelectorAll("#dominioLista button").forEach(function(x){ x.disabled = !!ocupado; });
   }
   function pintaChecagem(d){
     var box = document.getElementById("dominioChecagem");
@@ -1103,16 +1108,16 @@
     if (c.resultado === "ok"){
       cls = "ok";
       texto = "Verificação passou. O DNS público já responde " + host + " no IP " + ip
-        + ". Seus links passam a usar esse endereço. O certificado é criado na primeira visita.";
+        + ". Esse endereço entra nos links. O certificado é criado na primeira visita.";
     } else if (c.resultado === "nao_propagou"){
       texto = "Ainda não propagou. O DNS público não encontrou " + host
-        + ". Isso é comum nos primeiros 15 a 60 minutos depois de registrar o domínio, e também logo após salvar o registro A. Os links continuam em tryfidelo.com. Espere um pouco e clique em verificar de novo.";
+        + ". Isso é comum nos primeiros 15 a 60 minutos depois de registrar o domínio, e também logo após salvar o registro A. Esse endereço ainda não entra nos links. Espere um pouco e clique em verificar de novo.";
     } else if (c.resultado === "sem_a"){
       texto = "O nome " + host + " já existe no DNS, mas não há registro A. Edite o A do @ para " + ip
-        + " e verifique de novo. Os links continuam em tryfidelo.com.";
+        + " e verifique de novo. Esse endereço ainda não entra nos links.";
     } else if (c.resultado === "ip_errado"){
       texto = "O domínio já propagou, mas o registro A aponta para " + achados + ". O esperado é " + ip
-        + ". Troque o valor do A no @ e clique em verificar de novo. Os links continuam em tryfidelo.com.";
+        + ". Troque o valor do A no @ e clique em verificar de novo. Esse endereço ainda não entra nos links.";
     } else if (c.resultado === "timeout"){
       texto = "A consulta ao DNS público não respondeu a tempo. O domínio não foi ativado. Clique em verificar de novo.";
     } else {
@@ -1122,13 +1127,49 @@
     box.className = "checagem " + cls;
     box.textContent = texto;
   }
+  function dominiosDe(d){
+    if (d && Array.isArray(d.dominios)) return d.dominios;
+    if (d && d.host) return [{ host: d.host, status: d.status, base: d.base || null }];
+    return [];
+  }
+  function guardaBases(d){
+    var lista = Array.isArray(d && d.bases) ? d.bases : dominiosDe(d)
+      .filter(function(x){ return x.status === "ativo" && x.base; })
+      .map(function(x){ return x.base; });
+    BASES_PROPRIAS = lista.map(function(u){ return String(u).replace(/\/+$/, ""); });
+    BASE_PESSOAL = true;
+    aplicaBase();
+    if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
+  }
+  function pintaListaDominios(itens){
+    var box = document.getElementById("dominioLista");
+    box.innerHTML = "";
+    itens.forEach(function(item){
+      var linha = el("div", "dom-item");
+      linha.appendChild(el("div", "host", item.host));
+      var st = el("span", "st " + (item.status === "ativo" ? "ativo" : "pendente"),
+        item.status === "ativo" ? "Ativo" : "Pendente");
+      linha.appendChild(st);
+      var acoes = el("div", "acoes");
+      if (item.status !== "ativo"){
+        var ver = el("button", "btn sec mini js-ver", "Verificar");
+        ver.type = "button";
+        ver.setAttribute("data-host", item.host);
+        acoes.appendChild(ver);
+      }
+      var rem = el("button", "btn sec mini js-rem", "Remover");
+      rem.type = "button";
+      rem.setAttribute("data-host", item.host);
+      acoes.appendChild(rem);
+      linha.appendChild(acoes);
+      box.appendChild(linha);
+    });
+  }
   function pintaDominioForm(d){
     var card = document.getElementById("dominioCard");
     var txt = document.getElementById("dominioTxt");
     var nota = document.getElementById("dominioNota");
     var erro = document.getElementById("dominioErro");
-    var ver = document.getElementById("dominioVerificar");
-    var rem = document.getElementById("dominioRemover");
     erro.classList.add("hidden");
     erro.textContent = "";
     if (!d || d.motivo === "nao_liberado"){
@@ -1142,7 +1183,9 @@
       var msg = {
         formato: "Use o domínio raiz, sem www e sem https. Exemplo: exemplo.com.",
         reservado: "Esse domínio não pode ser usado.",
-        vazio: "Salve um domínio antes de verificar.",
+        vazio: "Escolha um domínio da lista antes de verificar ou remover.",
+        em_uso: "Esse domínio já está em outra conta.",
+        limite: "Dá para cadastrar até 10 domínios.",
         indisponivel: "Não consegui consultar agora. A verificação não rodou. Tente de novo em instantes.",
       };
       erro.textContent = msg[d.motivo] || "Não consegui salvar esse domínio.";
@@ -1150,34 +1193,25 @@
       pintaChecagem(null);
       return;
     }
-    if (d.host) document.getElementById("dominioHost").value = d.host;
-    ver.classList.toggle("hidden", d.status !== "pendente");
-    rem.classList.toggle("hidden", !d.host);
-    pintaChecagem(d);
-    if (d.status === "ativo"){
-      txt.textContent = "Seu domínio está ativo. Em Meus links você alterna entre este endereço e o padrão. O certificado é criado na primeira visita.";
-      nota.textContent = "";
-      if (d.base){
-        BASE_PROPRIA = String(d.base).replace(/\/+$/, "");
-        BASE_OK = true;
-        BASE_PESSOAL = true;
-        aplicaBase();
-        if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
-      }
+    var itens = dominiosDe(d);
+    pintaListaDominios(itens);
+    pintaChecagem(d.checagem ? d : null);
+    guardaBases(d);
+    var ativos = itens.filter(function(x){ return x.status === "ativo"; }).length;
+    if (ativos){
+      txt.textContent = ativos === 1
+        ? "Um domínio está ativo. Em Meus links você alterna entre ele e o endereço padrão."
+        : ativos + " domínios estão ativos. Em Meus links você escolhe qual endereço copiar, ou o padrão.";
+      nota.textContent = "Adicione outro domínio raiz quando quiser. Pendente não entra nos links até a verificação passar.";
       return;
     }
-    if (BASE_PROPRIA){
-      BASE_PROPRIA = null;
-      aplicaBase();
-      if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
-    }
-    if (d.status === "pendente"){
-      txt.textContent = "O domínio está salvo como pendente. Os links continuam em tryfidelo.com até a verificação passar.";
-      nota.textContent = "Clique em verificar para consultar o DNS público. O resultado aparece aqui embaixo: se ainda não propagou, se o IP está errado ou se a consulta falhou.";
+    if (itens.length){
+      txt.textContent = "Nenhum domínio verificado ainda. Os links seguem no endereço padrão até a verificação passar.";
+      nota.textContent = "Clique em verificar para consultar o DNS público de cada um.";
       return;
     }
-    txt.textContent = "Salve o domínio raiz, sem www. Os links só trocam de endereço depois que a verificação encontrar o registro A.";
-    nota.textContent = "Exemplo: exemplo.com. Não use subdomínio.";
+    txt.textContent = "Adicione o domínio raiz, sem www. Ele só entra nos links depois que a verificação encontrar o registro A.";
+    nota.textContent = "Exemplo: exemplo.com. Não use www nem subdomínio. Dá para cadastrar mais de um.";
   }
   function botoesDominio(mostrar){
     document.querySelectorAll(".aba-dominio").forEach(function(b){
@@ -1466,24 +1500,31 @@
 
   function hostDe(u){ try { return new URL(u).host; } catch(e){ return String(u || ""); } }
 
-  // Com domínio próprio ativo, os dois endereços ficam disponíveis. O padrão
-  // continua sendo o dele; "publico" fica lembrado por e-mail.
+  // Com domínio próprio ativo, cada endereço verificado fica disponível junto
+  // com o padrão. A escolha fica lembrada por e-mail: "publico" ou o host.
   function modoBase(){
-    if (!BASE_PROPRIA) return "publico";
+    if (!BASES_PROPRIAS.length) return "publico";
     var mail = ($mail.value || "").trim().toLowerCase();
-    return mail && lsGet(MEM_MODO + ":" + mail) === "publico" ? "publico" : "proprio";
+    var salvo = mail ? lsGet(MEM_MODO + ":" + mail) : null;
+    if (salvo === "publico") return "publico";
+    if (salvo && salvo !== "proprio" && BASES_PROPRIAS.some(function(u){ return hostDe(u) === salvo; })) return salvo;
+    return hostDe(BASES_PROPRIAS[0]);
   }
   function gravaModo(modo){
     var mail = ($mail.value || "").trim().toLowerCase();
     if (mail) lsSet(MEM_MODO + ":" + mail, modo);
   }
   function aplicaBase(){
-    if (BASE_PROPRIA && modoBase() === "proprio") ORIGIN = BASE_PROPRIA;
+    var modo = modoBase();
+    var escolhida = null;
+    BASES_PROPRIAS.forEach(function(u){ if (hostDe(u) === modo) escolhida = u; });
+    if (escolhida) ORIGIN = escolhida;
     else if (BASE_PUBLICA) ORIGIN = BASE_PUBLICA;
+    BASE_PROPRIA = escolhida;
     if (ORIGIN) BASE_OK = true;
   }
   function alternaBase(){
-    if (!BASE_PROPRIA || !BASE_PUBLICA || BASE_PROPRIA === BASE_PUBLICA) return null;
+    if (!BASES_PROPRIAS.length || !BASE_PUBLICA) return null;
     var modo = modoBase();
     var box = el("div","alterna");
     box.setAttribute("role","group");
@@ -1493,7 +1534,7 @@
       b.type = "button";
       b.setAttribute("aria-pressed", modo === id ? "true" : "false");
       b.appendChild(el("b", null, titulo));
-      b.appendChild(el("small", null, hostDe(url)));
+      if (hostDe(url) !== titulo) b.appendChild(el("small", null, hostDe(url)));
       b.addEventListener("click", function(){
         if (modoBase() === id) return;
         gravaModo(id);
@@ -1502,7 +1543,11 @@
       });
       return b;
     }
-    box.appendChild(botao("proprio", "Seu domínio", BASE_PROPRIA));
+    BASES_PROPRIAS.forEach(function(u){
+      var host = hostDe(u);
+      var titulo = BASES_PROPRIAS.length === 1 ? "Seu domínio" : host;
+      box.appendChild(botao(host, titulo, u));
+    });
     box.appendChild(botao("publico", "Link padrão", BASE_PUBLICA));
     return box;
   }
@@ -1532,7 +1577,7 @@
     // Alternar entre o domínio próprio e o padrão não é troca de endereço
     // queimado: os dois continuam válidos ao mesmo tempo.
     var vistoN = String(visto).replace(/\/+$/, "");
-    if (vistoN === BASE_PUBLICA || vistoN === BASE_PROPRIA) return null;
+    if (vistoN === BASE_PUBLICA || BASES_PROPRIAS.indexOf(vistoN) !== -1) return null;
     var box = el("div","warnbox dom");
     var p = el("div");
     p.appendChild(el("span", null, "Seus links mudaram de endereço: de "));
@@ -2482,6 +2527,7 @@
     NOME = null; ULTIMA = null;
     BASE_PESSOAL = false;
     BASE_PROPRIA = null;
+    BASES_PROPRIAS = [];
     if (BASE_PUBLICA){ ORIGIN = BASE_PUBLICA; BASE_OK = true; }
     limpaPlacar();
     $result.innerHTML = ""; $result.classList.add("hidden");
@@ -2572,6 +2618,7 @@
     // A busca anterior pode ter sido de outra conta, com outro domínio.
     BASE_PESSOAL = false;
     BASE_PROPRIA = null;
+    BASES_PROPRIAS = [];
     if (BASE_PUBLICA){ ORIGIN = BASE_PUBLICA; BASE_OK = true; }
     $go.disabled = true; $go.textContent = "Buscando…";
     var solta = function(){ $go.disabled = false; $go.textContent = "Ver meus links"; };
@@ -2586,7 +2633,9 @@
           // aqui, antes do renderFronts, senão a primeira leva de links sairia
           // com o endereço da janela.
           if (d.basePublica) BASE_PUBLICA = String(d.basePublica).replace(/\/+$/, "");
-          BASE_PROPRIA = d.basePropria ? String(d.basePropria).replace(/\/+$/, "") : null;
+          BASES_PROPRIAS = Array.isArray(d.basesProprias)
+            ? d.basesProprias.map(function(u){ return String(u).replace(/\/+$/, ""); })
+            : (d.basePropria ? [String(d.basePropria).replace(/\/+$/, "")] : []);
           if (d.base || d.basePublica){ BASE_PESSOAL = true; aplicaBase(); }
           if (d.atk) ATK = d.atk; // o /links já traz o atk: o bloco nasce certo
           guardaCotacao(d.cotacao);
@@ -2655,32 +2704,39 @@
     ocupaDominio(true);
     postaDominio({ host: host }).then(function(d){
       ocupaDominio(false);
+      if (d && d.ok !== false) document.getElementById("dominioHost").value = "";
       pintaDominioForm(d);
     }).catch(function(){
       falhaDominio("Não consegui falar com o painel. O domínio não foi salvo. Tente de novo.");
     });
   });
-  document.getElementById("dominioVerificar").addEventListener("click", function(){
+  document.getElementById("dominioLista").addEventListener("click", function(ev){
+    var b = ev.target.closest("button");
+    if (!b) return;
+    var host = b.getAttribute("data-host");
+    if (!host) return;
     var box = document.getElementById("dominioChecagem");
-    box.className = "checagem espera";
-    box.textContent = "Consultando o DNS público…";
-    ocupaDominio(true, "Verificando…");
-    postaDominio({ verificar: true }).then(function(d){
-      ocupaDominio(false);
-      pintaDominioForm(d);
-    }).catch(function(){
-      falhaDominio("Não consegui falar com o painel. A verificação não rodou. Tente de novo.");
-    });
-  });
-  document.getElementById("dominioRemover").addEventListener("click", function(){
-    ocupaDominio(true);
-    postaDominio({ remover: true }).then(function(d){
-      ocupaDominio(false);
-      document.getElementById("dominioHost").value = "";
-      pintaDominioForm(d);
-    }).catch(function(){
-      falhaDominio("Não consegui falar com o painel. O domínio não foi removido. Tente de novo.");
-    });
+    if (b.classList.contains("js-ver")){
+      box.className = "checagem espera";
+      box.textContent = "Consultando o DNS público…";
+      ocupaDominio(true);
+      postaDominio({ verificar: true, host: host }).then(function(d){
+        ocupaDominio(false);
+        pintaDominioForm(d);
+      }).catch(function(){
+        falhaDominio("Não consegui falar com o painel. A verificação não rodou. Tente de novo.");
+      });
+      return;
+    }
+    if (b.classList.contains("js-rem")){
+      ocupaDominio(true);
+      postaDominio({ remover: true, host: host }).then(function(d){
+        ocupaDominio(false);
+        pintaDominioForm(d);
+      }).catch(function(){
+        falhaDominio("Não consegui falar com o painel. O domínio não foi removido. Tente de novo.");
+      });
+    }
   });
   $go.addEventListener("click", generate);
   document.getElementById("goManual").addEventListener("click", generateManual);

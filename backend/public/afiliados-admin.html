@@ -680,9 +680,14 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   // ele: dizem como cada um está agora.
   var PERIODO = "30d";
   var PER_CURTO = { "7d": "7d", "30d": "30d", mes: "mês", mesant: "mês passado" };
+  function falhaPainel(msg){
+    var t = "Não consegui carregar" + (msg ? ": " + msg : "") + ".";
+    $("lista").textContent = t;
+    $("resumo").textContent = t;
+  }
   function carregaPainel(){
-    api("/api/admin/afiliados/painel?periodo=" + PERIODO).then(function(d){
-      if (!d || !d.ok) { $("lista").textContent = "Não consegui carregar."; return; }
+    return api("/api/admin/afiliados/painel?periodo=" + PERIODO).then(function(d){
+      if (!d || !d.ok) { falhaPainel(d && d.motivo); return; }
       PAINEL = d;
       $("perNome").textContent = d.periodoNome || "";
       $("rankTit").textContent = "Ranking por comissão paga · " + (d.periodoNome || "");
@@ -694,7 +699,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       pintaAlertas(d);
       pintaFiltros(d.total.porEstado);
       pintaLista();
-    }).catch(function(e){ $("lista").textContent = "Não consegui carregar: " + e.message; });
+    }).catch(function(e){ falhaPainel(e.message); });
   }
   // Planilha do ranking: todos do período (inclusive os recolhidos), em R$ e em
   // US$ — o dólar é o que confere com a PerfectPay no fechamento.
@@ -730,11 +735,52 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     });
   });
 
+  // O resumo, as ofertas, o dia a dia e a origem varrem a mesma tabela de
+  // vendas. Disparadas juntas, a do painel passa de 20s e o Postgres cancela
+  // — e o cartão de cima ficava eterno em "carregando…". O resumo vai primeiro,
+  // sozinho; o resto entra de dois em dois.
+  function fila(tarefas, n){
+    var i = 0, andando = 0;
+    return new Promise(function(fim){
+      function passo(){
+        if (i >= tarefas.length && andando === 0){ fim(); return; }
+        while (andando < n && i < tarefas.length){
+          andando++;
+          var fn = tarefas[i++];
+          Promise.resolve().then(fn).then(feito, feito);
+        }
+      }
+      function feito(){ andando--; passo(); }
+      passo();
+    });
+  }
   function carregaTudo(){
+    carregaPainel().then(function(){
+      return fila([
+        function(){ return carregaResumo(); },
+        function(){ return carregaOrigem(7); },
+        function(){ return api("/api/admin/afiliados/semanal").then(function(d){ pintaSemanal(d && d.semanas); })
+          .catch(function(e){ $("semanal").textContent = "Não consegui carregar: " + e.message; }); },
+        function(){ return api("/api/admin/afiliados/ofertas").then(function(d){
+          if (!d || !d.ok){ $("ofertas").textContent = "Não consegui carregar."; return; }
+          pintaOfertas(d);
+        }).catch(function(e){ $("ofertas").textContent = "Não consegui carregar: " + e.message; }); },
+        function(){ return api("/api/admin/afiliados/campanhas-risco").then(pintaCampRisco).catch(function(){}); },
+        function(){ return carregaMetas(); },
+        function(){ return carregaRelatorio(); },
+        function(){ return api("/api/admin/afiliados/novos").then(pintaNovos).catch(function(){}); },
+        function(){ return api("/api/admin/afiliados/cruzados").then(pintaCruzados)
+          .catch(function(e){ $("cruzados").textContent = "Não consegui carregar: " + e.message; }); },
+        function(){ return api("/api/admin/afiliados/diario").then(pintaDiario)
+          .catch(function(e){ $("diario").textContent = "Não consegui carregar: " + e.message; }); },
+      ], 2);
+    });
+  }
+  function carregaResumo(){
     // Inventário do mapa: continua existindo, mas dentro da manutenção. Era o
     // topo da tela e respondia "quantos códigos existem", que é pergunta minha
     // de quando eu estava construindo o mapa, não sua de todo dia.
-    api("/api/admin/afiliados/resumo").then(function(d){
+    return api("/api/admin/afiliados/resumo").then(function(d){
       if (!d || !d.ok) return;
       $("inventario").innerHTML =
         num(d.codigos, "códigos") + num(d.fronts, "links de front") +
@@ -744,30 +790,6 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         (c.faltando === 0 ? "nenhum está fora do mapa." : c.faltando + " estão fora do mapa.") +
         " Por origem: " + (d.porOrigem || []).map(function(o){ return o.origem + " " + o.n; }).join(", ") + ".";
     }).catch(function(){});
-
-    carregaPainel();
-
-    carregaOrigem(7);
-
-    api("/api/admin/afiliados/semanal").then(function(d){ pintaSemanal(d && d.semanas); })
-      .catch(function(e){ $("semanal").textContent = "Não consegui carregar: " + e.message; });
-
-    api("/api/admin/afiliados/ofertas").then(function(d){
-      if (!d || !d.ok){ $("ofertas").textContent = "Não consegui carregar."; return; }
-      pintaOfertas(d);
-    }).catch(function(e){ $("ofertas").textContent = "Não consegui carregar: " + e.message; });
-
-    api("/api/admin/afiliados/campanhas-risco").then(pintaCampRisco).catch(function(){});
-
-    carregaMetas();
-    carregaRelatorio();
-    api("/api/admin/afiliados/novos").then(pintaNovos).catch(function(){});
-
-    api("/api/admin/afiliados/cruzados").then(pintaCruzados)
-      .catch(function(e){ $("cruzados").textContent = "Não consegui carregar: " + e.message; });
-
-    api("/api/admin/afiliados/diario").then(pintaDiario)
-      .catch(function(e){ $("diario").textContent = "Não consegui carregar: " + e.message; });
   }
 
   /* ------------------------------------------- afiliados novos sem venda */
@@ -808,7 +830,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   /* ------------------------------------------------------------- metas */
   var METAS = null;
   function carregaMetas(){
-    api("/api/admin/afiliados/metas").then(function(d){
+    return api("/api/admin/afiliados/metas").then(function(d){
       if (!d || !d.ok){ $("metas").textContent = "Não consegui carregar."; return; }
       METAS = d; pintaMetas();
     }).catch(function(e){ $("metas").textContent = "Não consegui carregar: " + e.message; });
@@ -874,7 +896,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   /* ------------------------------------------------ relatório semanal */
   var REL = null;
   function carregaRelatorio(){
-    api("/api/admin/afiliados/relatorio").then(function(d){
+    return api("/api/admin/afiliados/relatorio").then(function(d){
       if (!d || !d.ok){ $("relStatus").textContent = "Não consegui carregar."; return; }
       REL = d;
       var ult = d.ultimo ? " Último envio: " + new Date(d.ultimo).toLocaleString("pt-BR") +
@@ -1557,7 +1579,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       b.classList.toggle("on", Number(b.getAttribute("data-d")) === dias);
     });
     $("origem").textContent = "carregando…";
-    api("/api/admin/afiliados/origem?dias=" + dias).then(function(d){
+    return api("/api/admin/afiliados/origem?dias=" + dias).then(function(d){
       if (!d || !d.ok){ $("origem").textContent = "Não consegui carregar."; return; }
       var por = {}; d.origens.forEach(function(o){ por[o.origem] = o; });
       var tot = { vendas: 0, bruto: 0, comissao_afiliado: 0, seu: 0 };

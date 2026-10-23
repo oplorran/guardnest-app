@@ -55,12 +55,13 @@ async function links(req, res) {
         //
         // Sai de baseLinks() pra ter UM lugar pra girar quando o próximo for
         // listado, o mesmo que os e-mails já usam. Com domínio próprio ativo,
-        // o painel mostra os dois: o dele e o padrão, e o afiliado alterna.
-        const propria = out.ok ? await dominio.baseDe(email) : null;
+        // o painel lista cada domínio ativo dele e o padrão, e o afiliado alterna.
+        const proprias = out.ok ? await dominio.basesDe(email) : [];
         const publica = baseLinks();
-        out.base = propria || publica;
+        out.base = proprias[0] || publica;
         out.basePublica = publica;
-        out.basePropria = propria;
+        out.basePropria = proprias[0] || null;
+        out.basesProprias = proprias;
         out.atk = adToken();
         // Câmbio em toda resposta que a página pinta com dinheiro: a que chegar
         // primeiro já desenha em R$, sem piscar em dólar.
@@ -180,8 +181,8 @@ router.post('/api/confere-link', async (req, res) => {
 /**
  * POST /api/dominio { code, email, host? , verificar?, remover? }
  *
- * Cadastro do domínio raiz. O par código+e-mail é conferido como nos links.
- * Qualquer conta identificada pode salvar o próprio host.
+ * Cadastro dos domínios raiz. O par código+e-mail é conferido como nos links.
+ * A mesma conta pode guardar vários hosts. Remover e verificar agem num host.
  */
 router.post('/api/dominio', async (req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -191,10 +192,9 @@ router.post('/api/dominio', async (req, res) => {
         if (!dono.ok) return res.json(dono);
         if (!dominio.liberado(email)) return res.json({ ok: false, motivo: 'nao_liberado' });
         const body = req.body || {};
-        if (body.remover) return res.json(await dominio.remover(email));
-        if (body.verificar || !body.host) {
-            return res.json(body.verificar ? await dominio.verificar(email) : await dominio.consultar(email));
-        }
+        if (body.remover) return res.json(await dominio.remover(email, body.host));
+        if (body.verificar) return res.json(await dominio.verificar(email, body.host));
+        if (!body.host) return res.json(await dominio.consultar(email));
         res.json(await dominio.salvar(email, body.host));
     } catch (e) {
         console.error('[afiliados] /api/dominio falhou:', e.message);

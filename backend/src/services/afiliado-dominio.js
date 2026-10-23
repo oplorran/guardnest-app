@@ -7,7 +7,7 @@
  * a /api/afiliado-dominio-permitido antes de emitir certificado, e os links do
  * painel só passam a usar esse host quando o DNS já aponta para o IP certo.
  * Enquanto aponta para outro lugar, o status fica pendente e os links continuam
- * em tryfidelo.com.
+ * no endereço padrão. Cada conta pode ter vários domínios; o host é único.
  *
  * Quem chama a API ainda precisa do par código+e-mail da própria conta. A
  * função em si não fica mais restrita a um e-mail piloto.
@@ -18,6 +18,7 @@ const pool = require('../database');
 const { estaQueimado } = require('../lib/link-base');
 
 const PROXY_IP = process.env.AFILIADO_PROXY_IP || '137.184.104.63';
+const LIMITE = 10;
 
 // Sufixos de dois níveis em que o domínio raiz tem três rótulos (exemplo.com.br).
 const SUFIXOS = new Set([
@@ -73,13 +74,41 @@ function garanteTabela() {
 async function criaTabela() {
     if (_tabelaPronta) return;
     await pool.query(`CREATE TABLE IF NOT EXISTS afiliado_dominio (
-        email         TEXT PRIMARY KEY,
-        host          TEXT NOT NULL UNIQUE,
+        email         TEXT NOT NULL,
+        host          TEXT PRIMARY KEY,
         status        TEXT NOT NULL,
         atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
+    await migraChave();
+    await pool.query(
+        `CREATE INDEX IF NOT EXISTS afiliado_dominio_email_idx ON afiliado_dominio (email)`
+    );
     _tabelaPronta = true;
     await sincroniza();
+}
+
+// A tabela nasceu com o e-mail como chave, um domínio por conta. A chave passa
+// a ser o host para a mesma conta poder guardar vários. O LOCK evita duas
+// instâncias migrando ao mesmo tempo.
+async function migraChave() {
+    await pool.query(`
+        DO $$
+        DECLARE pk text;
+        BEGIN
+            LOCK TABLE afiliado_dominio IN ACCESS EXCLUSIVE MODE;
+            SELECT string_agg(a.attname, ',' ORDER BY a.attnum) INTO pk
+              FROM pg_index i
+              JOIN pg_attribute a
+                ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
+             WHERE i.indrelid = 'afiliado_dominio'::regclass
+               AND i.indisprimary;
+            IF pk IS DISTINCT FROM 'host' THEN
+                ALTER TABLE afiliado_dominio DROP CONSTRAINT IF EXISTS afiliado_dominio_pkey;
+                ALTER TABLE afiliado_dominio DROP CONSTRAINT IF EXISTS afiliado_dominio_host_key;
+                ALTER TABLE afiliado_dominio ADD PRIMARY KEY (host);
+            END IF;
+        END $$;
+    `);
 }
 
 async function sincroniza() {
@@ -109,78 +138,135 @@ async function checar(host) {
     }
 }
 
-async function ler(email) {
-    await garanteTabela();
-    const { rows } = await pool.query(
-        `SELECT host, status FROM afiliado_dominio WHERE email = $1`,
-        [String(email || '').trim().toLowerCase()]
-    );
-    return rows[0] || null;
+function emailDe(email) {
+    return String(email || '').trim().toLowerCase();
 }
 
-function vista(row, checagem) {
-    const ativo = row && row.status === 'ativo';
+async function listar(email) {
+    await garanteTabela();
+    const { rows } = await pool.query(
+        `SELECT host, status, atualizado_em
+           FROM afiliado_dominio
+          WHERE email = $1
+          ORDER BY atualizado_em DESC`,
+        [emailDe(email)]
+    );
+    return rows;
+}
+
+function basesDeRows(rows) {
+    return rows
+        .filter((r) => r.status === 'ativo')
+        .slice()
+        .sort((a, b) => new Date(a.atualizado_em) - new Date(b.atualizado_em))
+        .map((r) => `https://${r.host}`);
+}
+
+function vista(rows, extra) {
+    const lista = rows || [];
+    const bases = basesDeRows(lista);
+    const foco = extra && extra.host
+        ? lista.find((r) => r.host === extra.host)
+        : null;
+    const primeiro = lista.find((r) => r.status === 'ativo') || lista[0] || null;
+    const mostrado = foco || primeiro;
     const out = {
         ok: true,
         liberado: true,
-        host: row ? row.host : null,
-        status: row ? row.status : null,
         ip: PROXY_IP,
-        base: ativo ? `https://${row.host}` : null,
+        dominios: lista.map((r) => ({
+            host: r.host,
+            status: r.status,
+            base: r.status === 'ativo' ? `https://${r.host}` : null,
+            atualizado_em: r.atualizado_em,
+        })),
+        bases,
+        host: mostrado ? mostrado.host : null,
+        status: mostrado ? mostrado.status : null,
+        base: bases[0] || null,
     };
-    if (checagem) out.checagem = checagem;
+    if (extra && extra.checagem) out.checagem = extra.checagem;
+    if (extra && extra.host) out.host = extra.host;
+    if (extra && extra.status) out.status = extra.status;
     return out;
 }
 
 async function consultar(email) {
     if (!liberado(email)) return { ok: false, motivo: 'nao_liberado' };
-    return vista(await ler(email));
+    return vista(await listar(email));
 }
 
 async function salvar(email, hostBruto) {
     if (!liberado(email)) return { ok: false, motivo: 'nao_liberado' };
-    const emailN = String(email).trim().toLowerCase();
+    const emailN = emailDe(email);
     const host = normHost(hostBruto);
     if (!ehRaiz(host)) return { ok: false, motivo: 'formato' };
     if (reservado(host)) return { ok: false, motivo: 'reservado' };
     await garanteTabela();
+    const dono = await pool.query(
+        `SELECT email FROM afiliado_dominio WHERE host = $1`,
+        [host]
+    );
+    const jaExiste = dono.rows[0];
+    if (jaExiste && jaExiste.email !== emailN) return { ok: false, motivo: 'em_uso' };
+    if (!jaExiste) {
+        const n = await pool.query(
+            `SELECT COUNT(*)::int AS n FROM afiliado_dominio WHERE email = $1`,
+            [emailN]
+        );
+        if (n.rows[0].n >= LIMITE) return { ok: false, motivo: 'limite' };
+    }
     const checagem = await checar(host);
     const status = checagem.resultado === 'ok' ? 'ativo' : 'pendente';
-    await pool.query(
-        `INSERT INTO afiliado_dominio (email, host, status, atualizado_em)
-         VALUES ($1, $2, $3, NOW())
-         ON CONFLICT (email) DO UPDATE
-            SET host = EXCLUDED.host,
-                status = EXCLUDED.status,
-                atualizado_em = NOW()`,
-        [emailN, host, status]
-    );
+    try {
+        await pool.query(
+            `INSERT INTO afiliado_dominio (email, host, status, atualizado_em)
+             VALUES ($1, $2, $3, NOW())
+             ON CONFLICT (host) DO UPDATE
+                SET status = EXCLUDED.status,
+                    atualizado_em = NOW()
+              WHERE afiliado_dominio.email = EXCLUDED.email`,
+            [emailN, host, status]
+        );
+    } catch (e) {
+        if (e.code === '23505') return { ok: false, motivo: 'em_uso' };
+        throw e;
+    }
     await sincroniza();
-    return vista({ host, status }, checagem);
+    return vista(await listar(emailN), { host, status, checagem });
 }
 
-async function verificar(email) {
+async function verificar(email, hostBruto) {
     if (!liberado(email)) return { ok: false, motivo: 'nao_liberado' };
-    const row = await ler(email);
-    if (!row) return { ok: false, motivo: 'vazio' };
-    return salvar(email, row.host);
+    const rows = await listar(email);
+    const host = normHost(hostBruto) || (rows.length === 1 ? rows[0].host : '');
+    if (!host || !rows.some((r) => r.host === host)) return { ok: false, motivo: 'vazio' };
+    return salvar(email, host);
 }
 
-async function remover(email) {
+async function remover(email, hostBruto) {
     if (!liberado(email)) return { ok: false, motivo: 'nao_liberado' };
+    const emailN = emailDe(email);
+    const host = normHost(hostBruto);
+    if (!host) return { ok: false, motivo: 'vazio' };
     await garanteTabela();
-    await pool.query(`DELETE FROM afiliado_dominio WHERE email = $1`, [
-        String(email).trim().toLowerCase(),
-    ]);
+    const apagou = await pool.query(
+        `DELETE FROM afiliado_dominio WHERE email = $1 AND host = $2`,
+        [emailN, host]
+    );
+    if (!apagou.rowCount) return { ok: false, motivo: 'vazio' };
     await sincroniza();
-    return vista(null);
+    return vista(await listar(emailN));
+}
+
+async function basesDe(email) {
+    if (!liberado(email)) return [];
+    return basesDeRows(await listar(email));
 }
 
 async function baseDe(email) {
-    if (!liberado(email)) return null;
-    const row = await ler(email);
-    if (!row || row.status !== 'ativo') return null;
-    return `https://${row.host}`;
+    const bases = await basesDe(email);
+    return bases[0] || null;
 }
 
 async function certificadoPermitido(domain) {
@@ -210,5 +296,6 @@ module.exports = {
     verificar,
     remover,
     baseDe,
+    basesDe,
     certificadoPermitido,
 };

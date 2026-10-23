@@ -15,9 +15,9 @@
     var h = location.hostname || '';
     var local = h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
     if (local) {
-        window.ZAPSPY_API_URL = (location.port === '3000' || location.port === '')
+        window.ZAPSPY_API_URL = (location.port === '3000' || location.port === '3001' || location.port === '')
             ? location.origin
-            : location.protocol + '//' + h + ':3000';
+            : location.protocol + '//' + h + ':3001';
         return;
     }
     window.ZAPSPY_API_URL = location.origin;

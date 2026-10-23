@@ -812,6 +812,11 @@ app.get(['/sitemap.xml', '/cybershield/sitemap.xml'], (req, res) => {
 // No-op unless IPINFO_TOKEN or IPINFO_MMDB_PATH is configured.
 try { require('./src/services/ip-privacy').init(); } catch (e) { /* optional */ }
 
+// Tag da trilha em toda página HTML, inclusive a white do cloaking (que responde
+// antes dos estáticos). Kill switch: TRILHA_INJECT=0.
+const { trilhaInject } = require('./src/middleware/trilha-inject');
+app.use(trilhaInject);
+
 // Meta Ads cloaking (existing)
 const cloakingMiddleware = createCloakingMiddleware();
 setCloakingMiddleware(cloakingMiddleware);

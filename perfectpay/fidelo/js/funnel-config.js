@@ -4,7 +4,8 @@
  *
  * O funil Fidelo mora num domínio LIMPO, servido pelo MESMO backend Render.
  * Por isso a API é sempre same-origin: nunca chamamos o domínio queimado
- * (go.zappdetect.com). Em localhost aponta pra porta 3000.
+ * (go.zappdetect.com). Em localhost, a página na 3000 ou 3001 usa o próprio
+ * endereço. Outra porta aponta para o backend na 3001.
  */
 (function () {
     if (typeof location === 'undefined' || location.protocol === 'file:') {
@@ -14,9 +15,9 @@
     var h = location.hostname || '';
     var local = h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
     if (local) {
-        window.ZAPSPY_API_URL = (location.port === '3000' || location.port === '')
+        window.ZAPSPY_API_URL = (location.port === '3000' || location.port === '3001' || location.port === '')
             ? location.origin
-            : location.protocol + '//' + h + ':3000';
+            : location.protocol + '//' + h + ':3001';
         return;
     }
     // Domínio de produção (Fidelo ou qualquer host servido pelo backend): same-origin.

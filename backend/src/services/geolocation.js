@@ -7,6 +7,7 @@
 const http = require('http');
 const https = require('https');
 const { logApiCall } = require('../lib/api-usage-log');
+const { fetchGeoBarricade, fetchPrivacyBarricade } = require('./geo-barricade');
 const { consumeRapid } = require('../lib/rapid-budget');
 
 // Local offline GeoIP (MaxMind GeoLite shipped with geoip-lite). Sync, <1ms, no
@@ -119,6 +120,22 @@ async function checkVPNProxy(ip) {
     const cached = vpnCache.get(cleanIP);
     if (cached && Date.now() - cached.ts < VPN_CACHE_TTL) {
         return cached.data;
+    }
+
+    const barricadePrivacy = await fetchPrivacyBarricade(cleanIP);
+    if (barricadePrivacy) {
+        const result = {
+            proxy: barricadePrivacy.proxy || barricadePrivacy.vpn || barricadePrivacy.tor,
+            hosting: barricadePrivacy.hosting,
+            mobile: barricadePrivacy.mobile,
+            relay: barricadePrivacy.relay,
+            isp: barricadePrivacy.service || null,
+            org: barricadePrivacy.service || null,
+            source: 'barricade'
+        };
+        vpnCache.set(cleanIP, { data: result, ts: Date.now() });
+        cleanupVpnCache();
+        return result;
     }
 
     // PRIMARY: IPinfo (offline DB if loaded, else API). Accurate, does not
@@ -247,6 +264,12 @@ async function getDetailedGeoFromIP(ip) {
     const cacheKey = cleanIP;
     const cached = geoCache.get(cacheKey);
     if (cached && (Date.now() - cached.ts < GEO_CACHE_TTL)) return cached.data;
+
+    const viaBarricade = await fetchGeoBarricade(cleanIP);
+    if (viaBarricade) {
+        geoCache.set(cacheKey, { data: viaBarricade, ts: Date.now() });
+        return viaBarricade;
+    }
 
     // PREFERRED: IPinfo (accurate city/region, single source we already pay for).
     // Replaces the dead "geolocation36" RapidAPI.

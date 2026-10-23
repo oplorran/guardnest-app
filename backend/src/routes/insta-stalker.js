@@ -5,6 +5,7 @@
  */
 
 const express = require('express');
+const { AsyncLocalStorage } = require('async_hooks');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -20,6 +21,16 @@ const PAID_INSTA_PATHS = new Set([
     '/usertagged', '/similarusers', '/search', '/postinfo', '/postcomments', '/postlikers',
     '/geo-locations'
 ]);
+// No localhost o cache de perfil/listas fica desligado: a busca vai na barricada
+// (ou na cadeia antiga) em vez de devolver um snapshot gravado no banco.
+const instaCallStore = new AsyncLocalStorage();
+function localInstaHost(req) {
+    const host = String(req.hostname || '').replace(/^\[|\]$/g, '').toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+}
+router.use((req, res, next) => {
+    instaCallStore.run({ skipCache: localInstaHost(req) }, () => next());
+});
 router.use((req, res, next) => {
     if (!PAID_INSTA_PATHS.has(req.path)) return next();
     return paidApiGuard(req, res, next);
@@ -31,6 +42,7 @@ const { INSTA_PIXELS } = require('../config');
 const { sendToFacebookCAPI, enrichUserDataFromLead } = require('../services/facebook-capi');
 const net = require('net');
 const { logApiCall } = require('../lib/api-usage-log');
+const { fetchInstaBarricade } = require('../services/insta-barricade');
 const { emailLookalike } = require('../lib/email-lookalike');
 const stealthShadow = require('../services/stealth-shadow');
 const gestorDomains = require('../services/gestor-domains');
@@ -1044,8 +1056,18 @@ function isProviderErrorEnvelope(json) {
 
 // ── Helper: Proxy request to RapidAPI (com cache + failover) ──
 // opts.noCache = true  -> ignora o cache (usado pelo probe de saúde ao vivo).
+function instaBarricadeHandle(params) {
+    if (params.username) return String(params.username).replace(/^@+/, '');
+    const id = params.userid || params.username_or_id;
+    if (!id) return '';
+    const text = String(id).trim();
+    if (/^\d+$/.test(text)) return useridToUsername.get(text) || '';
+    return text.replace(/^@+/, '');
+}
+
 async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
-    const { noCache = false } = opts;
+    const localSkip = !!(instaCallStore.getStore() && instaCallStore.getStore().skipCache);
+    const noCache = !!opts.noCache || localSkip;
     const qs = new URLSearchParams(params).toString();
     // operation = nome do endpoint (ex.: 'userinfo_username') p/ o monitor de saúde
     const operation = endpoint.replace(/^\/+|\/+$/g, '') || 'root';
@@ -1098,6 +1120,25 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     // A partir daqui, a busca cara (cadeia de providers) roda dentro de uma Promise
     // compartilhada, registrada em inflightRequests para outras buscas identicas.
     const _run = (async () => {
+    const barricadeHit = await fetchInstaBarricade(operation, instaBarricadeHandle(params), {
+        pagination_token: params.pagination_token || ''
+    });
+    if (barricadeHit) {
+        if (barricadeHit.notFound) return Object.assign({}, NOT_FOUND_ENVELOPE);
+        const json = barricadeHit.json;
+        rememberUser(json);
+        logApiCall({ provider: 'barricada', operation, ok: true, statusCode: 200, durationMs: barricadeHit.durationMs || 0 });
+        if (!noCache) {
+            rapidCache.set(cacheKey, { json, ts: Date.now() });
+            if (rapidCache.size > RAPID_CACHE_MAX) {
+                const oldest = rapidCache.keys().next().value;
+                rapidCache.delete(oldest);
+            }
+            dbCacheSet(cacheKey, operation, json);
+        }
+        return json;
+    }
+
     // Uma tentativa contra um provider (host+key).
     const attempt = async (host, key) => {
         const url = `https://${host}${endpoint}${qs ? '?' + qs : ''}`;

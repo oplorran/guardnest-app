@@ -1235,6 +1235,9 @@ function createCloakingMiddleware() {
         // nos outros (tryfidelo/afiliados e go.zappdetect seguem cloakando).
         // Lista editável em app_settings.cloak_disabled_hosts (+ env CLOAKING_DISABLED_HOSTS).
         if (host && isCloakDisabledHost(host)) return next();
+        // No computador de desenvolvimento o funil abre direto. Sem isso,
+        // localhost cai na white page (FamilyGuard) e parece outra página.
+        if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return next();
 
         const isCloakDomain = (cloakDomains.length > 0 && cloakDomains.some(d => host.includes(d)))
             || gestorDomains.isGestorHost(host);
