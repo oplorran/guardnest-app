@@ -968,7 +968,17 @@ app.use(express.static('public'));
 
 // Funnels served from perfectpay/ (repo root)
 const funnelPath = path.join(__dirname, '..', 'perfectpay');
-const staticOpts = { index: 'index.html', extensions: ['html'] };
+// HTML não pode ser cacheado: se o browser guarda a cópia velha, a tela nova
+// (login escuro, remoções de texto) só aparece depois de esvaziar o cache.
+const staticOpts = {
+    index: 'index.html',
+    extensions: ['html'],
+    setHeaders: (res, filePath) => {
+        if (/\.html?$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        }
+    }
+};
 
 // Política de privacidade — precisa vir ANTES de qualquer static/catch-all, senão
 // o FamilyGuard responde no lugar dela (era o que acontecia: /privacy devolvia
