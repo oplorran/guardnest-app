@@ -515,15 +515,21 @@
                 // acervo LOCALIZADO (limpo, genero certo) pra completar a caixa,
                 // (3) ambiguos reais so no fim, se ainda faltar. NUNCA o mesmo
                 // genero do alvo (quebra o ciume) — sameG fica de fora de proposito.
-                // Ordem: mulheres reais > ambíguos REAIS (nomes não reconhecidos
-                // pelo dicionário, mas pessoas de verdade) > acervo fake SÓ no fim.
+                // PRIVADO: só existem "sugestões" — pode misturar gênero, desde
+                // que seja gente REAL. Ordem: gênero oposto > ambíguos > mesmo
+                // gênero (todos reais) > acervo fake SÓ se ainda faltar.
                 // Antes o fake entrava antes dos ambíguos e enchia a caixa com
                 // "Ava Mitchell / Hannah Cole" enquanto sobravam reais de fora.
                 var realWanted = wanted.concat(wantedWeak).concat(simWanted).concat(simWeak)
                     .concat(wantedV).concat(wantedWeakV);
                 var ambig = unknowns.concat(simUnknowns);
-                var out = realWanted.slice(0, min);
-                if (out.length < min && ambig.length) out = spreadFillers(out, ambig.slice(0, min - out.length));
+                // Similares do MESMO gênero do alvo (descartados acima no forEach;
+                // recupera aqui só pro privado).
+                var simSameG = dedupe(readArr('instagram_similar'))
+                    .filter(function (p) { return p && p.username && p.profile_pic_url && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
+                    .filter(function (p) { var gs = guessGender(p, true); return want && gs && gs !== 'unknown' && gs !== want; });
+                var allReal = realWanted.concat(ambig).concat(seededShuffle(sameG.concat(simSameG), seed + '|sgp'));
+                var out = allReal.slice(0, min);
                 if (out.length < min) out = spreadFillers(out, fillers.slice(0, min - out.length));
                 return out;
             }
