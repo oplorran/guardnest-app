@@ -42,11 +42,11 @@ services:
       # Funis diretos por domínio (1 domínio por funil/idioma, servido na RAIZ,
       # sem slug). host=dir (dir relativo a backend/public), separados por vírgula.
       # Ex.: kidshield.online serve o funil Instagram EN em "/".
-      # Funil WhatsApp: dir com prefixo "perfectpay/" (ex.: dominio.com=perfectpay/ingles)
-      # — a raiz vira a light/phone.html, igual ao /whatsapp/en.
+      # Funil WhatsApp: dir com prefixo "perfectpay/" — a raiz vira a light/phone.html,
+      # igual ao /whatsapp/en. Ex.: guardnest.online serve o funil WhatsApp EN em "/".
       # ATENÇÃO: o valor da env no painel do Render VENCE o default do código.
       - key: DIRECT_FUNNEL_DOMAINS
-        value: "kidshield.online=insta-stalker/en"
+        value: "kidshield.online=insta-stalker/en,guardnest.online=perfectpay/ingles"
       - key: DATABASE_URL
         fromDatabase:
           name: zapspy-db

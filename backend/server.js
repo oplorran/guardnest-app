@@ -1101,7 +1101,8 @@ Object.entries(WA_CONTINGENCY).forEach(([prefix, folder]) => {
 // A navegação do funil é relativa (analyzing.html, cta.html…) e o CAPI manda
 // event_source_url NEUTRO, então nada mais precisa mudar.
 // Config via env DIRECT_FUNNEL_DOMAINS="host=dir,host2=dir2" (dir relativo a
-// backend/public). O default já inclui kidshield.online=insta-stalker/en.
+// backend/public). O default já inclui kidshield.online=insta-stalker/en e
+// guardnest.online=perfectpay/ingles (WhatsApp EN).
 //
 // Funil de WHATSAPP (pasta em perfectpay/, fora de backend/public): dir com o
 // prefixo "perfectpay/" resolve a partir da raiz do repo (perfectpay/ingles,
@@ -1112,7 +1113,7 @@ Object.entries(WA_CONTINGENCY).forEach(([prefix, folder]) => {
 // O JS do funil detecta idioma/canal pela URL e, sem slug, cai em whatsapp-en.
 // ════════════════════════════════════════════════════════════════════════
 const DIRECT_FUNNEL_DOMAINS = (() => {
-    const raw = (process.env.DIRECT_FUNNEL_DOMAINS || 'kidshield.online=insta-stalker/en').trim();
+    const raw = (process.env.DIRECT_FUNNEL_DOMAINS || 'kidshield.online=insta-stalker/en,guardnest.online=perfectpay/ingles').trim();
     const map = {};
     raw.split(',').map(s => s.trim()).filter(Boolean).forEach(pair => {
         const i = pair.indexOf('=');
