@@ -58,9 +58,26 @@ function _pruneNegativeCache() {
     }
 }
 
+// NEG_CACHE_BOGUS_WINDOW_V1: entre o deploy das barricadas (23/10/2026 21:26 UTC) e o fix do
+// fallback (24/10 03:22 UTC) o /whatsapp-check consultou SÓ a barricada e gravou "sem foto"
+// sem nenhum provedor antigo ter rodado. Essas entradas são falsas: apagadas no boot e
+// ignoradas se ainda aparecerem.
+const NEG_CACHE_BOGUS_FROM = Date.parse('2026-10-23T21:20:00Z');
+const NEG_CACHE_BOGUS_TO = Date.parse('2026-10-24T03:23:00Z');
+function _isBogusNegEntry(checkedAt) {
+    return Number.isFinite(checkedAt) && checkedAt >= NEG_CACHE_BOGUS_FROM && checkedAt <= NEG_CACHE_BOGUS_TO;
+}
+
 // Load negative cache from DB on startup (survives restarts)
 async function _loadNegativeCacheFromDb() {
     try {
+        try {
+            const purged = await pool.query(
+                `DELETE FROM whatsapp_negative_cache WHERE checked_at BETWEEN to_timestamp($1/1000.0) AND to_timestamp($2/1000.0)`,
+                [NEG_CACHE_BOGUS_FROM, NEG_CACHE_BOGUS_TO]
+            );
+            if (purged.rowCount) console.log(`📱 Negative cache: ${purged.rowCount} entradas da janela "barricada exclusiva" apagadas`);
+        } catch (_) { /* tabela pode não existir ainda */ }
         const result = await pool.query(`
             SELECT phone, name, about, is_business, face, osint, checked_at, expires_at, scraper_checked
             FROM whatsapp_negative_cache 
@@ -739,7 +756,11 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
         // BUT: invalidate entries that were cached before the scraper was active
         const negCacheEntry = _negativeCache.get(phone);
         if (negCacheEntry && Date.now() < negCacheEntry.expiresAt) {
-            if (negCacheEntry.scraperChecked) {
+            if (_isBogusNegEntry(negCacheEntry.checkedAt)) {
+                console.log(`📱 Negative cache BYPASS for ${phone} — entrada da janela "barricada exclusiva" (falsa), re-verificando`);
+                _negativeCache.delete(phone);
+                pool.query('DELETE FROM whatsapp_negative_cache WHERE phone = $1', [phone]).catch(() => {});
+            } else if (negCacheEntry.scraperChecked) {
                 console.log(`📱 Negative cache hit for ${phone} — skipping APIs (no photo found ${((Date.now() - negCacheEntry.checkedAt) / 60000).toFixed(0)}min ago)`);
                 return res.json({ registered: true, picture: null, name: negCacheEntry.name || null,
                     about: negCacheEntry.about || null, isBusiness: negCacheEntry.isBusiness || false,
