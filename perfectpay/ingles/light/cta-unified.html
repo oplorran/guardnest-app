@@ -2694,6 +2694,9 @@ body.theme-light .ca-microcopy { color: #b45309; }
     [data-theme="wa"] .ca-quote,[data-theme="wa"] .ca-microcopy{display:none !important;}
     /* Remove a seção FAQ */
     [data-theme="wa"] #faqSection,[data-theme="wa"] .faq-section{display:none !important;}
+    /* DIRECT_CHECKOUT_V1: spinner no CTA durante o redirect */
+    @keyframes zsSpin{to{transform:rotate(360deg)}}
+    [data-theme="wa"] .zs-spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:zsSpin .7s linear infinite;vertical-align:-2px;margin-right:8px;}
 
     /* ===== DMR_V2: "Recovered from deleted cache" em bolhas estilo WhatsApp ===== */
     .dmr-v2,.dmr-count{display:none;}
@@ -4317,8 +4320,41 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
 
         function handlePurchase() {
+            // DIRECT_CHECKOUT_V1 (tema WhatsApp): sem o popup "your report is ready" — vai direto
+            // pro checkout. O InitiateCheckout + AddToCart (FacebookCAPI / fbq + CAPI) e o beacon
+            // `checkout_click` continuam sendo disparados DENTRO de proceedToCheckout(), antes do
+            // redirect de 1,2 s — agora já no 1º clique (antes só marcavam após o 2º clique, no popup).
+            if (document.documentElement.getAttribute('data-theme') === 'wa') {
+                showCheckoutRedirecting();
+                proceedToCheckout();
+                return;
+            }
             showResponsibilityPopup();
         }
+
+        // Feedback visual nos CTAs enquanto o tracking completa e o redirect acontece.
+        function showCheckoutRedirecting() {
+            try {
+                document.querySelectorAll('button[onclick*="purchaseTier"],button[onclick*="handlePurchase"]').forEach(function (b) {
+                    if (!b.dataset.zsLabel) b.dataset.zsLabel = b.innerHTML;
+                    b.innerHTML = '<span class="zs-spin"></span>Redirecting to secure checkout…';
+                    b.style.pointerEvents = 'none';
+                    b.style.opacity = '.85';
+                });
+                setTimeout(restoreCheckoutButtons, 6000);
+            } catch (e) {}
+        }
+        function restoreCheckoutButtons() {
+            try {
+                document.querySelectorAll('button[data-zs-label]').forEach(function (b) {
+                    b.innerHTML = b.dataset.zsLabel;
+                    b.style.pointerEvents = '';
+                    b.style.opacity = '';
+                    delete b.dataset.zsLabel;
+                });
+            } catch (e) {}
+        }
+        window.addEventListener('pageshow', function (e) { if (e.persisted) restoreCheckoutButtons(); });
 
         function showResponsibilityPopup() {
             var popup = document.getElementById('responsibilityPopup');
