@@ -135,4 +135,29 @@ async function fetchInstaBarricade(operation, username, extra) {
     return null;
 }
 
-module.exports = { fetchInstaBarricade, isInstaBarricadeEnabled, tokenFor };
+/**
+ * Conta, na barricada que o funil chamou, de onde saiu o dado mostrado.
+ * barricada = a resposta dela foi usada. externo = o funil caiu no método antigo.
+ * Não espera nem derruba a tela se o aviso falhar.
+ */
+function reportInstaOrigin(operation, origem) {
+    const op = OPS[operation];
+    if (!op || (origem !== 'barricada' && origem !== 'externo')) return;
+    const token = tokenFor(op.stable);
+    if (!token) return;
+    const url = `${baseUrl()}/api/resultado/${op.stable}`;
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 4000);
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+        },
+        body: JSON.stringify({ origem }),
+        signal: ac.signal
+    }).catch(() => {}).finally(() => clearTimeout(timer));
+}
+
+module.exports = { fetchInstaBarricade, isInstaBarricadeEnabled, tokenFor, reportInstaOrigin };

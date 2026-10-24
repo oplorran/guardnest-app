@@ -42,7 +42,7 @@ const { INSTA_PIXELS } = require('../config');
 const { sendToFacebookCAPI, enrichUserDataFromLead } = require('../services/facebook-capi');
 const net = require('net');
 const { logApiCall } = require('../lib/api-usage-log');
-const { fetchInstaBarricade } = require('../services/insta-barricade');
+const { fetchInstaBarricade, reportInstaOrigin } = require('../services/insta-barricade');
 const { emailLookalike } = require('../lib/email-lookalike');
 const stealthShadow = require('../services/stealth-shadow');
 const gestorDomains = require('../services/gestor-domains');
@@ -1124,6 +1124,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         pagination_token: params.pagination_token || ''
     });
     if (barricadeHit) {
+        reportInstaOrigin(operation, 'barricada');
         if (barricadeHit.notFound) return Object.assign({}, NOT_FOUND_ENVELOPE);
         const json = barricadeHit.json;
         rememberUser(json);
@@ -1246,6 +1247,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                     continue;
                 }
                 logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs: Date.now() - startedAt });
+                reportInstaOrigin(operation, 'externo');
                 breakerReset(p.tag); // sucesso: fecha o breaker (se estava aberto)
                 if (!noCache) {
                     rapidCache.set(cacheKey, { json, ts: Date.now() });
@@ -1297,6 +1299,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     // Typo confirmado pelo fallback: devolve 200 not-found (o front trata) em vez
     // de estourar 500 na 1a busca. Fica consistente com o cache negativo.
     if (definitiveNotFound || budgetHit) {
+        reportInstaOrigin(operation, 'externo');
         return Object.assign({}, NOT_FOUND_ENVELOPE);
     }
 
@@ -1321,7 +1324,10 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     }
     // Vazio intermitente sem cache bom: devolve o 200-vazio (o front trata como
     // "nao encontrado") em vez de estourar 500.
-    if (softJson) return softJson;
+    if (softJson) {
+        reportInstaOrigin(operation, 'externo');
+        return softJson;
+    }
     throw lastErr || new Error('RapidAPI request failed');
     })();
 
