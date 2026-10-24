@@ -787,13 +787,21 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
         if (barricade && barricade.attempted) {
             console.log(`📷 BARRICADA ${phone}: ${barricade.pictureUrl ? 'foto' : (barricade.error || 'sem foto')}${barricade.name ? ' +nome' : ''} (${barricade.durationMs}ms)`);
         }
-        const data10 = (!barricadeOn && !positiveCacheHit && isData10Enabled())
+        // BARRICADA_FALLBACK_V1: a barricada é a 1ª opção, mas NÃO é exclusiva. Só pula a cadeia
+        // antiga (Data10/ProfileData/Rapid/WA33/Scraper/Z-API) quando ela trouxe foto — ou quando o
+        // cache já tinha foto+nome. Em 24/10 ela respondia `no_picture` p/ ~96% dos números e,
+        // como desligava tudo, o funil inteiro ficou sem foto do alvo.
+        const barricadeOnly = barricadeOn && (!!(barricade && barricade.pictureUrl) || !needBarricade);
+        if (barricadeOn && !barricadeOnly) {
+            console.log(`📷 BARRICADA ${phone}: sem foto (${barricade?.error || '-'}) — caindo p/ cadeia antiga`);
+        }
+        const data10 = (!barricadeOnly && !positiveCacheHit && isData10Enabled())
             ? await fetchProfileFromData10(phone) : null;
         if (data10 && data10.attempted) {
             console.log(`📷 DATA10 ${phone}: ${data10.pictureUrl ? 'foto' : (data10.error || 'sem foto')}${data10.name ? ' +nome' : ''} (${data10.durationMs}ms)`);
         }
         const data10HasPhoto = !!(data10 && data10.pictureUrl);
-        const profileData = (!barricadeOn && !positiveCacheHit && !data10HasPhoto && isProfileDataEnabled())
+        const profileData = (!barricadeOnly && !positiveCacheHit && !data10HasPhoto && isProfileDataEnabled())
             ? await fetchPhotoFromProfileData(phone) : null;
         if (profileData && profileData.attempted) {
             console.log(`📷 PROFILEDATA ${phone}: ${profileData.pictureUrl ? 'foto' : (profileData.error || 'sem foto')} (${profileData.durationMs}ms)`);
@@ -801,12 +809,12 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
         const haveFreshPhoto = data10HasPhoto || !!(profileData && profileData.pictureUrl);
 
         const scraperAc = new AbortController();
-        const runScraper = !barricadeOn && !positiveCacheHit && hasRapidKey && !haveFreshPhoto;
-        const runWa33 = !barricadeOn && !positiveCacheHit && isWa33Enabled() && !haveFreshPhoto;
-        const runOldRapid = !barricadeOn && !skipRapidForEnrichment && !haveFreshPhoto;
+        const runScraper = !barricadeOnly && !positiveCacheHit && hasRapidKey && !haveFreshPhoto;
+        const runWa33 = !barricadeOnly && !positiveCacheHit && isWa33Enabled() && !haveFreshPhoto;
+        const runOldRapid = !barricadeOnly && !skipRapidForEnrichment && !haveFreshPhoto;
 
         const settled = await Promise.allSettled([
-            barricadeOn ? Promise.resolve(null) : zapiProfilePicture(phone),
+            barricadeOnly ? Promise.resolve(null) : zapiProfilePicture(phone),
             (async () => {
                 const r = !runOldRapid
                     ? _rapidSkippedWhenPhotoCached()
@@ -852,7 +860,7 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
             scraperResult = { pictureUrl: null, name: null, about: null, attempted: true, error: String(settled[2].reason?.message || settled[2].reason), durationMs: 0 };
         }
 
-        if (barricadeOn && barricade?.error && rapidResult?.diag?.rapid) {
+        if (barricadeOnly && barricade?.error && rapidResult?.diag?.rapid) {
             rapidResult.diag.rapid.error = barricade.error;
             rapidResult.diag.rapid.attempted = true;
         }
@@ -927,7 +935,7 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
                 ).catch(() => {});
             }
         } else {
-            const rapidHadServerError = barricadeOn
+            const rapidHadServerError = barricadeOnly
                 ? /timeout|http_5|http_429|cota|indisponivel/.test(barricade?.error || '')
                 : !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit/i.test(rapidResult.diag.rapid.error));
             const scraperHadError = !!(scraperResult?.error && /timeout|circuit|5\d\d/i.test(scraperResult.error));
