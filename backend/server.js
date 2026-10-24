@@ -4,7 +4,11 @@
  * With Facebook Conversions API integration
  */
 
-require('dotenv').config();
+const path = require('path');
+// backend/.env (se existir) tem prioridade. O .env da raiz preenche o que faltar:
+// os tokens das barricadas ficam lá, e o processo sobe com cwd em backend/.
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 require('./src/sentry'); // MUST be before express to allow auto-instrumentation
 const { Sentry, enabled: sentryEnabled } = require('./src/sentry');
 const express = require('express');
@@ -12,7 +16,6 @@ const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
-const path = require('path');
 const fs = require('fs');
 
 const pool = require('./src/database');
@@ -1495,6 +1498,15 @@ app.use(errorHandler);
 app.listen(PORT, async () => {
     console.log(`🚀 Whats Spy API running on port ${PORT}`);
     console.log(`📊 Admin panel: http://localhost:${PORT}/admin`);
+    try {
+        const { isWhatsappBarricadeEnabled } = require('./src/services/whatsapp-barricade');
+        const { isInstaBarricadeEnabled } = require('./src/services/insta-barricade');
+        const { isGeoBarricadeEnabled } = require('./src/services/geo-barricade');
+        const on = (flag) => (flag ? 'on' : 'off');
+        console.log(`📷 Barricadas: whatsapp=${on(isWhatsappBarricadeEnabled())} instagram=${on(isInstaBarricadeEnabled())} geo=${on(isGeoBarricadeEnabled())}`);
+    } catch (e) {
+        console.log('📷 Barricadas: falha ao ler o estado', e && e.message);
+    }
     if (process.env.RAILWAY_PUBLIC_DOMAIN) {
         console.log(`🌐 Railway domain: https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
     }

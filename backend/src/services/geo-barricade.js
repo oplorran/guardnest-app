@@ -19,8 +19,15 @@ function baseUrl() {
 }
 
 function tokenFor(slug) {
-    const key = 'BARRICADA_TOKEN_' + slug.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
-    return (process.env[key] || '').trim();
+    const slugKey = slug.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+    // O painel exporta BARRICADA_<SLUG>_TOKEN. O exemplo do repo usa
+    // BARRICADA_TOKEN_<SLUG>. Os dois nomes ligam a mesma barricada.
+    const keys = ['BARRICADA_TOKEN_' + slugKey, 'BARRICADA_' + slugKey + '_TOKEN'];
+    for (const key of keys) {
+        const value = (process.env[key] || '').trim();
+        if (value) return value;
+    }
+    return '';
 }
 
 function originHeader() {
@@ -118,4 +125,8 @@ async function fetchPrivacyBarricade(ip) {
     return toPrivacy(await fetchIpinfoRaw(ip));
 }
 
-module.exports = { fetchGeoBarricade, fetchPrivacyBarricade };
+function isGeoBarricadeEnabled() {
+    return !!(tokenFor('ipinfo/lookup') || tokenFor('ip-geolocation/lookup'));
+}
+
+module.exports = { fetchGeoBarricade, fetchPrivacyBarricade, isGeoBarricadeEnabled };
