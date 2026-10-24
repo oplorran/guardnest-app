@@ -11,13 +11,24 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-10-21 — 3073 arquivos, 858.8 MB.
+Atualizado em 2026-10-24 — 3084 arquivos, 863.9 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-10-21 | [`2026-10-21-5935a75e`](./2026-10-21-5935a75e.md) | 938 | uma pergunta, porque hoje tivemos menos vendas de créditos? |
-| 2026-10-21 | [`2026-10-21-5935a75e-subagentes`](./2026-10-21-5935a75e-subagentes.md) | 17 | Investigações delegadas nessa sessão (17) |
-| 2026-10-21 | [`2026-10-21-25b3709e`](./2026-10-21-25b3709e.md) | 76 | quero que faça uma analise completa dessa nossa ferramenta, script, etc |
+| 2026-10-24 | [`2026-10-24-09fddcc1`](./2026-10-24-09fddcc1.md) | 117 | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
+| 2026-10-23 | [`2026-10-23-73a215bb`](./2026-10-23-73a215bb.md) | 71 | estou quebrando a cabeça com uma coisa, não sei o que pode ser, preciso que dê o seu má... |
+| 2026-10-23 | [`2026-10-23-73a215bb-subagentes`](./2026-10-23-73a215bb-subagentes.md) | 2 | Investigações delegadas nessa sessão (2) |
+| 2026-10-23 | [`2026-10-23-7bfa3b4d`](./2026-10-23-7bfa3b4d.md) | 24 | preciso fazer uma engenharia reserva de um funil |
+| 2026-10-23 | [`2026-10-23-09fddcc1`](./2026-10-23-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
+| 2026-10-22 | [`2026-10-22-5935a75e`](./2026-10-22-5935a75e.md) | 996 | uma pergunta, porque hoje tivemos menos vendas de créditos? |
+| 2026-10-22 | [`2026-10-22-5935a75e-subagentes`](./2026-10-22-5935a75e-subagentes.md) | 17 | Investigações delegadas nessa sessão (17) |
+| 2026-10-22 | [`2026-10-22-25b3709e`](./2026-10-22-25b3709e.md) | 150 | quero que faça uma analise completa dessa nossa ferramenta, script, etc |
+| 2026-10-22 | [`2026-10-22-73a215bb-subagentes`](./2026-10-22-73a215bb-subagentes.md) | — | Subagentes — 2026-10-22 |
+| 2026-10-22 | [`2026-10-22-73a215bb`](./2026-10-22-73a215bb.md) | — | estou quebrando a cabeça com uma coisa, não sei o que pode ser, preciso que dê o seu má... |
+| 2026-10-22 | [`2026-10-22-7bfa3b4d`](./2026-10-22-7bfa3b4d.md) | — | preciso fazer uma engenharia reserva de um funil |
+| 2026-10-21 | [`2026-10-21-25b3709e`](./2026-10-21-25b3709e.md) | — | quero que faça uma analise completa dessa nossa ferramenta, script, etc |
+| 2026-10-21 | [`2026-10-21-5935a75e-subagentes`](./2026-10-21-5935a75e-subagentes.md) | — | Subagentes — 2026-10-21 |
+| 2026-10-21 | [`2026-10-21-5935a75e`](./2026-10-21-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |
 | 2026-10-20 | [`2026-10-20-25b3709e`](./2026-10-20-25b3709e.md) | — | quero que faça uma analise completa dessa nossa ferramenta, script, etc |
 | 2026-10-20 | [`2026-10-20-5935a75e-subagentes`](./2026-10-20-5935a75e-subagentes.md) | — | Subagentes — 2026-10-20 |
 | 2026-10-20 | [`2026-10-20-5935a75e`](./2026-10-20-5935a75e.md) | — | uma pergunta, porque hoje tivemos menos vendas de créditos? |

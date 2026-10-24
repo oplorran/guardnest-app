@@ -22,6 +22,23 @@
         }catch(e){}
     })();
     </script>
+    <!-- ZS_THEME_RESOLVER: define a identidade visual (data-theme) ANTES do paint.
+         Fonte, em ordem: ?theme= (teste) > mapa por host > localStorage. Sem match,
+         fica o tema padrão (verde). Só re-pinta onde houver regras [data-theme]. -->
+    <script>
+    (function(){
+        try {
+            var forced = new URLSearchParams(location.search).get('theme');
+            var host = (location.hostname || '').toLowerCase().replace(/^www\./, '');
+            var HOST_THEME = { 'guardnest.online': 'indigo' };
+            var t = forced || HOST_THEME[host] || '';
+            if (!t) { try { t = localStorage.getItem('zsTheme') || ''; } catch(e) {} }
+            if (t) { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('zsTheme', t); } catch(e) {} }
+        } catch(e) {}
+    })();
+    </script>
+    <!-- Fonte display p/ temas de reskin (só baixa o .woff2 quando um tema a usa). -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <script src="../../shared/js/geo.js"></script>
     <!-- DOSSIER_V1: coherent, deterministic case stats (same numbers as the conversations screen) -->
     <script src="/shared/js/dossier.js"></script>
@@ -2288,193 +2305,6 @@ body.theme-dark #vslContainer,
     transform: translateX(-50%) translateY(-4px);
 }
 
-/* FINGERPRINT_BIOMETRIC_V1 */
-#screenFingerprint {
-    background: linear-gradient(180deg, #0a0a0a 0%, #050505 100%);
-    color: #d1f3da;
-    min-height: 100vh;
-    padding: 32px 16px;
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 9000;
-    overflow: hidden;
-}
-#screenFingerprint.active {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-}
-.fb-bg-grid {
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(rgba(34,197,94,0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(34,197,94,0.06) 1px, transparent 1px);
-    background-size: 24px 24px;
-    pointer-events: none;
-    opacity: 0.4;
-}
-.fb-content {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    max-width: 460px;
-    text-align: center;
-}
-.fb-title {
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: 1.2px;
-    color: #22c55e;
-    text-shadow: 0 0 18px rgba(34,197,94,0.5);
-    margin: 8px 0 6px;
-}
-.fb-subtitle {
-    font-size: 12px;
-    color: #94a3b8;
-    line-height: 1.5;
-    white-space: pre-line;
-    margin-bottom: 22px;
-}
-.fb-fingerprint-wrap {
-    position: relative;
-    width: 140px;
-    height: 140px;
-    margin: 0 auto 26px;
-}
-.fb-fingerprint-svg {
-    width: 100%;
-    height: 100%;
-    color: #22c55e;
-    filter: drop-shadow(0 0 16px rgba(34,197,94,0.5));
-}
-.fb-scan-line {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, #22c55e 50%, transparent);
-    box-shadow: 0 0 20px #22c55e, 0 0 40px rgba(34,197,94,0.5);
-    animation: fbScan 1.6s ease-in-out infinite;
-}
-@keyframes fbScan {
-    0%   { top: 0; opacity: 0.2; }
-    50%  { top: 50%; opacity: 1; }
-    100% { top: 100%; opacity: 0.2; }
-}
-.fb-progress {
-    width: 100%;
-    height: 6px;
-    background: rgba(34,197,94,0.1);
-    border-radius: 3px;
-    overflow: hidden;
-    margin: 0 0 18px;
-    border: 1px solid rgba(34,197,94,0.2);
-}
-.fb-progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #16a34a, #22c55e);
-    width: 0;
-    transition: width 0.5s linear;
-    box-shadow: 0 0 12px rgba(34,197,94,0.7);
-}
-.fb-logs {
-    text-align: left;
-    background: rgba(0,0,0,0.4);
-    border: 1px solid rgba(34,197,94,0.18);
-    border-radius: 10px;
-    padding: 12px 14px;
-    font-family: 'SF Mono', Menlo, Monaco, monospace;
-    font-size: 11.5px;
-    min-height: 200px;
-    overflow: hidden;
-}
-.fb-log-line {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
-    opacity: 0;
-    transform: translateX(-6px);
-    transition: opacity 0.3s ease, transform 0.3s ease;
-    color: #94a3b8;
-}
-.fb-log-line.show { opacity: 1; transform: translateX(0); }
-.fb-log-line.done { color: #22c55e; }
-.fb-log-line .fb-dot {
-    width: 6px;
-    height: 6px;
-    background: #f59e0b;
-    border-radius: 50%;
-    flex-shrink: 0;
-    animation: fbDot 0.8s infinite;
-}
-.fb-log-line.done .fb-dot { background: #22c55e; animation: none; }
-@keyframes fbDot {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.3; }
-}
-.fb-match {
-    margin-top: 22px;
-    padding: 18px 16px;
-    background: linear-gradient(135deg, rgba(239,68,68,0.15), rgba(239,68,68,0.05));
-    border: 1px solid rgba(239,68,68,0.5);
-    border-radius: 12px;
-    opacity: 0;
-    transform: scale(0.9);
-    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(.68,-.6,.32,1.6);
-    text-align: center;
-}
-.fb-match.show { opacity: 1; transform: scale(1); }
-.fb-match-title {
-    font-size: 17px;
-    font-weight: 800;
-    color: #ef4444;
-    text-shadow: 0 0 12px rgba(239,68,68,0.5);
-    margin-bottom: 8px;
-    animation: fbBlink 1s 2;
-}
-@keyframes fbBlink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
-}
-.fb-match-line {
-    font-size: 12.5px;
-    color: #fde68a;
-    line-height: 1.5;
-    margin-bottom: 10px;
-}
-.fb-match-pct {
-    display: inline-block;
-    font-size: 36px;
-    font-weight: 900;
-    color: #ef4444;
-    margin-top: 4px;
-    letter-spacing: 1px;
-    text-shadow: 0 0 18px rgba(239,68,68,0.6);
-}
-.fb-redirect {
-    margin-top: 14px;
-    font-size: 11px;
-    color: #94a3b8;
-    opacity: 0;
-    transition: opacity 0.4s ease;
-}
-.fb-redirect.show { opacity: 1; }
-.fb-redirect-spinner {
-    display: inline-block;
-    width: 11px;
-    height: 11px;
-    border: 2px solid rgba(34,197,94,0.3);
-    border-top-color: #22c55e;
-    border-radius: 50%;
-    animation: fbSpin 0.8s linear infinite;
-    vertical-align: middle;
-    margin-right: 6px;
-}
-@keyframes fbSpin { to { transform: rotate(360deg); } }
 /* GENDER_FIRST_V1: target gender selector on the entry screen */
 .gender-pick-label{font-size:13px;font-weight:600;color:#4b5563;text-align:center;margin:0 0 8px;}
 .gender-pick{display:flex;flex-direction:column;gap:12px;margin:0 0 14px;}
@@ -2517,10 +2347,14 @@ body.theme-dark #vslContainer,
 }
 #screen1 #s1Number > button[onclick="backToGender()"]:hover{background:#e2e8f0 !important;color:#334155 !important;}
 /* Linha do telefone: campo e DDI na MESMA altura, cantos suaves */
-#screen1 .phone-input-wrapper{gap:10px;margin-bottom:18px;}
+/* País EM CIMA (largura total) e número EMBAIXO (largura total): o número é a
+   chave da conversão, então ele precisa aparecer INTEIRO enquanto a pessoa digita
+   — lado a lado o campo ficava estreito e cortava o começo do número. */
+#screen1 .phone-input-wrapper{flex-direction:column;gap:10px;margin-bottom:18px;}
 #screen1 .country-select,
 #screen1 .phone-input{
     height:56px;
+    width:100%;
     background:#fff;
     border:1.5px solid #e5e7eb;
     border-radius:14px;
@@ -2528,8 +2362,20 @@ body.theme-dark #vslContainer,
     box-shadow:0 1px 2px rgba(16,24,40,.03);
     transition:border-color .15s ease, box-shadow .15s ease;
 }
-#screen1 .country-select{min-width:94px;padding:0 34px 0 14px;font-weight:600;color:#0f172a;}
+#screen1 .country-select{min-width:0;padding:0 34px 0 14px;font-weight:600;color:#0f172a;}
 #screen1 .phone-input{padding:0 16px;font-weight:600;letter-spacing:.3px;}
+/* DDI_AFFORDANCE_V1: seta de dropdown sempre visível + dica. O override de fundo
+   (background:#fff / #2a3942) apagava a seta nativa, então ninguém percebia que o
+   país é clicável/trocável. !important p/ vencer o shorthand do tema wa. */
+#screen1 .country-select{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2300a884' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat:no-repeat !important;
+    background-position:right 14px center !important;
+    padding-right:42px !important;
+    cursor:pointer;
+}
+#screen1 .ddi-hint{margin:-2px 2px 2px;font-size:12px;color:#6b7280;text-align:left;display:flex;align-items:center;gap:5px;}
+[data-theme="wa"] #screen1 .ddi-hint{color:#8696a0;}
 #screen1 .country-select:focus,
 #screen1 .phone-input:focus{
     border-color:var(--brand-primary);
@@ -2563,13 +2409,453 @@ body.theme-dark #vslContainer,
 #screen1 .spy-btn svg{width:20px;height:20px;}
 /* Botões de gênero — mesmo raio/sombra do novo padrão */
 #screen1 .gender-opt{border-radius:16px;padding:20px 18px;font-size:17px;box-shadow:0 8px 20px -8px rgba(0,0,0,.28);}
+
+/* ── MARCA (logo) no topo de TODAS as etapas ──
+   Só aparece no funil tematizado (guardnest via data-theme); no verde padrão
+   (zapstalker) fica oculta pra não mudar o funil atual. Recolore por tema via
+   var(--brand-primary). SVG vetor = nítido em qualquer tamanho/tela. */
+.zs-brand{display:none;}
+[data-theme] .zs-brand{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    color:var(--brand-primary);margin:2px 0 16px;
+}
+[data-theme] .zs-brand .zs-brand-name{
+    font-weight:700;font-size:17px;letter-spacing:-.2px;color:var(--brand-primary);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+
+/* ============================================================
+   TEMA "INDIGO / TRUST" — identidade alternativa (reskin).
+   Aplicado via <html data-theme="indigo"> (resolvedor no <head>:
+   por host, ?theme= ou localStorage). NÃO altera o tema padrão
+   (verde) — só re-pinta quando o atributo está presente. Por ora
+   re-skina a tela de entrada (#screen1); Fase 2 estende ao funil.
+   ============================================================ */
+[data-theme="indigo"]{
+    --brand-primary:#4f46e5;
+    --brand-primary-strong:#4338ca;
+    --brand-primary-soft:rgba(79,70,229,.10);
+    --brand-primary-ring:rgba(79,70,229,.30);
+}
+/* Botão principal → gradiente índigo com profundidade */
+[data-theme="indigo"] #screen1 .spy-btn{
+    background:linear-gradient(135deg,#6366f1,#4338ca);
+    box-shadow:0 10px 24px -6px rgba(79,70,229,.45), inset 0 1px 0 rgba(255,255,255,.22);
+}
+[data-theme="indigo"] #screen1 .spy-btn:hover{
+    box-shadow:0 14px 30px -8px rgba(79,70,229,.5), inset 0 1px 0 rgba(255,255,255,.22);
+}
+/* Campo/DDI com foco índigo */
+[data-theme="indigo"] #screen1 .country-select:focus,
+[data-theme="indigo"] #screen1 .phone-input:focus{
+    border-color:#4f46e5;
+    box-shadow:0 0 0 4px rgba(79,70,229,.14);
+}
+/* Toque de identidade: fio índigo no topo do card */
+[data-theme="indigo"] #screen1 .phone-section{
+    border-top:3px solid #4f46e5;
+}
+/* Botão de gênero "male" vira índigo (não briga com o azul anterior) */
+[data-theme="indigo"] #screen1 .gender-opt[data-gender="male"]{
+    background:linear-gradient(135deg,#6366f1,#4338ca);
+}
+
+/* ============================================================
+   TEMA "MIDNIGHT / AURORA" — reskin FORTE. Fundo escuro (sai do
+   branco), card de vidro, accent violeta/ciano, fonte display
+   (Space Grotesk), sombras e glow. Objetivo: quem já passou pelo
+   funil bater o olho e ver OUTRO produto. Escopo: tela de entrada
+   (#screen1). Aplica via [data-theme="midnight"].
+   ============================================================ */
+[data-theme="midnight"]{
+    --brand-primary:#8b5cf6;
+    --brand-primary-strong:#6d28d9;
+    --brand-primary-soft:rgba(139,92,246,.14);
+    --brand-primary-ring:rgba(139,92,246,.35);
+}
+/* Fundo escuro com brilho "aurora" */
+[data-theme="midnight"] body{
+    background:
+      radial-gradient(1100px 520px at 50% -8%, #241b57 0%, rgba(36,27,87,0) 60%),
+      radial-gradient(900px 520px at 100% 0%, #10294f 0%, rgba(16,41,79,0) 55%),
+      #0a0e1f;
+    color:#e7e9f5;
+}
+/* Card de vidro escuro + fio de gradiente no topo (efeito) */
+[data-theme="midnight"] #screen1 .phone-section{
+    background:rgba(20,24,46,.72);
+    border:1px solid rgba(255,255,255,.08);
+    box-shadow:0 24px 70px -24px rgba(0,0,0,.75), 0 0 0 1px rgba(139,92,246,.10), inset 0 1px 0 rgba(255,255,255,.04);
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    position:relative; overflow:hidden;
+}
+[data-theme="midnight"] #screen1 .phone-section::before{
+    content:""; position:absolute; left:0; right:0; top:0; height:3px;
+    background:linear-gradient(90deg,#8b5cf6,#22d3ee);
+}
+/* Títulos com fonte display diferente */
+[data-theme="midnight"] #screen1 .hero-head h1{
+    color:#f5f6ff !important;
+    font-family:'Space Grotesk','Inter',sans-serif !important;
+    letter-spacing:-.4px !important;
+}
+[data-theme="midnight"] #screen1 .hero-head p{ color:#aeb3d6 !important; }
+[data-theme="midnight"] #screen1 .phone-section h3{
+    color:#f5f6ff;
+    font-family:'Space Grotesk','Inter',sans-serif;
+    letter-spacing:-.3px;
+}
+[data-theme="midnight"] #screen1 .gender-pick-label{ color:#aeb3d6; }
+[data-theme="midnight"] #screen1 .gender-pick-note{ color:#8b90b8 !important; }
+/* "Change" chip escuro */
+[data-theme="midnight"] #screen1 #s1Number > button[onclick="backToGender()"]{
+    background:rgba(255,255,255,.06) !important; color:#c7cbe8 !important;
+}
+[data-theme="midnight"] #screen1 #s1Number > button[onclick="backToGender()"]:hover{
+    background:rgba(255,255,255,.12) !important; color:#fff !important;
+}
+/* Campos escuros + foco violeta */
+[data-theme="midnight"] #screen1 .country-select,
+[data-theme="midnight"] #screen1 .phone-input{
+    background:rgba(13,16,34,.85);
+    border:1.5px solid rgba(255,255,255,.12);
+    color:#f5f6ff;
+    box-shadow:none;
+}
+[data-theme="midnight"] #screen1 .country-select:focus,
+[data-theme="midnight"] #screen1 .phone-input:focus{
+    border-color:#8b5cf6;
+    box-shadow:0 0 0 4px rgba(139,92,246,.22);
+}
+[data-theme="midnight"] #screen1 .phone-input::placeholder{ color:#6b7198; }
+/* Painel de confiança translúcido */
+[data-theme="midnight"] #screen1 .phone-trust-micro{
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.08);
+}
+[data-theme="midnight"] #screen1 .phone-trust-micro > div{ color:#b9bee0; }
+[data-theme="midnight"] #screen1 .phone-trust-micro > div + div{ border-top:1px solid rgba(255,255,255,.07); }
+[data-theme="midnight"] #screen1 .phone-trust-micro > div strong{ color:#fff; }
+/* Botão com gradiente violeta e glow */
+[data-theme="midnight"] #screen1 .spy-btn{
+    background:linear-gradient(135deg,#8b5cf6,#6366f1);
+    box-shadow:0 12px 34px -8px rgba(124,92,255,.65), inset 0 1px 0 rgba(255,255,255,.25);
+}
+[data-theme="midnight"] #screen1 .spy-btn:hover{
+    box-shadow:0 16px 40px -8px rgba(124,92,255,.78), inset 0 1px 0 rgba(255,255,255,.25);
+}
+/* Gênero: tons que brilham no escuro */
+[data-theme="midnight"] #screen1 .gender-opt[data-gender="male"]{ background:linear-gradient(135deg,#8b5cf6,#6366f1); }
+[data-theme="midnight"] #screen1 .gender-opt[data-gender="female"]{ background:linear-gradient(135deg,#f472b6,#db2777); }
+
+/* ============================================================
+   TEMA "WA / WhatsApp iOS (dark)" — identidade AUTÊNTICA do app do
+   WhatsApp no iPhone, em dark mode. Paleta real do WhatsApp dark
+   (#0B141B, surfaces #1F2C33/#202C33, texto #E9EDEF/#8696A0, verde
+   #00A884) + fonte do SISTEMA do iPhone (SF, sem Google Fonts).
+   Crível (o funil é sobre WhatsApp) e novo (escuro vs verde atual).
+   Cobre a TELA DE ENTRADA (#screen1) e a de LOADING (#screenLoading)
+   com texto legível. Fase 2 estende às demais telas/páginas.
+   ============================================================ */
+[data-theme="wa"]{
+    --brand-primary:#00a884;
+    --brand-primary-strong:#008069;
+    --brand-primary-soft:rgba(0,168,132,.14);
+    --brand-primary-ring:rgba(0,168,132,.35);
+}
+[data-theme="wa"] body{
+    background:#0b141b;
+    color:#e9edef;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+}
+/* Títulos na fonte do sistema (SF no iPhone) */
+[data-theme="wa"] #screen1 .hero-head h1,
+[data-theme="wa"] #screen1 .phone-section h3,
+[data-theme="wa"] .loading-title{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif !important;
+    color:#e9edef !important;
+}
+/* Tratamento no padrão WhatsApp: título SEMIBOLD (600), não o bold de marketing,
+   com o tracking leve do app. SF já traz a variante óptica certa por tamanho. */
+[data-theme="wa"] #screen1 .phone-section h3{ font-weight:600 !important; font-size:19px !important; letter-spacing:-0.2px !important; }
+[data-theme="wa"] #screen1 .hero-head h1{ font-weight:700 !important; letter-spacing:-0.3px !important; }
+[data-theme="wa"] .loading-title{ font-weight:600 !important; letter-spacing:-0.2px !important; }
+[data-theme="wa"] #screen1 .hero-head p{ color:#8696a0 !important; }
+/* Card = surface do WhatsApp dark */
+[data-theme="wa"] #screen1 .phone-section{
+    background:#1f2c33;
+    border:1px solid #2a3942;
+    border-radius:16px;
+    box-shadow:0 10px 30px -14px rgba(0,0,0,.6);
+}
+[data-theme="wa"] #screen1 .gender-pick-label{ color:#8696a0; }
+[data-theme="wa"] #screen1 .gender-pick-note{ color:#667781 !important; }
+/* "Change" como link verde do WhatsApp */
+[data-theme="wa"] #screen1 #s1Number > button[onclick="backToGender()"]{
+    background:rgba(0,168,132,.14) !important; color:#00a884 !important;
+}
+[data-theme="wa"] #screen1 #s1Number > button[onclick="backToGender()"]:hover{
+    background:rgba(0,168,132,.22) !important; color:#06cf9c !important;
+}
+/* Campos = input do WhatsApp dark */
+[data-theme="wa"] #screen1 .country-select,
+[data-theme="wa"] #screen1 .phone-input{
+    background:#2a3942;
+    border:1.5px solid #2a3942;
+    color:#e9edef;
+    box-shadow:none;
+}
+[data-theme="wa"] #screen1 .country-select:focus,
+[data-theme="wa"] #screen1 .phone-input:focus{
+    border-color:#00a884;
+    box-shadow:0 0 0 3px rgba(0,168,132,.25);
+}
+[data-theme="wa"] #screen1 .phone-input::placeholder{ color:#8696a0; }
+/* Painel de confiança translúcido escuro */
+[data-theme="wa"] #screen1 .phone-trust-micro{
+    background:#182229;
+    border:1px solid #233138;
+}
+[data-theme="wa"] #screen1 .phone-trust-micro > div{ color:#8696a0; }
+[data-theme="wa"] #screen1 .phone-trust-micro > div + div{ border-top:1px solid #233138; }
+[data-theme="wa"] #screen1 .phone-trust-micro > div strong{ color:#e9edef; }
+/* Botão = verde WhatsApp (iOS: sólido, sombra discreta) */
+[data-theme="wa"] #screen1 .spy-btn{
+    background:linear-gradient(135deg,#00a884,#008069);
+    box-shadow:0 8px 20px -8px rgba(0,168,132,.5), inset 0 1px 0 rgba(255,255,255,.18);
+}
+[data-theme="wa"] #screen1 .spy-btn:hover{ box-shadow:0 12px 26px -8px rgba(0,168,132,.6), inset 0 1px 0 rgba(255,255,255,.18); }
+[data-theme="wa"] #screen1 .gender-opt[data-gender="male"]{ background:linear-gradient(135deg,#00a884,#008069); }
+[data-theme="wa"] #screen1 .gender-opt[data-gender="female"]{ background:linear-gradient(135deg,#f472b6,#db2777); }
+
+/* ── Tela de LOADING ("Accessing WhatsApp") no WhatsApp dark ── */
+[data-theme="wa"] .loading-title{ color:#e9edef !important; }
+[data-theme="wa"] .loading-subtitle{ color:#8696a0 !important; }
+[data-theme="wa"] .loading-phone{ color:#06cf9c !important; }
+[data-theme="wa"] .loading-progress-bar{ background:#2a3942; }
+[data-theme="wa"] .loading-percent{ color:#06cf9c; }
+[data-theme="wa"] .loading-step{
+    background:#1f2c33;
+    border:1px solid #2a3942;
+    color:#8696a0;
+}
+[data-theme="wa"] .loading-step.active{
+    background:rgba(0,168,132,.12);
+    border-color:rgba(0,168,132,.45);
+    color:#e9edef;
+}
+[data-theme="wa"] .loading-step.completed{
+    background:rgba(0,168,132,.14);
+    border-color:rgba(0,168,132,.4);
+    color:#06cf9c;
+}
+/* ── Tela 2 (confirmação do perfil) + Tela 3 (brute force / cloud backup / map) ── */
+[data-theme="wa"] .profile-card{background:#1f2c33 !important;border-color:#2a3942 !important;}
+[data-theme="wa"] .profile-name,[data-theme="wa"] .profile-number{color:#e9edef !important;}
+[data-theme="wa"] .profile-info-item .value{color:#e9edef !important;}
+[data-theme="wa"] .profile-info-item .label,[data-theme="wa"] .profile-city,[data-theme="wa"] .profile-status{color:#8696a0 !important;}
+[data-theme="wa"] #screen2 > p,[data-theme="wa"] #screenError p{color:#8696a0 !important;}
+/* "Change Number" — mais presente no escuro */
+[data-theme="wa"] .back-btn{background:rgba(255,255,255,.05) !important;border:1.5px solid #2a3942 !important;color:#c7cdd8 !important;}
+[data-theme="wa"] .back-btn:hover{background:rgba(255,255,255,.1) !important;color:#e9edef !important;}
+/* Brute force / cloud backup */
+[data-theme="wa"] .bf-card{background:#1f2c33 !important;border-color:#2a3942 !important;}
+[data-theme="wa"] .bf-target-profile{background:rgba(255,255,255,.04) !important;border-color:rgba(255,255,255,.08) !important;}
+[data-theme="wa"] .bf-target-name{color:#e9edef !important;}
+[data-theme="wa"] .bf-target-detail{color:#8696a0 !important;}
+[data-theme="wa"] .bf-input{background:#2a3942 !important;border-color:#2a3942 !important;color:#e9edef !important;}
+[data-theme="wa"] .bf-status{background:rgba(255,255,255,.04) !important;border-color:rgba(255,255,255,.08) !important;}
+[data-theme="wa"] .bf-status-text h4{color:#e9edef !important;}
+[data-theme="wa"] .bf-status-text p{color:#8696a0 !important;}
+[data-theme="wa"] .bf-progress-track{background:#2a3942 !important;}
+/* O wrapper da tela de brute force era BRANCO (borda feia) -> tudo escuro */
+[data-theme="wa"] .bf-container{background:#0b141b !important;}
+/* screen2: afasta a nota do botão "Change Number" e dá espaço no fim da página */
+[data-theme="wa"] #screen2{padding-bottom:40px;}
+[data-theme="wa"] #screen2 .back-btn{margin-top:16px;}
+[data-theme="wa"] #screen2 > p{margin-bottom:4px;}
+/* ── COMPACTAR p/ caber na tela do celular (loading + brute force) ── */
+[data-theme="wa"] .loading-container{padding:14px 16px !important;}
+[data-theme="wa"] .loading-title{font-size:20px !important;margin-bottom:4px !important;}
+[data-theme="wa"] .loading-phone{font-size:18px !important;margin-bottom:4px !important;}
+[data-theme="wa"] .loading-subtitle{margin-bottom:16px !important;}
+[data-theme="wa"] .loading-progress-container{margin-bottom:16px !important;}
+[data-theme="wa"] .loading-steps{gap:8px !important;}
+[data-theme="wa"] .loading-step{padding:9px 14px !important;}
+[data-theme="wa"] .loading-icon{margin-bottom:8px !important;}
+/* .bf-container é fixed: o padding-top precisa cobrir a urgency-bar (~40px) + folga */
+[data-theme="wa"] .bf-container{padding:60px 16px 20px !important;min-height:auto !important;}
+[data-theme="wa"] .bf-input-wrap{margin-bottom:10px !important;}
+[data-theme="wa"] .bf-form{gap:10px !important;}
+[data-theme="wa"] .bf-target-profile{margin-bottom:10px !important;padding:10px !important;}
+[data-theme="wa"] .bf-status{padding:11px 14px !important;}
+[data-theme="wa"] .bf-progress-container{margin-top:6px !important;}
+[data-theme="wa"] .real-map-container{margin:8px 0 !important;height:150px !important;border-color:rgba(0,168,132,.45) !important;box-shadow:none !important;}
+[data-theme="wa"] .real-map-iframe{height:180px !important;}
+[data-theme="wa"] .real-map-radius{width:78px !important;height:78px !important;}
+[data-theme="wa"] .real-map-radius::before{width:46px !important;height:46px !important;}
+[data-theme="wa"] .real-map-area-label{transform:translate(-50%,34px) !important;}
+[data-theme="wa"] .real-map-bottom-cover{height:30px !important;}
+[data-theme="wa"] .real-map-label{padding:6px 10px !important;font-size:11px !important;bottom:6px !important;left:8px !important;}
+[data-theme="wa"] .real-map-scanning{top:8px !important;right:8px !important;padding:5px 9px !important;}
+[data-theme="wa"] .real-map-corner{width:14px !important;height:14px !important;}
+/* screen3: refinamento dark (log escuro, chave sem cortar, menos altura) */
+[data-theme="wa"] .bf-card{background:transparent !important;border:0 !important;}
+[data-theme="wa"] .bf-target-profile{background:#1f2c33 !important;border-color:#2a3942 !important;}
+[data-theme="wa"] .bf-target-avatar{width:42px !important;height:42px !important;}
+[data-theme="wa"] #bfConnectionStatus{margin-top:6px !important;color:#06cf9c !important;}
+[data-theme="wa"] #bfConnectionStatus span{background:#06cf9c !important;}
+[data-theme="wa"] .bf-input{padding:12px 14px !important;background:#1f2c33 !important;border:1px solid #2a3942 !important;border-radius:10px !important;}
+[data-theme="wa"] #bfPhoneInput{color:#e9edef !important;}
+[data-theme="wa"] #bfKeyInput{font-size:11px !important;letter-spacing:0 !important;text-overflow:ellipsis !important;color:#06cf9c !important;}
+[data-theme="wa"] .bf-input-wrap:has(#bfKeyInput){margin-bottom:16px !important;}
+[data-theme="wa"] .bf-error-msg{font-size:11px !important;color:#f87171 !important;top:calc(100% + 3px) !important;}
+[data-theme="wa"] .bf-status{background:#1f2c33 !important;border-color:#2a3942 !important;border-radius:10px !important;}
+[data-theme="wa"] .bf-progress-container{padding-right:2px !important;}
+[data-theme="wa"] .bf-progress-percent{color:#06cf9c !important;}
+[data-theme="wa"] .bf-divider{margin:10px 0 !important;}
+[data-theme="wa"] .bf-divider span{color:#8696a0 !important;}
+[data-theme="wa"] .bf-divider::before,[data-theme="wa"] .bf-divider::after{border-top-color:#2a3942 !important;}
+[data-theme="wa"] .bf-meta{margin-top:0 !important;}
+[data-theme="wa"] .bf-attempts,[data-theme="wa"] .bf-speed{color:#8696a0 !important;}
+[data-theme="wa"] .bf-attempts strong,[data-theme="wa"] .bf-speed strong{color:#06cf9c !important;}
+[data-theme="wa"] .bf-log{margin-top:8px !important;max-height:52px !important;padding:8px 12px !important;background:#111b21 !important;border:1px solid #2a3942 !important;border-radius:10px !important;color:#8696a0 !important;}
+[data-theme="wa"] .bf-log-line.rejected{color:#8696a0 !important;}
+[data-theme="wa"] .bf-log-line.found{color:#06cf9c !important;}
+[data-theme="wa"] .bf-intel{background:#1f2c33 !important;border-color:#2a3942 !important;}
+[data-theme="wa"] .bf-intel-text{color:#e9edef !important;}
+/* ── screen4 (terminal "Accessing WhatsApp...") no tema dark ── */
+[data-theme="wa"] .hacking-container{padding:0 16px 24px !important;min-height:auto !important;}
+[data-theme="wa"] .hacking-screen{background:#111b21 !important;border:1px solid #2a3942 !important;box-shadow:none !important;border-radius:16px !important;padding:20px 16px !important;}
+[data-theme="wa"] .hacking-header{margin-bottom:16px !important;gap:10px !important;}
+[data-theme="wa"] .hacking-header .icon{width:42px !important;height:42px !important;background:rgba(239,68,68,.14) !important;}
+[data-theme="wa"] .hacking-header .icon svg{color:#f87171 !important;}
+[data-theme="wa"] .hacking-header h2{color:#e9edef !important;font-size:19px !important;font-weight:600 !important;}
+[data-theme="wa"] .terminal{background:#0b141b !important;border:1px solid #2a3942 !important;max-height:220px !important;padding:14px !important;margin-bottom:16px !important;}
+[data-theme="wa"] .progress-section{margin-bottom:16px !important;}
+[data-theme="wa"] .progress-label span:first-child{color:#8696a0 !important;}
+[data-theme="wa"] .progress-label span:last-child{color:#06cf9c !important;}
+[data-theme="wa"] .progress-bar{background:#2a3942 !important;}
+[data-theme="wa"] .sms-box{background:rgba(239,68,68,.08) !important;border-color:rgba(239,68,68,.35) !important;padding:14px 16px !important;margin-bottom:14px !important;}
+[data-theme="wa"] .sms-header{margin-bottom:8px !important;}
+[data-theme="wa"] .sms-header span,[data-theme="wa"] .sms-header svg{color:#f87171 !important;}
+[data-theme="wa"] .sms-code{color:#e9edef !important;font-size:24px !important;}
+[data-theme="wa"] .backup-box{background:rgba(239,68,68,.08) !important;border:1px solid rgba(239,68,68,.35) !important;padding:14px 16px !important;margin-bottom:14px !important;}
+[data-theme="wa"] .backup-header{margin-bottom:10px !important;}
+[data-theme="wa"] .backup-header span,[data-theme="wa"] .backup-header svg{color:#f87171 !important;}
+[data-theme="wa"] .backup-header span{font-size:14px !important;}
+[data-theme="wa"] .backup-stat{background:#1f2c33 !important;border-color:#2a3942 !important;padding:10px !important;}
+[data-theme="wa"] .backup-stat .number{color:#f87171 !important;font-size:22px !important;}
+[data-theme="wa"] .backup-stat .label{color:#8696a0 !important;}
+[data-theme="wa"] .data-found{background:#1f2c33 !important;border-color:#2a3942 !important;padding:14px !important;margin-bottom:14px !important;}
+[data-theme="wa"] .data-found h4{color:#8696a0 !important;}
+[data-theme="wa"] .data-item{background:#111b21 !important;border-color:#2a3942 !important;}
+[data-theme="wa"] .data-item .count{color:#e9edef !important;}
+[data-theme="wa"] .data-item .count.red{color:#f87171 !important;}
+[data-theme="wa"] .data-item .label{color:#8696a0 !important;}
+[data-theme="wa"] .warning-alert{background:rgba(239,68,68,.08) !important;border-color:rgba(239,68,68,.3) !important;margin-top:0 !important;}
+[data-theme="wa"] .warning-alert svg{color:#f87171 !important;}
+[data-theme="wa"] .warning-alert p{color:#fca5a5 !important;}
+[data-theme="wa"] .warning-alert p strong{color:#f87171 !important;}
+/* ══ IG_LINK_V1 ══ */
+.ig-card{background:#fff;border:1px solid #e5e7eb;border-radius:20px;padding:22px 18px 16px;box-shadow:0 2px 12px rgba(0,0,0,.06);text-align:center;}
+.ig-linkrow{display:flex;align-items:center;justify-content:center;margin:2px auto 12px;}
+.ig-mini{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;}
+.ig-mini svg{width:24px;height:24px;}
+.ig-mini.wa{background:#21c063;box-shadow:0 6px 16px rgba(33,192,99,.3);}
+.ig-mini.ig{background:linear-gradient(45deg,#f9ce34,#ee2a7b 55%,#6228d7);box-shadow:0 6px 16px rgba(238,42,123,.3);}
+.ig-linkline{width:34px;height:2px;margin:0 2px;background:linear-gradient(90deg,#21c063,#ee2a7b);position:relative;}
+.ig-linkline::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #fff;}
+.ig-eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#0d9f6e;background:rgba(13,159,110,.1);border-radius:999px;padding:4px 10px;margin-bottom:8px;}
+.ig-title{font-size:23px;font-weight:800;color:#111;letter-spacing:-.4px;line-height:1.15;margin:0 0 8px;}
+.ig-sub{font-size:13.5px;line-height:1.5;color:#4b5563;margin:0 0 12px;}
+.ig-sub strong{color:#111;}
+.ig-perks{list-style:none;margin:0 0 14px;display:flex;flex-direction:column;gap:6px;text-align:left;}
+.ig-perks li{font-size:13px;color:#374151;background:#f3f4f6;border-radius:10px;padding:8px 12px;}
+.ig-perks li::before{content:'✓  ';color:#0d9f6e;font-weight:800;}
+.ig-perks b{color:#111;}
+.ig-target{display:flex;align-items:center;gap:10px;text-align:left;background:#f3f4f6;border-radius:12px;padding:8px 10px;margin-bottom:14px;}
+.ig-target img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#e5e7eb;flex-shrink:0;}
+.ig-target-label{font-size:11px;color:#6b7280;}
+.ig-target-phone{font-size:14px;font-weight:600;color:#111;}
+.ig-target-ok{margin-left:auto;font-size:11px;font-weight:700;color:#0d9f6e;white-space:nowrap;}
+.ig-label{display:block;text-align:center;font-size:13px;font-weight:600;color:#374151;margin:0 0 6px;}
+.ig-input-wrap{display:flex;align-items:center;background:#f8f9fa;border:2px solid #e5e7eb;border-radius:14px;padding:0 10px 0 14px;transition:border-color .2s;}
+.ig-input-wrap:focus-within{border-color:#ee2a7b;}
+.ig-input-wrap.error{border-color:#ef4444;}
+.ig-input-wrap.ok{border-color:#0d9f6e;}
+.ig-at{font-size:18px;font-weight:600;color:#9ca3af;margin-right:4px;}
+#igUsername{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:17px;padding:13px 0;color:#111;outline:none;}
+.ig-clear{border:0;background:#e5e7eb;color:#374151;width:24px;height:24px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;}
+.ig-hint{font-size:12px;color:#6b7280;text-align:center;margin:8px 0 0;line-height:1.4;}
+.ig-preview{display:flex;align-items:center;gap:12px;text-align:left;margin-top:14px;padding:12px;border-radius:14px;background:#f0fdf7;border:1px solid #a7f3d0;}
+.ig-preview img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#e5e7eb;flex-shrink:0;border:2px solid #fff;box-shadow:0 0 0 2px #0d9f6e;}
+.ig-prev-info{flex:1;min-width:0;}
+.ig-prev-name{font-size:15px;font-weight:700;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ig-prev-user{font-size:13px;color:#6b7280;}
+.ig-prev-meta{font-size:11px;color:#6b7280;margin-top:2px;}
+.ig-prev-check{width:26px;height:26px;border-radius:50%;background:#0d9f6e;color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ig-question{font-size:15px;font-weight:700;color:#111;margin-top:12px;}
+.ig-error{margin-top:10px;font-size:13px;color:#dc2626;text-align:left;background:rgba(239,68,68,.08);border-radius:10px;padding:9px 11px;line-height:1.4;}
+.ig-btn{margin-top:14px !important;margin-bottom:8px !important;}
+.ig-btn.loading{opacity:.75;pointer-events:none;}
+.ig-not-them{background:none;border:0;font:inherit;font-size:13px;color:#6b7280;text-decoration:underline;cursor:pointer;padding:4px;}
+.ig-escape{display:inline-block;margin-top:6px;font-size:12px;color:#9ca3af;text-decoration:underline;}
+.ig-foot{font-size:11px;color:#9ca3af;margin-top:10px;}
+[data-theme="wa"] .ig-card{background:#111b21;border-color:#2a3942;box-shadow:none;}
+[data-theme="wa"] .ig-linkline::after{background:#e9edef;box-shadow:0 0 0 3px #111b21;}
+[data-theme="wa"] .ig-eyebrow{color:#06cf9c;background:rgba(6,207,156,.12);}
+[data-theme="wa"] .ig-title{color:#e9edef;}
+[data-theme="wa"] .ig-sub{color:#aebac1;}
+[data-theme="wa"] .ig-sub strong{color:#fff;}
+[data-theme="wa"] .ig-perks li{background:#1f2c33;color:#c7cdd8;}
+[data-theme="wa"] .ig-perks li::before{color:#06cf9c;}
+[data-theme="wa"] .ig-perks b{color:#fff;}
+[data-theme="wa"] .ig-target{background:#1f2c33;}
+[data-theme="wa"] .ig-target-label{color:#8696a0;}
+[data-theme="wa"] .ig-target-phone{color:#e9edef;}
+[data-theme="wa"] .ig-target-ok{color:#06cf9c;}
+[data-theme="wa"] .ig-label{color:#d1d7db;}
+[data-theme="wa"] .ig-input-wrap{background:#1f2c33;border-color:#2a3942;}
+[data-theme="wa"] .ig-input-wrap:focus-within{border-color:#ee2a7b;}
+[data-theme="wa"] .ig-input-wrap.ok{border-color:#06cf9c;}
+[data-theme="wa"] .ig-input-wrap.error{border-color:#f87171;}
+[data-theme="wa"] #igUsername{color:#e9edef;}
+[data-theme="wa"] .ig-at{color:#8696a0;}
+[data-theme="wa"] .ig-clear{background:#2a3942;color:#e9edef;}
+[data-theme="wa"] .ig-hint{color:#8696a0;}
+[data-theme="wa"] .ig-preview{background:rgba(6,207,156,.08);border-color:rgba(6,207,156,.35);}
+[data-theme="wa"] .ig-preview img{border-color:#111b21;box-shadow:0 0 0 2px #06cf9c;}
+[data-theme="wa"] .ig-prev-name{color:#e9edef;}
+[data-theme="wa"] .ig-prev-user,[data-theme="wa"] .ig-prev-meta{color:#8696a0;}
+[data-theme="wa"] .ig-prev-check{background:#06cf9c;color:#062a14;}
+[data-theme="wa"] .ig-question{color:#e9edef;}
+[data-theme="wa"] .ig-error{color:#fca5a5;background:rgba(239,68,68,.12);}
+[data-theme="wa"] .ig-not-them{color:#8696a0;}
+[data-theme="wa"] .ig-escape{color:#667781;}
+[data-theme="wa"] .ig-foot{color:#667781;}
 </style>
 
+    <script src="../../shared/js/ig-link.js?v=1" defer></script>
     <script src="../../shared/js/vsl-resume.js"></script>
     <script src="../../shared/js/vsl-tracking.js" defer></script>
 </head>
 <body class="theme-light">
     <div class="container">
+        <!-- ZS_BRAND: logo no topo de TODAS as etapas desta página (fora das telas,
+             sempre visível). Oculta por padrão; aparece só com data-theme (guardnest). -->
+        <div class="zs-brand" aria-label="ZapSpy">
+            <svg viewBox="0 0 64 64" width="26" height="26" fill="none" aria-hidden="true">
+                <rect x="8" y="9" width="48" height="34" rx="10" stroke="currentColor" stroke-width="4"/>
+                <path d="M17 41 L12 52 L28 43 Z" fill="currentColor"/>
+                <path d="M23 21 C23 14.5 27 11 32 11 C37 11 41 14.5 41 21 Z" fill="currentColor"/>
+                <path d="M17 22.5 C24 19 40 19 47 22.5 C44.5 25.5 38 26.5 32 26.5 C26 26.5 19.5 25.5 17 22.5 Z" fill="currentColor"/>
+                <path d="M22 30 h8 v2.5 a4 4 0 0 1 -8 0 Z" fill="currentColor"/>
+                <path d="M34 30 h8 v2.5 a4 4 0 0 1 -8 0 Z" fill="currentColor"/>
+                <rect x="30" y="30.8" width="4" height="2" rx="1" fill="currentColor"/>
+            </svg>
+            <span class="zs-brand-name">ZapSpy</span>
+        </div>
         <!-- Screen 1: Landing -->
         <div class="screen active" id="screen1">
             <!-- GENDER_FIRST_V1: hook headline (matches mtz) -->
@@ -2823,6 +3109,7 @@ body.theme-dark #vslContainer,
                         <option value="+692">🇲🇭 +692</option>
                         <option value="+674">🇳🇷 +674</option>
                     </select>
+                    <div class="ddi-hint">👆 Tap to change the country</div>
                     <input type="tel" class="phone-input" id="phoneInput" placeholder="(555) 123-4567" maxlength="12" autocomplete="tel" inputmode="numeric">
                 </div>
 
@@ -2931,6 +3218,51 @@ body.theme-dark #vslContainer,
             <button class="back-btn" onclick="goBack()">Change Number</button>
         </div>
 
+        <!-- IG_LINK_V1: Instagram do alvo (obrigatório) — WhatsApp e Instagram na mesma rede Meta -->
+        <div class="screen" id="screenInsta">
+            <div class="ig-card">
+                <div class="ig-linkrow">
+                    <span class="ig-mini wa">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11 11 0 0 0 2.1 17.2L1 23l5.9-1.1A11 11 0 1 0 20.5 3.5zM12 20a8.9 8.9 0 0 1-4.6-1.3l-.3-.2-3.5.7.7-3.4-.2-.3A9 9 0 1 1 12 20zm5-6.7c-.3-.1-1.6-.8-1.8-.9s-.4-.1-.6.1-.7.9-.8 1-.3.2-.6.1a7.4 7.4 0 0 1-2.2-1.4 8.2 8.2 0 0 1-1.5-1.9c-.2-.3 0-.4.1-.6l.4-.5.2-.3a.5.5 0 0 0 0-.5c0-.1-.6-1.5-.8-2s-.4-.5-.6-.5h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4.1 15 15 0 0 0 1.5.6 3.6 3.6 0 0 0 1.7.1 2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.6-.3z"/></svg>
+                    </span>
+                    <span class="ig-linkline"></span>
+                    <span class="ig-mini ig">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+                    </span>
+                </div>
+                <div class="ig-eyebrow">🎁 Free bonus</div>
+                <h2 class="ig-title">Discover everything they talk about<br>&amp; like on Instagram</h2>
+                <p class="ig-sub">This number is linked to their Instagram. Add their @ below and we'll <strong>unlock it too</strong> — their chats, secret follows and hidden likes.</p>
+
+                <!-- IG_TARGET_REMOVIDO_V1: box "Scan complete for / número / ✓ Active" removido desta etapa -->
+
+                <label class="ig-label" for="igUsername">Their Instagram @</label>
+                <div class="ig-input-wrap" id="igInputWrap">
+                    <span class="ig-at">@</span>
+                    <input id="igUsername" type="text" placeholder="e.g. maria.silva" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="30" inputmode="text">
+                    <button type="button" class="ig-clear" id="igClear" aria-label="Clear" style="display:none;">×</button>
+                </div>
+                <div class="ig-hint" id="igHint">It sits right under their name when you open the profile.</div>
+
+                <div class="ig-preview" id="igPreview" style="display:none;">
+                    <img id="igPreviewPic" alt="" referrerpolicy="no-referrer">
+                    <div class="ig-prev-info">
+                        <div class="ig-prev-name" id="igPreviewName"></div>
+                        <div class="ig-prev-user" id="igPreviewUser"></div>
+                        <div class="ig-prev-meta" id="igPreviewMeta"></div>
+                    </div>
+                    <span class="ig-prev-check">✓</span>
+                </div>
+                <div class="ig-question" id="igQuestion" style="display:none;">Is this their profile?</div>
+                <div class="ig-error" id="igError" style="display:none;"></div>
+
+                <button class="confirm-btn ig-btn" id="igContinueBtn" onclick="igContinue()">Unlock both</button>
+                <button type="button" class="ig-not-them" id="igNotThem" onclick="igReset()" style="display:none;">Not them — try another @</button>
+                <a class="ig-escape" id="igEscape" href="#" onclick="igEscape(event)" style="display:none;">Continue without Instagram</a>
+                <p class="ig-foot">🔒 Instagram is never notified. They'll never know.</p>
+            </div>
+        </div>
+
         <!-- Screen Error: Number not on WhatsApp -->
         <div class="screen" id="screenError">
 
@@ -2967,9 +3299,10 @@ body.theme-dark #vslContainer,
                 <div class="bf-card">
                                         <!-- MOVE_TARGET_PROFILE_V1 -->
                     <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
-                        <div style="display:flex;align-items:center;gap:14px;">
-                            <img class="bf-target-avatar" id="bfTargetAvatar" src="../imagens/default-avatar.png" alt="" loading="lazy" decoding="async">
-                            <div class="bf-target-info">
+                        <div style="display:flex;align-items:center;gap:14px;justify-content:center;">
+                            <!-- FOTO_ALVO_REMOVIDA_V1: avatar do alvo escondido nesta etapa (mantido no DOM p/ o JS não quebrar) -->
+                            <img class="bf-target-avatar" id="bfTargetAvatar" src="../imagens/default-avatar.png" alt="" loading="lazy" decoding="async" style="display:none;">
+                            <div class="bf-target-info" style="text-align:center;">
                                 <div class="bf-target-name" id="bfTargetName"></div>
                                 <div class="bf-target-detail" id="bfTargetPhone"></div>
                                 <div class="bf-target-detail" id="bfTargetCity"><span class="bf-target-icon">📍</span> <span id="bfTargetCityText"></span></div>
@@ -3169,6 +3502,8 @@ body.theme-dark #vslContainer,
             else { destroyVSL(); }
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(screenId).classList.add('active');
+            // Nova tela sempre começa do topo (senão herda o scroll da anterior e corta o cabeçalho)
+            try { window.scrollTo(0, 0); } catch (e) {}
             try {
                 if (typeof FunnelTracker !== 'undefined' && FunnelTracker.trackOnce) {
                     var E = FunnelTracker.events || {};
@@ -3384,6 +3719,23 @@ body.theme-dark #vslContainer,
             // Auto-foco abre o teclado no mobile (dentro do gesto de toque).
             var inp = document.getElementById('phoneInput');
             if (inp) { try { inp.focus({ preventScroll: false }); } catch(_) { try { inp.focus(); } catch(__){} } }
+            updatePhoneEmptyHint();
+        }
+        // Enquanto o número está VAZIO, já deixa o campo marcado (vermelho) e a
+        // mensagem embaixo, pra a pessoa saber que precisa digitar. Some ao digitar.
+        function updatePhoneEmptyHint(){
+            var inp = document.getElementById('phoneInput');
+            var err = document.getElementById('phoneError');
+            if (!inp || !err) return;
+            var empty = inp.value.replace(/\D/g, '').length === 0;
+            if (empty) {
+                inp.style.borderColor = '#ef4444';
+                err.textContent = 'Please enter the WhatsApp number';
+                err.style.display = 'block';
+            } else {
+                inp.style.borderColor = '';
+                err.style.display = 'none';
+            }
         }
         function backToGender(){
             var gp = document.getElementById('s1Gender');
@@ -3419,7 +3771,7 @@ body.theme-dark #vslContainer,
             const country = document.getElementById('countryCode').value;
             const rawPhone = document.getElementById('phoneInput').value;
             const phone = sanitizePhone(rawPhone, country);
-
+            
             // Validação POR PAÍS (tráfego mundial): usa o tamanho do exemplo do
             // próprio país (DDI atual) p/ avisar "número incompleto" NA HORA, em vez
             // de a pessoa só descobrir no "não registrado" depois do scan — e aí a
@@ -3901,7 +4253,13 @@ body.theme-dark #vslContainer,
         
         
         function startHacking() {
-            // Quiz já foi feito após cadastro, ir direto para brute force
+            // IG_LINK_V1: Instagram do alvo é obrigatório antes da análise.
+            if (typeof igShowStep === 'function' && !window.__igDone) { igShowStep(); return; }
+            showScreen('screen3');
+            startBruteForce();
+        }
+        function igProceedToAnalysis() {
+            window.__igDone = true;
             showScreen('screen3');
             startBruteForce();
         }
@@ -4322,14 +4680,22 @@ body.theme-dark #vslContainer,
                         var urlParams = new URLSearchParams(window.location.search);
                         var gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
                         var genderParam = gender ? '&gender=' + gender : '';
-                        /* FINGERPRINT_BIOMETRIC_V1 hijack */
-                        if (typeof window.runFingerprintScan === 'function') {
-                            window.runFingerprintScan(function() {
-                                window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam) : 'conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
-                            });
-                        } else {
+                        var go = function () {
                             window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam) : 'conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
-                        }
+                        };
+                        // IG_LINK_V1: segura até 12s se a busca do Instagram ainda está rodando.
+                        var f = window.__igFetch;
+                        if (f && f.state === 'running' && !f.done) {
+                            try {
+                                var l = document.createElement('div'); l.className = 'terminal-line';
+                                l.innerHTML = '<span class="info">[SYNC] Linking WhatsApp numbers to their Instagram...</span>';
+                                terminal.appendChild(l); terminal.scrollTop = terminal.scrollHeight;
+                            } catch (e) {}
+                            var t0 = Date.now();
+                            var iv = setInterval(function () {
+                                if (f.done || Date.now() - t0 > 12000) { clearInterval(iv); go(); }
+                            }, 250);
+                        } else { go(); }
                     }, 1500);
                     return;
                 }
@@ -4446,6 +4812,7 @@ body.theme-dark #vslContainer,
             let value = e.target.value.replace(/\D/g, '');
             if (value.length > 15) value = value.slice(0, 15);
             e.target.value = value;
+            updatePhoneEmptyHint();
         });
 
         // Enter key to submit
@@ -4481,83 +4848,109 @@ body.theme-dark #vslContainer,
         });
     });
     </script>    <script src="../js/urgency-bar.js" defer></script>
-    <!-- FINGERPRINT_BIOMETRIC_V1 -->
-    <div id="screenFingerprint">
-        <div class="fb-bg-grid"></div>
-        <div class="fb-content">
-            <div class="fb-fingerprint-wrap">
-                <svg class="fb-fingerprint-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
-                    <path d="M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.05-4.34 0-2.97 2.54-5.39 5.66-5.39s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.97-4.66 4.39 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.71.48 1.54.71 2.54.71.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.57.11-1.07.12-1.21.12zM14.91 22c-.04 0-.09-.01-.13-.02-1.59-.44-2.63-1.03-3.72-2.1-1.4-1.39-2.17-3.24-2.17-5.22 0-1.62 1.38-2.94 3.08-2.94 1.7 0 3.08 1.32 3.08 2.94 0 1.07.93 1.94 2.08 1.94s2.08-.87 2.08-1.94c0-3.77-3.25-6.83-7.25-6.83-2.84 0-5.44 1.58-6.61 4.03-.39.81-.59 1.76-.59 2.8 0 .78.07 2.01.67 3.61.1.26-.03.55-.29.64-.26.1-.55-.04-.64-.29-.49-1.31-.73-2.61-.73-3.96 0-1.2.23-2.29.68-3.24 1.33-2.79 4.28-4.6 7.51-4.6 4.55 0 8.25 3.51 8.25 7.83 0 1.62-1.38 2.94-3.08 2.94s-3.08-1.32-3.08-2.94c0-1.07-.93-1.94-2.08-1.94s-2.08.87-2.08 1.94c0 1.71.66 3.31 1.87 4.51.95.94 1.86 1.46 3.27 1.85.27.07.42.35.35.61-.05.23-.26.38-.47.38z" fill="currentColor"/>
-                </svg>
-                <div class="fb-scan-line"></div>
-            </div>
-            <div class="fb-title">🧬 BIOMETRIC SIGNATURE ANALYSIS</div>
-            <div class="fb-subtitle">Cross-referencing typing patterns, timestamps,
-and language fingerprints across 247 messages...</div>
-            <div class="fb-progress"><div class="fb-progress-fill" id="fbProgressFill"></div></div>
-            <div class="fb-logs" id="fbLogs"></div>
-            <div class="fb-match" id="fbMatch">
-                <div class="fb-match-title">⚠️ MATCH FOUND</div>
-                <div class="fb-match-line">Same writing pattern detected in 3 hidden conversations</div>
-                <div class="fb-match-line">Probability of romantic involvement:</div>
-                <div class="fb-match-pct">94.7%</div>
-            </div>
-            <div class="fb-redirect" id="fbRedirect"><span class="fb-redirect-spinner"></span>Redirecting to recovered messages...</div>
-        </div>
-    </div>
-
-    <!-- FINGERPRINT_BIOMETRIC_V1 -->
+    <!-- IG_LINK_V1 -->
     <script>
-    window.runFingerprintScan = function(onComplete) {
-        var screen = document.getElementById('screenFingerprint');
-        var logsEl = document.getElementById('fbLogs');
-        var fillEl = document.getElementById('fbProgressFill');
-        var matchEl = document.getElementById('fbMatch');
-        var redirEl = document.getElementById('fbRedirect');
-        if (!screen || !logsEl) {
-            if (typeof onComplete === 'function') onComplete();
-            return;
+    (function () {
+        var ESCAPE_AFTER_FAILS = 3;
+        var state = { step: 'idle', profile: null, fails: 0 };
+        window.__igFetch = { state: 'idle', done: false };
+        function $(id) { return document.getElementById(id); }
+        function track(ev, extra) {
+            try {
+                var vid = localStorage.getItem('zap_visitor_id') || '';
+                var body = JSON.stringify({ event: ev, funnel: 'whatsapp-en', visitor_id: vid, page_url: location.href, metadata: Object.assign({ funnelChannel: 'whatsapp', funnelLanguage: 'en' }, extra || {}) });
+                if (navigator.sendBeacon) navigator.sendBeacon('/api/t/event', new Blob([body], { type: 'application/json' }));
+                else fetch('/api/t/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+            } catch (e) {}
         }
-        screen.classList.add('active');
-        document.body.style.overflow = 'hidden';
-        try {
-            if (typeof FunnelTracker !== 'undefined' && FunnelTracker.trackOnce && FunnelTracker.events) {
-                FunnelTracker.trackOnce('fingerprint_scan');
-            }
-        } catch (e) {}
-        var logs = ["Loading message archive (247 records)...", "Extracting typing rhythm patterns...", "Analyzing punctuation & emoji habits...", "Cross-referencing timestamp gaps...", "Comparing language fingerprints...", "Detecting consistent linguistic signatures...", "Matching against 3 hidden conversations...", "Calculating involvement probability..."];
-        logsEl.innerHTML = '';
-        logs.forEach(function(text) {
-            var div = document.createElement('div');
-            div.className = 'fb-log-line';
-            div.innerHTML = '<span class="fb-dot"></span><span>' + text + '</span>';
-            logsEl.appendChild(div);
+        function lib() {
+            if (window.ZSIGLink) return Promise.resolve(window.ZSIGLink);
+            return new Promise(function (res, rej) {
+                var sc = document.createElement('script'); sc.src = '../../shared/js/ig-link.js?v=1';
+                sc.onload = function () { window.ZSIGLink ? res(window.ZSIGLink) : rej(new Error('ig-link')); };
+                sc.onerror = function () { rej(new Error('ig-link')); };
+                document.head.appendChild(sc);
+            });
+        }
+        function fmtCount(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
+        function setError(msg) { var e = $('igError'); if (!e) return; if (!msg) { e.style.display = 'none'; e.textContent = ''; $('igInputWrap').classList.remove('error'); return; } e.textContent = msg; e.style.display = 'block'; $('igInputWrap').classList.add('error'); }
+        function setLoading(on, label) { var b = $('igContinueBtn'); b.classList.toggle('loading', !!on); if (label) b.textContent = label; }
+
+        window.igShowStep = function () {
+            try {
+                /* IG_TARGET_REMOVIDO_V1: box do alvo removido — nada a popular aqui. */
+            } catch (e) {}
+            showScreen('screenInsta');
+            track('ig_step_shown');
+            setTimeout(function () { try { $('igUsername').focus(); } catch (e) {} }, 350);
+        };
+        window.igReset = function () {
+            state.step = 'idle'; state.profile = null;
+            $('igPreview').style.display = 'none'; $('igQuestion').style.display = 'none'; $('igNotThem').style.display = 'none';
+            $('igInputWrap').classList.remove('ok'); $('igInputWrap').style.display = ''; $('igHint').style.display = '';
+            $('igContinueBtn').textContent = 'Unlock both'; setError('');
+            $('igUsername').value = ''; $('igClear').style.display = 'none';
+            setTimeout(function () { try { $('igUsername').focus(); } catch (e) {} }, 50);
+        };
+        window.igEscape = function (ev) {
+            if (ev) ev.preventDefault();
+            track('ig_step_escaped', { fails: state.fails });
+            try { localStorage.removeItem('instagram_target_username'); } catch (e) {}
+            igProceedToAnalysis();
+        };
+        window.igContinue = function () {
+            if (state.step === 'found' && state.profile) return confirmProfile();
+            var raw = ($('igUsername').value || '').trim().replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[\/?#].*$/, '');
+            $('igUsername').value = raw;
+            if (!raw) { setError('Type their Instagram @ to unlock both.'); $('igUsername').focus(); return; }
+            if (!/^[a-zA-Z0-9._]{1,30}$/.test(raw)) { setError("That doesn't look like an Instagram @ — only letters, numbers, dots and underscores."); return; }
+            setError(''); setLoading(true, 'Opening the link…');
+            track('ig_lookup', { username: raw });
+            lib().then(function (L) { return L.lookup(raw); }).then(function (p) {
+                var L = window.ZSIGLink;
+                state.profile = p; state.step = 'found';
+                var img = $('igPreviewPic'); var tried = 0;
+                img.onerror = function () { tried++; if (tried === 1 && L.picFallback(p.profile_pic_url)) { this.src = L.picFallback(p.profile_pic_url); } else { this.onerror = null; this.src = L.initials(p.full_name || p.username); } };
+                img.src = p.profile_pic_url ? L.pic(p.profile_pic_url) : L.initials(p.full_name || p.username);
+                $('igPreviewName').textContent = p.full_name || ('@' + p.username);
+                $('igPreviewUser').textContent = '@' + p.username + (p.is_verified ? ' ✓' : '');
+                $('igPreviewMeta').textContent = fmtCount(p.follower_count) + ' followers · ' + fmtCount(p.following_count) + ' following' + (p.is_private ? ' · Private' : '');
+                $('igPreview').style.display = 'flex'; $('igQuestion').style.display = 'block'; $('igNotThem').style.display = 'inline-block';
+                $('igInputWrap').classList.add('ok'); $('igInputWrap').style.display = 'none'; $('igHint').style.display = 'none';
+                setLoading(false, 'Yes — unlock both');
+                track('ig_found', { username: p.username, is_private: !!p.is_private, followers: p.follower_count });
+            }).catch(function (err) {
+                state.fails++;
+                var m = String(err && err.message || '');
+                if (/429|RATE_LIMIT|busy|Forbidden|not configured/i.test(m)) setError('Instagram is busy right now. Wait a few seconds and try again.');
+                else setError('No profile found for @' + raw + '. The @ sits right under their name on Instagram.');
+                setLoading(false, 'Unlock both');
+                track('ig_not_found', { username: raw, fails: state.fails, err: m.slice(0, 60) });
+                if (state.fails >= ESCAPE_AFTER_FAILS) $('igEscape').style.display = 'inline-block';
+            });
+        };
+        function confirmProfile() {
+            var p = state.profile;
+            try {
+                localStorage.setItem('instagram_target_username', p.username);
+                localStorage.setItem('instagram_target_profile', JSON.stringify(p));
+                var g = localStorage.getItem('targetGender'); if (g) localStorage.setItem('target_gender', g);
+                ['instagram_following', 'instagram_followers', 'instagram_similar', 'instagram_data_owner'].forEach(function (k) { localStorage.removeItem(k); });
+            } catch (e) {}
+            track('ig_confirmed', { username: p.username, is_private: !!p.is_private });
+            window.__igFetch = { state: 'running', done: false, username: p.username };
+            lib().then(function (L) { return L.leanFetch(p); }).then(function (r) {
+                window.__igFetch.done = true; track('ig_fetch_done', r || {});
+            }).catch(function (e) { window.__igFetch.done = true; track('ig_fetch_fail', { err: String(e && e.message || '').slice(0, 60) }); });
+            igProceedToAnalysis();
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            var inp = $('igUsername'); if (!inp) return;
+            inp.addEventListener('input', function () { $('igClear').style.display = inp.value ? 'block' : 'none'; if (state.step === 'idle') setError(''); });
+            inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); igContinue(); } });
+            $('igClear').addEventListener('click', function () { inp.value = ''; $('igClear').style.display = 'none'; inp.focus(); });
         });
-        var lines = logsEl.querySelectorAll('.fb-log-line');
-        var step = 350;
-        lines.forEach(function(line, i) {
-            setTimeout(function() { line.classList.add('show'); }, i * step);
-            setTimeout(function() { line.classList.add('done'); }, i * step + step * 0.65);
-        });
-        var totalMs = lines.length * step + 400;
-        var startTime = Date.now();
-        var pi = setInterval(function() {
-            var pct = Math.min(100, ((Date.now() - startTime) / totalMs) * 100);
-            fillEl.style.width = pct + '%';
-            if (pct >= 100) clearInterval(pi);
-        }, 80);
-        setTimeout(function() {
-            matchEl.classList.add('show');
-            try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch(e) {}
-        }, totalMs);
-        setTimeout(function() {
-            redirEl.classList.add('show');
-        }, totalMs + 700);
-        setTimeout(function() {
-            document.body.style.overflow = '';
-            if (typeof onComplete === 'function') onComplete();
-        }, totalMs + 1800);
-    };
+    })();
     </script>
 <script src="/shared/js/funnel-tracker.js?v=5"></script>
 </body>
