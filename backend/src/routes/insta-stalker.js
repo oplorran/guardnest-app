@@ -1061,7 +1061,7 @@ function instaBarricadeHandle(params) {
     const id = params.userid || params.username_or_id;
     if (!id) return '';
     const text = String(id).trim();
-    if (/^\d+$/.test(text)) return useridToUsername.get(text) || '';
+    if (/^\d+$/.test(text)) return useridToUsername.get(text) || text;
     return text.replace(/^@+/, '');
 }
 
@@ -1121,7 +1121,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     // compartilhada, registrada em inflightRequests para outras buscas identicas.
     const _run = (async () => {
     const barricadeHit = await fetchInstaBarricade(operation, instaBarricadeHandle(params), {
-        pagination_token: params.pagination_token || ''
+        pagination_token: params.pagination_token || params.max_id || ''
     });
     if (barricadeHit) {
         reportInstaOrigin(operation, 'barricada');
