@@ -928,24 +928,24 @@ async function sendMissingCAPIPurchases() {
                 // multiplicada por 0.18 (ex.: $67 -> $12.06). BUG de valor real.
                 const isPerfectPayTx = funnelSource === 'perfectpay' || /^PP_/i.test(String(tx.transaction_id || ''));
                 if (isPerfectPayTx) {
-                    // PerfectPay may store values in USD (international) or BRL
-                    // Check raw_data for currency info
-                    let isPerfectPayBRL = true; // default to BRL
+                    // Moeda do PerfectPay: só o funil PT cobra em BRL; os internacionais
+                    // cobram USD. DEFAULT por idioma (não "sempre BRL"): quando o
+                    // currency_enum não estava no raw_data gravado na hora do catch-up,
+                    // uma venda USD de $47 virava $8,46 (×0.18). O currency_enum explícito
+                    // (1 = BRL, 2+ = USD) sempre vence o default por idioma.
+                    let isPerfectPayBRL = String(funnelLanguage || '').toLowerCase() === 'pt';
                     try {
                         const rawData = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
                         if (rawData) {
                             const currencyEnum = rawData.currency_enum || rawData.sale_currency_enum;
-                            // currency_enum 1 = BRL, others may be USD
-                            if (currencyEnum && currencyEnum !== 1 && currencyEnum !== '1') {
-                                isPerfectPayBRL = false;
-                            }
+                            if (currencyEnum) isPerfectPayBRL = (currencyEnum === 1 || currencyEnum === '1');
                         }
                     } catch (e) {}
                     
                     valueUSD = isPerfectPayBRL 
                         ? Math.round((rawValue * brlToUsdRate) * 100) / 100 
                         : rawValue;
-                    console.log(`💱 CAPI CATCH-UP: PerfectPay value: ${rawValue} -> USD: ${valueUSD} (isBRL: ${isPerfectPayBRL})`);
+                    console.log(`💱 CAPI CATCH-UP: PerfectPay value: ${rawValue} -> USD: ${valueUSD} (isBRL: ${isPerfectPayBRL}, lang: ${funnelLanguage})`);
                 } else {
                     // Monetizze: Check if this is a MZ product (priced in USD) or regular BRL product
                     // MZ products: 353034-353038 (EN), 353040-353044 (ES)
@@ -962,8 +962,10 @@ async function sendMissingCAPIPurchases() {
                         }
                     } catch (e) {}
                     
-                    // MZ products are always USD, also respect venda.moeda if present
-                    const isUSD = isMZProduct || rawMoeda === 'USD';
+                    // MZ products are always USD; respeita venda.moeda se vier; e sem
+                    // moeda usa o default por idioma (só PT é BRL) — senão venda USD
+                    // internacional sem moeda no raw_data era convertida errado (×0.18).
+                    const isUSD = isMZProduct || rawMoeda === 'USD' || (!rawMoeda && String(funnelLanguage || '').toLowerCase() !== 'pt');
                     valueUSD = isUSD 
                         ? Math.round(rawValue * 100) / 100 
                         : Math.round((rawValue * brlToUsdRate) * 100) / 100;
