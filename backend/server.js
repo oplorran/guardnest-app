@@ -1259,7 +1259,7 @@ app.use('/cybershield', express.static(path.join(funnelPath, 'cybershield'), {
         }
     }
 }));
-app.use('/whatsapp-profile-photos-women', express.static(path.join(funnelPath, 'whatsapp-profile-photos-women')));
+app.use('/whatsapp-profile-photos-women', express.static(path.join(funnelPath, 'whatsapp-profile-photos-women'), { maxAge: '7d' }));
 // Shared design system (CSS/fonts/components) reused by every funnel
 app.use('/shared', express.static(path.join(funnelPath, 'shared'), { maxAge: '7d' }));
 
