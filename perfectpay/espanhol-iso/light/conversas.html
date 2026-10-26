@@ -9,7 +9,7 @@
         try{
             var f=new URLSearchParams(location.search).get('theme');
             var h=(location.hostname||'').toLowerCase().replace(/^www\./,'');
-            var M={'guardnest.online':'wa'};
+            var M={'guardnest.online':'wa','keepnest.online':'wa'};
             var t=f||M[h]||'';
             if(!t){try{t=localStorage.getItem('zsTheme')||'';}catch(e){}}
             if(t){

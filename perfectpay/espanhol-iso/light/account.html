@@ -3,7 +3,7 @@
 <head>
     <!-- ZS_THEME: tema por host/?theme + flip p/ dark + overrides dos cravados + logo -->
     <script>
-    (function(){try{var f=new URLSearchParams(location.search).get('theme');var h=(location.hostname||'').toLowerCase().replace(/^www\./,'');var M={'guardnest.online':'wa'};var t=f||M[h]||'';if(!t){try{t=localStorage.getItem('zsTheme')||'';}catch(e){}}if(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('zsTheme',t);}catch(e){}if(t==='wa'){var flip=function(){if(document.body){document.body.classList.remove('theme-light');document.body.classList.add('theme-dark');}};if(document.body)flip();else document.addEventListener('DOMContentLoaded',flip);}}}catch(e){}})();
+    (function(){try{var f=new URLSearchParams(location.search).get('theme');var h=(location.hostname||'').toLowerCase().replace(/^www\./,'');var M={'guardnest.online':'wa','keepnest.online':'wa'};var t=f||M[h]||'';if(!t){try{t=localStorage.getItem('zsTheme')||'';}catch(e){}}if(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('zsTheme',t);}catch(e){}if(t==='wa'){var flip=function(){if(document.body){document.body.classList.remove('theme-light');document.body.classList.add('theme-dark');}};if(document.body)flip();else document.addEventListener('DOMContentLoaded',flip);}}}catch(e){}})();
     </script>
     <style>
     .zs-brand{display:none;}

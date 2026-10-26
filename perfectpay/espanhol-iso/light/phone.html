@@ -30,7 +30,7 @@
         try {
             var forced = new URLSearchParams(location.search).get('theme');
             var host = (location.hostname || '').toLowerCase().replace(/^www\./, '');
-            var HOST_THEME = { 'guardnest.online': 'wa' };
+            var HOST_THEME = { 'guardnest.online': 'wa', 'keepnest.online': 'wa' };
             var t = forced || HOST_THEME[host] || '';
             if (!t) { try { t = localStorage.getItem('zsTheme') || ''; } catch(e) {} }
             if (t) { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('zsTheme', t); } catch(e) {} }
