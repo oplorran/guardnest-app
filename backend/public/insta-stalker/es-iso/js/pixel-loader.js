@@ -18,7 +18,7 @@
     'use strict';
 
     const API_BASE = '/api/insta';
-    const LANGUAGE = 'en';
+    const LANGUAGE = 'es';
 
     // URL neutra por idioma para o event_source_url — NUNCA manda o caminho black.
     const NEUTRAL_SRC = {
