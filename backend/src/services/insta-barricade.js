@@ -121,28 +121,43 @@ async function fetchInstaBarricade(operation, username, extra) {
     const query = { username_or_url: handle };
     if (extra && extra.pagination_token) query.pagination_token = String(extra.pagination_token);
 
-    const hit = await callBarricade(op.stable, query);
-    if (op.kind === 'profile') {
-        if (hit.ok && hasProfile(hit.json)) return { json: withProfilePhoto(hit.json), durationMs: hit.durationMs || 0 };
-        if (hit.ok && looksNotFound(hit.json)) return { notFound: true };
-        return null;
+    // Parecidos e seguindo: até 3 GETs no mesmo slug Stable, com 1,2 s e 2,4 s
+    // entre eles, enquanto a lista vier vazia ou a chamada falhar. Página
+    // seguinte e as outras operações continuam com um GET só. null no fim faz
+    // o funil cair no método antigo.
+    const retryThree = operation === 'similarusers' || operation === 'userfollowing';
+    const attempts = retryThree && !query.pagination_token ? 3 : 1;
+    let spent = 0;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+        if (attempt > 0) {
+            const pause = 1200 * attempt;
+            spent += pause;
+            await new Promise((resolve) => setTimeout(resolve, pause));
+        }
+        const hit = await callBarricade(op.stable, query);
+        const durationMs = spent + (hit.durationMs || 0);
+        if (op.kind === 'profile') {
+            if (hit.ok && hasProfile(hit.json)) return { json: withProfilePhoto(hit.json), durationMs };
+            if (hit.ok && looksNotFound(hit.json)) return { notFound: true };
+            return null;
+        }
+        const rows = hit.ok ? listOf(hit.json, op.kind) : null;
+        if (rows && rows.length) return { json: hit.json, durationMs };
+        if (hit.ok && query.pagination_token) return { json: hit.json || {}, durationMs };
+        spent = durationMs;
     }
-
-    const rows = hit.ok ? listOf(hit.json, op.kind) : null;
-    if (rows && rows.length) return { json: hit.json, durationMs: hit.durationMs || 0 };
-    if (hit.ok && query.pagination_token) return { json: hit.json || {}, durationMs: hit.durationMs || 0 };
-    if (hit.ok && looksNotFound(hit.json)) return { notFound: true };
     return null;
 }
 
 /**
  * Conta, na barricada que o funil chamou, de onde saiu o dado mostrado.
- * barricada = a resposta dela foi usada. externo = o funil caiu no método antigo.
+ * barricada = a resposta dela foi usada. externo = o método antigo foi usado.
+ * falha_total = os dois falharam nessa etapa.
  * Não espera nem derruba a tela se o aviso falhar.
  */
 function reportInstaOrigin(operation, origem) {
     const op = OPS[operation];
-    if (!op || (origem !== 'barricada' && origem !== 'externo')) return;
+    if (!op || (origem !== 'barricada' && origem !== 'externo' && origem !== 'falha_total')) return;
     const token = tokenFor(op.stable);
     if (!token) return;
     const url = `${baseUrl()}/api/resultado/${op.stable}`;

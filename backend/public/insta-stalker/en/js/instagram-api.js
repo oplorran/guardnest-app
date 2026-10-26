@@ -1077,18 +1077,15 @@ async function fetchAllFollowersById(id_user, maxFollowers = 100) {
  * Fetch who the user is following
  */
 async function fetchUserFollowing(userid, maxFollowing = 300) {
-    // PAGINA quem o alvo segue (varias paginas). Antes pegava so a 1a pagina
-    // (~50) -> por isso apareciam SEMPRE as mesmas pessoas. Agora reunimos um
-    // acervo bem maior para o feed/stories/direct sortearem com variedade.
-    // all=1 = o servidor pagina a lista inteira. A API as vezes devolve 0 por
-    // instabilidade; retenta ate 3x pra o perfil publico nao ficar sem follows
-    // reais (e cair em semelhantes/acervo sem necessidade).
+    // Uma página. O servidor chama a barricada e, se ela falhar, o método antigo.
+    // A API as vezes devolve 0 por instabilidade; retenta ate 3x pra o perfil
+    // publico nao ficar sem follows reais.
     let all = [];
     for (let attempt = 0; attempt < 3; attempt++) {
         if (attempt > 0) await new Promise(r => setTimeout(r, 1500 * attempt));
         try {
             await apiRateLimiter.waitIfNeeded();
-            const url = `${API_BASE}/userfollowing?all=1&username_or_id=${encodeURIComponent(String(userid))}`;
+            const url = `${API_BASE}/userfollowing?username_or_id=${encodeURIComponent(String(userid))}`;
             const res = await fetch(url);
             if (res.ok) {
                 const json = await res.json();

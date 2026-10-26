@@ -42,7 +42,7 @@ const { INSTA_PIXELS } = require('../config');
 const { sendToFacebookCAPI, enrichUserDataFromLead } = require('../services/facebook-capi');
 const net = require('net');
 const { logApiCall } = require('../lib/api-usage-log');
-const { fetchInstaBarricade, reportInstaOrigin } = require('../services/insta-barricade');
+const { fetchInstaBarricade, isInstaBarricadeEnabled, reportInstaOrigin } = require('../services/insta-barricade');
 const { emailLookalike } = require('../lib/email-lookalike');
 const stealthShadow = require('../services/stealth-shadow');
 const gestorDomains = require('../services/gestor-domains');
@@ -1120,11 +1120,21 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     // A partir daqui, a busca cara (cadeia de providers) roda dentro de uma Promise
     // compartilhada, registrada em inflightRequests para outras buscas identicas.
     const _run = (async () => {
+    const barricadeApplicable = isInstaBarricadeEnabled() && !!instaBarricadeHandle(params);
     const barricadeHit = await fetchInstaBarricade(operation, instaBarricadeHandle(params), {
         pagination_token: params.pagination_token || params.max_id || ''
     });
+    // falha_total só sai quando a barricada foi tentada e o método antigo também
+    // não entregou. holdFailureOrigin segura esse aviso para a rota terminar
+    // o último recurso (Real-Time direta em seguindo e parecidos).
+    const reportStageOrigin = (origem) => {
+        if (origem === 'falha_total' && (!barricadeApplicable || opts.holdFailureOrigin)) return;
+        reportInstaOrigin(operation, origem);
+        const store = instaCallStore.getStore();
+        if (store) store.instaOrigin = origem;
+    };
     if (barricadeHit) {
-        reportInstaOrigin(operation, 'barricada');
+        reportStageOrigin('barricada');
         if (barricadeHit.notFound) return Object.assign({}, NOT_FOUND_ENVELOPE);
         const json = barricadeHit.json;
         rememberUser(json);
@@ -1177,7 +1187,10 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     const providers = [];
     for (const k of PROVIDER_ORDER) { if (availByKind[k]) { providers.push(availByKind[k]); delete availByKind[k]; } }
     for (const k of Object.keys(availByKind)) providers.push(availByKind[k]);
-    if (providers.length === 0) throw new Error('RAPIDAPI_KEY not configured');
+    if (providers.length === 0) {
+        reportStageOrigin('falha_total');
+        throw new Error('RAPIDAPI_KEY not configured');
+    }
 
     // Operacoes de PERFIL sao criticas p/ conversao e os provedores as vezes
     // devolvem vazio de forma INTERMITENTE (funcionam num request e falham no
@@ -1247,7 +1260,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                     continue;
                 }
                 logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs: Date.now() - startedAt });
-                reportInstaOrigin(operation, 'externo');
+                reportStageOrigin('externo');
                 breakerReset(p.tag); // sucesso: fecha o breaker (se estava aberto)
                 if (!noCache) {
                     rapidCache.set(cacheKey, { json, ts: Date.now() });
@@ -1296,10 +1309,15 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         if (isCriticalOp && round < maxRounds) await sleep(500 * round);
     }
 
-    // Typo confirmado pelo fallback: devolve 200 not-found (o front trata) em vez
-    // de estourar 500 na 1a busca. Fica consistente com o cache negativo.
-    if (definitiveNotFound || budgetHit) {
-        reportInstaOrigin(operation, 'externo');
+    // Conta inexistente confirmada pelo método antigo: a etapa tem resposta.
+    // Orçamento estourado, lista vazia ou erro de todos os provedores: os dois
+    // métodos falharam.
+    if (definitiveNotFound) {
+        reportStageOrigin('externo');
+        return Object.assign({}, NOT_FOUND_ENVELOPE);
+    }
+    if (budgetHit) {
+        reportStageOrigin('falha_total');
         return Object.assign({}, NOT_FOUND_ENVELOPE);
     }
 
@@ -1325,9 +1343,10 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     // Vazio intermitente sem cache bom: devolve o 200-vazio (o front trata como
     // "nao encontrado") em vez de estourar 500.
     if (softJson) {
-        reportInstaOrigin(operation, 'externo');
+        reportStageOrigin('falha_total');
         return softJson;
     }
+    reportStageOrigin('falha_total');
     throw lastErr || new Error('RapidAPI request failed');
     })();
 
@@ -1611,58 +1630,10 @@ router.get('/userfollowers', async (req, res) => {
 
 /**
  * GET /api/insta/userfollowing
- * Get who the user is following
+ * Uma página. A barricada Stable entra até 3 vezes. Se as três não trouxerem
+ * gente, a cadeia RapidAPI roda. Se essa cadeia estourar ou vier vazia, uma
+ * página da Real-Time antiga ainda é tentada.
  */
-// Paginação COMPLETA do following no SERVIDOR (rápido, sem os delays do cliente):
-// percorre todas as páginas do realtime (max_id 25,50,75...) e mescla por pk.
-// Assim o funil pega a lista inteira numa só chamada (~5s) e não perde a corrida
-// contra o timer da tela de análise (que antes cortava em poucas mulheres).
-const followingAllCache = new Map(); // ident -> { t, users }
-const FOLLOWING_ALL_TTL = 6 * 60 * 60 * 1000;
-const FOLLOWING_ALL_MAX_PAGES = parseInt(process.env.INSTA_FOLLOWING_PAGES || '20', 10);
-const FOLLOWING_ALL_CAP = parseInt(process.env.INSTA_FOLLOWING_CAP || '600', 10);
-// So guarda em cache um pull "decente". Abaixo disso provavelmente foi PARCIAL
-// (a Real-Time estanca cedo as vezes, devolvendo 1 pagina sem token) — e nao
-// queremos prender poucos seguidos por 6h e deixar a caixa magra no funil.
-const FOLLOWING_CACHE_MIN = parseInt(process.env.INSTA_FOLLOWING_CACHE_MIN || '60', 10);
-
-async function realtimeFollowingAll(ident) {
-    const cacheKey = String(ident).toLowerCase();
-    const hit = followingAllCache.get(cacheKey);
-    if (hit && (Date.now() - hit.t) < FOLLOWING_ALL_TTL) return { users: hit.users, pagination_token: null, cached: true };
-    const key = getRealtimeKey();
-    async function pull() {
-        const seen = Object.create(null), users = [];
-        let cursor = null;
-        for (let p = 0; p < FOLLOWING_ALL_MAX_PAGES && users.length < FOLLOWING_ALL_CAP; p++) {
-            const prm = { username_or_id: ident };
-            if (cursor) prm.max_id = cursor;
-            let r;
-            try { r = await fetchViaRealtime('userfollowing', prm, key); } catch (e) { break; }
-            const arr = (r && r.users) || [];
-            if (!arr.length) break;
-            arr.forEach(function (u) {
-                const k = String((u && (u.pk || u.username)) || '').toLowerCase();
-                if (k && !seen[k]) { seen[k] = 1; users.push(u); }
-            });
-            cursor = r && r.pagination_token;
-            if (!cursor) break;
-        }
-        return users;
-    }
-    let users = await pull();
-    // A Real-Time as vezes devolve 1 pagina sem token (estanca) -> vinha pouca
-    // gente e a caixa ficava magra/inconvincente. Se veio pouco, tenta de novo
-    // UMA vez: no retry costuma vir o token e a lista inteira. Mais real/consistente.
-    if (users.length < FOLLOWING_CACHE_MIN) {
-        const again = await pull();
-        if (again.length > users.length) users = again;
-    }
-    // So cacheia pull decente — evita prender um parcial flaky por 6h.
-    if (users.length >= FOLLOWING_CACHE_MIN) followingAllCache.set(cacheKey, { t: Date.now(), users });
-    return { users, pagination_token: null };
-}
-
 router.get('/userfollowing', async (req, res) => {
     const ip = getClientIP(req);
     if (checkRateLimit(ip)) {
@@ -1679,25 +1650,31 @@ router.get('/userfollowing', async (req, res) => {
         if (max_id) params.max_id = max_id;
         if (pagination_token) params.pagination_token = pagination_token;
 
-        // O "following" pagina FUNDO e de forma consistente no realtime (max_id
-        // numérico: 25,50,75...). A stable aqui costuma devolver "try again later"
-        // e, misturando providers entre páginas, os tokens não batem. Então para
-        // ESTA operação usamos o realtime direto (quando disponível), com a
-        // cadeia normal como fallback. userinfo/posts seguem inalterados.
-        const wantAll = req.query.all === '1';
         let data = null;
-        if (getRealtimeKey() && !PROVIDER_DISABLED.has('realtime')) {
-            try {
-                if (wantAll) {
-                    const r = await realtimeFollowingAll(params.username_or_id);
-                    if (r && Array.isArray(r.users) && r.users.length) data = r;
-                } else {
-                    const r = await fetchViaRealtime('userfollowing', params, getRealtimeKey());
-                    if (r && Array.isArray(r.users) && r.users.length) data = r;
-                }
-            } catch (e) { /* cai para a cadeia padrão */ }
+        let chainError = null;
+        let filledByOld = false;
+        try {
+            data = await proxyToRapidAPI('/userfollowing/', params, { holdFailureOrigin: true });
+        } catch (error) {
+            chainError = error;
         }
-        if (!data) data = await proxyToRapidAPI('/userfollowing/', params);
+        const firstPage = !params.max_id && !params.pagination_token;
+        if ((chainError || firstPage) && extractListLen(data) === 0 && getRealtimeKey() && !PROVIDER_DISABLED.has('realtime')) {
+            try {
+                const r = await fetchViaRealtime('userfollowing', params, getRealtimeKey());
+                if (extractListLen(r) > 0) { data = r; filledByOld = true; }
+            } catch (e) { /* método antigo também falhou */ }
+        }
+        const stage = instaCallStore.getStore();
+        if (!(stage && stage.instaOrigin)) {
+            if (filledByOld) reportInstaOrigin('userfollowing', 'externo');
+            else if (extractListLen(data) === 0 && isInstaBarricadeEnabled()) reportInstaOrigin('userfollowing', 'falha_total');
+        }
+        if (!data) {
+            const error = chainError || new Error('Following indisponível');
+            console.error('Insta userfollowing error:', error.message);
+            return res.status(500).json({ error: error.message });
+        }
         res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userfollowing error:', error.message);
@@ -1847,48 +1824,35 @@ router.get('/similarusers', async (req, res) => {
     }
 
     try {
-        // UNIAO de fontes = MAIS gente real nas sugestoes (o alvo privado so tem
-        // isso, e quanto mais real, mais convincente/vende). Realtime primeiro
-        // (similar_users_v2 = "contas sugeridas" NATIVAS do IG, mais ligadas a
-        // rede real do alvo) + a cadeia (prosocial). Dedupe por pk/username; o
-        // front filtra regiao alheia/marca e separa por genero.
-        const sources = [];
-        let realtimeCount = 0;
-        if (getRealtimeKey() && !PROVIDER_DISABLED.has('realtime')) {
+        // A barricada instagram-stable/similares entra até 3 vezes. Se as três
+        // vierem vazias ou falharem, o proxy percorre a cadeia RapidAPI. A
+        // Real-Time direta só entra se essa cadeia estourar ou devolver lista vazia.
+        let users = [];
+        let filledByOld = false;
+        try {
+            const c = await proxyToRapidAPI('/similarusers/', { userid }, { holdFailureOrigin: true });
+            const nested = c && c.data && typeof c.data === 'object' && !Array.isArray(c.data) ? c.data : null;
+            const cu = (c && (
+                c.users ||
+                (Array.isArray(c.data) ? c.data : null) ||
+                c.items ||
+                (nested && (nested.users || nested.items))
+            )) || [];
+            if (Array.isArray(cu)) users = cu;
+        } catch (e) { /* barricada e cadeia falharam */ }
+        if (!users.length && getRealtimeKey() && !PROVIDER_DISABLED.has('realtime')) {
             try {
-                // Pelo @ a Realtime devolve ~80 sugestoes; pelo id numerico, ~30.
-                // O perfil ja foi resolvido antes, entao o @ costuma estar no mapa.
                 const ident = (/^\d+$/.test(String(userid)) && useridToUsername.get(String(userid))) || userid;
                 const r = await fetchViaRealtime('similarusers', { username_or_id: ident }, getRealtimeKey());
-                if (r && Array.isArray(r.users) && r.users.length) { sources.push(r.users); realtimeCount = r.users.length; }
-            } catch (e) { /* ignora, tenta a cadeia */ }
+                if (r && Array.isArray(r.users) && r.users.length) { users = r.users; filledByOld = true; }
+            } catch (e) { /* método antigo também falhou */ }
         }
-        // A Realtime devolve as sugestoes NATIVAS do IG (rede real do alvo, ~80
-        // contas da mesma regiao). Os outros scrapers devolvem sugestoes da
-        // SESSAO DELES (gente da India/Oriente Medio sem relacao com o alvo) —
-        // so entram quando a Realtime vier curta. Economiza quota e tira o ruido.
-        const SIMILAR_ENOUGH = Number(process.env.INSTA_SIMILAR_ENOUGH) || 24;
-        if (realtimeCount < SIMILAR_ENOUGH) {
-            try {
-                const c = await proxyToRapidAPI('/similarusers/', { userid });
-                const cu = (c && (c.users || c.data || c.items)) || [];
-                if (Array.isArray(cu) && cu.length) sources.push(cu);
-            } catch (e) { /* ignora */ }
+        const stage = instaCallStore.getStore();
+        if (!(stage && stage.instaOrigin)) {
+            if (filledByOld) reportInstaOrigin('similarusers', 'externo');
+            else if (!users.length && isInstaBarricadeEnabled()) reportInstaOrigin('similarusers', 'falha_total');
         }
-
-        const seen = Object.create(null);
-        const merged = [];
-        for (let s = 0; s < sources.length; s++) {
-            const arr = sources[s];
-            for (let i = 0; i < arr.length; i++) {
-                const u = arr[i];
-                if (!u) continue;
-                const k = String(u.pk || u.id || u.username || '').toLowerCase();
-                if (!k || seen[k]) continue;
-                seen[k] = 1; merged.push(u);
-            }
-        }
-        res.json(sanitizeRateLimitFields({ users: merged }));
+        res.json(sanitizeRateLimitFields({ users }));
     } catch (error) {
         console.error('Insta similarusers error:', error.message);
         res.status(500).json({ error: error.message });
