@@ -374,7 +374,7 @@
     var profile = readJSON('instagram_profile') || {};
     var TARGET = (qs.get('username') || profile.username || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
     // Mesmos "suspeitos" (genero oposto real que o alvo segue) usados no feed/chats
-    var people = (window.InstaPeople ? window.InstaPeople.getSuspects(16) : []).filter(function (u) { return u && u.username; });
+    var people = (window.InstaPeople ? window.InstaPeople.getSuspects(24) : []).filter(function (u) { return u && u.username; });
     if (!people.length) {
         // Fallback: SO quem o alvo segue (following). Seguidores nunca.
         var following = readJSON('instagram_following') || [];
@@ -535,7 +535,7 @@
     }
     var times = ['ahora', '2 min', '12 min', '48 min', '1 h', '2 h', '3 h', 'ayer', 'ayer', '1 d', '2 d', '3 d', '5 d', '1 sem'];
     var onlineIdx = { 0: 1, 2: 1, 4: 1, 7: 1 };
-    var CONV_COUNT = Math.max(1, Math.min(14, people.length));  // so a qtde de pessoas REAIS que existir (sem padding fake/repeticao)
+    var CONV_COUNT = Math.max(1, Math.min(24, people.length));  // so a qtde de pessoas REAIS que existir (sem padding fake/repeticao)
 
     (function renderConvs() {
         var host = el('convList');
