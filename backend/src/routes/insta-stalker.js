@@ -29,7 +29,7 @@ function localInstaHost(req) {
     return host === 'localhost' || host === '127.0.0.1' || host === '::1';
 }
 router.use((req, res, next) => {
-    instaCallStore.run({ skipCache: localInstaHost(req) }, () => next());
+    instaCallStore.run({ skipCache: localInstaHost(req), ip: getClientIP(req) }, () => next());
 });
 router.use((req, res, next) => {
     if (!PAID_INSTA_PATHS.has(req.path)) return next();
@@ -1065,6 +1065,98 @@ function instaBarricadeHandle(params) {
     return text.replace(/^@+/, '');
 }
 
+// falha_total espera a etapa ficar quieta. O navegador repete perfil, seguindo
+// e parecidos, e ainda chama /userid e /userinfo no mesmo perfil. Cada uma
+// dessas chamadas esgotou barricada e método antigo, mas a próxima pode trazer
+// o dado. O aviso sai uma vez, 75s depois da última tentativa, e só se nenhuma
+// delas entregou. Sucesso (barricada ou chamada direta) cancela a falha.
+const ORIGIN_FAIL_QUIET_MS = 75000;
+const ORIGIN_SUCCESS_MS = 2 * 60 * 1000;
+const ORIGIN_SLUG = {
+    userinfo_username: 'perfil',
+    userinfo: 'perfil',
+    userid: 'perfil',
+    userposts: 'posts',
+    userfollowers: 'seguidores',
+    userfollowing: 'seguindo',
+    similarusers: 'similares',
+    usertaggedposts: 'marcacoes'
+};
+const pendingOriginFailure = new Map();
+const originSuccessAt = new Map();
+const perfilHandleByIp = new Map();
+
+function originStageKey(operation, params) {
+    const slug = ORIGIN_SLUG[operation] || operation;
+    const ip = (instaCallStore.getStore() && instaCallStore.getStore().ip) || '';
+    let handle = instaBarricadeHandle(params || {});
+    if (slug === 'perfil') {
+        if (params && params.username) {
+            perfilHandleByIp.set(ip, { handle, at: Date.now() });
+            if (perfilHandleByIp.size > 4000) perfilHandleByIp.clear();
+        } else if (/^\d+$/.test(handle)) {
+            const alias = perfilHandleByIp.get(ip);
+            if (alias && Date.now() - alias.at < ORIGIN_SUCCESS_MS) handle = alias.handle;
+        }
+    }
+    return ip + '|' + slug + '|' + String(handle || '').toLowerCase();
+}
+
+function cancelOriginFailure(key) {
+    const pending = pendingOriginFailure.get(key);
+    if (!pending) return;
+    clearTimeout(pending);
+    pendingOriginFailure.delete(key);
+}
+
+function originSucceededRecently(key) {
+    const at = originSuccessAt.get(key);
+    if (!at) return false;
+    if (Date.now() - at > ORIGIN_SUCCESS_MS) {
+        originSuccessAt.delete(key);
+        return false;
+    }
+    return true;
+}
+
+function markOriginSuccess(key) {
+    cancelOriginFailure(key);
+    originSuccessAt.set(key, Date.now());
+    if (originSuccessAt.size > 4000) originSuccessAt.clear();
+}
+
+function scheduleOriginFailure(operation, params) {
+    const key = originStageKey(operation, params);
+    if (originSucceededRecently(key)) return;
+    cancelOriginFailure(key);
+    const timer = setTimeout(() => {
+        pendingOriginFailure.delete(key);
+        if (originSucceededRecently(key)) return;
+        reportInstaOrigin(operation, 'falha_total');
+    }, ORIGIN_FAIL_QUIET_MS);
+    if (timer.unref) timer.unref();
+    pendingOriginFailure.set(key, timer);
+}
+
+function commitInstaOrigin(operation, params, origem, opts) {
+    if (opts && opts.skipOrigin) return;
+    if (origem === 'falha_total') {
+        if (!isInstaBarricadeEnabled() || !instaBarricadeHandle(params || {})) return;
+        if (opts && opts.holdFailureOrigin) return;
+        scheduleOriginFailure(operation, params);
+        return;
+    }
+    if (origem !== 'barricada' && origem !== 'externo') return;
+    markOriginSuccess(originStageKey(operation, params));
+    reportInstaOrigin(operation, origem);
+    const store = instaCallStore.getStore();
+    if (store) store.instaOrigin = origem;
+}
+
+function noteOriginAttempt(operation, params) {
+    cancelOriginFailure(originStageKey(operation, params));
+}
+
 async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     const localSkip = !!(instaCallStore.getStore() && instaCallStore.getStore().skipCache);
     const noCache = !!opts.noCache || localSkip;
@@ -1079,6 +1171,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         if (hit && (Date.now() - hit.ts) < RAPID_CACHE_TTL_MS) {
             rapidCacheStats.hits++;
             rememberUser(hit.json); // perfil do cache tambem alimenta o mapa id->@
+            markOriginSuccess(originStageKey(operation, params));
             return hit.json;
         }
     }
@@ -1093,6 +1186,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
             rapidCacheStats.dbHits++;
             rapidCache.set(cacheKey, { json: dbHit.json, ts: Date.now() });
             rememberUser(dbHit.json); // cache persistente tambem alimenta o mapa id->@
+            markOriginSuccess(originStageKey(operation, params));
             return dbHit.json;
         }
     }
@@ -1105,6 +1199,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         const negTs = negativeCache.get(cacheKey);
         if (negTs && (Date.now() - negTs) < NEG_CACHE_TTL_MS) {
             rapidCacheStats.negHits++;
+            markOriginSuccess(originStageKey(operation, params));
             return Object.assign({}, NOT_FOUND_ENVELOPE); // copia: evita mutacao por sanitizers
         }
         if (negTs) negativeCache.delete(cacheKey);
@@ -1121,17 +1216,17 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     // compartilhada, registrada em inflightRequests para outras buscas identicas.
     const _run = (async () => {
     const barricadeApplicable = isInstaBarricadeEnabled() && !!instaBarricadeHandle(params);
+    noteOriginAttempt(operation, params);
     const barricadeHit = await fetchInstaBarricade(operation, instaBarricadeHandle(params), {
         pagination_token: params.pagination_token || params.max_id || ''
     });
-    // falha_total só sai quando a barricada foi tentada e o método antigo também
-    // não entregou. holdFailureOrigin segura esse aviso para a rota terminar
-    // o último recurso (Real-Time direta em seguindo e parecidos).
+    // falha_total só entra na fila quando a barricada foi tentada e o método
+    // antigo também não entregou. holdFailureOrigin segura esse aviso para a
+    // rota terminar o último recurso (Real-Time direta em seguindo e parecidos).
+    // A fila ainda espera as outras tentativas do navegador antes de avisar.
     const reportStageOrigin = (origem) => {
-        if (origem === 'falha_total' && (!barricadeApplicable || opts.holdFailureOrigin)) return;
-        reportInstaOrigin(operation, origem);
-        const store = instaCallStore.getStore();
-        if (store) store.instaOrigin = origem;
+        if (origem === 'falha_total' && !barricadeApplicable) return;
+        commitInstaOrigin(operation, params, origem, opts);
     };
     if (barricadeHit) {
         reportStageOrigin('barricada');
@@ -1328,6 +1423,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         if (stale && !isSoftNotFound(operation, stale.json)) {
             rapidCacheStats.staleServed++;
             rememberUser(stale.json); // stale tambem alimenta o mapa id->@
+            markOriginSuccess(originStageKey(operation, params));
             return stale.json;
         }
         // Sem stale em memoria (ex.: apos redeploy): tenta o cache PERSISTENTE mesmo
@@ -1337,6 +1433,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
             rapidCacheStats.dbStale++;
             rapidCacheStats.staleServed++;
             rememberUser(staleDb.json); // stale do banco tambem alimenta o mapa id->@
+            markOriginSuccess(originStageKey(operation, params));
             return staleDb.json;
         }
     }
@@ -1667,8 +1764,8 @@ router.get('/userfollowing', async (req, res) => {
         }
         const stage = instaCallStore.getStore();
         if (!(stage && stage.instaOrigin)) {
-            if (filledByOld) reportInstaOrigin('userfollowing', 'externo');
-            else if (extractListLen(data) === 0 && isInstaBarricadeEnabled()) reportInstaOrigin('userfollowing', 'falha_total');
+            if (filledByOld) commitInstaOrigin('userfollowing', params, 'externo');
+            else if (extractListLen(data) === 0 && isInstaBarricadeEnabled()) commitInstaOrigin('userfollowing', params, 'falha_total');
         }
         if (!data) {
             const error = chainError || new Error('Following indisponível');
@@ -1849,8 +1946,8 @@ router.get('/similarusers', async (req, res) => {
         }
         const stage = instaCallStore.getStore();
         if (!(stage && stage.instaOrigin)) {
-            if (filledByOld) reportInstaOrigin('similarusers', 'externo');
-            else if (!users.length && isInstaBarricadeEnabled()) reportInstaOrigin('similarusers', 'falha_total');
+            if (filledByOld) commitInstaOrigin('similarusers', { userid }, 'externo');
+            else if (!users.length && isInstaBarricadeEnabled()) commitInstaOrigin('similarusers', { userid }, 'falha_total');
         }
         res.json(sanitizeRateLimitFields({ users }));
     } catch (error) {
