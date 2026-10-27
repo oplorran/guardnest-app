@@ -984,12 +984,14 @@ function renderFeed(d){
   const el=document.getElementById('feed');
   const keyOf=e=>e.t+'|'+e.vid+'|'+e.event;
   const allKeys=new Set(d.events.map(keyOf));
+  const prevKeys=FEED_KEYS; // só o que é novo anima (antes, tudo re-animava a cada 2,5s e o feed ficava quase invisível)
+  const isNew=e=>prevKeys.size>0 && !prevKeys.has(keyOf(e));
   const evs=d.events.filter(evPasses);
   let gotBuy=false, gotCheckout=false;
   // novos eventos (não no primeiro load): partícula no funil, ping/burst no mapa, som
-  if(FEED_KEYS.size){
+  if(prevKeys.size){
     for(const e of evs){
-      if(FEED_KEYS.has(keyOf(e))) continue;
+      if(prevKeys.has(keyOf(e))) continue;
       const ch=chanOf(e.funnel);
       if(BUY.has(e.event)){ gotBuy=true; if(ch) particle(e.funnel, STEPS[ch].length-2, STEPS[ch].length, true); pingAt(e.lat,e.lon,chan(e.funnel),true,e.value?usd(e.value):'Venda'); confetti(); tvPing(e.lat,e.lon,'#f5c542',true); }
       else { if(CHECKOUT_EV.has(e.event)) gotCheckout=true; if(ch){ const i=stepOfEvent(ch,e.event); if(i>0) particle(e.funnel,i-1,i,false); } if(e.lat!=null) tvPing(e.lat,e.lon,chanHex(chan(e.funnel)),false); }
@@ -1006,13 +1008,14 @@ function renderFeed(d){
   }
   el.innerHTML=groups.slice(0,40).map(g=>{
     const e=g.events[0];
+    const anim=isNew(e)?'':' style="animation:none"';
     if(BUY.has(e.event)){
-      return `<div class="fev buy"><span class="t">${hhmmss(e.t)}</span><span class="w"><span class="l1"><span class="tag buy">${ic('dollar','s')} Compra${e.value?' · '+usd(e.value):''}</span>${ftag(e.funnel)}</span><span class="l2">${where(e,true)}${e.product?' · '+esc(e.product):''}${e.host?' · '+esc(e.host):''}</span></span></div>`;
+      return `<div class="fev buy"${anim}><span class="t">${hhmmss(e.t)}</span><span class="w"><span class="l1"><span class="tag buy">${ic('dollar','s')} Compra${e.value?' · '+usd(e.value):''}</span>${ftag(e.funnel)}</span><span class="l2">${where(e,true)}${e.product?' · '+esc(e.product):''}${e.host?' · '+esc(e.host):''}</span></span></div>`;
     }
     const chrono=g.events.slice().reverse().filter((x,i,arr)=>{ if(!i) return true; const ch=chanOf(x.funnel); if(!ch) return x.event!==arr[i-1].event; const a=stepOfEvent(ch,x.event), b=stepOfEvent(ch,arr[i-1].event); return !(a>=0 && a===b); });
     const path=chrono.map((x,i)=>{ const lbl=EVENT_LABEL[x.event]||x.event; const hot=HOT.has(x.event); return `${i?'<span class="ar">→</span>':''}<span class="${hot?'tag hot':''}" style="${hot?'':'font-weight:700'}">${esc(lbl)}</span>`; }).join('');
     const span=chrono.length>1 ? ` · ${Math.max(1,Math.round((chrono[chrono.length-1].t-chrono[0].t)/1000))}s` : '';
-    return `<div class="fev"><span class="t">${hhmmss(g.t)}</span><span class="w"><span class="l1"><span class="path">${path}</span>${ftag(e.funnel)}${e.bot?`<span class="tag bot">${ic('bot','s')}</span>`:''}</span><span class="l2">${where(e,true)} · ${esc(e.page)}${e.host?' · '+esc(e.host):''}${e.device?' · '+esc(DEV_LABEL[e.device]||e.device):''}${span}</span></span></div>`;
+    return `<div class="fev"${anim}><span class="t">${hhmmss(g.t)}</span><span class="w"><span class="l1"><span class="path">${path}</span>${ftag(e.funnel)}${e.bot?`<span class="tag bot">${ic('bot','s')}</span>`:''}</span><span class="l2">${where(e,true)} · ${esc(e.page)}${e.host?' · '+esc(e.host):''}${e.device?' · '+esc(DEV_LABEL[e.device]||e.device):''}${span}</span></span></div>`;
   }).join('');
   if(gotBuy) beep('compra'); else if(gotCheckout) beep('checkout');
 }
