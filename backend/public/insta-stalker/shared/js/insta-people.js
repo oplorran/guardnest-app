@@ -74,7 +74,9 @@
         + 'aaron adam blake brandon brett cody cole colin cooper dalton dean dillon dustin dylan '
         + 'ethan grant hunter ian jake jared jax jayden jesse kai kyle liam logan mason maxwell '
         + 'nathan nolan owen parker preston reed reid seth shane shawn tanner travis trevor tyler '
-        + 'wyatt xavier zachary zane kaio caio davi davy enzo gael heitor pietro ');
+        + 'wyatt xavier zachary zane kaio caio davi davy enzo gael heitor pietro '
+        + 'luca noa akira yuta custodio breno kaique kaike cayo yago iago thales tales matias '
+        + 'ezequiel israel misael natanael emanuel manoel joel abel uriel micael ravi bento octavio welker ');
     var FEMALE_SET = toSet(FEMALE);
     var MALE_SET = toSet(MALE);
     // listas ordenadas do maior p/ menor nome (prefixo mais especifico primeiro)
@@ -173,13 +175,13 @@
         + 'trader|traders|team|brand|marca|ltda|eireli|mei|group|grupo|podcast|'
         + 'games?|gaming|tech|oficialll|canal|channel|tv|fc|club|clube|records|'
         + 'produtora|editora|consultoria|solutions|labs?|company|co|inc|corp)\\b'
-        + '|\\.(ai|io|app|com|net|org|store|shop)\\b'
+        + '|\\.(ai|io|app|com|net|org|store|shop|br|online|site|digital|co|me|us|uk|es|mx)\\b'
         + '|\\b(g[eê]meos|irm[ãa]os|irm[ãa]s)\\b', 'i');
     // Substring (sem limite de palavra) — pega marcas coladas: "carclub",
     // "Carros Capixabas", "petshop...", etc. Palavras de negocio comuns.
     var BRAND_SUB_RE = /club|clube|carros|autos|motos|motors|im[oó]ve|imobili|ve[íi]cul|petshop|barbear|tattoo|burger|lanch|atacad|distribuidora|underground|paralelo|resultados|tech\b|\bpics\b|surfboard|mec[âa]nic|programa|funilaria|lavajato|lava\s?jato|transportes?|log[íi]stic/i;
     // Prefixos tipicos de PAGINA colados no handle (explicandoX, dicasX...).
-    var PAGE_PREFIX_RE = /^(explicando|aprendendo|ensinando|dicas|mundo|universo|receitas|noticia|tudosobre|frases|humor|memes|curiosidade|pagina|canal)/i;
+    var PAGE_PREFIX_RE = /^(explicando|aprendendo|ensinando|dicas|mundo|universo|receitas|noticia|tudosobre|frases|humor|memes|curiosidade|pagina|canal|use(?=[a-z]{3,})|loja|shop|store)/i;
     // Palavras de ORG / LUGAR / INSTITUICAO / COMERCIO (nao-pessoa).
     var BRAND_WORD_RE = /\b(governo|prefeitura|c[âa]mara|secretaria|instituto|conselho|federal|funda[çc][ãa]o|associa[çc][ãa]o|sindicato|igreja|par[óo]quia|minist[ée]rio|asilo|abrigo|ong|terra[çc]o|restaurante|lanchonete|hamburgueria|pizzaria|hotel|pousada|hospital|cl[íi]nica|consult[óo]rio|escola|col[ée]gio|faculdade|universidade|prefeito|vereador|deputad[oa]|senador|sebrae|senai|sesc|sesi|supermercado|mercado|farm[áa]cia|banda|skincare|barbershop|version|psic[óo]log[oa]?|terapeuta|coach|coaching|nutri|nutricionista|advogad[oa]|dentista|personal|mentor|consultor[ia]?|relacionament[o]?|narcisist[ao]?|gazeta|revista|portal|projeto|oficina|surf|boards?|pranchas?|festival|eventos?|festas|coletivo|movimento|espa[çc]o|centro|ponto|rede|p[áa]gina|casa|arena|galeria|cafeteria|padaria|confeitaria|a[çc]ougue|boutique|outlet|veterin[áa]ri[oa]|turismo|viagens|decor|arquitetura|engenharia|constru[çc][ãa]o|reformas?)\b/i;
     // Deteccao de ESCRITA do nome, pra casar a REGIAO das sugestoes com a do ALVO
