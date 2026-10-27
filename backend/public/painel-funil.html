@@ -224,7 +224,7 @@
 <div id="appBox" class="wrap" style="display:none">
   <div class="top">
     <div class="brand">
-      <h1><span class="dot"></span> Onde o lead cai <span id="livePill" class="livepill" style="display:none"></span></h1>
+      <h1><span class="dot"></span> Onde o lead cai <span id="livePill" class="livepill" style="display:none;cursor:pointer" title="Abrir painel ao vivo" onclick="location.href='/ao-vivo'"></span></h1>
       <div class="sub">Gram &amp; Zap · por idioma · <span id="rangeLbl"></span></div>
     </div>
     <div class="controls">
@@ -249,6 +249,7 @@
         </span>
         <button class="btn icon" onclick="loadAll()" title="Atualizar">↻</button>
       </span>
+      <a class="btn" href="/ao-vivo" title="Quem está no funil agora: por página, mapa-múndi, etapas em tempo real">🔴 Ao vivo</a>
       <button id="themeBtn" class="btn icon" onclick="toggleTheme()" title="Tema">🌙</button>
     </div>
   </div>

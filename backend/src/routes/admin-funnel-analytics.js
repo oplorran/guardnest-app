@@ -8,6 +8,15 @@ const { authenticateToken, requireAdmin } = require('../middleware');
 const pool = require('../database');
 const funnelRegistry = require('../lib/funnel-registry');
 const { eventoCanonicoSQL, excluirDuplicatas } = require('../lib/event-alias');
+// Presença ao vivo (painel /ao-vivo): memória, alimentada por /p, /event e /heartbeat.
+const presence = require('../lib/live-presence');
+
+function clientIpOf(req) {
+    return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip || '';
+}
+function presenceCtx(req) {
+    return { ip: clientIpOf(req), ua: req.headers['user-agent'] || '', host: req.hostname || '' };
+}
 
 const TZ = 'America/Sao_Paulo';
 const APPROVED_TX = `lower(status) IN ('approved','paid','completed')`;
@@ -246,6 +255,12 @@ router.post('/event', async (req, res) => {
             ua: userAgent.substring(0, 100)
         });
 
+        // Painel ao vivo: atualiza a página do visitante na hora e alimenta o feed.
+        try {
+            if (auxiliaryEvents.includes(event)) presence.touch(vid, { page_url, funnel, referrer }, presenceCtx(req));
+            else presence.pushEvent(vid, event, { page_url, funnel, referrer, stage: event }, presenceCtx(req));
+        } catch (_) { /* nunca derruba o tracking */ }
+
         // Insert event into database
         await pool.query(`
             INSERT INTO funnel_events (
@@ -295,9 +310,32 @@ router.post('/heartbeat', (req, res) => {
             funnel: funnel || existing.funnel,
             page: page_url || existing.page
         });
+        try { presence.touch(visitor_id, { page_url, funnel }, presenceCtx(req)); } catch (_) {}
     }
     
     res.json({ success: true, active_users: activeUsers.size });
+});
+
+/**
+ * POST /api/t/p — beacon de presença (zspy-live.js, injetado em toda página de
+ * funil). Chega por sendBeacon a cada 15s + enter/leave/hidden. Só memória,
+ * nada vai pro banco. Responde 204 (sendBeacon ignora o corpo).
+ */
+router.post('/p', (req, res) => {
+    try {
+        const b = req.body || {};
+        const vid = typeof b.visitor_id === 'string' ? b.visitor_id.slice(0, 80) : '';
+        if (vid) {
+            presence.touch(vid, {
+                page_url: typeof b.page_url === 'string' ? b.page_url.slice(0, 1000) : '',
+                funnel: typeof b.funnel === 'string' ? b.funnel.slice(0, 30) : '',
+                referrer: typeof b.referrer === 'string' ? b.referrer : '',
+                leave: !!b.leave,
+                hidden: !!b.hidden,
+            }, presenceCtx(req));
+        }
+    } catch (_) { /* fail-open */ }
+    res.status(204).end();
 });
 
 /**

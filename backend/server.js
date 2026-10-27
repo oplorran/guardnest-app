@@ -971,6 +971,12 @@ app.use(gestorCheckout);
 const { cloakFpInject } = require('./src/middleware/cloak-fp-inject');
 app.use(cloakFpInject);
 
+// Painel AO VIVO (/ao-vivo): injeta o beacon de presença (zspy-live.js) em toda
+// página de funil, de todos os domínios. Mesmo padrão/posição do cloakFpInject.
+// Kill switch: LIVE_PRESENCE_INJECT=false.
+const { liveInject } = require('./src/middleware/live-inject');
+app.use(liveInject);
+
 // Admin panel served from backend/public/
 app.use(express.static('public'));
 
@@ -1151,6 +1157,9 @@ const _directFunnelLight = {}; // dir → caminho da light/phone.html (ou null s
 if (Object.keys(DIRECT_FUNNEL_DOMAINS).length) {
     console.log('🎯 Funis diretos por domínio:', JSON.stringify(DIRECT_FUNNEL_DOMAINS));
 }
+// Painel ao vivo: o funil/idioma de quem está em domínio direto é resolvido pelo
+// host (o JS do funil detecta pelo path e, na raiz, erraria).
+require('./src/lib/live-presence').setDirectDomains(DIRECT_FUNNEL_DOMAINS);
 app.use((req, res, next) => {
     const host = (req.hostname || '').toLowerCase().replace(/^www\./, '');
     const dir = DIRECT_FUNNEL_DOMAINS[host];
@@ -1459,6 +1468,9 @@ app.get('/painel-funil', (_req, res) => {
 // Gravações agora vivem dentro do /painel-funil (aba "Gravações"). Mantém o
 // link antigo funcionando redirecionando pra aba.
 app.get('/painel-rec', (_req, res) => res.redirect(302, '/painel-funil'));
+// AO VIVO: quem está no funil agora (todos os domínios), por página, mapa-múndi,
+// feed de etapas. /ao-vivo (alias /tracking) + /api/admin/live/snapshot. Senha de gestor.
+app.use('/', require('./src/routes/admin-live'));
 app.use('/', adminEsteirasRoutes);
 app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);
