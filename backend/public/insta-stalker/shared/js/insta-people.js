@@ -44,7 +44,8 @@
         + 'laisa lavinia liz lohana maite melissa mirela pietra sophya valentinna ysabella '
         + 'abbie addie ariana brianna brittany cassandra courtney destiny gemma gwen heidi jade '
         + 'jasmine jenna jordyn kayla kendra kiara kylie mallory marley mckenna mila miley molly '
-        + 'penelope piper rosie selena sienna summer tiffany vivienne willow ');
+        + 'penelope piper rosie selena sienna summer tiffany vivienne willow '
+        + 'allana alana alanna jessika jessica kaylany kassyane gardenia micaela daniela gabriela rafaela manuela ');
     var MALE = ('joao jose antonio francisco carlos pedro paulo lucas luiz marcos rafael daniel '
         + 'marcelo bruno felipe rodrigo gabriel gustavo eduardo leonardo mateus matheus vinicius '
         + 'thiago tiago andre fernando fabio diego alex alexandre ricardo roberto sergio miguel '
@@ -136,6 +137,11 @@
             if (!t || t.length < 2) continue;
             if (FEMALE_SET[t]) return 'female';
             if (MALE_SET[t]) return 'male';
+            // Nome masculino + 'a' = feminino (Allana<-Allan, Daniela<-Daniel,
+            // Micaela<-Micael). Sem isso o match por PREFIXO abaixo via "allan"
+            // em "allana" e marcava mulher como homem. Estrito: token inteiro =
+            // nome masculino + 'a' (nao pega "carlossilva").
+            if (t.length >= 5 && /a$/.test(t) && MALE_SET[t.slice(0, -1)]) return 'female';
         }
         // Handles concatenados (ex.: "mariacosta", "julianasilva", "carloslima"):
         // testa se o token COMECA com um nome conhecido (>=4 letras p/ evitar
