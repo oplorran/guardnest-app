@@ -60,7 +60,11 @@ const seenTx = new Set();
 let directDomains = {};              // host -> dir (DIRECT_FUNNEL_DOMAINS do server.js)
 
 // Eventos auxiliares que não representam etapa do funil (não entram no feed).
-const AUX_EVENTS = new Set(['time_on_page', 'scroll_depth', 'heartbeat', 'exit_intent', 'page_view', 'presence']);
+// Inclui a telemetria técnica das páginas (ig_step_shown, ig_lookup, ig_fetch_done,
+// phone_focus…): atualiza a presença, mas não vira "etapa" no painel.
+const AUX_EVENTS = new Set(['time_on_page', 'scroll_depth', 'heartbeat', 'exit_intent', 'page_view', 'presence', 'phone_focus']);
+const AUX_RE = /^(ig_|rec_|perf_|vsl_|video)/i;
+const isAux = ev => AUX_EVENTS.has(ev) || AUX_RE.test(ev);
 
 const FOLDER_LANG = {
     ingles: 'en', espanhol: 'es', 'espanhol-iso': 'es', portugues: 'pt',
@@ -344,7 +348,8 @@ function pushToFeed(ev) {
 /** Evento de etapa (de /api/t/event). Ignora auxiliares. */
 function pushEvent(vid, event, d, ctx) {
     const ev = String(event || '').trim();
-    if (!ev || AUX_EVENTS.has(ev)) return;
+    if (!ev) return;
+    if (isAux(ev)) { touch(vid, d, ctx); return; }
     const r = touch(vid, d, ctx);
     if (r) r.steps++;
     const pu = parseUrl(d && d.page_url);
