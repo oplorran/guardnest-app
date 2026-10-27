@@ -2653,7 +2653,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 var fn = norm(u.full_name), un = norm(u.username);
                 var origCaps = String(u.full_name || '').replace(/[^A-Za-zÀ-ÿ]/g, '');
                 if (!fn) return true;                                   // sem nome real = loja/meme/etc.
-                if (/\b(ltda|shop|store|brand|oficial|official|studio|agency|agencia|tech|media|club|team|fit|academy|clinic|clinica|salon|bar|cafe|restaurante|news|promo|loja|boutique|wear|moda|beauty|nails|hair|barber|tattoo|design|photo|fotografia|estudio|imoveis|advocacia|contabil|dr\.|dra\.|igreja|church|ministerio|band|dj|prod|films|motors|auto|pet|vet|farm|hotel|pousada|turismo|viagens|eventos|festas|decor|arquitetura|engenharia|consultoria|cursos|escola|school|university|gov|prefeitura)\b/.test(fn + ' ' + un)) return true;
+                if (/\b(ltda|shop|store|brand|oficial|official|studio|agency|agencia|tech|media|club|team|fit|academy|clinic|clinica|salon|bar|cafe|restaurante|news|promo|loja|boutique|wear|moda|beauty|nails|hair|barber|tattoo|design|photo|fotografia|estudio|imoveis|advocacia|contabil|dr\.|dra\.|igreja|church|ministerio|band|dj|prod|films|motors|auto|pet|vet|farm|hotel|pousada|turismo|viagens|eventos|festas|decor|arquitetura|engenharia|consultoria|cursos|escola|school|university|gov|prefeitura|asilo|instituto|fundacao|associacao|sindicato|cooperativa|abrigo|creche|orfanato|\bong\b)\b/.test(fn + ' ' + un)) return true;
                 if (/\d{3,}/.test(un) && fn.split(' ').length < 2) return true;
                 if (/[™®©]/.test(String(u.full_name || ''))) return true;                 // marca registrada no nome
                 if (/\d{2,}/.test(String(u.full_name || ''))) return true;                // número no nome = loja/bot (ex.: "RACE 100 200")
@@ -2700,21 +2700,14 @@ img,video,iframe{max-width:100%;height:auto;}
                 var opp = tg === 'male' ? 'female' : 'male';
                 var o = [], un = [], sm = [];
                 out.forEach(function (u) { var g = gender(u.full_name); (g === opp ? o : g === 'unknown' ? un : sm).push(u); });
-                // ~75% gênero oposto, depois desconhecidos, depois mesmo gênero (realismo)
-                var ordered = [], i = 0, j = 0, k = 0;
-                while (ordered.length < 40 && (i < o.length || j < un.length || k < sm.length)) {
-                    var slot = ordered.length % 4;
-                    if (slot !== 3 && i < o.length) ordered.push(o[i++]);
-                    else if (j < un.length) ordered.push(un[j++]);
-                    else if (k < sm.length) ordered.push(sm[k++]);
-                    else if (i < o.length) ordered.push(o[i++]);
-                    else break;
-                }
-                return ordered;
+                // ENDURECIDO_V1: só perfis do gênero oposto (as "suspeitas") substituem os
+                // contatos fictícios. Mesmo-gênero e ambíguos ficam de fora — os slots restantes
+                // mantêm o acervo (gênero correto), evitando mostrar perfis do mesmo gênero do alvo.
+                return o;
             }
             function apply(list) {
                 var ppl = people();
-                if (!ppl || ppl.length < 4) return false;
+                if (!ppl || ppl.length < 2) return false;
                 var idx = 0;
                 list.forEach(function (c) {
                     if (c.isGroup) return;
