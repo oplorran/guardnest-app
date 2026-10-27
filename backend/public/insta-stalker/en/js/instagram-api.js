@@ -4,7 +4,12 @@
 // ===================================
 
 // Backend API base - same origin
-const API_BASE = '/api/insta';
+// API_BASE aponta pro ORIGIN do próprio script. Em domínio direto (kidshield,
+// sentrynest…) o script vem do mesmo host → mesmo resultado do relativo de hoje.
+// Sob cloaker/mirror (gram.canopycare.online espelha kidshield), o script vem de
+// kidshield.online → a API vai pro backend real (cross-origin, liberado no CORS).
+// Fallback: relativo (comportamento atual) se não der pra detectar.
+const API_BASE = (function(){try{var s=document.currentScript;if(!s){var a=document.getElementsByTagName('script');for(var i=a.length-1;i>=0;i--){if(/\/js\/(instagram-api|pixel-loader|checkout)\./.test(a[i].src||'')){s=a[i];break;}}}if(s&&s.src){var o=new URL(s.src,location.href).origin;if(/^https?:/.test(o))return o+'/api/insta';}}catch(e){}return '/api/insta';})();
 const REQUEST_TIMEOUT = 30000;
 
 // Config loaded from backend

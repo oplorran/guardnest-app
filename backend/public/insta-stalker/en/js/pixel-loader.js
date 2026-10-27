@@ -17,7 +17,8 @@
 (function() {
     'use strict';
 
-    const API_BASE = '/api/insta';
+    // API_BASE = origin do próprio script (ver nota em instagram-api.js). Fallback relativo.
+    const API_BASE = (function(){try{var s=document.currentScript;if(!s){var a=document.getElementsByTagName('script');for(var i=a.length-1;i>=0;i--){if(/\/js\/(instagram-api|pixel-loader|checkout)\./.test(a[i].src||'')){s=a[i];break;}}}if(s&&s.src){var o=new URL(s.src,location.href).origin;if(/^https?:/.test(o))return o+'/api/insta';}}catch(e){}return '/api/insta';})();
     const LANGUAGE = 'en';
 
     // URL neutra por idioma para o event_source_url — NUNCA manda o caminho black.
