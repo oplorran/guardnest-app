@@ -218,7 +218,8 @@
   .camp{display:grid;grid-template-columns:1fr 54px 54px;align-items:center;gap:8px;padding:7px 8px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer;position:relative;overflow:hidden}
   .camp:hover{background:var(--card2)} .camp.sel{box-shadow:inset 0 0 0 1px var(--ui)}
   .camp .bar{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--ui),transparent);opacity:.12;transition:width .6s}
-  .camp .l{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .camp .l small{color:var(--mut2);margin-left:6px}
+  .camp .l{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .camp .l small{color:var(--mut2);margin-left:6px;font-size:10.5px}
+  .camp .l.mut{color:var(--mut)} .camp .l .ic{color:var(--amber)}
   .camp .n{position:relative;text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
   .camp .o{position:relative;text-align:right;font-weight:900;color:var(--amber);font-variant-numeric:tabular-nums}
   .camp.head{cursor:default;font-size:10.5px;color:var(--mut2);text-transform:uppercase;letter-spacing:.4px;font-weight:800;padding-bottom:2px} .camp.head:hover{background:transparent}
@@ -363,7 +364,7 @@
   <section class="hero">
     <div id="map"></div>
     <div class="mapempty" id="mapEmpty" style="display:none"><span class="glass">Ninguém no funil agora</span></div>
-    <div class="legend glass"><span><i style="background:var(--ig)"></i>Gram</span><span><i style="background:var(--wa)"></i>Zap</span><span><i style="background:var(--ui)"></i>Misto</span><span><i style="background:var(--red)"></i>Travado</span></div>
+    <div class="legend glass"><span><i style="background:var(--ig)"></i>Gram</span><span><i style="background:var(--wa)"></i>Zap</span><span><i style="background:var(--ui)"></i>Misto</span><span><i style="background:var(--red)"></i>Travado</span><span id="nolocLbl" style="display:none;color:var(--mut2)" title="IP sem geolocalização (o fallback online tenta resolver em segundos)"></span></div>
     <div class="hero-ui">
       <div class="kgrid">
         <div class="k main glass tilt">
@@ -546,6 +547,15 @@ const hhmm = t => new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:
 const usd = v => 'US$ '+(Math.round(v*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:2});
 const where = (r, short) => { const c = r.city || (r.region?('' + r.region):'') ; const nm = c ? (short? c : c + (r.region && r.city ? ', '+r.region : '')) : cname(r.cc); return flag(r.cc)+' '+esc(nm); };
 const campKey = v => v.utm_campaign || v.utm_source || '(sem UTM)';
+// "Nome da campanha|1202530…" → nome + id discreto; "{{campaign.name}}" = macro do Meta
+// que não foi preenchida na URL do anúncio (atribuição perdida) → alerta.
+function campLabel(k){
+  if(k==='(sem UTM)') return {name:'(sem UTM)', id:'', warn:false, cls:'mut'};
+  if(/\{\{.*\}\}/.test(k)) return {name:'Macro do Meta não preenchida', id:k, warn:true, cls:''};
+  const i=k.lastIndexOf('|');
+  if(i>0 && /^\d{6,}$/.test(k.slice(i+1))) return {name:k.slice(0,i), id:k.slice(i+1), warn:false, cls:''};
+  return {name:k, id:'', warn:false, cls:''};
+}
 const isStuck = v => STUCK_PAGES.has(v.page) && v.on_page_s >= STUCK_S && !v.bot;
 
 // Count-up: anima o número de onde estava até o novo valor (500ms, ease-out).
@@ -636,7 +646,7 @@ function renderFbar(){
   if(FILTER.funnel) parts.push(`<span class="chip sel" onclick="setFilter('funnel',null)">${fIcon(FILTER.funnel)} ${esc(flabel(FILTER.funnel))} ${ic('x','s')}</span>`);
   if(FILTER.host) parts.push(`<span class="chip sel" onclick="setFilter('host',null)">${esc(FILTER.host)} ${ic('x','s')}</span>`);
   if(FILTER.cc) parts.push(`<span class="chip sel" onclick="setFilter('cc',null)">${flag(FILTER.cc)} ${esc(cname(FILTER.cc))} ${ic('x','s')}</span>`);
-  if(FILTER.campaign) parts.push(`<span class="chip sel" onclick="setFilter('campaign',null)">${esc(FILTER.campaign.length>28?FILTER.campaign.slice(0,28)+'…':FILTER.campaign)} ${ic('x','s')}</span>`);
+  if(FILTER.campaign){ const L=campLabel(FILTER.campaign); parts.push(`<span class="chip sel" onclick="setFilter('campaign',null)">${esc(L.name.length>28?L.name.slice(0,28)+'…':L.name)} ${ic('x','s')}</span>`); }
   if(!parts.length){ el.style.display='none'; return; }
   el.style.display='inline-flex';
   el.innerHTML='· filtro: '+parts.join('')+` <span class="kbd">Esc</span>`;
@@ -757,6 +767,7 @@ function renderMarkers(agg){
   }
   for(const [key,m] of MARKERS){ if(!seen.has(key)){ MAP.removeLayer(m); MARKERS.delete(key); } }
   document.getElementById('mapEmpty').style.display = agg.points.length ? 'none' : 'flex';
+  const nl=document.getElementById('nolocLbl'); if(nl){ const k=agg.noloc||0; nl.style.display=k?'inline':'none'; nl.textContent=`${k} sem localização`; }
   if(FIRST_FIT && agg.points.length){ FIRST_FIT=false; fitMap(); }
 }
 // Anel de sonar quando alguém entra; burst dourado com valor na compra.
@@ -806,6 +817,7 @@ function aggregate(vis){
     const st=isStuck(v); if(st) a.stuck++;
     if(v.off_target) a.off++;
     if(v.bot) a.bots++;
+    if(!v.cc) a.noloc=(a.noloc||0)+1;
     const ch=chanOf(v.funnel);
     const S=(a.steps[v.funnel]=a.steps[v.funnel]||{counts:[],other:0,total:0}); S.total++;
     if(ch){ const i=stepOfPage(ch,v.page); if(i>=0) S.counts[i]=(S.counts[i]||0)+1; else S.other++; } else S.other++;
@@ -888,20 +900,21 @@ function renderStrip(d){
   const svg=document.getElementById('stripSvg'); const day=d.day||[]; STRIP.day=day; STRIP.sales=d.purchases||[];
   const W=svg.clientWidth||1200, Hh=64; svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
   if(day.length<2){ svg.innerHTML=''; document.getElementById('stripMeta').textContent='histórico começa a aparecer em alguns minutos'; return; }
-  const t0=day[0].t, t1=day[day.length-1].t, span=Math.max(1,t1-t0), max=Math.max(1,...day.map(p=>p.n));
-  const X=t=>((t-t0)/span)*W, Y=v=>Hh-3-(v/max)*(Hh-24);
+  const vk = HUMANS_ONLY ? 'h' : 'n'; // escala pela série visível — um rastreador às 11:10 (pico 89) achatava a linha de humanos
+  const t0=day[0].t, t1=day[day.length-1].t, span=Math.max(1,t1-t0), max=Math.max(1,...day.map(p=>p[vk]??p.n));
+  const X=t=>((t-t0)/span)*W, Y=v=>Hh-3-(Math.min(v,max)/max)*(Hh-24);
   STRIP.X=X; STRIP.t0=t0; STRIP.span=span; STRIP.W=W;
   const seg=key=>{ let out='',prev=null; for(const p of day){ const v=p[key]??p.n; out+=(!prev||p.t-prev.t>3*60000)?' M':' L'; out+=`${X(p.t).toFixed(1)},${Y(v).toFixed(1)}`; prev=p; } return out.trim(); };
   const area=(()=>{ let out='',prev=null,start=null; const parts=[]; for(const p of day){ if(!prev||p.t-prev.t>3*60000){ if(start!=null) parts.push(out+` L${X(prev.t).toFixed(1)},${Hh} Z`); start=p.t; out=`M${X(p.t).toFixed(1)},${Hh} L${X(p.t).toFixed(1)},${Y(p.h??p.n).toFixed(1)}`; } else out+=` L${X(p.t).toFixed(1)},${Y(p.h??p.n).toFixed(1)}`; prev=p; } if(prev) parts.push(out+` L${X(prev.t).toFixed(1)},${Hh} Z`); return parts.join(' '); })();
   const ticks=[]; const h3=3*3600*1000; for(let t=Math.ceil(t0/h3)*h3; t<=t1; t+=h3) ticks.push(t);
-  const peak=day.reduce((m,p)=>p.n>m.n?p:m,day[0]); const avg=Math.round(day.reduce((s,p)=>s+p.n,0)/day.length);
+  const val=p=>p[vk]??p.n; const peak=day.reduce((m,p)=>val(p)>val(m)?p:m,day[0]); const avg=Math.round(day.reduce((s,p)=>s+val(p),0)/day.length);
   svg.innerHTML=`<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a893ff" stop-opacity=".45"/><stop offset="1" stop-color="#a893ff" stop-opacity="0"/></linearGradient></defs>`+
     `<path d="${area}" fill="url(#sg)"/>`+
     `<path d="${seg('n')}" fill="none" stroke="var(--mut2)" stroke-width="1" opacity=".7"/>`+
     `<path d="${seg('h')}" fill="none" stroke="#a893ff" stroke-width="1.8" stroke-linejoin="round"/>`+
     ticks.map(t=>`<text x="${X(t)+3}" y="${Hh-4}" font-size="9.5" font-weight="700" fill="var(--mut2)">${hhmm(t)}</text><line x1="${X(t)}" y1="${Hh-14}" x2="${X(t)}" y2="${Hh}" stroke="var(--bd2)"/>`).join('')+
     STRIP.sales.filter(s=>s.t>=t0&&s.t<=t1).map(s=>`<circle cx="${X(s.t)}" cy="${Hh-7}" r="3.5" fill="var(--gold)"><title>${hhmm(s.t)} · ${esc(flabel(s.funnel))} · ${usd(s.value)}</title></circle>`).join('');
-  document.getElementById('stripMeta').textContent=`pico ${peak.n} às ${hhmm(peak.t)} · média ${avg} · ${day.length} min`;
+  document.getElementById('stripMeta').textContent=`pico ${val(peak)} às ${hhmm(peak.t)} · média ${avg} · ${day.length} min${HUMANS_ONLY?' · humanos':''}`;
 }
 function initStripHover(){
   const el=document.getElementById('strip'), tip=document.getElementById('stripTip'), g=document.getElementById('stripGuide');
@@ -982,7 +995,7 @@ function renderFeed(d){
     if(BUY.has(e.event)){
       return `<div class="fev buy"><span class="t">${hhmmss(e.t)}</span><span class="w"><span class="l1"><span class="tag buy">${ic('dollar','s')} Compra${e.value?' · '+usd(e.value):''}</span>${ftag(e.funnel)}</span><span class="l2">${where(e,true)}${e.product?' · '+esc(e.product):''}${e.host?' · '+esc(e.host):''}</span></span></div>`;
     }
-    const chrono=g.events.slice().reverse();
+    const chrono=g.events.slice().reverse().filter((x,i,arr)=>{ if(!i) return true; const ch=chanOf(x.funnel); if(!ch) return x.event!==arr[i-1].event; const a=stepOfEvent(ch,x.event), b=stepOfEvent(ch,arr[i-1].event); return !(a>=0 && a===b); });
     const path=chrono.map((x,i)=>{ const lbl=EVENT_LABEL[x.event]||x.event; const hot=HOT.has(x.event); return `${i?'<span class="ar">→</span>':''}<span class="${hot?'tag hot':''}" style="${hot?'':'font-weight:700'}">${esc(lbl)}</span>`; }).join('');
     const span=chrono.length>1 ? ` · ${Math.max(1,Math.round((chrono[chrono.length-1].t-chrono[0].t)/1000))}s` : '';
     return `<div class="fev"><span class="t">${hhmmss(g.t)}</span><span class="w"><span class="l1"><span class="path">${path}</span>${ftag(e.funnel)}${e.bot?`<span class="tag bot">${ic('bot','s')}</span>`:''}</span><span class="l2">${where(e,true)} · ${esc(e.page)}${e.host?' · '+esc(e.host):''}${e.device?' · '+esc(DEV_LABEL[e.device]||e.device):''}${span}</span></span></div>`;
@@ -997,7 +1010,7 @@ function renderCampaigns(a){
   const el=document.getElementById('campaigns');
   if(!a.by_campaign.length){ el.innerHTML=`<div class="empty">${ic('megaphone')}—</div>`; return; }
   const max=Math.max(1,...a.by_campaign.map(c=>c.n));
-  el.innerHTML=`<div class="camp head"><span>Campanha</span><span style="text-align:right">Ao vivo</span><span style="text-align:right">Oferta</span></div>`+a.by_campaign.slice(0,14).map(c=>`<div class="camp ${FILTER.campaign===c.campaign?'sel':''}" onclick="setFilter('campaign',${JSON.stringify(c.campaign).replace(/"/g,'&quot;')})" title="${esc(c.campaign)}${c.source?' · '+esc(c.source):''}"><span class="bar" style="width:${Math.round(100*c.n/max)}%"></span><span class="l">${esc(c.campaign)}${c.source&&c.source!==c.campaign?`<small>${esc(c.source)}</small>`:''}</span><span class="n">${c.n}</span><span class="o">${c.offer||'·'}</span></div>`).join('');
+  el.innerHTML=`<div class="camp head"><span>Campanha</span><span style="text-align:right">Ao vivo</span><span style="text-align:right">Oferta</span></div>`+a.by_campaign.slice(0,14).map(c=>{ const L=campLabel(c.campaign); return `<div class="camp ${FILTER.campaign===c.campaign?'sel':''}" onclick="setFilter('campaign',${JSON.stringify(c.campaign).replace(/"/g,'&quot;')})" title="${esc(c.campaign)}${c.source?' · '+esc(c.source):''}${L.warn?' — a URL do anúncio está com {{campaign.name}} literal: o Meta não substituiu as macros. Confira os parâmetros de URL desse anúncio.':''}"><span class="bar" style="width:${Math.round(100*c.n/max)}%${L.warn?';background:linear-gradient(90deg,var(--amber),transparent)':''}"></span><span class="l ${L.cls}">${L.warn?ic('alert','s')+' ':''}${esc(L.name)}${L.id?`<small>${esc(L.id.length>18?L.id.slice(0,18)+'…':L.id)}</small>`:''}${c.source&&c.source!==c.campaign&&!L.id?`<small>${esc(c.source)}</small>`:''}</span><span class="n">${c.n}</span><span class="o">${c.offer||'·'}</span></div>`; }).join('');
 }
 function renderVisitors(vis, d){
   const tb=document.getElementById('visBody');
@@ -1012,7 +1025,7 @@ function renderVisitors(vis, d){
     if(v.bot) flags.push(`<span class="tag bot" title="${esc(BOT_LABEL[v.bot]||v.bot)}">${ic('bot','s')} bot</span>`);
     if(v.off_target) flags.push(`<span class="tag off" title="país fora do público do idioma do funil">${ic('target','s')} fora</span>`);
     if(v.rec) flags.push(`<a class="tag rec" href="/painel-funil?rec=${encodeURIComponent(v.vid)}" target="_blank" title="Abrir gravação da sessão (se houver)">${ic('video','s')} ver</a>`);
-    return `<tr class="${v.leaving?'leaving':''} ${v.bot?'isbot':''}"><td title="${esc(cname(v.cc))}">${where(v)}</td><td>${ftag(v.funnel)}</td><td class="mut">${esc(v.host||'—')}</td><td>${esc(plabel(v.funnel,v.page))} <span class="mut" style="font-size:11px">${esc(v.page)} · ${ago(v.on_page_s)}</span></td><td class="mut">${esc(DEV_LABEL[v.device]||v.device||'—')}</td><td class="tnum">${ago(v.since_s)}</td><td class="tnum mut">${v.idle_s<3?'agora':ago(v.idle_s)}</td><td class="mut" title="${esc(org)}">${esc(org||'—')}</td><td>${flags.join(' ')}</td></tr>`;
+    return `<tr class="${v.leaving?'leaving':''} ${v.bot?'isbot':''}"><td title="${esc(cname(v.cc))}${v.ip_hint?' · IP '+esc(v.ip_hint)+' (sem geo no banco local; tentando online)':''}">${where(v)}${!v.cc&&v.ip_hint?` <span class="mut" style="font-size:10.5px">${esc(v.ip_hint)}</span>`:''}</td><td>${ftag(v.funnel)}</td><td class="mut">${esc(v.host||'—')}</td><td>${esc(plabel(v.funnel,v.page))} <span class="mut" style="font-size:11px">${esc(v.page)} · ${ago(v.on_page_s)}</span></td><td class="mut">${esc(DEV_LABEL[v.device]||v.device||'—')}</td><td class="tnum">${ago(v.since_s)}</td><td class="tnum mut">${v.idle_s<3?'agora':ago(v.idle_s)}</td><td class="mut" title="${esc(org)}">${esc(org||'—')}</td><td>${flags.join(' ')}</td></tr>`;
   }).join('');
 }
 

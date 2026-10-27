@@ -35,6 +35,11 @@ let botCheck = { isBot: () => false, isMetaIP: () => false };
 try { const c = require('../middleware/cloaking'); if (c.isBot && c.isMetaIP) botCheck = c; } catch (_) { /* segue sem */ }
 let pool = null;
 try { pool = require('../database'); } catch (_) { pool = null; }
+// Fallback online (ipinfo/barricada, com cache de 30 min) quando o geoip-lite
+// não conhece o IP — mesmo serviço que o CAPI já usa. Só pra quem ficou sem geo.
+let geoOnline = null;
+try { geoOnline = require('../services/geolocation').getDetailedGeoFromIP; } catch (_) { geoOnline = null; }
+const geoPending = new Set();
 
 const TIMEOUT_MS = 60 * 1000;        // 4 beacons de 15s perdidos = saiu
 const LEAVE_GRACE_MS = 12 * 1000;    // pagehide sem volta em 12s = saiu
@@ -218,6 +223,39 @@ function geoOf(ip) {
     } catch (_) { return null; }
 }
 
+// Prefixo do IP (2 grupos) pra diagnosticar "Desconhecido" no painel — nunca o IP inteiro.
+function ipHint(ip) {
+    const s = cleanIp(ip);
+    if (!s) return null;
+    if (s.includes(':')) return s.split(':').slice(0, 2).join(':') + ':…';
+    return s.split('.').slice(0, 2).join('.') + '.…';
+}
+
+function isPublicIp(ip) {
+    const s = cleanIp(ip);
+    return !!s && s !== '::1' && !/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(s);
+}
+
+// Resolve geo online em segundo plano e preenche o registro quando chegar.
+function resolveGeoOnline(r, ip) {
+    if (!geoOnline || !isPublicIp(ip) || r.cc || geoPending.has(r.vid)) return;
+    geoPending.add(r.vid);
+    Promise.resolve()
+        .then(() => geoOnline(ip))
+        .then(g => {
+            if (!g) return;
+            const cc = g.country_code || (g.country && String(g.country).length === 2 ? g.country : null);
+            if (!cc) return;
+            r.cc = String(cc).toUpperCase();
+            r.city = g.city || r.city || null;
+            r.region = g.state || r.region || null;
+            if (g.latitude != null && g.longitude != null) { r.lat = Number(g.latitude); r.lon = Number(g.longitude); }
+            r.geo_src = 'online';
+        })
+        .catch(() => {})
+        .finally(() => geoPending.delete(r.vid));
+}
+
 function utmOf(url) {
     try {
         const u = new URL(url);
@@ -263,11 +301,13 @@ function touch(vid, d, ctx) {
             bot: botOf(ctx.ip, ctx.ua),
             cc: g ? g.cc : null, region: g ? g.region : null, city: g ? g.city : null,
             lat: g ? g.lat : null, lon: g ? g.lon : null,
+            ip_hint: ipHint(ctx.ip), geo_src: g ? 'local' : null,
             referrer: d.referrer ? String(d.referrer).slice(0, 200) : null,
             utm_source: utm.utm_source, utm_campaign: utm.utm_campaign, utm_content: utm.utm_content,
             steps: 0,
         };
         visitors.set(vid, r);
+        if (!g) resolveGeoOnline(r, ctx.ip);
     }
 
     if (d.leave || d.hidden) {
@@ -284,7 +324,9 @@ function touch(vid, d, ctx) {
     if (d.stage) r.stage = d.stage;
     if (!r.cc && ctx.ip) {
         const g = geoOf(ctx.ip);
-        if (g) { r.cc = g.cc; r.region = g.region; r.city = g.city; r.lat = g.lat; r.lon = g.lon; }
+        if (g) { r.cc = g.cc; r.region = g.region; r.city = g.city; r.lat = g.lat; r.lon = g.lon; r.geo_src = 'local'; }
+        else resolveGeoOnline(r, ctx.ip);
+        if (!r.ip_hint) r.ip_hint = ipHint(ctx.ip);
     }
     if (!r.bot && ctx.ua) r.bot = botOf(ctx.ip, ctx.ua);
     if (!r.utm_source && d.page_url) {
@@ -493,6 +535,8 @@ function snapshot() {
             steps: r.steps,
             utm_source: r.utm_source, utm_campaign: r.utm_campaign, utm_content: r.utm_content,
             bot: r.bot || null,
+            ip_hint: r.cc ? null : r.ip_hint,
+            geo_src: r.geo_src || null,
             off_target: offTarget(r.funnel, r.cc),
             leaving: !!r.leaveAt,
             rec: /(^|\.)zapstalker\.com$/.test(r.host || ''),
