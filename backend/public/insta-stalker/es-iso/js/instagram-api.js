@@ -1077,28 +1077,49 @@ async function fetchAllFollowersById(id_user, maxFollowers = 100) {
  * Fetch who the user is following
  */
 async function fetchUserFollowing(userid, maxFollowing = 300) {
-    // Uma página. O servidor chama a barricada e, se ela falhar, o método antigo.
-    // A API as vezes devolve 0 por instabilidade; retenta ate 3x pra o perfil
-    // publico nao ficar sem follows reais.
-    let all = [];
-    for (let attempt = 0; attempt < 3; attempt++) {
-        if (attempt > 0) await new Promise(r => setTimeout(r, 1500 * attempt));
-        try {
-            await apiRateLimiter.waitIfNeeded();
-            const url = `${API_BASE}/userfollowing?username_or_id=${encodeURIComponent(String(userid))}`;
-            const res = await fetch(url);
-            if (res.ok) {
+    // PAGINADO_V1: até 4 páginas (~100 pessoas) via max_id/pagination_token — mesma
+    // estratégia do ig-link.js (WhatsApp). Antes puxava só 1 página (25) e, com o
+    // filtro de gênero oposto, sobravam pouquíssimos perfis reais (resto virava acervo).
+    // 1ª página retenta até 3x (a API às vezes devolve 0 por instabilidade).
+    // Grava progressivo: se o lead avançar antes, o direct já usa o que chegou.
+    const MAX_PAGES = 4, WANT = 100;
+    let all = [], seen = {}, cursor = null;
+    for (let pg = 0; pg < MAX_PAGES && all.length < WANT; pg++) {
+        let page = null;
+        const tries = pg === 0 ? 3 : 1;
+        for (let attempt = 0; attempt < tries && !page; attempt++) {
+            if (attempt > 0) await new Promise(r => setTimeout(r, 1500 * attempt));
+            try {
+                await apiRateLimiter.waitIfNeeded();
+                let url = `${API_BASE}/userfollowing?username_or_id=${encodeURIComponent(String(userid))}`;
+                if (cursor) url += (/^\d+$/.test(String(cursor)) ? '&max_id=' : '&pagination_token=') + encodeURIComponent(String(cursor));
+                const res = await fetch(url);
+                if (!res.ok) continue;
                 const json = await res.json();
-                const arr = json?.data?.items || json?.users || [];
-                if (Array.isArray(arr) && arr.length) { all = arr; break; }
+                const arr = json?.data?.items || json?.data?.users || json?.users || json?.items || [];
+                if (Array.isArray(arr) && arr.length) {
+                    page = {
+                        users: arr,
+                        next: json?.next_max_id || json?.data?.next_max_id || json?.pagination_token || json?.data?.pagination_token || null
+                    };
+                }
+            } catch (e) {
+                console.warn('⚠️ Following falhou (pág ' + (pg + 1) + '):', e && e.message);
             }
-        } catch (e) {
-            console.warn('⚠️ Following falhou:', e && e.message);
         }
+        if (!page) break;
+        page.users.forEach(u => {
+            const k = String((u && u.username) || '').toLowerCase();
+            if (!k || seen[k]) return;
+            seen[k] = 1; all.push(u);
+        });
+        localStorage.setItem('instagram_following', JSON.stringify(all.slice(0, maxFollowing)));
+        if (!page.next) break;
+        cursor = page.next;
     }
-    all = Array.isArray(all) ? all.slice(0, maxFollowing) : [];
+    all = all.slice(0, maxFollowing);
     localStorage.setItem('instagram_following', JSON.stringify(all));
-    console.log('💾 Following saved:', all.length);
+    console.log('💾 Following saved:', all.length, '(PAGINADO_V1)');
     return all;
 }
 
