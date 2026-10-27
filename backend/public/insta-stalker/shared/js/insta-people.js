@@ -177,11 +177,11 @@
         + '|\\b(g[eê]meos|irm[ãa]os|irm[ãa]s)\\b', 'i');
     // Substring (sem limite de palavra) — pega marcas coladas: "carclub",
     // "Carros Capixabas", "petshop...", etc. Palavras de negocio comuns.
-    var BRAND_SUB_RE = /club|clube|carros|autos|motos|im[oó]ve|imobili|petshop|barbear|tattoo|burger|lanch|atacad|distribuidora/i;
+    var BRAND_SUB_RE = /club|clube|carros|autos|motos|motors|im[oó]ve|imobili|ve[íi]cul|petshop|barbear|tattoo|burger|lanch|atacad|distribuidora|underground|paralelo|resultados|tech\b|\bpics\b/i;
     // Prefixos tipicos de PAGINA colados no handle (explicandoX, dicasX...).
     var PAGE_PREFIX_RE = /^(explicando|aprendendo|ensinando|dicas|mundo|universo|receitas|noticia|tudosobre|frases|humor|memes|curiosidade|pagina|canal)/i;
     // Palavras de ORG / LUGAR / INSTITUICAO / COMERCIO (nao-pessoa).
-    var BRAND_WORD_RE = /\b(governo|prefeitura|c[âa]mara|secretaria|instituto|conselho|federal|funda[çc][ãa]o|associa[çc][ãa]o|sindicato|igreja|par[óo]quia|minist[ée]rio|asilo|abrigo|ong|terra[çc]o|restaurante|lanchonete|hamburgueria|pizzaria|hotel|pousada|hospital|cl[íi]nica|consult[óo]rio|escola|col[ée]gio|faculdade|universidade|prefeito|vereador|deputad[oa]|senador|sebrae|senai|sesc|sesi|supermercado|mercado|farm[áa]cia|banda|skincare|barbershop|version)\b/i;
+    var BRAND_WORD_RE = /\b(governo|prefeitura|c[âa]mara|secretaria|instituto|conselho|federal|funda[çc][ãa]o|associa[çc][ãa]o|sindicato|igreja|par[óo]quia|minist[ée]rio|asilo|abrigo|ong|terra[çc]o|restaurante|lanchonete|hamburgueria|pizzaria|hotel|pousada|hospital|cl[íi]nica|consult[óo]rio|escola|col[ée]gio|faculdade|universidade|prefeito|vereador|deputad[oa]|senador|sebrae|senai|sesc|sesi|supermercado|mercado|farm[áa]cia|banda|skincare|barbershop|version|psic[óo]log[oa]?|terapeuta|coach|coaching|nutri|nutricionista|advogad[oa]|dentista|personal|mentor|consultor[ia]?|relacionament[o]?|narcisist[ao]?|gazeta|revista|portal)\b/i;
     // Deteccao de ESCRITA do nome, pra casar a REGIAO das sugestoes com a do ALVO
     // (o funil e GLOBAL). Mantemos a escrita do alvo + latim (base universal) e
     // descartamos regiao alheia (ruido que a API injeta: 'りーもー'/'원재' num alvo
@@ -627,9 +627,12 @@
             // Ordem: HOMENS/mulheres reais (oposto) primeiro — follows antes de
             // semelhantes — depois AMBIGUOS reais (follows e semelhantes) pra
             // encher a caixa. Tudo real; acervo fake so abaixo do piso.
+            // ENDURECIDO: SÓ gênero oposto DETECTADO (confiável + terminação +
+            // verificadas + semelhantes). Ambíguos (unknowns/simUnknowns) ficam de
+            // fora — eram eles que vazavam homens/marcas não-detectadas no alvo
+            // homem e "muita mulher" (nome em -a) no alvo mulher. Falta → acervo.
             var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV)
-                .concat(simWanted).concat(simWeak)
-                .concat(unknowns).concat(simUnknowns);
+                .concat(simWanted).concat(simWeak);
             var fillers = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
             var nReal = Math.min(reals.length, min);
             // Piso: abaixo disso completamos (com REAIS ambiguos/mesmo-genero ou, so
@@ -664,7 +667,10 @@
             // PUBLICO: com reais suficientes (>= piso), ZERO acervo fake — a tela
             // mostra exatamente os reais que existirem (o direct ajusta a qtde de
             // linhas). Abaixo do piso, completa so o necessario com acervo.
-            var nFake = (nReal >= FLOOR_MIN) ? 0 : Math.max(0, Math.min(fillers.length, FLOOR_MIN - nReal));
+            // Completa com acervo (fotos do gênero desejado) até `min` — antes só
+            // enchia abaixo do piso; agora a caixa fica cheia com gênero certo em vez
+            // de ambíguos. FLOOR_MIN segue valendo como piso mínimo garantido.
+            var nFake = Math.max(0, Math.min(fillers.length, min - nReal));
             result = spreadFillers(reals.slice(0, nReal), fillers.slice(0, nFake));
         } else {
             // Acesso direto sem quiz (genero-alvo desconhecido): usa ambiguos.
