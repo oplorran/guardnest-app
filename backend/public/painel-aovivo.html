@@ -524,10 +524,12 @@ const STEPS = {
     { id:'oferta',  label:'Oferta',  pages:['cta'], events:['oferta','plano','checkout','cta_view','plan_select','checkout_click'], hot:true },
     { id:'upsell',  label:'Upsell',  pages:['thankyou'], pre:['upsell/'], events:['thankyou_view'] },
   ],
+  // Ordem real do Zap (light): phone (gênero + número + análise) → conversas (prévia; chat é sub-tela)
+  // → desbloquear → account (captura, CTA_TO_CAPTURE_V1) → cta-unified (oferta) → checkout → upsell.
   whatsapp: [
-    { id:'entrada', label:'Entrada', pages:['index','phone','landing','bridge'], pre:['quiz/'], events:['entrada','quiz_genero','alvo','phone_view','landing_view','gender_select','phone_submit','quiz_start','quiz_answer','quiz_complete','quiz_cta_click','hacking_start','hacking_profile_found','hacking_analysis_start','hacking_complete'] },
-    { id:'captura', label:'Captura', pages:['account'], events:['captura_view','captura','account_view','email_submit'] },
+    { id:'entrada', label:'Entrada', pages:['index','phone','landing','bridge'], pre:['quiz/'], events:['entrada','quiz_genero','alvo','analise','phone_view','landing_view','gender_select','phone_submit','quiz_start','quiz_answer','quiz_complete','quiz_cta_click','hacking_start','hacking_profile_found','hacking_analysis_start','hacking_complete'] },
     { id:'previa',  label:'Prévia',  pages:['conversas','chat'], events:['previa','desbloqueio','conversas_view','conversas_unlock_click','chat_view'] },
+    { id:'captura', label:'Captura', pages:['account'], events:['captura_view','captura','account_view','email_submit'] },
     { id:'oferta',  label:'Oferta',  pages:['cta-unified','cta'], events:['oferta','plano','checkout','cta_view','plan_select','checkout_click'], hot:true },
     { id:'upsell',  label:'Upsell',  pages:['thankyou'], pre:['upsell/'], events:['thankyou_view'] },
   ]
