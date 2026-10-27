@@ -535,7 +535,7 @@ function snapshot() {
             steps: r.steps,
             utm_source: r.utm_source, utm_campaign: r.utm_campaign, utm_content: r.utm_content,
             bot: r.bot || null,
-            ip_hint: r.cc ? null : r.ip_hint,
+            ip_hint: r.ip_hint || null, // só prefixo (2 grupos) — diagnóstico de geo suspeita no painel
             geo_src: r.geo_src || null,
             off_target: offTarget(r.funnel, r.cc),
             leaving: !!r.leaveAt,
