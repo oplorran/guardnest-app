@@ -317,6 +317,7 @@ function pushEvent(vid, event, d, ctx) {
         city: r ? r.city : null,
         region: r ? r.region : null,
         device: r ? r.device : null,
+        lat: r ? r.lat : null, lon: r ? r.lon : null,
         bot: r ? !!r.bot : false,
         utm_campaign: r ? r.utm_campaign : null,
     });
@@ -346,6 +347,7 @@ function pushPurchase(p) {
         cc: p.cc || (r && r.cc) || null,
         city: r ? r.city : null,
         host: r ? r.host : null,
+        lat: r ? r.lat : null, lon: r ? r.lon : null,
         utm_campaign: p.utm_campaign || (r && r.utm_campaign) || null,
     };
     purchases.push(rec);
@@ -355,6 +357,7 @@ function pushPurchase(p) {
         t: now, vid: p.vid ? shortId(p.vid) : '—', event: 'compra',
         funnel: rec.funnel, host: rec.host, page: r ? r.page : 'checkout',
         cc: rec.cc, city: rec.city, region: r ? r.region : null, device: r ? r.device : null,
+        lat: r ? r.lat : null, lon: r ? r.lon : null,
         bot: false, value: rec.value, currency: rec.currency, product: rec.product, product_type: rec.product_type,
         utm_campaign: rec.utm_campaign,
     });
