@@ -50,6 +50,7 @@ const MINUTE_MS = 60 * 1000;         // histórico 24h no banco
 const DAY_MAX = 24 * 60;
 const VISITORS_MAX = 5000;           // trava de segurança
 const PURCHASES_KEEP_MS = 24 * 60 * 60 * 1000;
+const RECENT_MS = 30 * 60 * 1000;    // janela do fluxo (Sankey)
 
 const visitors = new Map();          // vid -> record
 const events = [];                   // ring (mais novo no fim)
@@ -309,6 +310,8 @@ function touch(vid, d, ctx) {
             referrer: d.referrer ? String(d.referrer).slice(0, 200) : null,
             utm_source: utm.utm_source, utm_campaign: utm.utm_campaign, utm_content: utm.utm_content,
             steps: 0,
+            pages: [page || 'index'], // trilha de páginas (sem repetição consecutiva) — Sankey dos últimos 30 min
+            bought: false,
         };
         visitors.set(vid, r);
         if (!g) resolveGeoOnline(r, ctx.ip);
@@ -324,7 +327,10 @@ function touch(vid, d, ctx) {
     r.leaveAt = null;
     if (host) r.host = host;
     if (funnel && funnel !== 'outro') r.funnel = funnel;
-    if (page && page !== r.page) { r.page = page; r.path = path; r.pageSince = now; }
+    if (page && page !== r.page) {
+        r.page = page; r.path = path; r.pageSince = now;
+        if (r.pages[r.pages.length - 1] !== page) { r.pages.push(page); if (r.pages.length > 40) r.pages.shift(); }
+    }
     if (d.stage) r.stage = d.stage;
     if (!r.cc && ctx.ip) {
         const g = geoOf(ctx.ip);
@@ -399,7 +405,7 @@ function pushPurchase(p) {
     };
     purchases.push(rec);
     while (purchases.length && now - purchases[0].t > PURCHASES_KEEP_MS) purchases.shift();
-    if (r) r.steps++;
+    if (r) { r.steps++; r.bought = true; }
     pushToFeed({
         t: now, vid: p.vid ? shortId(p.vid) : '—', event: 'compra',
         funnel: rec.funnel, host: rec.host, page: r ? r.page : 'checkout',
@@ -419,8 +425,8 @@ function isActive(r, now) {
 function sweep(now) {
     now = now || Date.now();
     for (const [vid, r] of visitors) {
-        // mantém um pouco além do timeout para o feed/compra ainda acharem o registro
-        if (now - r.lastSeen > TIMEOUT_MS * 10) visitors.delete(vid);
+        // mantém 30 min depois do último sinal: o Sankey "últimos 30 min" lê daqui
+        if (now - r.lastSeen > RECENT_MS) visitors.delete(vid);
     }
 }
 
@@ -550,6 +556,15 @@ function snapshot() {
     const toArr = (o, key) => Object.entries(o).map(([k, n]) => ({ [key]: k, n })).sort((a, b) => b.n - a.n);
     const sales30 = purchases.filter(p => now - p.t <= 30 * 60 * 1000);
 
+    // Fluxo dos últimos 30 min: trilha de páginas de cada visitante visto na janela
+    // (ativo ou não). O painel mapeia página → etapa e desenha o Sankey.
+    const recent = [];
+    for (const r of visitors.values()) {
+        if (now - r.lastSeen > RECENT_MS) continue;
+        recent.push({ funnel: r.funnel, pages: r.pages, active: isActive(r, now), bot: !!r.bot, bought: !!r.bought, cc: r.cc, host: r.host, utm_campaign: r.utm_campaign });
+        if (recent.length >= 1500) break;
+    }
+
     return {
         now,
         timeout_s: TIMEOUT_MS / 1000,
@@ -572,6 +587,7 @@ function snapshot() {
         sales_30m: { n: sales30.length, value: Math.round(sales30.reduce((s, p) => s + (p.currency === 'USD' ? p.value : 0), 0) * 100) / 100 },
         sales_24h: { n: purchases.length, value: Math.round(purchases.reduce((s, p) => s + (p.currency === 'USD' ? p.value : 0), 0) * 100) / 100 },
         purchases: purchases.slice(-30).reverse(),
+        recent,
     };
 }
 
