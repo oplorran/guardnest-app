@@ -338,7 +338,7 @@
 <script>
 let tk = localStorage.getItem('funil_tk') || '';
 let DATA = null, TAB = 'gram';
-let REC = [], recPlayer = null, recActiveId = null, REC_LOADED = false, pendingRecStage = null;
+let REC = [], recPlayer = null, recActiveId = null, REC_LOADED = false, pendingRecStage = null, pendingRecVid = null; // pendingRecVid: deep link ?rec=<vid> do /ao-vivo
 let LIVE_TIMER = null; // declarado no topo: boot() chama startLive() antes da posição antiga (TDZ)
 const H = () => ({Authorization:'Bearer '+tk,'Content-Type':'application/json'});
 (function(){const t=localStorage.getItem('intel_theme');if(t)document.documentElement.setAttribute('data-theme',t);})();
@@ -354,7 +354,20 @@ async function doLogin(){
     tk=d.token; localStorage.setItem('funil_tk',tk); boot();
   }catch(e){document.getElementById('loginErr').textContent='Erro de conexão';}
 }
-function boot(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('intel_theme')||'dark');loadAll();startLive();}
+function boot(){
+  document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';applyTheme(localStorage.getItem('intel_theme')||'dark');loadAll();startLive();
+  // Deep link do painel /ao-vivo: ?rec=<visitor_id> abre Gravações e toca a sessão desse visitante.
+  try{ const vid=new URLSearchParams(location.search).get('rec'); if(vid){ pendingRecVid=vid; document.getElementById('recFunnel').value=''; document.getElementById('recDays').value='3'; setTab('rec'); } }catch(e){}
+}
+function openPendingRec(){
+  if(!pendingRecVid) return;
+  const vid=pendingRecVid; pendingRecVid=null;
+  const s=REC.find(x=>x.vid===vid);
+  if(s){ playRec(s.session_id); return; }
+  document.getElementById('player').innerHTML='';
+  const em=document.getElementById('emptyStage'); em.style.display='flex';
+  em.innerHTML='<div class="big">🫧</div>Sem gravação para este visitante.<br><span style="font-size:11px">Só ~30% dos acessos em zapstalker.com são gravados.</span>';
+}
 function toggleTheme(){applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light');}
 function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('intel_theme',t);document.getElementById('themeBtn').textContent=t==='light'?'☀️':'🌙';}
 function setTab(f){
@@ -624,6 +637,7 @@ async function loadRec(){
   }catch(e){return;}
   syncStageOptions();
   renderRecList();
+  openPendingRec();
 }
 function syncStageOptions(){
   const sel=document.getElementById('recStage'), cur=pendingRecStage||sel.value;

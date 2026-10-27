@@ -921,6 +921,7 @@ router.get('/api/admin/intel/rec-sessions', authenticateToken, requireSlugOrAdmi
 
         const rows = q.rows.map((r) => ({
             session_id: r.session_id,
+            vid: r.vid || null, // painel /ao-vivo abre a gravação por visitante (?rec=<vid>)
             funnel: r.funnel, lang: r.lang,
             started: r.started, ended: r.ended,
             durationMs: (new Date(r.ended) - new Date(r.started)) || 0,

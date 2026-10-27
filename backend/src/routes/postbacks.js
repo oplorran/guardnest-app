@@ -2120,6 +2120,26 @@ async function perfectpayWebhookHandler(req, res) {
             ]);
             console.log(`✅ PerfectPay: Transaction saved: ${transactionId}`);
             kickResolveByEmail(pool, buyerEmail);
+
+            // Painel ao vivo (/ao-vivo): compra aprovada entra no feed e no KPI de
+            // vendas. Só enum 2/8 (aprovada/autorizada) — o 10 "completed" chega 30
+            // dias depois com o mesmo id e não é venda nova. Memória só; fail-open.
+            if (mappedStatus === 'approved' && (statusEnum === '2' || statusEnum === '8')) {
+                try {
+                    const livePresence = require('../lib/live-presence');
+                    const raw = parseFloat(saleAmount) || 0;
+                    const isBRL = (body.currency_enum || 0) === 1;
+                    const usd = isBRL ? Math.round(raw * parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18') * 100) / 100 : raw;
+                    const channel = isInstaProduct(productName, productCode) ? 'insta'
+                        : isTinderProduct(productName, productCode) ? 'tinder' : 'whatsapp';
+                    const cc = (buyerCountry && /^[A-Za-z]{2}$/.test(String(buyerCountry))) ? String(buyerCountry).toUpperCase() : null;
+                    livePresence.pushPurchase({
+                        tx: transactionId, funnel: `${channel}-${funnelLanguage || 'en'}`,
+                        value: usd, currency: 'USD', product: productName, product_type: productType,
+                        cc, vid: postbackVid || null, utm_campaign: utmCampaign || null,
+                    });
+                } catch (_) { /* nunca derruba o postback */ }
+            }
         } catch (dbError) {
             console.error(`❌ PerfectPay DB ERROR: ${dbError.message}`);
             pool.query(`INSERT INTO postback_logs (content_type, body, created_at) VALUES ('PP_DB_ERROR', $1, NOW())`, 

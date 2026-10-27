@@ -35,7 +35,7 @@
   a{color:inherit}
 
   /* ---- header ---- */
-  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
   .brand h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.6px;display:flex;align-items:center;gap:10px}
   .brand .sub{color:var(--mut);font-size:12.5px;margin-top:4px;letter-spacing:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .ldot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(255,107,132,.16),0 0 14px rgba(255,107,132,.7);animation:pulse 1.4s ease infinite}
@@ -47,38 +47,49 @@
   .btn:hover{border-color:var(--bd2);background:var(--card2);transform:translateY(-1px)}
   .btn.p{background:linear-gradient(135deg,var(--ac),var(--ac2));border:0;color:#fff;box-shadow:var(--glow)}
   .btn.icon{width:40px;padding:0;justify-content:center}
+  .btn.on{border-color:var(--ac);box-shadow:0 0 0 3px rgba(124,107,255,.18)}
   .btn.sm{height:30px;padding:0 10px;font-size:12px;border-radius:9px}
   input{height:40px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:13px;font-weight:600;font-family:inherit;padding:0 13px}
   input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px rgba(124,107,255,.18)}
 
   .pills{display:flex;gap:8px;flex-wrap:wrap}
-  .pill{font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--bd);color:var(--mut)}
+  .pill{font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--bd);color:var(--mut);cursor:pointer;transition:.15s;user-select:none}
+  .pill:hover{border-color:var(--bd2);transform:translateY(-1px)}
   .pill b{color:var(--tx);font-variant-numeric:tabular-nums}
   .pill.ig{border-color:rgba(255,92,154,.35)} .pill.ig b{color:var(--pink)}
   .pill.wa{border-color:rgba(52,216,170,.35)} .pill.wa b{color:var(--grn)}
+  .pill.sel{background:var(--ac);border-color:var(--ac);color:#fff} .pill.sel b{color:#fff}
+  .pill.bot{border-color:rgba(255,200,87,.4)} .pill.bot b{color:var(--yel)}
+  .pill.bot.off{opacity:.55;text-decoration:line-through}
+
+  .fbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 14px;font-size:12.5px;color:var(--mut);font-weight:600}
+  .fbar .tag{cursor:pointer}
 
   /* ---- KPIs ---- */
-  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
-  @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}
+  @media (max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}}
   @media (max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}}
-  .kpi{background:var(--card);border:1px solid var(--bd);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden;min-height:108px}
+  .kpi{background:var(--card);border:1px solid var(--bd);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden;min-height:112px}
   .kpi .lbl{font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
-  .kpi .val{font-size:34px;font-weight:900;letter-spacing:-1.5px;margin-top:6px;line-height:1;font-variant-numeric:tabular-nums;transition:color .3s}
+  .kpi .val{font-size:32px;font-weight:900;letter-spacing:-1.5px;margin-top:6px;line-height:1;font-variant-numeric:tabular-nums;transition:color .3s}
+  .kpi .val small{font-size:14px;font-weight:800;letter-spacing:0;color:var(--mut);margin-left:4px}
   .kpi .val.flash{color:var(--ac2)}
-  .kpi .sub{font-size:12px;color:var(--mut);margin-top:8px;font-weight:600}
+  .kpi .sub{font-size:12px;color:var(--mut);margin-top:8px;font-weight:600;position:relative}
   .kpi.main{background:linear-gradient(160deg,rgba(124,107,255,.18),rgba(124,107,255,.02)),var(--card);border-color:rgba(124,107,255,.35)}
-  .kpi.main .val{font-size:46px}
+  .kpi.main .val{font-size:44px}
   .kpi svg.spark{position:absolute;left:0;right:0;bottom:0;width:100%;height:46px;opacity:.75}
+  .kpi.hot .val{color:var(--yel)} .kpi.win .val{color:var(--grn)} .kpi.warn .val{color:var(--red)}
   .devbars{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-  .devrow{display:grid;grid-template-columns:62px 1fr 30px;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mut)}
+  .devrow{display:grid;grid-template-columns:58px 1fr 28px;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mut)}
   .devrow .tr{height:8px;border-radius:999px;background:var(--card2);overflow:hidden}
   .devrow .tr i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .6s cubic-bezier(.2,.8,.2,1)}
   .devrow b{color:var(--tx);text-align:right;font-variant-numeric:tabular-nums}
 
   /* ---- grid ---- */
   .grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:14px;margin-bottom:14px}
+  .grid2b{display:grid;grid-template-columns:minmax(320px,1fr) minmax(0,2fr);gap:14px;margin-bottom:14px}
   .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
-  @media (max-width:1100px){.grid2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}}
+  @media (max-width:1100px){.grid2,.grid2b{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}}
   .card{background:var(--card);border:1px solid var(--bd);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);min-width:0}
   .chead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
   .chead h3{margin:0;font-size:14.5px;font-weight:800;letter-spacing:-.2px;display:flex;align-items:center;gap:8px}
@@ -117,25 +128,34 @@
   .prow .pn{font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;position:relative}
 
   /* ---- simple lists ---- */
-  .slist{display:flex;flex-direction:column;gap:4px}
-  .srow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;font-size:12.5px;font-weight:600}
+  .slist{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto}
+  .srow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer;transition:.12s}
   .srow:hover{background:var(--card2)}
+  .srow.sel{background:rgba(124,107,255,.16);box-shadow:inset 0 0 0 1px var(--ac)}
   .srow .n{font-weight:900;font-variant-numeric:tabular-nums}
   .srow .mini{color:var(--mut2);font-size:11px;margin-left:6px}
+  .srow .l{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .flag{font-size:15px;margin-right:6px;vertical-align:-1px}
+  .offer-mini{font-size:10.5px;font-weight:800;color:var(--yel);margin-left:6px}
 
   /* ---- feed ---- */
-  .feed{display:flex;flex-direction:column;gap:3px;max-height:420px;overflow:auto;padding-right:4px}
+  .feed{display:flex;flex-direction:column;gap:3px;max-height:440px;overflow:auto;padding-right:4px}
   .fev{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:7px 8px;border-radius:10px;font-size:12.5px;animation:fin .5s ease}
-  @keyframes fin{from{background:rgba(124,107,255,.25);transform:translateY(-4px)}to{background:transparent;transform:none}}
+  .fev.buy{background:rgba(52,216,170,.08);box-shadow:inset 0 0 0 1px rgba(52,216,170,.25)}
+  @keyframes fin{from{background:rgba(124,107,255,.25);transform:translateY(-4px)}to{transform:none}}
   .fev .t{color:var(--mut2);font-weight:700;font-variant-numeric:tabular-nums;font-size:11.5px;padding-top:1px}
   .fev .w{min-width:0}
   .fev .w .l1{font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .fev .w .l2{color:var(--mut);font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tag{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--card2);border:1px solid var(--bd);color:var(--mut)}
+  .tag{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--card2);border:1px solid var(--bd);color:var(--mut);white-space:nowrap}
   .tag.ig{color:var(--pink);border-color:rgba(255,92,154,.35)} .tag.wa{color:var(--grn);border-color:rgba(52,216,170,.35)}
   .tag.hot{color:var(--yel);border-color:rgba(255,200,87,.45);background:rgba(255,200,87,.1)}
   .tag.buy{color:#fff;background:linear-gradient(135deg,var(--grn),#1fb48a);border:0}
+  .tag.bot{color:var(--yel);border-color:rgba(255,200,87,.45)}
+  .tag.off{color:var(--cya);border-color:rgba(56,189,248,.4)}
+  .tag.stuck{color:var(--red);border-color:rgba(255,107,132,.45);background:rgba(255,107,132,.08)}
+  .tag.rec{color:var(--ac2);border-color:rgba(124,107,255,.45);cursor:pointer;text-decoration:none}
+  .tag.rec:hover{background:rgba(124,107,255,.16)}
 
   /* ---- table ---- */
   table{width:100%;border-collapse:collapse;font-size:12.5px}
@@ -143,8 +163,15 @@
   td{padding:9px 10px;border-bottom:1px solid var(--bd);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
   tr:hover td{background:var(--card2)}
   td.mut{color:var(--mut)}
-  .tblwrap{overflow:auto;max-height:520px}
+  .tblwrap{overflow:auto;max-height:560px}
   .leaving{opacity:.5}
+  tr.isbot td{opacity:.6}
+
+  /* ---- 24h chart ---- */
+  .chart24{width:100%;height:150px;display:block}
+  .chart24 text{font-size:10px;fill:var(--mut2);font-weight:700}
+  .clegend{display:flex;gap:14px;font-size:11.5px;color:var(--mut);font-weight:700;margin-top:6px}
+  .clegend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:2px}
 
   .empty{text-align:center;color:var(--mut);padding:28px 14px;font-size:13px;font-weight:600}
   .empty .big{font-size:28px;margin-bottom:6px;opacity:.5}
@@ -181,11 +208,15 @@
     </div>
     <div class="controls">
       <div class="pills" id="funnelPills"></div>
+      <span class="pill bot" id="botPill" style="display:none" title="Clique para mostrar/ocultar bots (crawler, Meta, headless)"></span>
+      <button id="soundBtn" class="btn icon" onclick="toggleSound()" title="Som ao entrar no checkout / comprar">🔕</button>
       <a class="btn" href="/painel-funil" title="Onde o lead cai">📊 Funil</a>
       <button class="btn icon" onclick="fitMap()" title="Enquadrar no mapa">⤢</button>
       <button id="themeBtn" class="btn icon" onclick="toggleTheme()" title="Tema">🌙</button>
     </div>
   </div>
+
+  <div class="fbar" id="fbar" style="display:none"></div>
 
   <div class="kpis">
     <div class="kpi main">
@@ -199,15 +230,20 @@
       <div class="val" id="kPeak">0</div>
       <div class="sub">máximo simultâneo</div>
     </div>
-    <div class="kpi">
+    <div class="kpi hot">
       <div class="lbl">Na oferta / checkout</div>
-      <div class="val" id="kOffer" style="color:var(--yel)">0</div>
+      <div class="val" id="kOffer">0</div>
       <div class="sub" id="kOfferSub">vendo preço ou indo pagar</div>
     </div>
-    <div class="kpi">
-      <div class="lbl">Países</div>
-      <div class="val" id="kCountries">0</div>
-      <div class="sub" id="kCountriesSub">—</div>
+    <div class="kpi warn">
+      <div class="lbl">Travados</div>
+      <div class="val" id="kStuck">0</div>
+      <div class="sub" id="kStuckSub">2+ min parados na oferta/captura</div>
+    </div>
+    <div class="kpi win">
+      <div class="lbl">Vendas · 30 min</div>
+      <div class="val" id="kSales">0</div>
+      <div class="sub" id="kSalesSub">—</div>
     </div>
     <div class="kpi">
       <div class="lbl">Dispositivos</div>
@@ -230,16 +266,28 @@
 
   <div class="grid3">
     <div class="card">
+      <div class="chead"><h3>📣 Por campanha</h3><span class="hint">ao vivo · <span style="color:var(--yel)">na oferta</span></span></div>
+      <div class="slist" id="campaigns"></div>
+    </div>
+    <div class="card">
       <div class="chead"><h3>🌐 Por domínio</h3></div>
       <div class="slist" id="hosts"></div>
     </div>
     <div class="card">
-      <div class="chead"><h3>🗺️ Por país</h3></div>
+      <div class="chead"><h3>🗺️ Por país</h3><span class="hint" id="ccHint"></span></div>
       <div class="slist" id="countries"></div>
     </div>
+  </div>
+
+  <div class="grid2b">
     <div class="card">
       <div class="chead"><h3>⚡ Etapas em tempo real</h3><span class="hint">últimos eventos</span></div>
       <div class="feed" id="feed"></div>
+    </div>
+    <div class="card">
+      <div class="chead"><h3>🕒 Últimas 24h</h3><span class="hint" id="dayHint">ativos por minuto · sobrevive a redeploy</span></div>
+      <svg class="chart24" id="chart24" viewBox="0 0 900 150" preserveAspectRatio="none"></svg>
+      <div class="clegend"><span><i style="background:var(--ac2)"></i>Humanos</span><span><i style="background:var(--mut2)"></i>Total (c/ bots)</span><span><i style="background:var(--grn);height:8px;width:8px;border-radius:50%"></i>Venda</span></div>
     </div>
   </div>
 
@@ -247,7 +295,7 @@
     <div class="chead"><h3>👥 Visitantes</h3><span class="hint" id="visHint"></span></div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>Onde</th><th>Funil</th><th>Domínio</th><th>Página</th><th>Disp.</th><th>No funil há</th><th>Último sinal</th><th>Origem</th></tr></thead>
+        <thead><tr><th>Onde</th><th>Funil</th><th>Domínio</th><th>Página</th><th>Disp.</th><th>No funil há</th><th>Último sinal</th><th>Origem</th><th></th></tr></thead>
         <tbody id="visBody"></tbody>
       </table>
     </div>
@@ -256,18 +304,23 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
+/* Tudo declarado ANTES do boot() lá embaixo (TDZ: boot roda no parse se já há token). */
 let tk = localStorage.getItem('funil_tk') || '';
 const H = () => ({Authorization:'Bearer '+tk,'Content-Type':'application/json'});
 (function(){const t=localStorage.getItem('intel_theme');if(t)document.documentElement.setAttribute('data-theme',t);})();
 
 const POLL_MS = 2500;
-// Tudo declarado ANTES do boot() lá embaixo (TDZ: boot roda no parse se já há token).
-let TIMER=null, LAST=null, LAST_OK=0, PREV_TOTAL=null, MAP=null, TILES=null, WORLD=null, MARKERS=new Map(), FIRST_FIT=true, FEED_KEYS=new Set();
+const STUCK_S = 120;
+let TIMER=null, LAST=null, LAST_OK=0, PREV_TOTAL=null, MAP=null, TILES=null, WORLD=null, MARKERS=new Map(), FIRST_FIT=true, FEED_KEYS=new Set(), AUDIO=null;
 const WORLD_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json';
+const FILTER = { funnel:null, host:null, cc:null, campaign:null };
+let HUMANS_ONLY = (localStorage.getItem('aovivo_humans')||'1')==='1';
+let SOUND = localStorage.getItem('aovivo_sound')==='1';
 
 /* ===== labels ===== */
 const FUNNEL_LABEL = { 'insta-en':'📸 Gram EN','insta-es':'📸 Gram ES','insta-pt':'📸 Gram PT','insta-fr':'📸 Gram FR','insta-it':'📸 Gram IT','insta-de':'📸 Gram DE',
-  'whatsapp-en':'💬 Zap EN','whatsapp-es':'💬 Zap ES','whatsapp-pt':'💬 Zap PT','whatsapp-fr':'💬 Zap FR','whatsapp-it':'💬 Zap IT','whatsapp-de':'💬 Zap DE','outro':'❓ Outro' };
+  'whatsapp-en':'💬 Zap EN','whatsapp-es':'💬 Zap ES','whatsapp-pt':'💬 Zap PT','whatsapp-fr':'💬 Zap FR','whatsapp-it':'💬 Zap IT','whatsapp-de':'💬 Zap DE',
+  'tinder-en':'🔥 Tinder EN','tinder-es':'🔥 Tinder ES','outro':'❓ Outro' };
 const PAGE_LABEL = {
   insta: { index:'Quiz / entrada', analyzing:'Análise', direct:'Prévia (direct)', feed2716:'Prévia (feed)', 'chat-1':'Chat 1','chat-2':'Chat 2','chat-3':'Chat 3','chat-4':'Chat 4','chat-5':'Chat 5', 'lead-capture':'Captura', cta:'Oferta', 'image-proxy':'Proxy' },
   whatsapp: { index:'Entrada', phone:'Entrada (telefone)', account:'Captura (conta)', conversas:'Prévia (conversas)', chat:'Chat', 'cta-unified':'Oferta', cta:'Oferta', dashboard:'Área do cliente', login:'Login', landing:'Landing', bridge:'Bridge' }
@@ -276,9 +329,12 @@ const EVENT_LABEL = { entrada:'Entrada', quiz_descobrir:'Quiz 1', quiz_genero:'Q
   landing_view:'Landing', phone_view:'Telefone', phone_submit:'Telefone enviado', gender_select:'Gênero', email_submit:'E-mail', account_view:'Conta', conversas_view:'Conversas', conversas_unlock_click:'Desbloquear', chat_view:'Chat', cta_view:'Oferta', plan_select:'Plano', checkout_click:'Checkout', purchase:'Compra', thankyou_view:'Obrigado', quiz_start:'Quiz', quiz_answer:'Quiz resposta', quiz_complete:'Quiz fim', quiz_cta_click:'Quiz CTA',
   hacking_start:'Hack início', hacking_profile_found:'Perfil achado', hacking_analysis_start:'Analisando', hacking_complete:'Hack fim', dashboard_view:'Dashboard' };
 const HOT = new Set(['oferta','plano','checkout','cta_view','plan_select','checkout_click']);
+const CHECKOUT_EV = new Set(['checkout','checkout_click']);
 const BUY = new Set(['compra','purchase']);
 const OFFER_PAGES = new Set(['cta','cta-unified']);
+const STUCK_PAGES = new Set(['cta','cta-unified','lead-capture','account']);
 const DEV_LABEL = { ios:'iPhone', android:'Android', desktop:'Desktop', mobile:'Mobile', outro:'Outro' };
+const BOT_LABEL = { sem_ua:'sem user-agent', meta_ip:'IP da Meta', ua_bot:'UA de robô/headless' };
 
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const flag = cc => { if(!cc||cc==='??') return '🌐'; try { return String.fromCodePoint(...[...cc.toUpperCase()].map(c=>127397+c.charCodeAt(0))); } catch(e){ return '🌐'; } };
@@ -296,7 +352,11 @@ function plabel(funnel, page){
 }
 const ago = s => s<60 ? s+'s' : s<3600 ? Math.floor(s/60)+'min' : Math.floor(s/3600)+'h'+String(Math.floor((s%3600)/60)).padStart(2,'0');
 const hhmmss = t => new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const hhmm = t => new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const usd = v => 'US$ '+(Math.round(v*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:2});
 const where = (r, short) => { const c = r.city || (r.region?('' + r.region):'') ; const nm = c ? (short? c : c + (r.region && r.city ? ', '+r.region : '')) : cname(r.cc); return flag(r.cc)+' '+esc(nm); };
+const campKey = v => v.utm_campaign || v.utm_source || '(sem UTM)';
+const isStuck = v => STUCK_PAGES.has(v.page) && v.on_page_s >= STUCK_S && !v.bot;
 
 /* ===== auth ===== */
 if(tk) boot();
@@ -315,6 +375,8 @@ function boot(){
   document.getElementById('loginBox').style.display='none';
   document.getElementById('appBox').style.display='block';
   applyTheme(localStorage.getItem('intel_theme')||'dark');
+  document.getElementById('soundBtn').textContent = SOUND?'🔔':'🔕';
+  document.getElementById('soundBtn').classList.toggle('on', SOUND);
   initMap();
   poll(); TIMER=setInterval(()=>{ if(!document.hidden) poll(); }, POLL_MS);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); });
@@ -327,14 +389,64 @@ function applyTheme(t){
   if(MAP) restyleMap();
 }
 
+/* ===== filtros ===== */
+function setFilter(k, v){
+  FILTER[k] = (FILTER[k]===v) ? null : v;
+  if(LAST) render(LAST);
+}
+function clearFilters(){ for(const k in FILTER) FILTER[k]=null; if(LAST) render(LAST); }
+function toggleHumans(){ HUMANS_ONLY=!HUMANS_ONLY; localStorage.setItem('aovivo_humans',HUMANS_ONLY?'1':'0'); if(LAST) render(LAST); }
+function passes(v){
+  if(HUMANS_ONLY && v.bot) return false;
+  if(FILTER.funnel && v.funnel!==FILTER.funnel) return false;
+  if(FILTER.host && v.host!==FILTER.host) return false;
+  if(FILTER.cc && (v.cc||'??')!==FILTER.cc) return false;
+  if(FILTER.campaign && campKey(v)!==FILTER.campaign) return false;
+  return true;
+}
+function renderFbar(){
+  const el=document.getElementById('fbar');
+  const parts=[];
+  if(FILTER.funnel) parts.push(`<span class="tag ${chan(FILTER.funnel)}" onclick="setFilter('funnel',null)">${flabel(FILTER.funnel)} ✕</span>`);
+  if(FILTER.host) parts.push(`<span class="tag" onclick="setFilter('host',null)">🌐 ${esc(FILTER.host)} ✕</span>`);
+  if(FILTER.cc) parts.push(`<span class="tag" onclick="setFilter('cc',null)">${flag(FILTER.cc)} ${esc(cname(FILTER.cc))} ✕</span>`);
+  if(FILTER.campaign) parts.push(`<span class="tag" onclick="setFilter('campaign',null)">📣 ${esc(FILTER.campaign)} ✕</span>`);
+  if(!parts.length){ el.style.display='none'; return; }
+  el.style.display='flex';
+  el.innerHTML='Filtro: '+parts.join('')+` <button class="btn sm" onclick="clearFilters()">limpar</button>`;
+}
+
+/* ===== som ===== */
+function toggleSound(){
+  SOUND=!SOUND; localStorage.setItem('aovivo_sound',SOUND?'1':'0');
+  const b=document.getElementById('soundBtn'); b.textContent=SOUND?'🔔':'🔕'; b.classList.toggle('on',SOUND);
+  if(SOUND) beep('checkout'); // gesto do usuário libera o áudio
+}
+function beep(kind){
+  if(!SOUND) return;
+  try{
+    AUDIO = AUDIO || new (window.AudioContext||window.webkitAudioContext)();
+    const ctx=AUDIO, t0=ctx.currentTime;
+    const notes = kind==='compra' ? [[880,0,.12],[1174.7,.13,.14],[1760,.28,.22]] : [[660,0,.09]];
+    for(const [f,dt,dur] of notes){
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t0+dt); g.gain.exponentialRampToValueAtTime(0.18,t0+dt+.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+dt+dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t0+dt); o.stop(t0+dt+dur+.02);
+    }
+  }catch(e){}
+}
+
 /* ===== map =====
    Mapa vetorial (países do world-atlas, TopoJSON via jsDelivr) desenhado pelo
-   Leaflet — sem servidor de tiles, sem API key, estilo dark próprio. Se o JSON
-   não carregar, cai nos tiles cinza-escuro da Esri (sem chave). */
+   Leaflet — sem servidor de tiles, sem API key, estilo dark próprio. Antártida
+   fora e recorte acima de ~78°N (ninguém lá; o Ártico esticado no Mercator só
+   rouba espaço). Se o JSON não carregar, cai nos tiles cinza-escuro da Esri. */
 function initMap(){
   if(MAP || typeof L==='undefined') return;
-  MAP = L.map('map',{worldCopyJump:true,minZoom:1,maxZoom:7,zoomControl:true,attributionControl:true,maxBounds:[[-85,-200],[85,200]],maxBoundsViscosity:.6}).setView([22,0],2);
+  MAP = L.map('map',{worldCopyJump:false,minZoom:2,maxZoom:8,zoomControl:true,attributionControl:true,maxBounds:[[-60,-190],[80,190]],maxBoundsViscosity:.8}).setView([20,-20],2);
   MAP.attributionControl.setPrefix('');
+  MAP.on('zoomend moveend', ()=>{ if(LAST) renderMarkers(LAST._agg); });
   loadWorld();
 }
 function worldStyle(){
@@ -345,11 +457,25 @@ async function loadWorld(){
   try{
     const [topo] = await Promise.all([ fetch(WORLD_URL).then(r=>r.json()), loadScript('https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js') ]);
     const geo = topojson.feature(topo, topo.objects.countries);
+    geo.features = geo.features.filter(f => String(f.id)!=='010'); // Antártida
+    fixAntimeridian(geo);
     WORLD = L.geoJSON(geo,{style:worldStyle,interactive:false}).addTo(MAP);
     WORLD.bringToBack();
     MAP.attributionControl.addAttribution('Natural Earth · world-atlas');
-  }catch(e){
-    setTiles();
+  }catch(e){ setTiles(); }
+}
+// Rússia (Chukotka) e Fiji têm anéis que saltam de +178° para −180°; o Leaflet
+// liga os dois pontos com uma reta pelo mapa inteiro (a "linha no topo"). Nesses
+// anéis, longitude negativa vira +360 (−180 → 180), e o traçado segue contínuo.
+function fixAntimeridian(geo){
+  const fixRing = ring => {
+    let jump=false; for(let i=1;i<ring.length;i++){ if(Math.abs(ring[i][0]-ring[i-1][0])>180){ jump=true; break; } }
+    if(jump) for(const pt of ring){ if(pt[0]<0) pt[0]+=360; }
+  };
+  for(const f of geo.features){
+    const g=f.geometry; if(!g) continue;
+    if(g.type==='Polygon') g.coordinates.forEach(fixRing);
+    else if(g.type==='MultiPolygon') g.coordinates.forEach(poly=>poly.forEach(fixRing));
   }
 }
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
@@ -359,40 +485,59 @@ function setTiles(){
   const svc = light ? 'World_Light_Gray_Base' : 'World_Dark_Gray_Base';
   TILES = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/'+svc+'/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Tiles &copy; Esri'}).addTo(MAP);
 }
-function restyleMap(){
-  if(WORLD) WORLD.setStyle(worldStyle());
-  else if(TILES) setTiles();
-}
+function restyleMap(){ if(WORLD) WORLD.setStyle(worldStyle()); else if(TILES) setTiles(); }
 function fitMap(){
-  if(!MAP||!LAST||!LAST.points.length) return;
-  const b = L.latLngBounds(LAST.points.map(p=>[p.lat,p.lon]));
+  if(!MAP||!LAST||!LAST._agg||!LAST._agg.points.length) return;
+  const b = L.latLngBounds(LAST._agg.points.map(p=>[p.lat,p.lon]));
   MAP.fitBounds(b.pad(0.35),{maxZoom:6,animate:true});
 }
 function markerIcon(n, c){
-  const size = Math.min(44, 18 + Math.round(Math.sqrt(n)*7));
+  const size = Math.min(46, 18 + Math.round(Math.sqrt(n)*7));
   const col = chanColor(c);
   return L.divIcon({className:'lvmk', iconSize:[size*2.6,size*2.6], iconAnchor:[size*1.3,size*1.3],
     html:`<span class="halo" style="--c:${col};width:${size}px;height:${size}px"></span><span class="dot" style="--c:${col};width:${size}px;height:${size}px">${n>1?n:''}</span>`});
 }
-function pointChan(p){ let ig=0,wa=0; for(const f in p.funnels){ if(f.startsWith('insta')) ig+=p.funnels[f]; else if(f.startsWith('whatsapp')) wa+=p.funnels[f]; } if(ig&&wa) return 'mx'; return ig?'ig':wa?'wa':'ot'; }
-function renderMap(d){
-  if(!MAP) return;
-  const seen = new Set();
-  for(const p of d.points){
-    const key = p.lat.toFixed(1)+','+p.lon.toFixed(1);
+function pointChan(funnels){ let ig=0,wa=0; for(const f in funnels){ if(f.startsWith('insta')) ig+=funnels[f]; else if(f.startsWith('whatsapp')) wa+=funnels[f]; } if(ig&&wa) return 'mx'; return ig?'ig':wa?'wa':'ot'; }
+// Agrupa os pontos (já agregados por ~0,1°) pela distância NA TELA no zoom atual:
+// no zoom 2 a costa leste dos EUA vira 1 bolinha com número; ao dar zoom, separa.
+function clusterForScreen(points){
+  if(!MAP) return [];
+  const R=30;
+  const items = points.map(p=>({...p, px:MAP.latLngToContainerPoint([p.lat,p.lon]), keys:[p.lat.toFixed(1)+','+p.lon.toFixed(1)]})).sort((a,b)=>b.n-a.n);
+  const out=[];
+  for(const it of items){
+    let hit=null;
+    for(const c of out){ const dx=c.px.x-it.px.x, dy=c.px.y-it.px.y; if(dx*dx+dy*dy <= R*R){ hit=c; break; } }
+    if(!hit){ out.push({lat:it.lat,lon:it.lon,n:it.n,px:it.px,funnels:{...it.funnels},pages:{...it.pages},places:[it],keys:[...it.keys]}); continue; }
+    const tot=hit.n+it.n;
+    hit.lat=(hit.lat*hit.n+it.lat*it.n)/tot; hit.lon=(hit.lon*hit.n+it.lon*it.n)/tot; hit.n=tot;
+    for(const f in it.funnels) hit.funnels[f]=(hit.funnels[f]||0)+it.funnels[f];
+    for(const p in it.pages) hit.pages[p]=(hit.pages[p]||0)+it.pages[p];
+    hit.places.push(it); hit.keys.push(...it.keys);
+  }
+  return out;
+}
+function renderMarkers(agg){
+  if(!MAP||!agg) return;
+  const clusters = clusterForScreen(agg.points);
+  const seen=new Set();
+  for(const c of clusters){
+    const key=c.keys.sort().join('|');
     seen.add(key);
-    const c = pointChan(p);
-    const fl = Object.entries(p.funnels).sort((a,b)=>b[1]-a[1]).map(([f,n])=>`${flabel(f)} ×${n}`).join('<br>');
-    const pg = Object.entries(p.pages).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([f,n])=>`${esc(f)} ×${n}`).join(' · ');
-    const tip = `<b>${where(p)}</b> · ${p.n} ao vivo<br>${fl}<br><span style="color:var(--mut)">${pg}</span>`;
-    let m = MARKERS.get(key);
-    if(!m){ m = L.marker([p.lat,p.lon],{icon:markerIcon(p.n,c)}).addTo(MAP); m.bindTooltip(tip,{direction:'top',offset:[0,-10]}); m._n=p.n; m._c=c; MARKERS.set(key,m); }
-    else { if(m._n!==p.n||m._c!==c){ m.setIcon(markerIcon(p.n,c)); m._n=p.n; m._c=c; } m.setTooltipContent(tip); }
+    const ch=pointChan(c.funnels);
+    const fl=Object.entries(c.funnels).sort((a,b)=>b[1]-a[1]).map(([f,n])=>`${flabel(f)} ×${n}`).join('<br>');
+    const pg=Object.entries(c.pages).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([f,n])=>`${esc(f)} ×${n}`).join(' · ');
+    const places=c.places.slice().sort((a,b)=>b.n-a.n);
+    const head=places.length===1 ? where(places[0]) : `${flag(places[0].cc)} ${places.slice(0,3).map(p=>esc(p.city||cname(p.cc))).join(', ')}${places.length>3?` +${places.length-3}`:''}`;
+    const tip=`<b>${head}</b> · ${c.n} ao vivo<br>${fl}<br><span style="color:var(--mut)">${pg}</span>`;
+    let m=MARKERS.get(key);
+    if(!m){ m=L.marker([c.lat,c.lon],{icon:markerIcon(c.n,ch)}).addTo(MAP); m.bindTooltip(tip,{direction:'top',offset:[0,-10]}); m._n=c.n; m._c=ch; MARKERS.set(key,m); }
+    else { m.setLatLng([c.lat,c.lon]); if(m._n!==c.n||m._c!==ch){ m.setIcon(markerIcon(c.n,ch)); m._n=c.n; m._c=ch; } m.setTooltipContent(tip); }
   }
   for(const [key,m] of MARKERS){ if(!seen.has(key)){ MAP.removeLayer(m); MARKERS.delete(key); } }
-  document.getElementById('mapEmpty').style.display = d.points.length ? 'none' : 'flex';
-  document.getElementById('mapHint').textContent = d.points.length ? `${d.points.length} ${d.points.length===1?'local':'locais'} · cidade aproximada por IP` : 'cidade aproximada por IP';
-  if(FIRST_FIT && d.points.length){ FIRST_FIT=false; fitMap(); }
+  document.getElementById('mapEmpty').style.display = agg.points.length ? 'none' : 'flex';
+  document.getElementById('mapHint').textContent = agg.points.length ? `${agg.points.length} ${agg.points.length===1?'local':'locais'} · cidade aproximada por IP` : 'cidade aproximada por IP';
+  if(FIRST_FIT && agg.points.length){ FIRST_FIT=false; fitMap(); }
 }
 
 /* ===== poll ===== */
@@ -418,45 +563,85 @@ function tickAgo(){
   if(s>15) setConn(false);
 }
 
+/* ===== agregação no cliente (respeita filtros) ===== */
+function aggregate(vis){
+  const a={ total:vis.length, by_funnel:{}, by_host:{}, by_country:{}, by_device:{}, by_page:{}, by_campaign:{}, points:{}, offer:0, stuck:0, off:0, bots:0 };
+  for(const v of vis){
+    a.by_funnel[v.funnel]=(a.by_funnel[v.funnel]||0)+1;
+    a.by_host[v.host||'?']=(a.by_host[v.host||'?']||0)+1;
+    a.by_country[v.cc||'??']=(a.by_country[v.cc||'??']||0)+1;
+    a.by_device[v.device||'outro']=(a.by_device[v.device||'outro']||0)+1;
+    const pk=v.funnel+'|'+v.page; (a.by_page[pk]=a.by_page[pk]||{funnel:v.funnel,page:v.page,n:0}).n++;
+    const ck=campKey(v); const c=(a.by_campaign[ck]=a.by_campaign[ck]||{campaign:ck,source:v.utm_source||null,n:0,offer:0}); c.n++;
+    const inOffer=OFFER_PAGES.has(v.page)||HOT.has(v.stage||'');
+    if(inOffer){ a.offer++; c.offer++; }
+    if(isStuck(v)) a.stuck++;
+    if(v.off_target) a.off++;
+    if(v.bot) a.bots++;
+    if(v.lat!=null&&v.lon!=null){
+      const k=v.lat.toFixed(1)+','+v.lon.toFixed(1);
+      const p=(a.points[k]=a.points[k]||{lat:v.lat,lon:v.lon,n:0,cc:v.cc,city:v.city,region:v.region,funnels:{},pages:{}});
+      p.n++; p.funnels[v.funnel]=(p.funnels[v.funnel]||0)+1; p.pages[v.page]=(p.pages[v.page]||0)+1; if(!p.city&&v.city) p.city=v.city;
+    }
+  }
+  const toArr=(o,key)=>Object.entries(o).map(([k,n])=>({[key]:k,n})).sort((x,y)=>y.n-x.n);
+  a.by_host=toArr(a.by_host,'host'); a.by_country=toArr(a.by_country,'cc');
+  a.by_page=Object.values(a.by_page).sort((x,y)=>y.n-x.n);
+  a.by_campaign=Object.values(a.by_campaign).sort((x,y)=>y.n-x.n);
+  a.points=Object.values(a.points);
+  return a;
+}
+
 /* ===== render ===== */
 function render(d){
   document.getElementById('toutLbl').textContent = d.timeout_s;
-  // header total + pills
-  document.getElementById('hdrTotal').textContent = d.total;
-  const pills = Object.entries(d.by_funnel).sort((a,b)=>b[1]-a[1]).map(([f,n])=>`<span class="pill ${chan(f)}">${flabel(f)} <b>${n}</b></span>`).join('');
-  document.getElementById('funnelPills').innerHTML = pills;
+  const vis = d.visitors.filter(passes);
+  const agg = aggregate(vis); d._agg = agg;
+  const allHuman = d.visitors.filter(v=>!v.bot);
+
+  // header: pills de funil (clicáveis), pill de bots, filtro ativo
+  const base = HUMANS_ONLY ? allHuman : d.visitors;
+  const pf={}; for(const v of base) pf[v.funnel]=(pf[v.funnel]||0)+1;
+  document.getElementById('hdrTotal').textContent = agg.total;
+  document.getElementById('funnelPills').innerHTML = Object.entries(pf).sort((a,b)=>b[1]-a[1]).map(([f,n])=>`<span class="pill ${chan(f)} ${FILTER.funnel===f?'sel':''}" onclick="setFilter('funnel','${f}')">${flabel(f)} <b>${n}</b></span>`).join('');
+  const bp=document.getElementById('botPill');
+  if(d.bots>0){ bp.style.display='inline-flex'; bp.className='pill bot '+(HUMANS_ONLY?'off':''); bp.innerHTML=`🤖 <b>${d.bots}</b> ${d.bots===1?'bot':'bots'} ${HUMANS_ONLY?'ocultos':'visíveis'}`; bp.onclick=toggleHumans; } else bp.style.display='none';
+  renderFbar();
 
   // KPIs
   const kt=document.getElementById('kTotal');
-  kt.textContent=d.total;
-  if(PREV_TOTAL!==null && PREV_TOTAL!==d.total){ kt.classList.add('flash'); setTimeout(()=>kt.classList.remove('flash'),600); }
-  PREV_TOTAL=d.total;
-  const ig = Object.entries(d.by_funnel).filter(([f])=>f.startsWith('insta')).reduce((s,[,n])=>s+n,0);
-  const wa = Object.entries(d.by_funnel).filter(([f])=>f.startsWith('whatsapp')).reduce((s,[,n])=>s+n,0);
-  document.getElementById('kTotalSub').textContent = d.total ? `📸 ${ig} Gram · 💬 ${wa} Zap` : 'ninguém no funil agora';
+  kt.textContent=agg.total;
+  if(PREV_TOTAL!==null && PREV_TOTAL!==agg.total){ kt.classList.add('flash'); setTimeout(()=>kt.classList.remove('flash'),600); }
+  PREV_TOTAL=agg.total;
+  const ig=Object.entries(agg.by_funnel).filter(([f])=>f.startsWith('insta')).reduce((s,[,n])=>s+n,0);
+  const wa=Object.entries(agg.by_funnel).filter(([f])=>f.startsWith('whatsapp')).reduce((s,[,n])=>s+n,0);
+  document.getElementById('kTotalSub').innerHTML = agg.total ? `📸 ${ig} Gram · 💬 ${wa} Zap${agg.off?` · <span style="color:var(--cya)" title="${agg.off} com país fora do público do idioma do funil (VPN, farm, clique acidental)">🎯 ${agg.off} fora</span>`:''}` : 'ninguém no funil agora';
   document.getElementById('kPeak').textContent = d.peak_30m;
-  const offer = d.visitors.filter(v=>OFFER_PAGES.has(v.page) || HOT.has(v.stage||'')).length;
-  document.getElementById('kOffer').textContent = offer;
-  document.getElementById('kOfferSub').textContent = d.total ? `${Math.round(100*offer/d.total)}% dos ativos` : 'vendo preço ou indo pagar';
-  const cc = d.by_country.filter(c=>c.cc!=='??');
-  document.getElementById('kCountries').textContent = cc.length;
-  document.getElementById('kCountriesSub').innerHTML = cc.slice(0,5).map(c=>flag(c.cc)).join(' ') || '—';
+  document.getElementById('kOffer').textContent = agg.offer;
+  document.getElementById('kOfferSub').textContent = agg.total ? `${Math.round(100*agg.offer/agg.total)}% dos ativos` : 'vendo preço ou indo pagar';
+  document.getElementById('kStuck').textContent = agg.stuck;
+  document.getElementById('kStuckSub').textContent = agg.stuck ? 'parados 2+ min na oferta/captura' : '2+ min parados na oferta/captura';
+  document.getElementById('kSales').innerHTML = `${d.sales_30m.n}<small>${d.sales_30m.n?usd(d.sales_30m.value):''}</small>`;
+  document.getElementById('kSalesSub').textContent = d.sales_24h.n ? `24h: ${d.sales_24h.n} ${d.sales_24h.n===1?'venda':'vendas'} · ${usd(d.sales_24h.value)}` : 'nenhuma venda nas últimas 24h';
   renderSpark(d.history);
-  renderDev(d.by_device, d.total);
+  renderDev(agg.by_device, agg.total);
 
-  renderMap(d);
-  renderPages(d);
-  renderHosts(d);
-  renderCountries(d);
+  renderMarkers(agg);
+  renderPages(agg);
+  renderCampaigns(agg);
+  renderHosts(agg);
+  renderCountries(agg);
   renderFeed(d);
-  renderVisitors(d);
+  renderDay(d);
+  renderVisitors(vis, d);
 }
 
 function renderSpark(h){
   const svg=document.getElementById('spark');
   if(!h||h.length<2){ svg.innerHTML=''; return; }
-  const W=300,Hh=46,max=Math.max(1,...h.map(p=>p.n));
-  const pts=h.map((p,i)=>[ (i/(h.length-1))*W, Hh-4-((p.n/max)*(Hh-10)) ]);
+  const key = HUMANS_ONLY ? 'h' : 'n';
+  const W=300,Hh=46,max=Math.max(1,...h.map(p=>p[key]??p.n));
+  const pts=h.map((p,i)=>[ (i/(h.length-1))*W, Hh-4-(((p[key]??p.n)/max)*(Hh-10)) ]);
   const line=pts.map(p=>p.join(',')).join(' ');
   const area=`0,${Hh} ${line} ${W},${Hh}`;
   svg.innerHTML=`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a893ff" stop-opacity=".45"/><stop offset="1" stop-color="#a893ff" stop-opacity="0"/></linearGradient></defs><polygon points="${area}" fill="url(#g)"/><polyline points="${line}" fill="none" stroke="#a893ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -466,46 +651,100 @@ function renderDev(bd,total){
   const rows=order.filter(k=>bd[k]).map(k=>{const n=bd[k];const pct=total?Math.round(100*n/total):0;return `<div class="devrow"><span>${DEV_LABEL[k]}</span><span class="tr"><i style="width:${pct}%"></i></span><b>${n}</b></div>`;});
   document.getElementById('devBars').innerHTML = rows.join('') || '<div class="empty" style="padding:10px 0">—</div>';
 }
-function renderPages(d){
+function renderPages(a){
   const el=document.getElementById('pages');
-  if(!d.by_page.length){ el.innerHTML='<div class="empty"><div class="big">📭</div>Ninguém no funil agora</div>'; return; }
+  if(!a.by_page.length){ el.innerHTML='<div class="empty"><div class="big">📭</div>Ninguém no funil agora</div>'; return; }
   const groups={};
-  for(const p of d.by_page){ (groups[p.funnel]=groups[p.funnel]||[]).push(p); }
-  const max=Math.max(1,...d.by_page.map(p=>p.n));
-  const html=Object.entries(groups).sort((a,b)=>b[1].reduce((s,p)=>s+p.n,0)-a[1].reduce((s,p)=>s+p.n,0)).map(([f,rows])=>{
+  for(const p of a.by_page){ (groups[p.funnel]=groups[p.funnel]||[]).push(p); }
+  const max=Math.max(1,...a.by_page.map(p=>p.n));
+  el.innerHTML=Object.entries(groups).sort((x,y)=>y[1].reduce((s,p)=>s+p.n,0)-x[1].reduce((s,p)=>s+p.n,0)).map(([f,rows])=>{
     const tot=rows.reduce((s,p)=>s+p.n,0); const c=chanColor(chan(f));
     return `<div class="fgroup"><div class="fh"><span>${flabel(f)}</span><b>${tot}</b></div>`+
       rows.map(p=>`<div class="prow" style="--c:${c}"><span class="pbar" style="width:${Math.round(100*p.n/max)}%"></span><span class="pl">${esc(plabel(f,p.page))}<small>${esc(p.page)}</small></span><span class="pn">${p.n}</span></div>`).join('')+'</div>';
   }).join('');
-  el.innerHTML=html;
 }
-function renderHosts(d){
+function renderCampaigns(a){
+  const el=document.getElementById('campaigns');
+  el.innerHTML = a.by_campaign.length ? a.by_campaign.slice(0,14).map(c=>`<div class="srow ${FILTER.campaign===c.campaign?'sel':''}" onclick="setFilter('campaign',${JSON.stringify(c.campaign).replace(/"/g,'&quot;')})" title="${esc(c.campaign)}${c.source?' · '+esc(c.source):''}"><span class="l">📣 ${esc(c.campaign)}${c.source&&c.source!==c.campaign?`<span class="mini">${esc(c.source)}</span>`:''}</span><span class="n">${c.n}${c.offer?`<span class="offer-mini">${c.offer} 💰</span>`:''}</span></div>`).join('') : '<div class="empty">—</div>';
+}
+function renderHosts(a){
   const el=document.getElementById('hosts');
-  el.innerHTML = d.by_host.length ? d.by_host.map(h=>`<div class="srow"><span>🌐 ${esc(h.host)}</span><span class="n">${h.n}</span></div>`).join('') : '<div class="empty">—</div>';
+  el.innerHTML = a.by_host.length ? a.by_host.map(h=>`<div class="srow ${FILTER.host===h.host?'sel':''}" onclick="setFilter('host','${esc(h.host)}')"><span class="l">🌐 ${esc(h.host)}</span><span class="n">${h.n}</span></div>`).join('') : '<div class="empty">—</div>';
 }
-function renderCountries(d){
+function renderCountries(a){
   const el=document.getElementById('countries');
-  el.innerHTML = d.by_country.length ? d.by_country.slice(0,12).map(c=>`<div class="srow"><span><span class="flag">${flag(c.cc)}</span>${esc(cname(c.cc))}<span class="mini">${c.cc}</span></span><span class="n">${c.n}</span></div>`).join('') : '<div class="empty">—</div>';
+  const cc=a.by_country.filter(c=>c.cc!=='??');
+  document.getElementById('ccHint').textContent = cc.length ? `${cc.length} ${cc.length===1?'país':'países'}` : '';
+  el.innerHTML = a.by_country.length ? a.by_country.slice(0,16).map(c=>`<div class="srow ${FILTER.cc===c.cc?'sel':''}" onclick="setFilter('cc','${c.cc}')"><span class="l"><span class="flag">${flag(c.cc)}</span>${esc(cname(c.cc))}<span class="mini">${c.cc}</span></span><span class="n">${c.n}</span></div>`).join('') : '<div class="empty">—</div>';
+}
+function evPasses(e){
+  if(HUMANS_ONLY && e.bot) return false;
+  if(FILTER.funnel && e.funnel!==FILTER.funnel) return false;
+  if(FILTER.host && e.host && e.host!==FILTER.host) return false;
+  if(FILTER.cc && (e.cc||'??')!==FILTER.cc) return false;
+  if(FILTER.campaign && (e.utm_campaign||'(sem UTM)')!==FILTER.campaign) return false;
+  return true;
 }
 function renderFeed(d){
   const el=document.getElementById('feed');
-  if(!d.events.length){ el.innerHTML='<div class="empty"><div class="big">⚡</div>Nenhuma etapa ainda</div>'; FEED_KEYS=new Set(); return; }
-  const newKeys=new Set();
-  const html=d.events.map(e=>{
-    const k=e.t+'|'+e.vid+'|'+e.event; newKeys.add(k);
+  // Chaves acompanhadas sobre TODOS os eventos (não só os filtrados): trocar o
+  // filtro não faz evento velho "nascer" de novo nem tocar som.
+  const keyOf=e=>e.t+'|'+e.vid+'|'+e.event;
+  const allKeys=new Set(d.events.map(keyOf));
+  const evs=d.events.filter(evPasses);
+  if(!evs.length){ el.innerHTML='<div class="empty"><div class="big">⚡</div>Nenhuma etapa ainda</div>'; FEED_KEYS=allKeys; return; }
+  let gotBuy=false, gotCheckout=false;
+  const html=evs.map(e=>{
+    const k=keyOf(e);
+    const isNew=FEED_KEYS.size&&!FEED_KEYS.has(k);
+    if(isNew){ if(BUY.has(e.event)) gotBuy=true; else if(CHECKOUT_EV.has(e.event)) gotCheckout=true; }
     const lbl=EVENT_LABEL[e.event]||e.event;
     const cls=BUY.has(e.event)?'tag buy':HOT.has(e.event)?'tag hot':'tag';
-    return `<div class="fev" ${FEED_KEYS.size&&!FEED_KEYS.has(k)?'':'style="animation:none"'}><span class="t">${hhmmss(e.t)}</span><span class="w"><span class="l1"><span class="${cls}">${esc(lbl)}</span><span class="tag ${chan(e.funnel)}">${flabel(e.funnel)}</span></span><span class="l2">${where(e,true)} · ${esc(e.page)} · ${esc(e.host||'')}${e.device?' · '+esc(DEV_LABEL[e.device]||e.device):''}</span></span></div>`;
+    const val=BUY.has(e.event)&&e.value?` ${usd(e.value)}`:'';
+    const prod=BUY.has(e.event)&&e.product?` · ${esc(e.product)}`:'';
+    return `<div class="fev ${BUY.has(e.event)?'buy':''}" ${isNew?'':'style="animation:none"'}><span class="t">${hhmmss(e.t)}</span><span class="w"><span class="l1"><span class="${cls}">${BUY.has(e.event)?'💰 ':''}${esc(lbl)}${val}</span><span class="tag ${chan(e.funnel)}">${flabel(e.funnel)}</span>${e.bot?'<span class="tag bot">🤖</span>':''}</span><span class="l2">${where(e,true)} · ${esc(e.page)}${e.host?' · '+esc(e.host):''}${e.device?' · '+esc(DEV_LABEL[e.device]||e.device):''}${prod}</span></span></div>`;
   }).join('');
-  el.innerHTML=html; FEED_KEYS=newKeys;
+  el.innerHTML=html; FEED_KEYS=allKeys;
+  if(gotBuy) beep('compra'); else if(gotCheckout) beep('checkout');
 }
-function renderVisitors(d){
+function renderDay(d){
+  const svg=document.getElementById('chart24');
+  const day=d.day||[];
+  if(day.length<2){ svg.innerHTML='<text x="450" y="80" text-anchor="middle">histórico começa a aparecer em alguns minutos</text>'; return; }
+  const W=900,Hh=150,padL=28,padB=18,padT=8;
+  const t0=day[0].t, t1=day[day.length-1].t, span=Math.max(1,t1-t0);
+  const max=Math.max(1,...day.map(p=>p.n));
+  const X=t=>padL+((t-t0)/span)*(W-padL-6), Y=v=>padT+(1-v/max)*(Hh-padT-padB);
+  // quebra a linha onde faltam minutos (redeploy/sem tráfego) em vez de ligar pontos distantes
+  const seg=(key)=>{ let out='',prev=null; for(const p of day){ const v=p[key]??p.n; out+=(!prev||p.t-prev.t>3*60000)?' M':' L'; out+=`${X(p.t).toFixed(1)},${Y(v).toFixed(1)}`; prev=p; } return out.trim(); };
+  const ticks=[]; const h3=3*3600*1000; for(let t=Math.ceil(t0/h3)*h3; t<=t1; t+=h3) ticks.push(t);
+  const peakP=day.reduce((m,p)=>p.n>m.n?p:m,day[0]);
+  const sales=(d.purchases||[]).filter(p=>p.t>=t0&&p.t<=t1);
+  svg.innerHTML=
+    `<line x1="${padL}" y1="${Y(0)}" x2="${W-6}" y2="${Y(0)}" stroke="var(--bd2)" stroke-width="1"/>`+
+    `<line x1="${padL}" y1="${Y(max)}" x2="${W-6}" y2="${Y(max)}" stroke="var(--bd)" stroke-width="1" stroke-dasharray="3 4"/>`+
+    `<text x="2" y="${Y(max)+4}">${max}</text><text x="2" y="${Y(0)+4}">0</text>`+
+    ticks.map(t=>`<text x="${X(t)}" y="${Hh-4}" text-anchor="middle">${hhmm(t)}</text><line x1="${X(t)}" y1="${Y(0)}" x2="${X(t)}" y2="${Y(0)+4}" stroke="var(--bd2)"/>`).join('')+
+    `<path d="${seg('n')}" fill="none" stroke="var(--mut2)" stroke-width="1.5" stroke-linejoin="round"/>`+
+    `<path d="${seg('h')}" fill="none" stroke="var(--ac2)" stroke-width="2" stroke-linejoin="round"/>`+
+    sales.map(s=>`<circle cx="${X(s.t)}" cy="${Y(0)-5}" r="4" fill="var(--grn)"><title>${hhmm(s.t)} · ${esc(flabel(s.funnel))} · ${usd(s.value)}${s.product?' · '+esc(s.product):''}</title></circle>`).join('')+
+    `<circle cx="${X(peakP.t)}" cy="${Y(peakP.n)}" r="3" fill="var(--yel)"><title>pico ${peakP.n} às ${hhmm(peakP.t)}</title></circle>`;
+  const avg=Math.round(day.reduce((s,p)=>s+p.n,0)/day.length);
+  document.getElementById('dayHint').textContent=`pico ${peakP.n} às ${hhmm(peakP.t)} · média ${avg} · ${day.length} min registrados`;
+}
+function renderVisitors(vis, d){
   const tb=document.getElementById('visBody');
-  document.getElementById('visHint').textContent = d.total ? `${d.visitors.length} de ${d.total}` : '';
-  if(!d.visitors.length){ tb.innerHTML='<tr><td colspan="8" class="empty">Ninguém no funil agora</td></tr>'; return; }
-  tb.innerHTML = d.visitors.map(v=>{
-    const org=[v.utm_source,v.utm_campaign].filter(Boolean).join(' · ');
-    return `<tr class="${v.leaving?'leaving':''}"><td title="${esc(cname(v.cc))}">${where(v)}</td><td><span class="tag ${chan(v.funnel)}">${flabel(v.funnel)}</span></td><td class="mut">${esc(v.host||'—')}</td><td>${esc(plabel(v.funnel,v.page))} <span class="mut" style="font-size:11px">${esc(v.page)}</span></td><td class="mut">${esc(DEV_LABEL[v.device]||v.device||'—')}</td><td class="tnum">${ago(v.since_s)}</td><td class="tnum mut">${v.idle_s<3?'agora':ago(v.idle_s)+' atrás'}</td><td class="mut" title="${esc(org)}">${esc(org||'—')}</td></tr>`;
+  document.getElementById('visHint').textContent = vis.length ? `${vis.length}${vis.length!==d.total?` de ${d.total}`:''}` : '';
+  if(!vis.length){ tb.innerHTML='<tr><td colspan="9" class="empty">Ninguém no filtro agora</td></tr>'; return; }
+  const sorted=vis.slice().sort((a,b)=>(isStuck(b)-isStuck(a))||((OFFER_PAGES.has(b.page)?1:0)-(OFFER_PAGES.has(a.page)?1:0))||(a.idle_s-b.idle_s));
+  tb.innerHTML = sorted.map(v=>{
+    const org=[v.utm_campaign,v.utm_source&&v.utm_source!==v.utm_campaign?v.utm_source:null].filter(Boolean).join(' · ');
+    const flags=[];
+    if(isStuck(v)) flags.push(`<span class="tag stuck" title="parado há ${ago(v.on_page_s)} nesta página">⚠️ ${ago(v.on_page_s)}</span>`);
+    if(v.bot) flags.push(`<span class="tag bot" title="${esc(BOT_LABEL[v.bot]||v.bot)}">🤖 bot</span>`);
+    if(v.off_target) flags.push(`<span class="tag off" title="país fora do público do idioma do funil">🎯 fora</span>`);
+    if(v.rec) flags.push(`<a class="tag rec" href="/painel-funil?rec=${encodeURIComponent(v.vid)}" target="_blank" title="Abrir gravação da sessão (se houver)">🎬 ver</a>`);
+    return `<tr class="${v.leaving?'leaving':''} ${v.bot?'isbot':''}"><td title="${esc(cname(v.cc))}">${where(v)}</td><td><span class="tag ${chan(v.funnel)}">${flabel(v.funnel)}</span></td><td class="mut">${esc(v.host||'—')}</td><td>${esc(plabel(v.funnel,v.page))} <span class="mut" style="font-size:11px">${esc(v.page)} · ${ago(v.on_page_s)}</span></td><td class="mut">${esc(DEV_LABEL[v.device]||v.device||'—')}</td><td class="tnum">${ago(v.since_s)}</td><td class="tnum mut">${v.idle_s<3?'agora':ago(v.idle_s)+' atrás'}</td><td class="mut" title="${esc(org)}">${esc(org||'—')}</td><td>${flags.join(' ')}</td></tr>`;
   }).join('');
 }
 </script>

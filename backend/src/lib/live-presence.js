@@ -1,44 +1,57 @@
 'use strict';
 
 /**
- * live-presence — quem está no funil AGORA (memória, sem banco).
- * ================================================================
+ * live-presence — quem está no funil AGORA (memória + histórico por minuto).
+ * ========================================================================
  *
- * Alimentado por três fontes, todas em admin-funnel-analytics.js:
+ * Alimentado por:
  *  - POST /api/t/p         beacon de presença (zspy-live.js, injetado em toda
  *                          página de funil pelo live-inject) — a cada 15s;
  *  - POST /api/t/event     eventos de estágio (zspy-stage/funnel-tracker) —
  *                          atualizam a página na hora e entram no feed;
- *  - POST /api/t/heartbeat heartbeat legado do funnel-tracker (30s).
+ *  - POST /api/t/heartbeat heartbeat legado do funnel-tracker (30s);
+ *  - postback PerfectPay   compra aprovada (pushPurchase) → feed + KPI.
  *
  * Lido por GET /api/admin/live/snapshot (painel /ao-vivo).
  *
  * Decisões:
- *  - Memória só. O Render roda 1 instância; reinício zera e o mapa se refaz em
- *    ~15s com os beacons. Não vale uma tabela pra isso.
+ *  - Presença é memória só (Render roda 1 instância; reinício refaz em ~15s).
+ *    O que vai pro Postgres é só o histórico agregado por minuto
+ *    (live_presence_minutes), pra ver padrão de 24h e sobreviver a redeploy.
  *  - Funil/idioma vem do HOST quando é domínio direto (kidshield → insta-en…),
- *    porque o JS do funil detecta pelo path e, na raiz, erra. Caso contrário,
- *    pelo path (/instagram/en, /whatsapp/es, /ingles/…), e por último o que o
- *    cliente mandou.
+ *    porque o JS do funil detecta pelo path e, na raiz, erra. Senão, pelo path
+ *    (/instagram/en, /whatsapp/es, /ingles/…), depois página+cliente.
  *  - Geo: geoip-lite offline (<1ms), resolvido uma vez por visitante. IP nunca
  *    sai daqui (não vai pro snapshot).
+ *  - Bot: mesma régua do cloaker (isBot/isMetaIP) + sem UA. Marca, não exclui —
+ *    o painel decide o que mostrar.
  *  - "Saiu" (pagehide/aba oculta) não remove na hora: marca leaveAt e some após
  *    LEAVE_GRACE_MS se não voltar — evita piscar na troca de página.
  */
 
 let geoip = null;
 try { geoip = require('geoip-lite'); } catch (_) { geoip = null; }
+let botCheck = { isBot: () => false, isMetaIP: () => false };
+try { const c = require('../middleware/cloaking'); if (c.isBot && c.isMetaIP) botCheck = c; } catch (_) { /* segue sem */ }
+let pool = null;
+try { pool = require('../database'); } catch (_) { pool = null; }
 
 const TIMEOUT_MS = 60 * 1000;        // 4 beacons de 15s perdidos = saiu
 const LEAVE_GRACE_MS = 12 * 1000;    // pagehide sem volta em 12s = saiu
-const EVENTS_MAX = 80;               // feed
-const HISTORY_STEP_MS = 10 * 1000;   // 1 ponto a cada 10s
-const HISTORY_MAX = 180;             // 30 min
+const EVENTS_MAX = 120;              // feed
+const HISTORY_STEP_MS = 10 * 1000;   // 1 ponto a cada 10s (30 min, memória)
+const HISTORY_MAX = 180;
+const MINUTE_MS = 60 * 1000;         // histórico 24h no banco
+const DAY_MAX = 24 * 60;
 const VISITORS_MAX = 5000;           // trava de segurança
+const PURCHASES_KEEP_MS = 24 * 60 * 60 * 1000;
 
 const visitors = new Map();          // vid -> record
 const events = [];                   // ring (mais novo no fim)
-const history = [];                  // [{t, n}]
+const history = [];                  // [{t, n}] 30 min
+let day = [];                        // [{t, n, h}] 24h por minuto (h = humanos)
+const purchases = [];                // [{t, tx, funnel, value, currency, ...}] 24h
+const seenTx = new Set();
 let directDomains = {};              // host -> dir (DIRECT_FUNNEL_DOMAINS do server.js)
 
 // Eventos auxiliares que não representam etapa do funil (não entram no feed).
@@ -61,6 +74,30 @@ const KNOWN_DIRECT = {
 const INSTA_PAGES = new Set(['analyzing', 'direct', 'feed2716', 'lead-capture', 'chat-1', 'chat-2', 'chat-3', 'chat-4', 'chat-5']);
 const WA_PAGES = new Set(['phone', 'account', 'conversas', 'cta-unified', 'landing', 'bridge', 'dashboard', 'login']);
 
+// Países esperados por idioma do funil. Fora disso = "fora do alvo" (não é bot,
+// mas provavelmente não é o público do anúncio: VPN, clique acidental, farm).
+const TARGET_CC = {
+    en: new Set(['US', 'CA', 'GB', 'AU', 'NZ', 'IE']),
+    es: new Set(['MX', 'AR', 'CO', 'CL', 'PE', 'EC', 'VE', 'GT', 'CR', 'PA', 'DO', 'UY', 'PY', 'BO', 'HN', 'SV', 'NI', 'CU', 'PR', 'ES', 'US']),
+    pt: new Set(['BR', 'PT', 'AO', 'MZ']),
+    fr: new Set(['FR', 'CA', 'BE', 'CH', 'LU', 'MC', 'MA', 'DZ', 'TN', 'SN', 'CI', 'CM']),
+    it: new Set(['IT', 'CH', 'SM']),
+    de: new Set(['DE', 'AT', 'CH', 'LI', 'LU']),
+};
+
+// Prefixos de rota que antecedem o arquivo da página. Tirados antes de nomear a
+// página, senão a raiz do funil vira "en" (/whatsapp/en/) ou o código do slug
+// (/instagram/u/1u2ot9z/) em vez de "index".
+const ROUTE_PREFIXES = [
+    /^\/(?:instagram|insta-stalker)\/(?:u|ue)\/[^/]+/,
+    /^\/(?:instagram|insta-stalker)\/[a-z]{2}(?:-iso)?/,
+    /^\/insta-[a-z]{2}/,
+    /^\/whatsapp\/(?:u|ue)\/[^/]+/,
+    /^\/whatsapp\/[a-z]{2}/,
+    /^\/(?:ingles|espanhol|espanhol-iso|portugues|frances|italiano|alemao)/,
+    /^\/(?:report-[a-z]+|vw\/[^/]+)/,
+];
+
 function setDirectDomains(map) { directDomains = map || {}; }
 
 function cleanHost(h) {
@@ -72,11 +109,14 @@ function parseUrl(url) {
     catch (_) { return { host: '', path: '/' }; }
 }
 
-// "…/light/phone.html" -> "phone"; "/" -> "index"; "…/upsell/up1.html" -> "upsell/up1"
+// "…/light/phone.html" -> "phone"; raiz do funil -> "index"; "…/upsell/up1/" -> "upsell/up1"
 function pageOf(path) {
-    const p = String(path || '/').replace(/\/+$/, '');
+    let p = String(path || '/').toLowerCase();
+    for (const re of ROUTE_PREFIXES) { if (re.test(p)) { p = p.replace(re, ''); break; } }
+    p = p.replace(/^\/light(?=\/|$)/, '').replace(/\/+$/, '');
     const segs = p.split('/').filter(Boolean);
-    const last = (segs.pop() || '').replace(/\.html?$/, '') || 'index';
+    const last = (segs.pop() || '').replace(/\.html?$/, '');
+    if (!last || last === 'index') return 'index';
     const prev = segs[segs.length - 1];
     if (prev === 'upsell' || prev === 'quiz' || prev === 'recovery' || prev === 'remarketing' || prev === 'refund') return prev + '/' + last;
     return last;
@@ -128,6 +168,14 @@ function resolveFunnel(host, path, clientFunnel) {
     return 'outro';
 }
 
+function langOf(funnel) { const m = String(funnel || '').match(/-([a-z]{2})$/); return m ? m[1] : null; }
+
+function offTarget(funnel, cc) {
+    if (!cc || cc === '??') return false;
+    const set = TARGET_CC[langOf(funnel)];
+    return set ? !set.has(cc) : false;
+}
+
 function deviceOf(ua) {
     const u = String(ua || '');
     if (/iPhone|iPad|iPod/i.test(u)) return 'ios';
@@ -135,6 +183,15 @@ function deviceOf(ua) {
     if (/Mobi/i.test(u)) return 'mobile';
     if (!u) return 'outro';
     return 'desktop';
+}
+
+function botOf(ip, ua) {
+    try {
+        if (!ua) return 'sem_ua';
+        if (botCheck.isMetaIP(cleanIp(ip))) return 'meta_ip';
+        if (botCheck.isBot(ua)) return 'ua_bot';
+    } catch (_) { /* nunca derruba */ }
+    return null;
 }
 
 function cleanIp(ip) {
@@ -164,10 +221,12 @@ function geoOf(ip) {
 function utmOf(url) {
     try {
         const u = new URL(url);
-        const src = u.searchParams.get('utm_source');
-        const camp = u.searchParams.get('utm_campaign');
-        return { utm_source: src || null, utm_campaign: camp || null };
-    } catch (_) { return { utm_source: null, utm_campaign: null }; }
+        return {
+            utm_source: u.searchParams.get('utm_source') || null,
+            utm_campaign: u.searchParams.get('utm_campaign') || null,
+            utm_content: u.searchParams.get('utm_content') || null,
+        };
+    } catch (_) { return { utm_source: null, utm_campaign: null, utm_content: null }; }
 }
 
 function shortId(vid) {
@@ -189,6 +248,7 @@ function touch(vid, d, ctx) {
     const { host: urlHost, path } = parseUrl(d.page_url);
     const host = urlHost || cleanHost(ctx.host);
     const funnel = resolveFunnel(host, path, d.funnel);
+    const page = d.page_url ? pageOf(path) : null;
 
     let r = visitors.get(vid);
     if (!r) {
@@ -198,12 +258,13 @@ function touch(vid, d, ctx) {
         const utm = utmOf(d.page_url);
         r = {
             vid, firstSeen: now, lastSeen: now, leaveAt: null,
-            host, funnel, page: pageOf(path), path, stage: d.stage || null,
+            host, funnel, page: page || 'index', path, pageSince: now, stage: d.stage || null,
             device: deviceOf(ctx.ua),
+            bot: botOf(ctx.ip, ctx.ua),
             cc: g ? g.cc : null, region: g ? g.region : null, city: g ? g.city : null,
             lat: g ? g.lat : null, lon: g ? g.lon : null,
             referrer: d.referrer ? String(d.referrer).slice(0, 200) : null,
-            utm_source: utm.utm_source, utm_campaign: utm.utm_campaign,
+            utm_source: utm.utm_source, utm_campaign: utm.utm_campaign, utm_content: utm.utm_content,
             steps: 0,
         };
         visitors.set(vid, r);
@@ -219,14 +280,23 @@ function touch(vid, d, ctx) {
     r.leaveAt = null;
     if (host) r.host = host;
     if (funnel && funnel !== 'outro') r.funnel = funnel;
-    if (d.page_url) { r.page = pageOf(path); r.path = path; }
+    if (page && page !== r.page) { r.page = page; r.path = path; r.pageSince = now; }
     if (d.stage) r.stage = d.stage;
     if (!r.cc && ctx.ip) {
         const g = geoOf(ctx.ip);
         if (g) { r.cc = g.cc; r.region = g.region; r.city = g.city; r.lat = g.lat; r.lon = g.lon; }
     }
-    if (!r.utm_source && d.page_url) { const u = utmOf(d.page_url); r.utm_source = u.utm_source; r.utm_campaign = r.utm_campaign || u.utm_campaign; }
+    if (!r.bot && ctx.ua) r.bot = botOf(ctx.ip, ctx.ua);
+    if (!r.utm_source && d.page_url) {
+        const u = utmOf(d.page_url);
+        r.utm_source = u.utm_source; r.utm_campaign = r.utm_campaign || u.utm_campaign; r.utm_content = r.utm_content || u.utm_content;
+    }
     return r;
+}
+
+function pushToFeed(ev) {
+    events.push(ev);
+    if (events.length > EVENTS_MAX) events.splice(0, events.length - EVENTS_MAX);
 }
 
 /** Evento de etapa (de /api/t/event). Ignora auxiliares. */
@@ -235,19 +305,59 @@ function pushEvent(vid, event, d, ctx) {
     if (!ev || AUX_EVENTS.has(ev)) return;
     const r = touch(vid, d, ctx);
     if (r) r.steps++;
-    events.push({
+    const pu = parseUrl(d && d.page_url);
+    pushToFeed({
         t: Date.now(),
         vid: shortId(vid),
         event: ev,
-        funnel: r ? r.funnel : resolveFunnel(parseUrl(d && d.page_url).host, parseUrl(d && d.page_url).path, d && d.funnel),
-        host: r ? r.host : parseUrl(d && d.page_url).host,
-        page: r ? r.page : pageOf(parseUrl(d && d.page_url).path),
+        funnel: r ? r.funnel : resolveFunnel(pu.host, pu.path, d && d.funnel),
+        host: r ? r.host : pu.host,
+        page: r ? r.page : pageOf(pu.path),
         cc: r ? r.cc : null,
         city: r ? r.city : null,
         region: r ? r.region : null,
         device: r ? r.device : null,
+        bot: r ? !!r.bot : false,
+        utm_campaign: r ? r.utm_campaign : null,
     });
-    if (events.length > EVENTS_MAX) events.splice(0, events.length - EVENTS_MAX);
+}
+
+/**
+ * Compra aprovada (postback PerfectPay). Entra no feed como 'compra' com valor e
+ * no KPI de vendas dos últimos 30 min. Dedupe por transação (status 10
+ * "completed" chega 30 dias depois com o mesmo id e não é venda nova).
+ * @param {object} p { tx, funnel, value, currency, product, product_type, cc, vid }
+ */
+function pushPurchase(p) {
+    p = p || {};
+    const tx = String(p.tx || '');
+    if (!tx || seenTx.has(tx)) return;
+    seenTx.add(tx);
+    if (seenTx.size > 5000) { const first = seenTx.values().next().value; seenTx.delete(first); }
+    const now = Date.now();
+    const r = p.vid ? visitors.get(p.vid) : null;
+    const rec = {
+        t: now, tx,
+        funnel: p.funnel || (r && r.funnel) || 'outro',
+        value: Number(p.value) || 0,
+        currency: p.currency || 'USD',
+        product: p.product ? String(p.product).slice(0, 80) : null,
+        product_type: p.product_type || null,
+        cc: p.cc || (r && r.cc) || null,
+        city: r ? r.city : null,
+        host: r ? r.host : null,
+        utm_campaign: p.utm_campaign || (r && r.utm_campaign) || null,
+    };
+    purchases.push(rec);
+    while (purchases.length && now - purchases[0].t > PURCHASES_KEEP_MS) purchases.shift();
+    if (r) r.steps++;
+    pushToFeed({
+        t: now, vid: p.vid ? shortId(p.vid) : '—', event: 'compra',
+        funnel: rec.funnel, host: rec.host, page: r ? r.page : 'checkout',
+        cc: rec.cc, city: rec.city, region: r ? r.region : null, device: r ? r.device : null,
+        bot: false, value: rec.value, currency: rec.currency, product: rec.product, product_type: rec.product_type,
+        utm_campaign: rec.utm_campaign,
+    });
 }
 
 function isActive(r, now) {
@@ -259,26 +369,79 @@ function isActive(r, now) {
 function sweep(now) {
     now = now || Date.now();
     for (const [vid, r] of visitors) {
-        // mantém um pouco além do timeout para o feed ainda achar o registro
-        if (now - r.lastSeen > TIMEOUT_MS * 3) visitors.delete(vid);
+        // mantém um pouco além do timeout para o feed/compra ainda acharem o registro
+        if (now - r.lastSeen > TIMEOUT_MS * 10) visitors.delete(vid);
     }
 }
 
 function countActive(now) {
     now = now || Date.now();
-    let n = 0;
-    for (const r of visitors.values()) if (isActive(r, now)) n++;
-    return n;
+    let n = 0, h = 0;
+    for (const r of visitors.values()) if (isActive(r, now)) { n++; if (!r.bot) h++; }
+    return { n, h };
 }
 
 function sampleHistory() {
     const now = Date.now();
-    history.push({ t: now, n: countActive(now) });
+    const c = countActive(now);
+    history.push({ t: now, n: c.n, h: c.h });
     if (history.length > HISTORY_MAX) history.splice(0, history.length - HISTORY_MAX);
     sweep(now);
 }
 const _timer = setInterval(sampleHistory, HISTORY_STEP_MS);
 if (_timer.unref) _timer.unref();
+
+// ── Histórico 24h por minuto (Postgres) ─────────────────────────────────────
+let dayReady = false;
+async function ensureDayTable() {
+    if (!pool || dayReady) return dayReady;
+    try {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS live_presence_minutes (
+                ts TIMESTAMPTZ PRIMARY KEY,
+                total INT NOT NULL DEFAULT 0,
+                humans INT NOT NULL DEFAULT 0,
+                by_funnel JSONB,
+                by_host JSONB
+            )`);
+        dayReady = true;
+    } catch (e) { /* sem banco: segue só em memória */ }
+    return dayReady;
+}
+async function loadDay() {
+    if (!(await ensureDayTable())) return;
+    try {
+        const q = await pool.query(`SELECT ts, total, humans FROM live_presence_minutes WHERE ts >= NOW() - INTERVAL '24 hours' ORDER BY ts ASC`);
+        day = q.rows.map(r => ({ t: new Date(r.ts).getTime(), n: Number(r.total || 0), h: Number(r.humans || 0) }));
+    } catch (_) { /* ignora */ }
+}
+async function sampleMinute() {
+    const now = Date.now();
+    const ts = Math.floor(now / MINUTE_MS) * MINUTE_MS;
+    const c = countActive(now);
+    const byF = {}, byH = {};
+    for (const r of visitors.values()) if (isActive(r, now)) { inc(byF, r.funnel); inc(byH, r.host || '?'); }
+    if (!day.length || day[day.length - 1].t !== ts) day.push({ t: ts, n: c.n, h: c.h });
+    else { day[day.length - 1].n = c.n; day[day.length - 1].h = c.h; }
+    while (day.length > DAY_MAX) day.shift();
+    if (!(await ensureDayTable())) return;
+    try {
+        await pool.query(
+            `INSERT INTO live_presence_minutes (ts, total, humans, by_funnel, by_host) VALUES (to_timestamp($1/1000.0), $2, $3, $4, $5)
+             ON CONFLICT (ts) DO UPDATE SET total = GREATEST(live_presence_minutes.total, EXCLUDED.total), humans = GREATEST(live_presence_minutes.humans, EXCLUDED.humans), by_funnel = EXCLUDED.by_funnel, by_host = EXCLUDED.by_host`,
+            [ts, c.n, c.h, JSON.stringify(byF), JSON.stringify(byH)]
+        );
+        if (Math.random() < 0.02) pool.query(`DELETE FROM live_presence_minutes WHERE ts < NOW() - INTERVAL '30 days'`).catch(() => {});
+    } catch (_) { /* ignora */ }
+}
+// Primeira amostra alinhada ao próximo minuto cheio; carga do histórico com
+// atraso pequeno pra não disputar o boot com as migrações.
+setTimeout(() => { loadDay().catch(() => {}); }, 8000).unref?.();
+setTimeout(() => {
+    sampleMinute().catch(() => {});
+    const t = setInterval(() => sampleMinute().catch(() => {}), MINUTE_MS);
+    if (t.unref) t.unref();
+}, MINUTE_MS - (Date.now() % MINUTE_MS) + 500).unref?.();
 
 function inc(map, key, by) { map[key] = (map[key] || 0) + (by || 1); }
 
@@ -287,8 +450,11 @@ function snapshot() {
     const act = [];
     for (const r of visitors.values()) if (isActive(r, now)) act.push(r);
 
-    const by_funnel = {}, by_host = {}, by_country = {}, by_device = {}, by_page = {}, pts = {};
+    const by_funnel = {}, by_host = {}, by_country = {}, by_device = {}, by_page = {}, by_campaign = {}, pts = {};
+    let bots = 0, off = 0;
     for (const r of act) {
+        if (r.bot) bots++;
+        if (offTarget(r.funnel, r.cc)) off++;
         inc(by_funnel, r.funnel);
         inc(by_host, r.host || '?');
         inc(by_country, r.cc || '??');
@@ -296,48 +462,65 @@ function snapshot() {
         const pk = r.funnel + '|' + r.page;
         if (!by_page[pk]) by_page[pk] = { funnel: r.funnel, page: r.page, n: 0 };
         by_page[pk].n++;
+        const ck = r.utm_campaign || r.utm_source || '(sem UTM)';
+        if (!by_campaign[ck]) by_campaign[ck] = { campaign: ck, source: r.utm_source || null, n: 0, offer: 0 };
+        by_campaign[ck].n++;
+        if (r.page === 'cta' || r.page === 'cta-unified') by_campaign[ck].offer++;
         if (r.lat != null && r.lon != null) {
             const k = r.lat.toFixed(1) + ',' + r.lon.toFixed(1);
             if (!pts[k]) pts[k] = { lat: r.lat, lon: r.lon, n: 0, cc: r.cc, city: r.city, region: r.region, funnels: {}, pages: {} };
             pts[k].n++;
             inc(pts[k].funnels, r.funnel);
             inc(pts[k].pages, r.page);
-            // cidade mais frequente do cluster (se a primeira veio vazia)
             if (!pts[k].city && r.city) pts[k].city = r.city;
         }
     }
 
     const visitorsOut = act
         .sort((a, b) => b.lastSeen - a.lastSeen)
-        .slice(0, 300)
+        .slice(0, 600)
         .map(r => ({
             id: shortId(r.vid),
+            vid: r.vid,
             host: r.host, funnel: r.funnel, page: r.page, stage: r.stage,
-            cc: r.cc, city: r.city, region: r.region, device: r.device,
+            cc: r.cc, city: r.city, region: r.region, lat: r.lat, lon: r.lon, device: r.device,
             since_s: Math.round((now - r.firstSeen) / 1000),
             idle_s: Math.round((now - r.lastSeen) / 1000),
+            on_page_s: Math.round((now - (r.pageSince || r.firstSeen)) / 1000),
             steps: r.steps,
-            utm_source: r.utm_source, utm_campaign: r.utm_campaign,
+            utm_source: r.utm_source, utm_campaign: r.utm_campaign, utm_content: r.utm_content,
+            bot: r.bot || null,
+            off_target: offTarget(r.funnel, r.cc),
             leaving: !!r.leaveAt,
+            rec: /(^|\.)zapstalker\.com$/.test(r.host || ''),
         }));
 
     const toArr = (o, key) => Object.entries(o).map(([k, n]) => ({ [key]: k, n })).sort((a, b) => b.n - a.n);
+    const sales30 = purchases.filter(p => now - p.t <= 30 * 60 * 1000);
 
     return {
         now,
         timeout_s: TIMEOUT_MS / 1000,
         total: act.length,
+        humans: act.length - bots,
+        bots,
+        off_target: off,
         by_funnel,
         by_host: toArr(by_host, 'host'),
         by_country: toArr(by_country, 'cc'),
         by_device,
         by_page: Object.values(by_page).sort((a, b) => b.n - a.n),
+        by_campaign: Object.values(by_campaign).sort((a, b) => b.n - a.n),
         points: Object.values(pts),
         visitors: visitorsOut,
-        events: events.slice(-60).reverse(),
+        events: events.slice(-80).reverse(),
         history: history.slice(),
+        day: day.slice(),
         peak_30m: history.reduce((m, h) => Math.max(m, h.n), act.length),
+        sales_30m: { n: sales30.length, value: Math.round(sales30.reduce((s, p) => s + (p.currency === 'USD' ? p.value : 0), 0) * 100) / 100 },
+        sales_24h: { n: purchases.length, value: Math.round(purchases.reduce((s, p) => s + (p.currency === 'USD' ? p.value : 0), 0) * 100) / 100 },
+        purchases: purchases.slice(-30).reverse(),
     };
 }
 
-module.exports = { setDirectDomains, touch, pushEvent, snapshot, countActive, resolveFunnel, pageOf, TIMEOUT_MS };
+module.exports = { setDirectDomains, touch, pushEvent, pushPurchase, snapshot, countActive, resolveFunnel, pageOf, offTarget, TIMEOUT_MS };

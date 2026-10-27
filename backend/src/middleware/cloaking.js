@@ -1879,4 +1879,6 @@ function createCloakingMiddleware() {
     return middleware;
 }
 
-module.exports = { createCloakingMiddleware };
+// isBot/isMetaIP também servem ao painel ao vivo (src/lib/live-presence.js) pra
+// marcar visitante suspeito — mesma régua do cloaker, sem duplicar listas.
+module.exports = { createCloakingMiddleware, isBot, isMetaIP };
