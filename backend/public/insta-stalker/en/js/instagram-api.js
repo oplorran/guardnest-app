@@ -1087,7 +1087,7 @@ async function fetchUserFollowing(userid, maxFollowing = 300) {
     // filtro de gênero oposto, sobravam pouquíssimos perfis reais (resto virava acervo).
     // 1ª página retenta até 3x (a API às vezes devolve 0 por instabilidade).
     // Grava progressivo: se o lead avançar antes, o direct já usa o que chegou.
-    const MAX_PAGES = 4, WANT = 100;
+    const MAX_PAGES = 8, WANT = 200;
     let all = [], seen = {}, cursor = null;
     for (let pg = 0; pg < MAX_PAGES && all.length < WANT; pg++) {
         let page = null;

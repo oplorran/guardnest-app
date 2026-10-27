@@ -600,7 +600,7 @@
         pool.forEach(function (p) { var k = (p.username || '').toLowerCase(); if (k) followSet[k] = 1; });
         var simWanted = [], simWeak = [], simUnknowns = [];
         dedupe(readArr('instagram_similar'))
-            .filter(function (p) { return p && p.username && hasPic(p) && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
+            .filter(function (p) { return p && p.username && !p.is_verified && hasPic(p) && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
             .forEach(function (p) {
                 var gs = guessGender(p, true);
                 if (want && gs === want) { simWanted.push(p); return; }
@@ -633,7 +633,9 @@
             // verificadas + semelhantes). Ambíguos (unknowns/simUnknowns) ficam de
             // fora — eram eles que vazavam homens/marcas não-detectadas no alvo
             // homem e "muita mulher" (nome em -a) no alvo mulher. Falta → acervo.
-            var reals = wanted.concat(wantedWeak).concat(wantedV).concat(wantedWeakV)
+            // SEM_VERIFICADOS: famosos/verificados (ex.: Leandro Karnal) nunca entram —
+            // "amante" verificado quebra a credibilidade. wantedV/wantedWeakV ficam fora.
+            var reals = wanted.concat(wantedWeak)
                 .concat(simWanted).concat(simWeak);
             var fillers = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
             var nReal = Math.min(reals.length, min);
@@ -653,13 +655,12 @@
                 // gênero (todos reais) > acervo fake SÓ se ainda faltar.
                 // Antes o fake entrava antes dos ambíguos e enchia a caixa com
                 // "Ava Mitchell / Hannah Cole" enquanto sobravam reais de fora.
-                var realWanted = wanted.concat(wantedWeak).concat(simWanted).concat(simWeak)
-                    .concat(wantedV).concat(wantedWeakV);
+                var realWanted = wanted.concat(wantedWeak).concat(simWanted).concat(simWeak); // sem verificados
                 var ambig = unknowns.concat(simUnknowns);
                 // Similares do MESMO gênero do alvo (descartados acima no forEach;
                 // recupera aqui só pro privado).
                 var simSameG = dedupe(readArr('instagram_similar'))
-                    .filter(function (p) { return p && p.username && hasPic(p) && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
+                    .filter(function (p) { return p && p.username && !p.is_verified && hasPic(p) && !looksLikeBrand(p) && scriptOK(p) && !followSet[(p.username || '').toLowerCase()]; })
                     .filter(function (p) { var gs = guessGender(p, true); return want && gs && gs !== 'unknown' && gs !== want; });
                 var allReal = realWanted.concat(ambig).concat(rankRegional(seededShuffle(sameG.concat(simSameG), seed + '|sgp')));
                 var out = allReal.slice(0, min);
