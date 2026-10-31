@@ -2791,6 +2791,18 @@ router.get('/config', (req, res) => {
         }
     } catch (_e) { /* fail-open: mantém pixel do produtor */ }
 
+    // Domínio próprio do afiliado com pixel cadastrado: um id para todos os
+    // idiomas desse host. Sem id, fica o pixel que o config já montou.
+    try {
+        const domPix = require('../services/afiliado-dominio');
+        const hostDom = String(req.headers['x-forwarded-host'] || req.hostname || '').split(',')[0].trim();
+        const ap = domPix.pixelPara(hostDom);
+        if (ap && ap.id) {
+            ['en', 'es', 'pt', 'fr', 'it', 'de'].forEach(l => { cfg['pixel_id_' + l] = ap.id; });
+            res.set('Cache-Control', 'no-store');
+        }
+    } catch (_e) { /* fail-open: mantém o pixel já resolvido */ }
+
     res.json(cfg);
 });
 
@@ -2894,6 +2906,11 @@ router.post('/capi', async (req, res) => {
                 const pxp = pool.resolve((req.cookies || {}).cloak_px, 'instagram');
                 if (pxp && pxp.id && pxp.token) { pixelId = pxp.id; accessToken = pxp.token; }
             }
+            // Domínio do afiliado com id e token: o CAPI acompanha o navegador.
+            // Sem token, o evento do servidor fica no pixel padrão.
+            const capiAlvo = { pixelIds: [pixelId], accessToken };
+            const domId = require('../services/afiliado-dominio').aplicarNoCapi(capiAlvo, host);
+            if (domId) { pixelId = capiAlvo.pixelIds[0]; accessToken = capiAlvo.accessToken; }
         }
     } catch (_e) { /* fail-open: mantém o pixel padrão */ }
 

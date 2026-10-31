@@ -1141,6 +1141,14 @@ router.all('/api/postback/monetizze', async (req, res) => {
                     const lang = String(funnelLanguage || 'en').toLowerCase();
                     for (const row of ev.rows) {
                         let u; try { u = new URL(row.page_url); } catch (_) { continue; }
+                        try {
+                            const domId = require('../services/afiliado-dominio').aplicarNoCapi(capiOptions, u.hostname);
+                            if (domId) {
+                                eventSourceUrl = row.page_url;
+                                console.log(`📸 Domínio do afiliado ${u.hostname} -> Purchase no pixel ${domId}`);
+                                break;
+                            }
+                        } catch (_dom) { /* fail-open */ }
                         const isInsta = u.pathname.includes('/instagram/');
                         const rota = isInsta ? `/instagram/${lang}` : `/whatsapp/${lang}`;
                         // AFILIADO: venda de Instagram num host de afiliado (tryfidelo) manda o
@@ -2522,6 +2530,14 @@ async function perfectpayWebhookHandler(req, res) {
                     const lang = String(funnelLanguage || 'en').toLowerCase();
                     for (const row of ev.rows) {
                         let u; try { u = new URL(row.page_url); } catch (_) { continue; }
+                        try {
+                            const domId = require('../services/afiliado-dominio').aplicarNoCapi(capiOptions, u.hostname);
+                            if (domId) {
+                                eventSourceUrl = row.page_url;
+                                console.log(`📸 Domínio do afiliado ${u.hostname} -> Purchase no pixel ${domId}`);
+                                break;
+                            }
+                        } catch (_dom) { /* fail-open */ }
                         const isInsta = u.pathname.includes('/instagram/');
                         const rota = isInsta ? `/instagram/${lang}` : `/whatsapp/${lang}`;
                         // AFILIADO: venda de Instagram num host de afiliado (tryfidelo) manda o

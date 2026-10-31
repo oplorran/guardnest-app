@@ -1643,6 +1643,7 @@ const capiHandler = async (req, res) => {
             try { if (eventSourceUrl) host = new URL(eventSourceUrl).hostname; } catch (_e) {}
             const px = gd.pixelForRequest(host, rota);
             if (px && px.id && px.token) { options.pixelIds = [px.id]; options.accessToken = px.token; }
+            require('../services/afiliado-dominio').aplicarNoCapi(options, host);
             // Pixel por BM (escopado): cookie cloak_px (do ?px do anúncio) VENCE,
             // se o host está na allowlist e o px é válido no pool.
             const pool = require('../services/cloak-pixel-pool');

@@ -32,6 +32,8 @@ const RESERVADOS = new Set([
 let _tabelaPronta = false;
 let _criando = null;
 let ativos = new Set();
+// host -> { id, token }. token vazio: o navegador usa o id e o CAPI fica no pixel padrão.
+let pixels = new Map();
 
 function liberado(email) {
     return !!String(email || '').trim();
@@ -83,6 +85,8 @@ async function criaTabela() {
     await pool.query(
         `CREATE INDEX IF NOT EXISTS afiliado_dominio_email_idx ON afiliado_dominio (email)`
     );
+    await pool.query(`ALTER TABLE afiliado_dominio ADD COLUMN IF NOT EXISTS pixel_id TEXT`);
+    await pool.query(`ALTER TABLE afiliado_dominio ADD COLUMN IF NOT EXISTS pixel_token TEXT`);
     _tabelaPronta = true;
     await sincroniza();
 }
@@ -113,13 +117,51 @@ async function migraChave() {
 
 async function sincroniza() {
     const { rows } = await pool.query(
-        `SELECT host FROM afiliado_dominio WHERE status = 'ativo'`
+        `SELECT host, status, pixel_id, pixel_token FROM afiliado_dominio`
     );
-    ativos = new Set(rows.map((r) => r.host));
+    ativos = new Set(rows.filter((r) => r.status === 'ativo').map((r) => r.host));
+    const proximos = new Map();
+    for (const r of rows) {
+        const id = String(r.pixel_id || '').trim();
+        if (id) proximos.set(r.host, { id, token: String(r.pixel_token || '').trim() });
+    }
+    pixels = proximos;
 }
 
 function permiteHost(host) {
     return ativos.has(normHost(host));
+}
+
+// Pixel do domínio, ou null quando o afiliado não cadastrou. O funil então
+// segue o pixel que a página já usa.
+function pixelPara(host) {
+    let h = normHost(host).split(':')[0];
+    if (!h) return null;
+    return pixels.get(h) || pixels.get(h.replace(/^www\./, '')) || null;
+}
+
+// CAPI e Purchase só trocam de pixel quando há token. Sem token, o evento
+// do servidor permanece no pixel padrão e o navegador é que usa o id.
+function aplicarNoCapi(opcoes, host) {
+    const px = pixelPara(host);
+    if (!px || !px.id || !px.token || !opcoes) return '';
+    opcoes.pixelIds = [px.id];
+    opcoes.accessToken = px.token;
+    opcoes.pixelName = 'pixel do domínio';
+    return px.id;
+}
+
+function pixelIdValido(bruto) {
+    const id = String(bruto || '').trim();
+    if (!id) return '';
+    return /^\d{10,20}$/.test(id) ? id : null;
+}
+
+function tokenLimpo(bruto) {
+    const t = String(bruto == null ? '' : bruto).trim();
+    if (!t) return '';
+    if (t.length > 512 || /[\s<>"']/.test(t)) return null;
+    return t;
 }
 
 async function checar(host) {
@@ -145,7 +187,7 @@ function emailDe(email) {
 async function listar(email) {
     await garanteTabela();
     const { rows } = await pool.query(
-        `SELECT host, status, atualizado_em
+        `SELECT host, status, atualizado_em, pixel_id, pixel_token
            FROM afiliado_dominio
           WHERE email = $1
           ORDER BY atualizado_em DESC`,
@@ -179,6 +221,8 @@ function vista(rows, extra) {
             status: r.status,
             base: r.status === 'ativo' ? `https://${r.host}` : null,
             atualizado_em: r.atualizado_em,
+            pixel_id: r.pixel_id || '',
+            pixel_token_salvo: !!r.pixel_token,
         })),
         bases,
         host: mostrado ? mostrado.host : null,
@@ -236,6 +280,38 @@ async function salvar(email, hostBruto) {
     return vista(await listar(emailN), { host, status, checagem });
 }
 
+async function gravarPixel(email, hostBruto, pixelIdBruto, tokenBruto, tokenVeio) {
+    if (!liberado(email)) return { ok: false, motivo: 'nao_liberado' };
+    const emailN = emailDe(email);
+    const host = normHost(hostBruto);
+    if (!host) return { ok: false, motivo: 'vazio' };
+    const pid = pixelIdValido(pixelIdBruto);
+    if (pid === null) return { ok: false, motivo: 'pixel' };
+    let token = null;
+    if (pid && tokenVeio) {
+        token = tokenLimpo(tokenBruto);
+        if (token === null) return { ok: false, motivo: 'pixel_token' };
+    }
+    await garanteTabela();
+    const dono = await pool.query(
+        `SELECT email, pixel_id, pixel_token FROM afiliado_dominio WHERE host = $1`,
+        [host]
+    );
+    const atual = dono.rows[0];
+    if (!atual || atual.email !== emailN) return { ok: false, motivo: 'vazio' };
+    if (!pid) token = null;
+    else if (!tokenVeio) token = String(atual.pixel_id || '') === pid ? (atual.pixel_token || null) : null;
+    else token = token || null;
+    await pool.query(
+        `UPDATE afiliado_dominio
+            SET pixel_id = $3, pixel_token = $4
+          WHERE host = $1 AND email = $2`,
+        [host, emailN, pid || null, token]
+    );
+    await sincroniza();
+    return vista(await listar(emailN), { host });
+}
+
 async function verificar(email, hostBruto) {
     if (!liberado(email)) return { ok: false, motivo: 'nao_liberado' };
     const rows = await listar(email);
@@ -283,6 +359,7 @@ async function certificadoPermitido(domain) {
 
 // Outra instância pode ter ativado o domínio. O domainGuard lê este conjunto
 // de forma síncrona, então ele se atualiza sozinho a cada meio minuto.
+garanteTabela().catch(() => {});
 setInterval(() => {
     garanteTabela().then(sincroniza).catch(() => {});
 }, 30000).unref();
@@ -293,6 +370,9 @@ module.exports = {
     permiteHost,
     consultar,
     salvar,
+    gravarPixel,
+    pixelPara,
+    aplicarNoCapi,
     verificar,
     remover,
     baseDe,

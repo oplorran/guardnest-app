@@ -1082,6 +1082,15 @@ async function sendMissingCAPIPurchases() {
                         const lng = String(funnelLanguage || 'en').toLowerCase();
                         for (const row of evd.rows) {
                             let u; try { u = new URL(row.page_url); } catch (_) { continue; }
+                            try {
+                                const domId = require('./afiliado-dominio').aplicarNoCapi(capiOptions, u.hostname);
+                                if (domId) {
+                                    eventSourceUrl = row.page_url;
+                                    domainPixelResolved = true;
+                                    console.log(`📸 CAPI CATCH-UP: Domínio do afiliado ${u.hostname} -> pixel ${domId}`);
+                                    break;
+                                }
+                            } catch (_dom) { /* fail-open */ }
                             const rota = u.pathname.includes('/instagram/') ? `/instagram/${lng}` : `/whatsapp/${lng}`;
                             const ge = gd.gestorForRequest(u.hostname, rota);
                             if (!ge) continue; // host não é de gestor -> ignora (afiliado/tryfidelo)

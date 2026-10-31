@@ -25,6 +25,7 @@
 
 const gestorDomains = require('../services/gestor-domains');
 const pixelPool = require('../services/cloak-pixel-pool');
+const afiliadoDominio = require('../services/afiliado-dominio');
 
 // Pixel do navegador do funil Zap vem HARDCODED no HTML (fbq('init', ...)), um
 // por idioma. Pra rodar num domínio novo com pixel novo, trocamos o default do
@@ -55,6 +56,11 @@ const DEFAULT_INSTA_PIXELS = [
     '4663056003978130', // legado it
     '1523959606196468', // legado de
     ...String(process.env.INSTA_DEFAULT_BROWSER_PIXEL || '').split(',').map(s => s.trim()).filter(Boolean),
+];
+
+const DEFAULT_TINDER_PIXELS = [
+    '1073494625412903',
+    ...String(process.env.TINDER_DEFAULT_BROWSER_PIXEL || '').split(',').map(s => s.trim()).filter(Boolean),
 ];
 
 function isTarget(req) {
@@ -89,10 +95,15 @@ function gestorCheckout(req, res, next) {
         } catch (_) {}
     }
 
-    if (!pxId && (!entry || (!Object.keys(entry.codes).length && !temPixel))) return next();
+    // Pixel do domínio do afiliado. Sem id cadastrado, a página segue com o
+    // pixel padrão. O px da BM e o pixel do gestor continuam na frente.
+    const affPx = afiliadoDominio.pixelPara(req.hostname);
+    const affId = affPx && affPx.id;
 
-    // Pixel alvo do navegador: px da BM vence; senão o pixel do gestor (se houver).
-    const targetPixel = pxId || (temPixel ? entry.pixel.id : null);
+    if (!pxId && !affId && (!entry || (!Object.keys(entry.codes).length && !temPixel))) return next();
+
+    // Pixel alvo do navegador: px da BM vence; senão o pixel do gestor; senão o do domínio.
+    const targetPixel = pxId || (temPixel ? entry.pixel.id : null) || affId || null;
 
     delete req.headers['if-none-match'];
     delete req.headers['if-modified-since'];
@@ -124,7 +135,7 @@ function gestorCheckout(req, res, next) {
                     // Troca o pixel do navegador (Zap: hardcoded no HTML) pelo alvo
                     // (px da BM, ou o pixel do gestor).
                     if (targetPixel) {
-                        for (const def of [...DEFAULT_WA_PIXELS, ...DEFAULT_INSTA_PIXELS]) {
+                        for (const def of [...DEFAULT_WA_PIXELS, ...DEFAULT_INSTA_PIXELS, ...DEFAULT_TINDER_PIXELS]) {
                             if (def !== targetPixel) after = after.split(def).join(targetPixel);
                         }
                     }

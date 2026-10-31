@@ -108,9 +108,17 @@ function ppUrl(urlEnv, codeEnv, fallbackCode) {
 router.get('/config', (req, res) => {
     const basic = ppUrl('TINDER_CHECKOUT_URL_EN_BASIC', 'TINDER_PPU_EN_BASIC', TINDER_CHECKOUT_CODES.basic);
     const complete = ppUrl('TINDER_CHECKOUT_URL_EN_COMPLETE', 'TINDER_PPU_EN_COMPLETE', TINDER_CHECKOUT_CODES.complete);
+    let pixelId = (TINDER_PIXELS.en && TINDER_PIXELS.en.id) || 'YOUR_PIXEL_ID_EN';
+    try {
+        const ap = require('../services/afiliado-dominio').pixelPara(req.hostname);
+        if (ap && ap.id) {
+            pixelId = ap.id;
+            res.set('Cache-Control', 'no-store');
+        }
+    } catch (_e) {}
     res.json({
-        // Pixel próprio: TINDER SPY - INGLES.
-        pixel_id_en: (TINDER_PIXELS.en && TINDER_PIXELS.en.id) || 'YOUR_PIXEL_ID_EN',
+        // Pixel próprio: TINDER SPY - INGLES, ou o pixel do domínio do afiliado.
+        pixel_id_en: pixelId,
 
         checkout_url_en_basic: basic,
         checkout_url_en_complete: complete,
@@ -472,8 +480,16 @@ router.post('/capi', async (req, res) => {
 
     const lang = /^[a-z]{2}$/.test(language || '') ? language : 'en';
     const LANG = lang.toUpperCase();
-    const pixelId = (TINDER_PIXELS.en || {}).id;
-    const accessToken = (TINDER_PIXELS.en || {}).token;
+    let pixelId = (TINDER_PIXELS.en || {}).id;
+    let accessToken = (TINDER_PIXELS.en || {}).token;
+    try {
+        let host = req.hostname;
+        const ref = req.headers.referer || req.headers.origin || event_source_url || '';
+        if (ref) host = new URL(ref).hostname || host;
+        const capiAlvo = { pixelIds: [pixelId], accessToken };
+        const domId = require('../services/afiliado-dominio').aplicarNoCapi(capiAlvo, host);
+        if (domId) { pixelId = capiAlvo.pixelIds[0]; accessToken = capiAlvo.accessToken; }
+    } catch (_e) {}
 
     if (!pixelId || !accessToken || String(pixelId).includes('YOUR_')) {
         return res.json({ success: false, message: 'Pixel not configured' });

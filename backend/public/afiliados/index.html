@@ -273,13 +273,18 @@
   .alterna button.on b{color:inherit}
   .alterna button small{display:block;margin-top:2px;font-size:12px;font-weight:500;word-break:break-all}
   .dom-lista{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
-  .dom-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  .dom-item{display:flex;flex-direction:column;align-items:stretch;gap:10px;
     border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2)}
+  .dom-item .topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .dom-item .host{flex:1;min-width:140px;font-weight:700;word-break:break-all}
   .dom-item .st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 8px}
   .dom-item .st.ativo{background:var(--ok-bg);color:var(--ok-suave)}
   .dom-item .st.pendente{background:var(--warn-bg);color:var(--warn-txt)}
   .dom-item .acoes{display:flex;gap:8px}
+  .dom-pixel{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .dom-pixel input{flex:1;min-width:160px;width:auto;margin:0;padding:8px 10px;font-size:14px;
+    background:var(--field);border:1px solid var(--line);color:var(--txt);border-radius:12px}
+  .dom-pixel .tok{font-size:12px;color:var(--muted)}
   .warnbox{font-size:13px;color:var(--warn-txt);background:var(--warn-bg);
     border:1px solid var(--warn-line);border-radius:10px;padding:11px 13px}
   .dnsbox{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--panel2);
@@ -652,6 +657,7 @@
     </div>
     <p class="sub" id="dominioTxt" style="margin:12px 0"></p>
     <div id="dominioLista" class="dom-lista"></div>
+    <p class="sub" id="dominioPixelAjuda">Em cada domínio o pixel é opcional. Em branco, o funil usa o pixel padrão. Com o ID, o navegador dispara nesse pixel. O token do CAPI, se colado, leva também a compra para ele.</p>
     <label for="dominioHost">Adicionar domínio raiz, sem www</label>
     <input id="dominioHost" type="text" placeholder="exemplo.com" autocomplete="off" spellcheck="false" autocapitalize="off">
     <button class="btn block" id="dominioSalvar" type="button">Adicionar domínio</button>
@@ -1146,10 +1152,11 @@
     box.innerHTML = "";
     itens.forEach(function(item){
       var linha = el("div", "dom-item");
-      linha.appendChild(el("div", "host", item.host));
+      var topo = el("div", "topo");
+      topo.appendChild(el("div", "host", item.host));
       var st = el("span", "st " + (item.status === "ativo" ? "ativo" : "pendente"),
         item.status === "ativo" ? "Ativo" : "Pendente");
-      linha.appendChild(st);
+      topo.appendChild(st);
       var acoes = el("div", "acoes");
       if (item.status !== "ativo"){
         var ver = el("button", "btn sec mini js-ver", "Verificar");
@@ -1161,7 +1168,36 @@
       rem.type = "button";
       rem.setAttribute("data-host", item.host);
       acoes.appendChild(rem);
-      linha.appendChild(acoes);
+      topo.appendChild(acoes);
+      linha.appendChild(topo);
+      var pix = el("div", "dom-pixel");
+      var campo = document.createElement("input");
+      campo.type = "text";
+      campo.className = "js-pixel";
+      campo.placeholder = "ID do pixel, vazio = padrão";
+      campo.value = item.pixel_id || "";
+      campo.setAttribute("inputmode", "numeric");
+      campo.setAttribute("autocomplete", "off");
+      campo.setAttribute("spellcheck", "false");
+      pix.appendChild(campo);
+      var tok = document.createElement("input");
+      tok.type = "password";
+      tok.className = "js-token";
+      tok.placeholder = item.pixel_token_salvo ? "token salvo — cole outro para trocar" : "token CAPI, opcional";
+      tok.setAttribute("autocomplete", "off");
+      pix.appendChild(tok);
+      var salvarPx = el("button", "btn sec mini js-pixel", "Salvar pixel");
+      salvarPx.type = "button";
+      salvarPx.setAttribute("data-host", item.host);
+      pix.appendChild(salvarPx);
+      if (item.pixel_token_salvo){
+        var limpa = el("button", "btn sec mini js-token-limpar", "Remover token");
+        limpa.type = "button";
+        limpa.setAttribute("data-host", item.host);
+        pix.appendChild(limpa);
+        pix.appendChild(el("span", "tok", "token salvo"));
+      }
+      linha.appendChild(pix);
       box.appendChild(linha);
     });
   }
@@ -1186,6 +1222,8 @@
         vazio: "Escolha um domínio da lista antes de verificar ou remover.",
         em_uso: "Esse domínio já está em outra conta.",
         limite: "Dá para cadastrar até 10 domínios.",
+        pixel: "O pixel é o ID numérico do Gerenciador de Eventos, de 10 a 20 dígitos.",
+        pixel_token: "O token do CAPI não pode ter espaço. Cole o access token desse pixel, ou deixe em branco.",
         indisponivel: "Não consegui consultar agora. A verificação não rodou. Tente de novo em instantes.",
       };
       erro.textContent = msg[d.motivo] || "Não consegui salvar esse domínio.";
@@ -2725,6 +2763,22 @@
         pintaDominioForm(d);
       }).catch(function(){
         falhaDominio("Não consegui falar com o painel. A verificação não rodou. Tente de novo.");
+      });
+      return;
+    }
+    if (b.classList.contains("js-pixel") || b.classList.contains("js-token-limpar")){
+      var item = b.closest(".dom-item");
+      var pixelId = item ? (item.querySelector(".js-pixel").value || "").trim() : "";
+      var tokenCampo = item ? item.querySelector(".js-token") : null;
+      var corpo = { pixel_salvar: true, host: host, pixel_id: pixelId };
+      if (b.classList.contains("js-token-limpar")) corpo.pixel_token = "";
+      else if (tokenCampo && tokenCampo.value.trim()) corpo.pixel_token = tokenCampo.value.trim();
+      ocupaDominio(true);
+      postaDominio(corpo).then(function(d){
+        ocupaDominio(false);
+        pintaDominioForm(d);
+      }).catch(function(){
+        falhaDominio("Não consegui falar com o painel. O pixel não foi salvo. Tente de novo.");
       });
       return;
     }

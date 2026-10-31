@@ -194,6 +194,10 @@ router.post('/api/dominio', async (req, res) => {
         const body = req.body || {};
         if (body.remover) return res.json(await dominio.remover(email, body.host));
         if (body.verificar) return res.json(await dominio.verificar(email, body.host));
+        if (body.pixel_salvar) {
+            const tokenVeio = Object.prototype.hasOwnProperty.call(body, 'pixel_token') || body.limpar_token === true;
+            return res.json(await dominio.gravarPixel(email, body.host, body.pixel_id, body.pixel_token, tokenVeio));
+        }
         if (!body.host) return res.json(await dominio.consultar(email));
         res.json(await dominio.salvar(email, body.host));
     } catch (e) {
