@@ -128,7 +128,8 @@ select:focus,input[type=text]:focus{border-color:var(--green);box-shadow:0 0 0 3
 .btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
 .btn:active{transform:translateY(0)}
 .btn-primary{background:linear-gradient(135deg,var(--green),var(--green-d));color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(34,197,94,.25)}
-.btn-gerar{padding:12px 28px;font-size:14px;border-radius:12px;box-shadow:0 4px 16px rgba(34,197,94,.3);letter-spacing:.3px}
+.gestor-lista{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.gestor-linha{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-weight:700}
 .btn-violet{background:var(--card2);color:var(--green2);border:1px solid rgba(34,197,94,.3)}
 .btn-amber{background:linear-gradient(135deg,var(--amber),#d97706);color:#fff}
 .btn-ghost{background:var(--card2);color:var(--muted);border:1px solid var(--border2)}
@@ -355,6 +356,7 @@ html[data-theme="light"] .tag-lang{background:rgba(0,0,0,.08)}
       <select id="ewGestor" title="Gestor"></select>
       <select id="ewDomain" title="Domínio-isca"></select>
       <button class="btn btn-primary btn-gerar" onclick="gerarAdUrl()">⚡ Gerar URL</button>
+      <button class="btn btn-ghost btn-gerar" type="button" onclick="abrirGestor()">＋ Pessoa</button>
       <span class="hero-hint">⚠️ Não remova o <code>cid</code></span>
     </div>
     <div id="ewResult" class="ew-result" style="display:none"></div>
@@ -533,6 +535,23 @@ html[data-theme="light"] .tag-lang{background:rgba(0,0,0,.08)}
     </table>
   </div>
   </details>
+</div>
+
+<!-- MODAL NOVA PESSOA -->
+<div class="modal-overlay" id="gestorModal" onclick="if(event.target===this)fecharGestor()">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <span class="modal-title">Pessoas</span>
+      <button class="btn btn-ghost btn-sm" type="button" onclick="fecharGestor()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="gestorLista" class="gestor-lista"></div>
+      <p style="margin:0;color:var(--muted);font-size:13px">O nome entra no gerador e no título da campanha. Tirar daqui não apaga campanha já criada.</p>
+      <input id="gestorNome" type="text" maxlength="24" placeholder="Ex.: ANA" autocomplete="off" onkeydown="if(event.key==='Enter')salvarGestor()">
+      <div class="err" id="gestorErr" style="color:var(--red);font-size:13px;min-height:16px"></div>
+      <button class="btn btn-primary" type="button" onclick="salvarGestor()">Incluir</button>
+    </div>
+  </div>
 </div>
 
 <!-- MODAL DETALHES DA CAMPANHA -->
@@ -774,12 +793,69 @@ async function loadEntryConfig(){
     f.innerHTML=(EW.funnels||[]).map(x=>`<option value="${x.hash}">${x.label}</option>`).join('');
     const d=document.getElementById('ewDomain');
     d.innerHTML=(EW.iscaDomains||[]).map(x=>`<option value="${x}">${x}</option>`).join('');
-    const g=document.getElementById('ewGestor');
-    g.innerHTML=(EW.gestors||[]).map(x=>`<option value="${x}">${x}</option>`).join('');
-    const sg=document.getElementById('sfGestor');
-    if(sg)sg.innerHTML=g.innerHTML;
+    preencheGestores(EW.gestors);
   }catch(e){console.error('entry-config',e);}
 }
+function preencheGestores(lista, selecionado){
+  const html=(lista||[]).map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  const g=document.getElementById('ewGestor');
+  g.innerHTML=html;
+  const sg=document.getElementById('sfGestor');
+  if(sg)sg.innerHTML=html;
+  if(selecionado){ g.value=selecionado; if(sg)sg.value=selecionado; }
+}
+function pintaListaGestores(){
+  const box=document.getElementById('gestorLista');
+  const lista=(EW&&EW.gestors)||[];
+  if(!lista.length){ box.innerHTML='<p style="margin:0;color:var(--muted);font-size:13px">Nenhuma pessoa na lista.</p>'; return; }
+  box.innerHTML=lista.map(n=>`<div class="gestor-linha"><span>${esc(n)}</span><button type="button" class="btn btn-ghost btn-sm" data-nome="${esc(n)}">Remover</button></div>`).join('');
+}
+function abrirGestor(){
+  document.getElementById('gestorErr').textContent='';
+  document.getElementById('gestorNome').value='';
+  pintaListaGestores();
+  document.getElementById('gestorModal').classList.add('open');
+  setTimeout(()=>document.getElementById('gestorNome').focus(),50);
+}
+function fecharGestor(){ document.getElementById('gestorModal').classList.remove('open'); }
+function aplicaGestores(d, selecionado){
+  if(EW)EW.gestors=d.gestors;
+  preencheGestores(d.gestors, selecionado);
+  if(document.getElementById('gestorModal').classList.contains('open')) pintaListaGestores();
+}
+async function salvarGestor(){
+  const nome=document.getElementById('gestorNome').value;
+  const err=document.getElementById('gestorErr');
+  err.textContent='';
+  try{
+    const r=await authFetch('/api/admin/slugs/gestores',{method:'POST',headers:H(),body:JSON.stringify({nome})});
+    const d=await r.json();
+    if(!r.ok||!d.ok){ err.textContent=d.error||'Não consegui incluir.'; return; }
+    aplicaGestores(d, d.nome);
+    document.getElementById('gestorNome').value='';
+    toast(d.nome+' entrou no gerador');
+  }catch(e){
+    if(e.message!=='session_expired') err.textContent='Não consegui falar com o servidor.';
+  }
+}
+async function removerGestor(nome){
+  const err=document.getElementById('gestorErr');
+  err.textContent='';
+  try{
+    const r=await authFetch('/api/admin/slugs/gestores',{method:'DELETE',headers:H(),body:JSON.stringify({nome})});
+    const d=await r.json();
+    if(!r.ok||!d.ok){ err.textContent=d.error||'Não consegui remover.'; return; }
+    aplicaGestores(d);
+    toast(d.nome+' saiu do gerador');
+  }catch(e){
+    if(e.message!=='session_expired') err.textContent='Não consegui falar com o servidor.';
+  }
+}
+document.getElementById('gestorLista').addEventListener('click',function(ev){
+  const b=ev.target.closest('button');
+  if(!b)return;
+  removerGestor(b.getAttribute('data-nome'));
+});
 
 let _ewVals={};
 function gerarAdUrl(){

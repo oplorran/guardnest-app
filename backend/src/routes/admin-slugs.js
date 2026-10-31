@@ -61,8 +61,9 @@ const ENTRY_WORKER = {
         .split(',').map((s) => s.trim()).filter(Boolean),
     // Token público que vai no parâmetro ?cid= do anúncio (arma o cloaker).
     cid: (process.env.ENTRY_WORKER_CID || 'ece1874fed66').trim(),
-    // Gestores da operação (aparece no dropdown do gerador).
-    gestors: String(process.env.ENTRY_GESTORS || 'MAGNUN,GABRIEL,PABLO').split(',').map((s) => s.trim()).filter(Boolean),
+    // Gestores: a lista viva está em entry_gestores. Este array só semeia
+    // a tabela na primeira vez, para MAGNUN, GABRIEL e PABLO não sumirem.
+    gestors: gestoresEnv(),
     // Funis disponíveis (hash do path → funil/idioma). Espelha ROUTES do Worker.
     funnels: [
         { hash: 'gd_en', funnel: 'instagram', language: 'en', label: '📸 Instagram · EN', shortLabel: 'S.GRAM.EN', offer: 'https://zapstalker.com/instagram/en/' },
@@ -83,12 +84,94 @@ const ENTRY_WORKER = {
     utmTemplate: 'utm_source=FB&utm_campaign={{campaign.name}}|{{campaign.id}}&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}&atk=zsk_9f3a1c',
 };
 
+const GESTORES = 'entry_gestores';
+let _gestoresProntos = null;
+
+function gestoresEnv() {
+    return String(process.env.ENTRY_GESTORS || 'MAGNUN,GABRIEL,PABLO')
+        .split(',').map((s) => nomeGestor(s)).filter(Boolean);
+}
+
+function nomeGestor(bruto) {
+    const nome = String(bruto || '').trim().replace(/\s+/g, ' ').toUpperCase();
+    if (!nome || nome.length > 24) return '';
+    if (!/^[A-ZÀ-Ý][A-ZÀ-Ý .'-]*$/.test(nome)) return '';
+    return nome;
+}
+
+function garanteGestores() {
+    if (_gestoresProntos) return _gestoresProntos;
+    _gestoresProntos = (async () => {
+        await pool.query(`CREATE TABLE IF NOT EXISTS ${GESTORES} (
+            nome TEXT PRIMARY KEY,
+            criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )`);
+        const n = await pool.query(`SELECT COUNT(*)::int AS n FROM ${GESTORES}`);
+        if (n.rows[0].n > 0) return;
+        for (const nome of gestoresEnv()) {
+            await pool.query(
+                `INSERT INTO ${GESTORES} (nome) VALUES ($1) ON CONFLICT (nome) DO NOTHING`,
+                [nome]
+            );
+        }
+    })().catch((e) => { _gestoresProntos = null; throw e; });
+    return _gestoresProntos;
+}
+
+async function listaGestores() {
+    await garanteGestores();
+    const { rows } = await pool.query(`SELECT nome FROM ${GESTORES} ORDER BY criado_em, nome`);
+    return rows.map((r) => r.nome);
+}
+
+async function incluiGestor(bruto) {
+    const nome = nomeGestor(bruto);
+    if (!nome) return { ok: false, error: 'Use um nome curto, só letras. Exemplo: ANA.' };
+    await garanteGestores();
+    await pool.query(
+        `INSERT INTO ${GESTORES} (nome) VALUES ($1) ON CONFLICT (nome) DO NOTHING`,
+        [nome]
+    );
+    return { ok: true, nome, gestors: await listaGestores() };
+}
+
+async function removeGestor(bruto) {
+    const nome = nomeGestor(bruto);
+    if (!nome) return { ok: false, error: 'Nome inválido.' };
+    await garanteGestores();
+    const atual = await listaGestores();
+    if (!atual.includes(nome)) return { ok: false, error: 'Esse nome não está na lista.' };
+    if (atual.length <= 1) return { ok: false, error: 'Deixa pelo menos uma pessoa no gerador.' };
+    await pool.query(`DELETE FROM ${GESTORES} WHERE nome = $1`, [nome]);
+    return { ok: true, nome, gestors: await listaGestores() };
+}
+
 // GET /api/admin/slugs/entry-config — config pro gerador de URL do painel
-router.get('/api/admin/slugs/entry-config', authenticateToken, requireSlugOrAdmin, (_req, res) => {
-    res.json(ENTRY_WORKER);
+router.get('/api/admin/slugs/entry-config', authenticateToken, requireSlugOrAdmin, async (_req, res) => {
+    try {
+        const gestors = await listaGestores();
+        res.json({ ...ENTRY_WORKER, gestors });
+    } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// POST /api/slug-auth — login com senha → JWT limitado
+// POST /api/admin/slugs/gestores — inclui um nome no gerador
+router.post('/api/admin/slugs/gestores', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
+    try {
+        const out = await incluiGestor(req.body && req.body.nome);
+        if (!out.ok) return res.status(400).json(out);
+        res.json(out);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// DELETE /api/admin/slugs/gestores — tira um nome do gerador
+router.delete('/api/admin/slugs/gestores', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
+    try {
+        const nome = (req.body && req.body.nome) || req.query.nome;
+        const out = await removeGestor(nome);
+        if (!out.ok) return res.status(400).json(out);
+        res.json(out);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
 router.post('/api/slug-auth', express.json(), async (req, res) => {
     try {
         const { password } = req.body || {};
