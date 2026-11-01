@@ -64,10 +64,23 @@ const CONFERE = [
     /\bre_[A-Za-z0-9]{20,}/,
     /eyJ[A-Za-z0-9_-]{15,}/,
 ];
-function conferir(arquivo) {
-    const s = fs.readFileSync(arquivo, 'utf8');
-    for (const re of CONFERE) { const m = s.match(re); if (m) return m[0].slice(0, 24); }
-    return null;
+// O hook roda ao fim de cada turno, mas quase nada muda entre um e outro: o
+// arquivo de ontem já está fechado e nunca mais muda. Reescrever megabytes à toa
+// acorda o vigia de arquivos do editor, que reindexa tudo de novo — foi assim
+// que a janela passou a estourar a memória. Só grava o que de fato mudou.
+//
+// A conferência de segredos acontece antes da gravação, não depois: se algo
+// escapou da redação, nada chega ao disco.
+function gravar(destino, texto) {
+    for (const re of CONFERE) {
+        const m = texto.match(re);
+        if (m) return { escapou: m[0].slice(0, 24) };
+    }
+    let atual = null;
+    try { atual = fs.readFileSync(destino, 'utf8'); } catch { /* ainda não existe */ }
+    if (atual === texto) return { mudou: false };
+    fs.writeFileSync(destino, texto, 'utf8');
+    return { mudou: true };
 }
 
 // O texto do agente vem embrulhado em marcações que o usuário nunca viu
@@ -156,9 +169,8 @@ function exportarSubagentes(dirSessao, dia, id8) {
     }
     const nome = `${dia}-${id8}-subagentes.md`;
     const destino = path.join(DESTINO, nome);
-    fs.writeFileSync(destino, partes.join('\n'), 'utf8');
-    const escapou = conferir(destino);
-    if (escapou) { console.error(`ABORTADO: segredo escapou em ${nome}: ${escapou}`); process.exit(2); }
+    const r = gravar(destino, partes.join('\n'));
+    if (r.escapou) { console.error(`ABORTADO: segredo escapou em ${nome}: ${r.escapou}`); process.exit(2); }
     return { nome, n: arqs.length, kb: fs.statSync(destino).size / 1024 };
 }
 
@@ -210,10 +222,9 @@ function main() {
         }
 
         const destino = path.join(DESTINO, nome);
-        fs.writeFileSync(destino, partes.join('\n'), 'utf8');
-        const escapou = conferir(destino);
-        if (escapou) {
-            console.error(`ABORTADO: segredo escapou da redação em ${nome}: ${escapou}`);
+        const r = gravar(destino, partes.join('\n'));
+        if (r.escapou) {
+            console.error(`ABORTADO: segredo escapou da redação em ${nome}: ${r.escapou}`);
             console.error('Ajuste SEGREDOS em _scripts/historico-export.js e rode de novo.');
             process.exit(2);
         }
@@ -230,7 +241,7 @@ function main() {
 
     indice.sort((a, b) => b.dia.localeCompare(a.dia));
     const total = indice.reduce((n, i) => n + i.kb, 0);
-    fs.writeFileSync(path.join(DESTINO, 'README.md'), [
+    gravar(path.join(DESTINO, 'README.md'), [
         '# Histórico das sessões',
         '',
         'Conversas com o agente, congeladas em Markdown. Gerado por',
@@ -239,8 +250,8 @@ function main() {
         'O original vive em `~/.cursor/projects/.../agent-transcripts/` e some se a',
         'máquina trocar. Aqui fica versionado e viaja com o repositório.',
         '',
-        'As credenciais são redigidas na exportação e conferidas depois de gravar;',
-        'se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é',
+        'As credenciais são redigidas na exportação e conferidas antes de gravar;',
+        'se alguma escapar, o script aborta sem tocar no disco. Mesmo assim, isto é',
         'transcrição de trabalho real: pode conter e-mail de cliente e número de',
         'faturamento. **Mantenha o repositório privado.**',
         '',
@@ -250,7 +261,7 @@ function main() {
         '|---|---|---|---|',
         ...indice.map(i => `| ${i.dia} | [\`${i.nome.replace('.md', '')}\`](./${i.nome}) | ${i.perguntas} | ${i.tit.replace(/\|/g, '\\|')} |`),
         '',
-    ].join('\n'), 'utf8');
+    ].join('\n'));
 
     log(`\n${indice.length} arquivos, ${(total / 1024).toFixed(1)} MB em historico/`);
     if (vazias) log(`${vazias} sessões vazias ignoradas.`);

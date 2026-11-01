@@ -6,14 +6,14 @@ Conversas com o agente, congeladas em Markdown. Gerado por
 O original vive em `~/.cursor/projects/.../agent-transcripts/` e some se a
 máquina trocar. Aqui fica versionado e viaja com o repositório.
 
-As credenciais são redigidas na exportação e conferidas depois de gravar;
-se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
+As credenciais são redigidas na exportação e conferidas antes de gravar;
+se alguma escapar, o script aborta sem tocar no disco. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-09-02 — 2 arquivos, 7.4 MB.
+Atualizado em 2026-09-03 — 2 arquivos, 8.0 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-09-02 | [`2026-09-02-e1c3bbbe`](./2026-09-02-e1c3bbbe.md) | 777 | Você é meu parceiro de engenharia neste projeto. Antes de qualquer coisa, leia o arquiv... |
-| 2026-09-02 | [`2026-09-02-e1c3bbbe-subagentes`](./2026-09-02-e1c3bbbe-subagentes.md) | 27 | Investigações delegadas nessa sessão (27) |
+| 2026-09-03 | [`2026-09-03-e1c3bbbe`](./2026-09-03-e1c3bbbe.md) | 824 | Você é meu parceiro de engenharia neste projeto. Antes de qualquer coisa, leia o arquiv... |
+| 2026-09-03 | [`2026-09-03-e1c3bbbe-subagentes`](./2026-09-03-e1c3bbbe-subagentes.md) | 34 | Investigações delegadas nessa sessão (34) |

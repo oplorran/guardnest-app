@@ -1,0 +1,25 @@
+# Fora do ÍNDICE, mas ainda legível sob demanda.
+#
+# Diferente do .cursorignore (que esconde o arquivo até do agente), aqui o
+# conteúdo continua acessível quando alguém pede explicitamente — só não entra
+# na indexação que fica carregada em memória o tempo todo.
+
+# Transcrições exportadas das sessões. São geradas por
+# backend/_scripts/historico-export.js e crescem o dia inteiro: em 2026-09-03
+# já eram 15,4 MB em 4 arquivos, com um único .md de 7,3 MB. Markdown desse
+# tamanho no índice é o que mais pesa neste repositório.
+historico/
+
+# Painel administrativo em arquivo único (2 MB de HTML) e o bundle que o
+# acompanha. São gerados/monolíticos, não se lê nada útil no índice.
+backend/public/admin.html
+backend/public/js/admin.js
+
+# Traduções do funil de WhatsApp: 6 idiomas com o MESMO HTML, ~280 arquivos
+# cada. O cta-unified.html sozinho tem 236 KB e existe em 12 cópias. Indexar
+# todas multiplica o custo sem acrescentar informação nova — o conteúdo é o
+# mesmo de perfectpay/ingles.
+perfectpay/alemao/
+perfectpay/frances/
+perfectpay/italiano/
+perfectpay/espanhol/

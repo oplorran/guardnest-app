@@ -26,6 +26,45 @@
 
     function money(v) { return '$' + (Math.round(v * 100) / 100).toString().replace(/\.00$/, ''); }
 
+    /**
+     * Pronomes do alvo nos upsells.
+     *
+     * As páginas do funil já falam "his/her" desde o passo 1, mas os upsells
+     * continuavam em "their/they" — as 7 telas onde o comprador acabou de pagar
+     * e a linguagem deveria estar no auge. Os upsells não carregam o
+     * tinder-core (66 KB por uma troca de palavra), então a versão enxuta mora
+     * aqui: mesmo domínio, mesmo localStorage, mesma chave.
+     */
+    function pronomes() {
+        var g = ls('tinder_target_gender', '');
+        if (g === 'male') return { pron: 'he', poss: 'his', obj: 'him', be: 'is', contr: '\u2019s' };
+        if (g === 'female') return { pron: 'she', poss: 'her', obj: 'her', be: 'is', contr: '\u2019s' };
+        return null; // sem gênero declarado, "their" continua correto
+    }
+
+    function aplicaPronomes() {
+        var p = pronomes();
+        if (!p) return;
+        function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+        var regras = [
+            [/\btheir\b/g, p.poss], [/\bTheir\b/g, cap(p.poss)],
+            [/\bthem\b/g, p.obj], [/\bThem\b/g, cap(p.obj)],
+            [/\bthey[\u2019']re\b/g, p.pron + p.contr], [/\bThey[\u2019']re\b/g, cap(p.pron) + p.contr],
+            [/\bthey are\b/g, p.pron + ' ' + p.be], [/\bThey are\b/g, cap(p.pron) + ' ' + p.be],
+            [/\bthey\b/g, p.pron], [/\bThey\b/g, cap(p.pron)]
+        ];
+        var walker = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT, null);
+        var no;
+        while ((no = walker.nextNode())) {
+            var t = no.nodeValue;
+            if (!/\bthey|\btheir|\bthem/i.test(t)) continue;
+            for (var r = 0; r < regras.length; r++) t = t.replace(regras[r][0], regras[r][1]);
+            no.nodeValue = t;
+        }
+        // O <title> não é nó de texto do body, mas aparece na aba do navegador.
+        for (var k = 0; k < regras.length; k++) d.title = d.title.replace(regras[k][0], regras[k][1]);
+    }
+
     function identity() {
         return {
             email: qs('email') || qs('e') || ls('tinder_email', '') || ls('userEmail', ''),

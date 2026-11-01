@@ -104,7 +104,9 @@
 
 <div class="tinder-topbar">
     <div class="tinder-logo"><span class="flame">🔥</span> Tinder<span class="hl">Detect</span></div>
-    <span class="chip chip-danger" id="statusChip">● PENETRATING</span>
+    <!-- "PENETRATING" era o último resquício da palavra que decidimos não usar
+         (risco de leitura sexual e de moderação de anúncio). -->
+    <span class="chip chip-danger" id="statusChip">● BREACHING</span>
 </div>
 
 <div class="wrap" style="padding-top:22px;padding-bottom:36px">
@@ -191,6 +193,9 @@
 
     var D = C.dossier();
     var resolved = C.api.resolved();
+    // As linhas do terminal e as fases nascem por JS, depois da varredura de
+    // [data-pn] — o pronome precisa vir daqui.
+    var pers = C.persona();
 
     document.getElementById('tgt').textContent = '@' + handle;
     C.track.init();
@@ -324,7 +329,7 @@
     at(6200, function () {
         fotosPrometidas.then(function (fotos) {
             if (!fotos.length) return; // conta privada / CDN bloqueou: pula a fase
-            setPhase('Syncing their profile photos…', 52);
+            setPhase('Syncing ' + pers.poss + ' profile photos…', 52);
             document.getElementById('ppCard').style.display = 'block';
             log('sync --profile-photos --source=tinder', 'yl');
             var grid = document.getElementById('ppgrid');
@@ -339,7 +344,7 @@
             var iv = setInterval(function () {
                 if (k >= cells.length) {
                     clearInterval(iv);
-                    log('[OK] ' + cells.length + ' profile photo' + (cells.length > 1 ? 's' : '') + ' synced from their account', 'ok');
+                    log('[OK] ' + cells.length + ' profile photo' + (cells.length > 1 ? 's' : '') + ' synced from ' + pers.poss + ' account', 'ok');
                     if (resolved && resolved.bio) {
                         var bl = document.getElementById('bioLine');
                         bl.textContent = 'Bio matched: “' + resolved.bio.slice(0, 90) + (resolved.bio.length > 90 ? '…' : '') + '”';
@@ -401,10 +406,10 @@
     at(21000, function () { setPhase('Decrypting matches & messages…', 88); log('decrypt --matches --chats', 'yl'); });
 
     var REVEALS = [
-        { ic: '💘', t: function () { return D.matches + ' active matches found'; }, s: 'People they matched with on Tinder' },
-        { ic: '👉', t: function () { return D.likesSent + ' right-swipes (likes) sent'; }, s: 'Profiles they liked' },
+        { ic: '💘', t: function () { return D.matches + ' active matches found'; }, s: 'People ' + pers.pron + ' matched with on Tinder' },
+        { ic: '👉', t: function () { return D.likesSent + ' right-swipes (likes) sent'; }, s: 'Profiles ' + pers.pron + ' liked' },
         { ic: '💬', t: function () { return D.deletedChats + ' deleted conversations'; }, s: 'Chats erased after being read' },
-        { ic: '⭐', t: function () { return D.superLikes + ' Super Likes sent'; }, s: 'The ones they really wanted' },
+        { ic: '⭐', t: function () { return D.superLikes + ' Super Likes sent'; }, s: 'The ones ' + pers.pron + ' really wanted' },
         { ic: '🌙', t: function () { return D.nightSwipes + ' late-night swipes'; }, s: 'Peak activity around ' + D.peakHour },
         { ic: '📸', t: function () { return D.intimateMedia + ' private photos recovered'; }, s: 'Sent and received in chats' }
     ];
