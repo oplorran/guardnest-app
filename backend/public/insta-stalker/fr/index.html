@@ -376,6 +376,13 @@
             setTimeout(function () { w.classList.remove('shake'); }, 450);
             return;
         }
+        if (/\s/.test(username)) {
+            show('loadOverlay');
+            el('loadTitle').textContent = "C'est un nom, pas un identifiant";
+            el('loadSub').textContent = "La recherche n'accepte que le @ Instagram, sans espace. Au lieu de Marie Dupont, essaie marie.dupont.";
+            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Connexion à Instagram…'; el('loadSub').textContent = 'Localisation du profil'; }, 5500);
+            return;
+        }
         show('loadOverlay');
         try {
             var profile = await IG.fetchProfileByUsername(username);

@@ -107,8 +107,8 @@ if (!("classList" in document.documentElement)) {
 // quem clicava duas vezes voltava pra oferta que ACABOU de comprar em 83%.
 // O segundo toque abria uma segunda navegacao e o navegador devolvia a pagina.
 (function () {
-    var TITULO = "Preparando seu acesso";
-    var LINHA = "Por favor, não feche esta página.";
+    var TITULO = "Preparing your access";
+    var LINHA = "Please don't close this page.";
     var LIBERA_MS = 8000;   // se a navegacao nao sair, devolve a pagina em vez de prender
     var travado = false;
 

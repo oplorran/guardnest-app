@@ -376,6 +376,13 @@
             setTimeout(function () { w.classList.remove('shake'); }, 450);
             return;
         }
+        if (/\s/.test(username)) {
+            show('loadOverlay');
+            el('loadTitle').textContent = 'Das ist ein Name, kein Benutzername';
+            el('loadSub').textContent = 'Die Suche akzeptiert nur den Instagram-@, ohne Leerzeichen. Statt Maria Schmidt versuche maria.schmidt.';
+            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Verbindung zu Instagram…'; el('loadSub').textContent = 'Profil wird lokalisiert'; }, 5500);
+            return;
+        }
         show('loadOverlay');
         try {
             var profile = await IG.fetchProfileByUsername(username);

@@ -501,6 +501,7 @@ async function fetchProfileByUsername(username) {
     try {
         const cleanUsername = username.replace(/^@+/, '').trim();
         if (!cleanUsername) throw new Error('Username inválido');
+        if (/\s/.test(cleanUsername)) throw new Error('NAME_NOT_USERNAME');
 
         console.log('🔍 Searching profile:', cleanUsername);
 
@@ -652,6 +653,7 @@ async function fetchSeedSimilar(wantGender) {
 async function fetchCompleteData(username) {
     try {
         const cleanUsername = username.replace(/^@+/, '').trim();
+        if (/\s/.test(cleanUsername)) return null;
         console.log('🔎 [STEP 1] Buscando perfil:', cleanUsername);
 
         // Capture lead

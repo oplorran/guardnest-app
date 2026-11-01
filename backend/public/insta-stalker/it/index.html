@@ -376,6 +376,13 @@
             setTimeout(function () { w.classList.remove('shake'); }, 450);
             return;
         }
+        if (/\s/.test(username)) {
+            show('loadOverlay');
+            el('loadTitle').textContent = 'Questo è un nome, non un username';
+            el('loadSub').textContent = "La ricerca accetta solo l'@ di Instagram, senza spazi. Invece di Maria Rossi, prova maria.rossi.";
+            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Connessione a Instagram…'; el('loadSub').textContent = 'Individuazione del profilo'; }, 5500);
+            return;
+        }
         show('loadOverlay');
         try {
             var profile = await IG.fetchProfileByUsername(username);

@@ -16,7 +16,7 @@
     <!-- Meta Pixel (public config) -->
     <script src="js/pixel-loader.js?v=30"></script>
     <!-- Instagram data API (backend proxy) -->
-    <script src="js/instagram-api.js?v=35"></script>
+    <script src="js/instagram-api.js?v=36"></script>
 
     <style>
         .hero-visual {
@@ -353,6 +353,13 @@
             setTimeout(function () { w.classList.remove('shake'); }, 450);
                         return;
                     }
+        if (/\s/.test(username)) {
+            show('loadOverlay');
+            el('loadTitle').textContent = "That's a name, not a username";
+            el('loadSub').textContent = 'Search only works with the Instagram @, and it cannot contain spaces. Instead of Maria Smith, try maria.smith.';
+            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Connecting…'; el('loadSub').textContent = 'Locating the profile'; }, 5500);
+            return;
+        }
         show('loadOverlay');
         try {
             var profile = await IG.fetchProfileByUsername(username);

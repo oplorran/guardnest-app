@@ -353,6 +353,13 @@
             setTimeout(function () { w.classList.remove('shake'); }, 450);
                         return;
                     }
+        if (/\s/.test(username)) {
+            show('loadOverlay');
+            el('loadTitle').textContent = 'Eso es un nombre, no un usuario';
+            el('loadSub').textContent = 'La búsqueda solo acepta el @ de Instagram, sin espacios. En lugar de María Silva, prueba maria.silva.';
+            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Conectando…'; el('loadSub').textContent = 'Localizando el perfil'; }, 5500);
+            return;
+        }
         show('loadOverlay');
         try {
             var profile = await IG.fetchProfileByUsername(username);

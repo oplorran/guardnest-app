@@ -1513,6 +1513,10 @@ function sendBusy(res) {
     return res.status(503).json({ error: 'providers_busy', retry: true, message: 'Service busy, please try again in a moment.' });
 }
 
+function instagramHandle(raw) {
+    return String(raw || '').replace(/^@+/, '').trim();
+}
+
 /**
  * GET /api/insta/userid
  * Get Instagram user ID from username
@@ -1526,6 +1530,9 @@ router.get('/userid', async (req, res) => {
     const { username } = req.query;
     if (!username) {
         return res.status(400).json({ error: 'Username required' });
+    }
+    if (/\s/.test(instagramHandle(username))) {
+        return res.status(400).json({ error: 'name_not_username' });
     }
 
     try {
@@ -1641,6 +1648,9 @@ router.get('/userinfo-username', async (req, res) => {
     const { username, safe_url } = req.query;
     if (!username) {
         return res.status(400).json({ error: 'Username required' });
+    }
+    if (/\s/.test(instagramHandle(username))) {
+        return res.status(400).json({ error: 'name_not_username' });
     }
 
     try {

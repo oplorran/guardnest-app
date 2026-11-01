@@ -382,12 +382,7 @@ const EmailCapture = {
                 referrer: document.referrer,
                 visitorId: visitorId,
                 visitorIdCanon: (function(){ try { var v = localStorage.getItem('zap_visitor_id'); if (!v) { v = 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2,9); localStorage.setItem('zap_visitor_id', v); } return v; } catch(e){ return null; } })(),
-                funnelLanguage: (function() {
-                    var p = window.location.pathname;
-                    if (p.indexOf('/portugues/') !== -1) return 'pt';
-                    if (p.indexOf('/espanhol/') !== -1) return 'es';
-                    return 'en';
-                })(),
+                funnelLanguage: 'pt',
                 funnelSource: 'main',
                 fbc: (typeof FacebookCAPI !== 'undefined' ? FacebookCAPI.getFbc() : null) || localStorage.getItem('_fbc') || '',
                 fbp: (typeof FacebookCAPI !== 'undefined' ? FacebookCAPI.getFbp() : null) || (document.cookie.match(/_fbp=([^;]+)/)||[])[1] || localStorage.getItem('_fbp') || '',

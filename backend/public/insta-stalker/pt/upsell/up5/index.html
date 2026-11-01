@@ -9,7 +9,7 @@
     <title>Gram Espião - Radar de Atividade ao Vivo</title>
     
     
-    <!-- Meta Pixel Code (GRAM SPY PT) — browser pixel + dedup via fc.js -->
+    <!-- Meta Pixel Code (GRAM SPY EN) — browser pixel + dedup via fc.js -->
     <script>
     !function(f,b,e,v,n,t,s)
     {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -41,7 +41,7 @@
         if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
     } catch(e) {}
 
-    fbq('init', '1419946402834818', userData);
+    fbq('init', '1814732729676697', userData);
     var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     fbq('track', 'PageView', {}, { eventID: pvId });
     window._fbPageViewFired = true;
@@ -50,7 +50,7 @@
     window.FC_OVERRIDES = { funnelLanguage: 'pt', funnel: 'instagram' };
     </script>
     <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=1419946402834818&ev=PageView&noscript=1"
+    src="https://www.facebook.com/tr?id=1814732729676697&ev=PageView&noscript=1"
     /></noscript>
     <!-- End Meta Pixel Code -->
 
@@ -59,19 +59,18 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof FacebookCAPI !== 'undefined') {
-                FacebookCAPI.init('Upsell 5 - Live Room & Camera');
+                FacebookCAPI.init('Upsell 5 - Radar de Atividade ao Vivo');
                 FacebookCAPI.trackViewContent('Upsell Page', 'Funnel - Upsell', 39);
             }
         });
     </script>
     
-    <meta name="description" content="Radar em tempo real do Instagram dele(a): receba um alerta no instante em que ele(a) fica online, abre um DM ou publica um story de melhores amigos.">
+    <meta name="description" content="Real-time radar of their Instagram: get alerted the second they go online, open a DM, or post a close-friends story.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
-    <link rel="stylesheet" href="../upsell-boost.css?v=1.0">
     <link rel="stylesheet" href="upsell1-styles.css?v=9.0">
     <style>
     .live-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#1a0a1e 40%,#0f1a2e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
@@ -104,7 +103,7 @@
     .page.reveal-content{animation:contentReveal .8s ease forwards}
     @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
     </style>
-    <script src="/en/js/sentry-init.js" defer></script>
+    <script src="/pt/js/sentry-init.js" defer></script>
 
 
 <style id="mobile-safety">
@@ -132,29 +131,29 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="live-overlay" id="liveOverlay">
         <div class="live-container">
             <div class="live-icon">🔴</div>
-            <h2 class="live-title">Estabelecendo conexão de atividade ao vivo...</h2>
-            <p class="live-subtitle">Conectando ao fluxo de atividade do Instagram em tempo real do alvo.</p>
+            <h2 class="live-title">Establishing Live Activity Connection...</h2>
+            <p class="live-subtitle">Connecting to the target's real-time Instagram activity stream.</p>
 
             <div class="live-steps">
                 <div class="live-step" id="lstep1">
                     <span class="lstep-indicator" id="lind1"></span>
-                    <span>Escaneando sinais de atividade da conta</span>
+                    <span>Scanning account activity signals</span>
                 </div>
                 <div class="live-step" id="lstep2">
                     <span class="lstep-indicator" id="lind2"></span>
-                    <span>Estabelecendo canal criptografado em tempo real</span>
+                    <span>Establishing encrypted real-time channel</span>
                 </div>
                 <div class="live-step" id="lstep3">
                     <span class="lstep-indicator" id="lind3"></span>
-                    <span>Conectando status online / última conexão</span>
+                    <span>Hooking online / last-seen status</span>
                 </div>
                 <div class="live-step" id="lstep4">
                     <span class="lstep-indicator" id="lind4"></span>
-                    <span>Conectando atividade de DM e stories</span>
+                    <span>Hooking DM & story activity</span>
                 </div>
                 <div class="live-step" id="lstep5">
                     <span class="lstep-indicator" id="lind5"></span>
-                    <span>✅ Radar ao vivo pronto — aguardando sua ativação</span>
+                    <span>✅ Live radar ready — awaiting your activation</span>
                 </div>
                 <div class="live-progress">
                     <div class="live-progress-bar" id="liveProgressBar"></div>
@@ -163,8 +162,8 @@ img,video,iframe{max-width:100%;height:auto;}
 
             <div class="live-result" id="liveResult">
                 <span class="live-result-icon">🔴</span>
-                <div class="live-result-title">SERVIÇO DE ATIVIDADE AO VIVO DISPONÍVEL</div>
-                <div class="live-result-text"><strong>Seu relatório está limitado atualmente a dados armazenados.</strong> Adicione o Radar de Atividade ao Vivo para ver o que ele(a) está fazendo no Instagram AGORA MESMO.</div>
+                <div class="live-result-title">LIVE ACTIVITY SERVICE AVAILABLE</div>
+                <div class="live-result-text"><strong>Your report is currently limited to stored data.</strong> Add Live Activity Radar to see what they're doing on Instagram RIGHT NOW.</div>
             </div>
         </div>
     </div>
@@ -172,19 +171,19 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="page" id="mainPage">
         <main class="content">
             <section class="hero">
-                <h1 class="main-title">🔴 Veja o Que Ele(a) Está Fazendo no Instagram AGORA MESMO — Ao Vivo</h1>
+                <h1 class="main-title">🔴 See What They're Doing On Instagram RIGHT NOW — Live</h1>
                 
                 
             </section>
         <section data-zs="sub" style="padding:0 18px;text-align:center">
-            <p class="benefits-summary" style="margin:0 0 16px;padding:0">Pare de ler a atividade de ontem. Comece a ver a de hoje — enquanto acontece.</p>
+            <p class="benefits-summary" style="margin:0 0 16px;padding:0">Stop reading yesterday's activity. Start seeing today's — as it happens.</p>
         </section>
 
         <!-- zs-cta-topo: CTA na primeira tela -->
 <section class="final-cta">
                 <div class="cta-section">
                     
-                    <p class="cta-text">Seu relatório já tem DMs e atividade armazenados. Agora adicione o radar ao vivo e capte cada movimento — online, DMs, stories, curtidas — no momento em que acontece.</p>
+                    <p class="cta-text">Your report already has stored DMs and activity. Now add the live radar and catch every move — online, DMs, stories, likes — the moment it happens.</p>
                     <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
                         <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Oferta Limitada</span><br>
                         <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">R$47</span><br>
@@ -212,15 +211,13 @@ img,video,iframe{max-width:100%;height:auto;}
         </main>
 
         <footer class="footer">
-            <div class="smallprint">© <span id="year"></span> Gram Espião. Todos os direitos reservados.</div>
+            <div class="smallprint">© <span id="year"></span> Gram Detect. Todos os direitos reservados.</div>
         </footer>
     </div>
 
     <script src="../polyfills.js?v=8.0"></script>
-    <script src="upsell1-script.js?v=10.0"></script>
+    <script src="upsell1-script.js?v=9.0"></script>
     <script src="../upsell-tracking.js?v=3.0"></script>
-    <script src="../upsell-prefill.js?v=1.0"></script>
-    <script src="../upsell-boost.js?v=1.0"></script>
     <script>
 (function(){
     function __pa() {

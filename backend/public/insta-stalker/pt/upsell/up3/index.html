@@ -10,7 +10,7 @@
     <title>Gram Espião - Acesso VIP</title>
     
     
-    <!-- Meta Pixel Code (GRAM SPY PT) — browser pixel + dedup via fc.js -->
+    <!-- Meta Pixel Code (GRAM SPY EN) — browser pixel + dedup via fc.js -->
     <script>
     !function(f,b,e,v,n,t,s)
     {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -42,7 +42,7 @@
         if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
     } catch(e) {}
 
-    fbq('init', '1419946402834818', userData);
+    fbq('init', '1814732729676697', userData);
     var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     fbq('track', 'PageView', {}, { eventID: pvId });
     window._fbPageViewFired = true;
@@ -51,7 +51,7 @@
     window.FC_OVERRIDES = { funnelLanguage: 'pt', funnel: 'instagram' };
     </script>
     <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=1419946402834818&ev=PageView&noscript=1"
+    src="https://www.facebook.com/tr?id=1814732729676697&ev=PageView&noscript=1"
     /></noscript>
     <!-- End Meta Pixel Code -->
 
@@ -60,20 +60,19 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof FacebookCAPI !== 'undefined') {
-                FacebookCAPI.init('Upsell 3 - Instant Access');
+                FacebookCAPI.init('Upsell 3 - Acesso VIP');
                 // Track ViewContent for CAPI
                 FacebookCAPI.trackViewContent('Upsell Page', 'Funnel - Upsell', 43);
             }
         });
     </script>
     
-    <meta name="description" content="Gram Espião - Acesso VIP: Fure a fila e obtenha acesso instantâneo a mensagens apagadas, fotos e localizações em tempo real.">
+    <meta name="description" content="Gram Detect - VIP Access: Skip the queue and get instant access to deleted messages, photos, and real-time locations.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
-    <link rel="stylesheet" href="../upsell-boost.css?v=1.0">
     <link rel="stylesheet" href="upsell4-styles.css?v=9.0">
     <style>
     .queue-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#1a1a2e 40%,#16213e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
@@ -112,7 +111,7 @@
     .page.reveal-content{animation:contentReveal .8s ease forwards}
     @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
     </style>
-    <script src="/en/js/sentry-init.js" defer></script>
+    <script src="/pt/js/sentry-init.js" defer></script>
 
 
 <style id="mobile-safety">
@@ -140,34 +139,34 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="queue-overlay" id="queueOverlay">
         <div class="queue-container">
             <div class="queue-icon">⏳</div>
-            <h2 class="queue-title">Processando sua solicitação</h2>
-            <p class="queue-subtitle">Você foi colocado na fila de processamento padrão</p>
+            <h2 class="queue-title">Processing Your Request</h2>
+            <p class="queue-subtitle">You've been placed in the standard processing queue</p>
 
             <div class="queue-box">
-                <div class="queue-position-label">Sua posição na fila</div>
+                <div class="queue-position-label">Your position in queue</div>
                 <div class="queue-position" id="queuePosition">#127</div>
-                <div class="queue-total">de 203 usuários em espera</div>
+                <div class="queue-total">of 203 users waiting</div>
             </div>
 
             <div class="queue-eta-box">
                 <div class="eta-row">
-                    <span class="eta-label">⏱ Tempo de espera estimado:</span>
-                    <span class="eta-value" id="etaValue">~4 horas</span>
+                    <span class="eta-label">⏱ Estimated wait time:</span>
+                    <span class="eta-value" id="etaValue">~4 hours</span>
                 </div>
                 <div class="eta-row">
-                    <span class="eta-label">📊 Carga do servidor:</span>
-                    <span class="eta-value eta-high" id="serverLoad">74% da capacidade</span>
+                    <span class="eta-label">📊 Server load:</span>
+                    <span class="eta-value eta-high" id="serverLoad">74% capacity</span>
                 </div>
                 <div class="eta-row">
-                    <span class="eta-label">🔄 Velocidade de processamento:</span>
-                    <span class="eta-value eta-slow" id="procSpeed">Padrão</span>
+                    <span class="eta-label">🔄 Processing speed:</span>
+                    <span class="eta-value eta-slow" id="procSpeed">Standard</span>
                 </div>
             </div>
 
             <div class="queue-progress-wrap">
                 <div class="queue-progress-bar" id="queueProgressBar"></div>
             </div>
-            <div class="queue-progress-text" id="queueProgressText">Aguardando na fila...</div>
+            <div class="queue-progress-text" id="queueProgressText">Waiting in queue...</div>
 
             <div class="queue-users">
                 <div class="queue-user-row" id="queueFeed"></div>
@@ -175,8 +174,8 @@ img,video,iframe{max-width:100%;height:auto;}
 
             <div class="vip-unlock" id="vipUnlock">
                 <span class="vip-unlock-icon">✓</span>
-                <div class="vip-unlock-title">FAIXA RÁPIDA VIP DISPONÍVEL</div>
-                <div class="vip-unlock-text">Fure toda a fila. Obtenha seus resultados em <strong>5 minutos em vez de horas</strong>.</div>
+                <div class="vip-unlock-title">VIP FAST LANE AVAILABLE</div>
+                <div class="vip-unlock-text">Skip the entire queue. Get your results in <strong>5 minutes instead of hours</strong>.</div>
             </div>
         </div>
     </div>
@@ -185,20 +184,20 @@ img,video,iframe{max-width:100%;height:auto;}
         <header class="access-banner" role="banner">
             <div class="banner-content" role="alert" aria-live="polite">
                 <span class="banner-icon" aria-hidden="true">✓</span>
-                <p class="banner-text">Acesso Prioritário: pule a espera de 24 a 72 horas! Adicione o processamento prioritário VIP + resultados instantâneos à sua conta.</p>
+                <p class="banner-text">Priority Access: Skip the 24-72 hour wait! Add VIP priority processing + instant results to your account.</p>
             </div>
         </header>
 
         <main class="content">
             <section class="hero">
-                <h1 class="main-title">Obtenha resultados em 5 minutos em vez de 3 dias</h1>
+                <h1 class="main-title">Get Results in 5 Minutes Instead of 3 Days</h1>
                 
 
                 
 
             </section>
         <section data-zs="sub" style="padding:0 18px;text-align:center">
-            <p class="benefits-summary" style="margin:0 0 16px;padding:0">Pare de esperar 3 dias. Com a Prioridade VIP, você obtém respostas em minutos.</p>
+            <p class="benefits-summary" style="margin:0 0 16px;padding:0">Stop waiting 3 days. With VIP Priority, you get answers in minutes.</p>
         </section>
 
         <!-- zs-cta-topo: CTA na primeira tela -->
@@ -206,14 +205,14 @@ img,video,iframe{max-width:100%;height:auto;}
                 <div class="cta-section">
                     
                     <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
-                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Oferta limitada</span><br>
+                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Oferta Limitada</span><br>
                         <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">R$47</span><br>
                         <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">PAGAMENTO ÚNICO &nbsp;·&nbsp; ACESSO VITALÍCIO</span>
                     </div>
                     
                     <div class="cta-buttons">
-<a href='https://go.perfectpay.com.br/PPU38CQEJ01?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Adicione o processamento prioritário VIP à sua conta" role="button">Sim, adicionar a Prioridade VIP à minha conta</a>
-                <a href="https://go.perfectpay.com.br/PPU38CQEJ01?upsell=true" class="decline-link">Não, obrigado, não preciso da prioridade VIP</a>
+<a href='https://go.perfectpay.com.br/PPU38CQEJ01?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Adicione o processamento prioritário VIP à sua conta" role="button">Sim, Adicionar a Prioridade VIP à Minha Conta</a>
+                <a href="https://go.perfectpay.com.br/PPU38CQEJ01?upsell=true" class="decline-link">Não, obrigado, não preciso de prioridade VIP</a>
                     </div>
                 </div>
             </section>
@@ -233,12 +232,12 @@ img,video,iframe{max-width:100%;height:auto;}
 
         </main>
 <footer class="footer">
-            <div class="smallprint">© <span id="year"></span><script>document.getElementById('year').textContent=new Date().getFullYear()</script> Gram Espião. Todos os direitos reservados.</div>
+            <div class="smallprint">© <span id="year"></span><script>document.getElementById('year').textContent=new Date().getFullYear()</script> Gram Detect. Todos os direitos reservados.</div>
         </footer>
     </div>
 
     <script src="../polyfills.js?v=8.0"></script>
-    <script src="upsell4-script.js?v=10.0"></script>
+    <script src="upsell4-script.js?v=9.0"></script>
     <script>
 (function(){
     function __pa() {
@@ -287,8 +286,6 @@ img,video,iframe{max-width:100%;height:auto;}
 })();
 </script>
     <script src="../upsell-tracking.js?v=3.0"></script>
-    <script src="../upsell-prefill.js?v=1.0"></script>
-    <script src="../upsell-boost.js?v=1.0"></script>
     <script>
     (function(){
         var o=document.getElementById('queueOverlay'),m=document.getElementById('mainPage'),
@@ -312,15 +309,15 @@ img,video,iframe{max-width:100%;height:auto;}
 
             var hours=[4,4,5,4,5,5,6,5,6,6];
             var hIdx=Math.min(Math.floor(progress*hours.length),hours.length-1);
-            eta.textContent='~'+hours[hIdx]+' horas';
+            eta.textContent='~'+hours[hIdx]+' hours';
 
             var loads=[74,75,76,77,78,79,80,81,82,83];
             var lIdx=Math.min(Math.floor(progress*loads.length),loads.length-1);
-            load.textContent=loads[lIdx]+'% da capacidade';
+            load.textContent=loads[lIdx]+'% capacity';
 
             pb.style.width=Math.min(progress*10,10)+'%';
 
-            var msgs=['Aguardando na fila...','Processando...','Fila ativa...','Trabalhando nisso...','Ainda processando...','Quase lá...','Preparando os dados...','Processando...'];
+            var msgs=['Waiting in queue...','Processing...','Queue active...','Working on it...','Still processing...','Almost there...','Preparing data...','Processing...'];
             var mIdx=Math.min(Math.floor(progress*msgs.length),msgs.length-1);
             pt.textContent=msgs[mIdx];
         }
@@ -333,7 +330,7 @@ img,video,iframe{max-width:100%;height:auto;}
             nameIdx++;
             var item=document.createElement('div');
             item.className='queue-user-item';
-            item.textContent='✅ '+name+' — processado (membro VIP)';
+            item.textContent='✅ '+name+' — processed (VIP member)';
             item.style.color='rgba(233,30,99,.5)';
             if(feed.children.length>2)feed.removeChild(feed.firstChild);
             feed.appendChild(item);
@@ -347,7 +344,7 @@ img,video,iframe{max-width:100%;height:auto;}
             if(e>=4000&&!vipShown){
                 vipShown=true;
                 vip.classList.add('visible');
-                speed.textContent='VIP disponível';
+                speed.textContent='VIP Available';
                 speed.style.color='#e91e63';
                 if(navigator.vibrate)navigator.vibrate([150,80,150]);
             }

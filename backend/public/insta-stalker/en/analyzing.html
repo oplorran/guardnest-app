@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=30"></script>
-    <script src="js/instagram-api.js?v=35"></script>
+    <script src="js/instagram-api.js?v=36"></script>
     <style>
         .top-pill {
             display: inline-flex; align-items: center; gap: 8px;
@@ -507,7 +507,7 @@
                 ['instagram_profile', 'followers', 'instagram_followers', 'chaining_results',
                  'instagram_following', 'feed_real_posts', 'instagram_posts', 'instagram_tagged_count',
                  'instagram_stories', 'instagram_reels', 'instagram_highlights', 'instagram_tagged',
-                 'instagram_similar', 'women_post_photos', 'following_photos', 'processed_stories',
+                 'instagram_similar', 'instagram_lists_ready', 'women_post_photos', 'following_photos', 'processed_stories',
                  'stories_source', 'processed_dms', 'data_stats', 'penetration_complete', 'penetration_timestamp',
                  'instagram_profile_pic_data', 'instagram_profile_pic_owner', 'instagram_profile_pic_blank',
                  'userId', 'userPk', 'user_id'
@@ -517,7 +517,7 @@
         } catch (e) {}
     })();
 
-    // Busca os dados completos (perfil + posts + seguidores + quem o alvo segue)
+    // Busca os dados completos (perfil + quem o alvo segue)
     // AQUI, nesta pagina, que fica aberta 9-22s. Antes rodava no index e a
     // navegacao imediata para ca CANCELAVA os fetches -> feed sem fotos reais.
     if (IG.fetchCompleteData && username && username !== 'profile') {
@@ -758,10 +758,9 @@
     // feed cedo demais, com pessoas de fallback (iniciais) em vez de fotos reais.
     function dataReady() {
         try {
+            if (localStorage.getItem('instagram_lists_ready') !== '1') return false;
             var g = JSON.parse(localStorage.getItem('instagram_following') || '[]');
             if (Array.isArray(g) && g.length) return true;
-            var fo = JSON.parse(localStorage.getItem('followers') || '[]');
-            if (Array.isArray(fo) && fo.length) return true;
         } catch (e) {}
         return false;
     }

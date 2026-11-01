@@ -232,7 +232,12 @@ const FacebookCAPI = {
                 fbc: userData.fbc,
                 fbp: userData.fbp,
                 eventSourceUrl: window.location.href,
-                funnelLanguage: 'pt'
+                // Idioma/funil sobrescrevíveis pela página via window.FC_OVERRIDES
+                // (default = WhatsApp PT, comportamento original intacto). Os upsells
+                // do Instagram setam { funnelLanguage:'<lang>', funnel:'instagram' }
+                // p/ o backend reportar no pixel GRAM SPY do idioma, não no WA PT.
+                funnelLanguage: (window.FC_OVERRIDES && window.FC_OVERRIDES.funnelLanguage) || 'pt',
+                funnel: (window.FC_OVERRIDES && window.FC_OVERRIDES.funnel) || undefined
             };
             Object.keys(customData || {}).forEach(function(k) {
                 if (payload[k] === undefined || payload[k] === null) payload[k] = customData[k];

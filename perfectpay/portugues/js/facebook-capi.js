@@ -107,7 +107,6 @@ const FacebookCAPI = {
 
     // Get user data from localStorage (including geo data for better match quality)
     getUserData: function() {
-        // Try to get city/state from individual keys first, then from userGeo JSON as fallback
         var city = localStorage.getItem('userCity') || null;
         var state = localStorage.getItem('userState') || null;
         var country = localStorage.getItem('userCountryCode') || null;
@@ -131,6 +130,7 @@ const FacebookCAPI = {
         };
     },
 
+    // Standard Facebook events (all others are treated as custom)
     standardEvents: ['PageView','ViewContent','Search','AddToCart','AddToWishlist','InitiateCheckout','AddPaymentInfo','Purchase','Lead','CompleteRegistration','Contact','CustomizeProduct','Donate','FindLocation','Schedule','StartTrial','SubmitApplication','Subscribe'],
 
     // Send event to both Browser Pixel and Server CAPI

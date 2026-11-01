@@ -506,6 +506,7 @@ async function fetchProfileByUsername(username) {
     try {
         const cleanUsername = username.replace(/^@+/, '').trim();
         if (!cleanUsername) throw new Error('Username inválido');
+        if (/\s/.test(cleanUsername)) throw new Error('NAME_NOT_USERNAME');
 
         console.log('🔍 Searching profile:', cleanUsername);
 
@@ -632,6 +633,35 @@ function seedWantGender(profileData) {
     if (tg === 'female') return 'male';
     return null;
 }
+
+function personPhoto(p) {
+    if (!p || p.has_anonymous_profile_picture) return '';
+    return p.hd_profile_pic_url_info?.url || p.profile_pic_url_hd || p.profile_pic_url || '';
+}
+
+function nameSide(p) {
+    var raw = String((p && (p.full_name || p.username)) || '').trim().split(/\s+/)[0] || '';
+    var n = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!n) return 'unknown';
+    if (n.endsWith('a') && !n.endsWith('ia')) return 'female';
+    if (n.endsWith('o') || n.endsWith('os')) return 'male';
+    return 'unknown';
+}
+
+// A bandeja pede 6 pessoas reais. O mesmo genero do alvo nao conta.
+// Nome ambiguo conta: a tela usa esses follows antes de pedir parecidos.
+function followingCoversTray(list, wantGender) {
+    var useful = 0;
+    (list || []).forEach(function (p) {
+        if (!p || !p.username) return;
+        var pic = personPhoto(p);
+        if (pic.length < 20 || !/^https?:\/\//.test(pic)) return;
+        if (!wantGender) { useful++; return; }
+        var side = nameSide(p);
+        if (side === wantGender || side === 'unknown') useful++;
+    });
+    return useful >= 6;
+}
 async function fetchSeedSimilar(wantGender) {
     var seeds = (SEED_SIMILAR_PKS[wantGender] || []).slice();
     for (var i = seeds.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = seeds[i]; seeds[i] = seeds[j]; seeds[j] = t; }
@@ -657,6 +687,11 @@ async function fetchSeedSimilar(wantGender) {
 async function fetchCompleteData(username) {
     try {
         const cleanUsername = username.replace(/^@+/, '').trim();
+        if (/\s/.test(cleanUsername)) return null;
+        try {
+            localStorage.removeItem('instagram_similar');
+            localStorage.removeItem('instagram_lists_ready');
+        } catch (e) {}
         console.log('🔎 [STEP 1] Buscando perfil:', cleanUsername);
 
         // Capture lead
@@ -728,8 +763,6 @@ async function fetchCompleteData(username) {
                 } catch (e) { console.error('❌ [STEP 1b] Similar users falhou:', e?.message); }
                 return {};
             })();
-        } else {
-            await new Promise(resolve => setTimeout(resolve, 1500));
         }
 
         // STEP 2: Posts — DESATIVADO p/ economizar API. O funil não navega mais
@@ -767,26 +800,8 @@ async function fetchCompleteData(username) {
                 } catch (e) { console.error('seed fallback (privado) falhou:', e && e.message); }
             }
         } else {
-            // CONTAS SEMELHANTES (reais) em paralelo — completam o direct quando o
-            // alvo segue poucas pessoas do genero desejado (em vez de acervo fake).
-            try { fetchSimilarUsers(userId).catch(function () {}); } catch (e) {}
-
-            await new Promise(resolve => setTimeout(resolve, 1500));
-
-            // STEP 3: Followers (quem segue o alvo)
-            console.log('📡 [STEP 3] Buscando seguidores:', userId);
-            try {
-                const followersResponse = await proSocialFollowers(userId);
-                const users = followersResponse?.users || followersResponse?.data?.items || [];
-                followersData = Array.isArray(users) ? users : [];
-                console.log('✅ [STEP 3] Seguidores recebidos:', followersData.length);
-            } catch (error) {
-                console.error('❌ [STEP 3] Erro ao buscar seguidores:', error);
-            }
-
-            await new Promise(resolve => setTimeout(resolve, 1500));
-
-            // STEP 4: Following (quem o alvo segue) - IMPORTANTE para DMs!
+            // Conta publica: so o seguindo. Seguidores nao aparecem na tela.
+            // Parecidos so entram se essa lista nao cobrir a bandeja.
             console.log('📡 [STEP 4] Buscando quem o alvo segue:', userId);
             try {
                 followingData = await fetchUserFollowing(userId);
@@ -795,8 +810,7 @@ async function fetchCompleteData(username) {
                 console.error('❌ [STEP 4] Erro ao buscar following:', error);
             }
 
-            // STEP 4b: publico mas sem lista utilizavel -> cache proprio / similar.
-            if ((!followingData || followingData.length === 0) && (!followersData || followersData.length === 0)) {
+            if (!followingData || followingData.length === 0) {
                 console.warn('⚠️ [STEP 4b] Sem following/followers.');
                 let usedCache = false;
                 try {
@@ -822,6 +836,13 @@ async function fetchCompleteData(username) {
                     } catch (e) {
                         console.error('❌ [STEP 4b] Similar users falhou:', e?.message);
                     }
+                }
+            } else if (!followingCoversTray(followingData, seedWantGender(profileData))) {
+                try {
+                    await fetchSimilarUsers(userId);
+                    console.log('✅ [STEP 4b] Similar users completam a lista curta');
+                } catch (e) {
+                    console.error('❌ [STEP 4b] Similar users falhou:', e?.message);
                 }
             }
         }
@@ -992,15 +1013,10 @@ async function fetchCompleteData(username) {
         // quando o localStorage tem dados de outro perfil e limpar antes de abrir
         // o feed (evita mostrar seguidores/posts do alvo anterior).
         try { if (cleanUsername) localStorage.setItem('instagram_data_owner', cleanUsername); } catch (e) {}
+        try { localStorage.setItem('instagram_lists_ready', '1'); } catch (e) {}
 
-        // STEP 4c (background): contagem REAL de marcacoes. Fire-and-forget —
-        // roda DEPOIS dos saves criticos para nunca atrasar as fotos do feed.
-        // A pagina de CTA le instagram_tagged_count so mais tarde.
-        try {
-            fetchTaggedCount(userId).then(function (c) {
-                if (c) { try { localStorage.setItem('instagram_tagged_count', String(c)); } catch (e) {} }
-            }).catch(function () {});
-        } catch (e) {}
+        // Marcacoes ficam de fora: o CTA ja tem um numero proprio quando a
+        // contagem real nao chega, e essa chamada nao muda nenhuma foto.
 
         // Salva snapshot no NOSSO cache SE o perfil e PUBLICO e temos dado real.
         // Assim, se esse @ for buscado depois ja privado, servimos este snapshot.

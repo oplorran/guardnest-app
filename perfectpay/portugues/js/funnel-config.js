@@ -3,6 +3,8 @@
  * Single source of truth for API URL and shared settings.
  * Include this script BEFORE other funnel scripts in HTML pages.
  *
+ * Em produção a API é o mesmo domínio da página (zapstalker, tryfidelo, etc.).
+ * go.zappdetect.com fica só para HTML aberto direto do disco.
  * Em localhost: se a página já está no backend (3000 ou 3001), a API é o mesmo
  * endereço. Outra porta (Live Server) aponta para o backend na 3001.
  */
