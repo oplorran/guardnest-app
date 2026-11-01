@@ -1,0 +1,218 @@
+{
+  "checkout_abandon_en_1": {
+    "campaignId": 191,
+    "messageId": 256,
+    "subject": "Your ZapSpy.ai report is ready (and waiting)",
+    "bytes": 11321,
+    "envios": 50091,
+    "abriu": 12425,
+    "clicou": 161
+  },
+  "checkout_abandon_en_2": {
+    "campaignId": 192,
+    "messageId": 257,
+    "subject": "⚠️ Your ZapSpy.ai data is scheduled for deletion",
+    "bytes": 11318,
+    "envios": 39737,
+    "abriu": 7999,
+    "clicou": 65
+  },
+  "checkout_abandon_en_3": {
+    "campaignId": 193,
+    "messageId": 258,
+    "subject": "A special 30% discount for you",
+    "bytes": 11709,
+    "envios": 37461,
+    "abriu": 5239,
+    "clicou": 4
+  },
+  "checkout_abandon_en_4": {
+    "campaignId": 194,
+    "messageId": 259,
+    "subject": "Final Offer: 50% OFF your ZapSpy.ai report",
+    "bytes": 11049,
+    "envios": 36297,
+    "abriu": 4453,
+    "clicou": 10
+  },
+  "checkout_abandon_es_1": {
+    "campaignId": 195,
+    "messageId": 260,
+    "subject": "Tu informe de ZapSpy.ai está listo (y esperando)",
+    "bytes": 10831,
+    "envios": 18369,
+    "abriu": 4653,
+    "clicou": 3
+  },
+  "checkout_abandon_es_2": {
+    "campaignId": 196,
+    "messageId": 261,
+    "subject": "⚠️ Tus datos de ZapSpy.ai serán eliminados",
+    "bytes": 11425,
+    "envios": 14693,
+    "abriu": 3348,
+    "clicou": 1
+  },
+  "checkout_abandon_es_3": {
+    "campaignId": 197,
+    "messageId": 262,
+    "subject": "Un descuento especial del 30% para ti",
+    "bytes": 11822,
+    "envios": 14563,
+    "abriu": 2482,
+    "clicou": 0
+  },
+  "checkout_abandon_es_4": {
+    "campaignId": 198,
+    "messageId": 263,
+    "subject": "Oferta Final: 50% de descuento en tu informe ZapSpy.ai",
+    "bytes": 11204,
+    "envios": 14360,
+    "abriu": 2187,
+    "clicou": 0
+  },
+  "sale_cancelled_en_1": {
+    "campaignId": 199,
+    "messageId": 264,
+    "subject": "There was a problem with your ZapSpy.ai payment",
+    "bytes": 11315,
+    "envios": 19691,
+    "abriu": 3762,
+    "clicou": 103
+  },
+  "sale_cancelled_en_2": {
+    "campaignId": 200,
+    "messageId": 265,
+    "subject": "⚠️ Your investigation data expires in 24 hours",
+    "bytes": 11312,
+    "envios": 13327,
+    "abriu": 2910,
+    "clicou": 134
+  },
+  "sale_cancelled_en_3": {
+    "campaignId": 201,
+    "messageId": 266,
+    "subject": "We want to help: 30% OFF your ZapSpy.ai report",
+    "bytes": 11703,
+    "envios": 11172,
+    "abriu": 2397,
+    "clicou": 8
+  },
+  "sale_cancelled_en_4": {
+    "campaignId": 202,
+    "messageId": 267,
+    "subject": "Last chance: 50% OFF - Your data will be permanently deleted",
+    "bytes": 11043,
+    "envios": 11582,
+    "abriu": 2309,
+    "clicou": 14
+  },
+  "sale_cancelled_es_1": {
+    "campaignId": 203,
+    "messageId": 268,
+    "subject": "Hubo un problema con tu pago en ZapSpy.ai",
+    "bytes": 10825,
+    "envios": 7034,
+    "abriu": 2034,
+    "clicou": 2
+  },
+  "sale_cancelled_es_2": {
+    "campaignId": 204,
+    "messageId": 269,
+    "subject": "⚠️ Tus datos de investigación expiran en 24 horas",
+    "bytes": 11419,
+    "envios": 6264,
+    "abriu": 1805,
+    "clicou": 5
+  },
+  "sale_cancelled_es_3": {
+    "campaignId": 205,
+    "messageId": 270,
+    "subject": "Queremos ayudarte: 30% de descuento en tu informe ZapSpy.ai",
+    "bytes": 11816,
+    "envios": 6408,
+    "abriu": 1041,
+    "clicou": 0
+  },
+  "sale_cancelled_es_4": {
+    "campaignId": 206,
+    "messageId": 271,
+    "subject": "Última oportunidad: 50% OFF - Tus datos serán eliminados",
+    "bytes": 11198,
+    "envios": 6115,
+    "abriu": 1169,
+    "clicou": 0
+  },
+  "funnel_abandon_en_1": {
+    "campaignId": 207,
+    "messageId": 272,
+    "subject": "We found something on that number you checked...",
+    "bytes": 2360,
+    "envios": 90537,
+    "abriu": 27846,
+    "clicou": 626
+  },
+  "funnel_abandon_en_2": {
+    "campaignId": 208,
+    "messageId": 273,
+    "subject": "12,847 people stopped guessing - here is what they found",
+    "bytes": 2438,
+    "envios": 87121,
+    "abriu": 23101,
+    "clicou": 175
+  },
+  "funnel_abandon_en_3": {
+    "campaignId": 209,
+    "messageId": 274,
+    "subject": "Tonight you will know... or keep wondering forever",
+    "bytes": 2330,
+    "envios": 80068,
+    "abriu": 13945,
+    "clicou": 11
+  },
+  "funnel_abandon_en_4": {
+    "campaignId": 210,
+    "messageId": 275,
+    "subject": "Your data will be deleted in 12 hours (40% OFF inside)",
+    "bytes": 11043,
+    "envios": 76048,
+    "abriu": 12894,
+    "clicou": 4
+  },
+  "funnel_abandon_es_1": {
+    "campaignId": 211,
+    "messageId": 276,
+    "subject": "Encontramos algo en ese número que verificaste...",
+    "bytes": 2361,
+    "envios": 39256,
+    "abriu": 11049,
+    "clicou": 7
+  },
+  "funnel_abandon_es_2": {
+    "campaignId": 212,
+    "messageId": 277,
+    "subject": "12.847 personas dejaron de adivinar - esto es lo que encontraron",
+    "bytes": 2450,
+    "envios": 38827,
+    "abriu": 5942,
+    "clicou": 3
+  },
+  "funnel_abandon_es_3": {
+    "campaignId": 213,
+    "messageId": 278,
+    "subject": "Esta noche lo sabrás... o seguirás con la duda para siempre",
+    "bytes": 2363,
+    "envios": 38708,
+    "abriu": 6412,
+    "clicou": 472
+  },
+  "funnel_abandon_es_4": {
+    "campaignId": 214,
+    "messageId": 279,
+    "subject": "Tus datos serán eliminados en 12 horas (40% OFF adentro)",
+    "bytes": 11198,
+    "envios": 38395,
+    "abriu": 5315,
+    "clicou": 0
+  }
+}

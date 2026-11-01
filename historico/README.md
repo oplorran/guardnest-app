@@ -15,7 +15,7 @@ Atualizado em 2026-11-01 — 3098 arquivos, 865.7 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-11-01 | [`2026-11-01-0ca1b50e`](./2026-11-01-0ca1b50e.md) | 1 | estou querendo continuar esses projetos pelo meu windows |
+| 2026-11-01 | [`2026-11-01-0ca1b50e`](./2026-11-01-0ca1b50e.md) | 2 | estou querendo continuar esses projetos pelo meu windows |
 | 2026-10-31 | [`2026-10-31-8008290b`](./2026-10-31-8008290b.md) | 8 | como funciona nosso script de email dump da perfectpay? |
 | 2026-10-30 | [`2026-10-30-51b6acc5`](./2026-10-30-51b6acc5.md) | 3 | hoje como funciona nosso sistema de capi? pixels do meta, etc |
 | 2026-10-28 | [`2026-10-28-7bfa3b4d`](./2026-10-28-7bfa3b4d.md) | 27 | preciso fazer uma engenharia reserva de um funil |

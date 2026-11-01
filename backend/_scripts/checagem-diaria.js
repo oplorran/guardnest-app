@@ -21,13 +21,42 @@ const EMAIL_SRC = `(funnel_source ILIKE '%email%' OR funnel_source ILIKE '%activ
 
 (async () => {
     t('1) VENDAS — o número que manda');
+    console.log('   A coluna `transactions` NÃO tem venda de crédito desde 30/ago: o');
+    console.log('   postbacks.js encerra a recarga antes de gravar, de propósito (crédito');
+    console.log('   não é aquisição e não pode otimizar campanha). Isso escondia ~25% do');
+    console.log('   faturamento. A coluna `credito` abaixo repõe, lida do postback cru.');
+    console.log('   Só USD — moeda local fica de fora porque sale_amount mistura moedas.\n');
     for (const r of await q(`
-        SELECT (created_at AT TIME ZONE $1)::date dia, count(*)::int vendas,
-               round(sum(${VAL}))::int receita
-          FROM transactions WHERE ${OK} AND created_at > now() - interval '8 days'
-         GROUP BY 1 ORDER BY 1 DESC`, [TZ]))
+        WITH v AS (
+            SELECT (created_at AT TIME ZONE $1)::date dia, count(*)::int vendas,
+                   round(sum(${VAL}))::int receita
+              FROM transactions WHERE ${OK} AND created_at > now() - interval '8 days'
+             GROUP BY 1
+        ), c AS (
+            SELECT (created_at AT TIME ZONE $1)::date dia,
+                   count(DISTINCT COALESCE(body->>'code', body->>'transactionCode'))::int vendas,
+                   round(sum(NULLIF(body->>'sale_amount','')::numeric))::int receita
+              FROM postback_logs
+             WHERE body->>'sale_status_enum_key'='approved'
+               AND COALESCE(body->'product'->>'name', body->>'productName','')
+                   ~* 'Spy App Credits|Gram Detect credits|Cr.ditos Gram|Console Boost|^CU[0-9]'
+               AND COALESCE(body->>'currency_enum_key','USD')='USD'
+               AND created_at > now() - interval '8 days'
+             GROUP BY 1
+        )
+        SELECT COALESCE(v.dia,c.dia) dia,
+               COALESCE(v.vendas,0) vendas, COALESCE(v.receita,0) receita,
+               COALESCE(c.vendas,0) cred_vendas, COALESCE(c.receita,0) cred_receita
+          FROM v FULL JOIN c ON c.dia=v.dia ORDER BY 1 DESC`, [TZ])) {
+        const total = r.receita + r.cred_receita;
         console.log('   ' + r.dia.toISOString().slice(0, 10) + '   vendas=' + String(r.vendas).padStart(4) +
-            '   receita=US$ ' + String(r.receita).padStart(7));
+            '   receita=US$ ' + String(r.receita).padStart(6) +
+            '   + credito=US$ ' + String(r.cred_receita).padStart(5) + ' (' + String(r.cred_vendas).padStart(3) + ')' +
+            '   TOTAL=US$ ' + String(total).padStart(6));
+    }
+    console.log('\n   Ressalva: postback_logs só existe desde 28/ago, e em 28-29/ago o');
+    console.log('   crédito ainda entrava nas DUAS fontes — nesses dois dias o TOTAL');
+    console.log('   conta em dobro. De 30/ago em diante o número está limpo.');
 
     t('2) VENDAS POR E-MAIL — o efeito das mudanças');
     console.log('   Inclui os nossos motores (email_blast*) E as automações nativas do');
