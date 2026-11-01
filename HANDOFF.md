@@ -4,7 +4,8 @@
 > (ex.: migração Mac → Windows) sem perder o contexto das conversas anteriores.
 > O **código** viaja pelo Git; este documento carrega o **contexto e as decisões**.
 >
-> Última atualização: 2026-09-03, 18h30.
+> Última atualização: 2026-11-01 (repos/remotes e deploy — §0 e §3). Conteúdo
+> técnico das demais seções é de 2026-09-03.
 >
 > **Se a barra lateral do Cursor está vazia, é de propósito.** Em 3/set o banco de
 > estado do Cursor (`state.vscdb`) chegou a 145 GB, e 93% disso era UMA conversa
@@ -21,16 +22,23 @@
 Tudo está no GitHub. Não precisa copiar pastas manualmente.
 
 **Repositórios:**
-- **Backend (API + funil + painel admin):** `https://github.com/oplorran/zapspy-funnel.git`
+- **Backend (API + funil + painel admin)** — o mesmo código vive em **dois repos**:
+  - `https://github.com/oplorran/guardnest-app.git` → **é daqui que o Render faz o deploy** (desde 2026-10-26, ver §3).
+  - `https://github.com/oplorran/zapspy-funnel.git` → repo original, hoje **só arquivo/espelho** (push aqui não deploya nada).
   - O app Node fica na subpasta **`backend/`**.
 - **Console / entregável (Next.js):** `https://github.com/oplorran/zapspy-app.git`
+
+**Nomes dos remotes (iguais no Mac e no Windows, desde 2026-11-01):**
+- `origin` → `guardnest-app` (deploy)
+- `origin-zapspy` → `zapspy-funnel` (arquivo)
 
 **No Windows (uma vez):**
 1. Instalar: **Cursor** (login na mesma conta), **Git for Windows**, **Node.js 20 LTS**.
 2. Clonar os dois repos **lado a lado** na mesma pasta pai (ex.: `C:\dev\`):
    ```bash
    cd C:\dev
-   git clone https://github.com/oplorran/zapspy-funnel.git
+   git clone https://github.com/oplorran/guardnest-app.git zapspy-funnel
+   cd zapspy-funnel && git remote add origin-zapspy https://github.com/oplorran/zapspy-funnel.git && cd ..
    git clone https://github.com/oplorran/zapspy-app.git
    ```
 3. Instalar dependências:
@@ -40,9 +48,9 @@ Tudo está no GitHub. Não precisa copiar pastas manualmente.
    ```
 4. Abrir a pasta no Cursor e continuar. Num chat novo, aponte para este `HANDOFF.md`.
 
-**Fluxo de trabalho diário:** editar → `git commit` → `git push` → o **Render faz o deploy sozinho** (via `render.yaml`). Não é preciso rodar a stack completa localmente (Postgres/envios vivem no Render).
+**Fluxo de trabalho diário:** editar → `git commit` → `git push origin main` → o **Render faz o deploy sozinho** (via `render.yaml`) → `git push origin-zapspy main` para manter o arquivo em dia. Não é preciso rodar a stack completa localmente (Postgres/envios vivem no Render).
 
-> ⚠️ **Trabalhando em 2 máquinas (Mac + Windows):** sempre `git pull` **antes** de começar e `git push` ao terminar, em qualquer uma. O histórico de chat não sincroniza sozinho — por isso existe a pasta `historico/` (ver §10).
+> ⚠️ **Trabalhando em 2 máquinas (Mac + Windows):** sempre `git pull --ff-only origin main` **antes** de começar e os **dois pushes** ao terminar, em qualquer uma. O histórico de chat não sincroniza sozinho — por isso existe a pasta `historico/` (ver §10). Fora do Git e que precisa ir à mão: `backend/.env` (`RAPIDAPI_KEY_SNAP`, `PERFECTPAY_API_TOKEN`) e `.env-backups/`.
 
 ---
 
@@ -98,8 +106,14 @@ Domínio do console em produção: **https://stalker.xaimonitor.com**
 > 2026-09-02 (ver §7). Se algo de e-mail parecer "reenviando pra todo mundo",
 > suspeite dessa memória.
 
-- **Dois serviços** no Render (via `render.yaml` na raiz): `backend/` e `zapspy-app/`.
-- **Git push → deploy automático.** `main` de cada repo dispara o build.
+> **2026-10-26: o Render suspendeu o serviço `zapspy-funnel`** (suspensão de
+> conteúdo, direcionada só a esse serviço). O funil foi recriado como
+> **`guardnest-web`** a partir de um repo novo, **`oplorran/guardnest-app`**
+> (remote `origin`). Detalhes em `historico/2026-10-26-09fddcc1.md`.
+
+- **Dois serviços** no Render (via `render.yaml` na raiz): `backend/` (serviço `guardnest-web`, repo `guardnest-app`) e `zapspy-app/` (repo `zapspy-app`).
+- **Git push → deploy automático.** `main` do `guardnest-app` dispara o build do backend; `main` do `zapspy-app`, o do console. **Push no `zapspy-funnel` não deploya nada** — é só arquivo.
+- Alterar env no Render **não** redeploya sozinho: depois de mudar variável, dispare um deploy manual.
 - Segredos e configs ficam em **Environment do Render** (NÃO no Git — `.env`/`.env.local` são ignorados).
 - Acesso via API: `RENDER_API_KEY`. O `DATABASE_URL` interno só resolve dentro do Render;
   para rodar scripts localmente contra o banco, use `backend/_scripts/_db-ext.js --url`
