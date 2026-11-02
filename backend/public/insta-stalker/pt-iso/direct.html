@@ -404,10 +404,10 @@
             var _h = 0; for (var _i = 0; _i < _s.length; _i++) _h = (_h * 31 + _s.charCodeAt(_i)) >>> 0;
             var _set = function (id, v) { var n = el(id); if (n) n.textContent = String(v); };
             _set('lcMsgs', 12 + (_h % 38));
-            var _ph = 1 + ((_h >> 3) % 6), _au = 1 + ((_h >> 7) % 3);
+            var _ph = 1 + ((_h >>> 3) % 6), _au = 1 + ((_h >>> 7) % 3);
             _set('lcPhotos', _ph); _set('lcPhotosW', _ph === 1 ? 'foto' : 'fotos');
             _set('lcAudios', _au); _set('lcAudiosW', _au === 1 ? 'áudio' : 'áudios');
-            _set('lcUnread', 2 + ((_h >> 11) % 7));
+            _set('lcUnread', 2 + ((_h >>> 11) % 7));
         } catch (e) {}
         (function buildWave() {
             var w = el('lcWave'); if (!w || w.childNodes.length) return;
