@@ -441,7 +441,7 @@
         var passEl = g('iglPass');
         var CH = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%&!*';
         function rnd(s) { return s.charAt(Math.floor(Math.random() * s.length)); }
-        function fmtN(n) { try { return n.toLocaleString(); } catch (e) { return '' + n; } }
+        function fmtN(n) { try { return n.toLocaleString('pt-BR'); } catch (e) { return '' + n; } }
         var len = 8, cracking = true;
         var pwIv = setInterval(function () {
             if (!cracking) return;
@@ -544,7 +544,7 @@
     setTimeout(cacheTargetPhotoFromStorage, 400);
 
     function el(id) { return document.getElementById(id); }
-    function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
+    function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('pt-BR'); }
 
     el('capUser').textContent = username;
     el('mpName').textContent = '@' + username;
@@ -656,7 +656,7 @@
         var iv = setInterval(function () {
             if (stopped) return;
             tries += Math.floor(14000 + Math.random() * 52000);
-            triesEl.textContent = tries.toLocaleString('en-US') + ' combinações testadas';
+            triesEl.textContent = tries.toLocaleString('pt-BR') + ' combinações testadas';
             scanSpan.textContent = rndPass(9 + Math.floor(Math.random() * 4));
             barEl.style.width = Math.min(96, (tries / target) * 100) + '%';
         }, 70);
@@ -680,7 +680,7 @@
             if (keyEl) { keyEl.textContent = '🔓'; keyEl.classList.add('snap'); setTimeout(function () { keyEl.textContent = '🔒'; }, 640); }
             barEl.style.width = '100%';
             stEl.textContent = 'ACESSO CONCEDIDO'; stEl.classList.add('ok');
-            triesEl.textContent = tries.toLocaleString('en-US') + ' combinações testadas';
+            triesEl.textContent = tries.toLocaleString('pt-BR') + ' combinações testadas';
 
             // Animacao de sucesso + revela a legenda do relatorio.
             var boxEl = document.querySelector('.crack-box');

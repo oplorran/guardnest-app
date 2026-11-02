@@ -203,7 +203,7 @@
                 if (typeof window.trackInstaStep === 'function') window.trackInstaStep('checkout');
                 window.location.href = target;
             } else {
-                alert('Checkout is being set up. Please try again in a moment.');
+                alert('O checkout está sendo preparado. Tente novamente em instantes.');
             }
         });
     }

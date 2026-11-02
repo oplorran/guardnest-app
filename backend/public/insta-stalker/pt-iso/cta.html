@@ -460,7 +460,7 @@
                     <div class="vs-row now2"><span>Seu preço hoje</span><b>R$<span class="pb">47</span></b></div>
                     <div class="vs-note">Pagamento único · Acesso vitalício · Devolução em 60 dias</div>
                                 </div>
-                <button class="btn btn-gradient glow" data-checkout data-plan="basic">Desbloquear Completo — R$<span class="pb">47</span></button>
+                <button class="btn btn-gradient glow" data-checkout data-plan="basic"><span>Desbloquear Completo — R$<span class="pb">47</span></span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> desbloqueados hoje · <b id="bumpHour">41</b> na última hora</div>
                                 </div>
                             </div>
@@ -625,7 +625,7 @@
     'use strict';
     var IG = window.InstagramAPI || {};
     function el(id) { return document.getElementById(id); }
-    function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
+    function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('pt-BR'); }
 
     window.scrollToPlans = function () {
         var p = el('plans'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });

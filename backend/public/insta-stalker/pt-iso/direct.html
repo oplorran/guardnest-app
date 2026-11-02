@@ -297,7 +297,7 @@
                 <span class="la-dur">0:47</span>
                 <span class="la-lock">🔒</span>
                     </div>
-            <div class="lc-count">🔒 <span><b><span id="lcMsgs">23</span> mensagens</b>, <span id="lcPhotos">2</span> fotos e <span id="lcAudios">1</span> áudio ocultos — inclusive os apagados</span></div>
+            <div class="lc-count">🔒 <span><b><span id="lcMsgs">23</span> mensagens</b>, <span id="lcPhotos">2</span> <span id="lcPhotosW">fotos</span> e <span id="lcAudios">1</span> <span id="lcAudiosW">áudio</span> ocultos — inclusive os apagados</span></div>
                     </div>
         <button class="btn btn-gradient glow lc-cta" id="lcUnlock" type="button">🔓 DESBLOQUEAR ESTA CONVERSA</button>
         <p class="lc-note">Veja cada mensagem, foto e áudio — até os que foram apagados.</p>
@@ -404,8 +404,9 @@
             var _h = 0; for (var _i = 0; _i < _s.length; _i++) _h = (_h * 31 + _s.charCodeAt(_i)) >>> 0;
             var _set = function (id, v) { var n = el(id); if (n) n.textContent = String(v); };
             _set('lcMsgs', 12 + (_h % 38));
-            _set('lcPhotos', 1 + ((_h >> 3) % 6));
-            _set('lcAudios', 1 + ((_h >> 7) % 3));
+            var _ph = 1 + ((_h >> 3) % 6), _au = 1 + ((_h >> 7) % 3);
+            _set('lcPhotos', _ph); _set('lcPhotosW', _ph === 1 ? 'foto' : 'fotos');
+            _set('lcAudios', _au); _set('lcAudiosW', _au === 1 ? 'áudio' : 'áudios');
             _set('lcUnread', 2 + ((_h >> 11) % 7));
         } catch (e) {}
         (function buildWave() {
