@@ -350,15 +350,16 @@ const UpsellTracker = {
             return url;
         }
 
-        document.querySelectorAll('a[href*="centerpag.com"], .btn-primary.btn-mega, .btn-mega').forEach(function(a) {
-            if (!a.href || a.href.indexOf('centerpag.com') === -1) return;
+        var isCheckout = function(h) { return /centerpag\.com|perfectpay\.com\.br/.test(h || ''); };
+        document.querySelectorAll('a[href*="centerpag.com"], a[href*="perfectpay.com.br"], .btn-primary.btn-mega, .btn-mega').forEach(function(a) {
+            if (!isCheckout(a.href)) return;
             a.href = appendTracking(a.href);
         });
 
         // Skip/decline links point to same-domain ../upN/ pages. Carry identity
         // forward there too, so a "no thanks" hop keeps the buyer identified.
         document.querySelectorAll('.decline-link, a[href*="/up2/"], a[href*="/up3/"], a[href*="/up4/"], a[href*="/up5/"], a[href*="/up6/"], a[href*="/up7/"]').forEach(function(a) {
-            if (!a.href || a.href.indexOf('centerpag.com') !== -1) return;
+            if (!a.href || isCheckout(a.href)) return;
             a.href = withParam(withParam(a.href, 'email', email), 'vid', vid);
         });
     },

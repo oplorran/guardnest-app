@@ -22,7 +22,9 @@ const INSTA_PRODUCT_CODES = ['PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PP
     // "Gram Detect | 2027" (tráfego direto, domínio de gestor)
     'PPPBFG54', 'PPPBFG55', 'PPPBFG56', 'PPPBFG57', 'PPPBFG58', 'PPPBFG59', 'PPPBFG5A', 'PPPBFG5B',
     // "Gram Espía | 2027" (ES, domínio de gestor)
-    'PPPBFIAM', 'PPPBFIAN', 'PPPBFIAO', 'PPPBFIAP', 'PPPBFIAQ', 'PPPBFIAR', 'PPPBFIAS', 'PPPBFIAT'];
+    'PPPBFIAM', 'PPPBFIAN', 'PPPBFIAO', 'PPPBFIAP', 'PPPBFIAQ', 'PPPBFIAR', 'PPPBFIAS', 'PPPBFIAT',
+    // "Gram Espião | 2027" (PT, instatrack.online)
+    'PPPBFLMI', 'PPPBFLMJ', 'PPPBFLMK', 'PPPBFLML', 'PPPBFLMM', 'PPPBFLMN', 'PPPBFLMO', 'PPPBFLMP'];
 function isInstaProduct(productName, productCode) {
     if (isCreditProduct(productName, productCode)) return false;
     const name = (productName || '').toLowerCase();
