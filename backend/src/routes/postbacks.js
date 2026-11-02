@@ -1844,9 +1844,9 @@ async function perfectpayWebhookHandler(req, res) {
         const spanishInstaProductCodes = ['PPLQQQ1DH', 'PPLQQQ1DI', 'PPPBF5IQ', 'PPPBF5IR', 'PPPBF5IS', 'PPPBF5IT', 'PPPBF5J0', 'PPPBF5J1', 'PPPBF5J2'];
         // French Gram Espion (Instagram) product codes — front (Basic/Complete) + up1..up7.
         const frenchInstaProductCodes = ['PPLQQQ1HQ', 'PPLQQQ1HR', 'PPPBF5LB', 'PPPBF5LC', 'PPPBF5LD', 'PPPBF5LE', 'PPPBF5LF', 'PPPBF5LG', 'PPPBF5LH'];
-        // Portuguese Gram Espiao (Instagram) product codes — front (Basic/Complete) + up1..up7.
-        // TODO: preencher com os codigos do PerfectPay PT quando disponiveis.
-        const portugueseInstaProductCodes = [];
+        // Portuguese Gram Espiao (Instagram) product codes — linha "| 2027" (instatrack.online):
+        // front "Acesso Completo" + up1..up7 (Cofre, Rastreador, VIP, Invisível, Radar, Multiperfil, Analista).
+        const portugueseInstaProductCodes = ['PPPBFLMI', 'PPPBFLMJ', 'PPPBFLMK', 'PPPBFLML', 'PPPBFLMM', 'PPPBFLMN', 'PPPBFLMO', 'PPPBFLMP'];
         if (spanishInstaProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'es';
         } else if (frenchInstaProductCodes.includes(ppCodeStr) || frenchProductCodes.includes(ppCodeStr)) {
