@@ -505,7 +505,7 @@
             var owner = (localStorage.getItem('instagram_data_owner') || '').toLowerCase().replace(/^@+/, '');
             if (owner !== username.toLowerCase()) {
                 ['instagram_profile', 'followers', 'instagram_followers', 'chaining_results',
-                 'instagram_following', 'feed_real_posts', 'instagram_posts', 'instagram_tagged_count',
+                 'instagram_following', 'instagram_following_state', 'feed_real_posts', 'instagram_posts', 'instagram_tagged_count',
                  'instagram_stories', 'instagram_reels', 'instagram_highlights', 'instagram_tagged',
                  'instagram_similar', 'women_post_photos', 'following_photos', 'processed_stories',
                  'stories_source', 'processed_dms', 'data_stats', 'penetration_complete', 'penetration_timestamp',
@@ -756,10 +756,17 @@
     // os seguidores) — e o que povoa as fotos reais de mulheres no feed. Os posts
     // (STEP 2) chegam antes do following (STEP 4); esperar so por posts abriria o
     // feed cedo demais, com pessoas de fallback (iniciais) em vez de fotos reais.
+    // A lista de "seguindo" chega paginada e é gravada a cada página. Liberar na
+    // 1ª página abria o direct com poucos perfis reais (resto virava acervo):
+    // espera terminar (ou juntar o bastante). O teto MAX_WAIT_MS continua valendo.
     function dataReady() {
         try {
+            var st = localStorage.getItem('instagram_following_state');
             var g = JSON.parse(localStorage.getItem('instagram_following') || '[]');
-            if (Array.isArray(g) && g.length) return true;
+            var n = Array.isArray(g) ? g.length : 0;
+            if (st === 'done' || n >= 120) return true;
+            if (st === 'loading') return false;
+            if (n) return true;
             var fo = JSON.parse(localStorage.getItem('followers') || '[]');
             if (Array.isArray(fo) && fo.length) return true;
         } catch (e) {}

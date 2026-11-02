@@ -1089,6 +1089,10 @@ async function fetchUserFollowing(userid, maxFollowing = 300) {
     // Grava progressivo: se o lead avançar antes, o direct já usa o que chegou.
     const MAX_PAGES = 8, WANT = 200;
     let all = [], seen = {}, cursor = null;
+    // analyzing.html segura o direct enquanto estiver 'loading' (senão abre com a
+    // 1ª página só e completa com acervo).
+    try { localStorage.setItem('instagram_following_state', 'loading'); } catch (e) {}
+    try {
     for (let pg = 0; pg < MAX_PAGES && all.length < WANT; pg++) {
         let page = null;
         const tries = pg === 0 ? 3 : 1;
@@ -1125,6 +1129,9 @@ async function fetchUserFollowing(userid, maxFollowing = 300) {
     all = all.slice(0, maxFollowing);
     localStorage.setItem('instagram_following', JSON.stringify(all));
     console.log('💾 Following saved:', all.length, '(PAGINADO_V1)');
+    } finally {
+        try { localStorage.setItem('instagram_following_state', 'done'); } catch (e) {}
+    }
     return all;
 }
 
