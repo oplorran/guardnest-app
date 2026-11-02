@@ -89,7 +89,13 @@ app.set('trust proxy', 1);
 
 // Health check — SEMPRE 200, antes de qualquer middleware (cloaking, helmet, etc).
 // Usado pelo Render/host para saber que o serviço está vivo.
-app.get('/healthz', (_req, res) => res.status(200).type('text/plain').send('ok'));
+// Só fica 200 depois da 1ª leitura do app_settings: antes disso os domínios de
+// gestor (checkout 2027 + pixel próprio) estão vazios e o Render não pode
+// mandar tráfego pra esta instância. Teto de 20s pra nunca travar o deploy.
+let settingsReady = false;
+app.get('/healthz', (_req, res) => settingsReady
+    ? res.status(200).type('text/plain').send('ok')
+    : res.status(503).type('text/plain').send('warming'));
 
 // ==================== MIDDLEWARE ====================
 
@@ -1509,6 +1515,10 @@ app.use(errorHandler);
 
 app.listen(PORT, async () => {
     console.log(`🚀 Whats Spy API running on port ${PORT}`);
+    // Lê o app_settings já, sem esperar o initDatabase (migrations levam ~90s).
+    // A leitura completa abaixo continua, depois das migrations.
+    setTimeout(() => { settingsReady = true; }, 20000).unref();
+    appSettings.load().catch(() => {}).finally(() => { settingsReady = true; });
     console.log(`📊 Admin panel: http://localhost:${PORT}/admin`);
     try {
         const { isWhatsappBarricadeEnabled } = require('./src/services/whatsapp-barricade');

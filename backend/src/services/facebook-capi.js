@@ -1123,6 +1123,23 @@ async function sendMissingCAPIPurchases() {
                     }
                 } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
 
+                // Sem page_url: o plan.code do checkout identifica o gestor (cada
+                // domínio de gestor tem códigos próprios) e, com ele, o pixel.
+                try {
+                    if (!domainPixelResolved) {
+                        const rd = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
+                        const ge = require('./gestor-domains').gestorForPlanCode(rd && rd.plan && rd.plan.code);
+                        if (ge && ge.pixel && ge.pixel.id && ge.pixel.token) {
+                            capiOptions.pixelIds = [ge.pixel.id];
+                            capiOptions.accessToken = ge.pixel.token;
+                            capiOptions.pixelName = ge.pixel.name || null;
+                            eventSourceUrl = `https://${ge.hosts[0]}/`;
+                            domainPixelResolved = true;
+                            console.log(`📸 CAPI CATCH-UP: plan.code ${rd.plan.code} -> gestor ${ge.gestor} pixel ${ge.pixel.id}`);
+                        }
+                    }
+                } catch (_ep) { /* fail-open */ }
+
                 // Produto "| 2027" só é vendido em domínio de gestor. Sem page_url pra
                 // descobrir o host, ia pro pixel global antigo (GRAM SPY / SPY INGLES).
                 try {
