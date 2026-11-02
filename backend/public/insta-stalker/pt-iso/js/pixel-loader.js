@@ -240,9 +240,9 @@
         window.sendCAPIEvent('Lead', { content_category: 'app' }, eventId);
     };
     window.trackInitiateCheckout = function(username, value = 0, eventId) {
-        window.sendCAPIEvent('InitiateCheckout', { content_category: 'app', value: value, currency: 'USD' }, eventId);
+        window.sendCAPIEvent('InitiateCheckout', { content_category: 'app', value: value, currency: 'BRL' }, eventId);
     };
-    window.trackPurchase = function(value, currency = 'USD', transactionId = null) {
+    window.trackPurchase = function(value, currency = 'BRL', transactionId = null) {
         const params = { value: value, currency: currency, content_category: 'app' };
         if (transactionId) params.transaction_id = transactionId;
         window.sendCAPIEvent('Purchase', params);
@@ -308,7 +308,7 @@
             cat = 'Funnel - Final Step';
             value = 67;
         }
-        return { content_name: name, content_category: cat, content_type: 'product', value: value, currency: 'USD' };
+        return { content_name: name, content_category: cat, content_type: 'product', value: value, currency: 'BRL' };
     }
     // Resolve o pixel do /api/insta/config (pixel por-domínio + px da BM via cookie)
     // ANTES de inicializar o fbq. Sem isso o navegador caía SEMPRE no default
