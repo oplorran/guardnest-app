@@ -47,11 +47,28 @@ const COPY = {
     de: 'Seite nicht schließen! Ihr Zugang kam per E-Mail — prüfen Sie den <b>Spam</b>.',
 };
 
-function detectLang(pathname) {
+function langFromPath(pathname) {
     for (const seg of String(pathname || '').toLowerCase().split('/')) {
-        if (seg && LANG_BY_TOKEN[seg]) return LANG_BY_TOKEN[seg];
+        const s = seg.replace(/-iso$/, '');
+        if (s && LANG_BY_TOKEN[s]) return LANG_BY_TOKEN[s];
     }
-    return 'en';
+    return null;
+}
+
+// Domínio próprio serve o funil na raiz (/upsell/up1/), sem idioma no caminho:
+// o idioma sai da pasta mapeada em DIRECT_FUNNEL_DOMAINS (ex.: insta-stalker/pt-iso).
+function langFromHost(host) {
+    const h = String(host || '').toLowerCase().split(':')[0].replace(/^www\./, '');
+    if (!h) return null;
+    for (const pair of String(process.env.DIRECT_FUNNEL_DOMAINS || '').split(',')) {
+        const [k, dir] = pair.split('=').map((s) => (s || '').trim().toLowerCase());
+        if (k && dir && k.replace(/^www\./, '') === h) return langFromPath(dir);
+    }
+    return null;
+}
+
+function detectLang(pathname, host) {
+    return langFromPath(pathname) || langFromHost(host) || 'en';
 }
 
 /**
@@ -194,7 +211,7 @@ function upsellInboxBar(req, res, next) {
     if (!enabled() || !isUpsellPage(req)) return next();
     // Capturado JÁ AQUI: os mounts (app.use('/pt', static...)) removem o prefixo
     // de req.url durante o atendimento, então em res.end o idioma já sumiu.
-    const lang = detectLang(String(req.originalUrl || req.path).split('?')[0]);
+    const lang = detectLang(String(req.originalUrl || req.path).split('?')[0], req.hostname);
     try {
         const chunks = [];
         const origWrite = res.write.bind(res);
