@@ -389,7 +389,7 @@ function loadOlderMessages() {
     // Check if already 3 loads
     if (messagesLoadCount >= 3) {
         // Show blocked popup on 4th attempt
-        showBlockedPopup("Torne-se membro VIP do Gram Espião<br>para carregar mais mensagens");
+        showBlockedPopup("Torne-se membro VIP do Insta Track<br>para carregar mais mensagens");
         return;
     }
     
@@ -2347,7 +2347,7 @@ document.addEventListener('click', function(e) {
         
         // If image has already been viewed, show blocked action popup
         if (alreadyViewed) {
-            showBlockedPopup("Torne-se membro VIP do Gram Espião<br>para rever as imagens do chat");
+            showBlockedPopup("Torne-se membro VIP do Insta Track<br>para rever as imagens do chat");
             return;
         }
         
@@ -2638,13 +2638,13 @@ function showAudioVIPPopup() {
 
 // Default messages by context for blocked popup
 const blockedMessages = {
-    default: "Torne-se membro VIP do Gram Espião<br>para interagir nas conversas",
-    input: "Torne-se membro VIP do Gram Espião<br>para enviar mídias e arquivos",
-    location: "Torne-se membro VIP do Gram Espião<br>para ver localizações",
-    call: "Torne-se membro VIP do Gram Espião<br>para fazer chamadas",
-    profile: "Torne-se membro VIP do Gram Espião<br>para ver perfis",
-    reply: "Torne-se membro VIP do Gram Espião<br>para responder mensagens",
-    cancel: "Torne-se membro VIP do Gram Espião<br>para cancelar envios"
+    default: "Torne-se membro VIP do Insta Track<br>para interagir nas conversas",
+    input: "Torne-se membro VIP do Insta Track<br>para enviar mídias e arquivos",
+    location: "Torne-se membro VIP do Insta Track<br>para ver localizações",
+    call: "Torne-se membro VIP do Insta Track<br>para fazer chamadas",
+    profile: "Torne-se membro VIP do Insta Track<br>para ver perfis",
+    reply: "Torne-se membro VIP do Insta Track<br>para responder mensagens",
+    cancel: "Torne-se membro VIP do Insta Track<br>para cancelar envios"
 };
 
 function showBlockedPopup(customMessage) {
