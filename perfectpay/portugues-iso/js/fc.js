@@ -278,7 +278,7 @@ const FacebookCAPI = {
             content_name: contentName,
             content_category: contentCategory,
             value: value > 0 ? value : 47,
-            currency: 'USD'
+            currency: 'BRL'
         });
     },
 
@@ -290,7 +290,7 @@ const FacebookCAPI = {
 
         return this.trackEvent('Lead', {
             content_name: 'Lead Capture',
-            currency: 'USD',
+            currency: 'BRL',
             value: 47,
             email: email,
             phone: userData.phone || null,
@@ -305,7 +305,7 @@ const FacebookCAPI = {
     trackInitiateCheckout: function(value, productName) {
         return this.trackEvent('InitiateCheckout', {
             value: value,
-            currency: 'USD',
+            currency: 'BRL',
             content_name: productName,
             content_type: 'product',
             num_items: 1
@@ -316,7 +316,7 @@ const FacebookCAPI = {
     trackAddToCart: function(value, productName) {
         return this.trackEvent('AddToCart', {
             value: value,
-            currency: 'USD',
+            currency: 'BRL',
             content_name: productName,
             content_type: 'product'
         });
@@ -326,7 +326,7 @@ const FacebookCAPI = {
     trackPurchase: function(value, productName, transactionId) {
         return this.trackEvent('Purchase', {
             value: value,
-            currency: 'USD',
+            currency: 'BRL',
             content_name: productName,
             content_type: 'product',
             content_ids: [transactionId]

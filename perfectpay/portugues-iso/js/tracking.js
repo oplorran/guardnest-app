@@ -130,7 +130,7 @@ const WhatSpyTracking = {
     /**
      * Track AddToCart event (used before checkout) - Standard event
      */
-    trackAddToCart: function(value = 47, currency = 'USD') {
+    trackAddToCart: function(value = 47, currency = 'BRL') {
         this.trackStandardEvent('AddToCart', {
             content_name: 'Whats Spy VIP Access',
             content_category: 'Subscription',

@@ -77,7 +77,7 @@ const GoogleAdsLoader = {
             window.gtag('event', 'conversion', {
                 send_to: sendTo,
                 value: value || 0,
-                currency: currency || 'USD',
+                currency: currency || 'BRL',
                 transaction_id: transactionId || ''
             });
             console.log('[GoogleAds] Conversion sent to', sendTo);
