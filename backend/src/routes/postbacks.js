@@ -1276,6 +1276,20 @@ router.all('/api/postback/monetizze', async (req, res) => {
                     const hasFbData = !!(fbUserData.fbc || fbUserData.fbp) && valueUSD > 0;
 
                     if (hasFbData) {
+                        // Funis BR (pixel dedicado BR, ex.: instatrack/zaptrack): Purchase
+                        // em BRL com o valor real em R$ — sem conversão pra USD. Casa com a
+                        // página e o InitiateCheckout (R$). Escopo: só quando o pixel final
+                        // é o BR. Ajustável por env CAPI_BRL_PIXELS.
+                        try {
+                            const brlPixels = (process.env.CAPI_BRL_PIXELS || '1814732729676697')
+                                .split(',').map(s => s.trim()).filter(Boolean);
+                            const finalPixel = String((capiOptions.pixelIds && capiOptions.pixelIds[0]) || '');
+                            if (finalPixel && brlPixels.includes(finalPixel)) {
+                                fbCustomData.value = Math.round(rawValue * 100) / 100;
+                                fbCustomData.currency = 'BRL';
+                                console.log(`💱 CAPI: pixel BR ${finalPixel} -> Purchase em R$${fbCustomData.value} (BRL, sem conversão)`);
+                            }
+                        } catch (_eBRL) { /* fail-open: mantém USD */ }
                         console.log(`⚡ CAPI: fbc/fbp present for ${delayedTxId} (${delayedEmail}) - sending Purchase IMMEDIATELY (fbc=${fbUserData.fbc ? 'Yes' : 'No'}, fbp=${fbUserData.fbp ? 'Yes' : 'No'}, match=${matchMethod})`);
                         try {
                             const purchaseResults = await sendToFacebookCAPI('Purchase', fbUserData, fbCustomData, eventSourceUrl, purchaseEventIdFixed, capiOptions);

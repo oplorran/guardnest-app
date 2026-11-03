@@ -1173,8 +1173,24 @@ async function sendMissingCAPIPurchases() {
                     }
                 } catch (_e3) { /* fail-open */ }
                 
+                // Funis BR (pixel dedicado BR, ex.: instatrack/zaptrack): reportar o
+                // Purchase em BRL com o valor REAL em reais — sem a conversão ×0.18 pra
+                // USD. Casa com a página e o InitiateCheckout (ambos em R$) e evita o
+                // ROAS em dólar na Meta. Escopo preciso: só quando o pixel final é o BR.
+                // Reversível/ajustável por env CAPI_BRL_PIXELS (CSV de ids).
+                try {
+                    const brlPixels = (process.env.CAPI_BRL_PIXELS || '1814732729676697')
+                        .split(',').map(s => s.trim()).filter(Boolean);
+                    const finalPixel = String((capiOptions.pixelIds && capiOptions.pixelIds[0]) || '');
+                    if (finalPixel && brlPixels.includes(finalPixel)) {
+                        fbCustomData.value = Math.round(rawValue * 100) / 100;
+                        fbCustomData.currency = 'BRL';
+                        console.log(`💱 CAPI: pixel BR ${finalPixel} -> Purchase em R$${fbCustomData.value} (BRL, sem conversão)`);
+                    }
+                } catch (_eBRL) { /* fail-open: mantém USD */ }
+
                 // SEND Purchase event
-                console.log(`📤 CAPI CATCH-UP: Sending Purchase for ${email} (tx: ${transactionId}, value: $${valueUSD}, lang: ${funnelLanguage})...`);
+                console.log(`📤 CAPI CATCH-UP: Sending Purchase for ${email} (tx: ${transactionId}, value: ${fbCustomData.currency} ${fbCustomData.value}, lang: ${funnelLanguage})...`);
                 const purchaseResults = await sendToFacebookCAPI('Purchase', fbUserData, fbCustomData, eventSourceUrl, purchaseEventId, capiOptions);
 
                 // Espelho: mesma compra (mesmo event_id) vai pros pixels reserva.
