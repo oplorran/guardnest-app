@@ -146,11 +146,136 @@ async function removeGestor(bruto) {
     return { ok: true, nome, gestors: await listaGestores() };
 }
 
+const PRODUTOS = 'entry_produtos';
+let _produtosProntos = null;
+
+function produtoDe(body) {
+    const bruto = body || {};
+    const hash = String(bruto.hash || '').trim().toLowerCase();
+    if (!/^[a-z][a-z0-9_]{1,39}$/.test(hash)) {
+        return { ok: false, error: 'Caminho curto, só letras minúsculas e _. Exemplo: gd_en.' };
+    }
+    const label = String(bruto.label || '').trim().replace(/\s+/g, ' ').replace(/[<>]/g, '');
+    if (!label || label.length > 48) {
+        return { ok: false, error: 'Dê um nome curto pro menu. Exemplo: Instagram · EN.' };
+    }
+    let shortLabel = String(bruto.shortLabel || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!shortLabel) shortLabel = hash.toUpperCase().replace(/_/g, '.');
+    if (!/^[A-Z0-9.]{2,24}$/.test(shortLabel)) {
+        return { ok: false, error: 'Sigla curta, só letras e ponto. Exemplo: S.GRAM.EN.' };
+    }
+    let funnel = String(bruto.funnel || '').trim().toLowerCase();
+    if (!funnel) {
+        if (hash.startsWith('zap')) funnel = 'whatsapp';
+        else if (hash.startsWith('gd') || hash.startsWith('spy')) funnel = 'instagram';
+        else funnel = (hash.split('_')[0] || 'instagram').slice(0, 20);
+    }
+    if (!/^[a-z]{2,20}$/.test(funnel)) {
+        return { ok: false, error: 'Funil só com letras. Exemplo: instagram.' };
+    }
+    let language = String(bruto.language || '').trim().toLowerCase();
+    if (!language) {
+        const m = hash.match(/_([a-z]{2})$/);
+        language = m ? m[1] : 'en';
+    }
+    if (!/^[a-z]{2}$/.test(language)) {
+        return { ok: false, error: 'Idioma com 2 letras. Exemplo: en.' };
+    }
+    const offerBruto = String(bruto.offer || '').trim();
+    if (!offerBruto) return { ok: false, error: 'Cole a URL da oferta. Exemplo: https://zapstalker.com/instagram/en/' };
+    let offer = '';
+    try {
+        const u = new URL(offerBruto);
+        if (u.protocol !== 'https:') throw new Error('protocolo');
+        offer = u.toString();
+    } catch {
+        return { ok: false, error: 'A oferta precisa ser um link https.' };
+    }
+    if (offer.length > 300) return { ok: false, error: 'A URL da oferta está longa demais.' };
+    return { ok: true, produto: { hash, funnel, language, label, shortLabel, offer } };
+}
+
+function linhaProduto(row) {
+    return {
+        hash: row.hash,
+        funnel: row.funnel,
+        language: row.language,
+        label: row.label,
+        shortLabel: row.short_label,
+        offer: row.offer,
+    };
+}
+
+function garanteProdutos() {
+    if (_produtosProntos) return _produtosProntos;
+    _produtosProntos = (async () => {
+        await pool.query(`CREATE TABLE IF NOT EXISTS ${PRODUTOS} (
+            hash TEXT PRIMARY KEY,
+            funnel TEXT NOT NULL,
+            language TEXT NOT NULL,
+            label TEXT NOT NULL,
+            short_label TEXT NOT NULL,
+            offer TEXT NOT NULL,
+            ordem INTEGER NOT NULL DEFAULT 0,
+            criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )`);
+        const n = await pool.query(`SELECT COUNT(*)::int AS n FROM ${PRODUTOS}`);
+        if (n.rows[0].n > 0) return;
+        let ordem = 0;
+        for (const f of ENTRY_WORKER.funnels) {
+            ordem += 1;
+            await pool.query(
+                `INSERT INTO ${PRODUTOS} (hash, funnel, language, label, short_label, offer, ordem)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (hash) DO NOTHING`,
+                [f.hash, f.funnel, f.language, f.label, f.shortLabel, f.offer, ordem]
+            );
+        }
+    })().catch((e) => { _produtosProntos = null; throw e; });
+    return _produtosProntos;
+}
+
+async function listaProdutos() {
+    await garanteProdutos();
+    const { rows } = await pool.query(`SELECT hash, funnel, language, label, short_label, offer FROM ${PRODUTOS} ORDER BY ordem, hash`);
+    return rows.map(linhaProduto);
+}
+
+async function produtoPorHash(hash) {
+    const lista = await listaProdutos();
+    return lista.find((f) => f.hash === hash) || null;
+}
+
+async function incluiProduto(body) {
+    const parsed = produtoDe(body);
+    if (!parsed.ok) return parsed;
+    const p = parsed.produto;
+    await garanteProdutos();
+    const r = await pool.query(
+        `INSERT INTO ${PRODUTOS} (hash, funnel, language, label, short_label, offer, ordem)
+         SELECT $1,$2,$3,$4,$5,$6, COALESCE(MAX(ordem),0)+1 FROM ${PRODUTOS}
+         ON CONFLICT (hash) DO NOTHING`,
+        [p.hash, p.funnel, p.language, p.label, p.shortLabel, p.offer]
+    );
+    if (!r.rowCount) return { ok: false, error: 'Esse caminho já está na lista.' };
+    return { ok: true, hash: p.hash, funnels: await listaProdutos() };
+}
+
+async function removeProduto(bruto) {
+    const hash = String(bruto || '').trim().toLowerCase();
+    if (!/^[a-z][a-z0-9_]{1,39}$/.test(hash)) return { ok: false, error: 'Caminho inválido.' };
+    await garanteProdutos();
+    const atual = await listaProdutos();
+    if (!atual.some((f) => f.hash === hash)) return { ok: false, error: 'Esse produto não está na lista.' };
+    if (atual.length <= 1) return { ok: false, error: 'Deixa pelo menos um produto no gerador.' };
+    await pool.query(`DELETE FROM ${PRODUTOS} WHERE hash = $1`, [hash]);
+    return { ok: true, hash, funnels: await listaProdutos() };
+}
+
 // GET /api/admin/slugs/entry-config — config pro gerador de URL do painel
 router.get('/api/admin/slugs/entry-config', authenticateToken, requireSlugOrAdmin, async (_req, res) => {
     try {
-        const gestors = await listaGestores();
-        res.json({ ...ENTRY_WORKER, gestors });
+        const [gestors, funnels] = await Promise.all([listaGestores(), listaProdutos()]);
+        res.json({ ...ENTRY_WORKER, gestors, funnels });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -168,6 +293,25 @@ router.delete('/api/admin/slugs/gestores', authenticateToken, requireSlugOrAdmin
     try {
         const nome = (req.body && req.body.nome) || req.query.nome;
         const out = await removeGestor(nome);
+        if (!out.ok) return res.status(400).json(out);
+        res.json(out);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// POST /api/admin/slugs/produtos — inclui um produto no primeiro select
+router.post('/api/admin/slugs/produtos', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
+    try {
+        const out = await incluiProduto(req.body);
+        if (!out.ok) return res.status(400).json(out);
+        res.json(out);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// DELETE /api/admin/slugs/produtos — tira um produto do gerador
+router.delete('/api/admin/slugs/produtos', authenticateToken, requireSlugOrAdmin, express.json(), async (req, res) => {
+    try {
+        const hash = (req.body && req.body.hash) || req.query.hash;
+        const out = await removeProduto(hash);
         if (!out.ok) return res.status(400).json(out);
         res.json(out);
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -666,7 +810,7 @@ router.post('/api/admin/entry-urls', authenticateToken, requireSlugOrAdmin, expr
         const mm = String(brt.getUTCMonth() + 1).padStart(2, '0');
         const hh = String(brt.getUTCHours()).padStart(2, '0');
         const mi = String(brt.getUTCMinutes()).padStart(2, '0');
-        const fnEntry = ENTRY_WORKER.funnels.find((f) => f.hash === hash);
+        const fnEntry = await produtoPorHash(hash);
         const shortLabel = fnEntry ? fnEntry.shortLabel : hash;
         // Marcador 'CP' no id (ver slugCampaignLabel): o '#' cortava o utm_campaign na URL.
         const label = `[${dd}/${mm} ${hh}:${mi}] - [${gestor || '?'}] - [CP${id}] - [${shortLabel}]`;
@@ -754,7 +898,7 @@ async function runEntryCheck(fullUrl) {
     // cookie jar). Descobre a oferta pelo hash.
     try {
         const hash = new URL(fullUrl).pathname.replace(/^\/+/, '').split('/')[0] || '';
-        const fn = ENTRY_WORKER.funnels.find((f) => f.hash === hash);
+        const fn = await produtoPorHash(hash);
         const ew = (process.env.ENTRY_WORKER_SECRET || '').trim();
         if (fn && fn.offer && ew) {
             const offerUrl = fn.offer + (fn.offer.includes('?') ? '&' : '?') + 'ew=' + encodeURIComponent(ew);

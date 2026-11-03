@@ -356,6 +356,7 @@ html[data-theme="light"] .tag-lang{background:rgba(0,0,0,.08)}
       <select id="ewGestor" title="Gestor"></select>
       <select id="ewDomain" title="Domínio-isca"></select>
       <button class="btn btn-primary btn-gerar" onclick="gerarAdUrl()">⚡ Gerar URL</button>
+      <button class="btn btn-ghost btn-gerar" type="button" onclick="abrirProduto()">＋ Produto</button>
       <button class="btn btn-ghost btn-gerar" type="button" onclick="abrirGestor()">＋ Pessoa</button>
       <span class="hero-hint">⚠️ Não remova o <code>cid</code></span>
     </div>
@@ -535,6 +536,30 @@ html[data-theme="light"] .tag-lang{background:rgba(0,0,0,.08)}
     </table>
   </div>
   </details>
+</div>
+
+<!-- MODAL PRODUTO -->
+<div class="modal-overlay" id="produtoModal" onclick="if(event.target===this)fecharProduto()">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <span class="modal-title">Produtos</span>
+      <button class="btn btn-ghost btn-sm" type="button" onclick="fecharProduto()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="produtoLista" class="gestor-lista"></div>
+      <p style="margin:0;color:var(--muted);font-size:13px">O caminho entra na URL do anúncio e precisa existir na isca. Tirar daqui não apaga campanha já criada.</p>
+      <input id="produtoLabel" type="text" maxlength="48" placeholder="Nome no menu. Ex.: 📸 Tinder · EN" autocomplete="off">
+      <input id="produtoHash" type="text" maxlength="40" placeholder="Caminho. Ex.: td_en" autocomplete="off">
+      <input id="produtoOffer" type="text" maxlength="300" placeholder="Oferta. Ex.: https://zapstalker.com/instagram/en/" autocomplete="off">
+      <div style="display:grid;grid-template-columns:1fr 90px;gap:8px">
+        <input id="produtoFunnel" type="text" maxlength="20" placeholder="Funil (opcional)" autocomplete="off">
+        <input id="produtoLang" type="text" maxlength="2" placeholder="Idioma" autocomplete="off">
+      </div>
+      <input id="produtoShort" type="text" maxlength="24" placeholder="Sigla da campanha (opcional). Ex.: S.GRAM.EN" autocomplete="off" onkeydown="if(event.key==='Enter')salvarProduto()">
+      <div class="err" id="produtoErr" style="color:var(--red);font-size:13px;min-height:16px"></div>
+      <button class="btn btn-primary" type="button" onclick="salvarProduto()">Incluir</button>
+    </div>
+  </div>
 </div>
 
 <!-- MODAL NOVA PESSOA -->
@@ -789,8 +814,7 @@ async function loadEntryConfig(){
   try{
     const r=await authFetch('/api/admin/slugs/entry-config',{headers:H()});
     EW=await r.json();
-    const f=document.getElementById('ewFunnel');
-    f.innerHTML=(EW.funnels||[]).map(x=>`<option value="${x.hash}">${x.label}</option>`).join('');
+    preencheFunis(EW.funnels);
     const d=document.getElementById('ewDomain');
     d.innerHTML=(EW.iscaDomains||[]).map(x=>`<option value="${x}">${x}</option>`).join('');
     preencheGestores(EW.gestors);
@@ -855,6 +879,82 @@ document.getElementById('gestorLista').addEventListener('click',function(ev){
   const b=ev.target.closest('button');
   if(!b)return;
   removerGestor(b.getAttribute('data-nome'));
+});
+
+function preencheFunis(lista, selecionado){
+  const html=(lista||[]).map(x=>`<option value="${esc(x.hash)}">${esc(x.label)}</option>`).join('');
+  const f=document.getElementById('ewFunnel');
+  const atual=selecionado||f.value;
+  f.innerHTML=html;
+  if(atual) f.value=atual;
+  const ff=document.getElementById('ewFilterFunnel');
+  if(!ff) return;
+  const sel=ff.value;
+  const rotulo={instagram:'📸 Instagram',whatsapp:'📱 WhatsApp'};
+  const nomes=[...new Set((lista||[]).map(x=>x.funnel).filter(Boolean))];
+  ff.innerHTML='<option value="all">🎯 Funil</option>'+nomes.map(n=>`<option value="${esc(n)}">${esc(rotulo[n]||n)}</option>`).join('');
+  if([...ff.options].some(o=>o.value===sel)) ff.value=sel;
+}
+function pintaListaProdutos(){
+  const box=document.getElementById('produtoLista');
+  const lista=(EW&&EW.funnels)||[];
+  if(!lista.length){ box.innerHTML='<p style="margin:0;color:var(--muted);font-size:13px">Nenhum produto na lista.</p>'; return; }
+  box.innerHTML=lista.map(p=>`<div class="gestor-linha"><span>${esc(p.label)} <span style="color:var(--muted);font-weight:500;font-size:12px">${esc(p.hash)}</span></span><button type="button" class="btn btn-ghost btn-sm" data-hash="${esc(p.hash)}">Remover</button></div>`).join('');
+}
+function abrirProduto(){
+  document.getElementById('produtoErr').textContent='';
+  pintaListaProdutos();
+  document.getElementById('produtoModal').classList.add('open');
+  setTimeout(()=>document.getElementById('produtoLabel').focus(),50);
+}
+function fecharProduto(){ document.getElementById('produtoModal').classList.remove('open'); }
+function limpaProdutoForm(){
+  ['produtoLabel','produtoHash','produtoOffer','produtoFunnel','produtoLang','produtoShort'].forEach(id=>{document.getElementById(id).value='';});
+}
+function aplicaProdutos(d, selecionado){
+  if(EW)EW.funnels=d.funnels;
+  preencheFunis(d.funnels, selecionado);
+  if(document.getElementById('produtoModal').classList.contains('open')) pintaListaProdutos();
+}
+async function salvarProduto(){
+  const err=document.getElementById('produtoErr');
+  err.textContent='';
+  const body={
+    label:document.getElementById('produtoLabel').value,
+    hash:document.getElementById('produtoHash').value,
+    offer:document.getElementById('produtoOffer').value,
+    funnel:document.getElementById('produtoFunnel').value,
+    language:document.getElementById('produtoLang').value,
+    shortLabel:document.getElementById('produtoShort').value
+  };
+  try{
+    const r=await authFetch('/api/admin/slugs/produtos',{method:'POST',headers:H(),body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!r.ok||!d.ok){ err.textContent=d.error||'Não consegui incluir.'; return; }
+    aplicaProdutos(d, d.hash);
+    limpaProdutoForm();
+    toast((d.funnels.find(x=>x.hash===d.hash)||{}).label||d.hash+' entrou no gerador');
+  }catch(e){
+    if(e.message!=='session_expired') err.textContent='Não consegui falar com o servidor.';
+  }
+}
+async function removerProduto(hash){
+  const err=document.getElementById('produtoErr');
+  err.textContent='';
+  try{
+    const r=await authFetch('/api/admin/slugs/produtos',{method:'DELETE',headers:H(),body:JSON.stringify({hash})});
+    const d=await r.json();
+    if(!r.ok||!d.ok){ err.textContent=d.error||'Não consegui remover.'; return; }
+    aplicaProdutos(d);
+    toast(d.hash+' saiu do gerador');
+  }catch(e){
+    if(e.message!=='session_expired') err.textContent='Não consegui falar com o servidor.';
+  }
+}
+document.getElementById('produtoLista').addEventListener('click',function(ev){
+  const b=ev.target.closest('button');
+  if(!b)return;
+  removerProduto(b.getAttribute('data-hash'));
 });
 
 let _ewVals={};
