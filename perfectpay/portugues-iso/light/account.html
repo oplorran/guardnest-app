@@ -1,6 +1,47 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-BR">
 <head>
+    <!-- ZS_THEME: tema por host/?theme + flip p/ dark + overrides dos cravados + logo -->
+    <script>
+    (function(){try{var f=new URLSearchParams(location.search).get('theme');var h=(location.hostname||'').toLowerCase().replace(/^www\./,'');var M={'guardnest.online':'wa','zaptrack.online':'wa'};var t=f||M[h]||'';if(!t){try{t=localStorage.getItem('zsTheme')||'';}catch(e){}}if(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('zsTheme',t);}catch(e){}if(t==='wa'){var flip=function(){if(document.body){document.body.classList.remove('theme-light');document.body.classList.add('theme-dark');}};if(document.body)flip();else document.addEventListener('DOMContentLoaded',flip);}}}catch(e){}})();
+    </script>
+    <style>
+    .zs-brand{display:none;}
+    [data-theme] .zs-brand{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--brand-primary);margin:0 auto 18px;}
+    [data-theme] .zs-brand .zs-brand-name{font-weight:700;font-size:17px;letter-spacing:-.2px;color:var(--brand-primary);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+    [data-theme="wa"] html,[data-theme="wa"] body{background:#0b141b;color:#e9edef;}
+    [data-theme="wa"] .login-bg{background:#0b141b !important;}
+    [data-theme="wa"] .delivery-reassure{background:#182229 !important;border-color:#233138 !important;color:#8696a0 !important;}
+    [data-theme="wa"] .delivery-reassure div{color:#aeb6c2 !important;}
+    [data-theme="wa"] .delivery-reassure strong{color:#e9edef !important;}
+    [data-theme="wa"] .container > div[style*="19px"]{color:#e9edef !important;}
+    [data-theme="wa"] .brand-name{color:#e9edef;}
+    [data-theme="wa"] .brand-tagline{color:#8696a0;}
+    [data-theme="wa"] .login-input{background:#2a3942 !important;border-color:#2a3942 !important;color:#e9edef !important;}
+    [data-theme="wa"] .login-input::placeholder{color:#8696a0 !important;}
+    [data-theme="wa"] .login-input:focus{background:#2a3942 !important;border-color:#00a884 !important;box-shadow:0 0 0 3px rgba(0,168,132,.22) !important;}
+    </style>
+    <!-- FUNNEL_BEACON_V1: dispara eventos de funil de forma robusta (sobrevive à navegação rápida no mobile) -->
+    <script>
+    (function(){
+        try{
+            var vid = localStorage.getItem('zap_visitor_id');
+            if(!vid){ vid='v_'+Date.now().toString(36)+'_'+Math.random().toString(36).substr(2,9); try{localStorage.setItem('zap_visitor_id',vid);}catch(e){} }
+            window.zapBeacon = function(ev, extra){
+                try{
+                    var p=location.pathname.toLowerCase();
+                    var lang=p.indexOf('/espanhol')>=0?'es':p.indexOf('/portugues')>=0?'pt':p.indexOf('/frances')>=0?'fr':p.indexOf('/italiano')>=0?'it':p.indexOf('/alemao')>=0?'de':'en';
+                    var chan=(p.indexOf('/insta')>=0)?'insta':'whatsapp';
+                    var body=JSON.stringify({event:ev,funnel:chan+'-'+lang,visitor_id:vid,page_url:location.href,referrer:document.referrer,metadata:Object.assign({funnelLanguage:lang,funnelChannel:chan},extra||{})});
+                    if(navigator.sendBeacon){ navigator.sendBeacon('/api/t/event', new Blob([body],{type:'application/json'})); return; }
+                    fetch('/api/t/event',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true});
+                }catch(e){}
+            };
+            function fire(){ window.zapBeacon('account_view'); }
+            if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',fire); else fire();
+        }catch(e){}
+    })();
+    </script>
     <script src="../../shared/js/geo.js"></script>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
@@ -29,8 +70,8 @@
     <meta name="facebook-domain-verification" content="88bg7nb3af9s66oo1b7oekmo287t2i" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <title>Whats Spy — Crie sua conta gratuita</title>
-    <meta name="description" content="Ative seu acesso gratuito ao Whats Spy. Crie sua conta para continuar.">
+    <title>Whats Spy — Crie sua conta grátis</title>
+    <meta name="description" content="Ative seu acesso grátis ao Whats Spy. Crie sua conta para continuar.">
     <meta name="robots" content="noindex">
     <link rel="shortcut icon" href="../imagens/icon-site.png">
 
@@ -62,13 +103,13 @@
         if (co) userData.country = co.toLowerCase();
         if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
     } catch(e) {}
-    fbq('init', '820651673268238', userData);
+    fbq('init', '726299943423075', userData);
     var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     fbq('track', 'PageView', {}, { eventID: pvId });
     window._fbPageViewFired = true;
     </script>
     <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=820651673268238&ev=PageView&noscript=1"
+    src="https://www.facebook.com/tr?id=726299943423075&ev=PageView&noscript=1"
     /></noscript>
 
     <link rel="stylesheet" href="../css/global.css">
@@ -121,8 +162,8 @@
             top: 0; left: 0; right: 0; bottom: 0;
             opacity: 0.08;
             background-image:
-                linear-gradient(rgba(0, 168, 132, 0.08) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 168, 132, 0.08) 1px, transparent 1px);
+                linear-gradient(rgba(0, 168, 132, 0.15) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 168, 132, 0.15) 1px, transparent 1px);
             background-size: 40px 40px;
         }
 
@@ -134,7 +175,7 @@
 
         .circuit-line {
             position: absolute;
-            background: linear-gradient(90deg, transparent, rgba(0, 168, 132, 0.06), transparent);
+            background: linear-gradient(90deg, transparent, var(--brand-primary-soft), transparent);
             height: 1px;
             animation: circuitFlow 8s linear infinite;
         }
@@ -167,7 +208,7 @@
             height: 100px;
             margin-bottom: 20px;
             animation: floatShield 3s ease-in-out infinite;
-            filter: drop-shadow(0 10px 30px rgba(0, 168, 132, 0.3));
+            filter: drop-shadow(0 10px 30px var(--brand-primary-ring));
         }
 
         @keyframes floatShield {
@@ -191,7 +232,7 @@
 
         .brand-tagline {
             font-size: 14px;
-            color: rgba(28, 28, 30, 0.55);
+            color: #8e8e93;
             letter-spacing: 2px;
             text-transform: uppercase;
             margin-bottom: 40px;
@@ -226,7 +267,7 @@
             width: 100%;
             padding: 16px 16px 16px 48px;
             background: #ffffff;
-            border: 1px solid #d1d1d6;
+            border: 1px solid rgba(0,0,0,0.1);
             border-radius: 14px;
             color: #1c1c1e;
             font-size: 16px;
@@ -240,9 +281,9 @@
         }
 
         .login-input:focus {
-            border-color: rgba(0, 168, 132, 0.5);
+            border-color: var(--brand-primary);
             background: #ffffff;
-            box-shadow: 0 0 0 3px rgba(0, 168, 132, 0.1);
+            box-shadow: 0 0 0 3px var(--brand-primary-soft);
         }
 
         .input-error {
@@ -337,7 +378,7 @@
             align-items: center;
             gap: 6px;
             font-size: 12px;
-            color: #8e8e93;
+            color: #aeaeb2;
         }
 
         .bottom-trust-item svg {
@@ -392,7 +433,7 @@ img,video,iframe{max-width:100%;height:auto;}
 <link rel="stylesheet" href="../../shared/css/funnel-polish.css?v=20260419190100">
 </head>
 <!-- PASSWORDS_REMOVED_V2 -->
-<body class="theme-dark">
+<body class="theme-light">
     <div class="login-bg">
         <div class="circuit-pattern"></div>
         <div class="circuit-lines">
@@ -405,29 +446,16 @@ img,video,iframe{max-width:100%;height:auto;}
     </div>
 
     <div class="container">
-        <svg class="shield-logo" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <linearGradient id="shieldGrad" x1="20" y1="10" x2="100" y2="130">
-                    <stop offset="0%" stop-color="#34eb7a"/>
-                    <stop offset="100%" stop-color="#c2185b"/>
-                </linearGradient>
-                <linearGradient id="shieldInner" x1="30" y1="20" x2="90" y2="120">
-                    <stop offset="0%" stop-color="#e91e63"/>
-                    <stop offset="100%" stop-color="#0d6e4f"/>
-                </linearGradient>
-            </defs>
-            <path d="M60 5 L110 25 L110 70 C110 100 85 125 60 135 C35 125 10 100 10 70 L10 25 Z" fill="url(#shieldGrad)" opacity="0.9"/>
-            <path d="M60 15 L100 32 L100 68 C100 94 78 115 60 124 C42 115 20 94 20 68 L20 32 Z" fill="url(#shieldInner)"/>
-            <ellipse cx="60" cy="68" rx="22" ry="15" fill="none" stroke="white" stroke-width="3" opacity="0.9"/>
-            <circle cx="60" cy="68" r="8" fill="white" opacity="0.9"/>
-            <circle cx="60" cy="68" r="4" fill="#f5f0eb"/>
-            <circle cx="75" cy="82" r="10" fill="none" stroke="white" stroke-width="2.5" opacity="0.7"/>
-            <line x1="82" y1="89" x2="92" y2="99" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-        </svg>
+        <div class="zs-brand" aria-label="ZapSpy"><svg viewBox="0 0 64 64" width="24" height="24" fill="none" aria-hidden="true"><rect x="8" y="9" width="48" height="34" rx="10" stroke="currentColor" stroke-width="4"/><path d="M17 41 L12 52 L28 43 Z" fill="currentColor"/><path d="M23 21 C23 14.5 27 11 32 11 C37 11 41 14.5 41 21 Z" fill="currentColor"/><path d="M17 22.5 C24 19 40 19 47 22.5 C44.5 25.5 38 26.5 32 26.5 C26 26.5 19.5 25.5 17 22.5 Z" fill="currentColor"/><path d="M22 30 h8 v2.5 a4 4 0 0 1 -8 0 Z" fill="currentColor"/><path d="M34 30 h8 v2.5 a4 4 0 0 1 -8 0 Z" fill="currentColor"/><rect x="30" y="30.8" width="4" height="2" rx="1" fill="currentColor"/></svg><span class="zs-brand-name">ZapSpy</span></div>
+        <!-- LOGO_E_NUMERO_REMOVIDOS_V1: escudo + número do alvo removidos desta etapa.
+             (O script TARGET_PHOTO_V1 lá embaixo só injeta foto/número quando acha
+             .shield-logo; sem o escudo, ele sai sozinho sem fazer nada.) -->
 
+        <!-- Brand -->
         <div class="brand-name">Seu relatório está pronto — desbloqueie agora</div>
-        <div class="brand-tagline" style="text-transform:none;letter-spacing:0.3px;max-width:360px;margin-left:auto;margin-right:auto;">Recuperamos as mensagens apagadas, conversas ocultas e contatos secretos deste número. Preencha seus dados e seu relatório completo <b>abre na próxima tela</b> — na hora (também enviamos uma cópia para o seu e-mail).</div>
+        <div class="brand-tagline" style="text-transform:none;letter-spacing:0.3px;max-width:360px;margin-left:auto;margin-right:auto;">Recuperamos as mensagens apagadas, as conversas ocultas e os contatos secretos deste número. Preencha seus dados e o relatório completo <b>abre já na próxima tela</b> — na hora (também enviamos uma cópia de segurança para o seu e-mail).</div>
 
+        <!-- Login Form -->
         <div class="login-form">
             <div class="input-group">
                 <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -435,7 +463,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <circle cx="12" cy="7" r="4"/>
                 </svg>
                 <input type="text" class="login-input" id="loginName" placeholder="Nome completo" autocomplete="name">
-                <div class="input-error" id="nameError">Digite seu nome</div>
+                <div class="input-error" id="nameError">Por favor, digite seu nome</div>
             </div>
 
             <div class="input-group">
@@ -443,27 +471,30 @@ img,video,iframe{max-width:100%;height:auto;}
                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                     <polyline points="22,6 12,13 2,6"/>
                 </svg>
-                <input type="email" class="login-input" id="loginEmail" placeholder="Endereço de email" autocomplete="email">
-                <div class="input-error" id="emailError">Digite um email válido</div>
+                <input type="email" class="login-input" id="loginEmail" placeholder="Seu melhor e-mail" autocomplete="email">
+                <div class="input-error" id="emailError">Por favor, digite um e-mail válido</div>
             </div>
 
+            <!-- LEAD_PHONE_REMOVIDO_V1: pedido do WhatsApp do lead removido desta etapa (só nome + e-mail). -->
+
             <button class="login-btn" id="loginBtn" onclick="handleLogin()">
-                Ver Conversas Recuperadas
+                Ver conversas recuperadas
             </button>
 
-            <!-- REASSURANCE_V1 -->
-            <div class="delivery-reassure" style="margin-top:16px;text-align:left;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:14px;padding:14px 16px;">
+            <!-- REASSURANCE_V1: deliver report to email + WhatsApp + bonus protection -->
+            <div class="delivery-reassure" style="margin-top:16px;text-align:left;background:#f4f7f5;border:1px solid #e4ebe6;border-radius:14px;padding:14px 16px;">
                 <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;">
                     <span style="font-size:16px;line-height:1.3;">📩</span>
-                    <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;"><strong>Relatório completo enviado para seu e-mail</strong> — conversas recuperadas, mensagens apagadas, fotos e mídias, prontos para abrir quando quiser.</div>
+                    <div style="font-size:12.5px;color:#3b4a54;line-height:1.45;"><strong>Relatório completo enviado para o seu e-mail</strong> — conversas recuperadas, mensagens apagadas, fotos e mídias, prontos para abrir quando quiser.</div>
                 </div>
                 <div style="display:flex;gap:10px;align-items:flex-start;">
                     <span style="font-size:16px;line-height:1.3;">🛡️</span>
-                    <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;"><strong>Bônus GRÁTIS — Proteção Anti-Espião</strong> ativada no seu número, impedindo que qualquer pessoa escaneie ou monitore seu WhatsApp.</div>
+                    <div style="font-size:12.5px;color:#3b4a54;line-height:1.45;"><strong>Bônus GRÁTIS — Proteção Antiespião</strong> ativada no seu número, impedindo que qualquer pessoa rastreie ou monitore o seu WhatsApp.</div>
                 </div>
             </div>
         </div>
 
+        <!-- Bottom Trust -->
         <div class="bottom-trust">
             <div class="bottom-trust-item">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -478,7 +509,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <line x1="2" y1="12" x2="22" y2="12"/>
                     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                 </svg>
-                <span>2.4M+ Usuários no Mundo</span>
+                <span>+2,4 mi de usuários no mundo</span>
             </div>
         </div>
     </div>
@@ -509,14 +540,25 @@ img,video,iframe{max-width:100%;height:auto;}
             }
         }
 
-        /* GENDER_FIRST_V1: runs AFTER the scan; forward to the original next step carrying phone+gender */
-        function _rawDest() {
+        function _acctDest() {
             var p = new URLSearchParams(window.location.search);
             var phone = p.get('phone') || localStorage.getItem('targetPhone') || '';
             var gender = p.get('gender') || localStorage.getItem('targetGender') || '';
-            return 'conversas.html?phone=' + encodeURIComponent(phone) + (gender ? '&gender=' + gender : '');
+            var dest = p.get('next') === 'cta'
+                ? ('cta-unified.html?gender=' + encodeURIComponent(gender) + (phone ? '&phone=' + encodeURIComponent(phone) : ''))
+                : ('conversas.html?phone=' + encodeURIComponent(phone) + (gender ? '&gender=' + gender : ''));
+            return (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(dest) : dest;
         }
 
+        /* FUNNEL_CANONICAL_V1 — ver comentário em phone.html. Usa
+           window.FunnelTracker (v2, canônico), não o const global do antigo. */
+        function _spyTrack(ev, extra){
+            try {
+                if (window.zapBeacon) { window.zapBeacon(ev, extra || {}); return; }
+                var T = window.FunnelTracker;
+                if (T && T.track) T.track(ev, extra || {});
+            } catch(_){}
+        }
         function handleLogin() {
             if (window._isReturningUser) {
                 /* FUNNEL_RETURNING_V1: esta pessoa já entregou e-mail (é o que
@@ -526,7 +568,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 var btn = document.getElementById('loginBtn');
                 btn.classList.add('loading');
                 btn.textContent = 'Autenticando...';
-                setTimeout(function() { var _navUrl = _rawDest(); window.location.href = (typeof TrackingUtils !== 'undefined') ? TrackingUtils.appendUTMs(_navUrl) : _navUrl; }, 800);
+                setTimeout(function() { window.location.href = _acctDest(); }, 800);
                 return;
             }
 
@@ -554,7 +596,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 hasError = true;
             }
 
-            /* WhatsApp do lead REMOVIDO do funil PT (zaptrack) — não pedimos telefone. */
+            /* LEAD_PHONE_REMOVIDO_V1: campo de WhatsApp do lead removido -> sem validação de telefone. */
 
             if (hasError) {
                 document.querySelector('.login-form').style.animation = 'shake 0.5s';
@@ -571,17 +613,14 @@ img,video,iframe{max-width:100%;height:auto;}
                 localStorage.setItem('leadWhatsApp', leadWhatsApp);
                 localStorage.setItem('leadCountryCode', leadCc);
             }
-            /* FUNNEL_EMAIL_CAPTURED_V1 */
-        /* FUNNEL_CANONICAL_V1 — ver comentário em phone.html. Usa window.FunnelTracker
-           (v2, canônico) e não o const global do rastreador antigo. */
-        function _spyTrack(ev, extra){
+            /* FUNNEL_EMAIL_CAPTURED_V1 — beacon robusto (FUNNEL_BEACON_V1) */
             try {
-                if (window.zapBeacon) { window.zapBeacon(ev, extra || {}); return; }
-                var T = window.FunnelTracker;
-                if (T && T.track) T.track(ev, extra || {});
-            } catch(_){}
-        }
-            _spyTrack('email_submit');
+                if (window.zapBeacon) window.zapBeacon('email_submit');
+                // window. obrigatório: `FunnelTracker` puro é o const global do
+                // funnel-tracking.js antigo, que emitiria `email_captured` com
+                // outro visitor id (FUNNEL_CANONICAL_V1).
+                else if (window.FunnelTracker && window.FunnelTracker.track) window.FunnelTracker.track('email_submit');
+            } catch (e) {}
 
 
             var visitorId = localStorage.getItem('funnelVisitorId');
@@ -648,8 +687,7 @@ img,video,iframe{max-width:100%;height:auto;}
             btn.textContent = 'Autenticando...';
 
             setTimeout(function() {
-                var _navUrl = _rawDest();
-                window.location.href = (typeof TrackingUtils !== 'undefined') ? TrackingUtils.appendUTMs(_navUrl) : _navUrl;
+                window.location.href = _acctDest();
             }, 1200);
         }
 
@@ -666,7 +704,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 var nameGroup = document.getElementById('loginName').closest('.input-group');
                 if (nameGroup) nameGroup.style.display = 'none';
                 document.getElementById('loginEmail').value = savedEmail;
-                document.querySelector('.brand-tagline').textContent = 'Bem-vindo de volta, ' + savedName.split(' ')[0] + '!';
+                document.querySelector('.brand-tagline').textContent = 'Bem-vindo(a) de volta, ' + savedName.split(' ')[0] + '!';
                 document.getElementById('loginBtn').textContent = 'Continuar';
                 window._isReturningUser = true;
             }
@@ -677,12 +715,14 @@ img,video,iframe{max-width:100%;height:auto;}
             }
         })();
     </script>
-    <!-- ddi.js removido - funil PT usa apenas Brasil -->
 <script src="/shared/js/funnel-tracker.js?v=5"></script>
+    <!-- ddi.js removido — captura PT (zaptrack) não pede WhatsApp/DDI -->
     <script src="/shared/js/email-validate.js" defer></script>
     <script>
-    /* TARGET_PHOTO_V1: mostra a foto real do WhatsApp do alvo no lugar da logo. */
-    (function(){ try { var s=document.querySelector('.shield-logo'); if(!s||!s.parentNode) return; var av=localStorage.getItem('targetAvatar'); var ph=''; try{ ph=(new URLSearchParams(location.search).get('phone')||localStorage.getItem('targetPhone')||'').replace(/\D/g,''); }catch(e){} if(av){ var img=document.createElement('img'); img.src=av; img.alt='Profile'; img.referrerPolicy='no-referrer'; img.style.cssText='width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #25D366;box-shadow:0 6px 18px rgba(0,0,0,0.18);display:block;margin:0 auto 4px;'; img.onerror=function(){ this.remove(); s.style.display=''; }; s.style.display='none'; s.parentNode.insertBefore(img,s); } if(ph){ var fmt=function(d){ d=String(d||'').replace(/\D/g,''); if(!d) return ''; if(d.indexOf('55')===0&&d.length>=12){ return '+55 ('+d.slice(2,4)+') '+d.slice(4).replace(/(\d{4,5})(\d{4})$/,'$1-$2'); } if(d.indexOf('1')===0&&d.length===11){ return '+1 ('+d.slice(1,4)+') '+d.slice(4,7)+'-'+d.slice(7); } var ccs=['351','598','595','593','591','507','506','505','504','503','502','971','966','972','380','420','358','353','234','254','212','52','54','57','56','51','58','44','34','39','49','33','31','32','41','43','46','47','45','48','30','40','36','61','64','27','91','63','90','81','82','86','62','66','84','60','65','20','7']; var cc=''; for(var i=0;i<ccs.length;i++){ if(d.indexOf(ccs[i])===0){ cc=ccs[i]; break; } } var rest=cc?d.slice(cc.length):d; if(rest.length>4) rest=rest.replace(/(\d{4})$/,'-$1'); return '+'+(cc?cc+' ':'')+rest; }; var num=document.createElement('div'); num.textContent=fmt(ph); num.style.cssText='text-align:center;font-weight:700;font-size:19px;color:#1c1c1e;margin:2px auto 8px;letter-spacing:0.2px;'; s.parentNode.insertBefore(num,s); } } catch(_){} })();
+    /* TARGET_PHOTO_V1: mostra a foto real do WhatsApp do alvo no lugar da logo
+       (igual o funil de Instagram mostra a foto do @alvo). Vem do localStorage
+       (targetAvatar) setado na phone.html. Sem foto, mantém a shield. */
+    (function(){ try { var s=document.querySelector('.shield-logo'); if(!s||!s.parentNode) return; var av=localStorage.getItem('targetAvatar'); var ph=''; try{ ph=(new URLSearchParams(location.search).get('phone')||localStorage.getItem('targetPhone')||'').replace(/\D/g,''); }catch(e){} if(av){ var img=document.createElement('img'); img.src=av; img.alt='Foto de perfil'; img.referrerPolicy='no-referrer'; img.style.cssText='width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #25D366;box-shadow:0 6px 18px rgba(0,0,0,0.18);display:block;margin:0 auto 4px;'; img.onerror=function(){ this.remove(); s.style.display=''; }; s.style.display='none'; s.parentNode.insertBefore(img,s); } if(ph){ var fmt=function(d){ d=String(d||'').replace(/\D/g,''); if(!d) return ''; if(d.indexOf('55')===0&&d.length>=12){ return '+55 ('+d.slice(2,4)+') '+d.slice(4).replace(/(\d{4,5})(\d{4})$/,'$1-$2'); } if(d.indexOf('1')===0&&d.length===11){ return '+1 ('+d.slice(1,4)+') '+d.slice(4,7)+'-'+d.slice(7); } var ccs=['351','598','595','593','591','507','506','505','504','503','502','971','966','972','380','420','358','353','234','254','212','52','54','57','56','51','58','44','34','39','49','33','31','32','41','43','46','47','45','48','30','40','36','61','64','27','91','63','90','81','82','86','62','66','84','60','65','20','7']; var cc=''; for(var i=0;i<ccs.length;i++){ if(d.indexOf(ccs[i])===0){ cc=ccs[i]; break; } } var rest=cc?d.slice(cc.length):d; if(rest.length>4) rest=rest.replace(/(\d{4})$/,'-$1'); return '+'+(cc?cc+' ':'')+rest; }; var num=document.createElement('div'); num.textContent=fmt(ph); num.style.cssText='text-align:center;font-weight:700;font-size:19px;color:#1c1c1e;margin:2px auto 8px;letter-spacing:0.2px;'; s.parentNode.insertBefore(num,s); } } catch(_){} })();
     </script>
 </body>
 </html>
