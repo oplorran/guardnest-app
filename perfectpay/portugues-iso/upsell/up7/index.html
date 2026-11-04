@@ -239,6 +239,7 @@ img,video,iframe{max-width:100%;height:auto;}
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { links[i].style.display = ''; if (buyHref) links[i].href = buyHref; }
     }
+    __pb = __pa; /* CLOAKER DESATIVADO: sempre mostra preço + recusa pula pro próximo (não compra) */
     var zsp = new URLSearchParams(window.location.search);
     var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
     if (zsPpay || localStorage.getItem('_qb') === '1') {
