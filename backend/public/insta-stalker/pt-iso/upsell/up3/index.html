@@ -254,7 +254,7 @@ img,video,iframe{max-width:100%;height:auto;}
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
 
     }
-    __pb = __pa; /* CLOAKER DESATIVADO: sempre mostra preço + recusa pula pro próximo (não compra) */
+    __pb = function() { __pa(); localStorage.setItem('_qb', '1'); var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none'; }; /* CLOAKER PARCIAL: esconde preço, recusa pula pro próximo (não compra) */
     var zsp = new URLSearchParams(window.location.search);
     var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
     if (zsPpay || localStorage.getItem('_qb') === '1') {
