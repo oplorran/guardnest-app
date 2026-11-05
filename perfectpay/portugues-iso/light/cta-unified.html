@@ -4442,7 +4442,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             _spyTrack('checkout_click', { value: currentValue });
             
             // Build checkout URL with user data
-            let checkoutUrl = 'https://go.centerpag.com/' + currentCheckoutCode;
+            let checkoutUrl = 'https://go.centerpag.com/' + currentCheckoutCode + '?upsell=true';
             
             // UTMs reais only — never invent utm_source=Whats Spy (pollutes Utmify + CAPI gate)
             const utm_source = localStorage.getItem('utm_source');
@@ -4451,7 +4451,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             const utm_content = localStorage.getItem('utm_content');
             const utm_term = localStorage.getItem('utm_term');
 
-            checkoutUrl += '?zs_source=Whats Spy';
+            checkoutUrl += '&zs_source=Whats Spy';
             checkoutUrl += '&zs_funnel=' + encodeURIComponent(utmCampaign);
             if (utm_source) checkoutUrl += '&utm_source=' + encodeURIComponent(utm_source);
             if (utm_medium) checkoutUrl += '&utm_medium=' + encodeURIComponent(utm_medium);
