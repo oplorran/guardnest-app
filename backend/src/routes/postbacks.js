@@ -1148,6 +1148,11 @@ router.all('/api/postback/monetizze', async (req, res) => {
                     const lang = String(funnelLanguage || 'en').toLowerCase();
                     for (const row of ev.rows) {
                         let u; try { u = new URL(row.page_url); } catch (_) { continue; }
+                        // Página de UPSELL (pós-compra) não decide o pixel: o Purchase é do
+                        // pixel do domínio do FRONT, onde o anúncio pousou. Upsells em outro
+                        // domínio com pixel próprio (ex.: oakandtruth) desviavam o Purchase
+                        // pro pixel errado e a campanha não enxergava a venda.
+                        if (/\/upsell\//i.test(u.pathname)) continue;
                         try {
                             const domId = require('../services/afiliado-dominio').aplicarNoCapi(capiOptions, u.hostname);
                             if (domId) {
@@ -2551,6 +2556,11 @@ async function perfectpayWebhookHandler(req, res) {
                     const lang = String(funnelLanguage || 'en').toLowerCase();
                     for (const row of ev.rows) {
                         let u; try { u = new URL(row.page_url); } catch (_) { continue; }
+                        // Página de UPSELL (pós-compra) não decide o pixel: o Purchase é do
+                        // pixel do domínio do FRONT, onde o anúncio pousou. Upsells em outro
+                        // domínio com pixel próprio (ex.: oakandtruth) desviavam o Purchase
+                        // pro pixel errado e a campanha não enxergava a venda.
+                        if (/\/upsell\//i.test(u.pathname)) continue;
                         try {
                             const domId = require('../services/afiliado-dominio').aplicarNoCapi(capiOptions, u.hostname);
                             if (domId) {
