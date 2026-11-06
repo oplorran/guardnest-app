@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Nervexa | Soutien Naturel pour le Confort Nerveux</title>
+    <meta name="description" content="Découvrez Nervexa, une formulation naturelle conçue pour soutenir la santé nerveuse et le confort quotidien.">
+
+    <script>
+        !function(f,b,e,v,n,t,s){
+            if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+            n.queue=[];t=b.createElement(e);t.async=!0;
+            t.src=v;s=b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t,s)}(window, document,'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+            fbq('init', '1143290665336002');
+            fbq('track', 'PageView');
+    </script>
+    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1143290665336002&ev=PageView&noscript=1" alt=""></noscript>
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck="" data-utmify-prevent-subids="" async="" defer=""></script>
+
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-hover: #172554;
+            --accent: #10b981;
+            --bg-color: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        img { max-width: 100%; height: auto; display: block; }
+        a { text-decoration: none; color: inherit; }
+
+        /* BARRA DE ANÚNCIO */
+        .announcement-bar {
+            background-color: var(--primary);
+            color: #ffffff;
+            text-align: center;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        /* HEADER */
+        header {
+            background-color: #ffffff;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .logo {
+            font-size: 26px;
+            font-weight: 900;
+            color: var(--text-main);
+            letter-spacing: -1px;
+        }
+
+        /* HERO */
+        .hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 50px 20px;
+            background-color: #ffffff;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .hero-text { max-width: 600px; margin-bottom: 30px; }
+        .hero h1 {
+            font-size: 36px;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 15px;
+            letter-spacing: -0.5px;
+            color: var(--text-main);
+        }
+        .hero p {
+            font-size: 17px;
+            color: var(--text-muted);
+            margin-bottom: 25px;
+        }
+        .hero-cta { max-width: 280px; margin: 0 auto; text-align: center; padding: 18px; }
+        .hero-image { max-width: 350px; width: 100%; }
+        .hero-image img { filter: drop-shadow(0 25px 35px rgba(0,0,0,0.15)); }
+
+        /* BENEFÍCIOS */
+        .benefits-section {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            padding: 30px 20px;
+            background-color: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .benefit-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            max-width: 200px;
+            gap: 10px;
+        }
+        .benefit-icon {
+            width: 48px;
+            height: 48px;
+            background-color: #ecfdf5;
+            color: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .benefit-icon svg { width: 24px; height: 24px; fill: currentColor; }
+        .benefit-title { font-weight: 700; font-size: 15px; color: var(--text-main); }
+
+        /* OFERTAS */
+        .offer-section {
+            padding: 60px 20px;
+            text-align: center;
+        }
+        .section-title {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            color: var(--text-main);
+        }
+        .section-subtitle {
+            font-size: 16px;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+        }
+
+        .products-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            max-width: 1100px;
+            margin: 0 auto;
+            align-items: center;
+        }
+
+        .product-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            width: 100%;
+            max-width: 340px;
+            position: relative;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .product-card.popular {
+            border: 2px solid var(--accent);
+            box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.2);
+        }
+        .popular-tag {
+            position: absolute;
+            top: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: white;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 4px 16px;
+            border-radius: 20px;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .product-image { height: 180px; object-fit: contain; margin: 0 auto 15px; }
+        .product-title { font-size: 22px; font-weight: 800; margin-bottom: 5px; }
+        .product-duration { font-size: 14px; color: var(--text-muted); font-weight: 600; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .price-box { margin-bottom: 20px; }
+        .price-old { font-size: 15px; color: #94a3b8; text-decoration: line-through; margin-bottom: 2px; }
+        .price-new { font-size: 32px; font-weight: 900; color: var(--text-main); display: block; line-height: 1; margin-bottom: 4px; }
+        .price-per-bottle { font-size: 14px; color: var(--accent); font-weight: 700; }
+
+        .btn-buy {
+            display: block;
+            width: 100%;
+            background-color: var(--primary);
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 700;
+            padding: 16px;
+            border-radius: 8px;
+            transition: background 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-buy:hover { background-color: var(--primary-hover); }
+        .btn-buy.btn-accent { background-color: var(--accent); }
+        .btn-buy.btn-accent:hover { background-color: #059669; }
+
+        .shipping-tag {
+            display: inline-block;
+            margin-top: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+        .shipping-tag.free { color: var(--accent); }
+        .payment-icons { margin-top: 15px; max-width: 160px; margin-left: auto; margin-right: auto; opacity: 0.7; }
+
+        /* GARANTIA */
+        .guarantee-section {
+            background-color: #ffffff;
+            padding: 50px 20px;
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .guarantee-badge { width: 90px; height: 90px; margin: 0 auto 20px; display: block; }
+        .guarantee-section h2 { font-size: 24px; font-weight: 800; margin-bottom: 15px; }
+        .guarantee-section p { font-size: 16px; color: var(--text-muted); max-width: 600px; margin: 0 auto; }
+
+        /* AVALIAÇÕES */
+        .reviews-section { padding: 60px 20px; max-width: 800px; margin: 0 auto; }
+        .review-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .review-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+        .review-author-info { display: flex; align-items: center; gap: 12px; }
+        .review-avatar { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; }
+        .review-author { font-weight: 800; font-size: 16px; color: var(--text-main); }
+        .review-stars { color: #f59e0b; font-size: 14px; letter-spacing: 2px; }
+        .verified-badge { font-size: 12px; color: var(--accent); font-weight: 700; display: flex; align-items: center; gap: 4px; }
+        .review-title { font-weight: 700; font-size: 16px; margin-bottom: 5px; }
+        .review-text { font-size: 15px; color: var(--text-muted); }
+
+        /* FAQ */
+        .faq-wrapper { background-color: #ffffff; }
+        .faq-section { padding: 60px 20px; max-width: 800px; margin: 0 auto; }
+        details {
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px 0;
+        }
+        summary {
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+        summary::-webkit-details-marker { display: none; }
+        summary::after { content: '+'; font-size: 20px; font-weight: 400; color: var(--text-muted); }
+        details[open] summary::after { content: '-'; }
+        details p { margin-top: 10px; color: var(--text-muted); font-size: 15px; }
+
+        /* FOOTER */
+        footer {
+            background-color: #0f172a;
+            color: #94a3b8;
+            padding: 40px 20px;
+            text-align: center;
+            font-size: 13px;
+        }
+        .footer-links { margin-bottom: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; }
+        .footer-links a { color: #cbd5e1; text-decoration: underline; }
+        .disclaimer { max-width: 800px; margin: 0 auto; line-height: 1.6; font-size: 11px; color: #64748b; }
+
+        /* RESPONSIVIDADE */
+        @media (min-width: 768px) {
+            .hero { flex-direction: row; justify-content: center; text-align: left; padding: 80px 40px; gap: 60px; }
+            .hero-text { margin-bottom: 0; }
+            .hero h1 { font-size: 48px; }
+            .hero-cta { margin: 0; }
+            .hero-image { max-width: 450px; }
+
+            .benefits-section { gap: 40px; padding: 40px 20px; }
+
+            .products-grid { flex-direction: row; justify-content: center; align-items: flex-end; }
+            .product-card { flex: 1; }
+            .product-card.popular { transform: scale(1.05); z-index: 10; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="announcement-bar">
+        Livraison Offerte dès 6 Flacons Achetés | Satisfait ou Remboursé 60 Jours
+    </div>
+
+    <header>
+        <div class="logo">NERVEXA</div>
+    </header>
+
+    <section class="hero">
+        <div class="hero-text">
+            <h1>Retrouvez le confort de vos jambes au quotidien.</h1>
+            <p>Nervexa est une formulation avancée à base d'ingrédients 100% naturels. Conçue pour soutenir la santé de votre système nerveux et apaiser les sensations d'inconfort.</p>
+            <a href="#offres" class="btn-buy hero-cta">Voir les offres</a>
+        </div>
+        <div class="hero-image">
+            <img src="https://phone-scanner.b-cdn.net/mockups-nervexa/fr/3.webp" alt="Nervexa Flacons" fetchpriority="high">
+        </div>
+    </section>
+
+    <section class="benefits-section">
+        <div class="benefit-item">
+            <div class="benefit-icon"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></div>
+            <div class="benefit-title">100% Naturel</div>
+        </div>
+        <div class="benefit-item">
+            <div class="benefit-icon"><svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.790-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></div>
+            <div class="benefit-title">Apaise les Picotements</div>
+        </div>
+        <div class="benefit-item">
+            <div class="benefit-icon"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg></div>
+            <div class="benefit-title">Favorise le Sommeil</div>
+        </div>
+    </section>
+
+    <section class="offer-section" id="offres">
+        <h2 class="section-title">Choisissez votre cure</h2>
+        <p class="section-subtitle">Plus la cure est longue, plus les résultats sont durables.</p>
+
+        <div class="products-grid">
+
+            <div class="product-card">
+                <img src="https://phone-scanner.b-cdn.net/mockups-nervexa/fr/2.webp" alt="Cure 2 flacons" class="product-image" loading="lazy">
+                <h3 class="product-title">Cure de 60 Jours</h3>
+                <p class="product-duration">2 Flacons</p>
+                <div class="price-box">
+                    <div class="price-old">196,00 €</div>
+                    <div class="price-new">158,00 €</div>
+                    <div class="price-per-bottle">Soit 79 € / flacon</div>
+                </div>
+                <a href="https://www.checkout-ds24.com/product/748175?voucher=38OFF&aff=oplorran" target="_blank" rel="noopener" class="btn-buy" data-plan="2">Ajouter au panier</a>
+                <span class="shipping-tag">+ 19,99 € de livraison</span>
+                <img src="https://phone-scanner.b-cdn.net/ec-otimizadas/card-pagamentos.e569c232.webp" alt="Moyens de paiement" class="payment-icons" loading="lazy">
+            </div>
+
+            <div class="product-card popular">
+                <div class="popular-tag">Le Plus Choisi</div>
+                <img src="https://phone-scanner.b-cdn.net/mockups-nervexa/fr/3.webp" alt="Cure 3 flacons" class="product-image" loading="lazy">
+                <h3 class="product-title">Cure de 90 Jours</h3>
+                <p class="product-duration">3 Flacons</p>
+                <div class="price-box">
+                    <div class="price-old">294,00 €</div>
+                    <div class="price-new">207,00 €</div>
+                    <div class="price-per-bottle">Soit 69 € / flacon</div>
+                </div>
+                <a href="https://www.checkout-ds24.com/product/748176?voucher=87OFF&aff=oplorran" target="_blank" rel="noopener" class="btn-buy btn-accent" data-plan="3">Ajouter au panier</a>
+                <span class="shipping-tag">+ 19,99 € de livraison</span>
+                <img src="https://phone-scanner.b-cdn.net/ec-otimizadas/card-pagamentos.e569c232.webp" alt="Moyens de paiement" class="payment-icons" loading="lazy">
+            </div>
+
+            <div class="product-card">
+                <img src="https://phone-scanner.b-cdn.net/mockups-nervexa/fr/6.webp" alt="Cure 6 flacons" class="product-image" loading="lazy">
+                <h3 class="product-title">Cure de 180 Jours</h3>
+                <p class="product-duration">6 Flacons</p>
+                <div class="price-box">
+                    <div class="price-old">588,00 €</div>
+                    <div class="price-new">294,00 €</div>
+                    <div class="price-per-bottle">Soit 49 € / flacon</div>
+                </div>
+                <a href="https://www.checkout-ds24.com/product/748177?voucher=50OFF&aff=oplorran" target="_blank" rel="noopener" class="btn-buy" data-plan="6">Ajouter au panier</a>
+                <span class="shipping-tag free">Livraison Gratuite</span>
+                <img src="https://phone-scanner.b-cdn.net/ec-otimizadas/card-pagamentos.e569c232.webp" alt="Moyens de paiement" class="payment-icons" loading="lazy">
+            </div>
+
+        </div>
+    </section>
+
+    <section class="guarantee-section">
+        <svg class="guarantee-badge" viewBox="0 0 100 100" role="img" aria-label="Garantie 60 jours">
+            <circle cx="50" cy="50" r="46" fill="#ecfdf5" stroke="#10b981" stroke-width="4"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <text x="50" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="900" fill="#1e3a8a">60</text>
+            <text x="50" y="66" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="700" fill="#1e3a8a" letter-spacing="1">JOURS</text>
+        </svg>
+        <h2>Garantie Satisfait ou Remboursé de 60 Jours</h2>
+        <p>Nous sommes convaincus que vous allez adorer Nervexa. Si pour une raison quelconque vous n'êtes pas satisfait de vos résultats, contactez-nous dans les 60 jours et nous vous rembourserons intégralement, sans poser de questions.</p>
+    </section>
+
+    <section class="reviews-section">
+        <h2 class="section-title" style="text-align: center; margin-bottom: 40px;">Avis Vérifiés</h2>
+
+        <div class="review-card">
+            <div class="review-header">
+                <div class="review-author-info">
+                    <img src="https://phone-scanner.b-cdn.net/ec-otimizadas/avatares/shopify-2.064518cf.webp" alt="Myriam" class="review-avatar" loading="lazy">
+                    <div>
+                        <div class="review-author">Myriam F.</div>
+                        <div class="verified-badge">✔ Achat vérifié</div>
+                    </div>
+                </div>
+                <div class="review-stars">★★★★★</div>
+            </div>
+            <div class="review-title">Une différence notable</div>
+            <p class="review-text">"J'ai commandé la cure de 90 jours pour aider avec mes inconforts dans les jambes. La livraison a été rapide et j'apprécie le fait que ce soit une formule naturelle. Je ressens déjà une amélioration dans mon confort quotidien."</p>
+        </div>
+
+        <div class="review-card">
+            <div class="review-header">
+                <div class="review-author-info">
+                    <img src="https://phone-scanner.b-cdn.net/ec-otimizadas/avatares/shopify-IHkGAJ7551263.1e328f4f.webp" alt="Julien" class="review-avatar" loading="lazy">
+                    <div>
+                        <div class="review-author">Julien L.</div>
+                        <div class="verified-badge">✔ Achat vérifié</div>
+                    </div>
+                </div>
+                <div class="review-stars">★★★★★</div>
+            </div>
+            <div class="review-title">Parfait pour ma mère</div>
+            <p class="review-text">"Ma mère avait du mal à se reposer le soir à cause de ses picotements. J'ai décidé de lui offrir Nervexa. Elle trouve que la formule l'aide à se sentir plus détendue. Le service client a également été très réactif."</p>
+        </div>
+
+        <div class="review-card">
+            <div class="review-header">
+                <div class="review-author-info">
+                    <img src="https://phone-scanner.b-cdn.net/eurocircle/rostos/2026-09-29/r086.webp" alt="Alain" class="review-avatar" loading="lazy">
+                    <div>
+                        <div class="review-author">Alain M.</div>
+                        <div class="verified-badge">✔ Achat vérifié</div>
+                    </div>
+                </div>
+                <div class="review-stars">★★★★☆</div>
+            </div>
+            <div class="review-title">Un bon complément</div>
+            <p class="review-text">"C'est un bon complément. J'ai pris l'habitude de le prendre tous les matins. Ce n'est pas une potion magique, mais il m'aide beaucoup dans ma routine et pour prendre soin de ma santé nerveuse. Je recommande."</p>
+        </div>
+    </section>
+
+    <div class="faq-wrapper">
+        <section class="faq-section">
+            <h2 class="section-title" style="text-align: center; margin-bottom: 30px;">Questions Fréquentes</h2>
+
+            <details>
+                <summary>Combien de temps faut-il pour voir des résultats ?</summary>
+                <p>Les résultats peuvent varier d'une personne à l'autre. Cependant, nous recommandons de suivre une cure d'au moins 90 jours pour permettre aux ingrédients naturels de faire effet de manière cumulative dans votre organisme.</p>
+            </details>
+
+            <details>
+                <summary>Comment prendre Nervexa ?</summary>
+                <p>Prenez simplement deux gélules par jour avec un grand verre d'eau, de préférence pendant un repas. La régularité est la clé pour obtenir les meilleurs résultats.</p>
+            </details>
+
+            <details>
+                <summary>Y a-t-il des effets secondaires ?</summary>
+                <p>Nervexa est fabriqué à partir d'ingrédients 100% naturels et est produit dans une installation certifiée GMP aux États-Unis. Il est généralement bien toléré. Si vous avez des conditions médicales préexistantes, consultez votre médecin.</p>
+            </details>
+
+            <details>
+                <summary>Quels sont les délais de livraison ?</summary>
+                <p>Les commandes sont traitées sous 24h ouvrées. La livraison prend généralement entre 5 et 10 jours ouvrables. Vous recevrez un numéro de suivi par e-mail dès l'expédition.</p>
+            </details>
+        </section>
+    </div>
+
+    <footer>
+        <div class="footer-links">
+            <a href="#">Mentions Légales</a>
+            <a href="#">Politique de Confidentialité</a>
+            <a href="#">Livraison &amp; Retours</a>
+            <a href="#">Contact</a>
+        </div>
+        <div class="disclaimer">
+            <p style="margin-bottom: 10px;">&copy; <span id="year"></span> Nervexa. Tous droits réservés.</p>
+            <p>Ces déclarations n'ont pas été évaluées par la Food and Drug Administration. Ce produit n'est pas destiné à diagnostiquer, traiter, guérir ou prévenir une quelconque maladie. Veuillez consulter votre médecin avant de commencer tout nouveau complément alimentaire.</p>
+            <p style="margin-top: 10px;">Les résultats peuvent varier d'une personne à l'autre. Ce site n'est pas affilié à Facebook ou à Meta Inc.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        document.querySelectorAll('.btn-buy[data-plan]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (window.fbq) fbq('track', 'InitiateCheckout', { content_name: 'Nervexa ' + btn.dataset.plan + ' flacons' });
+            });
+        });
+    </script>
+</body>
+</html>

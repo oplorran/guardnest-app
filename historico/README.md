@@ -11,27 +11,45 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-11-01 — 3100 arquivos, 875.8 MB.
+Atualizado em 2026-11-06 — 3123 arquivos, 879.2 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-11-01 | [`2026-11-01-69b0b0e8`](./2026-11-01-69b0b0e8.md) | 24 | lista para mim os funis presentes nesse projeto |
-| 2026-11-01 | [`2026-11-01-0ca1b50e`](./2026-11-01-0ca1b50e.md) | 2 | estou querendo continuar esses projetos pelo meu windows |
-| 2026-10-31 | [`2026-10-31-131eee38`](./2026-10-31-131eee38.md) | 26 | o servidor desse projeto esta rodando? |
-| 2026-10-31 | [`2026-10-31-8008290b`](./2026-10-31-8008290b.md) | 8 | como funciona nosso script de email dump da perfectpay? |
+| 2026-11-06 | [`2026-11-06-7bfa3b4d`](./2026-11-06-7bfa3b4d.md) | 111 | preciso fazer uma engenharia reserva de um funil |
+| 2026-11-06 | [`2026-11-06-09fddcc1`](./2026-11-06-09fddcc1.md) | 279 | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
+| 2026-11-06 | [`2026-11-06-09fddcc1-subagentes`](./2026-11-06-09fddcc1-subagentes.md) | 22 | Investigações delegadas nessa sessão (22) |
+| 2026-11-06 | [`2026-11-06-12a3e1ba`](./2026-11-06-12a3e1ba.md) | 67 | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-05 | [`2026-11-05-8008290b`](./2026-11-05-8008290b.md) | 9 | como funciona nosso script de email dump da perfectpay? |
+| 2026-11-05 | [`2026-11-05-09fddcc1-subagentes`](./2026-11-05-09fddcc1-subagentes.md) | — | Subagentes — 2026-11-05 |
+| 2026-11-05 | [`2026-11-05-09fddcc1`](./2026-11-05-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
+| 2026-11-05 | [`2026-11-05-7bfa3b4d`](./2026-11-05-7bfa3b4d.md) | — | preciso fazer uma engenharia reserva de um funil |
+| 2026-11-04 | [`2026-11-04-78dba6be`](./2026-11-04-78dba6be.md) | 2 | preciso criar uma pagina |
+| 2026-11-04 | [`2026-11-04-001c1b8e`](./2026-11-04-001c1b8e.md) | 20 | preciso fazer uma analise de números do nosso projeto do spy |
+| 2026-11-04 | [`2026-11-04-09fddcc1-subagentes`](./2026-11-04-09fddcc1-subagentes.md) | — | Subagentes — 2026-11-04 |
+| 2026-11-04 | [`2026-11-04-09fddcc1`](./2026-11-04-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
+| 2026-11-04 | [`2026-11-04-7bfa3b4d`](./2026-11-04-7bfa3b4d.md) | — | preciso fazer uma engenharia reserva de um funil |
+| 2026-11-03 | [`2026-11-03-09fddcc1-subagentes`](./2026-11-03-09fddcc1-subagentes.md) | — | Subagentes — 2026-11-03 |
+| 2026-11-03 | [`2026-11-03-09fddcc1`](./2026-11-03-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
+| 2026-11-03 | [`2026-11-03-7bfa3b4d`](./2026-11-03-7bfa3b4d.md) | — | preciso fazer uma engenharia reserva de um funil |
+| 2026-11-02 | [`2026-11-02-09fddcc1-subagentes`](./2026-11-02-09fddcc1-subagentes.md) | — | Subagentes — 2026-11-02 |
+| 2026-11-02 | [`2026-11-02-09fddcc1`](./2026-11-02-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
+| 2026-11-01 | [`2026-11-01-0ca1b50e`](./2026-11-01-0ca1b50e.md) | 3 | estou querendo continuar esses projetos pelo meu windows |
+| 2026-11-01 | [`2026-11-01-69b0b0e8`](./2026-11-01-69b0b0e8.md) | — | lista para mim os funis presentes nesse projeto |
+| 2026-10-31 | [`2026-10-31-131eee38`](./2026-10-31-131eee38.md) | — | o servidor desse projeto esta rodando? |
+| 2026-10-31 | [`2026-10-31-8008290b`](./2026-10-31-8008290b.md) | — | como funciona nosso script de email dump da perfectpay? |
 | 2026-10-30 | [`2026-10-30-51b6acc5`](./2026-10-30-51b6acc5.md) | 3 | hoje como funciona nosso sistema de capi? pixels do meta, etc |
-| 2026-10-28 | [`2026-10-28-7d32ed69`](./2026-10-28-7d32ed69.md) | 61 | como funciona o sistema de pixel |
-| 2026-10-28 | [`2026-10-28-7bfa3b4d`](./2026-10-28-7bfa3b4d.md) | 27 | preciso fazer uma engenharia reserva de um funil |
-| 2026-10-28 | [`2026-10-28-7c4b087b`](./2026-10-28-7c4b087b.md) | 2 | qual o meu plano na render? |
-| 2026-10-27 | [`2026-10-27-09fddcc1`](./2026-10-27-09fddcc1.md) | 200 | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
-| 2026-10-27 | [`2026-10-27-09fddcc1-subagentes`](./2026-10-27-09fddcc1-subagentes.md) | 12 | Investigações delegadas nessa sessão (12) |
+| 2026-10-28 | [`2026-10-28-7bfa3b4d`](./2026-10-28-7bfa3b4d.md) | — | preciso fazer uma engenharia reserva de um funil |
+| 2026-10-28 | [`2026-10-28-7c4b087b`](./2026-10-28-7c4b087b.md) | — | qual o meu plano na render? |
+| 2026-10-28 | [`2026-10-28-7d32ed69`](./2026-10-28-7d32ed69.md) | — | como funciona o sistema de pixel |
 | 2026-10-27 | [`2026-10-27-3b11631c`](./2026-10-27-3b11631c.md) | 15 | acha que podemos implementar google analitys em todos nossos dominios/funis? |
-| 2026-10-26 | [`2026-10-26-7d32ed69`](./2026-10-26-7d32ed69.md) | — | como funciona o sistema de pixel |
+| 2026-10-27 | [`2026-10-27-09fddcc1-subagentes`](./2026-10-27-09fddcc1-subagentes.md) | — | Subagentes — 2026-10-27 |
+| 2026-10-27 | [`2026-10-27-09fddcc1`](./2026-10-27-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
 | 2026-10-26 | [`2026-10-26-09fddcc1-subagentes`](./2026-10-26-09fddcc1-subagentes.md) | — | Subagentes — 2026-10-26 |
 | 2026-10-26 | [`2026-10-26-09fddcc1`](./2026-10-26-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
 | 2026-10-26 | [`2026-10-26-7bfa3b4d`](./2026-10-26-7bfa3b4d.md) | — | preciso fazer uma engenharia reserva de um funil |
+| 2026-10-26 | [`2026-10-26-7d32ed69`](./2026-10-26-7d32ed69.md) | — | como funciona o sistema de pixel |
 | 2026-10-25 | [`2026-10-25-09fddcc1`](./2026-10-25-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
-| 2026-10-25 | [`2026-10-25-681f0964`](./2026-10-25-681f0964.md) | 30 | analisa os funis desse projeto e rode ele em uma porta que não esteja ocupada |
+| 2026-10-25 | [`2026-10-25-681f0964`](./2026-10-25-681f0964.md) | — | analisa os funis desse projeto e rode ele em uma porta que não esteja ocupada |
 | 2026-10-25 | [`2026-10-25-7d32ed69`](./2026-10-25-7d32ed69.md) | — | como funciona o sistema de pixel |
 | 2026-10-24 | [`2026-10-24-09fddcc1`](./2026-10-24-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
 | 2026-10-24 | [`2026-10-24-681f0964`](./2026-10-24-681f0964.md) | — | analisa os funis desse projeto e rode ele em uma porta que não esteja ocupada |

