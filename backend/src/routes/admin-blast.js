@@ -114,34 +114,33 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
   const templates = {
     en: {
       1: { // Curiosity/Mystery - What we found
-        badge: 'SCAN RESULTS',
-        title: `We found something on that number...`,
-        body: `<p style="margin:18px 0;">Remember the phone number you checked?</p>
-<p style="margin:18px 0;">Our system detected <strong style="color:#dc2626;">multiple red flags</strong> that you haven't seen yet:</p>
+        badge: 'SCAN COMPLETE · 50% OFF',
+        title: `We found something on that number 👀`,
+        body: `<p style="margin:18px 0;">Remember the WhatsApp number you checked? The scan finished — and it didn't come back clean.</p>
+<p style="margin:18px 0;">Our system flagged <strong style="color:#dc2626;">activity they tried to hide</strong>:</p>
 <div style="background:#fef2f2;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #dc2626;">
 <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-<span>🗑️ Deleted messages</span>
+<span>🗑️ Deleted messages recovered</span>
 <strong style="color:#dc2626;">147+</strong>
 </div>
 <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-<span>👻 Hidden contacts</span>
+<span>👻 Unsaved / hidden contacts</span>
 <strong style="color:#dc2626;">23</strong>
 </div>
 <div style="display:flex;justify-content:space-between;">
-<span>🌙 Late night activity</span>
+<span>🌙 Late-night activity (after 11pm)</span>
 <strong style="color:#dc2626;">Frequent</strong>
 </div>
 </div>
-<p style="margin:18px 0;">The full report shows <strong>everything</strong> - names, conversations, photos, and timestamps.</p>
-<p style="margin:18px 0;">You're just one click away from the truth.</p>`,
-        cta: `SEE WHAT THEY'RE HIDING`,
-        urgency: `Your full report is ready — one-time access ${price}. Access expires in 24h.`,
+<p style="margin:18px 0;">The full report has the rest — names, conversations, photos and exact timestamps. Reading it takes 2 minutes and they are <strong>never notified</strong>.</p>
+<p style="margin:18px 0;">We're holding your report open with <strong style="color:#16a34a;">50% OFF</strong>. One tap and the doubt ends tonight.</p>`,
+        cta: `SEE WHAT THEY'RE HIDING — 50% OFF`,
+        urgency: `Your report is ready with 50% OFF — one tap, nobody finds out. Access expires in 24h.`,
       },
       2: { // Social Proof - Others discovered
         badge: '12,847 REPORTS UNLOCKED',
-        title: `"I finally know the truth" - Join thousands who stopped guessing`,
-        body: `<p style="margin:18px 0;">In the last 30 days, <strong>12,847 people</strong> unlocked their full reports.</p>
-<p style="margin:18px 0;">Here's what they said:</p>
+        title: `"I finally stopped guessing" — and so can you`,
+        body: `<p style="margin:18px 0;">In the last 30 days, <strong>12,847 people</strong> unlocked their full report and finally got an answer instead of a knot in their stomach.</p>
 <div style="background:#f0fdf4;padding:14px;border-radius:10px;margin:12px 0;border-left:4px solid #22c55e;">
 <em>"I was suspicious for months. Within 5 minutes I had screenshots of everything. Worth every penny."</em>
 <div style="margin-top:6px;font-size:13px;color:#64748b;">— Sarah M., verified buyer</div>
@@ -150,28 +149,29 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
 <em>"The deleted messages section changed everything. I finally stopped feeling crazy."</em>
 <div style="margin-top:6px;font-size:13px;color:#64748b;">— Michael R., verified buyer</div>
 </div>
-<p style="margin:18px 0;">Your report is still saved. But <strong>we can't hold it forever</strong>.</p>`,
-        cta: `UNLOCK MY REPORT - ${price}`,
-        urgency: 'Your 50% discount expires soon — then it\u2019s back to full price.',
+<p style="margin:18px 0;">Your report on that number is <strong>still saved</strong> — with your <strong style="color:#16a34a;">50% discount</strong> attached. But we can't hold it much longer.</p>
+<p style="margin:18px 0;">Two minutes from now you could have the same clarity they did.</p>`,
+        cta: `UNLOCK MY REPORT — 50% OFF`,
+        urgency: 'Your 50% discount is still active — but it\u2019s about to drop back to full price.',
       },
       3: { // Emotional/Decision - Stop wondering
-        badge: 'DECISION TIME',
-        title: `Tonight you'll either know... or keep wondering`,
+        badge: 'FINAL HOURS · 50% OFF',
+        title: `Tonight you'll either know… or keep wondering`,
         body: `<p style="margin:18px 0;">Let me be direct with you.</p>
-<p style="margin:18px 0;">You checked that number for a reason. Something felt off. And our scan confirmed your gut was right.</p>
-<p style="margin:18px 0;">You have two choices:</p>
+<p style="margin:18px 0;">You checked that number for a reason. Something felt off — and our scan confirmed your gut was right.</p>
+<p style="margin:18px 0;">So tonight you have two choices:</p>
 <div style="margin:20px 0;">
 <div style="padding:12px;background:#fef2f2;border-radius:8px;margin-bottom:10px;">
-❌ <strong>Keep wondering</strong> - check their phone at 3am, argue without proof, drive yourself crazy
+❌ <strong>Keep wondering</strong> — check their phone at 3am, argue without proof, lie awake replaying everything.
 </div>
 <div style="padding:12px;background:#f0fdf4;border-radius:8px;">
-✅ <strong>Know tonight</strong> - see everything, have evidence, make decisions from a place of power
+✅ <strong>Know tonight</strong> — see the messages, have the evidence, decide from a place of power.
 </div>
 </div>
-<p style="margin:18px 0;">The scan data deletes in <strong>24 hours</strong>. After that, you'll need to start over.</p>
-<p style="margin:18px 0;font-size:15px;color:#64748b;">60-day money back guarantee. If you don't find what you need, we refund everything.</p>`,
-        cta: `I'M READY TO KNOW - ${price}`,
-        urgency: 'Your data expires tomorrow. This is your last email.',
+<p style="margin:18px 0;">Your <strong style="color:#16a34a;">50% discount</strong> and the recovered data both expire in <strong>24 hours</strong>. After that the price goes back and you start from zero.</p>
+<p style="margin:18px 0;font-size:15px;color:#64748b;">60-day money-back guarantee. If you don't find what you need, we refund every cent.</p>`,
+        cta: `I'M READY TO KNOW — 50% OFF`,
+        urgency: 'Last email. Your 50% OFF and your data both expire tomorrow.',
       },
     },
     es: {
