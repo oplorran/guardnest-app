@@ -652,9 +652,12 @@
             if(!u){try{var s=localStorage.getItem('espionado_username')||localStorage.getItem('instagram_username');if(s)u='@'+s.replace(/^@/,'');}catch(e){}}
             if(u)document.querySelectorAll('.ltm-dyn-user').forEach(function(e){e.textContent=u;});
             if(nm&&nm.textContent.trim()&&nm.textContent.trim()!=='—')document.querySelectorAll('.ltm-dyn-name').forEach(function(e){e.textContent=nm.textContent.trim();});
-            if(av&&av.src&&av.src.indexOf('http')===0)document.querySelectorAll('.ltm-dyn-av').forEach(function(e){e.src=av.src;});
+            var s=av&&av.getAttribute('src');
+            if(!s&&window.initialsAvatar&&u)s=window.initialsAvatar(u.replace(/^@/,''));
+            if(s)document.querySelectorAll('.ltm-dyn-av').forEach(function(e){if(e.getAttribute('src')!==s)e.src=s;});
         }
         fill();setTimeout(fill,1500);setTimeout(fill,4000);
+        try{var a=document.getElementById('repAvatar');if(a&&window.MutationObserver)new MutationObserver(fill).observe(a,{attributes:true,attributeFilter:['src']});}catch(e){}
     })();
     </script>
 
