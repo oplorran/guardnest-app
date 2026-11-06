@@ -191,8 +191,8 @@ img,video,iframe{max-width:100%;height:auto;}
                     </div>
                     
                     <div class="cta-buttons">
-<a href='https://go.centerpag.com/PPU38CQEC2Q?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Activate Invisibility Cloak now" role="button">Yes, Add Invisibility Cloak to My Account</a>
-                <a href="https://go.centerpag.com/PPU38CQEC2Q?upsell=true" class="decline-link">No thanks, I don't need the invisibility cloak</a>
+<a href='https://api.paggins.com/offers/bac969cf-c4e0-4e23-a7dd-27dbf09d177c/accept?offerProductId=94691f48-1af3-4479-82a9-765cbf623c14' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Activate Invisibility Cloak now" role="button">Yes, Add Invisibility Cloak to My Account</a>
+                <a href="https://api.paggins.com/offers/bac969cf-c4e0-4e23-a7dd-27dbf09d177c/decline" class="decline-link">No thanks, I don't need the invisibility cloak</a>
                     </div>
                 </div>
             </section>
@@ -218,20 +218,42 @@ img,video,iframe{max-width:100%;height:auto;}
     <script src="../polyfills.js?v=8.0"></script>
     <script src="upsell1-script.js?v=9.0"></script>
     <script src="../upsell-tracking.js?v=3.0"></script>
+
+    <script>
+    // Paggins (SDK externo): repassa os parâmetros que chegam na URL da VSL para
+    // os links de aceitar/recusar do Paggins (contexto da sessão pós-compra).
+    (function () {
+        function fwd() {
+            var incoming;
+            try { incoming = new URLSearchParams(window.location.search); } catch (e) { return; }
+            var links = document.querySelectorAll('a[href*="api.paggins.com/offers/"]');
+            for (var i = 0; i < links.length; i++) {
+                try {
+                    var url = new URL(links[i].getAttribute('href'), window.location.href);
+                    incoming.forEach(function (val, key) {
+                        if (!url.searchParams.has(key)) url.searchParams.append(key, val);
+                    });
+                    links[i].setAttribute('href', url.toString());
+                } catch (e) {}
+            }
+        }
+        fwd();
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fwd);
+        setTimeout(fwd, 1800);
+    })();
+    </script>
     <script>
 (function(){
     function __pa() {
         var el = document.getElementById('qbx'); if (el) el.style.display = '';
-        var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) { links[i].href = '../up5/' + window.location.search; }
+        // Paggins: próximo step é redirecionado pelo Paggins (não reescrevemos o decline).
     }
     function __pb() {
         localStorage.setItem('_qb', '1');
         var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
-        var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
+        // Paggins: não copiamos o href de compra pro "decline".
 
     }
     var zsp = new URLSearchParams(window.location.search);
