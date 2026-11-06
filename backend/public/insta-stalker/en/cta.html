@@ -129,6 +129,9 @@
         .guarantee .g-t { font-weight: 800; font-size: 14px; }
         .guarantee .g-s { font-size: 12px; color: var(--text-muted); }
 
+        /* Sem CTAs de ancora: so o botao da secao de preco. O "Unlock map" vem do widget compartilhado. */
+        .geo-widget__footer-btn { display: none !important; }
+
         /* Frequent contacts (blurred real follows) */
         .contact-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
         .contact-row:last-child { border-bottom: 0; }
@@ -311,7 +314,6 @@
 <!-- Urgency bar -->
 <div class="urgency-bar">
     <span>⏱ Report access expires in <span class="u-time" id="countdown">10:00</span></span>
-    <button class="u-btn" onclick="scrollToPlans()">UNLOCK</button>
     </div>
 
 <div class="app-shell">
@@ -335,7 +337,6 @@
         <div class="pc-row"><span>Data recovered so far</span><span class="pc-v" id="pcRecovered">38%</span></div>
         <div class="pc-track"><i id="pcBar"></i></div>
         <div class="pc-hint">⚡ The moment you unlock, our servers finish decrypting the private account — the hidden messages, photos and contacts are released into your full report.</div>
-        <button class="btn btn-gradient glow" onclick="scrollToPlans()">🔓 Unlock the complete private report</button>
         </div>
 
     <!-- Profile + verdict -->
@@ -384,7 +385,6 @@
         <div class="card-title">Most frequent private contacts</div>
         <p class="muted" style="font-size:13px;margin:0 0 12px;">These accounts had the <b class="text-danger">highest private interaction</b> with this profile in the last 30 days.</p>
         <div id="contactsList"></div>
-        <button class="btn btn-gradient" style="margin-top:12px;" onclick="scrollToPlans()">🔓 Reveal who they are</button>
             </div>
 
     <!-- Recovered deleted message -->
@@ -396,7 +396,6 @@
             <div class="rc-bubble" id="rcBubble"></div>
             <div class="rc-meta">Sent 02:14 AM · deleted 4s later · <b id="rcMore">+79</b> more recovered messages locked</div>
                     </div>
-        <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">🔓 Read all deleted messages</button>
         </div>
 
     <!-- Private media -->
@@ -404,7 +403,6 @@
         <div class="card-title">Private photos &amp; videos</div>
         <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger blur-lock" id="mediaCount">35 media</b> exchanged privately with the accounts they interact with most were recovered. Blurred until you unlock.</p>
         <div class="evidence-grid" id="mediaGrid"></div>
-        <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">🔓 See suspicious photos</button>
         </div>
 
     <!-- Direct audios -->
@@ -414,7 +412,6 @@
         <div class="wave"><div class="play">▶</div><div class="bars" id="w1"></div><div class="dur">1:23</div></div>
         <div class="wave"><div class="play">▶</div><div class="bars" id="w2"></div><div class="dur">0:47</div></div>
         <div class="wave"><div class="play">▶</div><div class="bars" id="w3"></div><div class="dur">2:05</div></div>
-        <button class="btn btn-gradient" style="margin-top:6px;" onclick="scrollToPlans()">🎧 Listen to full audios</button>
             </div>
 
     <!-- Locations -->
@@ -422,7 +419,6 @@
         <div class="card-title">Suspicious locations</div>
         <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger">3 locations</b> detected in the last 14 days, near undisclosed meeting points.</p>
         <div id="geoWidget" data-geo-widget data-geo-mode="full" data-geo-cta="#plans"></div>
-        <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">📍 See suspicious locations</button>
             </div>
 
     <p class="loss-note">Tomorrow you'll still be wondering — or you'll finally know the truth.</p>
@@ -780,6 +776,68 @@
     })();
     </script>
 
+    <!-- Objection breakers -->
+    <div class="card">
+        <div class="card-title">Why it's safe &amp; simple</div>
+        <div class="obj-grid">
+            <div class="obj"><div class="o-ic">📵</div><div class="o-t">No app to install</div><div class="o-s">Everything runs online, on our servers.</div></div>
+            <div class="obj"><div class="o-ic">📱</div><div class="o-t">No access to their phone</div><div class="o-s">You only need the @username.</div></div>
+            <div class="obj"><div class="o-ic">🙈</div><div class="o-t">100% invisible</div><div class="o-s">The person is never notified.</div></div>
+            <div class="obj"><div class="o-ic">↩️</div><div class="o-t">60-day guarantee</div><div class="o-s">Not satisfied? Get your money back.</div></div>
+                    </div>
+                </div>
+                
+    <!-- Comparison vs other methods -->
+    <div class="card">
+        <div class="card-title">Why LoveTrack AI wins</div>
+        <div class="cmp-wrap">
+            <table class="cmp-apps">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th class="us">LoveTrack&nbsp;AI</th>
+                        <th>Spy apps<br>(mSpy…)</th>
+                        <th>Private<br>investigator</th>
+                        <th>Just<br>asking</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>No app to install</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                    <tr><td>Works with only the @username</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+                    <tr><td>Target never notified</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
+                    <tr><td>Deleted DMs &amp; hidden media</td><td class="us yes">✓</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Result in minutes</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Price</td><td class="us us-name">$37</td><td class="no">$50+/mo</td><td class="no">$500+</td><td class="no">—</td></tr>
+                </tbody>
+            </table>
+            </div>
+        </div>
+
+    <!-- Without / With -->
+    <div class="card">
+        <div class="card-title">What changes after you know the truth</div>
+        <div class="cmp2">
+            <div class="col bad">
+                <h4>😰 Without the report</h4>
+                <ul>
+                    <li>✗ Anxiety and endless doubt</li>
+                    <li>✗ Checking their phone in secret</li>
+                    <li>✗ Fights with no proof</li>
+                    <li>✗ Being the last one to know</li>
+                </ul>
+        </div>
+            <div class="col good">
+                <h4>😌 With the report</h4>
+                <ul>
+                    <li>✓ Real answers, in minutes</li>
+                    <li>✓ Concrete evidence in hand</li>
+                    <li>✓ Peace of mind either way</li>
+                    <li>✓ You decide your next step</li>
+                </ul>
+                    </div>
+                </div>
+                    </div>
+
     <!-- PLANS -->
     <div id="plans" style="scroll-margin-top:60px;">
         <div class="center" style="margin:6px 0 14px;">
@@ -858,68 +916,6 @@
                                 </div>
                             </div>
                         </div>
-
-    <!-- Objection breakers -->
-    <div class="card">
-        <div class="card-title">Why it's safe &amp; simple</div>
-        <div class="obj-grid">
-            <div class="obj"><div class="o-ic">📵</div><div class="o-t">No app to install</div><div class="o-s">Everything runs online, on our servers.</div></div>
-            <div class="obj"><div class="o-ic">📱</div><div class="o-t">No access to their phone</div><div class="o-s">You only need the @username.</div></div>
-            <div class="obj"><div class="o-ic">🙈</div><div class="o-t">100% invisible</div><div class="o-s">The person is never notified.</div></div>
-            <div class="obj"><div class="o-ic">↩️</div><div class="o-t">60-day guarantee</div><div class="o-s">Not satisfied? Get your money back.</div></div>
-                    </div>
-                </div>
-                
-    <!-- Comparison vs other methods -->
-    <div class="card">
-        <div class="card-title">Why LoveTrack AI wins</div>
-        <div class="cmp-wrap">
-            <table class="cmp-apps">
-                <thead>
-                    <tr>
-                        <th></th>
-                        <th class="us">LoveTrack&nbsp;AI</th>
-                        <th>Spy apps<br>(mSpy…)</th>
-                        <th>Private<br>investigator</th>
-                        <th>Just<br>asking</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td>No app to install</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
-                    <tr><td>Works with only the @username</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
-                    <tr><td>Target never notified</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
-                    <tr><td>Deleted DMs &amp; hidden media</td><td class="us yes">✓</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
-                    <tr><td>Result in minutes</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
-                    <tr><td>Price</td><td class="us us-name">$37</td><td class="no">$50+/mo</td><td class="no">$500+</td><td class="no">—</td></tr>
-                </tbody>
-            </table>
-            </div>
-        </div>
-
-    <!-- Without / With -->
-    <div class="card">
-        <div class="card-title">What changes after you know the truth</div>
-        <div class="cmp2">
-            <div class="col bad">
-                <h4>😰 Without the report</h4>
-                <ul>
-                    <li>✗ Anxiety and endless doubt</li>
-                    <li>✗ Checking their phone in secret</li>
-                    <li>✗ Fights with no proof</li>
-                    <li>✗ Being the last one to know</li>
-                </ul>
-        </div>
-            <div class="col good">
-                <h4>😌 With the report</h4>
-                <ul>
-                    <li>✓ Real answers, in minutes</li>
-                    <li>✓ Concrete evidence in hand</li>
-                    <li>✓ Peace of mind either way</li>
-                    <li>✓ You decide your next step</li>
-                </ul>
-                    </div>
-                </div>
-                    </div>
 
     <!-- Video testimonials (real VTurb / ConverteAI players) -->
     <div class="card">
