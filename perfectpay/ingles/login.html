@@ -365,7 +365,7 @@
     </style>
     <script src="js/sentry-init.js" defer></script>
 
-<link rel="stylesheet" href="../shared/css/LoveTrack AI.css?v=20260419190100">
+<link rel="stylesheet" href="../shared/css/zapspy.css?v=20260419190100">
 <link rel="stylesheet" href="../shared/css/funnel-bridge.css?v=20260419190100">
 <link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419190100">
 </head>
@@ -569,7 +569,7 @@
                 localStorage.setItem('funnelVisitorId', visitorId);
             }
 
-            var LoveTrack AI_API_URL = window.LoveTrack AI_API_URL || location.origin;
+            var ZAPSPY_API_URL = window.ZAPSPY_API_URL || location.origin;
             var leadData = {
                 name: name,
                 email: email,
@@ -606,7 +606,7 @@
                 });
                 leadData.gclid = localStorage.getItem('gclid') || null;
                 leadData.adToken = localStorage.getItem('adToken') || null;
-                fetch(LoveTrack AI_API_URL + '/api/leads', {
+                fetch(ZAPSPY_API_URL + '/api/leads', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(leadData)
