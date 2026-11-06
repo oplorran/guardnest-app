@@ -2714,8 +2714,8 @@ router.get('/config', (req, res) => {
         checkout_url_it: process.env.INSTA_CHECKOUT_URL_IT || process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINR?upsell=true',
         checkout_url_de: process.env.INSTA_CHECKOUT_URL_DE || process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
 
-        price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '47'),
-        price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '47'),
+        price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '37'),
+        price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '37'),
         currency: process.env.INSTA_CURRENCY || 'USD',
 
         // Preço/moeda por idioma (o checkout.js resolve price_*_<lang> antes do global).
