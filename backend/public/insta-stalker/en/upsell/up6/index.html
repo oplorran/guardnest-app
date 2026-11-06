@@ -65,7 +65,9 @@
     <style>
     :root{--bg:#fff;--ink:#0e1116;--text:#374151;--muted:#6b7280;--faint:#f3f4f6;--line:#e5e7eb;--accent:#6d28d9;--accent-2:#7c3aed;--accent-weak:#f4f0fd;--red:#b91c1c;}
     *{box-sizing:border-box;}
-    html,body{max-width:100vw;overflow-x:hidden;}
+    html,body{max-width:100vw;}
+    html{overflow-x:hidden;}
+    body{overflow-x:clip;}
     body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
     .loading-overlay{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .5s ease;padding:24px;}
     .loading-overlay.fade-out{opacity:0;pointer-events:none;}
