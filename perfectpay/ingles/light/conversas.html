@@ -2707,10 +2707,12 @@ img,video,iframe{max-width:100%;height:auto;}
                 var opp = tg === 'male' ? 'female' : 'male';
                 var o = [], un = [], sm = [];
                 out.forEach(function (u) { var g = gender(u.full_name); (g === opp ? o : g === 'unknown' ? un : sm).push(u); });
-                // ENDURECIDO_V1: só perfis do gênero oposto (as "suspeitas") substituem os
-                // contatos fictícios. Mesmo-gênero e ambíguos ficam de fora — os slots restantes
-                // mantêm o acervo (gênero correto), evitando mostrar perfis do mesmo gênero do alvo.
-                return o;
+                // MAIS_REAIS_V1: primeiro o gênero oposto (as "suspeitas"); depois os de
+                // gênero ambíguo (nome neutro/apelido) — já passaram no filtro anti-marca/
+                // verificado acima e, por garantia, só com até 5k seguidores (corta famosos).
+                // Mesmo-gênero continua de fora.
+                var unSafe = un.filter(function (u) { return !(u.follower_count > 5000); });
+                return o.concat(unSafe);
             }
             function apply(list) {
                 var ppl = people();
