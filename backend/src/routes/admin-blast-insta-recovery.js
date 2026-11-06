@@ -73,8 +73,8 @@ const FUNNEL_PATH = {
 // vencem este default — remover/atualizar lá. PT não tem produto novo → segue igual.
 const CHECKOUT_50OFF = {
     en: {
-        basic: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_BASIC || 'https://go.centerpag.com/PPU38CQG11P?upsell=true').trim(),
-        complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_COMPLETE || process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN || 'https://go.centerpag.com/PPU38CQG11P?upsell=true').trim(),
+        basic: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_BASIC || 'https://paggins.com/checkout/a4618297-ea86-48a2-8a42-abc8a6729d19').trim(),
+        complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_COMPLETE || process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN || 'https://paggins.com/checkout/a4618297-ea86-48a2-8a42-abc8a6729d19').trim(),
     },
     es: {
         complete: (process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQG13E?upsell=true').trim(),
@@ -140,11 +140,11 @@ function buildCtaUrl(language, emailNum) {
     if (AD_TOKEN) params.set('utm_term', AD_TOKEN);
     const qs = params.toString().replace(/%25EMAIL%25/g, '%EMAIL%');
 
-    // #3 = oferta 50% OFF -> checkout COMPLETE, mas NUNCA com o e-mail real na
-    // PerfectPay. O CTA aponta pro bridge /go/pp (302 + look-alike). Mesmo
-    // produto, upsell=true e UTMs; o comprador não ganha passo extra no funil.
-    if (emailNum === 3 && CHECKOUT_50OFF[language]?.complete) {
-        const pp = CHECKOUT_50OFF[language].complete;
+    // TODOS os e-mails levam ao checkout de 50% OFF (um único por funil; a copy
+    // é que muda entre os passos). Nunca manda o e-mail real pro processador: o
+    // CTA passa pelo bridge /go/pp (302 + look-alike). Mesmo produto, UTMs.
+    const pp = CHECKOUT_50OFF[language]?.complete || CHECKOUT_50OFF.en.complete;
+    if (pp) {
         return `${baseLinks()}/go/pp?u=${encodeURIComponent(pp)}&${qs}`;
     }
     const base = `${baseLinks()}${FUNNEL_PATH[language] || FUNNEL_PATH.en}`;
@@ -156,37 +156,37 @@ function buildCtaUrl(language, emailNum) {
 const COPY = {
     en: {
         1: {
-            subject: 'Your Instagram analysis is still waiting 👀',
-            preheader: 'The report on the profile you checked is ready — but locked.',
-            heading: 'Your analysis is still open',
+            subject: 'We found something on %FIRSTNAME% 👀',
+            preheader: 'Your report is ready — and we\u2019re holding 50% OFF for you.',
+            heading: 'Your report on %FIRSTNAME% is ready',
             paragraphs: [
-                `You started checking <strong>%FIRSTNAME%</strong> with us but never unlocked the full report — so everything we found is still sitting there, waiting for you.`,
-                `The photos that stood out, the accounts they interact with the most, the stories and the private activity our system flagged: it's all one click away.`,
-                `It takes less than a minute, and the profile owner is <strong>never notified</strong>. 100% discreet.`,
+                `You started the analysis on <strong>%FIRSTNAME%</strong> but stopped right before the part that matters. What our system found is already done and waiting: deleted messages, the accounts they talk to the most, late-night activity and the photos they didn\u2019t want seen.`,
+                `We held your spot — and <strong>50% OFF</strong> with it. Half price for the exact report you were about to open.`,
+                `One tap, less than a minute, and they are <strong>never notified</strong>. 100% discreet. The doubt ends tonight.`,
             ],
-            cta: 'Open My Report',
+            cta: 'Reveal the truth — 50% OFF',
         },
         2: {
-            subject: 'The profile you checked has new activity',
-            preheader: 'Something changed since your last analysis.',
-            heading: 'There\u2019s new movement on that profile',
+            subject: 'New activity detected on %FIRSTNAME% 🔴',
+            preheader: 'Something moved since you checked. Your 50% hold is slipping.',
+            heading: 'There\u2019s new movement on %FIRSTNAME%',
             paragraphs: [
-                `Since your last visit, <strong>%FIRSTNAME%</strong> kept moving — new interactions, new stories and fresh signals our system picked up.`,
-                `Thousands of people unlocked their full report this week. Yours is still reserved, but we can't keep an analysis open forever.`,
-                `Pick up right where you left off and see exactly what's been happening behind that profile.`,
+                `Since you last checked, <strong>%FIRSTNAME%</strong> kept going — new conversations, new late-night logins and messages deleted within seconds. The pattern our system flags when someone is hiding something.`,
+                `Over <strong>2,800 people</strong> unlocked their report this week and finally stopped guessing. Yours is still reserved with <strong>50% OFF</strong>, but we can\u2019t keep an analysis frozen much longer.`,
+                `Open it now and see exactly what\u2019s been happening behind that profile — while the discount is still on your name.`,
             ],
-            cta: 'See What Changed',
+            cta: 'See what changed — 50% OFF',
         },
         3: {
-            subject: 'Last chance: 50% OFF your full report',
-            preheader: 'Your discount expires soon — then it\u2019s back to full price.',
-            heading: 'Final reminder — 50% OFF',
+            subject: 'Final hours: your 50% OFF on %FIRSTNAME% expires',
+            preheader: 'After tonight the price goes back and the data is cleared.',
+            heading: 'Last chance before it\u2019s gone',
             paragraphs: [
-                `This is the last reminder about the analysis you started on <strong>%FIRSTNAME%</strong>. To help you finish, we're keeping it open with an <strong>exclusive 50% discount</strong>.`,
-                `Unlock the complete report — photos, top interactions, stories and the private activity we detected — for half the price.`,
-                `This offer expires shortly. After that, the price goes back to normal and your analysis may be cleared from our system.`,
+                `This is the final reminder about <strong>%FIRSTNAME%</strong>. Your <strong>50% discount</strong> expires in a few hours — and once it does, the full report goes back to normal price.`,
+                `Everything is ready to open: deleted messages, hidden contacts, locations and the private activity we detected. Half price, one tap, nobody ever finds out.`,
+                `After tonight your analysis may be <strong>permanently cleared</strong> from our system and you\u2019ll have to start from zero. Don\u2019t let the only answer you wanted disappear.`,
             ],
-            cta: 'Unlock with 50% OFF',
+            cta: 'Unlock now — 50% OFF',
         },
     },
     pt: {

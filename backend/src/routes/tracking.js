@@ -17,7 +17,7 @@ const router = express.Router();
 const trackingService = require('../services/email-tracking');
 const { emailLookalike, invertLookalike } = require('../lib/email-lookalike');
 
-const PP_HOST_RE = /(?:^|\.)(?:centerpag\.com|perfectpay\.com\.br)$/i;
+const PP_HOST_RE = /(?:^|\.)(?:centerpag\.com|perfectpay\.com\.br|paggins\.com)$/i;
 
 function isProcessorCheckout(hostname) {
   return !!hostname && PP_HOST_RE.test(String(hostname).toLowerCase());
