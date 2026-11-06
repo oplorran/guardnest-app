@@ -207,8 +207,17 @@ function isUpsellPage(req) {
     return p.endsWith('/') || p.endsWith('.html') || !last.includes('.');
 }
 
+/** Upsells de CRÉDITO (console) ficam fora: quem compra crédito já está no
+ *  console (a faixa "acesso enviado por e-mail" não se aplica) e a recusa ali é
+ *  um link discreto que recusa de verdade (Paggins), sem o botão vermelho.
+ *  originalUrl porque os mounts (/credits-<lang>) tiram o prefixo do req.path. */
+function isCreditUpsell(req) {
+    const u = String(req.originalUrl || req.path || '').split('?')[0];
+    return /\/credits(-[a-z]{2})?\/upsell\//i.test(u);
+}
+
 function upsellInboxBar(req, res, next) {
-    if (!enabled() || !isUpsellPage(req)) return next();
+    if (!enabled() || !isUpsellPage(req) || isCreditUpsell(req)) return next();
     // Capturado JÁ AQUI: os mounts (app.use('/pt', static...)) removem o prefixo
     // de req.url durante o atendimento, então em res.end o idioma já sumiu.
     const lang = detectLang(String(req.originalUrl || req.path).split('?')[0], req.hostname);
