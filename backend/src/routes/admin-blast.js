@@ -742,8 +742,95 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
   console.log(`[blast] done lang=${language} emailNum=${emailNum} sent=${status.success} failed=${status.failed}`);
 }
 
+// ==================== AUTO-DRIVER (recuperação por abandono) ====================
+// Mesma lógica do funil de Instagram: quem deu o e-mail e não comprou entra na
+// sequência sozinho (e-mail 1 após X horas; 2 e 3 com intervalos). Budget guard
+// compartilhado (teto diário). Gated por BLAST_ZAP_RECOVERY_AUTO=1.
+const ZAP_ABANDON_DELAY_H = parseInt(process.env.ZAP_RECOVERY_ABANDON_DELAY_H || '2', 10);
+const ZAP_ABANDON_MAX_AGE_D = parseInt(process.env.ZAP_RECOVERY_ABANDON_MAX_AGE_D || '7', 10);
+const ZAP_DRIP_GAP_H = { 2: parseInt(process.env.ZAP_RECOVERY_DRIP_GAP_2 || '24', 10), 3: parseInt(process.env.ZAP_RECOVERY_DRIP_GAP_3 || '48', 10) };
+const ZAP_MAX_EMAIL = 3;
+
+async function getZapRecoveryAudience(language, emailNum, limit = null) {
+  const blastGuard = require('../services/blast-guard');
+  const variants = getLanguageVariants(language);
+  const ph = variants.map((_, i) => `$${i + 1}`).join(', ');
+  const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+  const catIdx = variants.length + 1, langIdx = variants.length + 2, numIdx = variants.length + 3;
+  const gap = ZAP_DRIP_GAP_H[emailNum] || 0;
+  const prevCte = emailNum > 1 ? `, prev AS (
+      SELECT LOWER(email) AS email FROM email_dispatch_log
+      WHERE category = $${catIdx} AND language = $${langIdx} AND email_num = ${emailNum - 1}
+        AND status = 'sent' AND sent_at <= NOW() - INTERVAL '${gap} hours' GROUP BY 1)` : '';
+  const prevJoin = emailNum > 1 ? 'JOIN prev p ON p.email = ie.email' : '';
+  const windowClause = emailNum === 1
+    ? `AND ie.last_seen <= NOW() - INTERVAL '${ZAP_ABANDON_DELAY_H} hours' AND ie.last_seen >= NOW() - INTERVAL '${ZAP_ABANDON_MAX_AGE_D} days'`
+    : '';
+  const sql = `
+    WITH ie AS (
+      SELECT LOWER(email) AS email, MAX(name) AS name, MAX(whatsapp) AS phone, MAX(created_at) AS last_seen
+      FROM leads WHERE email IS NOT NULL AND email <> '' AND funnel_language IN (${ph}) GROUP BY 1
+    ), buyers AS (
+      SELECT DISTINCT LOWER(email) AS email FROM transactions WHERE status = 'approved' AND email IS NOT NULL AND email <> ''
+    ), already AS (
+      SELECT LOWER(email) AS email FROM email_dispatch_log
+      WHERE category = $${catIdx} AND language = $${langIdx} AND email_num = $${numIdx}
+        AND status IN ('sent','error','bounced','unsub','spam','suppressed') GROUP BY 1
+    )${prevCte}
+    SELECT ie.email, ie.name, ie.phone FROM ie
+    LEFT JOIN buyers b ON b.email = ie.email
+    LEFT JOIN already a ON a.email = ie.email
+    ${prevJoin}
+    WHERE b.email IS NULL AND a.email IS NULL ${windowClause}
+      AND ${blastGuard.hygieneClause('ie.email')}
+    ORDER BY ie.last_seen DESC NULLS LAST
+    ${limitClause}`;
+  const r = await pool.queryRetry(sql, [...variants, BLAST_CATEGORY, language, emailNum]);
+  return r.rows;
+}
+
+async function autoDriveZapRecovery() {
+  if (process.env.BLAST_ZAP_RECOVERY_AUTO !== '1') return;
+  const blastGuard = require('../services/blast-guard');
+  const residual = parseInt(process.env.ZAP_RECOVERY_RESIDUAL || '40', 10);
+  for (const language of (process.env.ZAP_RECOVERY_LANGS || 'en').split(',').map(s => s.trim()).filter(Boolean)) {
+    try {
+      if (blastStatus[language]?.running) continue;
+      // alvo: primeiro e-mail com público acima do resíduo; senão qualquer um > 0.
+      let target = null;
+      for (let n = 1; n <= ZAP_MAX_EMAIL; n++) {
+        const probe = await getZapRecoveryAudience(language, n, residual + 1);
+        if (probe.length > residual) { target = n; break; }
+      }
+      if (!target) {
+        for (let n = 1; n <= ZAP_MAX_EMAIL; n++) {
+          const probe = await getZapRecoveryAudience(language, n, 1);
+          if (probe.length) { target = n; break; }
+        }
+      }
+      if (!target) continue;
+      const batch = await blastGuard.budgetFor(parseInt(process.env.ZAP_RECOVERY_BATCH || '2000', 10), 'zap-recovery');
+      if (batch <= 0) return;
+      const audience = await getZapRecoveryAudience(language, target, batch);
+      if (!audience.length) continue;
+      const batchId = `zaprec_email${target}_${Date.now()}_${language}`;
+      blastStatus[language] = {
+        ...emptyStatus(), running: true, language, emailNum: target,
+        total: audience.length, startedAt: new Date().toISOString(),
+        lastUpdate: new Date().toISOString(), batchId,
+      };
+      console.log(`[zap-recovery-auto] ${language} email#${target} -> ${audience.length} leads`);
+      await runBlast(language, audience, target, batchId, false);
+    } catch (e) {
+      console.error(`[zap-recovery-auto] ${language}: ${e.message}`);
+      if (blastStatus[language]) blastStatus[language].running = false;
+    }
+  }
+}
+
 module.exports = router;
 // Reuso das cópias EN/ES pelo caminho de blast via Resend (mesma copy, um só lugar).
 module.exports.SUBJECTS = SUBJECTS;
 module.exports.buildEmailHtml = buildEmailHtml;
+module.exports.autoDriveZapRecovery = autoDriveZapRecovery;
 module.exports.BLAST_LANGS = ['en', 'es'];

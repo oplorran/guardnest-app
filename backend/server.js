@@ -1955,6 +1955,17 @@ app.listen(PORT, async () => {
         console.log(`📨 Insta-recovery auto-driver ${process.env.BLAST_INSTA_RECOVERY_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_INSTA_RECOVERY_AUTO=1)'}`);
     }
 
+    // Cron: Recuperação por abandono do funil de WhatsApp (admin-blast) —
+    // mesma lógica do insta: e-mail 1 após X horas sem compra, 2 e 3 com drip.
+    // No-op a menos de BLAST_ZAP_RECOVERY_AUTO=1. Roda a cada 5 min + 150s pós-boot.
+    if (typeof adminBlastRoutes.autoDriveZapRecovery === 'function') {
+        const driveZapRecovery = () => adminBlastRoutes.autoDriveZapRecovery()
+            .catch((e) => console.error('⚠️ Cron zap-recovery-auto error:', e.message));
+        setInterval(driveZapRecovery, 5 * 60 * 1000);
+        setTimeout(driveZapRecovery, 150 * 1000);
+        console.log(`📨 Zap-recovery auto-driver ${process.env.BLAST_ZAP_RECOVERY_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_ZAP_RECOVERY_AUTO=1)'}`);
+    }
+
     // Cron: Recuperação do funil do TINDER (Tinder Detect) — 3 e-mails via
     // Resend pra quem deu o e-mail e não comprou. Ligado por padrão; desliga
     // com TINDER_RECOVERY_AUTO=0. Roda a cada 15 min + 180s pós-boot.
