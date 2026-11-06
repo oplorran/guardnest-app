@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="description" content="Get insights and public profile information.">
     <meta name="theme-color" content="#ffe6ec">
-    <title>Gram Detect</title>
+    <title>LoveTrack AI</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fa7e1e'/%3E%3Cstop offset='0.5' stop-color='%23d62976'/%3E%3Cstop offset='1' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -155,34 +155,47 @@
 <body>
 
 <div class="app-shell">
-    <!-- Brand -->
-    <div class="center" style="margin-bottom:18px;">
-        <span class="brand-logo"><span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="2.6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span><span class="brand-word"><span class="brand-a">Gram</span><span class="brand-b">Detect</span></span></span>
-                    </div>
-                    
-    <!-- Hero / Search card -->
+    <!-- LoveTrack AI Brand -->
+    <div class="center" style="margin-bottom:20px;">
+        <div style="display:inline-flex;align-items:center;gap:10px;">
+            <svg width="46" height="46" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs><linearGradient id="htg" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#E8475F"/><stop offset="1" stop-color="#F06292"/></linearGradient></defs>
+                <path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#htg)"/>
+                <circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="5" fill="none"/>
+                <line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+            <div style="line-height:1.15;">
+                <span style="font-size:26px;font-weight:900;letter-spacing:-.5px;color:var(--text);">LoveTrack</span>
+                <span style="display:inline-block;background:linear-gradient(135deg,#E8475F,#F06292);color:#fff;font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;margin-left:6px;vertical-align:middle;letter-spacing:.5px;">AI</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero -->
     <div class="card fade-up">
-        <div class="hero-visual">
-            <img class="hero-photo" src="/insta-stalker/shared/imagens/hero.jpg?v=1" alt="" onerror="this.style.display='none'">
-            <div class="hero-ov"></div>
-            <div class="hero-scan"></div>
-            <div class="hero-tag"><span class="live"></span> Live monitoring · <span id="heroOnline">393</span> online</div>
-                    </div>
-        <h1 class="hero-title">Enter the <span class="gradient-text">profile</span> username</h1>
-        <p class="search-hint">Type the exact @ of the person you want to analyze.</p>
-        <div class="center"><span class="free-badge">⚡ 1 free analysis per device</span></div>
+        <h1 style="font-size:24px;font-weight:900;letter-spacing:-.4px;line-height:1.2;text-align:center;margin:0 0 10px;">You Deserve <span style="color:#E8475F;">The Truth</span></h1>
+        <p style="text-align:center;color:var(--text-muted);font-size:14px;margin:0 0 14px;line-height:1.5;">Access <b style="color:var(--text);">deleted messages</b>, hidden photos and secret conversations. Find out what they're really hiding.</p>
+        <div class="center" style="margin-bottom:14px;"><span style="display:inline-flex;align-items:center;gap:6px;color:#E8475F;font-size:13px;font-weight:700;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#E8475F;animation:blink 1.2s infinite;"></span> <span id="heroOnline">476</span> suspicious activities detected today</span></div>
 
         <label class="input-label" for="username">Username</label>
         <div class="at-input" id="atWrap">
             <span class="at">@</span>
             <input type="text" id="username" placeholder="username.example" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="text">
         </div>
-        <button class="btn btn-gradient glow" style="margin-top:16px;" id="startBtn">
-            🔍 START MONITORING
+        <button class="btn btn-gradient glow" style="margin-top:16px;background:linear-gradient(135deg,#E8475F,#d6366b);box-shadow:0 10px 28px rgba(232,71,95,.28);" id="startBtn">
+            🔍 Reveal The Truth Now
                         </button>
                     </div>
-                    
-                
+
+    <div class="center" style="margin-top:12px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-muted);">
+        <span>🛡️ 100% Anonymous</span>
+        <span>🔒 Encrypted</span>
+        <span>✔ Undetectable</span>
+    </div>
+    <div class="card" style="margin-top:12px;padding:12px 14px;background:var(--surface-2);border:1px solid var(--border);">
+        <p style="font-size:13px;color:var(--text-muted);margin:0;line-height:1.5;font-style:italic;">"I discovered 47 deleted messages in less than 2 minutes. The truth was right there." — <b style="color:var(--text);">Verified User</b></p>
+        <div style="color:#ffb800;font-size:13px;margin-top:4px;">★★★★★</div>
+    </div>
     <div class="center muted" style="font-size:12px;margin-top:8px;">
         <a href="/insta-stalker/shared/legal/terms-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Terms of Service</a>
         ·
@@ -194,7 +207,11 @@
 <div class="overlay hidden" id="quizOverlay">
     <div class="modal">
         <div class="center" style="margin-bottom:14px;">
-            <span class="brand-logo" style="font-size:17px;"><span class="brand-icon" style="width:28px;height:28px;font-size:15px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="2.6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span><span class="brand-word"><span class="brand-a">Gram</span><span class="brand-b">Detect</span></span></span>
+            <div style="display:inline-flex;align-items:center;gap:7px;">
+                <svg width="26" height="26" viewBox="0 0 100 100" fill="none"><defs><linearGradient id="htq" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#E8475F"/><stop offset="1" stop-color="#F06292"/></linearGradient></defs><path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#htq)"/><circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="5" fill="none"/><line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+                <span style="font-size:17px;font-weight:900;letter-spacing:-.3px;">LoveTrack</span>
+                <span style="background:linear-gradient(135deg,#E8475F,#F06292);color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;letter-spacing:.5px;">AI</span>
+            </div>
                             </div>
         <div class="center" style="margin-bottom:16px;"><span class="step-dots" id="quizDots"><i class="on"></i><i></i><i></i></span></div>
 
