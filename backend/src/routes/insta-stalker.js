@@ -2675,10 +2675,11 @@ router.get('/config', (req, res) => {
         pixel_id_de: process.env.INSTA_PIXEL_ID_DE || process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_DE',
         pixel_id_en: process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_EN',
 
-        // English — two tiers (Gram Detect PPPBF590: Basic PPU38CQEC2I / Complete PPU38CQEC32).
-        // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7.
-        checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
-        checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
+        // English — front migrado para Paggins (produto unico $47). O botao da
+        // cta.html usa data-plan="basic", entao basic e o que vale; complete
+        // aponta pro mesmo link por seguranca (back-compat).
+        checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1',
+        checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1',
 
         // Spanish — produtos ES dedicados (Gram Espia): Basic PPU38CQEEPN / Complete PPU38CQEEPO.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7.
@@ -2706,15 +2707,15 @@ router.get('/config', (req, res) => {
         checkout_url_de_complete: process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
 
         // Back-compat single URL (older pages)
-        checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
+        checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1',
         checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
         checkout_url_fr: process.env.INSTA_CHECKOUT_URL_FR || process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
         checkout_url_pt: process.env.INSTA_CHECKOUT_URL_PT || process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true',
         checkout_url_it: process.env.INSTA_CHECKOUT_URL_IT || process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINR?upsell=true',
         checkout_url_de: process.env.INSTA_CHECKOUT_URL_DE || process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
 
-        price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '37'),
-        price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '67'),
+        price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '47'),
+        price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '47'),
         currency: process.env.INSTA_CURRENCY || 'USD',
 
         // Preço/moeda por idioma (o checkout.js resolve price_*_<lang> antes do global).
