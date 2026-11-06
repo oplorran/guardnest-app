@@ -2951,6 +2951,36 @@ router.all('/api/postback/perfectpay', perfectpayWebhookHandler);
 // + entrega por e-mail + atribuição), espelhando perfectpayWebhookHandler.
 async function pagginsWebhookHandler(req, res) {
     if (req.method === 'GET') {
+        // Dump dos payloads capturados, protegido pelo SECRET do webhook (mesma
+        // chave usada pra validar a assinatura). Lê do banco (postback_logs), então
+        // sobrevive a redeploy. Uso: GET /api/postback/paggins?dump=<whsec_...>.
+        // Só habilita se PAGGINS_WEBHOOK_SECRET estiver na env (comparação timing-safe).
+        const dumpTok = req.query && req.query.dump ? String(req.query.dump) : '';
+        if (dumpTok) {
+            const secret = process.env.PAGGINS_WEBHOOK_SECRET || '';
+            let okTok = false;
+            try {
+                const crypto = require('crypto');
+                const a = Buffer.from(dumpTok);
+                const b = Buffer.from(secret);
+                okTok = !!secret && a.length === b.length && crypto.timingSafeEqual(a, b);
+            } catch (_e) { okTok = false; }
+            if (!okTok) return res.status(403).json({ error: 'invalid dump token' });
+            try {
+                const dbLogs = await pool.query(`
+                    SELECT id, body, created_at FROM postback_logs
+                    WHERE content_type = 'paggins_webhook'
+                    ORDER BY created_at DESC LIMIT 20
+                `);
+                return res.json({
+                    phase: 'capture',
+                    memory: recentPagginsWebhooks,
+                    db: dbLogs.rows,
+                });
+            } catch (e) {
+                return res.status(500).json({ error: e.message });
+            }
+        }
         return res.json({
             status: 'ok',
             message: 'Paggins webhook endpoint is working! Use POST to send order/payment events.',
