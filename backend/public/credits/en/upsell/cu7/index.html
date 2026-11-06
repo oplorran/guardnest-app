@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <meta charset="utf-8">
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <title>Evidence Report</title>
@@ -55,11 +55,14 @@
     .wg-val{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
     .wg-val.bad{color:var(--red);}
     .wg-val.good{color:var(--accent);}
-    .wg-bar{height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:8px 0 2px;}
-    .wg-bar i{display:block;height:100%;background:#ef4444;border-radius:99px;}
+    .wg-bar,.cmp-bar{height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:6px 0 4px;}
+    .wg-bar i,.cmp-bar i{display:block;height:100%;border-radius:99px;}
+    .wg-bar i{background:#ef4444;}
+    .cmp-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;margin-top:10px;}
     .lock{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;}
     .blur{filter:blur(5px);-webkit-filter:blur(5px);user-select:none;}
     .bub{background:#1f2430;border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:center;}
+    .bub:last-child{margin-bottom:0;}
     .bub .tag{font-size:10.5px;font-weight:800;color:#f87171;white-space:nowrap;}
     .map{position:relative;height:150px;border-radius:10px;overflow:hidden;background:#e8eef3;background-image:linear-gradient(#d5dde4 1px,transparent 1px),linear-gradient(90deg,#d5dde4 1px,transparent 1px);background-size:26px 26px;filter:blur(1.2px);}
     .map .road{position:absolute;background:#fff;}
@@ -79,6 +82,12 @@
     .doc .ln:last-child{border-bottom:0;}
     .doc .ts{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
     .stamp{position:absolute;top:12px;right:10px;border:2px solid #dc2626;color:#dc2626;font-size:9.5px;font-weight:900;letter-spacing:1.5px;padding:2px 6px;border-radius:4px;transform:rotate(8deg);}
+    .viewers{display:flex;align-items:center;margin:2px 0 10px;}
+    .viewers .av{width:30px;height:30px;border-radius:50%;border:2px solid #fff;margin-right:-8px;background:linear-gradient(135deg,#fa7e1e,#d62976,#4f5bd5);}
+    .viewers .av:nth-child(2){background:linear-gradient(135deg,#94a3b8,#475569);}
+    .viewers .av:nth-child(3){background:linear-gradient(135deg,#fbbf24,#f97316);}
+    .viewers .av:nth-child(4){background:linear-gradient(135deg,#34d399,#0ea5e9);}
+    .viewers .you{margin-left:16px;font-size:12px;font-weight:800;color:var(--red);background:#fef2f2;border:1px solid #fecaca;border-radius:99px;padding:4px 10px;}
     .value{list-style:none;padding:0;margin:0 0 22px;}
     .value li{display:flex;align-items:flex-start;gap:11px;font-size:15px;font-weight:600;padding:9px 0;}
     .value li svg{flex-shrink:0;margin-top:2px;}
@@ -105,7 +114,7 @@
     @media (max-width:480px){.headline{font-size:25px;}.wrap{padding-top:20px;}}
     </style>
 </head>
-<body>
+<body data-zs-upsell="v2">
     <div class="loading-overlay" id="loadingOverlay">
         <div class="loading-container">
             <div class="loading-icon">📄</div>
@@ -122,7 +131,7 @@
     </div>
 
     <div class="page" id="mainPage">
-        <div class="timerbar">🔥 Your one-tap offer expires in <b id="cdown">10:00</b></div>
+        <div class="timerbar" id="timerbar">🔥 Your one-tap offer expires in <b id="cdown">10:00</b></div>
         <div class="wrap">
             <p class="greet" id="greet"></p>
             <div class="center"><span class="badge">📄 Evidence Report</span></div>
@@ -152,17 +161,36 @@
     <script src="../upsell-tracking.js?v=3.2"></script>
     <script>
     (function () {
-        // Saudação pelo primeiro nome, quando o checkout repassa (name/first_name).
+        function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+
+        // Saudação: primeiro nome e @ do alvo, quando vierem na URL ou já
+        // estiverem salvos neste domínio (funil no mesmo host).
         try {
             var q = new URLSearchParams(location.search);
-            var nm = String(q.get('first_name') || q.get('name') || q.get('fn') || '').trim().split(/\s+/)[0];
-            if (nm && nm.length < 25 && !/@/.test(nm)) {
-                nm = nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase();
+            var nm = String(q.get('first_name') || q.get('name') || q.get('fn') || ls('userName')).trim().split(/\s+/)[0];
+            if (!nm || nm.length > 24 || /@/.test(nm)) nm = '';
+            if (nm) nm = nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase();
+            var tg = String(q.get('insta_user') || q.get('target') || ls('espionado_username') || ls('instagram_username')).replace(/^@+/, '').trim();
+            if (!/^[A-Za-z0-9._]{1,30}$/.test(tg) || tg === 'unknown') tg = '';
+            var msg = '';
+            if (nm && tg) msg = '{name}, your investigation on {target} is active';
+            else if (tg) msg = 'Your investigation on {target} is active';
+            else if (nm) msg = '{name}, your purchase is confirmed';
+            if (msg) {
                 var g = document.getElementById('greet');
-                g.textContent = '\u2713 ' + '{name}, your purchase is confirmed'.replace('{name}', nm);
+                g.textContent = '\u2713 ' + msg.replace('{name}', nm).replace('{target}', '@' + tg);
                 g.style.display = 'block';
             }
         } catch (e) {}
+
+        // Timer fica logo abaixo da faixa fixa de "acesso enviado" (quando existir).
+        function syncTop() {
+            var b = document.getElementById('zsp-inbox-bar'), t = document.getElementById('timerbar');
+            if (t) t.style.top = (b ? b.offsetHeight : 0) + 'px';
+        }
+        window.addEventListener('load', syncTop);
+        window.addEventListener('resize', syncTop);
+        setTimeout(syncTop, 400); setTimeout(syncTop, 1500);
 
         // Contagem regressiva por sessão (urgência; reinicia ao expirar).
         var key = 'cs_cd_' + location.pathname, end = Number(sessionStorage.getItem(key) || 0);
@@ -180,12 +208,15 @@
         var sc = document.querySelector('.scount');
         if (sc) setInterval(function () { sc.textContent = fmt((Number(sc.textContent.replace(/\D/g, '')) || 0) + 1); }, 27000);
 
-        // Posição na fila (Fast-Track): vai andando devagar, sem nunca zerar.
+        // Posição na fila: vai andando devagar, sem nunca zerar.
         var qp = document.getElementById('qpos');
-        if (qp) setInterval(function () {
-            var v = Number(qp.textContent.replace(/\D/g, '')) || 2384;
-            if (v > 1900) qp.textContent = '#' + fmt(v - (1 + Math.floor(Math.random() * 3)));
-        }, 3500);
+        if (qp) {
+            var floor = Math.round((Number(qp.textContent.replace(/\D/g, '')) || 2384) * 0.8);
+            setInterval(function () {
+                var v = Number(qp.textContent.replace(/\D/g, '')) || 0;
+                if (v > floor) qp.textContent = '#' + fmt(v - (1 + Math.floor(Math.random() * 3)));
+            }, 3500);
+        }
 
         // CTA fixo no rodapé quando o principal sai da tela.
         var main = document.getElementById('mainCta'), sticky = document.getElementById('stickyCta');
@@ -199,12 +230,12 @@
         // de aceitar/recusar (contexto da sessão pós-compra). Idempotente.
         function fwd() {
             var inc; try { inc = new URLSearchParams(location.search); } catch (e) { return; }
-            var ls = document.querySelectorAll('a[href*="api.paggins.com/offers/"]');
-            for (var i = 0; i < ls.length; i++) {
+            var lks = document.querySelectorAll('a[href*="api.paggins.com/offers/"]');
+            for (var i = 0; i < lks.length; i++) {
                 try {
-                    var u = new URL(ls[i].getAttribute('href'), location.href);
+                    var u = new URL(lks[i].getAttribute('href'), location.href);
                     inc.forEach(function (v, k) { if (!u.searchParams.has(k)) u.searchParams.append(k, v); });
-                    ls[i].setAttribute('href', u.toString());
+                    lks[i].setAttribute('href', u.toString());
                 } catch (e) {}
             }
         }
@@ -233,6 +264,8 @@
                     ov.classList.add('fade-out');
                     mp.classList.remove('hidden-content'); mp.classList.add('reveal-content');
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
+                    try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    syncTop();
                 }, 300);
             }
         })();

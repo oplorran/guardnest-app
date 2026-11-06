@@ -243,7 +243,11 @@ function upsellInboxBar(req, res, next) {
                 if (ct.includes('text/html')) {
                     let html = buf.toString('utf8');
                     if (html.includes('</body>') && !html.includes('zsp-inbox-bar')) {
-                        const extra = (compactOn() ? compactCss() : '') + barHtml(lang);
+                        // Páginas geradas pelo build_upsells.py (data-zs-upsell="v2") já têm
+                        // layout próprio e recusa discreta: recebem só a faixa, sem o
+                        // enxugamento que força o botão vermelho e a geometria do CTA.
+                        const v2 = html.includes('data-zs-upsell="v2"');
+                        const extra = (compactOn() && !v2 ? compactCss() : '') + barHtml(lang);
                         html = html.replace('</body>', extra + '</body>');
                         buf = Buffer.from(html, 'utf8');
                         res.removeHeader('Content-Length'); // corpo mudou de tamanho
