@@ -109,7 +109,10 @@ function sanitizeEventSourceUrl(url, language) {
             // utm_content=insta-stalker e afins.
             const segs = parsed.pathname.split('/').filter(Boolean).slice(0, 2);
             const neutralPath = segs.length ? '/' + segs.join('/') + '/' : '/';
-            if (/^\/(whatsapp|instagram)\/[a-z]{2}\/$/.test(neutralPath)) {
+            // Aceita: raiz (/), /whatsapp/<lang>/, /instagram/<lang>/, /upsell/
+            // Raiz cobre domínios dedicados (kidshield, guardnest) que servem
+            // o funil direto na raiz via DIRECT_FUNNEL_DOMAINS.
+            if (neutralPath === '/' || /^\/(whatsapp|instagram)\/[a-z]{2}\/$/.test(neutralPath)) {
                 return 'https://' + bareHost + neutralPath;
             }
             return fallback;

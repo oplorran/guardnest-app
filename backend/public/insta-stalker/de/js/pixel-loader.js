@@ -20,16 +20,9 @@
     const API_BASE = '/api/insta';
     const LANGUAGE = 'de';
 
-    // URL neutra por idioma para o event_source_url — NUNCA manda o caminho black.
-    const NEUTRAL_SRC = {
-        en: 'https://go.zappdetect.com/ingles/',
-        es: 'https://go.zappdetect.com/espanhol/',
-        pt: 'https://go.zappdetect.com/portugues/',
-        fr: 'https://go.zappdetect.com/frances/',
-        it: 'https://go.zappdetect.com/italiano/',
-        de: 'https://go.zappdetect.com/alemao/'
-    };
-    const SAFE_SOURCE_URL = NEUTRAL_SRC[LANGUAGE] || NEUTRAL_SRC.en;
+    // event_source_url: domínio real onde o comprador está. O caminho fica
+    // genérico (raiz) para não expor slugs internas do cloaker.
+    const SAFE_SOURCE_URL = location.origin + '/';
 
     // Pixels de browser DEDICADOS por idioma (conjunto "GRAM SPY - 2026").
     // O CAPI usa os mesmos IDs no backend (INSTA_PIXEL_ID_<LANG> no Render),
