@@ -427,6 +427,161 @@
 
     <p class="loss-note">Tomorrow you'll still be wondering — or you'll finally know the truth.</p>
 
+    <!-- APP MOCKUPS — "See What's Inside LoveTrack AI" -->
+    <style>
+    .mockup-section{margin:24px 0 20px;text-align:center;}
+    .mockup-section h3{font-size:20px;font-weight:900;letter-spacing:-.3px;margin:0 0 4px;}
+    .mockup-section h3 b{color:#E8475F;}
+    .mockup-section .ms-sub{font-size:13px;color:var(--text-muted);margin:0 0 16px;}
+    .mockup-carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:0 4px 12px;scrollbar-width:none;}
+    .mockup-carousel::-webkit-scrollbar{display:none;}
+    .mockup-phone{flex:0 0 85%;max-width:320px;scroll-snap-align:center;background:#0f1115;border-radius:24px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.18);border:2px solid #2a2d35;}
+    .mp-status{display:flex;justify-content:space-between;align-items:center;padding:8px 18px 4px;font-size:11px;font-weight:600;color:#fff;}
+    .mp-status .mp-time{font-variant-numeric:tabular-nums;}
+    .mp-status .mp-icons{display:flex;gap:5px;align-items:center;font-size:10px;}
+    .mp-header{display:flex;align-items:center;gap:8px;padding:8px 16px 12px;}
+    .mp-header .mp-logo{width:22px;height:22px;}
+    .mp-header .mp-title{color:#fff;font-size:16px;font-weight:800;flex:1;}
+    .mp-header .mp-badge{font-size:9px;font-weight:800;padding:3px 8px;border-radius:99px;letter-spacing:.5px;}
+    .mp-badge.live{background:#16a34a;color:#fff;}
+    .mp-badge.synced{background:#0ea5e9;color:#fff;}
+    .mp-badge.social{background:#8b5cf6;color:#fff;}
+    .mp-body{background:#fff;border-radius:20px 20px 0 0;padding:14px 14px 18px;min-height:300px;}
+    .mp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+    .mp-stat{text-align:center;background:#f8f9fa;border-radius:12px;padding:10px 4px;}
+    .mp-stat b{display:block;font-size:20px;font-weight:900;color:#0f1115;}
+    .mp-stat span{font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.3px;}
+    .mp-stat.danger b{color:#E8475F;}
+    .mp-apps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+    .mp-app{background:#f8f9fa;border-radius:12px;padding:12px;display:flex;align-items:center;gap:10px;position:relative;}
+    .mp-app .app-ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:16px;flex:none;}
+    .mp-app .app-ic.wa{background:#25d366;color:#fff;}
+    .mp-app .app-ic.ig{background:linear-gradient(135deg,#fa7e1e,#d62976,#4f5bd5);color:#fff;}
+    .mp-app .app-ic.snap{background:#fffc00;color:#000;}
+    .mp-app .app-ic.gps{background:#0ea5e9;color:#fff;}
+    .mp-app .app-ic.tg{background:#0088cc;color:#fff;}
+    .mp-app .app-ic.tt{background:#010101;color:#fff;}
+    .mp-app .app-name{font-size:12px;font-weight:700;color:#0f1115;}
+    .mp-app .app-sub{font-size:10px;color:#6b7280;}
+    .mp-app .app-check{position:absolute;top:8px;right:8px;width:16px;height:16px;background:#16a34a;border-radius:50%;display:grid;place-items:center;font-size:9px;color:#fff;}
+    .mp-alert{background:#fff5f5;border:1px solid #fecdd3;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+    .mp-alert .al-ic{font-size:18px;flex:none;}
+    .mp-alert .al-t{font-size:12px;font-weight:700;color:#0f1115;}
+    .mp-alert .al-s{font-size:10px;color:#6b7280;}
+    .mp-alert .al-badge{font-size:9px;font-weight:800;color:#E8475F;background:#fff0f3;padding:2px 7px;border-radius:99px;margin-left:auto;flex:none;}
+    .mp-chat{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f1f3f5;}
+    .mp-chat:last-child{border-bottom:0;}
+    .mp-chat .ch-av{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;}
+    .mp-chat .ch-av.a1{background:linear-gradient(135deg,#16a34a,#22c55e);}
+    .mp-chat .ch-av.a2{background:linear-gradient(135deg,#E8475F,#F06292);}
+    .mp-chat .ch-av.a3{background:linear-gradient(135deg,#8b5cf6,#a78bfa);}
+    .mp-chat .ch-av.a4{background:linear-gradient(135deg,#f59e0b,#fbbf24);}
+    .mp-chat .ch-av.a5{background:linear-gradient(135deg,#0ea5e9,#38bdf8);}
+    .mp-chat .ch-body{flex:1;min-width:0;}
+    .mp-chat .ch-name{font-size:13px;font-weight:700;color:#0f1115;}
+    .mp-chat .ch-msg{font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .mp-chat .ch-time{font-size:10px;color:#9ca3af;flex:none;}
+    .mp-chat .ch-badge{font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;flex:none;}
+    .ch-badge.deleted{background:#fee2e2;color:#dc2626;}
+    .ch-badge.new{background:#dcfce7;color:#16a34a;}
+    .ch-badge.hidden{background:#fef3c7;color:#d97706;}
+    .mp-nav{display:flex;justify-content:space-around;padding:10px 0 6px;border-top:1px solid #f1f3f5;font-size:10px;color:#9ca3af;}
+    .mp-nav span{display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;}
+    .mp-nav span.on{color:#E8475F;}
+    .mockup-dots{display:flex;justify-content:center;gap:6px;margin-top:12px;}
+    .mockup-dots i{width:8px;height:8px;border-radius:50%;background:#d1d5db;transition:all .2s;}
+    .mockup-dots i.on{width:20px;border-radius:4px;background:#E8475F;}
+    .mp-feature{display:flex;align-items:center;gap:10px;background:#f8f9fa;border-radius:12px;padding:10px 14px;margin-top:8px;}
+    .mp-feature .feat-t{font-size:12px;font-weight:700;color:#0f1115;}
+    .mp-feature .feat-s{font-size:10px;color:#6b7280;}
+    </style>
+
+    <div class="mockup-section">
+        <h3>See What's Inside <b>LoveTrack AI</b></h3>
+        <p class="ms-sub">This is exactly what you'll unlock after purchase</p>
+
+        <div class="mockup-carousel" id="mockupCarousel">
+            <!-- PHONE 1: Dashboard -->
+            <div class="mockup-phone">
+                <div class="mp-status"><span class="mp-time">9:42</span><span class="mp-icons">📶 🔋</span></div>
+                <div class="mp-header">
+                    <svg class="mp-logo" viewBox="0 0 100 100" fill="none"><defs><linearGradient id="ml1" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#E8475F"/><stop offset="1" stop-color="#F06292"/></linearGradient></defs><path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#ml1)"/><circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="5" fill="none"/><line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="mp-title">Dashboard</span>
+                    <span class="mp-badge live">● LIVE</span>
+                </div>
+                <div class="mp-body">
+                    <div class="mp-stats">
+                        <div class="mp-stat"><b>186</b><span>messages</span></div>
+                        <div class="mp-stat danger"><b>14</b><span>deleted</span></div>
+                        <div class="mp-stat"><b>9</b><span>calls</span></div>
+                        <div class="mp-stat"><b>6</b><span>places</span></div>
+                    </div>
+                    <div class="mp-apps">
+                        <div class="mp-app"><span class="app-ic ig">📷</span><div><div class="app-name">Instagram</div><div class="app-sub">Stories viewed · 4</div></div><span class="app-check">✓</span></div>
+                        <div class="mp-app"><span class="app-ic wa">💬</span><div><div class="app-name">WhatsApp</div><div class="app-sub">186 msgs tracked</div></div><span class="app-check">✓</span></div>
+                        <div class="mp-app"><span class="app-ic snap">👻</span><div><div class="app-name">Snapchat</div><div class="app-sub">12 snaps · 3 streaks</div></div><span class="app-check">✓</span></div>
+                        <div class="mp-app"><span class="app-ic gps">📍</span><div><div class="app-name">GPS</div><div class="app-sub">Last: 11 min ago</div></div><span class="app-check">✓</span></div>
+                    </div>
+                    <div class="mp-alert"><span class="al-ic">🔴</span><div><div class="al-t">14 deleted messages recovered</div><div class="al-s">Hidden chats and late-night activity</div></div><span class="al-badge">Unlock</span></div>
+                    <div class="mp-feature"><span style="font-size:18px;">📊</span><div><div class="feat-t">Full target overview</div><div class="feat-s">Messages, calls, locations, photos & social apps in one place.</div></div></div>
+                </div>
+            </div>
+
+            <!-- PHONE 2: Instagram DMs -->
+            <div class="mockup-phone">
+                <div class="mp-status"><span class="mp-time">9:42</span><span class="mp-icons">📶 🔋</span></div>
+                <div class="mp-header">
+                    <svg class="mp-logo" viewBox="0 0 100 100" fill="none"><use href="#ml1"/><path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#ml1)"/><circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="5" fill="none"/><line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="mp-title">Instagram DMs</span>
+                    <span class="mp-badge synced">✓ SYNCED</span>
+                </div>
+                <div class="mp-body">
+                    <div class="mp-chat"><span class="ch-av a1">A</span><div class="ch-body"><div class="ch-name">Alex</div><div class="ch-msg">Hey can we reschedule tomorrow's...</div></div><span class="ch-time">2m</span><span class="ch-badge deleted">DELETED</span></div>
+                    <div class="mp-chat"><span class="ch-av a2">S</span><div class="ch-body"><div class="ch-name">Sam</div><div class="ch-msg">The files are attached now, check...</div></div><span class="ch-time">11m</span><span class="ch-badge new">NEW</span></div>
+                    <div class="mp-chat"><span class="ch-av a3">R</span><div class="ch-body"><div class="ch-name">Riley</div><div class="ch-msg">Did you see what happened at the...</div></div><span class="ch-time">47m</span></div>
+                    <div class="mp-chat"><span class="ch-av a4">J</span><div class="ch-body"><div class="ch-name">Jordan</div><div class="ch-msg">Call me when you land pls</div></div><span class="ch-time">3h</span><span class="ch-badge deleted">DELETED</span></div>
+                    <div class="mp-chat"><span class="ch-av a5">C</span><div class="ch-body"><div class="ch-name">Casey</div><div class="ch-msg">Can you send the invoice again?</div></div><span class="ch-time">yesterday</span></div>
+                    <div class="mp-chat"><span class="ch-av a2">?</span><div class="ch-body"><div class="ch-name">Unknown</div><div class="ch-msg">+1 (415) •••• ••••</div></div><span class="ch-time"></span><span class="ch-badge deleted">DELETED</span></div>
+                    <div class="mp-nav"><span class="on">💬 Chats</span><span>📞 Calls</span><span>👥 Contacts</span></div>
+                    <div class="mp-feature"><span style="font-size:18px;">🔓</span><div><div class="feat-t">Instagram Monitor</div><div class="feat-s">All DMs, deleted messages, photos & suspicious contacts.</div></div></div>
+                </div>
+            </div>
+
+            <!-- PHONE 3: Social Apps -->
+            <div class="mockup-phone">
+                <div class="mp-status"><span class="mp-time">9:42</span><span class="mp-icons">📶 🔋</span></div>
+                <div class="mp-header">
+                    <svg class="mp-logo" viewBox="0 0 100 100" fill="none"><path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#ml1)"/><circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="5" fill="none"/><line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="mp-title">Social Apps</span>
+                    <span class="mp-badge social">6 APPS</span>
+                </div>
+                <div class="mp-body">
+                    <div class="mp-apps" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
+                        <div class="mp-app"><span class="app-ic wa">💬</span><div><div class="app-name">WhatsApp</div><div class="app-sub">Active · 65%</div></div><span class="app-check">✓</span></div>
+                        <div class="mp-app"><span class="app-ic ig">📷</span><div><div class="app-name">Instagram</div><div class="app-sub">Last seen 11m</div></div><span class="app-check">✓</span></div>
+                        <div class="mp-app"><span class="app-ic" style="background:#0088cc;color:#fff;">✈️</span><div><div class="app-name">Telegram</div><div class="app-sub">2 unread · secret</div></div><span class="app-check">✓</span></div>
+                        <div class="mp-app"><span class="app-ic snap">👻</span><div><div class="app-name">Snapchat</div><div class="app-sub">1 view-once saved</div></div><span class="app-check">✓</span></div>
+                        <div class="mp-app"><span class="app-ic tt">🎵</span><div><div class="app-name">TikTok</div><div class="app-sub">Posted 41m ago</div></div><span class="app-check">✓</span></div>
+                        <div class="mp-app"><span class="app-ic" style="background:#0084ff;color:#fff;">💭</span><div><div class="app-name">Messenger</div><div class="app-sub">Typing... Active</div></div><span class="app-check">✓</span></div>
+                    </div>
+                    <div class="mp-alert"><span class="al-ic">⚠️</span><div><div class="al-t">Same contact found on 3 apps</div><div class="al-s">Cross-app matching detected</div></div><span class="al-badge">View</span></div>
+                    <div class="mp-feature"><span style="font-size:18px;">🌐</span><div><div class="feat-t">Cross-Platform Tracking</div><div class="feat-s">6 apps synced and monitored live — nothing slips through.</div></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="mockup-dots"><i class="on"></i><i></i><i></i></div>
+    </div>
+    <script>
+    (function(){
+        var c=document.getElementById('mockupCarousel'),ds=document.querySelectorAll('.mockup-dots i');
+        if(!c||!ds.length)return;
+        c.addEventListener('scroll',function(){
+            var w=c.scrollWidth-c.clientWidth,p=c.scrollLeft/w,idx=Math.round(p*(ds.length-1));
+            ds.forEach(function(d,i){d.classList.toggle('on',i===idx);});
+        });
+    })();
+    </script>
+
     <!-- PLANS -->
     <div id="plans" style="scroll-margin-top:60px;">
         <div class="center" style="margin:6px 0 14px;">
