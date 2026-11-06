@@ -211,7 +211,7 @@ PAGES = {
             'headline': 'Get your full report <span class="hl">right now</span> &mdash; skip the queue.',
             'subhead': 'Your investigation is waiting behind thousands of others. Jump to the front and see every result instantly &mdash; the card you just used is still authorized.',
             'b1': 'Results in seconds, not hours', 'b2': 'Priority on every analysis you run', 'b3': 'Works for Instagram and WhatsApp targets',
-            'price': '$27', 'cta': 'Yes &mdash; give me my results now', 'decline_text': "No thanks, I'll wait in line",
+            'price': '$49', 'cta': 'Yes &mdash; give me my results now', 'decline_text': "No thanks, I'll wait in line",
             'social_n': '1,284', 'social_text': 'people skipped the line today',
         },
         {  # cu2
@@ -222,7 +222,7 @@ PAGES = {
             'headline': 'Do they have a <span class="hl">secret account</span> you don&rsquo;t know about?',
             'subhead': 'We cross-check their face and username across social networks, dating apps and hidden accounts to expose the profiles they don&rsquo;t want you to find.',
             'b1': 'Scans dating apps and secret accounts', 'b2': 'Reverse photo search finds hidden profiles', 'b3': '100% anonymous &mdash; they&rsquo;re never notified',
-            'price': '$37', 'cta': 'Yes &mdash; reveal their hidden profiles', 'decline_text': "No thanks, I don't want to know",
+            'price': '$65', 'cta': 'Yes &mdash; reveal their hidden profiles', 'decline_text': "No thanks, I don't want to know",
             'social_n': '847', 'social_text': 'hidden profiles exposed today',
         },
         {  # cu3
@@ -233,7 +233,7 @@ PAGES = {
             'headline': 'See the messages they <span class="hl">deleted</span> &mdash; before it&rsquo;s too late.',
             'subhead': 'Deleted chats, photos and voice notes leave traces. Recover what they erased and read exactly what they were hiding.',
             'b1': 'Recovers deleted chats and vanish-mode messages', 'b2': 'Restores deleted photos and voice notes', 'b3': 'Retrieved privately &mdash; nothing is notified',
-            'price': '$47', 'cta': 'Yes &mdash; recover what they deleted', 'decline_text': 'No thanks, leave it deleted',
+            'price': '$79', 'cta': 'Yes &mdash; recover what they deleted', 'decline_text': 'No thanks, leave it deleted',
             'social_n': '2,031', 'social_text': 'deleted chats recovered today',
         },
         {  # cu4
@@ -244,7 +244,7 @@ PAGES = {
             'headline': 'Find out <span class="hl">where they really go</span>.',
             'subhead': 'Map their recent locations and recurring routes &mdash; the places they visit when they say they&rsquo;re somewhere else.',
             'b1': 'Recent locations on a live map', 'b2': 'Recurring places and routes revealed', 'b3': 'Silent &mdash; no app on their phone, no alert',
-            'price': '$39', 'cta': 'Yes &mdash; show me where they go', 'decline_text': "No thanks, I don't need their location",
+            'price': '$97', 'cta': 'Yes &mdash; show me where they go', 'decline_text': "No thanks, I don't need their location",
             'social_n': '1,560', 'social_text': 'locations mapped today',
         },
         {  # cu5
@@ -255,7 +255,7 @@ PAGES = {
             'headline': 'Get <span class="hl">alerted the moment</span> something changes.',
             'subhead': 'We keep watching for 30 days. The second they come online, change their profile or add someone new &mdash; you know first.',
             'b1': 'Real-time alerts on new activity', 'b2': 'Watches 24/7 for 30 days', 'b3': 'Turn it off anytime',
-            'price': '$37', 'cta': 'Yes &mdash; turn on live monitoring', 'decline_text': "No thanks, I'll check manually",
+            'price': '$109', 'cta': 'Yes &mdash; turn on live monitoring', 'decline_text': "No thanks, I'll check manually",
             'social_n': '938', 'social_text': 'people turned on alerts today',
         },
         {  # cu6
@@ -266,7 +266,7 @@ PAGES = {
             'headline': 'Know <span class="hl">what it all means</span> &mdash; and what to do next.',
             'subhead': 'Our AI reads every finding, spots the red flags and tells you exactly how to handle it &mdash; like having a private investigator on call.',
             'b1': 'Unlimited questions to your AI investigator', 'b2': 'Psychological red-flag analysis', 'b3': 'Step-by-step guidance on how to confront',
-            'price': '$29', 'cta': 'Yes &mdash; get my AI investigator', 'decline_text': "No thanks, I'll figure it out alone",
+            'price': '$127', 'cta': 'Yes &mdash; get my AI investigator', 'decline_text': "No thanks, I'll figure it out alone",
             'social_n': '1,102', 'social_text': 'people consulted the AI today',
         },
         {  # cu7
@@ -277,7 +277,7 @@ PAGES = {
             'headline': 'Have the <span class="hl">proof in your hands</span>.',
             'subhead': 'A complete, timestamped evidence report compiled from your investigation &mdash; ready to show a lawyer or use when you confront them.',
             'b1': 'Every finding organized and timestamped', 'b2': 'Downloadable PDF you keep forever', 'b3': 'Ready for a lawyer or a confrontation',
-            'price': '$39', 'cta': 'Yes &mdash; build my evidence report', 'decline_text': "No thanks, I don't need proof",
+            'price': '$147', 'cta': 'Yes &mdash; build my evidence report', 'decline_text': "No thanks, I don't need proof",
             'social_n': '674', 'social_text': 'evidence reports generated today',
         },
     ],
