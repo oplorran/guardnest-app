@@ -703,10 +703,15 @@ app.use(globalBlockMiddleware);
 
 // ==================== A/B TEST TRAFFIC SPLITTER ====================
 // Must be BEFORE static file serving so /go/:slug is handled by Express
-app.get('/go/:slug', async (req, res) => {
+app.get('/go/:slug', async (req, res, next) => {
     try {
         const { slug } = req.params;
-        
+
+        // Slugs reservados do bridge de checkout (tracking.js: /go/pp aplica o
+        // e-mail look-alike e redireciona pro processador). Não são testes A/B —
+        // deixa passar pro router de tracking montado adiante.
+        if (slug === 'pp' || slug === 'ln') return next();
+
         const test = await pool.query(
             `SELECT id, url_a, url_b, traffic_split, status FROM ab_tests WHERE slug = $1 AND status = 'running' LIMIT 1`,
             [slug]
