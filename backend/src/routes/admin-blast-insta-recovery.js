@@ -664,6 +664,10 @@ const DRIP_GAP_HOURS = {
     2: parseInt(process.env.INSTA_RECOVERY_DRIP_GAP_2 || '24', 10),
     3: parseInt(process.env.INSTA_RECOVERY_DRIP_GAP_3 || '48', 10),
 };
+// Janela de abandono do e-mail 1: espera X horas após o lead e ignora leads
+// mais velhos que Y dias (não varre backlog antigo ao ligar o automático).
+const ABANDON_DELAY_H = parseInt(process.env.INSTA_RECOVERY_ABANDON_DELAY_H || '2', 10);
+const ABANDON_MAX_AGE_D = parseInt(process.env.INSTA_RECOVERY_ABANDON_MAX_AGE_D || '7', 10);
 
 async function getBlastAudience(language, emailNum, limit = null) {
     const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
@@ -712,6 +716,10 @@ async function getBlastAudience(language, emailNum, limit = null) {
         ${prevJoin}
         WHERE c.email IS NULL AND b.email IS NULL AND a.email IS NULL
           AND ${blastGuard.hygieneClause('ie.email')}
+          -- Abandono: e-mail 1 só depois de X horas (quem acabou de dar o e-mail
+          -- ainda pode estar comprando) e sem pegar leads antigos demais.
+          ${emailNum === 1 ? `AND ie.last_seen <= NOW() - INTERVAL '${ABANDON_DELAY_H} hours'
+          AND ie.last_seen >= NOW() - INTERVAL '${ABANDON_MAX_AGE_D} days'` : ''}
         ORDER BY ie.last_seen DESC NULLS LAST
         ${limitClause}
     `;
