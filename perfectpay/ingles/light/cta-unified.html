@@ -2626,14 +2626,14 @@ body.theme-light .ca-microcopy { color: #b45309; }
     (function(){try{var f=new URLSearchParams(location.search).get('theme');var h=(location.hostname||'').toLowerCase().replace(/^www\./,'');var M={};var t=f||M[h]||'';try{if(localStorage.getItem('zsTheme')==='wa')localStorage.removeItem('zsTheme');}catch(e){}if(!t){try{t=localStorage.getItem('zsTheme')||'';}catch(e){}}if(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('zsTheme',t);}catch(e){}if(t==='wa'){document.documentElement.classList.add('theme-dark');var _ad=function(){try{document.body.classList.add('theme-dark');}catch(e){}};if(document.body)_ad();else document.addEventListener('DOMContentLoaded',_ad);}}}catch(e){}})();
     </script>
     <style>
-    .zs-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px auto 14px;}
+    .zs-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px auto 6px;}
 .zs-brand .zs-brand-name{font-weight:900;font-size:20px;letter-spacing:-.4px;color:#111827;font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
 .zs-brand .zs-brand-ai{background:linear-gradient(135deg,#E8475F,#F06292);color:#fff;font-size:10px;font-weight:800;padding:3px 7px;border-radius:5px;letter-spacing:.5px;margin-left:-2px;}
     html[data-theme="wa"],[data-theme="wa"] body{background:#0b141b !important;color:#e9edef !important;color-scheme:dark !important;}
     /* GRAY_FIX: textura bege decorativa (body::before) do tema claro -> fora no dark (era o "fundo cinza") */
     [data-theme="wa"] body::before,html[data-theme="wa"] body::before{display:none !important;background:transparent !important;content:none !important;}
     /* TOPO: logo maior + espaçamento justo (o .container tinha padding-top:60px redundante além do body) */
-    [data-theme="wa"] .container{padding-top:10px !important;}
+    .container{padding-top:10px !important;}
     [data-theme="wa"] .zs-brand{margin:16px auto 12px !important;gap:10px !important;}
     [data-theme="wa"] .zs-brand svg{width:34px !important;height:34px !important;}
     [data-theme="wa"] .zs-brand-name{font-size:23px !important;}
