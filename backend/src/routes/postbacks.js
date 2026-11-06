@@ -2994,12 +2994,22 @@ function mapPagginsToPerfectPay(payload) {
     const orderType = String(d.orderType || '').toUpperCase();
     const isUpsell = orderType === 'UPSELL' || orderType === 'DOWNSELL';
     const productName = isUpsell ? `Gram Detect ${d.productName || 'Upsell'}` : 'Gram Detect';
-    // Valor do Purchase = o que o cliente pagou (totalAmount). effectiveAmount
-    // às vezes vem maior (bruto c/ taxas) — não é o valor da venda p/ o pixel.
-    const value = (d.totalAmount != null ? d.totalAmount
-        : (d.effectiveAmount != null ? d.effectiveAmount
-            : (d.netAmount != null ? d.netAmount : 0)));
-    const ccy = String(d.effectiveCurrency || d.currency || 'USD').toUpperCase();
+    // Valor do Purchase. O Paggins cobra na moeda LOCAL do comprador (INR/EUR/…,
+    // Mercado Global), mas manda o preço base em originalPrice/originalCurrency
+    // (USD). Mandar o valor local rotulado como USD inflava o Purchase no Meta
+    // (₹4.882 virava US$4.882). Prefere o original; cai pro totalAmount local.
+    const origCcy = String(d.originalCurrency || '').toUpperCase();
+    let value;
+    let ccy;
+    if (origCcy && d.originalPrice != null) {
+        value = d.originalPrice;
+        ccy = origCcy;
+    } else {
+        value = (d.totalAmount != null ? d.totalAmount
+            : (d.effectiveAmount != null ? d.effectiveAmount
+                : (d.netAmount != null ? d.netAmount : 0)));
+        ccy = String(d.effectiveCurrency || d.currency || 'USD').toUpperCase();
+    }
     const sck = cv.sck || cv.cid || cv.clickid || null;
     const oid = d.globalOrderId || d.orderId || d.id || Date.now();
     return {
@@ -3033,6 +3043,18 @@ function mapPagginsToPerfectPay(payload) {
         },
         _paggins: payload,
     };
+}
+
+// Packs de crédito do console vendidos pelo Paggins (productId = id do checkout).
+// O plan name codifica o crédito BASE (credits+bonus, sem o +50% da 1ª recarga),
+// que é o que o packageByPlanName do console soma pra achar o pacote.
+const PAGGINS_CREDIT_PRODUCTS = {
+    'bebaee6b-c31f-4c0f-a8b0-884b6239e5f4': 'Gram Detect Credits 600+100',   // p2 · 1.050
+    '0fc8f785-0b59-4d7d-8f5c-c1acf3386858': 'Gram Detect Credits 1500+300',  // p3 · 2.700
+    '02fc4fb0-6868-4d92-b978-629fec0b8dcd': 'Gram Detect Credits 5000+1000', // p4 · 9.000
+};
+function isPagginsCredit(d) {
+    return !!(d && (PAGGINS_CREDIT_PRODUCTS[d.productId] || /credit/i.test(d.productName || '')));
 }
 
 // ==================== PAGGINS WEBHOOK (migração PerfectPay→Paggins) ====================
@@ -3146,19 +3168,46 @@ async function pagginsWebhookHandler(req, res) {
         return res.status(200).json({ received: true, skipped: 'no_email', sig: sig.status });
     }
 
-    // Dedup anti multi-evento: o Paggins dispara vários eventos pro MESMO pedido
-    // pago (ex.: order.paid + payment.succeeded + session.completed). Só o 1º
-    // deve virar Purchase. Refund/chargeback passam (mudam o status).
     const _statusEnum = pgStatusToEnum(data.status);
     const _oid = data.globalOrderId || data.orderId || data.id || null;
-    if (_statusEnum === '2' && _oid) {
+
+    // RECARGA DE CRÉDITO (console): não é venda do funil — não pode virar
+    // Purchase/entrega do Instagram nem conversão de lead. Repassa ao console
+    // (/api/recharge/webhook) no formato PerfectPay que ele já entende; ele
+    // credita a carteira (idempotente por sale code) achando a conta pelo
+    // e-mail do checkout (look-alike) + pacote.
+    if (isPagginsCredit(data)) {
+        const mapped = _statusEnum === '2' ? 'approved'
+            : _statusEnum === '7' ? 'refunded'
+                : _statusEnum === '9' ? 'chargeback'
+                    : _statusEnum === '6' ? 'cancelled' : 'pending';
+        const ppBody = {
+            code: `PG_${_oid}`,
+            sale_status_enum: _statusEnum,
+            sale_status_detail: `paggins:${event}:${data.status || ''}`,
+            sale_amount: data.totalAmount,
+            product: { code: data.productId || null, name: data.productName || null },
+            plan: { name: PAGGINS_CREDIT_PRODUCTS[data.productId] || data.productName || null },
+            customer: { email: data.customer.email, full_name: data.customer.fullName || null },
+        };
+        forwardCreditRechargeToConsole(ppBody, mapped);
+        console.log(`🪙 Paggins CRÉDITO: ${ppBody.code} (${ppBody.plan.name}) ${mapped} → console`);
+        return res.status(200).json({ received: true, credit: true, status: mapped, sig: sig.status });
+    }
+
+    // Dedup anti multi-evento: o Paggins dispara vários eventos pro MESMO pedido
+    // (order.processing + order.paid + payment.succeeded…). Pedido já aprovado:
+    // ignora novos "pagos" (1 Purchase só) e também "pendentes" atrasados — um
+    // order.created que chega DEPOIS do pago rebaixava a venda pra 'unknown'.
+    // Refund/chargeback/cancel passam (mudam o status de verdade).
+    if (['2', '0', '1'].includes(_statusEnum) && _oid) {
         try {
             const ex = await pool.query(
                 `SELECT 1 FROM transactions WHERE transaction_id = $1 AND status = 'approved' LIMIT 1`,
                 [`PP_PG_${_oid}`]
             );
             if (ex.rows.length) {
-                console.log(`↩️ Paggins dedup: pedido ${_oid} já aprovado — Purchase ignorado.`);
+                console.log(`↩️ Paggins dedup: pedido ${_oid} já aprovado — ${event} ignorado.`);
                 return res.status(200).json({ received: true, deduped: true, sig: sig.status });
             }
         } catch (_e) { /* fail-open: processa */ }
