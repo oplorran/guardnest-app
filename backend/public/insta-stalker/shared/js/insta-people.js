@@ -681,8 +681,16 @@
             // Completa com acervo (fotos do gênero desejado) até `min` — antes só
             // enchia abaixo do piso; agora a caixa fica cheia com gênero certo em vez
             // de ambíguos. FLOOR_MIN segue valendo como piso mínimo garantido.
-            var nFake = Math.max(0, Math.min(fillers.length, min - nReal));
-            result = spreadFillers(reals.slice(0, nReal), fillers.slice(0, nFake));
+            // Completa com follows REAIS de gênero AMBÍGUO (gente que o alvo
+            // realmente segue, mas que o nome/visão não classificou) ANTES de
+            // recorrer ao acervo fake. Gênero oposto CONFIRMADO vem primeiro;
+            // o fake é o último recurso. Alinha o público ao privado e é o que
+            // reduz o "muito perfil fake" quando o alvo segue muita gente de
+            // nome não-detectável.
+            var realsAll = reals.concat(unknowns).concat(simUnknowns);
+            var nRealAll = Math.min(realsAll.length, min);
+            var nFake = Math.max(0, Math.min(fillers.length, min - nRealAll));
+            result = spreadFillers(realsAll.slice(0, nRealAll), fillers.slice(0, nFake));
         } else {
             // Acesso direto sem quiz (genero-alvo desconhecido): usa ambiguos.
             result = wanted.slice();
