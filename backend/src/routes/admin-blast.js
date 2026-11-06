@@ -63,24 +63,12 @@ async function acApiV1Post(action, formData) {
 
 // ==================== EMAIL HTML TEMPLATES ====================
 
+// Checkout único de 50% OFF do WhatsApp (Paggins). Os 3 e-mails EN apontam pra
+// ele; a copy é que muda. Sobrescrevível por env.
+const ZAP_RECOVERY_50OFF = (process.env.ZAP_RECOVERY_CHECKOUT_50OFF_EN
+  || 'https://paggins.com/checkout/5fe0b9b8-98d9-4d76-94c6-44502419724c').trim();
+
 function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
-  // Route to different remarketing pages based on email number
-  // Email 1 → /remarketing/offer/ (EN: $37, ES: $27)
-  // Email 2 → /remarketing/lastchance/ (EN: $27, ES: $18)
-  // Email 3 → /remarketing/expired/ (EN: $17, ES: $9)
-  const pages = { 1: 'offer', 2: 'lastchance', 3: 'expired' };
-  const page = pages[emailNum] || 'offer';
-  
-  let base;
-  if (language === 'es') {
-    base = funnelSource === 'mtz'
-      ? `${TRACKING_BASE}/mtz-es/remarketing/${page}/`
-      : `${TRACKING_BASE}/espanhol/remarketing/${page}/`;
-  } else {
-    base = funnelSource === 'mtz'
-      ? `${TRACKING_BASE}/mtz-en/remarketing/${page}/`
-      : `${TRACKING_BASE}/ingles/remarketing/${page}/`;
-  }
   const params = new URLSearchParams({
     email: '%EMAIL%',
     utm_source: `email_blast_${language}`,
@@ -89,7 +77,21 @@ function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
     utm_content: `blast_email${emailNum}`,
     src: 'ac_blast',
   });
-  return `${base}?${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+  const qs = params.toString().replace(/%25EMAIL%25/g, '%EMAIL%');
+
+  // EN: os 3 e-mails levam ao checkout de 50% do Paggins, via bridge /go/pp
+  // (302 + e-mail look-alike, sem o e-mail real no processador).
+  if (language !== 'es') {
+    return `${TRACKING_BASE}/go/pp?u=${encodeURIComponent(ZAP_RECOVERY_50OFF)}&${qs}`;
+  }
+
+  // ES: mantém as páginas de remarketing (escada antiga na PerfectPay).
+  const pages = { 1: 'offer', 2: 'lastchance', 3: 'expired' };
+  const page = pages[emailNum] || 'offer';
+  const base = funnelSource === 'mtz'
+    ? `${TRACKING_BASE}/mtz-es/remarketing/${page}/`
+    : `${TRACKING_BASE}/espanhol/remarketing/${page}/`;
+  return `${base}?${qs}`;
 }
 
 function trackedClick(rawUrl, language, emailNum = 1) {
@@ -103,7 +105,7 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
 
   // Price configurations - Wave 2 (same prices, different copy)
   const prices = {
-    en: { 1: '$37', 2: '$27', 3: '$17' },
+    en: { 1: '50% OFF', 2: '50% OFF', 3: '50% OFF' },
     es: { 1: '$27', 2: '$18', 3: '$9' },
   };
   const price = prices[language][emailNum] || prices[language][1];
@@ -150,7 +152,7 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
 </div>
 <p style="margin:18px 0;">Your report is still saved. But <strong>we can't hold it forever</strong>.</p>`,
         cta: `UNLOCK MY REPORT - ${price}`,
-        urgency: 'Price drops to $27 tomorrow if you miss this.',
+        urgency: 'Your 50% discount expires soon — then it\u2019s back to full price.',
       },
       3: { // Emotional/Decision - Stop wondering
         badge: 'DECISION TIME',
