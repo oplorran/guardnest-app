@@ -246,7 +246,7 @@ function upsellInboxBar(req, res, next) {
                         // Páginas geradas pelo build_upsells.py (data-zs-upsell="v2") já têm
                         // layout próprio e recusa discreta: recebem só a faixa, sem o
                         // enxugamento que força o botão vermelho e a geometria do CTA.
-                        const v2 = html.includes('data-zs-upsell="v2"');
+                        const v2 = html.includes('data-zs-upsell="v2"') || html.includes('data-zs-upsell="v3"');
                         const extra = (compactOn() && !v2 ? compactCss() : '') + barHtml(lang);
                         html = html.replace('</body>', extra + '</body>');
                         buf = Buffer.from(html, 'utf8');

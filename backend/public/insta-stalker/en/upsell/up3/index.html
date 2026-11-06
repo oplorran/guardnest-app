@@ -64,19 +64,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-    :root{--bg:#fff;--ink:#0e1116;--text:#374151;--muted:#6b7280;--faint:#f3f4f6;--line:#e5e7eb;--accent:#6d28d9;--accent-2:#7c3aed;--accent-weak:#f4f0fd;--red:#b91c1c;}
+    :root{--bg:#fff;--ink:#0e1116;--text:#374151;--muted:#6b7280;--faint:#f3f4f6;--line:#e5e7eb;--green:#16a34a;--green-2:#22c55e;--green-weak:#f0fdf4;--green-border:#bbf7d0;--red:#b91c1c;}
     *{box-sizing:border-box;}
     html,body{max-width:100vw;}
     html{overflow-x:hidden;}
-    body{overflow-x:clip;}
-    body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
+    body{overflow-x:clip;margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
     .loading-overlay{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .5s ease;padding:24px;}
     .loading-overlay.fade-out{opacity:0;pointer-events:none;}
     .loading-container{width:100%;max-width:360px;}
     .loading-icon{font-size:30px;text-align:center;margin-bottom:18px;}
     .loading-title{font-size:16px;font-weight:600;text-align:center;margin:0 0 22px;}
     .progress-wrapper{background:var(--faint);border-radius:99px;height:3px;overflow:hidden;margin-bottom:22px;}
-    .progress-bar{height:100%;width:0%;background:var(--accent);transition:width .45s ease;}
+    .progress-bar{height:100%;width:0%;background:var(--green);transition:width .45s ease;}
     .loading-steps{list-style:none;padding:0;margin:0;}
     .loading-step{display:flex;align-items:center;gap:11px;padding:7px 0;font-size:13.5px;color:#c2c5cc;opacity:0;transform:translateY(4px);transition:all .4s ease;}
     .loading-step.active,.loading-step.done{opacity:1;transform:none;}
@@ -84,31 +83,33 @@
     .loading-step.done{color:var(--muted);}
     .loading-step .step-icon{width:18px;height:18px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;}
     .loading-step .step-icon.pending{border:1.5px solid var(--line);}
-    .loading-step.active .step-icon.pending{border-color:var(--accent);}
-    .loading-step .step-icon.check{background:var(--accent);color:#fff;border:0;}
+    .loading-step.active .step-icon.pending{border-color:var(--green);}
+    .loading-step .step-icon.check{background:var(--green);color:#fff;border:0;}
     .page.hidden-content{opacity:0;pointer-events:none;}
     .page.reveal-content{animation:fade .5s ease forwards;}
     @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-    .timerbar{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;text-align:center;font-size:12.5px;font-weight:600;padding:9px 12px;}
-    .timerbar b{color:#facc15;font-variant-numeric:tabular-nums;}
-    .wrap{max-width:440px;margin:0 auto;padding:26px 20px 110px;}
+    .wrap{max-width:440px;margin:0 auto;padding:20px 20px 100px;}
     .center{text-align:center;}
-    .greet{display:none;text-align:center;font-size:13px;font-weight:700;color:#15803d;margin:0 0 10px;}
-    .badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--accent);background:var(--accent-weak);padding:5px 11px;border-radius:99px;}
-    .headline{font-size:28px;line-height:1.16;font-weight:900;letter-spacing:-.7px;text-align:center;margin:0 0 14px;}
-    .headline .hl{color:var(--accent);}
-    .urgency{text-align:center;font-size:13.5px;font-weight:700;color:var(--red);background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:9px 12px;margin:0 0 14px;}
-    .subhead{font-size:15.5px;color:var(--text);text-align:center;margin:0 0 20px;}
+    .greet{display:none;text-align:center;font-size:13px;font-weight:700;color:var(--green);margin:0 0 10px;}
+    .unlock-box{background:var(--green-weak);border:1px solid var(--green-border);border-radius:14px;padding:16px 18px;margin:0 0 22px;}
+    .unlock-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#c2410c;margin:0 0 8px;}
+    .unlock-sub{font-size:14px;color:var(--text);margin:0;line-height:1.45;}
+    .unlock-sub b{color:var(--ink);}
+    .headline{font-size:26px;line-height:1.18;font-weight:900;letter-spacing:-.5px;margin:0 0 12px;}
+    .subhead{font-size:15px;color:var(--text);margin:0 0 20px;line-height:1.5;}
+    .card{background:var(--faint);border-left:4px solid var(--green);border-radius:0 12px 12px 0;padding:14px 16px;margin:0 0 20px;}
+    .card h3{font-size:15px;font-weight:800;margin:0 0 6px;color:var(--ink);}
+    .card p{font-size:14px;color:var(--text);margin:0;line-height:1.5;}
     .wg{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 20px;background:#fafafa;}
     .wg.dark{background:#0f1115;border-color:#1f2430;color:#e5e7eb;}
     .wg-title{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 10px;}
     .wg.dark .wg-title{color:#9ca3af;}
     .wg-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;padding:8px 0;border-bottom:1px dashed var(--line);}
     .wg-row:last-child{border-bottom:0;}
-    .wg-row.hi{background:var(--accent-weak);margin:8px -8px 0;padding:10px 8px;border-radius:9px;border:0;}
+    .wg-row.hi{background:var(--green-weak);margin:8px -8px 0;padding:10px 8px;border-radius:9px;border:0;}
     .wg-val{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
     .wg-val.bad{color:var(--red);}
-    .wg-val.good{color:var(--accent);}
+    .wg-val.good{color:var(--green);}
     .wg-bar,.cmp-bar{height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:6px 0 4px;}
     .wg-bar i,.cmp-bar i{display:block;height:100%;border-radius:99px;}
     .wg-bar i{background:#ef4444;}
@@ -118,16 +119,11 @@
     .bub{background:#1f2430;border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:center;}
     .bub:last-child{margin-bottom:0;}
     .bub .tag{font-size:10.5px;font-weight:800;color:#f87171;white-space:nowrap;}
-    .map{position:relative;height:150px;border-radius:10px;overflow:hidden;background:#e8eef3;background-image:linear-gradient(#d5dde4 1px,transparent 1px),linear-gradient(90deg,#d5dde4 1px,transparent 1px);background-size:26px 26px;filter:blur(1.2px);}
-    .map .road{position:absolute;background:#fff;}
-    .pin{position:absolute;width:15px;height:15px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.22);}
-    .pin.p2{background:#f59e0b;box-shadow:0 0 0 5px rgba(245,158,11,.22);}
-    .map-leg{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-top:10px;}
     .alert{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.04);}
     .alert:last-child{margin-bottom:0;}
     .alert b{display:block;font-size:13px;}
     .alert span{display:block;font-size:11.5px;color:var(--muted);}
-    .chat .me{background:var(--accent);color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13px;margin:0 0 8px auto;max-width:82%;width:fit-content;}
+    .chat .me{background:var(--green);color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13px;margin:0 0 8px auto;max-width:82%;width:fit-content;}
     .chat .ai{background:#fff;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:13px;max-width:92%;}
     .doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.06);}
     .doc h4{margin:0 0 2px;font-size:13px;letter-spacing:1.5px;}
@@ -142,33 +138,26 @@
     .viewers .av:nth-child(3){background:linear-gradient(135deg,#fbbf24,#f97316);}
     .viewers .av:nth-child(4){background:linear-gradient(135deg,#34d399,#0ea5e9);}
     .viewers .you{margin-left:16px;font-size:12px;font-weight:800;color:var(--red);background:#fef2f2;border:1px solid #fecaca;border-radius:99px;padding:4px 10px;}
-    .value{list-style:none;padding:0;margin:0 0 22px;}
-    .value li{display:flex;align-items:flex-start;gap:11px;font-size:15px;font-weight:600;padding:9px 0;}
+    .map{position:relative;height:150px;border-radius:10px;overflow:hidden;background:#e8eef3;background-image:linear-gradient(#d5dde4 1px,transparent 1px),linear-gradient(90deg,#d5dde4 1px,transparent 1px);background-size:26px 26px;filter:blur(1.2px);}
+    .map .road{position:absolute;background:#fff;}
+    .pin{position:absolute;width:15px;height:15px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.22);}
+    .pin.p2{background:#f59e0b;box-shadow:0 0 0 5px rgba(245,158,11,.22);}
+    .map-leg{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-top:10px;}
+    .value{list-style:none;padding:0;margin:0 0 20px;}
+    .value li{display:flex;align-items:flex-start;gap:10px;font-size:14.5px;font-weight:600;padding:8px 0;}
     .value li svg{flex-shrink:0;margin-top:2px;}
-    #qbx{display:none;text-align:center;margin:0 0 18px;}
-    #qbx .amt{display:block;font-size:34px;font-weight:800;letter-spacing:-1px;}
-    #qbx .fine{display:block;font-size:12px;color:var(--muted);margin-top:4px;}
-    .btn-mega{display:block;width:100%;text-decoration:none;text-align:center;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:17px;font-weight:800;padding:18px;border-radius:13px;border:0;box-shadow:0 10px 26px rgba(109,40,217,.3);animation:pulse 2.2s ease-in-out infinite;}
-    .btn-mega:active{transform:scale(.99);}
-    @keyframes pulse{0%,100%{box-shadow:0 10px 26px rgba(109,40,217,.3)}50%{box-shadow:0 10px 36px rgba(109,40,217,.5)}}
-    .secure{text-align:center;font-size:12.5px;color:var(--muted);margin:10px 0 0;}
-    .decline-link{display:block;text-align:center;margin:16px auto 0;font-size:13.5px;color:#9ca3af;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
-    .decline-link:hover{color:var(--muted);}
-    .quote{margin:24px 0 0;padding:14px 15px;border-radius:12px;background:#fafafa;border:1px solid var(--line);}
-    .quote .stars{color:#f59e0b;font-size:13px;letter-spacing:1px;}
-    .quote p{margin:6px 0;font-size:14px;font-style:italic;color:var(--text);}
-    .quote .who{font-size:12px;color:var(--muted);font-weight:700;}
-    .social{text-align:center;margin:20px 0 0;font-size:13px;color:var(--muted);}
-    .social b{color:var(--ink);font-weight:800;}
+    .btn-continue{display:block;width:100%;text-decoration:none;text-align:center;cursor:pointer;background:linear-gradient(135deg,var(--green),var(--green-2));color:#fff;font-size:17px;font-weight:800;padding:18px;border-radius:13px;border:0;box-shadow:0 8px 24px rgba(22,163,74,.3);transition:box-shadow .2s ease;}
+    .btn-continue:hover{box-shadow:0 10px 30px rgba(22,163,74,.4);}
+    .btn-continue:active{transform:scale(.99);}
     .footer{text-align:center;margin-top:28px;}
     .smallprint{font-size:11px;color:#b8bcc4;}
     .sticky{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);box-shadow:0 -6px 18px rgba(0,0,0,.08);transform:translateY(110%);transition:transform .3s ease;}
     .sticky.on{transform:none;}
-    .sticky .btn-mega{max-width:440px;margin:0 auto;padding:15px;animation:none;}
-    @media (max-width:480px){.headline{font-size:25px;}.wrap{padding-top:20px;}}
+    .sticky .btn-continue{max-width:440px;margin:0 auto;padding:15px;}
+    @media (max-width:480px){.headline{font-size:23px;}.wrap{padding-top:16px;}}
     </style>
 </head>
-<body data-zs-upsell="v2">
+<body data-zs-upsell="v3">
     <div class="loading-overlay" id="loadingOverlay">
         <div class="loading-container">
             <div class="loading-icon">⚡</div>
@@ -176,7 +165,7 @@
             <div class="progress-wrapper"><div class="progress-bar" id="progressBar"></div></div>
             <ul class="loading-steps">
                 <li class="loading-step"><span class="step-icon pending"></span><span>Payment confirmed</span></li>
-                <li class="loading-step"><span class="step-icon pending"></span><span>Securing one-tap access</span></li>
+                <li class="loading-step"><span class="step-icon pending"></span><span>Securing your access</span></li>
                 <li class="loading-step"><span class="step-icon pending"></span><span>Measuring queue length</span></li>
                 <li class="loading-step"><span class="step-icon pending"></span><span>Reserving a VIP slot</span></li>
                 <li class="loading-step"><span class="step-icon pending"></span><span>Ready</span></li>
@@ -185,30 +174,27 @@
     </div>
 
     <div class="page" id="mainPage">
-        <div class="timerbar" id="timerbar">🔥 Your one-tap upgrade expires in <b id="cdown">10:00</b></div>
         <div class="wrap">
             <p class="greet" id="greet"></p>
-            <div class="center"><span class="badge">⚡ VIP Priority</span></div>
-            <h1 class="headline">Get your results in <span class="hl">5 minutes</span>, not 3 days.</h1>
-            <p class="urgency">In 3 days they can delete everything you&rsquo;re about to see.</p>
+            <div class="unlock-box">
+                <div class="unlock-badge">&#9889; New Service Unlocked</div>
+                <p class="unlock-sub">As a new member, <b>VIP Priority</b> has been unlocked for your account — available to add for the next <b>15 minutes</b>.</p>
+            </div>
+            <h1 class="headline">Your Report Is Ready in 5 Minutes — Not 3 Days.</h1>
             <p class="subhead">Standard reports wait in line for up to 72 hours. VIP jumps yours to the front and delivers everything in minutes.</p>
-            <div class="wg"><div class="wg-title">Delivery time</div><div class="cmp-row" style="margin-top:0"><span>Standard queue &middot; <span class="wg-val bad" id="qpos">#3,118</span></span><b class="wg-val bad">up to 72h</b></div><div class="cmp-bar"><i style="width:100%;background:#ef4444"></i></div><div class="cmp-row"><span><b>VIP Priority</b></span><b class="wg-val good">~5 min</b></div><div class="cmp-bar"><i style="width:5%;background:#6d28d9"></i></div></div>
+            <div class="card"><h3>In 3 Days, The Evidence Could Be Gone</h3><p>Stories vanish. Messages get unsent. Profiles go private. Every hour you wait is another hour they can clean up. VIP members don’t wait.</p></div>
+            <div class="wg"><div class="wg-title">Delivery time</div><div class="cmp-row" style="margin-top:0"><span>Standard queue · <span class="wg-val bad" id="qpos">#3,118</span></span><b class="wg-val bad">up to 72h</b></div><div class="cmp-bar"><i style="width:100%;background:#ef4444"></i></div><div class="cmp-row"><span><b>VIP Priority</b></span><b class="wg-val good">~5 min</b></div><div class="cmp-bar"><i style="width:5%;background:var(--green)"></i></div></div>
             <ul class="value">
-                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Your full report in about 5 minutes</span></li>
-                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Front of the line on every future search</span></li>
-                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Priority support from our team</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Your full report in about 5 minutes</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Front of the line on every future search</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Priority support from our team</span></li>
             </ul>
-            <div id="qbx"><span class="amt">$43</span><span class="fine">One-time &middot; added to your report</span></div>
-            <a href="https://api.paggins.com/offers/b58ce0ed-adeb-4add-b99a-64ee03ba2319/accept?offerProductId=6b5dc238-d8c9-4599-8881-a57d64652932" class="btn-mega" id="mainCta" role="button">Yes &mdash; get my results in 5 minutes</a>
-            <p class="secure">🔒 One tap &middot; same card &middot; 60-day money-back guarantee</p>
-            <a href="https://api.paggins.com/offers/b58ce0ed-adeb-4add-b99a-64ee03ba2319/decline" class="decline-link">No thanks, I&rsquo;ll wait 3 days</a>
-            <div class="quote"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&ldquo;I couldn&rsquo;t spend three more days not knowing. Five minutes later I had everything.&rdquo;</p><div class="who">Tiffany G. &middot; verified buyer</div></div>
-            <p class="social"><b class="scount">1,904</b> people went VIP today</p>
-            <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> Gram Detect &middot; one-click checkout</div></footer>
+            <a href="https://api.paggins.com/offers/b58ce0ed-adeb-4add-b99a-64ee03ba2319/accept?offerProductId=6b5dc238-d8c9-4599-8881-a57d64652932" class="btn-continue" id="mainCta" role="button">Continue →</a>
+            <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> Gram Detect</div></footer>
         </div>
     </div>
 
-    <div class="sticky" id="stickyCta"><a href="https://api.paggins.com/offers/b58ce0ed-adeb-4add-b99a-64ee03ba2319/accept?offerProductId=6b5dc238-d8c9-4599-8881-a57d64652932" class="btn-mega" role="button">Yes &mdash; get my results in 5 minutes</a></div>
+    <div class="sticky" id="stickyCta"><a href="https://api.paggins.com/offers/b58ce0ed-adeb-4add-b99a-64ee03ba2319/accept?offerProductId=6b5dc238-d8c9-4599-8881-a57d64652932" class="btn-continue" role="button">Continue →</a></div>
 
     <script src="../polyfills.js?v=8.0"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
@@ -217,61 +203,31 @@
     (function () {
         function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 
-        // Saudação: primeiro nome e @ do alvo, quando vierem na URL ou já
-        // estiverem salvos neste domínio (funil no mesmo host).
         try {
             var q = new URLSearchParams(location.search);
             var nm = String(q.get('first_name') || q.get('name') || q.get('fn') || ls('userName')).trim().split(/\s+/)[0];
             if (!nm || nm.length > 24 || /@/.test(nm)) nm = '';
             if (nm) nm = nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase();
-            var tg = String(q.get('insta_user') || q.get('target') || ls('espionado_username') || ls('instagram_username')).replace(/^@+/, '').trim();
-            if (!/^[A-Za-z0-9._]{1,30}$/.test(tg) || tg === 'unknown') tg = '';
+            var tg = String(q.get('insta_user') || q.get('target') || q.get('phone') || ls('espionado_username') || ls('instagram_username') || ls('target_phone')).replace(/^@+/, '').trim();
+            if (tg.length > 30 || tg === 'unknown') tg = '';
             var msg = '';
-            if (nm && tg) msg = '{name}, your report on {target} is ready';
-            else if (tg) msg = 'Your report on {target} is ready';
+            if (nm && tg) msg = '{name}, your report on @{target} is ready';
+            else if (tg) msg = 'Your report on @{target} is ready';
             else if (nm) msg = '{name}, your purchase is confirmed';
             if (msg) {
                 var g = document.getElementById('greet');
-                g.textContent = '\u2713 ' + msg.replace('{name}', nm).replace('{target}', '@' + tg);
+                g.textContent = '\u2713 ' + msg.replace('{name}', nm).replace('{target}', tg);
                 g.style.display = 'block';
             }
         } catch (e) {}
 
-        // Timer fica logo abaixo da faixa fixa de "acesso enviado" (quando existir).
         function syncTop() {
-            var b = document.getElementById('zsp-inbox-bar'), t = document.getElementById('timerbar');
-            if (t) t.style.top = (b ? b.offsetHeight : 0) + 'px';
+            var b = document.getElementById('zsp-inbox-bar'), w = document.querySelector('.wrap');
+            if (b && w) w.style.paddingTop = (b.offsetHeight + 16) + 'px';
         }
         window.addEventListener('load', syncTop);
         window.addEventListener('resize', syncTop);
         setTimeout(syncTop, 400); setTimeout(syncTop, 1500);
-
-        // Contagem regressiva por sessão (urgência; reinicia ao expirar).
-        var key = 'cs_cd_' + location.pathname, end = Number(sessionStorage.getItem(key) || 0);
-        if (!end || end < Date.now()) { end = Date.now() + 10 * 60 * 1000; sessionStorage.setItem(key, String(end)); }
-        var cd = document.getElementById('cdown');
-        (function tick() {
-            if (end <= Date.now()) { end = Date.now() + 10 * 60 * 1000; sessionStorage.setItem(key, String(end)); }
-            var s = Math.max(0, Math.round((end - Date.now()) / 1000)), m = Math.floor(s / 60), r = s % 60;
-            if (cd) cd.textContent = (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
-            setTimeout(tick, 1000);
-        })();
-
-        function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
-
-        // Prova social viva.
-        var sc = document.querySelector('.scount');
-        if (sc) setInterval(function () { sc.textContent = fmt((Number(sc.textContent.replace(/\D/g, '')) || 0) + 1); }, 27000);
-
-        // Posição na fila: vai andando devagar, sem nunca zerar.
-        var qp = document.getElementById('qpos');
-        if (qp) {
-            var floor = Math.round((Number(qp.textContent.replace(/\D/g, '')) || 2384) * 0.8);
-            setInterval(function () {
-                var v = Number(qp.textContent.replace(/\D/g, '')) || 0;
-                if (v > floor) qp.textContent = '#' + fmt(v - (1 + Math.floor(Math.random() * 3)));
-            }, 3500);
-        }
 
         // CTA fixo no rodapé quando o principal sai da tela.
         var main = document.getElementById('mainCta'), sticky = document.getElementById('stickyCta');
@@ -281,8 +237,7 @@
             }).observe(main);
         }
 
-        // Paggins (SDK externo): repassa os parâmetros da URL da VSL para os links
-        // de aceitar/recusar (contexto da sessão pós-compra). Idempotente.
+        // Paggins: repassa os parâmetros da URL para os links de aceitar.
         function fwd() {
             var inc; try { inc = new URLSearchParams(location.search); } catch (e) { return; }
             var lks = document.querySelectorAll('a[href*="api.paggins.com/offers/"]');
@@ -298,7 +253,7 @@
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fwd);
         setTimeout(fwd, 1800);
 
-        // Overlay de preparação (~3,5s) antes de revelar a oferta.
+        // Overlay de preparação (~3s) antes de revelar a oferta.
         var ov = document.getElementById('loadingOverlay'), mp = document.getElementById('mainPage');
         var pb = document.getElementById('progressBar'), st = document.querySelectorAll('.loading-step');
         if (!ov || !mp) return;
@@ -313,7 +268,7 @@
             if (i < st.length) {
                 st[i].classList.add('active');
                 if (pb) pb.style.width = Math.round((i + 1) / st.length * 100) + '%';
-                i++; setTimeout(step, 700);
+                i++; setTimeout(step, 600);
             } else {
                 setTimeout(function () {
                     ov.classList.add('fade-out');

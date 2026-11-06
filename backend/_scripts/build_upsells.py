@@ -6,15 +6,16 @@ um dicionário de copy por funil e idioma.
 Uso:
     python3 backend/_scripts/build_upsells.py credits en
     python3 backend/_scripts/build_upsells.py insta en
+    python3 backend/_scripts/build_upsells.py zap en
 
 Saídas:
     credits -> backend/public/credits/<lang>/upsell/cuN/index.html
     insta   -> backend/public/insta-stalker/<lang>/upsell/upN/index.html
+    zap     -> perfectpay/ingles/upsell/upN/index.html  (EN only, guardnest)
 
-Cada página vende um RESULTADO, com um elemento visual próprio. Links
-accept/decline do Paggins ficam em LINKS; sem eles, os botões só avançam pra
-próxima etapa. No Instagram, os scripts de tracking do <head> (pixel, fc.js,
-CAPI por etapa, afiliado) vêm de partials/insta-<lang>/upN.head.html.
+Formato "Continue →": sem botão de recusa, sem preço, sem depoimento, sem prova
+social. O upsell parece uma etapa de ativação da conta. O "Continue" leva ao
+accept do Paggins; quem não quer, simplesmente não clica.
 """
 import os
 import sys
@@ -22,8 +23,9 @@ from string import Template
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUBLIC = os.path.join(HERE, '..', 'public')
+REPO = os.path.join(HERE, '..', '..')
 
-CHECK = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" '
+CHECK = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" '
          'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
          '<polyline points="20 6 9 17 4 12"/></svg>')
 LOCK = '<span class="lock">&#128274; Locked</span>'
@@ -43,19 +45,18 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-    :root{--bg:#fff;--ink:#0e1116;--text:#374151;--muted:#6b7280;--faint:#f3f4f6;--line:#e5e7eb;--accent:#6d28d9;--accent-2:#7c3aed;--accent-weak:#f4f0fd;--red:#b91c1c;}
+    :root{--bg:#fff;--ink:#0e1116;--text:#374151;--muted:#6b7280;--faint:#f3f4f6;--line:#e5e7eb;--green:#16a34a;--green-2:#22c55e;--green-weak:#f0fdf4;--green-border:#bbf7d0;--red:#b91c1c;}
     *{box-sizing:border-box;}
     html,body{max-width:100vw;}
     html{overflow-x:hidden;}
-    body{overflow-x:clip;}
-    body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
+    body{overflow-x:clip;margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
     .loading-overlay{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .5s ease;padding:24px;}
     .loading-overlay.fade-out{opacity:0;pointer-events:none;}
     .loading-container{width:100%;max-width:360px;}
     .loading-icon{font-size:30px;text-align:center;margin-bottom:18px;}
     .loading-title{font-size:16px;font-weight:600;text-align:center;margin:0 0 22px;}
     .progress-wrapper{background:var(--faint);border-radius:99px;height:3px;overflow:hidden;margin-bottom:22px;}
-    .progress-bar{height:100%;width:0%;background:var(--accent);transition:width .45s ease;}
+    .progress-bar{height:100%;width:0%;background:var(--green);transition:width .45s ease;}
     .loading-steps{list-style:none;padding:0;margin:0;}
     .loading-step{display:flex;align-items:center;gap:11px;padding:7px 0;font-size:13.5px;color:#c2c5cc;opacity:0;transform:translateY(4px);transition:all .4s ease;}
     .loading-step.active,.loading-step.done{opacity:1;transform:none;}
@@ -63,31 +64,33 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
     .loading-step.done{color:var(--muted);}
     .loading-step .step-icon{width:18px;height:18px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;}
     .loading-step .step-icon.pending{border:1.5px solid var(--line);}
-    .loading-step.active .step-icon.pending{border-color:var(--accent);}
-    .loading-step .step-icon.check{background:var(--accent);color:#fff;border:0;}
+    .loading-step.active .step-icon.pending{border-color:var(--green);}
+    .loading-step .step-icon.check{background:var(--green);color:#fff;border:0;}
     .page.hidden-content{opacity:0;pointer-events:none;}
     .page.reveal-content{animation:fade .5s ease forwards;}
     @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-    .timerbar{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;text-align:center;font-size:12.5px;font-weight:600;padding:9px 12px;}
-    .timerbar b{color:#facc15;font-variant-numeric:tabular-nums;}
-    .wrap{max-width:440px;margin:0 auto;padding:26px 20px 110px;}
+    .wrap{max-width:440px;margin:0 auto;padding:20px 20px 100px;}
     .center{text-align:center;}
-    .greet{display:none;text-align:center;font-size:13px;font-weight:700;color:#15803d;margin:0 0 10px;}
-    .badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--accent);background:var(--accent-weak);padding:5px 11px;border-radius:99px;}
-    .headline{font-size:28px;line-height:1.16;font-weight:900;letter-spacing:-.7px;text-align:center;margin:0 0 14px;}
-    .headline .hl{color:var(--accent);}
-    .urgency{text-align:center;font-size:13.5px;font-weight:700;color:var(--red);background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:9px 12px;margin:0 0 14px;}
-    .subhead{font-size:15.5px;color:var(--text);text-align:center;margin:0 0 20px;}
+    .greet{display:none;text-align:center;font-size:13px;font-weight:700;color:var(--green);margin:0 0 10px;}
+    .unlock-box{background:var(--green-weak);border:1px solid var(--green-border);border-radius:14px;padding:16px 18px;margin:0 0 22px;}
+    .unlock-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#c2410c;margin:0 0 8px;}
+    .unlock-sub{font-size:14px;color:var(--text);margin:0;line-height:1.45;}
+    .unlock-sub b{color:var(--ink);}
+    .headline{font-size:26px;line-height:1.18;font-weight:900;letter-spacing:-.5px;margin:0 0 12px;}
+    .subhead{font-size:15px;color:var(--text);margin:0 0 20px;line-height:1.5;}
+    .card{background:var(--faint);border-left:4px solid var(--green);border-radius:0 12px 12px 0;padding:14px 16px;margin:0 0 20px;}
+    .card h3{font-size:15px;font-weight:800;margin:0 0 6px;color:var(--ink);}
+    .card p{font-size:14px;color:var(--text);margin:0;line-height:1.5;}
     .wg{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 20px;background:#fafafa;}
     .wg.dark{background:#0f1115;border-color:#1f2430;color:#e5e7eb;}
     .wg-title{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 10px;}
     .wg.dark .wg-title{color:#9ca3af;}
     .wg-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;padding:8px 0;border-bottom:1px dashed var(--line);}
     .wg-row:last-child{border-bottom:0;}
-    .wg-row.hi{background:var(--accent-weak);margin:8px -8px 0;padding:10px 8px;border-radius:9px;border:0;}
+    .wg-row.hi{background:var(--green-weak);margin:8px -8px 0;padding:10px 8px;border-radius:9px;border:0;}
     .wg-val{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
     .wg-val.bad{color:var(--red);}
-    .wg-val.good{color:var(--accent);}
+    .wg-val.good{color:var(--green);}
     .wg-bar,.cmp-bar{height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:6px 0 4px;}
     .wg-bar i,.cmp-bar i{display:block;height:100%;border-radius:99px;}
     .wg-bar i{background:#ef4444;}
@@ -97,16 +100,11 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
     .bub{background:#1f2430;border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:center;}
     .bub:last-child{margin-bottom:0;}
     .bub .tag{font-size:10.5px;font-weight:800;color:#f87171;white-space:nowrap;}
-    .map{position:relative;height:150px;border-radius:10px;overflow:hidden;background:#e8eef3;background-image:linear-gradient(#d5dde4 1px,transparent 1px),linear-gradient(90deg,#d5dde4 1px,transparent 1px);background-size:26px 26px;filter:blur(1.2px);}
-    .map .road{position:absolute;background:#fff;}
-    .pin{position:absolute;width:15px;height:15px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.22);}
-    .pin.p2{background:#f59e0b;box-shadow:0 0 0 5px rgba(245,158,11,.22);}
-    .map-leg{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-top:10px;}
     .alert{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.04);}
     .alert:last-child{margin-bottom:0;}
     .alert b{display:block;font-size:13px;}
     .alert span{display:block;font-size:11.5px;color:var(--muted);}
-    .chat .me{background:var(--accent);color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13px;margin:0 0 8px auto;max-width:82%;width:fit-content;}
+    .chat .me{background:var(--green);color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13px;margin:0 0 8px auto;max-width:82%;width:fit-content;}
     .chat .ai{background:#fff;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:13px;max-width:92%;}
     .doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.06);}
     .doc h4{margin:0 0 2px;font-size:13px;letter-spacing:1.5px;}
@@ -121,33 +119,26 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
     .viewers .av:nth-child(3){background:linear-gradient(135deg,#fbbf24,#f97316);}
     .viewers .av:nth-child(4){background:linear-gradient(135deg,#34d399,#0ea5e9);}
     .viewers .you{margin-left:16px;font-size:12px;font-weight:800;color:var(--red);background:#fef2f2;border:1px solid #fecaca;border-radius:99px;padding:4px 10px;}
-    .value{list-style:none;padding:0;margin:0 0 22px;}
-    .value li{display:flex;align-items:flex-start;gap:11px;font-size:15px;font-weight:600;padding:9px 0;}
+    .map{position:relative;height:150px;border-radius:10px;overflow:hidden;background:#e8eef3;background-image:linear-gradient(#d5dde4 1px,transparent 1px),linear-gradient(90deg,#d5dde4 1px,transparent 1px);background-size:26px 26px;filter:blur(1.2px);}
+    .map .road{position:absolute;background:#fff;}
+    .pin{position:absolute;width:15px;height:15px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.22);}
+    .pin.p2{background:#f59e0b;box-shadow:0 0 0 5px rgba(245,158,11,.22);}
+    .map-leg{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-top:10px;}
+    .value{list-style:none;padding:0;margin:0 0 20px;}
+    .value li{display:flex;align-items:flex-start;gap:10px;font-size:14.5px;font-weight:600;padding:8px 0;}
     .value li svg{flex-shrink:0;margin-top:2px;}
-    #qbx{display:none;text-align:center;margin:0 0 18px;}
-    #qbx .amt{display:block;font-size:34px;font-weight:800;letter-spacing:-1px;}
-    #qbx .fine{display:block;font-size:12px;color:var(--muted);margin-top:4px;}
-    .btn-mega{display:block;width:100%;text-decoration:none;text-align:center;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:17px;font-weight:800;padding:18px;border-radius:13px;border:0;box-shadow:0 10px 26px rgba(109,40,217,.3);animation:pulse 2.2s ease-in-out infinite;}
-    .btn-mega:active{transform:scale(.99);}
-    @keyframes pulse{0%,100%{box-shadow:0 10px 26px rgba(109,40,217,.3)}50%{box-shadow:0 10px 36px rgba(109,40,217,.5)}}
-    .secure{text-align:center;font-size:12.5px;color:var(--muted);margin:10px 0 0;}
-    .decline-link{display:block;text-align:center;margin:16px auto 0;font-size:13.5px;color:#9ca3af;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
-    .decline-link:hover{color:var(--muted);}
-    .quote{margin:24px 0 0;padding:14px 15px;border-radius:12px;background:#fafafa;border:1px solid var(--line);}
-    .quote .stars{color:#f59e0b;font-size:13px;letter-spacing:1px;}
-    .quote p{margin:6px 0;font-size:14px;font-style:italic;color:var(--text);}
-    .quote .who{font-size:12px;color:var(--muted);font-weight:700;}
-    .social{text-align:center;margin:20px 0 0;font-size:13px;color:var(--muted);}
-    .social b{color:var(--ink);font-weight:800;}
+    .btn-continue{display:block;width:100%;text-decoration:none;text-align:center;cursor:pointer;background:linear-gradient(135deg,var(--green),var(--green-2));color:#fff;font-size:17px;font-weight:800;padding:18px;border-radius:13px;border:0;box-shadow:0 8px 24px rgba(22,163,74,.3);transition:box-shadow .2s ease;}
+    .btn-continue:hover{box-shadow:0 10px 30px rgba(22,163,74,.4);}
+    .btn-continue:active{transform:scale(.99);}
     .footer{text-align:center;margin-top:28px;}
     .smallprint{font-size:11px;color:#b8bcc4;}
     .sticky{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);box-shadow:0 -6px 18px rgba(0,0,0,.08);transform:translateY(110%);transition:transform .3s ease;}
     .sticky.on{transform:none;}
-    .sticky .btn-mega{max-width:440px;margin:0 auto;padding:15px;animation:none;}
-    @media (max-width:480px){.headline{font-size:25px;}.wrap{padding-top:20px;}}
+    .sticky .btn-continue{max-width:440px;margin:0 auto;padding:15px;}
+    @media (max-width:480px){.headline{font-size:23px;}.wrap{padding-top:16px;}}
     </style>
 </head>
-<body data-zs-upsell="v2">
+<body data-zs-upsell="v3">
     <div class="loading-overlay" id="loadingOverlay">
         <div class="loading-container">
             <div class="loading-icon">$icon</div>
@@ -164,30 +155,27 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
     </div>
 
     <div class="page" id="mainPage">
-        <div class="timerbar" id="timerbar">$timer_label <b id="cdown">10:00</b></div>
         <div class="wrap">
             <p class="greet" id="greet"></p>
-            <div class="center"><span class="badge">$icon $eyebrow</span></div>
+            <div class="unlock-box">
+                <div class="unlock-badge">&#9889; $unlock_badge</div>
+                <p class="unlock-sub">$unlock_sub</p>
+            </div>
             <h1 class="headline">$headline</h1>
-            <p class="urgency">$urgency</p>
             <p class="subhead">$subhead</p>
+            <div class="card"><h3>$card_title</h3><p>$card_body</p></div>
             $widget
             <ul class="value">
                 <li>$check <span>$b1</span></li>
                 <li>$check <span>$b2</span></li>
                 <li>$check <span>$b3</span></li>
             </ul>
-            <div id="qbx"><span class="amt">$price</span><span class="fine">$price_fine</span></div>
-            <a href="$accept" class="btn-mega" id="mainCta" role="button">$cta</a>
-            <p class="secure">$secure</p>
-            <a href="$decline" class="decline-link">$decline_text</a>
-            <div class="quote"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&ldquo;$quote&rdquo;</p><div class="who">$quote_who &middot; $verified</div></div>
-            <p class="social"><b class="scount">$social_n</b> $social_text</p>
-            <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> $brand &middot; $footer_note</div></footer>
+            <a href="$accept" class="btn-continue" id="mainCta" role="button">$cta</a>
+            <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> $brand</div></footer>
         </div>
     </div>
 
-    <div class="sticky" id="stickyCta"><a href="$accept" class="btn-mega" role="button">$cta</a></div>
+    <div class="sticky" id="stickyCta"><a href="$accept" class="btn-continue" role="button">$cta</a></div>
 
     <script src="../polyfills.js?v=8.0"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
@@ -196,61 +184,31 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
     (function () {
         function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 
-        // Saudação: primeiro nome e @ do alvo, quando vierem na URL ou já
-        // estiverem salvos neste domínio (funil no mesmo host).
         try {
             var q = new URLSearchParams(location.search);
             var nm = String(q.get('first_name') || q.get('name') || q.get('fn') || ls('userName')).trim().split(/\s+/)[0];
             if (!nm || nm.length > 24 || /@/.test(nm)) nm = '';
             if (nm) nm = nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase();
-            var tg = String(q.get('insta_user') || q.get('target') || ls('espionado_username') || ls('instagram_username')).replace(/^@+/, '').trim();
-            if (!/^[A-Za-z0-9._]{1,30}$$/.test(tg) || tg === 'unknown') tg = '';
+            var tg = String(q.get('insta_user') || q.get('target') || q.get('phone') || ls('espionado_username') || ls('instagram_username') || ls('target_phone')).replace(/^@+/, '').trim();
+            if (tg.length > 30 || tg === 'unknown') tg = '';
             var msg = '';
             if (nm && tg) msg = '$greet_both';
             else if (tg) msg = '$greet_target';
             else if (nm) msg = '$greet_name';
             if (msg) {
                 var g = document.getElementById('greet');
-                g.textContent = '\u2713 ' + msg.replace('{name}', nm).replace('{target}', '@' + tg);
+                g.textContent = '\u2713 ' + msg.replace('{name}', nm).replace('{target}', tg);
                 g.style.display = 'block';
             }
         } catch (e) {}
 
-        // Timer fica logo abaixo da faixa fixa de "acesso enviado" (quando existir).
         function syncTop() {
-            var b = document.getElementById('zsp-inbox-bar'), t = document.getElementById('timerbar');
-            if (t) t.style.top = (b ? b.offsetHeight : 0) + 'px';
+            var b = document.getElementById('zsp-inbox-bar'), w = document.querySelector('.wrap');
+            if (b && w) w.style.paddingTop = (b.offsetHeight + 16) + 'px';
         }
         window.addEventListener('load', syncTop);
         window.addEventListener('resize', syncTop);
         setTimeout(syncTop, 400); setTimeout(syncTop, 1500);
-
-        // Contagem regressiva por sessão (urgência; reinicia ao expirar).
-        var key = 'cs_cd_' + location.pathname, end = Number(sessionStorage.getItem(key) || 0);
-        if (!end || end < Date.now()) { end = Date.now() + 10 * 60 * 1000; sessionStorage.setItem(key, String(end)); }
-        var cd = document.getElementById('cdown');
-        (function tick() {
-            if (end <= Date.now()) { end = Date.now() + 10 * 60 * 1000; sessionStorage.setItem(key, String(end)); }
-            var s = Math.max(0, Math.round((end - Date.now()) / 1000)), m = Math.floor(s / 60), r = s % 60;
-            if (cd) cd.textContent = (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
-            setTimeout(tick, 1000);
-        })();
-
-        function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
-
-        // Prova social viva.
-        var sc = document.querySelector('.scount');
-        if (sc) setInterval(function () { sc.textContent = fmt((Number(sc.textContent.replace(/\D/g, '')) || 0) + 1); }, 27000);
-
-        // Posição na fila: vai andando devagar, sem nunca zerar.
-        var qp = document.getElementById('qpos');
-        if (qp) {
-            var floor = Math.round((Number(qp.textContent.replace(/\D/g, '')) || 2384) * 0.8);
-            setInterval(function () {
-                var v = Number(qp.textContent.replace(/\D/g, '')) || 0;
-                if (v > floor) qp.textContent = '#' + fmt(v - (1 + Math.floor(Math.random() * 3)));
-            }, 3500);
-        }
 
         // CTA fixo no rodapé quando o principal sai da tela.
         var main = document.getElementById('mainCta'), sticky = document.getElementById('stickyCta');
@@ -260,8 +218,7 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
             }).observe(main);
         }
 
-        // Paggins (SDK externo): repassa os parâmetros da URL da VSL para os links
-        // de aceitar/recusar (contexto da sessão pós-compra). Idempotente.
+        // Paggins: repassa os parâmetros da URL para os links de aceitar.
         function fwd() {
             var inc; try { inc = new URLSearchParams(location.search); } catch (e) { return; }
             var lks = document.querySelectorAll('a[href*="api.paggins.com/offers/"]');
@@ -277,7 +234,7 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fwd);
         setTimeout(fwd, 1800);
 
-        // Overlay de preparação (~3,5s) antes de revelar a oferta.
+        // Overlay de preparação (~3s) antes de revelar a oferta.
         var ov = document.getElementById('loadingOverlay'), mp = document.getElementById('mainPage');
         var pb = document.getElementById('progressBar'), st = document.querySelectorAll('.loading-step');
         if (!ov || !mp) return;
@@ -292,7 +249,7 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
             if (i < st.length) {
                 st[i].classList.add('active');
                 if (pb) pb.style.width = Math.round((i + 1) / st.length * 100) + '%';
-                i++; setTimeout(step, 700);
+                i++; setTimeout(step, 600);
             } else {
                 setTimeout(function () {
                     ov.classList.add('fade-out');
@@ -314,262 +271,232 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
 # ===========================================================================
 CREDITS_COMMON = {
     'en': {
-        'timer_label': '\U0001F525 Your one-tap offer expires in',
-        'secure': '\U0001F512 One tap &middot; same card &middot; 60-day money-back guarantee',
-        'price_fine': 'One-time &middot; added to your console',
-        'footer_note': 'one-click checkout',
+        'unlock_badge': 'New Service Unlocked',
         'step1': 'Payment confirmed',
-        'step2': 'Securing one-tap access',
+        'step2': 'Activating your account',
         'greet_name': '{name}, your purchase is confirmed',
         'greet_target': 'Your investigation on {target} is active',
         'greet_both': '{name}, your investigation on {target} is active',
-        'verified': 'verified buyer',
+        'cta': 'Continue \u2192',
     },
 }
 
 CREDITS_PAGES = {
     'en': [
         {  # cu1 — Instant Fast-Track
-            'icon': '\u26A1', 'eyebrow': 'Priority Access', 'title': 'Instant Fast-Track',
+            'icon': '\u26A1', 'title': 'Instant Fast-Track',
             'metadesc': 'Skip the queue and see every result now.',
             'loading_title': 'Checking your place in line',
             'step3': 'Measuring queue length', 'step4': 'Reserving a priority slot', 'step5': 'Ready',
-            'headline': 'Your report is <span class="hl">#2,384 in line</span>.',
-            'urgency': 'Every hour you wait is another hour they can delete the evidence.',
-            'subhead': 'Stories vanish in 24 hours. Messages get unsent. Jump the queue and see everything now &mdash; before it disappears.',
+            'unlock_sub': 'As a new member, <b>Priority Access</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Your report is #2,384 in line. Skip everyone.',
+            'subhead': 'Stories vanish in 24 hours. Messages get unsent. Every hour you wait is another hour they can delete the evidence.',
+            'card_title': 'The Queue Is Real',
+            'card_body': 'Every second counts. The longer you wait, the more they can erase. Priority members see results in minutes, not days.',
             'widget': (
                 '<div class="wg">'
                 '<div class="wg-title">Queue status</div>'
                 '<div class="wg-row"><span>Your position</span><span class="wg-val bad" id="qpos">#2,384</span></div>'
                 '<div class="wg-row"><span>Estimated wait</span><span class="wg-val bad">~3h 47m</span></div>'
                 '<div class="wg-bar"><i style="width:14%"></i></div>'
-                '<div class="wg-row hi"><span><b>With Fast-Track</b></span><span class="wg-val good">&#9889; Instant</span></div>'
+                '<div class="wg-row hi"><span><b>With Priority</b></span><span class="wg-val good">~5 min</span></div>'
                 '</div>'),
-            'b1': 'See every result in seconds &mdash; not hours',
-            'b2': 'Catch deleted messages before they&rsquo;re gone for good',
-            'b3': 'Every future search skips the line too',
-            'price': '$49', 'cta': 'Yes &mdash; show me everything now',
-            'decline_text': 'No thanks, I&rsquo;ll wait hours and risk missing it',
-            'quote': 'I paid to skip the wait and ten minutes later I knew everything. Worth every cent.',
-            'quote_who': 'Jessica R.',
-            'social_n': '1,284', 'social_text': 'people skipped the line today',
+            'b1': 'Results in about 5 minutes',
+            'b2': 'Front of the line on every future search',
+            'b3': 'Priority support from our team',
         },
         {  # cu2 — Hidden Profiles & Dating Apps
-            'icon': '\U0001F575\uFE0F', 'eyebrow': 'Hidden Profile Scan', 'title': 'Hidden Profiles & Dating Apps',
-            'metadesc': 'Find the secret accounts and dating profiles they hide.',
-            'loading_title': 'Preparing the hidden-profile scan',
-            'step3': 'Indexing dating apps', 'step4': 'Loading face-match engine', 'step5': 'Ready',
-            'headline': 'If they&rsquo;re hiding a profile, <span class="hl">this is where you&rsquo;ll find it</span>.',
-            'urgency': 'The account they&rsquo;d never tell you about is usually the one that matters most.',
-            'subhead': 'We run their face and username through dating apps, secret Instagram accounts and messaging platforms &mdash; and show you every profile tied to them.',
+            'icon': '\U0001F50D', 'title': 'Hidden Profiles & Dating Apps',
+            'metadesc': 'Find their hidden profiles and dating app accounts.',
+            'loading_title': 'Scanning for hidden profiles',
+            'step3': 'Searching dating apps', 'step4': 'Cross-referencing accounts', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>Hidden Profile Scanner</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Find every dating profile they think is hidden.',
+            'subhead': 'Tinder, Bumble, Hinge, and 12 more apps. If they have a profile, we find it \u2014 even if it\u2019s set to private or uses a different name.',
+            'card_title': 'They Think No One Can Find It',
+            'card_body': 'Private profiles, fake names, hidden photos \u2014 none of it matters. Our scanner cross-references their data across every major dating platform.',
             'widget': (
                 '<div class="wg">'
-                '<div class="wg-title">Scan ready &middot; 14 platforms</div>'
-                '<div class="wg-row"><span>Tinder</span>' + LOCK + '</div>'
-                '<div class="wg-row"><span>Bumble</span>' + LOCK + '</div>'
-                '<div class="wg-row"><span>Hinge</span>' + LOCK + '</div>'
-                '<div class="wg-row"><span>Secret Instagram accounts</span>' + LOCK + '</div>'
-                '<div class="wg-row"><span>Telegram &amp; Snapchat</span>' + LOCK + '</div>'
-                '<div class="wg-row hi"><span><b>Face + username match</b></span><span class="wg-val good">Ready</span></div>'
+                '<div class="wg-title">Hidden profile scan</div>'
+                '<div class="wg-row"><span>Tinder</span><span class="wg-val bad">&#128274; Not checked</span></div>'
+                '<div class="wg-row"><span>Bumble</span><span class="wg-val bad">&#128274; Not checked</span></div>'
+                '<div class="wg-row"><span>Hinge</span><span class="wg-val bad">&#128274; Not checked</span></div>'
+                '<div class="wg-row"><span>+12 more apps</span><span class="wg-val bad">&#128274; Not checked</span></div>'
+                '<div class="wg-row hi"><span><b>With Scanner</b></span><span class="wg-val good">All checked</span></div>'
                 '</div>'),
-            'b1': 'Checks 14 dating apps and hidden-account platforms',
-            'b2': 'Reverse face search finds profiles under fake names',
-            'b3': 'Completely anonymous &mdash; they&rsquo;ll never know you looked',
-            'price': '$65', 'cta': 'Yes &mdash; find their hidden profiles',
-            'decline_text': 'No thanks, I&rsquo;d rather not know',
-            'quote': 'He swore he deleted Tinder. The scan found it active, with a new photo from last week.',
-            'quote_who': 'Amanda K.',
-            'social_n': '847', 'social_text': 'hidden profiles uncovered today',
+            'b1': 'Scans 15+ dating apps in one search',
+            'b2': 'Finds profiles even with fake names',
+            'b3': 'Works on any phone \u2014 no access needed',
         },
         {  # cu3 — Deleted Chats & Media
-            'icon': '\U0001F5D1\uFE0F', 'eyebrow': 'Deleted Data Recovery', 'title': 'Deleted Chats & Media',
-            'metadesc': 'Read the chats, photos and voice notes they deleted.',
-            'loading_title': 'Preparing deleted-data recovery',
-            'step3': 'Scanning message traces', 'step4': 'Rebuilding deleted media', 'step5': 'Ready',
-            'headline': 'What did they <span class="hl">delete</span> before you could see it?',
-            'urgency': 'Deleted messages can only be recovered for a limited time &mdash; then they&rsquo;re gone forever.',
-            'subhead': 'Unsent chats, vanish-mode messages, deleted photos and voice notes leave traces. We rebuild them so you can read exactly what they tried to erase.',
+            'icon': '\U0001F5D1\uFE0F', 'title': 'Deleted Chats & Media',
+            'metadesc': 'Recover deleted messages, photos and videos.',
+            'loading_title': 'Scanning for deleted content',
+            'step3': 'Tracing deleted messages', 'step4': 'Recovering media files', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>Deleted Content Recovery</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'See every message they deleted \u2014 even from 90 days ago.',
+            'subhead': 'In just 5 minutes, uncover the deleted texts, photos, and videos they thought were gone forever. Works on any phone \u2014 no technical skills needed.',
+            'card_title': 'Those Deleted Messages Hold The Truth',
+            'card_body': 'Every second counts. Deleted messages contain the answers you need \u2014 but once they\u2019re gone, they\u2019re gone forever. Add recovery to your account now.',
             'widget': (
                 '<div class="wg dark">'
-                '<div class="wg-title">Recoverable traces &middot; preview</div>'
-                '<div class="bub"><span class="blur">hey can you delete this after you read it</span><span class="tag">deleted &middot; 2h ago</span></div>'
-                '<div class="bub"><span class="blur">don&rsquo;t tell anyone about last night ok</span><span class="tag">unsent</span></div>'
-                '<div class="bub"><span class="blur">sent you a photo, open it now</span><span class="tag">vanish mode</span></div>'
-                '<div class="bub"><span>&#127908; Voice note &middot; 0:42</span><span class="tag">deleted</span></div>'
+                '<div class="wg-title">Recoverable messages \u00b7 preview</div>'
+                '<div class="bub"><span class="blur">are you alone right now?</span><span class="tag">unsent</span></div>'
+                '<div class="bub"><span class="blur">delete this chat after you read it</span><span class="tag">deleted \u00b7 3h ago</span></div>'
+                '<div class="bub"><span class="blur">sending you something, open it fast</span><span class="tag">vanish mode</span></div>'
+                '<div class="bub"><span>&#128247; Photo \u00b7 1 item</span><span class="tag">deleted</span></div>'
                 '</div>'),
-            'b1': 'Recovers deleted and unsent chats, including vanish mode',
-            'b2': 'Restores deleted photos, videos and voice notes',
-            'b3': 'Fully private &mdash; nothing is ever notified',
-            'price': '$79', 'cta': 'Yes &mdash; recover what they deleted',
-            'decline_text': 'No thanks, let it stay deleted',
-            'quote': 'The chats were deleted every night. Recovery showed me all of them. I finally had my answer.',
-            'quote_who': 'Laura M.',
-            'social_n': '2,031', 'social_text': 'deleted conversations recovered today',
+            'b1': 'Recovers deleted and unsent messages',
+            'b2': 'Restores deleted photos and voice messages',
+            'b3': 'Goes back up to 90 days',
         },
         {  # cu4 — Location & Routes
-            'icon': '\U0001F4CD', 'eyebrow': 'Location Intelligence', 'title': 'Location & Routes',
-            'metadesc': 'See where they really go.',
-            'loading_title': 'Preparing location intelligence',
-            'step3': 'Collecting recent check-ins', 'step4': 'Mapping recurring routes', 'step5': 'Ready',
-            'headline': '<span class="hl">Where do they really go</span> when they say they&rsquo;re at work?',
-            'urgency': 'Words can lie. Locations don&rsquo;t.',
-            'subhead': 'See their recent locations and the routes they repeat &mdash; late-night stops, addresses that don&rsquo;t add up, and places they never mention.',
+            'icon': '\U0001F4CD', 'title': 'Location & Routes',
+            'metadesc': 'See where they go and their recurring routes.',
+            'loading_title': 'Connecting location services',
+            'step3': 'Mapping recent locations', 'step4': 'Identifying patterns', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>Location Tracking</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'See exactly where they go \u2014 and how often.',
+            'subhead': 'Real-time GPS tracking plus a full history of every location they\u2019ve visited. Recurring routes, late-night stops, addresses they never mentioned.',
+            'card_title': 'Locations Don\u2019t Lie',
+            'card_body': 'Words can be rehearsed. Locations can\u2019t. See the places they go when they think no one is watching.',
             'widget': (
                 '<div class="wg">'
-                '<div class="wg-title">Location history &middot; preview</div>'
+                '<div class="wg-title">Location history \u00b7 sample</div>'
                 '<div class="map">'
-                '<div class="road" style="left:0;right:0;top:58%;height:9px"></div>'
-                '<div class="road" style="top:0;bottom:0;left:36%;width:9px"></div>'
-                '<div class="road" style="top:0;bottom:0;left:74%;width:7px"></div>'
-                '<span class="pin" style="left:22%;top:28%"></span>'
-                '<span class="pin p2" style="left:61%;top:68%"></span>'
-                '<span class="pin" style="left:83%;top:20%"></span>'
+                '<div class="road" style="left:20%;top:40%;width:60%;height:2px"></div>'
+                '<div class="road" style="left:50%;top:15%;width:2px;height:70%"></div>'
+                '<div class="pin" style="left:35%;top:28%"></div>'
+                '<div class="pin p2" style="left:62%;top:58%"></div>'
                 '</div>'
-                '<div class="map-leg"><span>&#128205; <b>Recurring places</b> &middot; late-night stops</span>' + LOCK + '</div>'
+                '<div class="map-leg"><span>&#128308; Recurring (4x this week)</span><span>&#128992; New location</span></div>'
                 '</div>'),
-            'b1': 'Recent locations pinned on a map',
-            'b2': 'Recurring places and late-night stops revealed',
-            'b3': 'Silent &mdash; no app on their phone, no alert, no trace',
-            'price': '$97', 'cta': 'Yes &mdash; show me where they go',
-            'decline_text': 'No thanks, I&rsquo;ll keep guessing',
-            'quote': 'Same address, every Tuesday night. He said it was the gym. It wasn&rsquo;t.',
-            'quote_who': 'Rachel T.',
-            'social_n': '1,560', 'social_text': 'locations mapped today',
+            'b1': 'Real-time GPS location',
+            'b2': 'Full history with dates and times',
+            'b3': 'Recurring routes flagged automatically',
         },
         {  # cu5 — 24/7 Live Monitoring
-            'icon': '\U0001F514', 'eyebrow': 'Live Monitoring &middot; 30 days', 'title': '24/7 Live Monitoring',
-            'metadesc': 'Be the first to know the moment something happens.',
-            'loading_title': 'Setting up live monitoring',
-            'step3': 'Connecting activity feed', 'step4': 'Arming real-time alerts', 'step5': 'Ready',
-            'headline': 'Be the <span class="hl">first to know</span> &mdash; the moment it happens.',
-            'urgency': 'Today&rsquo;s report shows the past. Live monitoring catches what happens next.',
-            'subhead': 'For the next 30 days we watch around the clock. The instant they come online at 2 AM, change their photo or start talking to someone new &mdash; your phone buzzes.',
+            'icon': '\U0001F534', 'title': '24/7 Live Monitoring',
+            'metadesc': 'Get instant alerts on every activity.',
+            'loading_title': 'Connecting the live feed',
+            'step3': 'Opening live activity feed', 'step4': 'Arming instant alerts', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>Live Monitoring</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Know what they\u2019re doing \u2014 the second it happens.',
+            'subhead': 'Get a live feed of their activity. When they come online, who they interact with, what they like \u2014 the moment it happens. Not hours later.',
+            'card_title': 'Your Report Shows The Past. This Shows Now.',
+            'card_body': 'The live feed catches what reports miss \u2014 the 2 AM activity, the deleted-within-seconds messages, the connections they make when they think nobody sees.',
             'widget': (
                 '<div class="wg">'
-                '<div class="wg-title">Example alerts you&rsquo;ll get</div>'
-                '<div class="alert">&#128994;<div><b>Came online</b><span>2:14 AM &middot; just now</span></div></div>'
-                '<div class="alert">&#128248;<div><b>Changed profile photo</b><span>Today &middot; 11:32 PM</span></div></div>'
-                '<div class="alert">&#10133;<div><b>Followed a new account</b><span>Yesterday &middot; 1:05 AM</span></div></div>'
+                '<div class="wg-title">Live activity \u00b7 example</div>'
+                '<div class="alert">&#128994;<div><b>Online now</b><span>2:14 AM \u00b7 just now</span></div></div>'
+                '<div class="alert">&#10084;\uFE0F<div><b>Liked a photo from <span class="blur">@someone</span></b><span>3 min ago</span></div></div>'
+                '<div class="alert">&#128172;<div><b>Active in DMs</b><span>6 min ago</span></div></div>'
                 '</div>'),
-            'b1': 'Instant alerts on new activity, 24/7',
-            'b2': '30 days of non-stop monitoring',
-            'b3': 'Stop anytime with one tap',
-            'price': '$109', 'cta': 'Yes &mdash; turn on live monitoring',
-            'decline_text': 'No thanks, I&rsquo;ll keep checking manually',
-            'quote': 'The alert went off at 1:47 AM. I didn&rsquo;t have to wonder anymore.',
-            'quote_who': 'Megan S.',
-            'social_n': '938', 'social_text': 'people turned on live alerts today',
+            'b1': 'Live online and offline status',
+            'b2': 'Real-time likes, follows and comments',
+            'b3': 'Instant alerts on suspicious activity',
         },
         {  # cu6 — AI Private Investigator
-            'icon': '\U0001F9E0', 'eyebrow': 'AI Investigator', 'title': 'AI Private Investigator',
-            'metadesc': 'Know what it all means and exactly what to do next.',
-            'loading_title': 'Briefing your AI investigator',
-            'step3': 'Reading every finding', 'step4': 'Connecting behavior patterns', 'step5': 'Ready',
-            'headline': 'You have the data. <span class="hl">Now know what it means.</span>',
-            'urgency': 'Confronting without a plan is how most people lose the truth.',
-            'subhead': 'Your personal AI investigator reads every finding, connects the dots, flags the real red flags and coaches you on exactly what to say &mdash; 24/7, unlimited.',
+            'icon': '\U0001F9E0', 'title': 'AI Private Investigator',
+            'metadesc': 'Let AI analyze their behavior and tell you what to do.',
+            'loading_title': 'Briefing the AI analyst',
+            'step3': 'Reading your data', 'step4': 'Connecting behavior patterns', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>AI Analysis</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Stop guessing. Let AI read the signs for you.',
+            'subhead': 'Our AI analyzes their activity patterns, flags the real red flags and predicts what they\u2019re likely to do next \u2014 then tells you exactly how to handle it.',
+            'card_title': 'The Signs Are Already There',
+            'card_body': 'Late-night logins, deleted chats, sudden pattern changes \u2014 the AI sees connections a human would miss and explains them in plain words.',
             'widget': (
                 '<div class="wg">'
-                '<div class="wg-title">Your AI investigator</div>'
+                '<div class="wg-title">Your AI analyst</div>'
                 '<div class="chat">'
-                '<div class="me">Is this normal, or should I be worried?</div>'
-                '<div class="ai">Three patterns stand out: late-night activity, <span class="blur">messages deleted within minutes and one contact who keeps</span>&hellip; <b>Unlock to read the full analysis.</b></div>'
+                '<div class="me">Why do they hide their phone at night?</div>'
+                '<div class="ai">Based on the activity data, three patterns stand out: <span class="blur">late-night logins, chats deleted within minutes and one account they</span>\u2026 <b>Unlock to read the full analysis.</b></div>'
                 '</div>'
                 '</div>'),
-            'b1': 'Unlimited conversations with your AI investigator',
-            'b2': 'Behavior and red-flag analysis in plain words',
-            'b3': 'A step-by-step plan for the conversation that matters',
-            'price': '$127', 'cta': 'Yes &mdash; give me my AI investigator',
-            'decline_text': 'No thanks, I&rsquo;ll figure it out alone',
-            'quote': 'It told me which signs were real and which I was imagining. I walked into that talk calm and prepared.',
-            'quote_who': 'Nicole P.',
-            'social_n': '1,102', 'social_text': 'people talked to their AI investigator today',
+            'b1': 'Red-flag and pattern analysis in plain words',
+            'b2': 'Predicts their most likely next moves',
+            'b3': 'A clear plan for what to do next',
         },
         {  # cu7 — Evidence Report
-            'icon': '\U0001F4C4', 'eyebrow': 'Evidence Report', 'title': 'Evidence Report',
-            'metadesc': 'Turn your findings into an organized, timestamped report.',
-            'loading_title': 'Preparing your evidence report',
-            'step3': 'Organizing every finding', 'step4': 'Timestamping the evidence', 'step5': 'Ready',
-            'headline': 'Turn what you found into <span class="hl">proof they can&rsquo;t deny</span>.',
-            'urgency': 'Screenshots get questioned. A documented report doesn&rsquo;t.',
-            'subhead': 'We compile every finding from your investigation into one organized, timestamped report &mdash; ready for your lawyer, a mediator, or the moment you lay it all on the table.',
+            'icon': '\U0001F4C4', 'title': 'Evidence Report',
+            'metadesc': 'Get a timestamped PDF with every finding.',
+            'loading_title': 'Preparing report template',
+            'step3': 'Compiling findings', 'step4': 'Formatting for legal use', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>Evidence Report</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Get a professional evidence report \u2014 ready for a lawyer.',
+            'subhead': 'Every finding organized with dates, times and screenshots in a timestamped PDF. Download it, keep it forever, show it to whoever needs to see it.',
+            'card_title': 'Screenshots Disappear. This Doesn\u2019t.',
+            'card_body': 'A proper evidence file, organized the way a legal professional expects to see it. Timestamped, formatted, and yours to keep.',
             'widget': (
                 '<div class="wg">'
+                '<div class="wg-title">Report preview</div>'
                 '<div class="doc">'
-                '<span class="stamp">CONFIDENTIAL</span>'
+                '<div class="stamp">CONFIDENTIAL</div>'
                 '<h4>EVIDENCE REPORT</h4>'
-                '<div class="meta">PDF &middot; timestamped &middot; prepared for you</div>'
-                '<div class="ln"><span class="ts">02:14</span><span class="blur">Deleted message recovered &mdash; contact #3</span></div>'
-                '<div class="ln"><span class="ts">23:48</span><span class="blur">Recurring address &mdash; 4th late-night visit</span></div>'
-                '<div class="ln"><span class="ts">01:05</span><span class="blur">Hidden profile match &mdash; active</span></div>'
-                '<div class="ln"><span class="ts">&mdash;</span><span class="lock">+ every other finding, organized</span></div>'
+                '<div class="meta">PDF \u00b7 timestamped \u00b7 prepared for you</div>'
+                '<div class="ln"><span class="ts">02:14</span><span class="blur">Deleted message recovered \u2014 contact #3</span></div>'
+                '<div class="ln"><span class="ts">23:48</span><span class="blur">Recurring address \u2014 4th late-night visit</span></div>'
+                '<div class="ln"><span class="ts">01:05</span><span class="blur">Hidden profile match \u2014 active</span></div>'
+                '<div class="ln"><span class="ts">\u2014</span><span class="lock">+ every other finding, organized</span></div>'
                 '</div>'
                 '</div>'),
             'b1': 'Every finding organized with dates and times',
             'b2': 'Professional PDF you download and keep forever',
             'b3': 'Organized the way a lawyer wants to see it',
-            'price': '$147', 'cta': 'Yes &mdash; build my evidence report',
-            'decline_text': 'No thanks, I&rsquo;ll rely on screenshots',
-            'quote': 'My lawyer said it was the most organized evidence a client had ever brought her.',
-            'quote_who': 'Diana L.',
-            'social_n': '674', 'social_text': 'evidence reports generated today',
         },
     ],
 }
 
 # ===========================================================================
-# INSTAGRAM (Gram Detect) — up1..up7 (mesmas 7 ofertas dos produtos Paggins)
+# INSTAGRAM (Gram Detect) — up1..up7
 # ===========================================================================
 INSTA_COMMON = {
     'en': {
-        'timer_label': '\U0001F525 Your one-tap upgrade expires in',
-        'secure': '\U0001F512 One tap &middot; same card &middot; 60-day money-back guarantee',
-        'price_fine': 'One-time &middot; added to your report',
-        'footer_note': 'one-click checkout',
+        'unlock_badge': 'New Service Unlocked',
         'step1': 'Payment confirmed',
-        'step2': 'Securing one-tap access',
+        'step2': 'Securing your access',
         'greet_name': '{name}, your purchase is confirmed',
-        'greet_target': 'Your report on {target} is ready',
-        'greet_both': '{name}, your report on {target} is ready',
-        'verified': 'verified buyer',
+        'greet_target': 'Your report on @{target} is ready',
+        'greet_both': '{name}, your report on @{target} is ready',
+        'cta': 'Continue \u2192',
     },
 }
 
 INSTA_PAGES = {
     'en': [
         {  # up1 — Message Vault (Deleted DM Recovery)
-            'icon': '\U0001F513', 'eyebrow': 'Deleted DM Recovery', 'title': 'Gram Detect - Message Vault',
+            'icon': '\U0001F513', 'title': 'Gram Detect - Message Vault',
             'metadesc': 'Recover the Instagram DMs they deleted, including vanish mode.',
             'loading_title': 'Preparing DM recovery',
             'step3': 'Scanning DM traces', 'step4': 'Rebuilding deleted messages', 'step5': 'Ready',
-            'headline': 'See every Instagram DM they <span class="hl">deleted</span> &mdash; even vanish mode.',
-            'urgency': 'Deleted DMs can only be recovered for a limited time. After that, they&rsquo;re gone forever.',
-            'subhead': 'Unsent messages, deleted photos and vanish-mode chats leave traces. Add recovery to your report and read exactly what they tried to erase &mdash; with only the @username.',
+            'unlock_sub': 'As a new member, <b>Deleted DM Recovery</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Exposed: See Every Instagram DM They Deleted (Even From 90 Days Ago)',
+            'subhead': 'In just 5 minutes, uncover the deleted texts, photos, and videos they thought were gone forever. Works with only the @username \u2014 no access to their phone needed.',
+            'card_title': 'Those Deleted Messages Hold The Truth',
+            'card_body': 'Every second counts. Deleted messages contain the answers you need \u2014 but once they\u2019re gone, they\u2019re gone forever. Add MessageSafe to your account now.',
             'widget': (
                 '<div class="wg dark">'
-                '<div class="wg-title">Recoverable DMs &middot; preview</div>'
+                '<div class="wg-title">Recoverable DMs \u00b7 preview</div>'
                 '<div class="bub"><span class="blur">are you alone right now?</span><span class="tag">unsent</span></div>'
-                '<div class="bub"><span class="blur">delete this chat after you read it</span><span class="tag">deleted &middot; 3h ago</span></div>'
+                '<div class="bub"><span class="blur">delete this chat after you read it</span><span class="tag">deleted \u00b7 3h ago</span></div>'
                 '<div class="bub"><span class="blur">sending you something, open it fast</span><span class="tag">vanish mode</span></div>'
-                '<div class="bub"><span>&#128247; Photo &middot; 1 item</span><span class="tag">deleted</span></div>'
+                '<div class="bub"><span>&#128247; Photo \u00b7 1 item</span><span class="tag">deleted</span></div>'
                 '</div>'),
             'b1': 'Recovers deleted and unsent DMs, including vanish mode',
             'b2': 'Restores deleted photos and voice messages',
-            'b3': 'Only the @username &mdash; no access to their phone',
-            'price': '$49', 'cta': 'Yes &mdash; recover their deleted DMs',
-            'decline_text': 'No thanks, leave their DMs deleted',
-            'quote': 'He deleted every chat before bed. The recovery showed me who he was really talking to.',
-            'quote_who': 'Brianna W.',
-            'social_n': '2,417', 'social_text': 'deleted DMs recovered today',
+            'b3': 'Only the @username \u2014 no access to their phone',
         },
-        {  # up2 — 360° Tracker (all social networks + GPS)
-            'icon': '\U0001F310', 'eyebrow': '360&deg; Tracker', 'title': 'Gram Detect - 360 Tracker',
+        {  # up2 — 360° Tracker
+            'icon': '\U0001F310', 'title': 'Gram Detect - 360 Tracker',
             'metadesc': 'See every social network they use, plus real-time GPS.',
             'loading_title': 'Preparing the cross-platform scan',
             'step3': 'Linking their other apps', 'step4': 'Connecting real-time GPS', 'step5': 'Ready',
-            'headline': 'Instagram is only <span class="hl">30% of the truth</span>.',
-            'urgency': 'Most secret conversations don&rsquo;t happen on Instagram.',
-            'subhead': 'Add TikTok, Snapchat, Facebook and X &mdash; plus real-time GPS &mdash; and see everything they&rsquo;re doing across every app, in one report.',
+            'unlock_sub': 'As a new member, <b>360\u00b0 Tracker</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Instagram Is Only 30% of the Truth. See the Other 70%.',
+            'subhead': 'Add TikTok, Snapchat, Facebook and X \u2014 plus real-time GPS \u2014 and see everything they\u2019re doing across every app, in one report.',
+            'card_title': 'The Real Conversations Happen Somewhere Else',
+            'card_body': 'Most people keep Instagram clean and use other apps for what they want to hide. 360\u00b0 Tracker covers every platform so nothing slips through.',
             'widget': (
                 '<div class="wg">'
                 '<div class="wg-title">Your coverage right now</div>'
@@ -580,50 +507,44 @@ INSTA_PAGES = {
                 '<div class="wg-row"><span>Snapchat</span>' + LOCK + '</div>'
                 '<div class="wg-row"><span>Facebook &amp; X</span>' + LOCK + '</div>'
                 '<div class="wg-row"><span>Real-time GPS</span>' + LOCK + '</div>'
-                '<div class="wg-row hi"><span><b>With 360&deg; Tracker</b></span><span class="wg-val good">100% coverage</span></div>'
+                '<div class="wg-row hi"><span><b>With 360\u00b0 Tracker</b></span><span class="wg-val good">100% coverage</span></div>'
                 '</div>'),
             'b1': 'Monitors TikTok, Snapchat, Facebook and X',
             'b2': 'Real-time GPS location and history',
-            'b3': 'Everything in one report &mdash; nothing slips through',
-            'price': '$45', 'cta': 'Yes &mdash; show me every platform',
-            'decline_text': 'No thanks, I&rsquo;ll only see 30%',
-            'quote': 'Instagram looked clean. Snapchat was where it was all happening.',
-            'quote_who': 'Kayla D.',
-            'social_n': '1,693', 'social_text': 'people upgraded to 360&deg; today',
+            'b3': 'Everything in one report \u2014 nothing slips through',
         },
-        {  # up3 — VIP Priority Access (5 min instead of 3 days)
-            'icon': '\u26A1', 'eyebrow': 'VIP Priority', 'title': 'Gram Detect - VIP Access',
+        {  # up3 — VIP Priority Access
+            'icon': '\u26A1', 'title': 'Gram Detect - VIP Access',
             'metadesc': 'Get your full report in 5 minutes instead of 3 days.',
             'loading_title': 'Checking the delivery queue',
             'step3': 'Measuring queue length', 'step4': 'Reserving a VIP slot', 'step5': 'Ready',
-            'headline': 'Get your results in <span class="hl">5 minutes</span>, not 3 days.',
-            'urgency': 'In 3 days they can delete everything you&rsquo;re about to see.',
+            'unlock_sub': 'As a new member, <b>VIP Priority</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Your Report Is Ready in 5 Minutes \u2014 Not 3 Days.',
             'subhead': 'Standard reports wait in line for up to 72 hours. VIP jumps yours to the front and delivers everything in minutes.',
+            'card_title': 'In 3 Days, The Evidence Could Be Gone',
+            'card_body': 'Stories vanish. Messages get unsent. Profiles go private. Every hour you wait is another hour they can clean up. VIP members don\u2019t wait.',
             'widget': (
                 '<div class="wg">'
                 '<div class="wg-title">Delivery time</div>'
-                '<div class="cmp-row" style="margin-top:0"><span>Standard queue &middot; <span class="wg-val bad" id="qpos">#3,118</span></span><b class="wg-val bad">up to 72h</b></div>'
+                '<div class="cmp-row" style="margin-top:0"><span>Standard queue \u00b7 <span class="wg-val bad" id="qpos">#3,118</span></span><b class="wg-val bad">up to 72h</b></div>'
                 '<div class="cmp-bar"><i style="width:100%;background:#ef4444"></i></div>'
                 '<div class="cmp-row"><span><b>VIP Priority</b></span><b class="wg-val good">~5 min</b></div>'
-                '<div class="cmp-bar"><i style="width:5%;background:#6d28d9"></i></div>'
+                '<div class="cmp-bar"><i style="width:5%;background:var(--green)"></i></div>'
                 '</div>'),
             'b1': 'Your full report in about 5 minutes',
             'b2': 'Front of the line on every future search',
             'b3': 'Priority support from our team',
-            'price': '$43', 'cta': 'Yes &mdash; get my results in 5 minutes',
-            'decline_text': 'No thanks, I&rsquo;ll wait 3 days',
-            'quote': 'I couldn&rsquo;t spend three more days not knowing. Five minutes later I had everything.',
-            'quote_who': 'Tiffany G.',
-            'social_n': '1,904', 'social_text': 'people went VIP today',
         },
-        {  # up4 — Invisible Mode Pro (stories)
-            'icon': '\U0001F47B', 'eyebrow': 'Invisible Mode', 'title': 'Gram Detect - Invisible Mode Pro',
+        {  # up4 — Invisible Mode Pro
+            'icon': '\U0001F47B', 'title': 'Gram Detect - Invisible Mode Pro',
             'metadesc': 'View their stories without appearing in their viewer list.',
             'loading_title': 'Activating stealth mode',
             'step3': 'Masking your visits', 'step4': 'Removing viewer traces', 'step5': 'Ready',
-            'headline': 'They can <span class="hl">see that you looked</span>. Unless you&rsquo;re invisible.',
-            'urgency': 'Instagram shows who viewed a story. One slip and they&rsquo;ll know you&rsquo;re watching.',
-            'subhead': 'Invisible Mode lets you watch their stories, highlights and posts without ever appearing in their viewer list &mdash; so they never suspect a thing.',
+            'unlock_sub': 'As a new member, <b>Invisible Mode</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'They Can See That You Looked. Unless You\u2019re Invisible.',
+            'subhead': 'Instagram shows who viewed a story. One slip and they\u2019ll know you\u2019re watching. Invisible Mode removes you from their viewer list \u2014 permanently.',
+            'card_title': 'One View Is All It Takes',
+            'card_body': 'If they check their story viewers and see your name, everything changes. Invisible Mode makes sure that never happens.',
             'widget': (
                 '<div class="wg">'
                 '<div class="wg-title">Their story viewer list</div>'
@@ -634,47 +555,41 @@ INSTA_PAGES = {
             'b1': 'Watch stories and highlights 100% anonymously',
             'b2': 'You never show up in their viewer list',
             'b3': 'No trace, no notification, no suspicion',
-            'price': '$41', 'cta': 'Yes &mdash; make me invisible',
-            'decline_text': 'No thanks, I&rsquo;ll risk being seen',
-            'quote': 'I was afraid to even open her stories. Now I watch every one and she has no idea.',
-            'quote_who': 'Marcus J.',
-            'social_n': '1,288', 'social_text': 'people went invisible today',
         },
         {  # up5 — Live Activity Radar
-            'icon': '\U0001F534', 'eyebrow': 'Live Activity Radar', 'title': 'Gram Detect - Live Activity Radar',
+            'icon': '\U0001F534', 'title': 'Gram Detect - Live Activity Radar',
             'metadesc': 'See what they are doing on Instagram right now.',
             'loading_title': 'Connecting the live radar',
             'step3': 'Opening live activity feed', 'step4': 'Arming instant alerts', 'step5': 'Ready',
-            'headline': 'See what they&rsquo;re doing on Instagram <span class="hl">right now</span>.',
-            'urgency': 'Your report shows the past. The radar shows what&rsquo;s happening this minute.',
-            'subhead': 'Get a live feed of their activity &mdash; when they come online, who they interact with, what they like &mdash; the moment it happens.',
+            'unlock_sub': 'As a new member, <b>Live Activity Radar</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'See What They\u2019re Doing on Instagram Right Now.',
+            'subhead': 'Get a live feed of their activity \u2014 when they come online, who they interact with, what they like \u2014 the moment it happens.',
+            'card_title': 'Your Report Shows The Past. This Shows Now.',
+            'card_body': 'The live feed catches what reports miss \u2014 the 2 AM activity, the deleted-within-seconds messages, the connections they make in real time.',
             'widget': (
                 '<div class="wg">'
-                '<div class="wg-title">Live activity &middot; example</div>'
-                '<div class="alert">&#128994;<div><b>Online now</b><span>2:14 AM &middot; just now</span></div></div>'
-                '<div class="alert">&#10084;&#65039;<div><b>Liked a photo from <span class="blur">@someone</span></b><span>3 min ago</span></div></div>'
+                '<div class="wg-title">Live activity \u00b7 example</div>'
+                '<div class="alert">&#128994;<div><b>Online now</b><span>2:14 AM \u00b7 just now</span></div></div>'
+                '<div class="alert">&#10084;\uFE0F<div><b>Liked a photo from <span class="blur">@someone</span></b><span>3 min ago</span></div></div>'
                 '<div class="alert">&#128172;<div><b>Active in DMs</b><span>6 min ago</span></div></div>'
                 '</div>'),
             'b1': 'Live online and offline status',
             'b2': 'Real-time likes, follows and comments',
             'b3': 'Instant alerts on suspicious activity',
-            'price': '$39', 'cta': 'Yes &mdash; turn on the live radar',
-            'decline_text': 'No thanks, I&rsquo;ll only see the past',
-            'quote': 'The radar showed him online at 3 AM while he was supposedly asleep. That was all I needed.',
-            'quote_who': 'Jasmine L.',
-            'social_n': '1,377', 'social_text': 'live radars activated today',
         },
-        {  # up6 — Multi-Profile License (second account)
-            'icon': '\U0001F575\uFE0F', 'eyebrow': 'Multi-Profile License', 'title': 'Gram Detect - Multi-Profile License',
+        {  # up6 — Multi-Profile License
+            'icon': '\U0001F575\uFE0F', 'title': 'Gram Detect - Multi-Profile License',
             'metadesc': 'Investigate their secret second account and up to 5 extra profiles.',
             'loading_title': 'Expanding your license',
             'step3': 'Adding profile slots', 'step4': 'Linking to your report', 'step5': 'Ready',
-            'headline': 'What if they have a <span class="hl">second account</span>?',
-            'urgency': 'Secret accounts are where people hide what they don&rsquo;t want you to see.',
-            'subhead': 'Unlock 5 extra profiles &mdash; their secret account, a backup account, or the person they keep talking to &mdash; and investigate them all in the same report.',
+            'unlock_sub': 'As a new member, <b>Multi-Profile License</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'What If They Have a Second Account?',
+            'subhead': 'Secret accounts are where people hide what they don\u2019t want you to see. Unlock 5 extra profiles and investigate them all in the same report.',
+            'card_title': 'The Main Account Is The Clean One',
+            'card_body': 'The real activity happens on the account nobody knows about. Add their secret account, their backup, or the person they keep talking to.',
             'widget': (
                 '<div class="wg">'
-                '<div class="wg-title">Profile slots &middot; 1 of 6 used</div>'
+                '<div class="wg-title">Profile slots \u00b7 1 of 6 used</div>'
                 '<div class="wg-row"><span>Main account</span><span class="wg-val good">&#10003; In your report</span></div>'
                 '<div class="wg-row"><span>Secret account</span>' + LOCK + '</div>'
                 '<div class="wg-row"><span>Backup account</span>' + LOCK + '</div>'
@@ -685,45 +600,214 @@ INSTA_PAGES = {
             'b1': 'Investigate 5 extra profiles in the same report',
             'b2': 'Uncover secret and backup accounts',
             'b3': 'Check the person they keep talking to',
-            'price': '$37', 'cta': 'Yes &mdash; unlock 5 more profiles',
-            'decline_text': 'No thanks, one account is enough',
-            'quote': 'His main account was spotless. The second one wasn&rsquo;t.',
-            'quote_who': 'Olivia H.',
-            'social_n': '964', 'social_text': 'extra licenses activated today',
         },
         {  # up7 — AI Behavior Analyst
-            'icon': '\U0001F9E0', 'eyebrow': 'AI Behavior Analyst', 'title': 'Gram Detect - AI Behavior Analyst',
+            'icon': '\U0001F9E0', 'title': 'Gram Detect - AI Behavior Analyst',
             'metadesc': 'Let AI read the signs in their behavior and tell you what to do.',
             'loading_title': 'Briefing the AI analyst',
             'step3': 'Reading your report', 'step4': 'Connecting behavior patterns', 'step5': 'Ready',
-            'headline': 'Stop guessing. Let AI <span class="hl">read the signs</span> for you.',
-            'urgency': 'The signs are already in the data. Most people just don&rsquo;t know how to read them.',
-            'subhead': 'Our AI analyzes their activity patterns, flags the real red flags and predicts what they&rsquo;re likely to do next &mdash; then tells you exactly how to handle it.',
+            'unlock_sub': 'As a new member, <b>AI Behavior Analyst</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Stop Guessing. Let AI Read The Signs For You.',
+            'subhead': 'Our AI analyzes their activity patterns, flags the real red flags and predicts what they\u2019re likely to do next \u2014 then tells you exactly how to handle it.',
+            'card_title': 'The Signs Are Already In Your Data',
+            'card_body': 'Late-night logins, deleted chats, sudden pattern changes \u2014 the AI sees connections a human would miss and explains them in plain words.',
             'widget': (
                 '<div class="wg">'
                 '<div class="wg-title">Your AI analyst</div>'
                 '<div class="chat">'
                 '<div class="me">Why do they hide their phone at night?</div>'
-                '<div class="ai">Based on the activity in your report, three patterns stand out: <span class="blur">late-night logins, chats deleted within minutes and one account they</span>&hellip; <b>Unlock to read the full analysis.</b></div>'
+                '<div class="ai">Based on the activity in your report, three patterns stand out: <span class="blur">late-night logins, chats deleted within minutes and one account they</span>\u2026 <b>Unlock to read the full analysis.</b></div>'
                 '</div>'
                 '</div>'),
             'b1': 'Red-flag and pattern analysis in plain words',
             'b2': 'Predicts their most likely next moves',
             'b3': 'A clear plan for what to do next',
-            'price': '$35', 'cta': 'Yes &mdash; analyze their behavior',
-            'decline_text': 'No thanks, I&rsquo;ll keep guessing',
-            'quote': 'It connected things I hadn&rsquo;t noticed. Suddenly the whole picture made sense.',
-            'quote_who': 'Hannah C.',
-            'social_n': '1,121', 'social_text': 'AI analyses run today',
         },
     ],
 }
 
-# Links do Paggins por etapa (iguais pra todos os idiomas do funil).
-def _pg(offer, product):
-    return {'accept': f'https://api.paggins.com/offers/{offer}/accept?offerProductId={product}',
-            'decline': f'https://api.paggins.com/offers/{offer}/decline'}
+# ===========================================================================
+# WHATSAPP (Whats Spy) — up1..up7 (guardnest.online)
+# ===========================================================================
+ZAP_COMMON = {
+    'en': {
+        'unlock_badge': 'New Service Unlocked',
+        'step1': 'Payment confirmed',
+        'step2': 'Securing your access',
+        'greet_name': '{name}, your purchase is confirmed',
+        'greet_target': 'Your report on {target} is ready',
+        'greet_both': '{name}, your report on {target} is ready',
+        'cta': 'Continue \u2192',
+    },
+}
 
+ZAP_PAGES = {
+    'en': [
+        {  # up1 — Message Vault
+            'icon': '\U0001F513', 'title': 'Whats Spy - Message Vault',
+            'metadesc': 'Recover the WhatsApp messages they deleted.',
+            'loading_title': 'Preparing message recovery',
+            'step3': 'Scanning message traces', 'step4': 'Rebuilding deleted chats', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>Deleted Message Recovery</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Exposed: See Every WhatsApp Message They Deleted (Even From 90 Days Ago)',
+            'subhead': 'In just 5 minutes, uncover the deleted texts, photos, and videos they thought were gone forever. Works with only the phone number \u2014 no access to their phone needed.',
+            'card_title': 'Those Deleted Messages Hold The Truth',
+            'card_body': 'Every second counts. Deleted messages contain the answers you need \u2014 but once they\u2019re gone, they\u2019re gone forever. Add MessageSafe to your account now.',
+            'widget': (
+                '<div class="wg dark">'
+                '<div class="wg-title">Recoverable messages \u00b7 preview</div>'
+                '<div class="bub"><span class="blur">are you alone right now?</span><span class="tag">unsent</span></div>'
+                '<div class="bub"><span class="blur">delete this chat after you read it</span><span class="tag">deleted \u00b7 3h ago</span></div>'
+                '<div class="bub"><span class="blur">I\u2019ll call you when they\u2019re asleep</span><span class="tag">deleted for everyone</span></div>'
+                '<div class="bub"><span>&#128247; Photo \u00b7 1 item</span><span class="tag">deleted</span></div>'
+                '</div>'),
+            'b1': 'Recovers deleted and unsent WhatsApp messages',
+            'b2': 'Restores deleted photos and voice messages',
+            'b3': 'Only the phone number \u2014 no access to their phone',
+        },
+        {  # up2 — 360° Tracker
+            'icon': '\U0001F310', 'title': 'Whats Spy - 360 Tracker',
+            'metadesc': 'See every app they use, plus real-time GPS.',
+            'loading_title': 'Preparing the cross-platform scan',
+            'step3': 'Linking their other apps', 'step4': 'Connecting real-time GPS', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>360\u00b0 Tracker</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'WhatsApp Is Only 30% of the Truth. See the Other 70%.',
+            'subhead': 'Add Telegram, Instagram, Snapchat and more \u2014 plus real-time GPS \u2014 and see everything they\u2019re doing across every app, in one report.',
+            'card_title': 'The Real Conversations Happen Somewhere Else',
+            'card_body': 'Most people keep WhatsApp clean and use other apps for what they want to hide. 360\u00b0 Tracker covers every platform so nothing slips through.',
+            'widget': (
+                '<div class="wg">'
+                '<div class="wg-title">Your coverage right now</div>'
+                '<div class="cmp-row" style="margin-top:0"><span>WhatsApp only</span><b class="wg-val bad">30%</b></div>'
+                '<div class="cmp-bar"><i style="width:30%;background:#ef4444"></i></div>'
+                '<div class="wg-row"><span>WhatsApp</span><span class="wg-val good">&#10003; Included</span></div>'
+                '<div class="wg-row"><span>Telegram</span>' + LOCK + '</div>'
+                '<div class="wg-row"><span>Instagram</span>' + LOCK + '</div>'
+                '<div class="wg-row"><span>Snapchat &amp; others</span>' + LOCK + '</div>'
+                '<div class="wg-row"><span>Real-time GPS</span>' + LOCK + '</div>'
+                '<div class="wg-row hi"><span><b>With 360\u00b0 Tracker</b></span><span class="wg-val good">100% coverage</span></div>'
+                '</div>'),
+            'b1': 'Monitors Telegram, Instagram, Snapchat and more',
+            'b2': 'Real-time GPS location and history',
+            'b3': 'Everything in one report \u2014 nothing slips through',
+        },
+        {  # up3 — VIP Priority Access
+            'icon': '\u26A1', 'title': 'Whats Spy - VIP Access',
+            'metadesc': 'Get your full report in 5 minutes instead of 3 days.',
+            'loading_title': 'Checking the delivery queue',
+            'step3': 'Measuring queue length', 'step4': 'Reserving a VIP slot', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>VIP Priority</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Your Report Is Ready in 5 Minutes \u2014 Not 3 Days.',
+            'subhead': 'Standard reports wait in line for up to 72 hours. VIP jumps yours to the front and delivers everything in minutes.',
+            'card_title': 'In 3 Days, The Evidence Could Be Gone',
+            'card_body': 'Messages get deleted. Status updates vanish. Profiles go silent. Every hour you wait is another hour they can clean up. VIP members don\u2019t wait.',
+            'widget': (
+                '<div class="wg">'
+                '<div class="wg-title">Delivery time</div>'
+                '<div class="cmp-row" style="margin-top:0"><span>Standard queue \u00b7 <span class="wg-val bad" id="qpos">#3,118</span></span><b class="wg-val bad">up to 72h</b></div>'
+                '<div class="cmp-bar"><i style="width:100%;background:#ef4444"></i></div>'
+                '<div class="cmp-row"><span><b>VIP Priority</b></span><b class="wg-val good">~5 min</b></div>'
+                '<div class="cmp-bar"><i style="width:5%;background:var(--green)"></i></div>'
+                '</div>'),
+            'b1': 'Your full report in about 5 minutes',
+            'b2': 'Front of the line on every future search',
+            'b3': 'Priority support from our team',
+        },
+        {  # up4 — Invisibility Cloak
+            'icon': '\U0001F47B', 'title': 'Whats Spy - Invisibility Cloak',
+            'metadesc': 'Read their messages without them seeing the blue ticks.',
+            'loading_title': 'Activating stealth mode',
+            'step3': 'Masking your activity', 'step4': 'Disabling read receipts', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>Invisible Mode</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'They Can See When You Read Their Messages. Unless You\u2019re Invisible.',
+            'subhead': 'Blue ticks, \u201Conline\u201D status, \u201Ctyping\u201D indicator \u2014 WhatsApp tells them everything. Invisible Mode hides all of it.',
+            'card_title': 'One Blue Tick Changes Everything',
+            'card_body': 'If they see you\u2019re reading their messages at 3 AM, they\u2019ll know you\u2019re watching. Invisible Mode makes sure they never find out.',
+            'widget': (
+                '<div class="wg">'
+                '<div class="wg-title">Your WhatsApp visibility</div>'
+                '<div class="wg-row"><span>Blue ticks (read receipts)</span><span class="wg-val bad">Visible</span></div>'
+                '<div class="wg-row"><span>\u201COnline\u201D status</span><span class="wg-val bad">Visible</span></div>'
+                '<div class="wg-row"><span>\u201CTyping\u201D indicator</span><span class="wg-val bad">Visible</span></div>'
+                '<div class="wg-row hi"><span><b>With Invisible Mode</b></span><span class="wg-val good">All hidden</span></div>'
+                '</div>'),
+            'b1': 'Read every message without blue ticks',
+            'b2': 'Your \u201Conline\u201D and \u201Ctyping\u201D are hidden',
+            'b3': 'No trace, no notification, no suspicion',
+        },
+        {  # up5 — Live Room & Camera
+            'icon': '\U0001F534', 'title': 'Whats Spy - Live Room & Camera',
+            'metadesc': 'See and hear what is happening around their phone right now.',
+            'loading_title': 'Connecting the live feed',
+            'step3': 'Opening live audio feed', 'step4': 'Connecting camera', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>Live Room &amp; Camera</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'See and Hear What\u2019s Happening Around Their Phone \u2014 Live.',
+            'subhead': 'Activate the microphone and camera remotely to see their surroundings in real time. Know exactly where they are and who they\u2019re with.',
+            'card_title': 'Your Report Shows Data. This Shows Reality.',
+            'card_body': 'Messages can be deleted. Locations can be faked. But the live feed shows what\u2019s actually happening right now \u2014 unedited, unfiltered.',
+            'widget': (
+                '<div class="wg">'
+                '<div class="wg-title">Live feed \u00b7 example</div>'
+                '<div class="alert">&#128308;<div><b>Live Room active</b><span>Audio \u00b7 streaming now</span></div></div>'
+                '<div class="alert">&#128247;<div><b>Front camera snapshot</b><span>Captured 12s ago</span></div></div>'
+                '<div class="alert">&#128205;<div><b>GPS confirmed</b><span>Location matches audio</span></div></div>'
+                '</div>'),
+            'b1': 'Remote microphone activation',
+            'b2': 'Front and rear camera snapshots',
+            'b3': 'GPS confirmation with every feed',
+        },
+        {  # up6 — Multi-Device License
+            'icon': '\U0001F575\uFE0F', 'title': 'Whats Spy - Multi-Device License',
+            'metadesc': 'Monitor up to 3 devices with a single license.',
+            'loading_title': 'Expanding your license',
+            'step3': 'Adding device slots', 'step4': 'Linking to your account', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>Multi-Device License</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'What If They Have a Second Phone?',
+            'subhead': 'A burner phone, a work phone, a tablet \u2014 people use multiple devices to hide conversations. Monitor up to 3 devices with a single license.',
+            'card_title': 'The Clean Phone Is Never The Only Phone',
+            'card_body': 'The phone they show you is the one with nothing on it. Add their other devices and see the conversations they thought were safe.',
+            'widget': (
+                '<div class="wg">'
+                '<div class="wg-title">Device slots \u00b7 1 of 3 used</div>'
+                '<div class="wg-row"><span>Primary phone</span><span class="wg-val good">&#10003; Monitored</span></div>'
+                '<div class="wg-row"><span>Second phone</span>' + LOCK + '</div>'
+                '<div class="wg-row"><span>Tablet / backup</span>' + LOCK + '</div>'
+                '<div class="wg-row hi"><span><b>With Multi-Device</b></span><span class="wg-val good">3 devices</span></div>'
+                '</div>'),
+            'b1': 'Monitor up to 3 devices at once',
+            'b2': 'Add or swap devices anytime',
+            'b3': 'Covers phones, tablets and backup devices',
+        },
+        {  # up7 — AI Behavior Analyst
+            'icon': '\U0001F9E0', 'title': 'Whats Spy - Behavior Analyst',
+            'metadesc': 'Let AI analyze their behavior and tell you what to do.',
+            'loading_title': 'Briefing the AI analyst',
+            'step3': 'Reading your data', 'step4': 'Connecting behavior patterns', 'step5': 'Ready',
+            'unlock_sub': 'As a new member, <b>AI Behavior Analyst</b> has been unlocked for your account \u2014 available to add for the next <b>15 minutes</b>.',
+            'headline': 'Stop Guessing. Let AI Read The Signs For You.',
+            'subhead': 'Our AI analyzes their activity patterns, flags the real red flags and predicts what they\u2019re likely to do next \u2014 then tells you exactly how to handle it.',
+            'card_title': 'The Signs Are Already In Your Data',
+            'card_body': 'Late-night activity, deleted chats, sudden pattern changes \u2014 the AI sees connections a human would miss and explains them in plain words.',
+            'widget': (
+                '<div class="wg">'
+                '<div class="wg-title">Your AI analyst</div>'
+                '<div class="chat">'
+                '<div class="me">Why are they online at 3 AM every night?</div>'
+                '<div class="ai">Based on the activity data, three patterns stand out: <span class="blur">late-night logins, chats deleted within minutes and one contact they</span>\u2026 <b>Unlock to read the full analysis.</b></div>'
+                '</div>'
+                '</div>'),
+            'b1': 'Red-flag and pattern analysis in plain words',
+            'b2': 'Predicts their most likely next moves',
+            'b3': 'A clear plan for what to do next',
+        },
+    ],
+}
+
+# ===========================================================================
+# Links do Paggins por etapa
+# ===========================================================================
+def _pg(offer, product):
+    return {'accept': f'https://api.paggins.com/offers/{offer}/accept?offerProductId={product}'}
 
 INSTA_LINKS = {
     1: _pg('95e1440a-e130-4a64-a0b1-173cab0e0d92', '7c5a4e59-2541-4d12-b5b5-484fb00dd1b5'),
@@ -734,8 +818,22 @@ INSTA_LINKS = {
     6: _pg('811a12c8-7f85-455f-a730-d0dff1dd5502', 'a145c149-a27b-4720-a552-75be593e79b6'),
     7: _pg('e1562d68-7ecd-4e6c-bcfb-6c914a3777d1', '7bdaf0d5-4298-409b-b8c3-bae5499257e7'),
 }
-CREDITS_LINKS = {}  # preencher quando o funil de crédito existir no Paggins
 
+ZAP_LINKS = {
+    1: _pg('b95d05f5-9668-437d-aecf-2516594e2d0c', '9a45befb-e3fa-429d-9135-371cf2decfe8'),
+    2: _pg('daeb433b-f3ef-4ab5-9c28-c392f0f6fd21', '7b16ef6d-a1d6-4ff8-ae8b-d3885e66326d'),
+    3: _pg('7ac5a8b4-0ff1-445a-9c4d-608895bb421d', '84b4e35a-15b1-4283-858c-1feac0f25249'),
+    4: _pg('6bf8fbe3-bbf8-406d-b15e-666a0313bca7', 'b795e314-5715-4846-82b4-445e0125f96e'),
+    5: _pg('27c8d5e4-c799-4925-a745-9c156121d992', 'd98700ac-1dfb-41fc-889c-e1cc1d146fb5'),
+    6: _pg('88d3ad97-5d63-48b5-aa14-400b528a01a5', '67857dba-a7b7-4380-add8-e6e26323fdeb'),
+    7: _pg('fda81bb7-6c08-4baa-b611-75bf623b5e69', 'd5a7ed54-ff9f-4c72-bf89-094d11114dfd'),
+}
+
+CREDITS_LINKS = {}
+
+# ===========================================================================
+# Config por funil
+# ===========================================================================
 FUNNELS = {
     'credits': {
         'dir': lambda lang: os.path.join(PUBLIC, 'credits', lang, 'upsell'),
@@ -750,6 +848,13 @@ FUNNELS = {
         'head': lambda lang, n: open(os.path.join(HERE, 'partials', f'insta-{lang}', f'up{n}.head.html'),
                                      encoding='utf-8').read(),
     },
+    'zap': {
+        'dir': lambda lang: os.path.join(REPO, 'perfectpay', 'ingles', 'upsell'),
+        'step': 'up', 'brand': 'Whats Spy', 'track_v': '3.0',
+        'common': ZAP_COMMON, 'pages': ZAP_PAGES, 'links': ZAP_LINKS,
+        'head': lambda lang, n: open(os.path.join(HERE, 'partials', f'zap-{lang}', f'up{n}.head.html'),
+                                     encoding='utf-8').read(),
+    },
 }
 
 
@@ -759,8 +864,6 @@ def build(funnel, lang):
     for n, page in enumerate(pages, start=1):
         data = dict(cfg['common'][lang])
         data.update(page)
-        # Sem link do Paggins: os dois botões só avançam pra próxima etapa
-        # (não cobram nada) pra esteira ser navegável na revisão.
         nxt = f"../{cfg['step']}{n + 1}/" if n < len(pages) else '../thankyou/'
         links = cfg['links'].get(n, {})
         data.update({
@@ -770,7 +873,6 @@ def build(funnel, lang):
             'track_v': cfg['track_v'],
             'head_extra': cfg['head'](lang, n),
             'accept': links.get('accept', nxt),
-            'decline': links.get('decline', nxt),
         })
         out_dir = os.path.join(cfg['dir'](lang), f"{cfg['step']}{n}")
         os.makedirs(out_dir, exist_ok=True)
@@ -781,5 +883,5 @@ def build(funnel, lang):
 
 if __name__ == '__main__':
     if len(sys.argv) < 3 or sys.argv[1] not in FUNNELS:
-        sys.exit('uso: build_upsells.py <credits|insta> <lang>')
+        sys.exit('uso: build_upsells.py <credits|insta|zap> <lang>')
     build(sys.argv[1], sys.argv[2])
