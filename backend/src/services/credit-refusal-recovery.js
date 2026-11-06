@@ -302,11 +302,15 @@ async function sendCreditRefusalRecovery(pool, {
         // front. O console é o downsell certo: ticket menor (o que os 26% de
         // "sem saldo" precisam) e ~85% de margem no extrato da PerfectPay.
         const motivo = classificaMotivo(statusDetail);
+        const lang = normalizeLang(language, productName, country);
+
+        // Destino do crédito: só o PT continua na PerfectPay (crédito PT não
+        // migrou). Todo o resto vai pro console, que abre o checkout do Paggins
+        // (defaultCheckout → INTL_PAGGINS_URL p/ não-PT). Assim a recarga/upsell
+        // de crédito internacional reabre no Paggins, não num PPU morto.
         const link = fluxo === 'funil'
             ? CONSOLE_RECHARGE_URL
-            : (ppu ? `https://go.perfectpay.com.br/${ppu}` : CONSOLE_RECHARGE_URL);
-
-        const lang = normalizeLang(language, productName, country);
+            : (lang === 'pt' && ppu ? `https://go.perfectpay.com.br/${ppu}` : CONSOLE_RECHARGE_URL);
         const c = copyPara(lang, motivo);
         const product = String(productName || 'your credits').trim();
 
