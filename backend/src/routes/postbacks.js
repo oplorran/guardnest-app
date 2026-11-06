@@ -1143,7 +1143,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                     // o Purchase do zapstalker voltava pro pixel global. Agora é robusto.
                     const ev = await pool.query(
                         `SELECT page_url FROM funnel_events
-                          WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%'
+                          WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%' AND page_url NOT ILIKE '%/upsell/%'
                           ORDER BY created_at DESC LIMIT 10`, [_vid]).catch(() => ({ rows: [] }));
                     const lang = String(funnelLanguage || 'en').toLowerCase();
                     for (const row of ev.rows) {
@@ -2551,7 +2551,7 @@ async function perfectpayWebhookHandler(req, res) {
                     // o Purchase do zapstalker voltava pro pixel global. Agora é robusto.
                     const ev = await pool.query(
                         `SELECT page_url FROM funnel_events
-                          WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%'
+                          WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%' AND page_url NOT ILIKE '%/upsell/%'
                           ORDER BY created_at DESC LIMIT 10`, [_vid]).catch(() => ({ rows: [] }));
                     const lang = String(funnelLanguage || 'en').toLowerCase();
                     for (const row of ev.rows) {

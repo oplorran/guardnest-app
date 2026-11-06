@@ -1079,11 +1079,15 @@ async function sendMissingCAPIPurchases() {
                         const gd = require('./gestor-domains');
                         const evd = await pool.query(
                             `SELECT page_url FROM funnel_events
-                              WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%'
+                              WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url LIKE 'http%' AND page_url NOT ILIKE '%/upsell/%'
                               ORDER BY created_at DESC LIMIT 10`, [rawVid]).catch(() => ({ rows: [] }));
                         const lng = String(funnelLanguage || 'en').toLowerCase();
                         for (const row of evd.rows) {
                             let u; try { u = new URL(row.page_url); } catch (_) { continue; }
+                            // Página de UPSELL (pós-compra) não decide o pixel: o Purchase é do
+                            // pixel do domínio do FRONT. Upsells em domínio com pixel próprio
+                            // (ex.: oakandtruth) desviavam o Purchase do CATCH-UP pro pixel errado.
+                            if (/\/upsell\//i.test(u.pathname)) continue;
                             try {
                                 const domId = require('./afiliado-dominio').aplicarNoCapi(capiOptions, u.hostname);
                                 if (domId) {
