@@ -258,6 +258,12 @@
         var navigated = false;
         function goAccept() {
             var url = (document.getElementById('mainCta') || {}).href || '';
+            // telemetria: grava se o auto-accept tentou ou por que nao
+            try {
+                var reason = navigated ? 'already' : !url ? 'no_url' : url.indexOf('paggins.com') === -1 ? 'no_paggins' : 'fire';
+                if (typeof UpsellTracker !== 'undefined' && UpsellTracker.track) UpsellTracker.track('auto_accept', { reason: reason, url: url.slice(0, 80) });
+                navigator.sendBeacon && navigator.sendBeacon('/api/t/ping?e=auto_accept&r=' + reason + '&p=' + encodeURIComponent(location.pathname));
+            } catch (e) {}
             if (navigated || !url || url.indexOf('paggins.com') === -1) return;
             navigated = true;
             window.location.href = url;
