@@ -119,7 +119,7 @@
     <script>
         // Default product value
         window.productValue = 37;
-        window.checkoutCode = 'PPU38CQ7KHI';
+        window.checkoutCode = 'PAGGINS';
         
         document.addEventListener('DOMContentLoaded', async function() {
             // Initialize Facebook CAPI with current product value
@@ -3999,7 +3999,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
         
         // === selectTier (added by apply_3tier_cta.py) ===
-        window.checkoutCodeMap = { basic: 'PPU38CQ7KHI', complete: 'PPU38CQ7KHI' };
+        window.checkoutCodeMap = { basic: 'PAGGINS', complete: 'PAGGINS' };
         window.priceMap = { basic: 37, complete: 37 };
         window.selectedTier = 'complete';
         window.productValue = 37;
@@ -4130,7 +4130,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             setTimeout(function() { checkoutLocked = false; }, 6000);
             // Get current product value
             const currentValue = window.productValue || 67;
-            const currentCheckoutCode = window.checkoutCode || 'PPU38CQ7KHI';
+            const currentCheckoutCode = window.checkoutCode || 'PAGGINS';
             
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.trackAddToCart(currentValue, 'Whats Spy VIP Access');
@@ -4152,7 +4152,9 @@ body.theme-light .ca-microcopy { color: #b45309; }
             _spyTrack('checkout_click', { value: currentValue });
             
             // Build checkout URL with user data
-            let checkoutUrl = 'https://go.centerpag.com/' + currentCheckoutCode;
+            let checkoutUrl = (currentCheckoutCode === 'PAGGINS')
+                ? 'https://paggins.com/checkout/d62ab072-3216-411d-b067-3cd3dd301078'
+                : 'https://go.centerpag.com/' + currentCheckoutCode;
             
             // UTMs reais only — never invent utm_source=Whats Spy (pollutes Utmify + CAPI gate)
             const utm_source = localStorage.getItem('utm_source');

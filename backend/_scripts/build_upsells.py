@@ -491,7 +491,7 @@ INSTA_COMMON = {
 INSTA_PAGES = {
     'en': [
         {  # up1 — Message Vault (Deleted DM Recovery)
-            'icon': '\U0001F513', 'title': 'Gram Detect - Message Vault',
+            'icon': '\U0001F513', 'title': 'LoveTrack AI - Message Vault',
             'metadesc': 'Recover the Instagram DMs they deleted, including vanish mode.',
             'loading_title': 'Preparing DM recovery',
             'step3': 'Scanning DM traces', 'step4': 'Rebuilding deleted messages', 'step5': 'Ready',
@@ -513,7 +513,7 @@ INSTA_PAGES = {
             'b3': 'Only the @username \u2014 no access to their phone',
         },
         {  # up2 — 360° Tracker
-            'icon': '\U0001F310', 'title': 'Gram Detect - 360 Tracker',
+            'icon': '\U0001F310', 'title': 'LoveTrack AI - 360 Tracker',
             'metadesc': 'See every social network they use, plus real-time GPS.',
             'loading_title': 'Preparing the cross-platform scan',
             'step3': 'Linking their other apps', 'step4': 'Connecting real-time GPS', 'step5': 'Ready',
@@ -539,7 +539,7 @@ INSTA_PAGES = {
             'b3': 'Everything in one report \u2014 nothing slips through',
         },
         {  # up3 — VIP Priority Access
-            'icon': '\u26A1', 'title': 'Gram Detect - VIP Access',
+            'icon': '\u26A1', 'title': 'LoveTrack AI - VIP Access',
             'metadesc': 'Get your full report in 5 minutes instead of 3 days.',
             'loading_title': 'Checking the delivery queue',
             'step3': 'Measuring queue length', 'step4': 'Reserving a VIP slot', 'step5': 'Ready',
@@ -561,7 +561,7 @@ INSTA_PAGES = {
             'b3': 'Priority support from our team',
         },
         {  # up4 — Invisible Mode Pro
-            'icon': '\U0001F47B', 'title': 'Gram Detect - Invisible Mode Pro',
+            'icon': '\U0001F47B', 'title': 'LoveTrack AI - Invisible Mode Pro',
             'metadesc': 'View their stories without appearing in their viewer list.',
             'loading_title': 'Activating stealth mode',
             'step3': 'Masking your visits', 'step4': 'Removing viewer traces', 'step5': 'Ready',
@@ -582,7 +582,7 @@ INSTA_PAGES = {
             'b3': 'No trace, no notification, no suspicion',
         },
         {  # up5 — Live Activity Radar
-            'icon': '\U0001F534', 'title': 'Gram Detect - Live Activity Radar',
+            'icon': '\U0001F534', 'title': 'LoveTrack AI - Live Activity Radar',
             'metadesc': 'See what they are doing on Instagram right now.',
             'loading_title': 'Connecting the live radar',
             'step3': 'Opening live activity feed', 'step4': 'Arming instant alerts', 'step5': 'Ready',
@@ -603,7 +603,7 @@ INSTA_PAGES = {
             'b3': 'Instant alerts on suspicious activity',
         },
         {  # up6 — Multi-Profile License
-            'icon': '\U0001F575\uFE0F', 'title': 'Gram Detect - Multi-Profile License',
+            'icon': '\U0001F575\uFE0F', 'title': 'LoveTrack AI - Multi-Profile License',
             'metadesc': 'Investigate their secret second account and up to 5 extra profiles.',
             'loading_title': 'Expanding your license',
             'step3': 'Adding profile slots', 'step4': 'Linking to your report', 'step5': 'Ready',
@@ -627,7 +627,7 @@ INSTA_PAGES = {
             'b3': 'Check the person they keep talking to',
         },
         {  # up7 — AI Behavior Analyst
-            'icon': '\U0001F9E0', 'title': 'Gram Detect - AI Behavior Analyst',
+            'icon': '\U0001F9E0', 'title': 'LoveTrack AI - AI Behavior Analyst',
             'metadesc': 'Let AI read the signs in their behavior and tell you what to do.',
             'loading_title': 'Briefing the AI analyst',
             'step3': 'Reading your report', 'step4': 'Connecting behavior patterns', 'step5': 'Ready',
@@ -669,7 +669,7 @@ ZAP_COMMON = {
 ZAP_PAGES = {
     'en': [
         {  # up1 — Message Vault
-            'icon': '\U0001F513', 'title': 'Whats Spy - Message Vault',
+            'icon': '\U0001F513', 'title': 'LoveTrack AI - Message Vault',
             'metadesc': 'Recover the WhatsApp messages they deleted.',
             'loading_title': 'Preparing message recovery',
             'step3': 'Scanning message traces', 'step4': 'Rebuilding deleted chats', 'step5': 'Ready',
@@ -691,7 +691,7 @@ ZAP_PAGES = {
             'b3': 'Only the phone number \u2014 no access to their phone',
         },
         {  # up2 — 360° Tracker
-            'icon': '\U0001F310', 'title': 'Whats Spy - 360 Tracker',
+            'icon': '\U0001F310', 'title': 'LoveTrack AI - 360 Tracker',
             'metadesc': 'See every app they use, plus real-time GPS.',
             'loading_title': 'Preparing the cross-platform scan',
             'step3': 'Linking their other apps', 'step4': 'Connecting real-time GPS', 'step5': 'Ready',
@@ -717,7 +717,7 @@ ZAP_PAGES = {
             'b3': 'Everything in one report \u2014 nothing slips through',
         },
         {  # up3 — VIP Priority Access
-            'icon': '\u26A1', 'title': 'Whats Spy - VIP Access',
+            'icon': '\u26A1', 'title': 'LoveTrack AI - VIP Access',
             'metadesc': 'Get your full report in 5 minutes instead of 3 days.',
             'loading_title': 'Checking the delivery queue',
             'step3': 'Measuring queue length', 'step4': 'Reserving a VIP slot', 'step5': 'Ready',
@@ -739,7 +739,7 @@ ZAP_PAGES = {
             'b3': 'Priority support from our team',
         },
         {  # up4 — Invisibility Cloak
-            'icon': '\U0001F47B', 'title': 'Whats Spy - Invisibility Cloak',
+            'icon': '\U0001F47B', 'title': 'LoveTrack AI - Invisibility Cloak',
             'metadesc': 'Read their messages without them seeing the blue ticks.',
             'loading_title': 'Activating stealth mode',
             'step3': 'Masking your activity', 'step4': 'Disabling read receipts', 'step5': 'Ready',
@@ -761,7 +761,7 @@ ZAP_PAGES = {
             'b3': 'No trace, no notification, no suspicion',
         },
         {  # up5 — Live Room & Camera
-            'icon': '\U0001F534', 'title': 'Whats Spy - Live Room & Camera',
+            'icon': '\U0001F534', 'title': 'LoveTrack AI - Live Room & Camera',
             'metadesc': 'See and hear what is happening around their phone right now.',
             'loading_title': 'Connecting the live feed',
             'step3': 'Opening live audio feed', 'step4': 'Connecting camera', 'step5': 'Ready',
@@ -782,7 +782,7 @@ ZAP_PAGES = {
             'b3': 'GPS confirmation with every feed',
         },
         {  # up6 — Multi-Device License
-            'icon': '\U0001F575\uFE0F', 'title': 'Whats Spy - Multi-Device License',
+            'icon': '\U0001F575\uFE0F', 'title': 'LoveTrack AI - Multi-Device License',
             'metadesc': 'Monitor up to 3 devices with a single license.',
             'loading_title': 'Expanding your license',
             'step3': 'Adding device slots', 'step4': 'Linking to your account', 'step5': 'Ready',
@@ -804,7 +804,7 @@ ZAP_PAGES = {
             'b3': 'Covers phones, tablets and backup devices',
         },
         {  # up7 — AI Behavior Analyst
-            'icon': '\U0001F9E0', 'title': 'Whats Spy - Behavior Analyst',
+            'icon': '\U0001F9E0', 'title': 'LoveTrack AI - Behavior Analyst',
             'metadesc': 'Let AI analyze their behavior and tell you what to do.',
             'loading_title': 'Briefing the AI analyst',
             'step3': 'Reading your data', 'step4': 'Connecting behavior patterns', 'step5': 'Ready',
@@ -870,20 +870,20 @@ CREDITS_LINKS = {
 FUNNELS = {
     'credits': {
         'dir': lambda lang: os.path.join(PUBLIC, 'credits', lang, 'upsell'),
-        'step': 'cu', 'brand': 'XAI Monitor', 'track_v': '3.2',
+        'step': 'cu', 'brand': 'LoveTrack AI', 'track_v': '3.2',
         'common': CREDITS_COMMON, 'pages': CREDITS_PAGES, 'links': CREDITS_LINKS,
         'head': lambda lang, n: UTMIFY,
     },
     'insta': {
         'dir': lambda lang: os.path.join(PUBLIC, 'insta-stalker', lang, 'upsell'),
-        'step': 'up', 'brand': 'Gram Detect', 'track_v': '3.0',
+        'step': 'up', 'brand': 'LoveTrack AI', 'track_v': '3.0',
         'common': INSTA_COMMON, 'pages': INSTA_PAGES, 'links': INSTA_LINKS,
         'head': lambda lang, n: UTMIFY + open(os.path.join(HERE, 'partials', f'insta-{lang}', f'up{n}.head.html'),
                                      encoding='utf-8').read(),
     },
     'zap': {
         'dir': lambda lang: os.path.join(REPO, 'perfectpay', 'ingles', 'upsell'),
-        'step': 'up', 'brand': 'Whats Spy', 'track_v': '3.0',
+        'step': 'up', 'brand': 'LoveTrack AI', 'track_v': '3.0',
         'common': ZAP_COMMON, 'pages': ZAP_PAGES, 'links': ZAP_LINKS,
         'head': lambda lang, n: UTMIFY + open(os.path.join(HERE, 'partials', f'zap-{lang}', f'up{n}.head.html'),
                                      encoding='utf-8').read(),

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="description" content="Your profile investigation report is ready. Tell us where to send the full access.">
     <meta name="theme-color" content="#ffe6ec">
-    <title>Where should we send your report? — Gram Detect</title>
+    <title>Where should we send your report? — LoveTrack AI</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fa7e1e'/%3E%3Cstop offset='0.5' stop-color='%23d62976'/%3E%3Cstop offset='1' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
@@ -62,7 +62,7 @@
 
 <div class="app-shell">
     <div class="center" style="margin:8px 0 12px;">
-        <span class="brand-logo"><span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="2.6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span><span class="brand-word"><span class="brand-a">Gram&nbsp;</span><span class="brand-b">Detect</span></span></span>
+        <div style="display:inline-flex;align-items:center;gap:8px;"><svg width="34" height="34" viewBox="0 0 100 100" fill="none"><defs><linearGradient id="htl" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#E8475F"/><stop offset="1" stop-color="#F06292"/></linearGradient></defs><path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#htl)"/><circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="5" fill="none"/><line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg><span style="font-size:20px;font-weight:900;letter-spacing:-.4px;">LoveTrack</span><span style="background:linear-gradient(135deg,#E8475F,#F06292);color:#fff;font-size:10px;font-weight:800;padding:3px 7px;border-radius:5px;letter-spacing:.5px;">AI</span></div>
     </div>
 
     <div class="lc-wrap">
@@ -284,14 +284,14 @@
                 : ('lead_' + Date.now());
             if (typeof sendCAPIEvent === 'function') {
                 sendCAPIEvent('Lead', {
-                    content_name: 'Gram Detect Lead Capture',
+                    content_name: 'LoveTrack AI Lead Capture',
                     content_category: 'phone_confirmation',
                     value: 47,
                     currency: 'USD',
                     content_ids: [TARGET]
                 }, leadEventId);
                 sendCAPIEvent('CompleteRegistration', {
-                    content_name: 'Gram Detect Registration Complete',
+                    content_name: 'LoveTrack AI Registration Complete',
                     status: 'completed',
                     value: 47,
                     currency: 'USD'
