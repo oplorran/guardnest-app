@@ -126,6 +126,11 @@ const recentPostbacks = [];
 
 const recentPerfectPayWebhooks = [];
 
+// Buffer em memória dos últimos webhooks do Paggins (migração PerfectPay→Paggins).
+// Usado só pra inspecionar o payload real numa venda de teste e, depois, montar
+// o parsing definitivo (Purchase/CAPI + entrega) espelhando o handler da PerfectPay.
+const recentPagginsWebhooks = [];
+
 // Simple test endpoint for postback (no DB) - protected
 router.post('/api/postback/test', authenticateToken, requireAdmin, (req, res) => {
     console.log('🧪 Test postback received:', req.body);
@@ -2938,6 +2943,88 @@ router.get('/api/admin/debug/perfectpay-webhooks', authenticateToken, requireAdm
 
 router.all('/api/postback/perfectpay', perfectpayWebhookHandler);
 
+// ==================== PAGGINS WEBHOOK (migração PerfectPay→Paggins) ====================
+// FASE 1 — CAPTURA: a central de ajuda do Paggins não publica o formato do payload
+// nem o esquema de autenticação. Este handler só RECEBE, LOGA (postback_logs +
+// buffer em memória) e responde 200, pra capturarmos o JSON real numa venda de
+// teste. Depois montamos o parsing completo (status → Purchase CAPI/pixel/Google
+// + entrega por e-mail + atribuição), espelhando perfectpayWebhookHandler.
+async function pagginsWebhookHandler(req, res) {
+    if (req.method === 'GET') {
+        return res.json({
+            status: 'ok',
+            message: 'Paggins webhook endpoint is working! Use POST to send order/payment events.',
+            phase: 'capture',
+            timestamp: new Date().toISOString(),
+        });
+    }
+    try {
+        const body = req.body || {};
+        console.log('📥 Paggins Webhook received');
+        console.log('📥 Content-Type:', req.headers['content-type']);
+        console.log('📥 Body keys:', Object.keys(body));
+        console.log('📥 Raw body:', JSON.stringify(body).substring(0, 2000));
+
+        const entry = {
+            timestamp: new Date().toISOString(),
+            method: req.method,
+            contentType: req.headers['content-type'] || null,
+            // Guarda headers úteis p/ descobrir como o Paggins autentica/assina.
+            headers: {
+                'x-paggins-signature': req.headers['x-paggins-signature'] || null,
+                'x-paggins-event': req.headers['x-paggins-event'] || null,
+                'x-webhook-signature': req.headers['x-webhook-signature'] || null,
+                'x-signature': req.headers['x-signature'] || null,
+                authorization: req.headers['authorization'] ? '[present]' : null,
+                'user-agent': req.headers['user-agent'] || null,
+            },
+            query: req.query || {},
+            body,
+            bodyKeys: Object.keys(body),
+        };
+        recentPagginsWebhooks.unshift(entry);
+        if (recentPagginsWebhooks.length > 50) recentPagginsWebhooks.pop();
+
+        pool.query(
+            `INSERT INTO postback_logs (content_type, body, created_at) VALUES ($1, $2, NOW())`,
+            ['paggins_webhook', JSON.stringify({ headers: entry.headers, query: entry.query, body })]
+        ).catch(err => console.log('Paggins webhook log DB error (non-blocking):', err.message));
+
+        // Responde 200 sempre nesta fase: não queremos que o Paggins marque o
+        // endpoint como falho e pare de reenviar enquanto capturamos o formato.
+        return res.status(200).json({ received: true, phase: 'capture' });
+    } catch (error) {
+        console.error('Paggins webhook capture error:', error.message);
+        return res.status(200).json({ received: true, phase: 'capture', note: error.message });
+    }
+}
+
+// Admin: Debug Paggins webhooks (ver payload real capturado na venda de teste)
+router.get('/api/admin/debug/paggins-webhooks', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const dbLogs = await pool.query(`
+            SELECT id, content_type, body, created_at
+            FROM postback_logs
+            WHERE content_type = 'paggins_webhook'
+            ORDER BY created_at DESC
+            LIMIT 30
+        `);
+        res.json({
+            phase: 'capture',
+            memoryCount: recentPagginsWebhooks.length,
+            dbLogCount: dbLogs.rows.length,
+            info: 'Cadastre este endpoint em Paggins → Extensões → Webhooks e faça uma venda de teste.',
+            webhookUrl: 'https://go.zappdetect.com/api/postback/paggins',
+            recentWebhooks: recentPagginsWebhooks,
+            dbLogs: dbLogs.rows,
+        });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+router.all('/api/postback/paggins', pagginsWebhookHandler);
+
 /**
  * POST /api/admin/perfectpay/reconcile { inicio, fim, aplicar }
  *
@@ -3024,6 +3111,8 @@ router.post('/api/admin/perfectpay/exc-backfill', authenticateToken, requireAdmi
 router.perfectpayHandler = perfectpayWebhookHandler;
 router.recentPostbacks = recentPostbacks;
 router.recentPerfectPayWebhooks = recentPerfectPayWebhooks;
+router.pagginsHandler = pagginsWebhookHandler;
+router.recentPagginsWebhooks = recentPagginsWebhooks;
 
 // ───────────────────────────────────────────────────────────────────────────
 // Marca o estágio de compra/esteira no funil (painel). Resolve o visitor_id por:
