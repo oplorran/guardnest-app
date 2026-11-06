@@ -8,8 +8,8 @@ Saída: backend/public/credits/<lang>/upsell/cuN/index.html
 
 Cada upsell vende um RESULTADO entregue por uma camada que o console já tem
 (acelerar, perfis ocultos, recuperação, localização, monitoramento, IA, PDF).
-Os links accept/decline do Paggins entram nos placeholders __CUn_ACCEPT__ /
-__CUn_DECLINE__ até os produtos existirem.
+Os links accept/decline do Paggins ficam em PAGGINS_LINKS; sem eles, os botões
+avançam pra próxima etapa.
 """
 import os
 import sys
@@ -284,17 +284,26 @@ PAGES = {
 }
 
 
+# Links accept/decline do funil externo de crédito no Paggins, por etapa
+# (iguais pra todos os idiomas). Ex.: {1: {'accept': 'https://api.paggins.com/offers/…/accept?offerProductId=…', 'decline': '…/decline'}}
+PAGGINS_LINKS = {}
+
+
 def build(lang):
     pages = PAGES[lang]
     common = COMMON[lang]
     for n, page in enumerate(pages, start=1):
         data = dict(common)
         data.update(page)
+        # Sem link do Paggins ainda: os dois botões só avançam pra próxima etapa
+        # (não cobram nada) pra esteira ser navegável na revisão.
+        nxt = f'../cu{n + 1}/' if n < len(pages) else '../thankyou/'
+        links = PAGGINS_LINKS.get(n, {})
         data.update({
             'lang': lang,
             'check': CHECK,
-            'accept': f'__CU{n}_ACCEPT__',
-            'decline': f'__CU{n}_DECLINE__',
+            'accept': links.get('accept', nxt),
+            'decline': links.get('decline', nxt),
         })
         out_dir = os.path.join(ROOT, lang, 'upsell', f'cu{n}')
         os.makedirs(out_dir, exist_ok=True)
