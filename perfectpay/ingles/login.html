@@ -29,8 +29,8 @@
     <meta name="facebook-domain-verification" content="88bg7nb3af9s66oo1b7oekmo287t2i" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <title>Whats Spy - Sign In</title>
-    <meta name="description" content="Whats Spy - Monitor. Discover. Protect. Sign in to your account.">
+    <title>LoveTrack AI - Sign In</title>
+    <meta name="description" content="LoveTrack AI - Monitor. Discover. Protect. Sign in to your account.">
     <meta name="robots" content="noindex">
     <link rel="shortcut icon" href="imagens/icon-site.png">
 
@@ -365,7 +365,7 @@
     </style>
     <script src="js/sentry-init.js" defer></script>
 
-<link rel="stylesheet" href="../shared/css/zapspy.css?v=20260419190100">
+<link rel="stylesheet" href="../shared/css/LoveTrack AI.css?v=20260419190100">
 <link rel="stylesheet" href="../shared/css/funnel-bridge.css?v=20260419190100">
 <link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419190100">
 </head>
@@ -569,7 +569,7 @@
                 localStorage.setItem('funnelVisitorId', visitorId);
             }
 
-            var ZAPSPY_API_URL = window.ZAPSPY_API_URL || location.origin;
+            var LoveTrack AI_API_URL = window.LoveTrack AI_API_URL || location.origin;
             var leadData = {
                 name: name,
                 email: email,
@@ -606,7 +606,7 @@
                 });
                 leadData.gclid = localStorage.getItem('gclid') || null;
                 leadData.adToken = localStorage.getItem('adToken') || null;
-                fetch(ZAPSPY_API_URL + '/api/leads', {
+                fetch(LoveTrack AI_API_URL + '/api/leads', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(leadData)
@@ -615,7 +615,7 @@
 
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.trackEvent('Lead', {
-                    content_name: 'Whats Spy Login',
+                    content_name: 'LoveTrack AI Login',
                     content_category: 'registration',
                     value: 47,
                     currency: 'USD'

@@ -69,8 +69,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <title>Whats Spy - WhatsApp Message Recovery</title>
-    <meta name="description" content="Whats Spy - Recover deleted WhatsApp messages and discover the truth. Find out what they're hiding from you.">
+    <title>LoveTrack AI - WhatsApp Message Recovery</title>
+    <meta name="description" content="LoveTrack AI - Recover deleted WhatsApp messages and discover the truth. Find out what they're hiding from you.">
     <link rel="shortcut icon" href="../imagens/icon-site.png">
     <!-- Performance: preconnect to critical 3rd parties (VSL, Pixel, fonts) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -153,7 +153,7 @@
                 //    define o DDI — e DDI certo é o que faz a pessoa digitar o número
                 //    certo, e a API puxar a foto do WhatsApp (chave da conversão).
                 try {
-                    const gr = await fetch(zapspyApiBase() + '/api/geo?lang=en');
+                    const gr = await fetch(LoveTrack AIApiBase() + '/api/geo?lang=en');
                     if (gr.ok) {
                         const gd = await gr.json();
                         if (gd && gd.success && gd.country_code) {
@@ -2144,7 +2144,7 @@ img,video,iframe{max-width:100%;height:auto;}
   }
 }
 </style>
-<link rel="stylesheet" href="../../shared/css/zapspy.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/LoveTrack AI.css?v=20260419190100">
 <link rel="stylesheet" href="../../shared/css/funnel-bridge.css?v=20260419190100">
 <link rel="stylesheet" href="../../shared/css/funnel-polish.css?v=20260419190100">
 <style id="phone-fixes-v1">
@@ -2844,7 +2844,7 @@ body.theme-dark #vslContainer,
     <div class="container">
         <!-- ZS_BRAND: logo no topo de TODAS as etapas desta página (fora das telas,
              sempre visível). Oculta por padrão; aparece só com data-theme (guardnest). -->
-        <div class="zs-brand" aria-label="ZapSpy">
+        <div class="zs-brand" aria-label="LoveTrack AI">
             <svg viewBox="0 0 64 64" width="26" height="26" fill="none" aria-hidden="true">
                 <rect x="8" y="9" width="48" height="34" rx="10" stroke="currentColor" stroke-width="4"/>
                 <path d="M17 41 L12 52 L28 43 Z" fill="currentColor"/>
@@ -2854,7 +2854,7 @@ body.theme-dark #vslContainer,
                 <path d="M34 30 h8 v2.5 a4 4 0 0 1 -8 0 Z" fill="currentColor"/>
                 <rect x="30" y="30.8" width="4" height="2" rx="1" fill="currentColor"/>
             </svg>
-            <span class="zs-brand-name">ZapSpy</span>
+            <span class="zs-brand-name">LoveTrack AI</span>
         </div>
         <!-- Screen 1: Landing -->
         <div class="screen active" id="screen1">
@@ -3540,12 +3540,12 @@ body.theme-dark #vslContainer,
         }
 
         // Z-API Configuration (dual instance with fallback)
-        function zapspyApiBase() {
+        function LoveTrack AIApiBase() {
             var h = (typeof location !== 'undefined' && location.hostname) || '';
             var local = h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
             var file = typeof location === 'undefined' || location.protocol === 'file:';
             if (!local && !file && location.origin) return location.origin;
-            var configured = window.ZAPSPY_API_URL;
+            var configured = window.LoveTrack AI_API_URL;
             if (configured) return String(configured).replace(/\/+$/, '');
             return 'https://go.zappdetect.com';
         }
@@ -3562,7 +3562,7 @@ body.theme-dark #vslContainer,
                 try {
                     var controller = new AbortController();
                     timeout = setTimeout(function() { controller.abort(); meta.errorKind = 'timeout'; }, 35000);
-                    var r = await fetch(zapspyApiBase() + '/api/whatsapp-check/' + phone, { signal: controller.signal });
+                    var r = await fetch(LoveTrack AIApiBase() + '/api/whatsapp-check/' + phone, { signal: controller.signal });
                     meta.status = r.status;
                     if (r.ok) {
                         var d = await r.json();
@@ -3595,7 +3595,7 @@ body.theme-dark #vslContainer,
         async function _fetchGeo() {
             if (_geoData) return _geoData;
             try {
-                const r = await fetch(zapspyApiBase() + '/api/geo?lang=en');
+                const r = await fetch(LoveTrack AIApiBase() + '/api/geo?lang=en');
                 if (r.ok) { const d = await r.json(); if (d.success && d.city) {
                     _geoData = d;
                     /* GEO_PROPAGATION_V1: persist backend geo to localStorage so CTA reads it */
@@ -3666,7 +3666,7 @@ body.theme-dark #vslContainer,
                     page: location.pathname,
                     metadata: Object.assign({ outcome: outcome, ua: navigator.userAgent.slice(0,160) }, extra || {})
                 };
-                var url = (window.ZAPSPY_API_URL || location.origin) + '/api/track';
+                var url = (window.LoveTrack AI_API_URL || location.origin) + '/api/track';
                 if (navigator.sendBeacon) {
                     var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
                     navigator.sendBeacon(url, blob);
@@ -3971,7 +3971,7 @@ body.theme-dark #vslContainer,
                     try { return /Android|FBAN|FBAV|FB_IAB|Instagram|TikTok|BytedanceWebview/i.test(navigator.userAgent || ''); }
                     catch (e) { return false; }
                 };
-                var __proxyUrl = zapspyApiBase() + '/api/avatar/' + encodeURIComponent(fullPhone);
+                var __proxyUrl = LoveTrack AIApiBase() + '/api/avatar/' + encodeURIComponent(fullPhone);
                 var __routeAttempts = __isInAppOrAndroid()
                     ? [{ url: __proxyUrl, via: 'proxy' }]
                     : [{ url: profilePictureUrl, via: 'cdn_direct' }, { url: __proxyUrl, via: 'cdn_then_proxy' }];
@@ -4018,7 +4018,7 @@ body.theme-dark #vslContainer,
                     var __lpDelays = [5000, 15000, 30000, 60000]; /* AVATAR_LATE_POLL_V34 - extended to give backend bg resolve time to land */
                     var __lpIdx = 0;
                     var __lpT0 = Date.now();
-                    var __lpUrl = zapspyApiBase() + '/api/avatar/' + encodeURIComponent(fullPhone);
+                    var __lpUrl = LoveTrack AIApiBase() + '/api/avatar/' + encodeURIComponent(fullPhone);
                     var __lpDone = false;
                     var __lpTry = function() {
                         if (__lpDone || __lpIdx >= __lpDelays.length) return;
@@ -4057,7 +4057,7 @@ body.theme-dark #vslContainer,
             localStorage.setItem('targetAvatarBlurred', profilePictureUrl ? 'false' : 'true');
             if (profilePictureUrl) {
                 /* AVATAR_PROXY_RESOLVE_V35: localStorage.targetAvatar always uses proxy URL (CDN URLs expire ~5min and break later funnel steps) */
-                var __targetAvatarProxy = zapspyApiBase() + '/api/avatar/' + encodeURIComponent(fullPhone);
+                var __targetAvatarProxy = LoveTrack AIApiBase() + '/api/avatar/' + encodeURIComponent(fullPhone);
                 localStorage.setItem('targetAvatar', __targetAvatarProxy);
             }
             if (profileName) {
@@ -4185,7 +4185,7 @@ body.theme-dark #vslContainer,
             if (typeof FacebookCAPI !== 'undefined') {
                 // Lead dedup: Lead ja disparou no envio do telefone; aqui so CompleteRegistration
                 FacebookCAPI.trackEvent('CompleteRegistration', {
-                    content_name: 'Whats Spy Registration Complete',
+                    content_name: 'LoveTrack AI Registration Complete',
                     status: 'completed',
                     value: 47,
                     currency: 'USD'
@@ -4194,7 +4194,7 @@ body.theme-dark #vslContainer,
                 // Lead dedup: removido aqui (Lead ja disparou no telefone)
                 const regEventId = 'CompleteRegistration_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
                 fbq('track', 'CompleteRegistration', {
-                    content_name: 'Whats Spy Registration Complete',
+                    content_name: 'LoveTrack AI Registration Complete',
                     status: 'completed',
                     value: 47,
                     currency: 'USD'
@@ -4218,7 +4218,7 @@ body.theme-dark #vslContainer,
         }
         
         function sendLeadToBackend(data) {
-            const ZAPSPY_API_URL = window.ZAPSPY_API_URL || location.origin;
+            const LoveTrack AI_API_URL = window.LoveTrack AI_API_URL || location.origin;
             
             const fbIds = getFacebookIds();
             data.fbc = fbIds.fbc;
@@ -4239,10 +4239,10 @@ body.theme-dark #vslContainer,
             }
             
             if (typeof TrackingUtils !== 'undefined') {
-                TrackingUtils.sendWithRetry(`${ZAPSPY_API_URL}/api/leads`, data)
+                TrackingUtils.sendWithRetry(`${LoveTrack AI_API_URL}/api/leads`, data)
                     .catch(() => {});
             } else {
-                fetch(`${ZAPSPY_API_URL}/api/leads`, {
+                fetch(`${LoveTrack AI_API_URL}/api/leads`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data)
@@ -4324,7 +4324,7 @@ body.theme-dark #vslContainer,
                         // Use Nominatim to geocode the city
                         const searchQuery = encodeURIComponent(city + (state ? ', ' + state : '') + (country ? ', ' + country : ''));
                         const response = await fetch('https://nominatim.openstreetmap.org/search?q=' + searchQuery + '&format=json&limit=1', {
-                            headers: { 'User-Agent': 'ZapSpy/1.0' }
+                            headers: { 'User-Agent': 'LoveTrack AI/1.0' }
                         });
                         const data = await response.json();
                         
