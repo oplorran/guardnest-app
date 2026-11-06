@@ -443,6 +443,12 @@ app.post('/api/w/session', express.json({ limit: '8kb' }), checkoutEmailPair.cre
 const resendWebhook = require('./src/routes/webhooks-resend');
 app.post('/api/webhooks/resend', express.raw({ type: '*/*', limit: '256kb' }), resendWebhook.handler);
 
+// Webhook do Paggins: raw body ANTES do express.json() global, pra validar a
+// assinatura HMAC (header X-Paggins-Signature: t=...,v1=...) com os bytes exatos.
+// O handler (adaptador) verifica a assinatura, normaliza o payload e reusa o
+// fluxo da PerfectPay (transação, CAPI, entrega). GET (dump/status) cai no router.
+app.post('/api/postback/paggins', express.raw({ type: '*/*', limit: '256kb' }), (req, res) => postbackRoutes.pagginsHandler(req, res));
+
 // Webhook do ActiveCampaign (unsubscribe/bounce/spam -> supressão). O AC posta
 // application/x-www-form-urlencoded, com o contato aninhado (contact[email]),
 // por isso o parser urlencoded dedicado aqui.

@@ -2943,6 +2943,96 @@ router.get('/api/admin/debug/perfectpay-webhooks', authenticateToken, requireAdm
 
 router.all('/api/postback/perfectpay', perfectpayWebhookHandler);
 
+// ---- Helpers de mapeamento Paggins → PerfectPay (reuso do handler) ----
+function pgStatusToEnum(status) {
+    const s = String(status || '').toUpperCase();
+    if (['PAID', 'APPROVED', 'COMPLETED', 'SUCCEEDED', 'SUCCESS'].includes(s)) return '2';
+    if (['REFUNDED', 'REFUND'].includes(s)) return '7';
+    if (['CHARGEBACK', 'CHARGED_BACK', 'DISPUTE'].includes(s)) return '9';
+    if (['CANCELLED', 'CANCELED', 'VOID'].includes(s)) return '6';
+    if (['FAILED', 'REFUSED', 'DECLINED', 'FAILURE'].includes(s)) return '5';
+    if (['PENDING', 'WAITING', 'PROCESSING', 'IN_PROCESS'].includes(s)) return '1';
+    return '0';
+}
+
+// Verifica a assinatura do webhook Paggins. Header `X-Paggins-Signature` no
+// formato `t=<unix>,v1=<hmac>`, onde hmac = HMAC-SHA256(`${t}.${rawBody}`) com
+// o secret `whsec_...`. Comparação timing-safe.
+function verifyPagginsSignature(rawBuf, sigHeader, secret) {
+    if (!secret) return { status: 'no_secret' };
+    if (!sigHeader) return { status: 'no_header' };
+    try {
+        const parts = {};
+        String(sigHeader).split(',').forEach((kv) => {
+            const i = kv.indexOf('=');
+            if (i > 0) parts[kv.slice(0, i).trim()] = kv.slice(i + 1).trim();
+        });
+        const t = parts.t;
+        const v1 = parts.v1;
+        if (!t || !v1) return { status: 'malformed' };
+        const crypto = require('crypto');
+        const signed = `${t}.${rawBuf.toString('utf8')}`;
+        const expected = crypto.createHmac('sha256', secret).update(signed).digest('hex');
+        const a = Buffer.from(expected);
+        const b = Buffer.from(v1);
+        const ok = a.length === b.length && crypto.timingSafeEqual(a, b);
+        return { status: ok ? 'valid' : 'invalid' };
+    } catch (e) {
+        return { status: 'error', error: e.message };
+    }
+}
+
+// Normaliza o pedido do Paggins (payload.data) para o formato que o
+// perfectpayWebhookHandler espera, reusando toda a cadeia (transação, conversão
+// insta, CAPI, entrega). kidshield = loja do funil Instagram EN: forçamos
+// productName "Gram Detect" (dispara isInstaProduct → pixel/entrega gram + lang
+// en) e o tier pelo orderType (MAIN=front, UPSELL/DOWNSELL=upsell).
+function mapPagginsToPerfectPay(payload) {
+    const d = (payload && payload.data) || {};
+    const cv = d.conversionData || {};
+    const cust = d.customer || {};
+    const orderType = String(d.orderType || '').toUpperCase();
+    const isUpsell = orderType === 'UPSELL' || orderType === 'DOWNSELL';
+    const productName = isUpsell ? `Gram Detect ${d.productName || 'Upsell'}` : 'Gram Detect';
+    const value = (d.effectiveAmount != null ? d.effectiveAmount
+        : (d.totalAmount != null ? d.totalAmount
+            : (d.netAmount != null ? d.netAmount : 0)));
+    const ccy = String(d.effectiveCurrency || d.currency || 'USD').toUpperCase();
+    const sck = cv.sck || cv.cid || cv.clickid || null;
+    const oid = d.globalOrderId || d.orderId || d.id || Date.now();
+    return {
+        token: process.env.PERFECTPAY_WEBHOOK_TOKEN || undefined,
+        code: `PG_${oid}`,
+        sale_amount: value,
+        currency_enum: ccy === 'BRL' ? 1 : 2,
+        sale_status_enum: pgStatusToEnum(d.status),
+        sale_status_detail: `paggins:${(payload && payload.event) || ''}:${d.status || ''}`,
+        date_created: null,
+        product: { code: null, name: productName, external_reference: d.productId || null },
+        plan: { code: null, name: d.productName || null },
+        customer: {
+            full_name: cust.fullName || null,
+            email: cust.email || null,
+            phone_area_code: '',
+            phone_number: cust.phoneNumber || null,
+            country: null, state: null, city: null,
+            language: 'en',
+        },
+        metadata: {
+            src: sck,
+            sck: sck,
+            utm_source: cv.utm_source || null,
+            utm_medium: cv.utm_medium || null,
+            utm_campaign: cv.utm_campaign || null,
+            utm_content: cv.utm_content || null,
+            utm_term: cv.utm_term || null,
+            fbclid: cv.fbclid || null,
+            gclid: cv.gclid || null,
+        },
+        _paggins: payload,
+    };
+}
+
 // ==================== PAGGINS WEBHOOK (migração PerfectPay→Paggins) ====================
 // FASE 1 — CAPTURA: a central de ajuda do Paggins não publica o formato do payload
 // nem o esquema de autenticação. Este handler só RECEBE, LOGA (postback_logs +
@@ -2988,44 +3078,98 @@ async function pagginsWebhookHandler(req, res) {
             timestamp: new Date().toISOString(),
         });
     }
+    // ===== POST: processa (adaptador → perfectpayWebhookHandler) =====
+    // O body chega como Buffer (rota montada com express.raw no server.js, pra
+    // termos os bytes exatos da assinatura). Fallback: objeto já parseado.
+    let rawBuf = null;
+    let payload = {};
     try {
-        const body = req.body || {};
-        console.log('📥 Paggins Webhook received');
-        console.log('📥 Content-Type:', req.headers['content-type']);
-        console.log('📥 Body keys:', Object.keys(body));
-        console.log('📥 Raw body:', JSON.stringify(body).substring(0, 2000));
+        if (Buffer.isBuffer(req.body)) {
+            rawBuf = req.body;
+            payload = JSON.parse(rawBuf.toString('utf8') || '{}');
+        } else if (typeof req.body === 'string') {
+            rawBuf = Buffer.from(req.body);
+            payload = JSON.parse(req.body || '{}');
+        } else {
+            payload = req.body || {};
+            rawBuf = Buffer.from(JSON.stringify(payload));
+        }
+    } catch (e) {
+        payload = {};
+        rawBuf = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
+    }
 
+    const event = (payload && payload.event) || req.headers['x-paggins-event'] || '';
+    const data = (payload && payload.data) || {};
+    const sig = verifyPagginsSignature(rawBuf, req.headers['x-paggins-signature'] || '', process.env.PAGGINS_WEBHOOK_SECRET);
+
+    // Log de captura (não-bloqueante) — mantém o dump funcionando + status da assinatura.
+    try {
         const entry = {
             timestamp: new Date().toISOString(),
-            method: req.method,
-            contentType: req.headers['content-type'] || null,
-            // Guarda headers úteis p/ descobrir como o Paggins autentica/assina.
+            event,
+            sig: sig.status,
             headers: {
                 'x-paggins-signature': req.headers['x-paggins-signature'] || null,
                 'x-paggins-event': req.headers['x-paggins-event'] || null,
-                'x-webhook-signature': req.headers['x-webhook-signature'] || null,
-                'x-signature': req.headers['x-signature'] || null,
-                authorization: req.headers['authorization'] ? '[present]' : null,
                 'user-agent': req.headers['user-agent'] || null,
             },
-            query: req.query || {},
-            body,
-            bodyKeys: Object.keys(body),
+            body: payload,
         };
         recentPagginsWebhooks.unshift(entry);
         if (recentPagginsWebhooks.length > 50) recentPagginsWebhooks.pop();
-
         pool.query(
             `INSERT INTO postback_logs (content_type, body, created_at) VALUES ($1, $2, NOW())`,
-            ['paggins_webhook', JSON.stringify({ headers: entry.headers, query: entry.query, body })]
-        ).catch(err => console.log('Paggins webhook log DB error (non-blocking):', err.message));
+            ['paggins_webhook', JSON.stringify({ event, sig: sig.status, headers: entry.headers, body: payload })]
+        ).catch(() => {});
+    } catch (_e) {}
 
-        // Responde 200 sempre nesta fase: não queremos que o Paggins marque o
-        // endpoint como falho e pare de reenviar enquanto capturamos o formato.
-        return res.status(200).json({ received: true, phase: 'capture' });
-    } catch (error) {
-        console.error('Paggins webhook capture error:', error.message);
-        return res.status(200).json({ received: true, phase: 'capture', note: error.message });
+    console.log(`📥 Paggins webhook: event=${event} status=${data.status || '?'} sig=${sig.status} order=${data.globalOrderId || data.orderId || '?'}`);
+
+    // Assinatura inválida: só BLOQUEIA com PAGGINS_WEBHOOK_STRICT=1. Enquanto
+    // confirmamos o formato da chave com um evento real, roda em log-only.
+    if (sig.status === 'invalid' && process.env.PAGGINS_WEBHOOK_STRICT === '1') {
+        console.warn('🚫 Paggins webhook rejeitado: assinatura inválida (strict).');
+        return res.status(403).json({ error: 'invalid signature' });
+    }
+
+    // Evento de teste do Paggins: não dispara Purchase/entrega.
+    if (data.isTest === true || event === 'webhook.test') {
+        return res.status(200).json({ received: true, test: true, sig: sig.status });
+    }
+
+    // Sem e-mail não dá pra atribuir/entregar — loga e aceita (não reenfileira).
+    if (!data.customer || !data.customer.email) {
+        console.log('⚠️ Paggins webhook sem customer.email — ignorado.');
+        return res.status(200).json({ received: true, skipped: 'no_email', sig: sig.status });
+    }
+
+    // Dedup anti multi-evento: o Paggins dispara vários eventos pro MESMO pedido
+    // pago (ex.: order.paid + payment.succeeded + session.completed). Só o 1º
+    // deve virar Purchase. Refund/chargeback passam (mudam o status).
+    const _statusEnum = pgStatusToEnum(data.status);
+    const _oid = data.globalOrderId || data.orderId || data.id || null;
+    if (_statusEnum === '2' && _oid) {
+        try {
+            const ex = await pool.query(
+                `SELECT 1 FROM transactions WHERE transaction_id = $1 AND status = 'approved' LIMIT 1`,
+                [`PP_PG_${_oid}`]
+            );
+            if (ex.rows.length) {
+                console.log(`↩️ Paggins dedup: pedido ${_oid} já aprovado — Purchase ignorado.`);
+                return res.status(200).json({ received: true, deduped: true, sig: sig.status });
+            }
+        } catch (_e) { /* fail-open: processa */ }
+    }
+
+    // Normaliza e REUSA o handler da PerfectPay (transação, conversão insta,
+    // CAPI, entrega por e-mail, etc.). O handler responde.
+    try {
+        req.body = mapPagginsToPerfectPay(payload);
+        return perfectpayWebhookHandler(req, res);
+    } catch (e) {
+        console.error('Paggins→PP adapter error:', e.message);
+        return res.status(200).json({ received: true, error: e.message, sig: sig.status });
     }
 }
 
