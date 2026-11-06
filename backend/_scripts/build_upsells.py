@@ -234,12 +234,12 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
         setTimeout(fwd, 1800);
 
         // URL de aceitar do Paggins (o CTA principal).
-        var acceptUrl = (document.getElementById('mainCta') || {}).href || '';
         var navigated = false;
         function goAccept() {
-            if (navigated || !acceptUrl || acceptUrl.indexOf('paggins.com') === -1) return;
+            var url = (document.getElementById('mainCta') || {}).href || '';
+            if (navigated || !url || url.indexOf('paggins.com') === -1) return;
             navigated = true;
-            window.location.href = acceptUrl;
+            window.location.href = url;
         }
 
         // Overlay de preparação (~3s) antes de revelar a oferta.
