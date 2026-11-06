@@ -225,7 +225,7 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
                 try {
                     var u = new URL(lks[i].getAttribute('href'), location.href);
                     inc.forEach(function (v, k) { if (!u.searchParams.has(k)) u.searchParams.append(k, v); });
-                    lks[i].setAttribute('href', u.toString());
+                    lks[i].setAttribute('href', u.toString().replace(/%7C/gi, '|'));
                 } catch (e) {}
             }
         }

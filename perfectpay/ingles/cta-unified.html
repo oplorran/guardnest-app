@@ -4213,6 +4213,9 @@ body.theme-light .ca-microcopy { color: #b45309; }
             } catch(e) {}
 
             // Delay to ensure tracking events complete before navigation
+            // UTMify lê o pipe cru (nome|id); searchParams/encode trocam | por %7C
+            // e a venda cai como "UTM inválida". Desfaz antes de navegar.
+            checkoutUrl = checkoutUrl.replace(/%7C/gi, '|');
             setTimeout(function() { window.location.href = checkoutUrl; }, 1200);
         }
 
