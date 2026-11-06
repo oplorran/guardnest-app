@@ -9,9 +9,9 @@
         try{
             var f=new URLSearchParams(location.search).get('theme');
             var h=(location.hostname||'').toLowerCase().replace(/^www\./,'');
-            var M={'guardnest.online':'wa'};
+            var M={};
             var t=f||M[h]||'';
-            if(!t){try{t=localStorage.getItem('zsTheme')||'';}catch(e){}}
+            try{if(localStorage.getItem('zsTheme')==='wa')localStorage.removeItem('zsTheme');}catch(e){}if(!t){try{t=localStorage.getItem('zsTheme')||'';}catch(e){}}
             if(t){
                 document.documentElement.setAttribute('data-theme',t);
                 try{localStorage.setItem('zsTheme',t);}catch(e){}

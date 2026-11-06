@@ -3,12 +3,12 @@
 <head>
     <!-- ZS_THEME: tema por host/?theme + flip p/ dark + overrides dos cravados + logo -->
     <script>
-    (function(){try{var f=new URLSearchParams(location.search).get('theme');var h=(location.hostname||'').toLowerCase().replace(/^www\./,'');var M={'guardnest.online':'wa'};var t=f||M[h]||'';if(!t){try{t=localStorage.getItem('zsTheme')||'';}catch(e){}}if(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('zsTheme',t);}catch(e){}if(t==='wa'){var flip=function(){if(document.body){document.body.classList.remove('theme-light');document.body.classList.add('theme-dark');}};if(document.body)flip();else document.addEventListener('DOMContentLoaded',flip);}}}catch(e){}})();
+    (function(){try{var f=new URLSearchParams(location.search).get('theme');var h=(location.hostname||'').toLowerCase().replace(/^www\./,'');var M={};var t=f||M[h]||'';try{if(localStorage.getItem('zsTheme')==='wa')localStorage.removeItem('zsTheme');}catch(e){}if(!t){try{t=localStorage.getItem('zsTheme')||'';}catch(e){}}if(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('zsTheme',t);}catch(e){}if(t==='wa'){var flip=function(){if(document.body){document.body.classList.remove('theme-light');document.body.classList.add('theme-dark');}};if(document.body)flip();else document.addEventListener('DOMContentLoaded',flip);}}}catch(e){}})();
     </script>
     <style>
-    .zs-brand{display:none;}
-    [data-theme] .zs-brand{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--brand-primary);margin:0 auto 18px;}
-    [data-theme] .zs-brand .zs-brand-name{font-weight:700;font-size:17px;letter-spacing:-.2px;color:var(--brand-primary);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+    .zs-brand{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 16px;}
+.zs-brand .zs-brand-name{font-weight:900;font-size:20px;letter-spacing:-.4px;color:#111827;font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+.zs-brand .zs-brand-ai{background:linear-gradient(135deg,#E8475F,#F06292);color:#fff;font-size:10px;font-weight:800;padding:3px 7px;border-radius:5px;letter-spacing:.5px;margin-left:-2px;}
     [data-theme="wa"] html,[data-theme="wa"] body{background:#0b141b;color:#e9edef;}
     [data-theme="wa"] .login-bg{background:#0b141b !important;}
     [data-theme="wa"] .delivery-reassure{background:#182229 !important;border-color:#233138 !important;color:#8696a0 !important;}
@@ -446,7 +446,10 @@ img,video,iframe{max-width:100%;height:auto;}
     </div>
 
     <div class="container">
-        <div class="zs-brand" aria-label="LoveTrack AI"><svg viewBox="0 0 64 64" width="24" height="24" fill="none" aria-hidden="true"><rect x="8" y="9" width="48" height="34" rx="10" stroke="currentColor" stroke-width="4"/><path d="M17 41 L12 52 L28 43 Z" fill="currentColor"/><path d="M23 21 C23 14.5 27 11 32 11 C37 11 41 14.5 41 21 Z" fill="currentColor"/><path d="M17 22.5 C24 19 40 19 47 22.5 C44.5 25.5 38 26.5 32 26.5 C26 26.5 19.5 25.5 17 22.5 Z" fill="currentColor"/><path d="M22 30 h8 v2.5 a4 4 0 0 1 -8 0 Z" fill="currentColor"/><path d="M34 30 h8 v2.5 a4 4 0 0 1 -8 0 Z" fill="currentColor"/><rect x="30" y="30.8" width="4" height="2" rx="1" fill="currentColor"/></svg><span class="zs-brand-name">LoveTrack AI</span></div>
+        <div class="zs-brand" aria-label="LoveTrack AI">
+            <svg viewBox="0 0 100 100" width="34" height="34" fill="none" aria-hidden="true"><defs><linearGradient id="ltbG" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#E8475F"/><stop offset="1" stop-color="#F06292"/></linearGradient></defs><path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#ltbG)"/><circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="6" fill="none"/><line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
+            <span class="zs-brand-name">LoveTrack</span><span class="zs-brand-ai">AI</span>
+        </div>
         <!-- LOGO_E_NUMERO_REMOVIDOS_V1: escudo + número do alvo removidos desta etapa.
              (O script TARGET_PHOTO_V1 lá embaixo só injeta foto/número quando acha
              .shield-logo; sem o escudo, ele sai sozinho sem fazer nada.) -->
