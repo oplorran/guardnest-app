@@ -6,13 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <title>Location & Routes</title>
-    <meta name="description" content="Find out where they really go.">
+    <meta name="description" content="See where they really go.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📍</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-    :root{--bg:#fff;--ink:#0e1116;--muted:#6b7280;--faint:#f3f4f6;--line:#e5e7eb;--accent:#6d28d9;--accent-2:#7c3aed;--accent-weak:#f4f0fd;}
+    :root{--bg:#fff;--ink:#0e1116;--text:#374151;--muted:#6b7280;--faint:#f3f4f6;--line:#e5e7eb;--accent:#6d28d9;--accent-2:#7c3aed;--accent-weak:#f4f0fd;--red:#b91c1c;}
     *{box-sizing:border-box;}
     html,body{max-width:100vw;overflow-x:hidden;}
     body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
@@ -37,29 +37,72 @@
     @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
     .timerbar{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;text-align:center;font-size:12.5px;font-weight:600;padding:9px 12px;}
     .timerbar b{color:#facc15;font-variant-numeric:tabular-nums;}
-    .wrap{max-width:440px;margin:0 auto;padding:30px 22px 46px;}
+    .wrap{max-width:440px;margin:0 auto;padding:26px 20px 110px;}
     .center{text-align:center;}
-    .badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;font-size:11px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--accent);background:var(--accent-weak);padding:5px 11px;border-radius:99px;}
-    .headline{font-size:27px;line-height:1.2;font-weight:800;letter-spacing:-.6px;text-align:center;margin:0 0 12px;}
+    .greet{display:none;text-align:center;font-size:13px;font-weight:700;color:#15803d;margin:0 0 10px;}
+    .badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--accent);background:var(--accent-weak);padding:5px 11px;border-radius:99px;}
+    .headline{font-size:28px;line-height:1.16;font-weight:900;letter-spacing:-.7px;text-align:center;margin:0 0 14px;}
     .headline .hl{color:var(--accent);}
-    .subhead{font-size:15px;color:var(--muted);text-align:center;margin:0 0 26px;}
-    .value{list-style:none;padding:0;margin:0 0 24px;border-top:1px solid var(--line);}
-    .value li{display:flex;align-items:center;gap:12px;font-size:14.5px;padding:13px 2px;border-bottom:1px solid var(--line);}
-    .value li svg{flex-shrink:0;}
+    .urgency{text-align:center;font-size:13.5px;font-weight:700;color:var(--red);background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:9px 12px;margin:0 0 14px;}
+    .subhead{font-size:15.5px;color:var(--text);text-align:center;margin:0 0 20px;}
+    .wg{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 20px;background:#fafafa;}
+    .wg.dark{background:#0f1115;border-color:#1f2430;color:#e5e7eb;}
+    .wg-title{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 10px;}
+    .wg.dark .wg-title{color:#9ca3af;}
+    .wg-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;padding:8px 0;border-bottom:1px dashed var(--line);}
+    .wg-row:last-child{border-bottom:0;}
+    .wg-row.hi{background:var(--accent-weak);margin:8px -8px 0;padding:10px 8px;border-radius:9px;border:0;}
+    .wg-val{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
+    .wg-val.bad{color:var(--red);}
+    .wg-val.good{color:var(--accent);}
+    .wg-bar{height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:8px 0 2px;}
+    .wg-bar i{display:block;height:100%;background:#ef4444;border-radius:99px;}
+    .lock{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;}
+    .blur{filter:blur(5px);-webkit-filter:blur(5px);user-select:none;}
+    .bub{background:#1f2430;border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:center;}
+    .bub .tag{font-size:10.5px;font-weight:800;color:#f87171;white-space:nowrap;}
+    .map{position:relative;height:150px;border-radius:10px;overflow:hidden;background:#e8eef3;background-image:linear-gradient(#d5dde4 1px,transparent 1px),linear-gradient(90deg,#d5dde4 1px,transparent 1px);background-size:26px 26px;filter:blur(1.2px);}
+    .map .road{position:absolute;background:#fff;}
+    .pin{position:absolute;width:15px;height:15px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.22);}
+    .pin.p2{background:#f59e0b;box-shadow:0 0 0 5px rgba(245,158,11,.22);}
+    .map-leg{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-top:10px;}
+    .alert{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.04);}
+    .alert:last-child{margin-bottom:0;}
+    .alert b{display:block;font-size:13px;}
+    .alert span{display:block;font-size:11.5px;color:var(--muted);}
+    .chat .me{background:var(--accent);color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13px;margin:0 0 8px auto;max-width:82%;width:fit-content;}
+    .chat .ai{background:#fff;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:13px;max-width:92%;}
+    .doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.06);}
+    .doc h4{margin:0 0 2px;font-size:13px;letter-spacing:1.5px;}
+    .doc .meta{font-size:11px;color:var(--muted);margin-bottom:10px;}
+    .doc .ln{display:flex;gap:10px;font-size:12px;padding:6px 0;border-bottom:1px solid #f1f1f1;}
+    .doc .ln:last-child{border-bottom:0;}
+    .doc .ts{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
+    .stamp{position:absolute;top:12px;right:10px;border:2px solid #dc2626;color:#dc2626;font-size:9.5px;font-weight:900;letter-spacing:1.5px;padding:2px 6px;border-radius:4px;transform:rotate(8deg);}
+    .value{list-style:none;padding:0;margin:0 0 22px;}
+    .value li{display:flex;align-items:flex-start;gap:11px;font-size:15px;font-weight:600;padding:9px 0;}
+    .value li svg{flex-shrink:0;margin-top:2px;}
     #qbx{display:none;text-align:center;margin:0 0 18px;}
     #qbx .amt{display:block;font-size:34px;font-weight:800;letter-spacing:-1px;}
     #qbx .fine{display:block;font-size:12px;color:var(--muted);margin-top:4px;}
-    .btn-mega{display:block;width:100%;text-decoration:none;text-align:center;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:16.5px;font-weight:800;padding:18px;border-radius:13px;border:0;box-shadow:0 10px 26px rgba(109,40,217,.28);animation:pulse 2.2s ease-in-out infinite;}
+    .btn-mega{display:block;width:100%;text-decoration:none;text-align:center;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:17px;font-weight:800;padding:18px;border-radius:13px;border:0;box-shadow:0 10px 26px rgba(109,40,217,.3);animation:pulse 2.2s ease-in-out infinite;}
     .btn-mega:active{transform:scale(.99);}
-    @keyframes pulse{0%,100%{box-shadow:0 10px 26px rgba(109,40,217,.28)}50%{box-shadow:0 10px 34px rgba(109,40,217,.46)}}
-    .secure{text-align:center;font-size:12px;color:var(--muted);margin:10px 0 0;}
-    .decline-link{display:block;text-align:center;margin:18px auto 0;font-size:13px;color:#9ca3af;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+    @keyframes pulse{0%,100%{box-shadow:0 10px 26px rgba(109,40,217,.3)}50%{box-shadow:0 10px 36px rgba(109,40,217,.5)}}
+    .secure{text-align:center;font-size:12.5px;color:var(--muted);margin:10px 0 0;}
+    .decline-link{display:block;text-align:center;margin:16px auto 0;font-size:13.5px;color:#9ca3af;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
     .decline-link:hover{color:var(--muted);}
-    .social{text-align:center;margin:24px 0 0;font-size:12.5px;color:var(--muted);}
-    .social b{color:var(--ink);font-weight:700;}
-    .footer{text-align:center;margin-top:30px;}
+    .quote{margin:24px 0 0;padding:14px 15px;border-radius:12px;background:#fafafa;border:1px solid var(--line);}
+    .quote .stars{color:#f59e0b;font-size:13px;letter-spacing:1px;}
+    .quote p{margin:6px 0;font-size:14px;font-style:italic;color:var(--text);}
+    .quote .who{font-size:12px;color:var(--muted);font-weight:700;}
+    .social{text-align:center;margin:20px 0 0;font-size:13px;color:var(--muted);}
+    .social b{color:var(--ink);font-weight:800;}
+    .footer{text-align:center;margin-top:28px;}
     .smallprint{font-size:11px;color:#b8bcc4;}
-    @media (max-width:480px){.headline{font-size:24px;}.wrap{padding-top:24px;}}
+    .sticky{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);box-shadow:0 -6px 18px rgba(0,0,0,.08);transform:translateY(110%);transition:transform .3s ease;}
+    .sticky.on{transform:none;}
+    .sticky .btn-mega{max-width:440px;margin:0 auto;padding:15px;animation:none;}
+    @media (max-width:480px){.headline{font-size:25px;}.wrap{padding-top:20px;}}
     </style>
 </head>
 <body>
@@ -79,30 +122,48 @@
     </div>
 
     <div class="page" id="mainPage">
-        <div class="timerbar">🔥 This offer expires in <b id="cdown">10:00</b></div>
+        <div class="timerbar">🔥 Your one-tap offer expires in <b id="cdown">10:00</b></div>
         <div class="wrap">
+            <p class="greet" id="greet"></p>
             <div class="center"><span class="badge">📍 Location Intelligence</span></div>
-            <h1 class="headline">Find out <span class="hl">where they really go</span>.</h1>
-            <p class="subhead">Map their recent locations and recurring routes &mdash; the places they visit when they say they&rsquo;re somewhere else.</p>
+            <h1 class="headline"><span class="hl">Where do they really go</span> when they say they&rsquo;re at work?</h1>
+            <p class="urgency">Words can lie. Locations don&rsquo;t.</p>
+            <p class="subhead">See their recent locations and the routes they repeat &mdash; late-night stops, addresses that don&rsquo;t add up, and places they never mention.</p>
+            <div class="wg"><div class="wg-title">Location history &middot; preview</div><div class="map"><div class="road" style="left:0;right:0;top:58%;height:9px"></div><div class="road" style="top:0;bottom:0;left:36%;width:9px"></div><div class="road" style="top:0;bottom:0;left:74%;width:7px"></div><span class="pin" style="left:22%;top:28%"></span><span class="pin p2" style="left:61%;top:68%"></span><span class="pin" style="left:83%;top:20%"></span></div><div class="map-leg"><span>&#128205; <b>Recurring places</b> &middot; late-night stops</span><span class="lock">&#128274; Locked</span></div></div>
             <ul class="value">
-                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Recent locations on a live map</li>
-                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Recurring places and routes revealed</li>
-                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Silent &mdash; no app on their phone, no alert</li>
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Recent locations pinned on a map</span></li>
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Recurring places and late-night stops revealed</span></li>
+                <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Silent &mdash; no app on their phone, no alert, no trace</span></li>
             </ul>
             <div id="qbx"><span class="amt">$97</span><span class="fine">One-time &middot; added to your console</span></div>
-            <a href="../cu5/" class="btn-mega" role="button">Yes &mdash; show me where they go</a>
-            <p class="secure">🔒 One tap &middot; same card &middot; no forms</p>
-            <a href="../cu5/" class="decline-link">No thanks, I don't need their location</a>
-            <p class="social"><b class="scount" data-base="1,560">1,560</b> locations mapped today</p>
+            <a href="../cu5/" class="btn-mega" id="mainCta" role="button">Yes &mdash; show me where they go</a>
+            <p class="secure">🔒 One tap &middot; same card &middot; 60-day money-back guarantee</p>
+            <a href="../cu5/" class="decline-link">No thanks, I&rsquo;ll keep guessing</a>
+            <div class="quote"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&ldquo;Same address, every Tuesday night. He said it was the gym. It wasn&rsquo;t.&rdquo;</p><div class="who">Rachel T. &middot; verified buyer</div></div>
+            <p class="social"><b class="scount">1,560</b> locations mapped today</p>
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> XAI Monitor &middot; one-click checkout</div></footer>
         </div>
     </div>
+
+    <div class="sticky" id="stickyCta"><a href="../cu5/" class="btn-mega" role="button">Yes &mdash; show me where they go</a></div>
 
     <script src="../polyfills.js?v=8.0"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="../upsell-tracking.js?v=3.2"></script>
     <script>
     (function () {
+        // Saudação pelo primeiro nome, quando o checkout repassa (name/first_name).
+        try {
+            var q = new URLSearchParams(location.search);
+            var nm = String(q.get('first_name') || q.get('name') || q.get('fn') || '').trim().split(/\s+/)[0];
+            if (nm && nm.length < 25 && !/@/.test(nm)) {
+                nm = nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase();
+                var g = document.getElementById('greet');
+                g.textContent = '\u2713 ' + '{name}, your purchase is confirmed'.replace('{name}', nm);
+                g.style.display = 'block';
+            }
+        } catch (e) {}
+
         // Contagem regressiva por sessão (urgência; reinicia ao expirar).
         var key = 'cs_cd_' + location.pathname, end = Number(sessionStorage.getItem(key) || 0);
         if (!end || end < Date.now()) { end = Date.now() + 10 * 60 * 1000; sessionStorage.setItem(key, String(end)); }
@@ -113,9 +174,26 @@
             if (s > 0) setTimeout(tick, 1000);
         })();
 
-        // Prova social viva: sobe 1 de vez em quando.
+        function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+        // Prova social viva.
         var sc = document.querySelector('.scount');
-        if (sc) setInterval(function () { sc.textContent = (Number(sc.textContent.replace(/\D/g, '')) || 0) + 1; }, 27000);
+        if (sc) setInterval(function () { sc.textContent = fmt((Number(sc.textContent.replace(/\D/g, '')) || 0) + 1); }, 27000);
+
+        // Posição na fila (Fast-Track): vai andando devagar, sem nunca zerar.
+        var qp = document.getElementById('qpos');
+        if (qp) setInterval(function () {
+            var v = Number(qp.textContent.replace(/\D/g, '')) || 2384;
+            if (v > 1900) qp.textContent = '#' + fmt(v - (1 + Math.floor(Math.random() * 3)));
+        }, 3500);
+
+        // CTA fixo no rodapé quando o principal sai da tela.
+        var main = document.getElementById('mainCta'), sticky = document.getElementById('stickyCta');
+        if (main && sticky && 'IntersectionObserver' in window) {
+            new IntersectionObserver(function (es) {
+                es.forEach(function (e) { sticky.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0); });
+            }).observe(main);
+        }
 
         // Paggins (SDK externo): repassa os parâmetros da URL da VSL para os links
         // de aceitar/recusar (contexto da sessão pós-compra). Idempotente.
