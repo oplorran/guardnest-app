@@ -248,9 +248,10 @@
         if (!end || end < Date.now()) { end = Date.now() + 10 * 60 * 1000; sessionStorage.setItem(key, String(end)); }
         var cd = document.getElementById('cdown');
         (function tick() {
+            if (end <= Date.now()) { end = Date.now() + 10 * 60 * 1000; sessionStorage.setItem(key, String(end)); }
             var s = Math.max(0, Math.round((end - Date.now()) / 1000)), m = Math.floor(s / 60), r = s % 60;
             if (cd) cd.textContent = (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
-            if (s > 0) setTimeout(tick, 1000);
+            setTimeout(tick, 1000);
         })();
 
         function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
