@@ -2994,8 +2994,10 @@ function mapPagginsToPerfectPay(payload) {
     const orderType = String(d.orderType || '').toUpperCase();
     const isUpsell = orderType === 'UPSELL' || orderType === 'DOWNSELL';
     const productName = isUpsell ? `Gram Detect ${d.productName || 'Upsell'}` : 'Gram Detect';
-    const value = (d.effectiveAmount != null ? d.effectiveAmount
-        : (d.totalAmount != null ? d.totalAmount
+    // Valor do Purchase = o que o cliente pagou (totalAmount). effectiveAmount
+    // às vezes vem maior (bruto c/ taxas) — não é o valor da venda p/ o pixel.
+    const value = (d.totalAmount != null ? d.totalAmount
+        : (d.effectiveAmount != null ? d.effectiveAmount
             : (d.netAmount != null ? d.netAmount : 0)));
     const ccy = String(d.effectiveCurrency || d.currency || 'USD').toUpperCase();
     const sck = cv.sck || cv.cid || cv.clickid || null;
