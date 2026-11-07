@@ -173,9 +173,15 @@ function createHandler(pool) {
       const orderValue = (typeof meta.orderValue === 'number' && meta.orderValue > 0) ? meta.orderValue : null;
       const coupon = sanitizeString(meta.coupon, 40);
       const country = sanitizeString(meta.country, 50);
-      const phone = sanitizeString(meta.phone, 30);
-      const formData = sanitizeFormData(meta.formData);
-      let paymentMethod = sanitizeString(meta.paymentMethod, 20);
+
+      // Fallback: extrai phone/card/method dos eventos individuais se o meta
+      // batch não trouxer (Paggins manda nos eventos, não no meta global).
+      const payAttemptEv = events.find((e) => e && (e.t === 'payment_attempt' || e.t === 'payment_request_full') && e.d);
+      const pad = payAttemptEv && payAttemptEv.d ? payAttemptEv.d : {};
+      const formFieldsEv = pad.formFields || pad.formData || {};
+      const phone = sanitizeString(meta.phone || pad.phone || (formFieldsEv['cb-phone'] && formFieldsEv['cb-phone'].value) || formFieldsEv['cb-phone'], 30);
+      const formData = sanitizeFormData(meta.formData || (Object.keys(formFieldsEv).length ? formFieldsEv : null));
+      let paymentMethod = sanitizeString(meta.paymentMethod || pad.method, 20);
       if (paymentMethod === 'unknown') paymentMethod = null;
       const paymentAttempts = Math.min(Math.max(parseInt(meta.paymentAttempts) || 0, 0), 15);
 
