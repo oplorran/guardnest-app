@@ -33,11 +33,20 @@ function detect(ua) {
     };
 }
 
-// Monta a URL de destino: raiz do funil no mesmo host + TODOS os params.
+// Params internos que NÃO devem vazar pro destino (bypass de cloaker, etc.).
+const STRIP_PARAMS = ['cb', 'cloak_bypass'];
+
+// Monta a URL de destino: raiz do funil no mesmo host + TODOS os params
+// (exceto tokens internos de bypass).
 function destUrl(req) {
     const host = String(req.hostname || '').toLowerCase().replace(/^www\./, '');
-    const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
-    return 'https://' + host + '/' + qs;
+    const raw = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?') + 1) : '';
+    if (!raw) return 'https://' + host + '/';
+    const cleaned = raw.split('&').filter(p => {
+        const k = p.split('=')[0];
+        return !STRIP_PARAMS.includes(k);
+    }).join('&');
+    return 'https://' + host + '/' + (cleaned ? '?' + cleaned : '');
 }
 
 function escHtml(s) {
@@ -101,7 +110,7 @@ ${'<!--IG_META-->'}
   <div style="width:46px;height:46px;margin:0 auto 18px;border:3px solid rgba(255,255,255,.2);border-top-color:#E8475F;border-radius:50%;animation:s 1s linear infinite"></div>
   <h1 style="font-size:19px;font-weight:800;margin:0 0 8px;">Preparing your report…</h1>
   <p style="font-size:14px;color:#9aa3ad;margin:0 0 20px;line-height:1.5;">For security, your report opens in your browser. Tap continue if it doesn't open automatically.</p>
-  <a id="go" href="#" style="display:inline-block;background:linear-gradient(135deg,#E8475F,#d6366b);color:#fff;text-decoration:none;font-size:16px;font-weight:800;padding:15px 30px;border-radius:12px;">Continue →</a>
+  <a id="go" href="${dest}" style="display:inline-block;background:linear-gradient(135deg,#E8475F,#d6366b);color:#fff;text-decoration:none;font-size:16px;font-weight:800;padding:15px 30px;border-radius:12px;">Continue →</a>
 </div>
 <style>@keyframes s{to{transform:rotate(360deg)}}</style>
 <script>
