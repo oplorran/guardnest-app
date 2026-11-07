@@ -1159,9 +1159,15 @@ const DIRECT_FUNNEL_DOMAINS = (() => {
 // compartilhados, white, health, etc.). Sem barra final; casa exato ou "/pref/".
 const DIRECT_FUNNEL_SKIP = [
     '/api', '/insta-stalker', '/instagram', '/whatsapp', '/shared',
-    '/familyguard', '/cybershield', '/credits', '/snap', '/g',
+    '/familyguard', '/cybershield', '/credits', '/snap', '/g', '/go',
     '/robots.txt', '/sitemap', '/healthz', '/.well-known', '/app-pt',
 ];
+
+// In-app browser bridge: /go abre o funil no navegador padrão (fora do WebView
+// do Instagram/Facebook). Registrado antes do funil estático; roda depois do
+// cloaker (bot sem fbclid cai na white; clique real recebe a bridge neutra).
+const inAppBridge = require('./src/routes/inapp-bridge');
+app.get('/go', inAppBridge.handler);
 // Raiz em disco do dir: "perfectpay/<pasta>" → <repo>/perfectpay/<pasta>;
 // qualquer outro → backend/public/<dir>.
 function directFunnelRoot(dir) {
