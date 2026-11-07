@@ -170,11 +170,12 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
                 <li>$check <span>$b3</span></li>
             </ul>
             <a href="$accept" class="btn-continue" id="mainCta" role="button">$cta</a>
+            <a href="$decline_url" class="decline" id="declineCta" style="display:block;text-align:center;margin:16px 0 0;font-size:13px;color:#9ca3af;text-decoration:none;">$decline</a>
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> $brand</div></footer>
         </div>
     </div>
 
-    <div class="sticky" id="stickyCta"><a href="$accept" class="btn-continue" role="button">$cta</a></div>
+    <div class="sticky" id="stickyCta"><a href="$accept" class="btn-continue" role="button">$cta</a><a href="$decline_url" style="display:block;text-align:center;margin:10px 0 0;font-size:12px;color:#9ca3af;text-decoration:none;">$decline</a></div>
 
     <script src="../polyfills.js?v=8.0"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
@@ -319,6 +320,7 @@ CREDITS_COMMON = {
 CREDITS_PAGES = {
     'en': [
         {  # cu1 — Instant Fast-Track
+            'decline': 'No thanks, I\u2019ll wait in line',
             'icon': '\u26A1', 'title': 'Instant Fast-Track',
             'metadesc': 'Skip the queue and see every result now.',
             'loading_title': 'Checking your place in line',
@@ -341,6 +343,7 @@ CREDITS_PAGES = {
             'b3': 'Priority support from our team',
         },
         {  # cu2 — Hidden Profiles & Dating Apps
+            'decline': 'No thanks, I don\u2019t need to check dating apps',
             'icon': '\U0001F50D', 'title': 'Hidden Profiles & Dating Apps',
             'metadesc': 'Find their hidden profiles and dating app accounts.',
             'loading_title': 'Scanning for hidden profiles',
@@ -364,6 +367,7 @@ CREDITS_PAGES = {
             'b3': 'Works on any phone \u2014 no access needed',
         },
         {  # cu3 — Deleted Chats & Media
+            'decline': 'No thanks, I don\u2019t need to see deleted messages',
             'icon': '\U0001F5D1\uFE0F', 'title': 'Deleted Chats & Media',
             'metadesc': 'Recover deleted messages, photos and videos.',
             'loading_title': 'Scanning for deleted content',
@@ -386,6 +390,7 @@ CREDITS_PAGES = {
             'b3': 'Goes back up to 90 days',
         },
         {  # cu4 — Location & Routes
+            'decline': 'No thanks, I don\u2019t need to know where they go',
             'icon': '\U0001F4CD', 'title': 'Location & Routes',
             'metadesc': 'See where they go and their recurring routes.',
             'loading_title': 'Connecting location services',
@@ -411,6 +416,7 @@ CREDITS_PAGES = {
             'b3': 'Recurring routes flagged automatically',
         },
         {  # cu5 — 24/7 Live Monitoring
+            'decline': 'No thanks, I don\u2019t need real-time alerts',
             'icon': '\U0001F534', 'title': '24/7 Live Monitoring',
             'metadesc': 'Get instant alerts on every activity.',
             'loading_title': 'Connecting the live feed',
@@ -432,6 +438,7 @@ CREDITS_PAGES = {
             'b3': 'Instant alerts on suspicious activity',
         },
         {  # cu6 — AI Private Investigator
+            'decline': 'No thanks, I\u2019ll figure it out myself',
             'icon': '\U0001F9E0', 'title': 'AI Private Investigator',
             'metadesc': 'Let AI analyze their behavior and tell you what to do.',
             'loading_title': 'Briefing the AI analyst',
@@ -454,6 +461,7 @@ CREDITS_PAGES = {
             'b3': 'A clear plan for what to do next',
         },
         {  # cu7 — Evidence Report
+            'decline': 'No thanks, I don\u2019t need a legal report',
             'icon': '\U0001F4C4', 'title': 'Evidence Report',
             'metadesc': 'Get a timestamped PDF with every finding.',
             'loading_title': 'Preparing report template',
@@ -501,6 +509,7 @@ INSTA_COMMON = {
 INSTA_PAGES = {
     'en': [
         {  # up1 — Message Vault (Deleted DM Recovery)
+            'decline': 'No thanks, I don\u2019t need to see deleted messages',
             'icon': '\U0001F513', 'title': 'LoveTrack AI - Message Vault',
             'metadesc': 'Recover the Instagram DMs they deleted, including vanish mode.',
             'loading_title': 'Preparing DM recovery',
@@ -523,6 +532,7 @@ INSTA_PAGES = {
             'b3': 'Only the @username \u2014 no access to their phone',
         },
         {  # up2 — 360° Tracker
+            'decline': 'No thanks, Instagram alone is enough for me',
             'icon': '\U0001F310', 'title': 'LoveTrack AI - 360 Tracker',
             'metadesc': 'See every social network they use, plus real-time GPS.',
             'loading_title': 'Preparing the cross-platform scan',
@@ -549,6 +559,7 @@ INSTA_PAGES = {
             'b3': 'Everything in one report \u2014 nothing slips through',
         },
         {  # up3 — VIP Priority Access
+            'decline': 'No thanks, I can wait a few days',
             'icon': '\u26A1', 'title': 'LoveTrack AI - VIP Access',
             'metadesc': 'Get your full report in 5 minutes instead of 3 days.',
             'loading_title': 'Checking the delivery queue',
@@ -571,6 +582,7 @@ INSTA_PAGES = {
             'b3': 'Priority support from our team',
         },
         {  # up4 — Invisible Mode Pro
+            'decline': 'No thanks, I’ll risk being seen',
             'icon': '\U0001F47B', 'title': 'LoveTrack AI - Invisible Mode Pro',
             'metadesc': 'View their stories without appearing in their viewer list.',
             'loading_title': 'Activating stealth mode',
@@ -592,6 +604,7 @@ INSTA_PAGES = {
             'b3': 'No trace, no notification, no suspicion',
         },
         {  # up5 — Live Activity Radar
+            'decline': 'No thanks, I don’t need real-time alerts',
             'icon': '\U0001F534', 'title': 'LoveTrack AI - Live Activity Radar',
             'metadesc': 'See what they are doing on Instagram right now.',
             'loading_title': 'Connecting the live radar',
@@ -613,6 +626,7 @@ INSTA_PAGES = {
             'b3': 'Instant alerts on suspicious activity',
         },
         {  # up6 — Multi-Profile License
+            'decline': 'No thanks, one profile is enough',
             'icon': '\U0001F575\uFE0F', 'title': 'LoveTrack AI - Multi-Profile License',
             'metadesc': 'Investigate their secret second account and up to 5 extra profiles.',
             'loading_title': 'Expanding your license',
@@ -637,6 +651,7 @@ INSTA_PAGES = {
             'b3': 'Check the person they keep talking to',
         },
         {  # up7 — AI Behavior Analyst
+            'decline': 'No thanks, I’ll figure it out myself',
             'icon': '\U0001F9E0', 'title': 'LoveTrack AI - AI Behavior Analyst',
             'metadesc': 'Let AI read the signs in their behavior and tell you what to do.',
             'loading_title': 'Briefing the AI analyst',
@@ -679,6 +694,7 @@ ZAP_COMMON = {
 ZAP_PAGES = {
     'en': [
         {  # up1 — Message Vault
+            'decline': 'No thanks, I don’t need to see deleted messages',
             'icon': '\U0001F513', 'title': 'LoveTrack AI - Message Vault',
             'metadesc': 'Recover the WhatsApp messages they deleted.',
             'loading_title': 'Preparing message recovery',
@@ -701,6 +717,7 @@ ZAP_PAGES = {
             'b3': 'Only the phone number \u2014 no access to their phone',
         },
         {  # up2 — 360° Tracker
+            'decline': 'No thanks, WhatsApp alone is enough for me',
             'icon': '\U0001F310', 'title': 'LoveTrack AI - 360 Tracker',
             'metadesc': 'See every app they use, plus real-time GPS.',
             'loading_title': 'Preparing the cross-platform scan',
@@ -727,6 +744,7 @@ ZAP_PAGES = {
             'b3': 'Everything in one report \u2014 nothing slips through',
         },
         {  # up3 — VIP Priority Access
+            'decline': 'No thanks, I can wait a few days',
             'icon': '\u26A1', 'title': 'LoveTrack AI - VIP Access',
             'metadesc': 'Get your full report in 5 minutes instead of 3 days.',
             'loading_title': 'Checking the delivery queue',
@@ -771,6 +789,7 @@ ZAP_PAGES = {
             'b3': 'No trace, no notification, no suspicion',
         },
         {  # up5 — Live Room & Camera
+            'decline': 'No thanks, I don’t need live access',
             'icon': '\U0001F534', 'title': 'LoveTrack AI - Live Room & Camera',
             'metadesc': 'See and hear what is happening around their phone right now.',
             'loading_title': 'Connecting the live feed',
@@ -792,6 +811,7 @@ ZAP_PAGES = {
             'b3': 'GPS confirmation with every feed',
         },
         {  # up6 — Multi-Device License
+            'decline': 'No thanks, one device is enough',
             'icon': '\U0001F575\uFE0F', 'title': 'LoveTrack AI - Multi-Device License',
             'metadesc': 'Monitor up to 3 devices with a single license.',
             'loading_title': 'Expanding your license',
@@ -916,6 +936,8 @@ def build(funnel, lang):
             'track_v': cfg['track_v'],
             'head_extra': cfg['head'](lang, n),
             'accept': links.get('accept', nxt),
+            'decline_url': nxt,
+            'decline': data.get('decline', 'No thanks, skip this'),
         })
         out_dir = os.path.join(cfg['dir'](lang), f"{cfg['step']}{n}")
         os.makedirs(out_dir, exist_ok=True)
