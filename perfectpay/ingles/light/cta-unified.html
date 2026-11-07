@@ -4863,12 +4863,12 @@ body.theme-light .ca-microcopy { color: #b45309; }
             // UTMify lê o pipe cru (nome|id); searchParams/encode trocam | por %7C
             // e a venda cai como "UTM inválida". Desfaz antes de navegar.
             checkoutUrl = checkoutUrl.replace(/%7C/gi, '|');
-            // In-app browser (Instagram/Facebook): rota pelo bridge /go pra
-            // abrir o checkout no navegador externo (Safari/Chrome). Sem isso,
-            // o ITP do WebView iOS mata o cookie de sessão do Paggins e os
-            // upsells de 1 clique não funcionam.
-            var _isInApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(navigator.userAgent || '');
-            if (_isInApp) {
+            // iOS in-app browser: rota pelo bridge /go pra abrir o checkout
+            // no Safari. O ITP do WKWebView iOS mata o cookie de sessão do
+            // Paggins. Android NÃO precisa: Chromium WebView não tem ITP.
+            var _ua = navigator.userAgent || '';
+            var _iosInApp = /iPhone|iPad|iPod/i.test(_ua) && /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(_ua);
+            if (_iosInApp) {
                 setTimeout(function() { window.location.href = '/go?to=' + encodeURIComponent(checkoutUrl); }, 1200);
             } else {
                 setTimeout(function() { window.location.href = checkoutUrl; }, 1200);

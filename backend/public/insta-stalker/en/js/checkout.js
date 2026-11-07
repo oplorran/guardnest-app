@@ -200,12 +200,13 @@
                 localStorage.setItem('checkout_plan', plan);
                 localStorage.setItem('checkout_username', username || '');
                 if (typeof window.trackInstaStep === 'function') window.trackInstaStep('checkout');
-                // In-app browser (Instagram/Facebook): rota pelo bridge /go pra
-                // abrir o checkout no navegador externo (Safari/Chrome). Sem isso,
-                // o ITP do WebView iOS mata o cookie de sessão do Paggins e os
-                // upsells de 1 clique não funcionam.
-                var _isInApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(navigator.userAgent || '');
-                if (_isInApp) {
+                // iOS in-app browser (Instagram/Facebook): rota pelo bridge /go
+                // pra abrir o checkout no Safari. O ITP do WKWebView iOS mata
+                // o cookie de sessão do Paggins e os upsells de 1 clique não
+                // funcionam. Android NÃO precisa: Chromium WebView não tem ITP.
+                var _ua = navigator.userAgent || '';
+                var _iosInApp = /iPhone|iPad|iPod/i.test(_ua) && /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(_ua);
+                if (_iosInApp) {
                     window.location.href = '/go?to=' + encodeURIComponent(target);
                 } else {
                     window.location.href = target;
