@@ -276,22 +276,22 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
                     syncTop();
 
-                    // Auto-accept: 5s depois de ver a oferta, redireciona.
-                    setTimeout(goAccept, 5000);
+                    // Auto-accept: DESLIGADO (desativado a pedido).
+                    // setTimeout(goAccept, 5000);
 
-                    // Botão voltar → aceita em vez de sair.
-                    try {
-                        history.pushState(null, '', location.href);
-                        window.addEventListener('popstate', function () {
-                            history.pushState(null, '', location.href);
-                            goAccept();
-                        });
-                    } catch (e) {}
+                    // Botão voltar: DESLIGADO.
+                    // try {
+                    //     history.pushState(null, '', location.href);
+                    //     window.addEventListener('popstate', function () {
+                    //         history.pushState(null, '', location.href);
+                    //         goAccept();
+                    //     });
+                    // } catch (e) {}
 
-                    // Fechar/sair da aba → alerta (navegador não permite redirect).
-                    window.addEventListener('beforeunload', function (ev) {
-                        if (!navigated) { ev.preventDefault(); ev.returnValue = ''; }
-                    });
+                    // Fechar/sair da aba: DESLIGADO.
+                    // window.addEventListener('beforeunload', function (ev) {
+                    //     if (!navigated) { ev.preventDefault(); ev.returnValue = ''; }
+                    // });
                 }, 300);
             }
         })();
