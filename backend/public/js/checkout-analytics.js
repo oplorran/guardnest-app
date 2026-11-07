@@ -2995,25 +2995,20 @@
   function tweakCheckoutUI() {
     var applied = {};
     function run() {
-      // 1) Esconde o aviso de "Cobrança por mês" (assinatura) — assusta o comprador
+      // 1) Esconde o aviso de "Cobrança por mês" (assinatura) — assusta o comprador.
+      //    Container tem data-testid="subscription-terms" no Paggins.
       if (!applied.sub) {
-        var els = document.querySelectorAll('*');
-        for (var i = 0; i < els.length; i++) {
-          var txt = (els[i].textContent || '').trim();
-          if (/Cobran[cç]a por m[eê]s/i.test(txt) && txt.length < 30) {
-            var container = els[i].closest('[class]') || els[i].parentElement;
-            if (container && container.textContent.indexOf('assinatura') > -1) {
-              container.style.display = 'none';
-              applied.sub = true;
-            }
-            break;
-          }
+        var st = document.querySelector('[data-testid="subscription-terms"]');
+        if (st) {
+          var wrap = st.parentElement || st;
+          wrap.style.display = 'none';
+          applied.sub = true;
         }
       }
     }
     run();
-    var iv = setInterval(function () { run(); }, 500);
-    setTimeout(function () { clearInterval(iv); }, 10000);
+    var iv = setInterval(function () { try { run(); } catch(e){} }, 400);
+    setTimeout(function () { clearInterval(iv); }, 12000);
   }
 
   function init() {
