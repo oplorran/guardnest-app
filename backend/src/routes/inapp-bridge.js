@@ -120,6 +120,7 @@ function bridgeHtml(dest, isCheckout) {
   <p style="font-size:14px;color:#9aa3ad;margin:0 0 22px;line-height:1.5;">${escHtml(subtitle)}</p>
   <a id="go" href="${escHtml(dest)}" style="display:inline-block;background:linear-gradient(135deg,#4ADE80,#22C55E);color:#fff;text-decoration:none;font-size:16px;font-weight:800;padding:15px 30px;border-radius:12px;box-shadow:0 4px 14px rgba(74,222,128,.35);">Continue →</a>
   <p style="font-size:11px;color:#555;margin:14px 0 0;">🔒 256-bit SSL encrypted</p>
+  <p id="retry-msg" style="display:none;font-size:13px;color:#f59e0b;margin:16px 0 0;line-height:1.5;">Tap <b>"Open"</b> on the popup to proceed securely to checkout.</p>
 </div>
 <script>
 (function(){
@@ -129,9 +130,23 @@ function bridgeHtml(dest, isCheckout) {
   var instagram = /Instagram/i.test(ua);
   var threads = /Threads|Barcelona/i.test(ua);
   var DEST = ${jDest}, INTENT = ${jIntent}, SAFARI = ${jSafari}, IG = ${jIg};
+
+  // Tracking: registra visualização da bridge e se completou o escape.
+  try { navigator.sendBeacon && navigator.sendBeacon('/api/t/ping?e=bridge_view&os=' + (ios?'ios':'android') + '&app=' + (instagram?'ig':threads?'th':'fb')); } catch(e){}
+
+  // Se o diálogo do iOS foi cancelado e a pessoa volta à bridge, mostra
+  // a mensagem de retry (aparece após 2s — tempo do meta refresh + dialog).
+  setTimeout(function(){
+    var rm = document.getElementById('retry-msg');
+    if (rm) rm.style.display = '';
+    // Tracking: bridge ainda visível = provavelmente cancelou o diálogo
+    try { navigator.sendBeacon && navigator.sendBeacon('/api/t/ping?e=bridge_still&os=' + (ios?'ios':'android')); } catch(e){}
+  }, 2500);
+
   var btn = document.getElementById('go');
   btn.addEventListener('click', function(ev){
     ev.preventDefault();
+    try { navigator.sendBeacon && navigator.sendBeacon('/api/t/ping?e=bridge_tap'); } catch(e){}
     try {
       if (android) { location.href = INTENT; return; }
       if (ios && (instagram || threads)) { window.open(SAFARI, '_blank'); location.href = IG; return; }

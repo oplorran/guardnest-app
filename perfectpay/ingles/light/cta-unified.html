@@ -3885,6 +3885,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                     <p class="tier-spots" style="display:flex;align-items:center;gap:8px;justify-content:center;"><span class="dot"></span>Limited offer · ends today</p>
                     <p style="text-align:center;font-size:12px;color:#6b7280;margin:8px 0 0;">👥 <strong style="color:#374151;">2,847</strong> people chose this today</p>
                     <button class="tier-cta" onclick="purchaseTier('complete', event)">Get Complete Access — $37 →</button>
+                    <div class="safari-hint" style="display:none;font-size:12px;color:#666;margin:8px 0 0;text-align:center;">🔒 Secure checkout opens in your browser</div>
                 </div>
             </div>
 
@@ -4877,6 +4878,14 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
         // Initialize
         localStorage.setItem('funnelProgress', 'cta');
+
+        // iOS in-app: mostra hint "checkout opens in Safari" perto do botão
+        try {
+            var _ua2 = navigator.userAgent || '';
+            if (/iPhone|iPad|iPod/i.test(_ua2) && /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(_ua2)) {
+                document.querySelectorAll('.safari-hint').forEach(function(el) { el.style.display = ''; });
+            }
+        } catch(e) {}
 
 
         // Animate suspicion bar

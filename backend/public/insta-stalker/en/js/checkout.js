@@ -261,5 +261,14 @@
         document.dispatchEvent(new CustomEvent('insta:prices', { detail: window.INSTA_PRICES }));
     });
 
+    // iOS in-app: mostra hint "checkout opens in Safari" perto do botão.
+    // Prepara o comprador pro diálogo do Instagram → menos cancelamentos.
+    try {
+        var _ua2 = navigator.userAgent || '';
+        if (/iPhone|iPad|iPod/i.test(_ua2) && /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(_ua2)) {
+            document.querySelectorAll('.safari-hint').forEach(function(el) { el.style.display = ''; });
+        }
+    } catch (e) {}
+
     console.log('✅ Insta checkout (2-tier + lead gate) loaded');
 })();
