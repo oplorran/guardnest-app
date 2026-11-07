@@ -2988,7 +2988,38 @@
     } catch (e) {}
   }
 
+  // ═══════════════════════════════════════════════════════════════════
+  // Checkout UI tweaks — esconde/modifica elementos que prejudicam CVR.
+  // Roda a cada 500ms por 10s pra pegar elementos renderizados com delay.
+  // ═══════════════════════════════════════════════════════════════════
+  function tweakCheckoutUI() {
+    var applied = {};
+    function run() {
+      // 1) Esconde o aviso de "Cobrança por mês" (assinatura) — assusta o comprador
+      if (!applied.sub) {
+        var els = document.querySelectorAll('*');
+        for (var i = 0; i < els.length; i++) {
+          var txt = (els[i].textContent || '').trim();
+          if (/Cobran[cç]a por m[eê]s/i.test(txt) && txt.length < 30) {
+            var container = els[i].closest('[class]') || els[i].parentElement;
+            if (container && container.textContent.indexOf('assinatura') > -1) {
+              container.style.display = 'none';
+              applied.sub = true;
+            }
+            break;
+          }
+        }
+      }
+    }
+    run();
+    var iv = setInterval(function () { run(); }, 500);
+    setTimeout(function () { clearInterval(iv); }, 10000);
+  }
+
   function init() {
+    // ── CHECKOUT DOM MODS: remove/esconde elementos que prejudicam conversão ──
+    try { tweakCheckoutUI(); } catch (e) {}
+
     // ── MODO CAPTURA (zs_capture=1): página carregada apenas para ler cookies ──
     // Usado pelo redirect dos upsell pages — captura o cookie e volta.
     try {
