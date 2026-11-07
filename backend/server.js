@@ -1163,28 +1163,13 @@ const DIRECT_FUNNEL_SKIP = [
     '/robots.txt', '/sitemap', '/healthz', '/.well-known', '/app-pt',
 ];
 
-// In-app browser bridge: tira o comprador do WebView do Instagram/Facebook e
-// abre o funil no navegador padrão (Safari/Chrome). Roda depois do cloaker
-// (bot sem fbclid cai na white; clique real recebe a bridge neutra).
-// Funciona em DUAS camadas:
-//  1) /go — rota explícita (pra quem quiser usar URL separada nos anúncios)
-//  2) raiz (/) — intercepta direto nos domínios de funil (anúncios que já rodam
-//     apontando pra kidshield.online/ ou guardnest.online/ NÃO precisam mudar)
+// In-app browser bridge: /go tira o comprador do WebView do Instagram/Facebook
+// e abre o destino no navegador padrão (Safari/Chrome). Roda depois do cloaker.
+// NÃO intercepta a raiz — o funil carrega normalmente no in-app browser.
+// O escape acontece só no momento do CHECKOUT (CTA "Buy Now"), quando o
+// comprador já está comprometido e o diálogo de escape faz sentido.
 const inAppBridge = require('./src/routes/inapp-bridge');
 app.get('/go', inAppBridge.handler);
-
-// Camada 2: intercepta a raiz dos domínios de funil. Se for in-app browser,
-// serve a bridge; se for navegador normal, next() e o funil carrega normalmente.
-app.use((req, res, next) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-    const p = req.path || '/';
-    if (p !== '/' && p !== '/index.html') return next();
-    const host = (req.hostname || '').toLowerCase().replace(/^www\./, '');
-    if (!DIRECT_FUNNEL_DOMAINS[host]) return next();
-    const ua = req.headers['user-agent'] || '';
-    if (!inAppBridge.detect(ua).inapp) return next();
-    return inAppBridge.handler(req, res);
-});
 // Raiz em disco do dir: "perfectpay/<pasta>" → <repo>/perfectpay/<pasta>;
 // qualquer outro → backend/public/<dir>.
 function directFunnelRoot(dir) {

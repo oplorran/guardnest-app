@@ -261,7 +261,10 @@
             } catch (e) {}
             if (navigated || !url || url.indexOf('paggins.com') === -1) return;
             navigated = true;
-            window.location.href = url;
+            // In-app browser: rota pelo bridge /go pra abrir no navegador
+            // externo (resolve ITP do WebView iOS que mata cookie Paggins).
+            var _iab = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(navigator.userAgent || '');
+            window.location.href = _iab ? '/go?to=' + encodeURIComponent(url) : url;
         }
 
         // Overlay de preparação (~3s) antes de revelar a oferta.

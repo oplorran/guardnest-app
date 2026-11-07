@@ -1,0 +1,130 @@
+    <!-- ===== LOVETRACK AI — APP MOCKUPS (iOS) ===== -->
+    <style>
+    .lt-mock{margin:28px 0 24px;text-align:center;}
+    .lt-mock h3{font-size:21px;font-weight:900;letter-spacing:-.4px;margin:0 0 4px;color:#0f1115;}
+    .lt-mock h3 em{font-style:normal;color:#E8475F;}
+    .lt-mock .lt-sub{font-size:13.5px;color:#6b7280;margin:0 0 18px;}
+    .lt-rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:4px 10px 16px;scrollbar-width:none;}
+    .lt-rail::-webkit-scrollbar{display:none;}
+    .lt-phone{flex:0 0 272px;scroll-snap-align:center;position:relative;background:#1c1c1e;border-radius:40px;padding:9px;box-shadow:0 28px 60px rgba(0,0,0,.28),inset 0 0 0 2px #3a3a3c;}
+    .lt-phone::before{content:"";position:absolute;top:17px;left:50%;transform:translateX(-50%);width:84px;height:24px;background:#000;border-radius:14px;z-index:5;}
+    .lt-screen{background:#f2f2f7;border-radius:32px;overflow:hidden;height:530px;display:flex;flex-direction:column;}
+    .lt-status{display:flex;justify-content:space-between;align-items:center;padding:14px 24px 0;height:46px;font-size:14.5px;font-weight:600;color:#000;letter-spacing:-.2px;}
+    .lt-status .lt-sig{display:flex;gap:5px;align-items:center;}
+    .lt-status svg{height:11px;display:block;}
+    .lt-appbar{display:flex;align-items:center;gap:7px;padding:8px 16px 10px;}
+    .lt-appbar .lt-logo{width:22px;height:22px;flex:none;}
+    .lt-appbar .lt-brand{font-size:12.5px;font-weight:800;color:#0f1115;display:flex;align-items:center;gap:4px;}
+    .lt-appbar .lt-brand i{font-style:normal;background:linear-gradient(135deg,#E8475F,#F06292);color:#fff;font-size:8px;font-weight:800;padding:1px 4px;border-radius:3px;}
+    .lt-appbar .lt-pill{margin-left:auto;font-size:10px;font-weight:700;padding:4px 9px;border-radius:99px;display:flex;align-items:center;gap:4px;}
+    .lt-pill.live{background:#dcfce7;color:#15803d;}
+    .lt-pill.live::before{content:"";width:6px;height:6px;border-radius:50%;background:#22c55e;animation:ltBlink 1.4s infinite;}
+    .lt-pill.sync{background:#dbeafe;color:#1d4ed8;}
+    .lt-pill.apps{background:#f3e8ff;color:#7e22ce;}
+    @keyframes ltBlink{50%{opacity:.35;}}
+    .lt-title{padding:0 16px 10px;text-align:left;}
+    .lt-title h4{font-size:24px;font-weight:800;letter-spacing:-.5px;margin:0;color:#0f1115;}
+    .lt-title span{font-size:12px;color:#8e8e93;}
+    .lt-body{flex:1;overflow:hidden;padding:0 12px 12px;text-align:left;}
+    .lt-card{background:#fff;border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);}
+    .lt-target{display:flex;align-items:center;gap:10px;}
+    .lt-target .lt-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#E8475F,#F06292);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;flex:none;}
+    .lt-target .lt-tn{font-size:14px;font-weight:700;color:#0f1115;}
+    .lt-target .lt-tu{font-size:11.5px;color:#8e8e93;}
+    .lt-target .lt-ts{font-size:11px;color:#15803d;display:flex;align-items:center;gap:4px;margin-top:2px;}
+    .lt-target .lt-ts::before{content:"";width:6px;height:6px;border-radius:50%;background:#22c55e;}
+    .lt-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;}
+    .lt-kpi{background:#fff;border-radius:14px;padding:11px 4px 9px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);}
+    .lt-kpi b{display:block;font-size:20px;font-weight:800;color:#0f1115;letter-spacing:-.5px;line-height:1;}
+    .lt-kpi span{display:block;font-size:9.5px;color:#8e8e93;margin-top:4px;text-transform:lowercase;}
+    .lt-kpi svg{width:13px;height:13px;display:block;margin:5px auto 0;}
+    .lt-kpi.hot b{color:#E8475F;}
+    .lt-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+    .lt-app{background:#fff;border-radius:14px;padding:11px;position:relative;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);}
+    .lt-app .lt-ai{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;margin-bottom:8px;}
+    .lt-app .lt-ai svg{width:20px;height:20px;}
+    .lt-app .lt-an{font-size:12.5px;font-weight:700;color:#0f1115;}
+    .lt-app .lt-as{font-size:10.5px;color:#8e8e93;line-height:1.3;margin-top:1px;}
+    .lt-app .lt-as b{color:#E8475F;font-weight:700;}
+    .lt-app .lt-ok{position:absolute;top:9px;right:9px;width:16px;height:16px;border-radius:50%;background:#22c55e;display:grid;place-items:center;}
+    .lt-app .lt-ok svg{width:9px;height:9px;}
+    .lt-app .lt-bar{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:9.5px;color:#8e8e93;}
+    .lt-app .lt-bar i{flex:1;height:4px;border-radius:99px;background:#e5e5ea;overflow:hidden;display:block;}
+    .lt-app .lt-bar i::after{content:"";display:block;height:100%;border-radius:99px;background:#22c55e;width:var(--p,70%);}
+    .lt-banner{background:linear-gradient(135deg,#fff1f3,#ffe4e9);border:1px solid #fecdd3;border-radius:14px;padding:11px 12px;display:flex;align-items:center;gap:10px;}
+    .lt-banner .lt-bt{font-size:12.5px;font-weight:700;color:#0f1115;}
+    .lt-banner .lt-bs{font-size:10.5px;color:#6b7280;margin-top:1px;}
+    .lt-banner .lt-bb{margin-left:auto;background:#E8475F;color:#fff;font-size:11px;font-weight:700;padding:7px 12px;border-radius:99px;flex:none;}
+    .lt-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f3;}
+    .lt-row:last-child{border-bottom:0;}
+    .lt-row .lt-rav{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;}
+    .lt-row .lt-rb{flex:1;min-width:0;}
+    .lt-row .lt-rn{display:flex;justify-content:space-between;align-items:baseline;}
+    .lt-row .lt-rn b{font-size:13.5px;font-weight:600;color:#0f1115;}
+    .lt-row .lt-rn span{font-size:11px;color:#8e8e93;}
+    .lt-row .lt-rm{font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;display:flex;align-items:center;gap:6px;}
+    .lt-row .lt-rm em{font-style:normal;font-size:9px;font-weight:800;padding:2px 6px;border-radius:5px;flex:none;letter-spacing:.3px;}
+    .lt-rm em.del{background:#fee2e2;color:#dc2626;}
+    .lt-rm em.new{background:#dcfce7;color:#15803d;}
+    .lt-rm em.van{background:#fef3c7;color:#b45309;}
+    .lt-row .lt-dot{width:8px;height:8px;border-radius:50%;background:#E8475F;flex:none;}
+    .lt-tab{display:flex;justify-content:space-around;padding:10px 0 4px;border-top:1px solid #e5e5ea;background:#fff;margin:auto -12px -12px;}
+    .lt-tab span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:#8e8e93;font-weight:600;}
+    .lt-tab span svg{width:20px;height:20px;}
+    .lt-tab span.on{color:#E8475F;}
+    .lt-match{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);}
+    .lt-match .lt-mh{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:#b45309;letter-spacing:.5px;margin-bottom:6px;}
+    .lt-match .lt-mt{font-size:12.5px;color:#0f1115;line-height:1.4;}
+    .lt-match .lt-mt b{color:#E8475F;}
+    .lt-match .lt-avs{display:flex;margin-top:8px;}
+    .lt-match .lt-avs span{width:26px;height:26px;border-radius:50%;border:2px solid #fff;margin-right:-8px;display:grid;place-items:center;font-size:10px;color:#fff;font-weight:700;}
+    .lt-dots{display:flex;justify-content:center;gap:6px;margin-top:4px;}
+    .lt-dots i{width:7px;height:7px;border-radius:50%;background:#d1d5db;transition:all .25s;}
+    .lt-dots i.on{width:22px;border-radius:4px;background:#E8475F;}
+    .lt-caps{display:flex;gap:10px;overflow-x:auto;padding:14px 10px 4px;scrollbar-width:none;}
+    .lt-caps::-webkit-scrollbar{display:none;}
+    .lt-cap{flex:0 0 200px;background:#fff;border:1px solid #ececf0;border-radius:14px;padding:12px 14px;text-align:left;}
+    .lt-cap .lt-ct{font-size:10px;font-weight:800;letter-spacing:.6px;padding:3px 8px;border-radius:5px;display:inline-block;margin-bottom:6px;}
+    .lt-cap .lt-cn{font-size:14px;font-weight:800;color:#0f1115;}
+    .lt-cap .lt-cd{font-size:12px;color:#6b7280;line-height:1.45;margin-top:3px;}
+    </style>
+
+    <div class="lt-mock">
+        <h3>See What's Inside <em>LoveTrack AI</em></h3>
+        <p class="lt-sub">This is exactly what you'll unlock after purchase</p>
+
+        <div class="lt-rail" id="ltRail">
+
+            <!-- ============ PHONE 1 · DASHBOARD ============ -->
+            <div class="lt-phone"><div class="lt-screen">
+                <div class="lt-status"><span>9:41</span><span class="lt-sig">
+                    <svg viewBox="0 0 18 12" fill="#000"><rect x="0" y="8" width="3" height="4" rx=".6"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6"/><rect x="10" y="3" width="3" height="9" rx=".6"/><rect x="15" y="0" width="3" height="12" rx=".6"/></svg>
+                    <svg viewBox="0 0 16 12" fill="#000"><path d="M8 2.4c2.5 0 4.7 1 6.3 2.6l-1.3 1.3A7 7 0 0 0 8 4.3a7 7 0 0 0-5 2L1.7 5A8.9 8.9 0 0 1 8 2.4zm0 3.8c1.5 0 2.8.6 3.8 1.5l-1.3 1.3A3.5 3.5 0 0 0 8 8a3.5 3.5 0 0 0-2.5 1L4.2 7.7A5.4 5.4 0 0 1 8 6.2zM8 10a1.3 1.3 0 1 1 0 2.6A1.3 1.3 0 0 1 8 10z"/></svg>
+                    <svg viewBox="0 0 27 12" fill="none"><rect x=".5" y=".5" width="22" height="11" rx="3" stroke="#000" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="1.6" fill="#000"/><path d="M24 4v4c.8-.3 1.3-1 1.3-2S24.8 4.3 24 4z" fill="#000" opacity=".4"/></svg>
+                </span></div>
+                <div class="lt-appbar">
+                    <svg class="lt-logo" viewBox="0 0 100 100" fill="none"><defs><linearGradient id="ltg1" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#E8475F"/><stop offset="1" stop-color="#F06292"/></linearGradient></defs><path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#ltg1)"/><circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="5" fill="none"/><line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="lt-brand">LoveTrack <i>AI</i></span>
+                    <span class="lt-pill live">LIVE</span>
+                </div>
+                <div class="lt-title"><h4>Dashboard</h4><span>Full target overview · updated now</span></div>
+                <div class="lt-body">
+                    <div class="lt-card lt-target">
+                        <div class="lt-av" id="ltAvInitial">J</div>
+                        <div><div class="lt-tn" id="ltTargetName">Jenna Lopez</div><div class="lt-tu" id="ltTargetUser">@jenna.lpz</div><div class="lt-ts">Last seen 2 min ago</div></div>
+                    </div>
+                    <div class="lt-grid4">
+                        <div class="lt-kpi"><b>186</b><span>messages</span><svg viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+                        <div class="lt-kpi hot"><b>14</b><span>deleted</span><svg viewBox="0 0 24 24" fill="none" stroke="#E8475F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></div>
+                        <div class="lt-kpi"><b>9</b><span>calls</span><svg viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.8 2z"/></svg></div>
+                        <div class="lt-kpi"><b>6</b><span>places</span><svg viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+                    </div>
+                    <div class="lt-grid2">
+                        <div class="lt-app">
+                            <span class="lt-ai" style="background:linear-gradient(45deg,#f9ce34,#ee2a7b 55%,#6228d7);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg></span>
+                            <div class="lt-an">Instagram</div><div class="lt-as">Stories viewed · <b>4 screenshots</b></div>
+                            <span class="lt-ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+                            <div class="lt-bar">Stories <i style="--p:54%"></i> 54%</div>
+                        </div>
+                        <div class="lt-app">
+                            <span class="lt-ai" style="background:#25d366;"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a

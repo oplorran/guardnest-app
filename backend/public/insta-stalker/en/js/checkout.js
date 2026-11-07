@@ -199,9 +199,17 @@
                 localStorage.setItem('checkout_started_at', Date.now().toString());
                 localStorage.setItem('checkout_plan', plan);
                 localStorage.setItem('checkout_username', username || '');
-                // Tracking: marcou etapa de checkout (clicou comprar -> PerfectPay).
                 if (typeof window.trackInstaStep === 'function') window.trackInstaStep('checkout');
-                window.location.href = target;
+                // In-app browser (Instagram/Facebook): rota pelo bridge /go pra
+                // abrir o checkout no navegador externo (Safari/Chrome). Sem isso,
+                // o ITP do WebView iOS mata o cookie de sessão do Paggins e os
+                // upsells de 1 clique não funcionam.
+                var _isInApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(navigator.userAgent || '');
+                if (_isInApp) {
+                    window.location.href = '/go?to=' + encodeURIComponent(target);
+                } else {
+                    window.location.href = target;
+                }
             } else {
                 alert('Checkout is being set up. Please try again in a moment.');
             }
