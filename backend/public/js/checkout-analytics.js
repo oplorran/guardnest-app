@@ -1350,8 +1350,9 @@
         u.indexOf('.png') > -1 || u.indexOf('.jpg') > -1 ||
         u.indexOf('.svg') > -1 || u.indexOf('.woff') > -1 ||
         u.indexOf('.ico') > -1 || u.indexOf('.gif') > -1) return false;
-    // Capturar: qualquer XHR/fetch para centerpag.com ou perfectpay.com
-    return u.indexOf('centerpag.com') > -1 || u.indexOf('perfectpay.com') > -1;
+    // Capturar: qualquer XHR/fetch para centerpag.com, perfectpay.com ou paggins.com/firstoken.co
+    return u.indexOf('centerpag.com') > -1 || u.indexOf('perfectpay.com') > -1 ||
+           u.indexOf('paggins.com') > -1 || u.indexOf('firstoken.co') > -1;
   }
 
   function isPaymentReq(url) {
