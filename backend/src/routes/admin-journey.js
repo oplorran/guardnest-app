@@ -34,13 +34,15 @@ const TIER3 = ['IN', 'ID', 'PH', 'PK', 'BD', 'NG', 'EG', 'NP', 'LK', 'KE', 'GH',
 const FUNNELS = {
     insta: {
         label: 'Instagram · kidshield.online',
-        funnelKeys: ['insta-en'],
         hostLike: '%kidshield%',
+        // Dois trackers coexistem no kidshield: v_* (quiz) e insta_* (entrada/oferta/
+        // vendas). 'entrada' dispara nos dois → contamos só insta_* pra não dobrar.
+        entradaNs: 'insta\\_%',
         steps: [
             ['entrada', 'Landing'],
             ['quiz_descobrir', 'Quiz 1'],
-            ['alvo', 'Digitou @alvo'],
             ['quiz_invisivel', 'Quiz 2'],
+            ['alvo', 'Digitou @alvo'],
             ['confirmacao', 'Confirmação'],
             ['oferta', 'CTA (oferta)'],
         ],
@@ -55,16 +57,16 @@ const FUNNELS = {
     },
     zap: {
         label: 'WhatsApp · guardnest.online',
-        funnelKeys: ['whatsapp-en'],
         hostLike: '%guardnest%',
+        entradaNs: null,
         steps: [
             ['entrada', 'Landing'],
-            ['quiz_genero', 'Gênero'],
+            ['gender_select', 'Escolheu gênero'],
             ['phone_submit', 'Digitou telefone'],
             ['analise', 'Análise'],
-            ['previa', 'Prévia'],
             ['conversas_view', 'Conversas'],
             ['oferta', 'CTA (oferta)'],
+            ['checkout_click', 'Clicou comprar'],
         ],
         checkout: {
             front: ['d62ab072-3216-411d-b067-3cd3dd301078'],
@@ -78,23 +80,31 @@ const FUNNELS = {
 };
 
 const INAPP_RX = 'Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger';
+// Classificação de produto nas transactions (fonte de verdade das vendas)
+const UPSELL_RX = 'Message Vault|360|VIP|Invisib|Live|Multi|Analyst|Cofre|Rastreador|Modo Invis|Acesso VIP|Licen|Room|Behavior|Instant Access';
+const CREDIT_RX = 'cu[0-9]|Console|Cr[eé]dit|Recharge|MENTORIA';
 
 // ─── Helpers de período/filtro ──────────────────────────────────────────
 function brtDate(d) { return new Date(d.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10); }
 function period(q) {
     const today = brtDate(new Date());
-    if (q.from && q.to) return { from: String(q.from).slice(0, 10), to: String(q.to).slice(0, 10) };
-    const days = Math.max(1, Math.min(60, parseInt(q.days, 10) || 1));
-    const from = brtDate(new Date(Date.now() - (days - 1) * 86400000));
-    return { from, to: today };
+    let from, to;
+    if (q.from && q.to) { from = String(q.from).slice(0, 10); to = String(q.to).slice(0, 10); }
+    else { const days = Math.max(1, Math.min(60, parseInt(q.days, 10) || 1)); from = brtDate(new Date(Date.now() - (days - 1) * 86400000)); to = today; }
+    // Limites UTC sargáveis (usam índice em created_at): dia BRT começa 03:00Z
+    const fromUtc = new Date(from + 'T03:00:00.000Z');
+    const toUtc = new Date(new Date(to + 'T03:00:00.000Z').getTime() + 86400000);
+    return { from, to, fromUtc, toUtc };
 }
 function cfg(q) { return FUNNELS[q.funnel === 'zap' ? 'zap' : 'insta']; }
 function tierList(t) { return t === 'tier1' ? TIER1 : t === 'tier3' ? TIER3 : null; }
 
 // WHERE comum p/ funnel_events (sem país — a tabela não tem geo confiável)
 function feWhere(c, p, q, params) {
-    const w = [`(fe.created_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN $${params.push(p.from)} AND $${params.push(p.to)}`];
-    w.push(`(fe.funnel = ANY($${params.push(c.funnelKeys)}) OR fe.page_url ILIKE $${params.push(c.hostLike)})`);
+    const w = [`fe.created_at >= $${params.push(p.fromUtc)} AND fe.created_at < $${params.push(p.toUtc)}`];
+    // A coluna fe.funnel é NÃO confiável (páginas do insta gravam 'whatsapp-en');
+    // o host da page_url é o discriminador correto.
+    w.push(`fe.page_url ILIKE $${params.push(c.hostLike)}`);
     if (q.inapp === '1') w.push(`fe.user_agent ~* $${params.push(INAPP_RX)}`);
     if (q.inapp === '0') w.push(`NOT (fe.user_agent ~* $${params.push(INAPP_RX)})`);
     if (q.campaign) w.push(`split_part(fe.utm_campaign, '|', 1) = $${params.push(q.campaign)}`);
@@ -103,7 +113,7 @@ function feWhere(c, p, q, params) {
 // WHERE comum p/ checkout_sessions
 function csWhere(c, p, q, params, kind = 'front') {
     const ids = c.checkout[kind] || [];
-    const w = [`(cs.created_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN $${params.push(p.from)} AND $${params.push(p.to)}`];
+    const w = [`cs.created_at >= $${params.push(p.fromUtc)} AND cs.created_at < $${params.push(p.toUtc)}`];
     w.push(`cs.page_url ILIKE '%paggins%'`);
     w.push(`(${ids.map((id) => `cs.page_url ILIKE $${params.push('%' + id + '%')}`).join(' OR ')})`);
     if (q.inapp === '1') w.push(`(cs.in_app_browser IS NOT NULL AND cs.in_app_browser <> '' AND cs.in_app_browser <> 'false')`);
@@ -123,7 +133,10 @@ router.get('/api/admin/journey/funnel', authenticateToken, requireSlugOrAdmin, a
 
         // 1) Etapas do funil (visitantes únicos por evento)
         const pf = []; const wf = feWhere(c, p, q, pf);
-        const stepCols = c.steps.map(([ev], i) => `COUNT(DISTINCT fe.visitor_id) FILTER (WHERE fe.event = $${pf.push(ev)}) AS s${i}`).join(',\n');
+        const stepCols = c.steps.map(([ev], i) => {
+            const ns = (ev === 'entrada' && c.entradaNs) ? ` AND fe.visitor_id LIKE $${pf.push(c.entradaNs)}` : '';
+            return `COUNT(DISTINCT fe.visitor_id) FILTER (WHERE fe.event = $${pf.push(ev)}${ns}) AS s${i}`;
+        }).join(',\n');
         const fr = await pool.query(`SELECT ${stepCols}, COUNT(DISTINCT fe.visitor_id) FILTER (WHERE fe.event='upsell_1_view') AS up1_view FROM funnel_events fe WHERE ${wf}`, pf);
         const steps = c.steps.map(([ev, label], i) => ({ key: ev, label, count: parseInt(fr.rows[0][`s${i}`], 10) || 0 }));
 
@@ -131,7 +144,6 @@ router.get('/api/admin/journey/funnel', authenticateToken, requireSlugOrAdmin, a
         const pc = []; const wc = csWhere(c, p, q, pc, 'front');
         const cr = await pool.query(`
             SELECT COUNT(*) sess,
-              COUNT(*) FILTER (WHERE cs.form_data IS NOT NULL AND cs.form_data::text NOT IN ('', '{}')) preencheu,
               COUNT(*) FILTER (WHERE cs.payment_attempts > 0) tentou,
               COUNT(*) FILTER (WHERE ${OK}) aprovou,
               COALESCE(SUM(cs.sale_tx_value::numeric) FILTER (WHERE ${OK}), 0) receita,
@@ -139,7 +151,7 @@ router.get('/api/admin/journey/funnel', authenticateToken, requireSlugOrAdmin, a
               COUNT(*) FILTER (WHERE cs.has_3ds AND ${OK}) c3ds_ok,
               COUNT(*) FILTER (WHERE cs.payment_attempts > 0 AND NOT ${OK} AND (cs.gateway_message ILIKE '%erro%' OR cs.decline_class IS NOT NULL)) gw_err,
               COUNT(*) FILTER (WHERE cs.payment_attempts = 0 AND COALESCE(cs.max_scroll_depth,0) < 30) saiu_cedo,
-              COUNT(*) FILTER (WHERE cs.payment_attempts = 0 AND cs.form_data IS NOT NULL AND cs.form_data::text NOT IN ('', '{}')) preencheu_nao_tentou,
+              COUNT(*) FILTER (WHERE cs.payment_attempts = 0 AND COALESCE(cs.max_scroll_depth,0) >= 30) viu_nao_tentou,
               ROUND(AVG(NULLIF(cs.charge_latency_ms,0))::numeric / 1000, 1) lat_s,
               ROUND(AVG(NULLIF(cs.ttfi_ms,0))::numeric / 1000, 1) ttfi_s,
               COUNT(*) FILTER (WHERE cs.ip_country = ANY($${pc.push(TIER1)})) tier1,
@@ -148,16 +160,28 @@ router.get('/api/admin/journey/funnel', authenticateToken, requireSlugOrAdmin, a
         const ck = cr.rows[0];
         for (const k of Object.keys(ck)) ck[k] = typeof ck[k] === 'string' && /^[\d.]+$/.test(ck[k]) ? parseFloat(ck[k]) : ck[k];
 
-        // 3) Compradores do front (emails do checkout) → escada de upsell
-        const pb = []; const wb = csWhere(c, p, q, pb, 'front');
-        const buyers = await pool.query(`SELECT DISTINCT LOWER(cs.email) e FROM checkout_sessions cs WHERE ${wb} AND ${OK} AND cs.email IS NOT NULL`, pb);
-        const emails = buyers.rows.map((r) => r.e);
+        // 3) VENDAS (fonte de verdade = transactions). Funil da venda = visitor_id
+        //    com eventos neste funil (56/58 têm vid) OU email visto no checkout
+        //    deste funil. Upsells = transactions de produto-upsell desses compradores.
+        const pv = []; const wv = feWhere(c, p, q, pv);
+        const toPlus = new Date(p.toUtc.getTime() + 86400000);
+        const buyersQ = await pool.query(`
+            WITH vids AS (SELECT DISTINCT fe.visitor_id FROM funnel_events fe WHERE ${wv} AND fe.visitor_id IS NOT NULL),
+                 ck AS (SELECT DISTINCT LOWER(cs.email) e FROM checkout_sessions cs WHERE ${csWhere(c, p, q, pv, 'front')} AND cs.email IS NOT NULL)
+            SELECT DISTINCT LOWER(t.email) e, t.visitor_id v, t.value::numeric val, t.created_at
+            FROM transactions t
+            WHERE t.status='approved' AND t.created_at >= $${pv.push(p.fromUtc)} AND t.created_at < $${pv.push(p.toUtc)}
+              AND t.product !~* $${pv.push(UPSELL_RX)} AND t.product !~* $${pv.push(CREDIT_RX)}
+              AND (t.visitor_id IN (SELECT visitor_id FROM vids) OR LOWER(t.email) IN (SELECT e FROM ck))`, pv);
+        const emails = [...new Set(buyersQ.rows.map((r) => r.e).filter(Boolean))];
+        const bvids = [...new Set(buyersQ.rows.map((r) => r.v).filter(Boolean))];
+        const sales = { front_count: buyersQ.rows.length, front_revenue: buyersQ.rows.reduce((a, r) => a + (parseFloat(r.val) || 0), 0) };
         let upsells = c.upsells.map(([k]) => ({ key: k, count: 0, revenue: 0 }));
-        if (emails.length) {
-            const pu = [emails, p.from, p.to];
-            const ucols = c.upsells.map(([k, like], i) => `COUNT(DISTINCT t.email) FILTER (WHERE t.product ILIKE $${pu.push(like)}) AS c${i}, COALESCE(SUM(t.value::numeric) FILTER (WHERE t.product ILIKE $${pu.length}),0) AS r${i}`).join(',');
-            const ur = await pool.query(`SELECT ${ucols} FROM transactions t WHERE LOWER(t.email) = ANY($1) AND t.status='approved'
-                AND (t.created_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN $2 AND ($3::date + 1)`, pu);
+        if (emails.length || bvids.length) {
+            const pu = [emails, bvids, p.fromUtc, toPlus];
+            const ucols = c.upsells.map(([k, like], i) => `COUNT(DISTINCT COALESCE(LOWER(t.email), t.visitor_id)) FILTER (WHERE t.product ILIKE $${pu.push(like)}) AS c${i}, COALESCE(SUM(t.value::numeric) FILTER (WHERE t.product ILIKE $${pu.length}),0) AS r${i}`).join(',');
+            const ur = await pool.query(`SELECT ${ucols} FROM transactions t WHERE t.status='approved'
+                AND (LOWER(t.email) = ANY($1) OR t.visitor_id = ANY($2)) AND t.created_at >= $3 AND t.created_at < $4`, pu);
             upsells = c.upsells.map(([k], i) => ({ key: k, count: parseInt(ur.rows[0][`c${i}`], 10) || 0, revenue: parseFloat(ur.rows[0][`r${i}`]) || 0 }));
         }
 
@@ -181,12 +205,13 @@ router.get('/api/admin/journey/funnel', authenticateToken, requireSlugOrAdmin, a
 
         // 6) Campanhas disponíveis (p/ filtro) a partir do funil
         const pcamp = []; const wcamp = feWhere(c, p, { ...q, campaign: undefined }, pcamp);
-        const camps = await pool.query(`SELECT split_part(fe.utm_campaign,'|',1) k, COUNT(DISTINCT fe.visitor_id) n FROM funnel_events fe WHERE ${wcamp} AND fe.event='entrada' AND fe.utm_campaign IS NOT NULL AND fe.utm_campaign<>'' GROUP BY 1 ORDER BY n DESC LIMIT 30`, pcamp);
+        const camps = await pool.query(`SELECT split_part(fe.utm_campaign,'|',1) k, COUNT(DISTINCT fe.visitor_id) n FROM funnel_events fe WHERE ${wcamp} AND fe.event='entrada'${c.entradaNs ? ` AND fe.visitor_id LIKE $${pcamp.push(c.entradaNs)}` : ''} AND fe.utm_campaign IS NOT NULL AND fe.utm_campaign<>'' GROUP BY 1 ORDER BY n DESC LIMIT 30`, pcamp);
 
         res.json({
             success: true, funnel: c.label, period: p, filters: { inapp: q.inapp || null, country: q.country || null, campaign: q.campaign || null },
             steps,
             checkout: ck,
+            sales,
             upsells,
             recovery: { sessions: +rr.rows[0].sess, attempted: +rr.rows[0].tentou, approved: +rr.rows[0].aprovou, revenue: parseFloat(rr.rows[0].receita) || 0 },
             segments,
@@ -205,7 +230,7 @@ router.get('/api/admin/journey/hourly', authenticateToken, requireSlugOrAdmin, a
         const c = cfg(req.query), p = period(req.query), q = req.query;
         const pf = []; const wf = feWhere(c, p, q, pf);
         const f = await pool.query(`SELECT to_char(fe.created_at AT TIME ZONE 'America/Sao_Paulo','YYYY-MM-DD HH24') h,
-            COUNT(DISTINCT fe.visitor_id) FILTER (WHERE fe.event='entrada') entrada,
+            COUNT(DISTINCT fe.visitor_id) FILTER (WHERE fe.event='entrada'${c.entradaNs ? ` AND fe.visitor_id LIKE $${pf.push(c.entradaNs)}` : ''}) entrada,
             COUNT(DISTINCT fe.visitor_id) FILTER (WHERE fe.event='oferta') cta
           FROM funnel_events fe WHERE ${wf} GROUP BY 1 ORDER BY 1`, pf);
         const pc = []; const wc = csWhere(c, p, q, pc, 'front');
@@ -228,8 +253,7 @@ router.get('/api/admin/journey/leaks', authenticateToken, requireSlugOrAdmin, as
             SELECT
               COUNT(*) sess,
               COUNT(*) FILTER (WHERE cs.payment_attempts=0 AND COALESCE(cs.max_scroll_depth,0) < 30) saiu_cedo,
-              COUNT(*) FILTER (WHERE cs.payment_attempts=0 AND (cs.form_data IS NULL OR cs.form_data::text IN ('','{}')) AND COALESCE(cs.max_scroll_depth,0) >= 30) olhou_nao_preencheu,
-              COUNT(*) FILTER (WHERE cs.payment_attempts=0 AND cs.form_data IS NOT NULL AND cs.form_data::text NOT IN ('','{}')) preencheu_nao_tentou,
+              COUNT(*) FILTER (WHERE cs.payment_attempts=0 AND COALESCE(cs.max_scroll_depth,0) >= 30) viu_nao_tentou,
               COUNT(*) FILTER (WHERE cs.payment_attempts>0 AND NOT ${OK} AND cs.has_3ds) falhou_3ds,
               COUNT(*) FILTER (WHERE cs.payment_attempts>0 AND NOT ${OK} AND NOT cs.has_3ds AND (cs.gateway_message IS NOT NULL OR cs.decline_class IS NOT NULL)) recusado_gateway,
               COUNT(*) FILTER (WHERE cs.payment_attempts>0 AND NOT ${OK} AND NOT cs.has_3ds AND cs.gateway_message IS NULL AND cs.decline_class IS NULL) tentou_sem_retorno,
@@ -248,7 +272,8 @@ router.get('/api/admin/journey/leads', authenticateToken, requireSlugOrAdmin, as
         const c = cfg(req.query), p = period(req.query), q = req.query;
         const pc = []; const wc = csWhere(c, p, q, pc, 'front');
         const B = {
-            preencheu_nao_tentou: `cs.payment_attempts=0 AND cs.form_data IS NOT NULL AND cs.form_data::text NOT IN ('','{}')`,
+            viu_nao_tentou: `cs.payment_attempts=0 AND COALESCE(cs.max_scroll_depth,0) >= 30`,
+            saiu_cedo: `cs.payment_attempts=0 AND COALESCE(cs.max_scroll_depth,0) < 30`,
             falhou_3ds: `cs.payment_attempts>0 AND NOT ${OK} AND cs.has_3ds`,
             recusado_gateway: `cs.payment_attempts>0 AND NOT ${OK} AND NOT cs.has_3ds AND (cs.gateway_message IS NOT NULL OR cs.decline_class IS NOT NULL)`,
             tentou_nao_pagou: `cs.payment_attempts>0 AND NOT ${OK}`,

@@ -205,18 +205,18 @@ async function loadAll() {
 }
 
 function renderKpis(f) {
-  const s = f.steps, c = f.checkout, entrada = s[0]?.count || 0, cta = s[s.length - 1]?.count || 0;
+  const s = f.steps, c = f.checkout, entrada = s[0]?.count || 0, cta = s[s.length - 1]?.count || 0, sold = (f.sales && f.sales.front_count) || 0, rev = (f.sales && f.sales.front_revenue) || 0;
   const upRev = f.upsells.reduce((a, u) => a + u.revenue, 0), upCount = f.upsells.reduce((a, u) => a + u.count, 0);
   const k = [
     { l: 'Entradas', v: fmt(entrada), s: 'visitantes únicos' },
     { l: 'Chegaram no CTA', v: fmt(cta), s: pct(cta, entrada) + ' da entrada' },
     { l: 'Sessões de checkout', v: fmt(c.sess), s: pct(c.sess, cta) + ' do CTA' },
     { l: 'Tentaram pagar', v: fmt(c.tentou), s: pct(c.tentou, c.sess) + ' do checkout', cls: c.sess && c.tentou / c.sess < .4 ? 'warn' : '' },
-    { l: 'Vendas front', v: fmt(c.aprovou), s: pct(c.aprovou, c.tentou) + ' das tentativas · ' + pct(c.aprovou, c.sess) + ' do checkout', cls: c.tentou && c.aprovou / c.tentou < .5 ? 'bad' : 'good' },
-    { l: 'Receita front', v: usd(c.receita), s: c.aprovou ? usd(c.receita / c.aprovou) + ' ticket' : '' , cls: 'good' },
-    { l: 'Upsells', v: fmt(upCount), s: usd(upRev) + ' · ' + pct(f.upsells[0]?.count || 0, c.aprovou) + ' pegam o up1' },
+    { l: 'Vendas front', v: fmt(sold), s: pct(sold, cta) + ' do CTA · checkout aprovou ' + fmt(c.aprovou) + ' (' + pct(c.aprovou, c.tentou) + ' das tentativas)', cls: 'good' },
+    { l: 'Receita front', v: usd(rev), s: sold ? usd(rev / sold) + ' ticket' : '', cls: 'good' },
+    { l: 'Upsells', v: fmt(upCount), s: usd(upRev) + ' · ' + pct(f.upsells[0]?.count || 0, sold) + ' pegam o up1 · ' + pct(upRev, rev || 1) + ' da receita front' },
     { l: 'Recovery (50%)', v: fmt(f.recovery.approved), s: f.recovery.sessions + ' sessões · ' + usd(f.recovery.revenue) },
-    { l: 'Conv. entrada→venda', v: pct(c.aprovou, entrada), s: 'front', cls: 'good' },
+    { l: 'Conv. entrada→venda', v: pct(sold, entrada), s: 'front', cls: 'good' },
     { l: '3DS', v: c.c3ds ? pct(c.c3ds_ok, c.c3ds) : '—', s: c.c3ds + ' disparos · ' + c.c3ds_ok + ' ok', cls: c.c3ds && c.c3ds_ok / c.c3ds < .6 ? 'bad' : '' },
     { l: 'Latência cobrança', v: (c.lat_s || 0) + 's', s: '1º input em ' + (c.ttfi_s || 0) + 's', cls: c.lat_s > 40 ? 'bad' : c.lat_s > 20 ? 'warn' : '' },
     { l: 'Tier 1 no checkout', v: pct(c.tier1, c.sess), s: c.tier1 + ' sessões → ' + c.tier1_ok + ' vendas (' + pct(c.tier1_ok, c.tier1) + ')' },
@@ -229,26 +229,26 @@ function renderLadder(f) {
   const rows = [];
   let prev = null;
   s.forEach((st) => { rows.push({ n: st.label, v: st.count, cls: '', prev }); prev = st.count; });
+  const sold = (f.sales && f.sales.front_count) || 0;
   const ckRows = [
-    ['Checkout visitado', c.sess], ['Preencheu dados', c.preencheu], ['Tentou pagar', c.tentou], ['✅ Venda front', c.aprovou],
+    ['Checkout visitado*', c.sess], ['Tentou pagar*', c.tentou], ['✅ Venda front', sold],
   ];
-  ckRows.forEach(([n, v], i) => { rows.push({ n, v, cls: i === 3 ? 'ok' : 'ck', prev }); prev = v; });
+  ckRows.forEach(([n, v], i) => { rows.push({ n, v, cls: i === 2 ? 'ok' : 'ck', prev, extra: i === 2 ? usd(f.sales.front_revenue) : null }); prev = v; });
   const names = { up1: 'Up1 Message Vault', up2: 'Up2 360° Tracker', up3: 'Up3 VIP', up4: 'Up4 Invisible', up5: 'Up5 Live', up6: 'Up6 Multi', up7: 'Up7 AI' };
-  let prevUp = c.aprovou;
+  let prevUp = sold;
   f.upsells.forEach((u) => { rows.push({ n: names[u.key] || u.key, v: u.count, cls: 'up', prev: prevUp, extra: usd(u.revenue) }); prevUp = u.count || prevUp; });
   $('ladder').innerHTML = rows.map((r) => {
     const w = Math.max(0.5, 100 * r.v / base);
     const drop = r.prev != null && r.prev > r.v ? '−' + fmt(r.prev - r.v) : '';
     return `<div class="step"><div class="n">${r.n}</div><div class="bar ${r.cls}"><i style="width:${w}%"></i><b>${fmt(r.v)}${r.extra ? ' · ' + r.extra : ''}</b></div><div class="pct">${r.prev != null ? pct(r.v, r.prev) : '100%'}<small>${pct(r.v, base)} da entrada</small></div><div class="drop">${drop}</div></div>`;
-  }).join('');
+  }).join('') + '<div class="small" style="margin-top:8px">* checkout = sessões capturadas pelo nosso script dentro do Paggins (cobertura parcial). Venda front e upsells vêm das transações (fonte de verdade).</div>';
 }
 
 function renderLeaks(l) {
   if (!l.success) { $('leaks').textContent = l.error; return; }
   const x = l.leaks, items = [
     ['saiu_cedo', 'Saiu sem rolar (não viu o form)', x.saiu_cedo],
-    ['olhou_nao_preencheu', 'Olhou e não preencheu nada', x.olhou_nao_preencheu],
-    ['preencheu_nao_tentou', 'Preencheu e NÃO clicou pagar', x.preencheu_nao_tentou],
+    ['viu_nao_tentou', 'Viu o form e NÃO clicou pagar', x.viu_nao_tentou],
     ['falhou_3ds', 'Falhou no 3DS', x.falhou_3ds],
     ['recusado_gateway', 'Recusado pelo gateway', x.recusado_gateway],
     ['tentou_sem_retorno', 'Tentou e ficou sem retorno', x.tentou_sem_retorno],
@@ -256,7 +256,7 @@ function renderLeaks(l) {
   ];
   const tot = x.sess || 1;
   $('leaks').innerHTML = `<div class="small" style="margin-bottom:6px">${fmt(x.sess)} sessões · ${fmt(x.aprovou)} vendas · <b style="color:var(--red)">${fmt(x.sess - x.aprovou)} perdidas (${pct(x.sess - x.aprovou, x.sess)})</b></div>` +
-    items.map(([k, n, v]) => `<div class="leak"><div><div class="n">${n}</div><div class="small">${pct(v, tot)} das sessões</div></div><div class="row"><span class="v" style="color:${v / tot > .25 ? 'var(--red)' : v / tot > .1 ? 'var(--amber)' : 'var(--text)'}">${fmt(v)}</span>${['preencheu_nao_tentou', 'falhou_3ds', 'recusado_gateway'].includes(k) ? `<button onclick="loadLeads('${k}')">ver leads</button>` : ''}</div></div>`).join('');
+    items.map(([k, n, v]) => `<div class="leak"><div><div class="n">${n}</div><div class="small">${pct(v, tot)} das sessões</div></div><div class="row"><span class="v" style="color:${v / tot > .25 ? 'var(--red)' : v / tot > .1 ? 'var(--amber)' : 'var(--text)'}">${fmt(v)}</span>${['viu_nao_tentou', 'saiu_cedo', 'falhou_3ds', 'recusado_gateway'].includes(k) ? `<button onclick="loadLeads('${k}')">ver leads</button>` : ''}</div></div>`).join('');
   $('gwmsgs').innerHTML = l.gateway_messages.length ? l.gateway_messages.map((m) => `<div class="leak"><div><span class="tag r">${m.decline_class || 'erro'}</span> ${m.message || '(sem mensagem)'}</div><div class="v">${m.n}</div></div>`).join('') : '<span class="muted">Nenhuma mensagem de recusa no período.</span>';
 }
 
