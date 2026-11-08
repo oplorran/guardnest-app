@@ -29,6 +29,15 @@ function servePanel(_req, res) {
 router.get('/ao-vivo', servePanel);
 router.get('/tracking', servePanel);
 
+// Painel 3D (globo + inteligência). Mesma senha/snapshot; convive com o 2D.
+function servePanel3D(_req, res) {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.sendFile(path.join(__dirname, '..', '..', 'public', 'painel-aovivo-3d.html'));
+}
+router.get('/ao-vivo-3d', servePanel3D);
+router.get('/tracking-3d', servePanel3D);
+
 router.get('/api/admin/live/snapshot', authenticateToken, requireSlugOrAdmin, (_req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json(presence.snapshot());
