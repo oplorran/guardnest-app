@@ -576,14 +576,13 @@ img, video, iframe { max-width: 100%; height: auto; }
         var _src = (_q.get('src') || '').toLowerCase();
         var _zs = (_q.get('zs_source') || '').toLowerCase();
         var _isEmail = _um === 'email' || _us.indexOf('email') === 0 || _src === 'ac_recovery' || _zs === 'email_recovery';
-        var _upsell = false;
-        if (_isEmail) {
-            code = (window.WA_CK && window.WA_CK.codes && window.WA_CK.codes.en && window.WA_CK.codes.en.recovery) || 'PPU38CQG10R';
-            _upsell = true;
-        }
-        var url = 'https://go.centerpag.com/' + code;
+        // EN migrou pra PAGGINS: a recovery é vendida no checkout de 50% OFF
+        // (R$112 ≈ $18.50). O PerfectPay (go.centerpag.com) ficou desligado e
+        // todo clique de e-mail morria aqui — por isso zerou venda de recuperação.
+        var PAGGINS_RECOVERY_50 = 'https://paggins.com/checkout/5fe0b9b8-98d9-4d76-94c6-44502419724c';
+        var url = PAGGINS_RECOVERY_50;
         var params = [];
-        if (_upsell) params.push('upsell=true');
+        params.push('plan=recovery_' + tier);
 
         params.push('utm_source=email_recovery_en');
         params.push('utm_medium=email');
@@ -602,7 +601,7 @@ img, video, iframe { max-width: 100%; height: auto; }
 
         try {
             var vid = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getVisitorId) ? TrackingUtils.getVisitorId() : (localStorage.getItem('funnelVisitorId') || '');
-            if (vid) params.push('vid=' + encodeURIComponent(vid));
+            if (vid) { params.push('vid=' + encodeURIComponent(vid)); params.push('sck=' + encodeURIComponent(vid)); }
         } catch (e) {}
 
         var name = localStorage.getItem('userName');
@@ -612,7 +611,8 @@ img, video, iframe { max-width: 100%; height: auto; }
         if (email) params.push('email=' + encodeURIComponent(zsEmailLookalike(email)));
         if (phone) params.push('phone=' + encodeURIComponent(phone));
 
-        return url + '?' + params.join('&');
+        // UTMify lê o pipe cru (nome|id)
+        return (url + '?' + params.join('&')).replace(/%7C/gi, '|');
     }
 
     function showCheckoutOverlay() {

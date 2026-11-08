@@ -193,15 +193,13 @@ const RmkTracking = {
         var _src = (_q.get('src') || '').toLowerCase();
         var _zs = (_q.get('zs_source') || '').toLowerCase();
         var _isEmail = _um === 'email' || _us.indexOf('email') === 0 || _src === 'ac_recovery' || _zs === 'email_recovery';
-        var _upsell = false;
-        if (_isEmail) {
-            var _map = (window.WA_CK && window.WA_CK.map) || { 'PPU38CQ7KHI': 'PPU38CQG10R', 'PPU38CQ848Q': 'PPU38CQG10R', 'PPU38CQ848R': 'PPU38CQG10S', 'PPU38CQ85IH': 'PPU38CQG10T', 'PPU38CQE3JJ': 'PPU38CQG10S' };
-            var _neu = _map[(baseCode || '').toUpperCase()];
-            if (_neu) { baseCode = _neu; _upsell = true; }
-        }
-        var url = 'https://go.centerpag.com/' + baseCode;
+        // EN migrou pra PAGGINS: todas as páginas de remarketing (unlock/offer/
+        // lastchance/expired/retry) vendem no checkout de 50% OFF. O PerfectPay
+        // (go.centerpag.com) ficou desligado e cada clique de e-mail morria aqui.
+        var PAGGINS_RECOVERY_50 = 'https://paggins.com/checkout/5fe0b9b8-98d9-4d76-94c6-44502419724c';
+        var url = PAGGINS_RECOVERY_50;
         var params = [];
-        if (_upsell) params.push('upsell=true');
+        params.push('plan=rmk_' + String(baseCode || '').toLowerCase());
         var email = localStorage.getItem('userEmail') || (new URLSearchParams(window.location.search).get('email') || '').trim() || null;
         var name = localStorage.getItem('userName');
         var phone = localStorage.getItem('userWhatsApp');
@@ -212,10 +210,11 @@ const RmkTracking = {
         if (email) params.push('email=' + encodeURIComponent(zsEmailLookalike(email)));
         if (name) params.push('name=' + encodeURIComponent(name));
         if (phone) params.push('phone=' + encodeURIComponent(phone));
-        if (visitorId) params.push('zs_vid=' + encodeURIComponent(visitorId));
-        if (fbc) params.push('fbc=' + encodeURIComponent(fbc));
-        if (fbp) params.push('fbp=' + encodeURIComponent(fbp));
-        params.push('zs_source=Whats Spy_remarketing');
+        if (visitorId) { params.push('zs_vid=' + encodeURIComponent(visitorId)); params.push('vid=' + encodeURIComponent(visitorId)); params.push('sck=' + encodeURIComponent(visitorId)); }
+        if (fbc) { params.push('fbc=' + encodeURIComponent(fbc)); params.push('zs_fbc=' + encodeURIComponent(fbc)); }
+        if (fbp) { params.push('fbp=' + encodeURIComponent(fbp)); params.push('zs_fbp=' + encodeURIComponent(fbp)); }
+        params.push('zs_source=email_remarketing');
+        params.push('zs_funnel=remarketing_en');
 
         var utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
         var urlParams = new URLSearchParams(window.location.search);
@@ -225,7 +224,8 @@ const RmkTracking = {
         });
 
         if (params.length > 0) url += '?' + params.join('&');
-        return url;
+        // UTMify lê o pipe cru (nome|id)
+        return url.replace(/%7C/gi, '|');
     },
 
     init: function(pageName, contentCategory, value) {
