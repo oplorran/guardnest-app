@@ -203,12 +203,12 @@
     var tg = (q('insta_user') || ls('instagram_username') || ls('espionado_username') || '').replace(/^@+/, '');
     if (!tg || tg === 'unknown' || tg.length > 30) tg = '';
     function seed(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
-    function rng(h, min, max) { return min + (h % (max - min + 1)); }
+    function rng(h, min, max) { h = Math.abs(h >>> 0); return min + (h % (max - min + 1)); }
     (function evidence() {
         var h = seed(tg || 'anon');
-        var msgs = parseInt(ls('insta_n_msgs') || ls('nMsgs') || '0', 10) || rng(h, 212, 389);
-        var media = parseInt(ls('insta_n_media') || ls('nMedia') || '0', 10) || rng(h >> 3, 38, 127);
-        var contacts = rng(h >> 5, 6, 14), night = rng(h >> 7, 19, 46);
+        var msgs = Math.max(parseInt(ls('insta_n_msgs') || ls('nMsgs') || '0', 10) || 0, rng(h, 212, 389));
+        var media = Math.max(parseInt(ls('insta_n_media') || ls('nMedia') || '0', 10) || 0, rng(h >>> 3, 38, 127));
+        var contacts = rng(h >>> 5, 6, 14), night = rng(h >>> 7, 19, 46);
         document.getElementById('nMsgs').textContent = msgs;
         document.getElementById('nMedia').textContent = media;
         document.getElementById('nContacts').textContent = contacts;
@@ -231,7 +231,7 @@
 
     // viewers (estável, varia levemente)
     (function viewers() {
-        var el = document.getElementById('viewers'), n = rng(seed(tg || 'x') >> 2, 38, 71);
+        var el = document.getElementById('viewers'), n = rng(seed(tg || 'x') >>> 2, 38, 71);
         el.textContent = n;
         setInterval(function () { n += (Math.random() > .5 ? 1 : -1); if (n < 31) n = 31; if (n > 79) n = 79; el.textContent = n; }, 4000 + Math.random() * 3000);
     })();

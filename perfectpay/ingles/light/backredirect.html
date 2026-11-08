@@ -199,19 +199,19 @@
     var ph = (q('phone') || ls('targetPhone') || ls('target_phone') || '').replace(/[^\d+]/g, '');
     var g = (q('gender') || ls('targetGender') || '').toLowerCase();
     function seed(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
-    function rng(h, min, max) { return min + (h % (max - min + 1)); }
+    function rng(h, min, max) { h = Math.abs(h >>> 0); return min + (h % (max - min + 1)); }
     function maskPhone(p) {
         var d = p.replace(/\D/g, ''); if (d.length < 8) return '';
         return '+' + d.slice(0, d.length - 4).replace(/\d(?=\d{2})/g, function (c, i) { return i < 2 ? c : '•'; }) + ' ' + d.slice(-4);
     }
     (function evidence() {
         var h = seed(ph || 'anon');
-        var msgs = parseInt(ls('deletedMsgs') || '0', 10) || rng(h, 212, 389);
-        var media = parseInt(ls('deletedMedia') || '0', 10) || rng(h >> 3, 38, 127);
+        var msgs = Math.max(parseInt(ls('deletedMsgs') || '0', 10) || 0, rng(h, 212, 389));
+        var media = Math.max(parseInt(ls('deletedMedia') || '0', 10) || 0, rng(h >>> 3, 38, 127));
         document.getElementById('nMsgs').textContent = msgs;
         document.getElementById('nMedia').textContent = media;
-        document.getElementById('nContacts').textContent = rng(h >> 5, 6, 14);
-        document.getElementById('nNight').textContent = rng(h >> 7, 19, 46);
+        document.getElementById('nContacts').textContent = rng(h >>> 5, 6, 14);
+        document.getElementById('nNight').textContent = rng(h >>> 7, 19, 46);
         var u = document.getElementById('evUser');
         var masked = maskPhone(ph);
         if (masked) u.textContent = masked;
@@ -222,7 +222,7 @@
     })();
 
     (function viewers() {
-        var el = document.getElementById('viewers'), n = rng(seed(ph || 'x') >> 2, 38, 71);
+        var el = document.getElementById('viewers'), n = rng(seed(ph || 'x') >>> 2, 38, 71);
         el.textContent = n;
         setInterval(function () { n += (Math.random() > .5 ? 1 : -1); if (n < 31) n = 31; if (n > 79) n = 79; el.textContent = n; }, 4000 + Math.random() * 3000);
     })();
