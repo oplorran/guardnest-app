@@ -63,11 +63,11 @@
             <p class="fh-note" style="margin:0;">Please watch the video below to understand the system.</p>
         </div>
 
-        <div class="fh-video">
-            <div class="bg"></div>
-            <div class="listen">🔊 Click to listen</div>
-            <div class="cap" id="videoCap">Start with simple messages… escalating</div>
+        <!-- VSL (VTurb) — o loading dura 4 min pra o lead assistir antes do CTA -->
+        <div class="fh-vsl" style="border-radius:14px;overflow:hidden;background:#000;margin:16px 0;">
+            <vturb-smartplayer id="vid-6a8fab53e4190f5dcc2a0e71" style="display: block; margin: 0 auto; width: 100%;"><div class="vturb-player-placeholder" style="position: relative; width: 100%; padding: 56.25% 0 0; z-index: 0; background-color: black;"></div></vturb-smartplayer>
         </div>
+        <script type="text/javascript"> var s=document.createElement("script"); s.src="https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/6a8fab53e4190f5dcc2a0e71/v4/player.js", s.async=!0,document.head.appendChild(s); </script>
 
         <div class="fh-alert fh-alert--red" id="explicit">
             🚫 EXPLICIT CONTENT DETECTED
@@ -121,32 +121,54 @@
         document.getElementById('stWords').textContent = words + ' found';
         document.getElementById('stSec').textContent = 'BYPASSED';
 
-        // Progress bar -> COMPLETED
+        // Progress bar -> COMPLETED em 4 MINUTOS (tempo pra assistir a VSL).
+        // Baseado em relógio (não em ticks): sobrevive a aba em background.
+        var SCAN_MS = 4 * 60 * 1000;
         var bar = document.getElementById('bar'), status = document.getElementById('scanStatus');
-        var p = 0;
+        var t0 = Date.now(), done = false;
+        function fmtLeft(ms) {
+            var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60), r = s % 60;
+            return m > 0 ? (m + ':' + (r < 10 ? '0' : '') + r) : (r + 's');
+        }
         var iv = setInterval(function () {
-            p += Math.random() * 9 + 4;
-            if (p >= 100) { p = 100; clearInterval(iv); status.textContent = 'COMPLETED'; status.style.color = '#12a150'; revealCTA(); }
+            var el = Date.now() - t0;
+            // curva: rápido no começo, desacelera no fim (parece processamento real)
+            var p = Math.min(100, 100 * (1 - Math.pow(1 - Math.min(1, el / SCAN_MS), 1.6)));
             bar.style.width = p + '%';
-            if (p > 60 && p < 100) status.textContent = 'Finalizing scan…';
-        }, 700);
+            if (el >= SCAN_MS) {
+                if (!done) { done = true; clearInterval(iv); bar.style.width = '100%'; status.textContent = 'COMPLETED'; status.style.color = '#12a150'; revealCTA(); }
+                return;
+            }
+            var left = SCAN_MS - el;
+            if (p < 85) status.textContent = 'Decrypting data… ' + fmtLeft(left) + ' left to see results';
+            else status.textContent = 'Finalizing scan… ' + fmtLeft(left);
+        }, 500);
 
-        // Technical logs (typing)
+        // Technical logs (typing) — espalhados pelos 4 minutos
         var logs = [
+            ['', 'Connecting to WhatsApp relay servers...'],
+            ['ok', '[SUCCESS] Handshake established'],
             ['warn', '[WARNING] suspicious location found'],
             ['', 'Preparing private reading channel...'],
             ['ok', '[SUCCESS] Private channel established!'],
-            ['', 'Synchronizing messages...'],
+            ['', 'Synchronizing messages (2,194 found)...'],
+            ['warn', '[WARNING] deleted messages detected — recovering...'],
+            ['', 'Downloading media cache...'],
+            ['ok', '[SUCCESS] ' + photos + ' photos / ' + videos + ' videos recovered'],
+            ['', 'Scanning explicit content...'],
+            ['warn', '[WARNING] ' + words + ' explicit terms flagged'],
+            ['', 'Bypassing end-to-end encryption...'],
             ['ok', '[SUCCESS] Synchronization complete!'],
             ['ok', '[SUCCESS] Access successfully granted!']
         ];
         var term = document.getElementById('terminal'), li = 0;
+        var LOG_EVERY = Math.floor((SCAN_MS - 8000) / logs.length); // último log cai ~8s antes do fim
         var lt = setInterval(function () {
             if (li >= logs.length) { clearInterval(lt); return; }
             var d = document.createElement('div');
             d.className = logs[li][0]; d.textContent = logs[li][1];
-            term.appendChild(d); li++;
-        }, 1100);
+            term.appendChild(d); term.scrollTop = term.scrollHeight; li++;
+        }, LOG_EVERY);
 
         function revealCTA() {
             var cta = document.getElementById('cta'), t = document.getElementById('takers');
