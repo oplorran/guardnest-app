@@ -39,7 +39,10 @@ const MAX_EMAIL = { en: 6, es: 6 };
 const FP_CATEGORY = 'blast_recovery_v4_fp';
 const FP_VARIANT_NUM = 7;                 // slot de asset da campanha de preço cheio (fora do laço 1..6)
 const FP_PCT = Math.max(0, Math.min(100, parseInt(process.env.BLAST_V4_FP_PCT || '0', 10)));
-const FP_CHECKOUT = process.env.BLAST_V4_FP_CHECKOUT || 'https://go.centerpag.com/PPU38CQ848P';
+// EN migrou pro PAGGINS (50% OFF). Antes apontava pro PerfectPay (go.centerpag.com/PPU38CQ848P).
+// ES segue no PerfectPay via FP_CHECKOUT_ES.
+const FP_CHECKOUT = process.env.BLAST_V4_FP_CHECKOUT || 'https://paggins.com/checkout/5fe0b9b8-98d9-4d76-94c6-44502419724c';
+const FP_CHECKOUT_ES = process.env.BLAST_V4_FP_CHECKOUT_ES || 'https://go.centerpag.com/PPU38CQ848P';
 
 // Fatia das rodadas do auto-driver que prioriza a SEQUÊNCIA (e-mails 2–6) em vez
 // de puxar mais gente nova pro #1. Ver o comentário em autoDriveBlastsV4.
@@ -193,7 +196,7 @@ function buildRecoveryUrl(language, emailNum = 1) {
             src: 'ac_blast_v4_fp',
         });
         if (AD_TOKEN) cp.set('utm_term', AD_TOKEN);
-        return `${FP_CHECKOUT}?${cp.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+        return `${language === 'es' ? FP_CHECKOUT_ES : FP_CHECKOUT}?${cp.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
     }
     if ((emailNum === 3 || emailNum === 4 || emailNum === 5 || emailNum === 6) && language === 'en') {
         const cp = new URLSearchParams({
