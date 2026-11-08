@@ -138,7 +138,7 @@
             <p class="subhead">Our AI analyzes their activity patterns, flags the real red flags and predicts what they’re likely to do next — then tells you exactly how to handle it.</p>
             <div class="card"><h3>The Signs Are Already There</h3><p>Late-night logins, deleted chats, sudden pattern changes — the AI sees connections a human would miss and explains them in plain words.</p></div>
             <a href="https://api.paggins.com/offers/a0bdde3b-2082-4e41-8069-5bd20a6e60e7/accept?offerProductId=867e9dbb-53f4-470b-9cde-cfa5eede2451" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="../cu7/" class="decline" id="declineCta">No thanks, I’ll figure it out myself</a>
+            <a href="https://api.paggins.com/offers/a0bdde3b-2082-4e41-8069-5bd20a6e60e7/decline" class="decline" id="declineCta">No thanks, I’ll figure it out myself</a>
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -150,7 +150,7 @@
     (function () {
         function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
         function ss(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
-        var STEP = 'cu6', NEXT = '../cu7/';
+        var STEP = 'cu6', NEXT = 'https://api.paggins.com/offers/a0bdde3b-2082-4e41-8069-5bd20a6e60e7/decline';
 
         // Tráfego pago (utm_source ou src em qualquer lugar da jornada) → sem
         // botão de recusa: a página vira etapa de ativação, só "Continue".
@@ -161,55 +161,37 @@
             if (paid) { document.documentElement.classList.add('paid'); try { localStorage.setItem('zs_paid', '1'); } catch (e) {} }
         } catch (e) {}
 
-        // Cartão recusado no accept do Paggins → o comprador volta pra esta
-        // página (back/bfcache ou redirect com status). Em vez de travar a
-        // cadeia, avança sozinho pro próximo upsell.
-        function triedKey() { return 'zs_up_tried_' + STEP; }
-        function alreadyTried() {
-            if (ss(triedKey()) === '1') return true;
-            try {
-                var q = new URLSearchParams(location.search);
-                var st = String(q.get('status') || q.get('sale_status') || q.get('payment_status') || '').toLowerCase();
-                if (st && /reject|recus|refus|fail|declin|error|5/.test(st)) return true;
-            } catch (e) {}
-            return false;
-        }
-        var advanced = false;
-        function advance() {
-            if (advanced || !NEXT) return;
-            advanced = true;
-            try { sessionStorage.removeItem(triedKey()); } catch (e) {}
-            var u = NEXT;
-            try {
-                var cur = new URLSearchParams(location.search);
-                ['status', 'sale_status', 'payment_status'].forEach(function (k) { cur.delete(k); });
-                var qs = cur.toString().replace(/%7C/gi, '|');
-                u = NEXT + (qs ? '?' + qs : '');
-            } catch (e) {}
-            location.replace(u);
-        }
-        window.addEventListener('pageshow', function (ev) {
-            if (ev && ev.persisted && alreadyTried()) advance();
-        });
-        if (alreadyTried()) { advance(); return; }
-        var mainCta0 = document.getElementById('mainCta');
-        if (mainCta0) mainCta0.addEventListener('click', function () { try { sessionStorage.setItem(triedKey(), '1'); } catch (e) {} });
-
-        // Paggins: repassa os parâmetros da URL para os links de aceitar.
-        function fwd() {
-            var inc; try { inc = new URLSearchParams(location.search); } catch (e) { return; }
-            var lks = document.querySelectorAll('a[href*="api.paggins.com/offers/"]');
-            for (var i = 0; i < lks.length; i++) {
+        // Wiring dos CTAs com as URLs do Paggins.
+        //
+        // O FUNIL DO PAGGINS injeta na URL da VSL os params `acceptUrl` e
+        // `declineUrl` — as URLs de aceite/recusa LIGADAS À SESSÃO/PEDIDO deste
+        // comprador. Elas carregam o contexto do fluxo (qual step, qual ordem),
+        // então o accept COBRA e AVANÇA pro próximo step. A URL hardcoded do HTML
+        // é genérica: cobra a oferta mas NÃO avança — por isso up1 vendia e up2
+        // nem aparecia. Logo: se o Paggins mandou acceptUrl/declineUrl, usamos.
+        //
+        // Fallback (sem esses params, ex.: acesso direto): usa a URL hardcoded e
+        // repassa os params da URL atual (como o Paggins recomenda).
+        function wireCtas() {
+            var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+            var au = q.get('acceptUrl'), du = q.get('declineUrl');
+            var yes = document.getElementById('mainCta'), no = document.getElementById('declineCta');
+            function appendParams(el) {
+                if (!el) return;
                 try {
-                    var u = new URL(lks[i].getAttribute('href'), location.href);
-                    inc.forEach(function (v, k) { if (!u.searchParams.has(k)) u.searchParams.append(k, v); });
-                    lks[i].setAttribute('href', u.toString().replace(/%7C/gi, '|'));
+                    var u = new URL(el.getAttribute('href'), location.href);
+                    q.forEach(function (v, k) {
+                        if (k !== 'acceptUrl' && k !== 'declineUrl' && !u.searchParams.has(k)) u.searchParams.append(k, v);
+                    });
+                    el.setAttribute('href', u.toString().replace(/%7C/gi, '|'));
                 } catch (e) {}
             }
+            if (yes) { if (au) yes.setAttribute('href', au); else appendParams(yes); }
+            if (no)  { if (du) no.setAttribute('href', du);  else appendParams(no); }
         }
-        fwd();
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fwd);
-        setTimeout(fwd, 1800);
+        wireCtas();
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireCtas);
+        setTimeout(wireCtas, 1800);
 
         // URL de aceitar do Paggins (o CTA principal).
         var navigated = false;

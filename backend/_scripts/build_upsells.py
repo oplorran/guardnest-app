@@ -193,55 +193,37 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
             if (paid) { document.documentElement.classList.add('paid'); try { localStorage.setItem('zs_paid', '1'); } catch (e) {} }
         } catch (e) {}
 
-        // Cartão recusado no accept do Paggins → o comprador volta pra esta
-        // página (back/bfcache ou redirect com status). Em vez de travar a
-        // cadeia, avança sozinho pro próximo upsell.
-        function triedKey() { return 'zs_up_tried_' + STEP; }
-        function alreadyTried() {
-            if (ss(triedKey()) === '1') return true;
-            try {
-                var q = new URLSearchParams(location.search);
-                var st = String(q.get('status') || q.get('sale_status') || q.get('payment_status') || '').toLowerCase();
-                if (st && /reject|recus|refus|fail|declin|error|5/.test(st)) return true;
-            } catch (e) {}
-            return false;
-        }
-        var advanced = false;
-        function advance() {
-            if (advanced || !NEXT) return;
-            advanced = true;
-            try { sessionStorage.removeItem(triedKey()); } catch (e) {}
-            var u = NEXT;
-            try {
-                var cur = new URLSearchParams(location.search);
-                ['status', 'sale_status', 'payment_status'].forEach(function (k) { cur.delete(k); });
-                var qs = cur.toString().replace(/%7C/gi, '|');
-                u = NEXT + (qs ? '?' + qs : '');
-            } catch (e) {}
-            location.replace(u);
-        }
-        window.addEventListener('pageshow', function (ev) {
-            if (ev && ev.persisted && alreadyTried()) advance();
-        });
-        if (alreadyTried()) { advance(); return; }
-        var mainCta0 = document.getElementById('mainCta');
-        if (mainCta0) mainCta0.addEventListener('click', function () { try { sessionStorage.setItem(triedKey(), '1'); } catch (e) {} });
-
-        // Paggins: repassa os parâmetros da URL para os links de aceitar.
-        function fwd() {
-            var inc; try { inc = new URLSearchParams(location.search); } catch (e) { return; }
-            var lks = document.querySelectorAll('a[href*="api.paggins.com/offers/"]');
-            for (var i = 0; i < lks.length; i++) {
+        // Wiring dos CTAs com as URLs do Paggins.
+        //
+        // O FUNIL DO PAGGINS injeta na URL da VSL os params `acceptUrl` e
+        // `declineUrl` — as URLs de aceite/recusa LIGADAS À SESSÃO/PEDIDO deste
+        // comprador. Elas carregam o contexto do fluxo (qual step, qual ordem),
+        // então o accept COBRA e AVANÇA pro próximo step. A URL hardcoded do HTML
+        // é genérica: cobra a oferta mas NÃO avança — por isso up1 vendia e up2
+        // nem aparecia. Logo: se o Paggins mandou acceptUrl/declineUrl, usamos.
+        //
+        // Fallback (sem esses params, ex.: acesso direto): usa a URL hardcoded e
+        // repassa os params da URL atual (como o Paggins recomenda).
+        function wireCtas() {
+            var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+            var au = q.get('acceptUrl'), du = q.get('declineUrl');
+            var yes = document.getElementById('mainCta'), no = document.getElementById('declineCta');
+            function appendParams(el) {
+                if (!el) return;
                 try {
-                    var u = new URL(lks[i].getAttribute('href'), location.href);
-                    inc.forEach(function (v, k) { if (!u.searchParams.has(k)) u.searchParams.append(k, v); });
-                    lks[i].setAttribute('href', u.toString().replace(/%7C/gi, '|'));
+                    var u = new URL(el.getAttribute('href'), location.href);
+                    q.forEach(function (v, k) {
+                        if (k !== 'acceptUrl' && k !== 'declineUrl' && !u.searchParams.has(k)) u.searchParams.append(k, v);
+                    });
+                    el.setAttribute('href', u.toString().replace(/%7C/gi, '|'));
                 } catch (e) {}
             }
+            if (yes) { if (au) yes.setAttribute('href', au); else appendParams(yes); }
+            if (no)  { if (du) no.setAttribute('href', du);  else appendParams(no); }
         }
-        fwd();
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fwd);
-        setTimeout(fwd, 1800);
+        wireCtas();
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireCtas);
+        setTimeout(wireCtas, 1800);
 
         // URL de aceitar do Paggins (o CTA principal).
         var navigated = false;
@@ -863,7 +845,14 @@ ZAP_PAGES = {
 # Links do Paggins por etapa
 # ===========================================================================
 def _pg(offer, product):
-    return {'accept': f'https://api.paggins.com/offers/{offer}/accept?offerProductId={product}'}
+    # Paggins exige que ACEITE e RECUSA passem pela API dele (api.paggins.com),
+    # com os params da URL repassados (cookie de sessão/pedido). Só assim o funil
+    # do Paggins avança pro próximo step. Recusa aponta pro MESMO offer /decline
+    # (confirmado: mesmo offer id, só muda /accept→/decline).
+    return {
+        'accept': f'https://api.paggins.com/offers/{offer}/accept?offerProductId={product}',
+        'decline': f'https://api.paggins.com/offers/{offer}/decline',
+    }
 
 INSTA_LINKS = {
     1: _pg('95e1440a-e130-4a64-a0b1-173cab0e0d92', '7c5a4e59-2541-4d12-b5b5-484fb00dd1b5'),
@@ -937,7 +926,9 @@ def build(funnel, lang):
             'track_v': cfg['track_v'],
             'head_extra': cfg['head'](lang, n),
             'accept': links.get('accept', nxt),
-            'decline_url': nxt,
+            # Recusa via Paggins (/decline) — avança o funil do Paggins pro
+            # próximo step. Fallback pro caminho local só se não houver offer.
+            'decline_url': links.get('decline', nxt),
             'decline': data.get('decline', 'No thanks, skip this'),
             'step_id': f"{cfg['step']}{n}",
             # Loader "Setting Up Your Account": 5 etapas genéricas de ativação —
