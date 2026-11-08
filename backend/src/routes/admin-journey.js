@@ -34,7 +34,7 @@ const TIER3 = ['IN', 'ID', 'PH', 'PK', 'BD', 'NG', 'EG', 'NP', 'LK', 'KE', 'GH',
 const FUNNELS = {
     insta: {
         label: 'Instagram · kidshield.online',
-        hostRx: '(kidshield\\.online|ig-en\\.instatrack\\.online)',
+        hostRx: '(kidshield\\.online|en\\.instatrack\\.online)',
         // Dois trackers coexistem no kidshield: v_* (quiz) e insta_* (entrada/oferta/
         // vendas). 'entrada' dispara nos dois → contamos só insta_* pra não dobrar.
         entradaNs: 'insta\\_%',
@@ -57,7 +57,7 @@ const FUNNELS = {
     },
     zap: {
         label: 'WhatsApp · guardnest.online',
-        hostRx: '(guardnest\\.online|wa-en\\.instatrack\\.online)',
+        hostRx: '(guardnest\\.online|en\\.zaptrack\\.online)',
         entradaNs: null,
         steps: [
             ['entrada', 'Landing'],
