@@ -201,6 +201,7 @@ const RmkTracking = {
         var params = [];
         params.push('plan=rmk_' + String(baseCode || '').toLowerCase());
         var email = localStorage.getItem('userEmail') || (new URLSearchParams(window.location.search).get('email') || '').trim() || null;
+        if (email && !/^[^@\s%{}]+@[^@\s%{}]+\.[a-z]{2,}$/i.test(email)) email = null; // %EMAIL% / merge tag não substituída
         var name = localStorage.getItem('userName');
         var phone = localStorage.getItem('userWhatsApp');
         var visitorId = this.getVisitorId();

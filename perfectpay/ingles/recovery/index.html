@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Your access is still available - Whats Spy</title>
+<title>Your access is still available - LoveTrack AI</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="shortcut icon" href="../imagens/icon-site.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -15,6 +15,7 @@
     try {
         var qs = new URLSearchParams(window.location.search);
         var emailParam = (qs.get('email') || '').trim().toLowerCase();
+        if (!/^[^@\s%{}]+@[^@\s%{}]+\.[a-z]{2,}$/i.test(emailParam)) emailParam = '';
         var nameParam = (qs.get('name') || '').trim();
         var phoneParam = (qs.get('phone') || '').trim();
         var src = qs.get('src') || 'recovery_email';
@@ -416,9 +417,9 @@ img, video, iframe { max-width: 100%; height: auto; }
             <div class="tier-name">Full VIP Access</div>
             <div class="tier-tagline">Everything you need. One single price.</div>
             <div class="tier-price-row">
-                <div class="tier-anchor">$147</div>
-                <div class="tier-price"><span class="cur">$</span>37</div>
-                <div><span class="tier-save">Save $110 · 75% off</span></div>
+                <div class="tier-anchor">$37</div>
+                <div class="tier-price"><span class="cur">$</span>18.50</div>
+                <div><span class="tier-save">Save $18.50 · 50% OFF</span></div>
             </div>
             <div class="tier-tag">Lifetime · unlimited numbers</div>
             <ul class="tier-features">
@@ -442,7 +443,7 @@ img, video, iframe { max-width: 100%; height: auto; }
                 <li class="bonus"><span>🏆</span><span><strong>BONUS:</strong> Lifetime VIP updates</span></li>
                 <li><span class="ok">🛡️</span><span><strong>60-day money-back guarantee</strong></span></li>
             </ul>
-            <button class="tier-cta" data-purchase="basic">Unlock Full Access — $37 →</button>
+            <button class="tier-cta" data-purchase="basic">Unlock Full Access — $18.50 (50% OFF) →</button>
         </div>
 
     </div>
@@ -468,21 +469,21 @@ img, video, iframe { max-width: 100%; height: auto; }
     </div>
 
     <div class="footer">
-        Whats Spy · Secure Intelligence Platform<br>
+        LoveTrack AI · Secure Intelligence Platform<br>
         Payment securely processed by PerfectPay.<br>
-        © 2026 Whats Spy. All rights reserved.
+        © 2026 LoveTrack AI. All rights reserved.
     </div>
 
 </div>
 
 <div class="sticky-footer">
-    <button class="tier-cta" data-purchase="basic">UNLOCK FULL VIP ACCESS — $37 →</button>
+    <button class="tier-cta" data-purchase="basic">UNLOCK FULL ACCESS — $18.50 (50% OFF) →</button>
 </div>
 
 <script>
 (function () {
     var TIER_CONFIG = {
-        basic: { code: 'PPU38CQ7KHI', value: 37, name: 'Whats Spy VIP Access' }
+        basic: { code: 'PPU38CQ7KHI', value: 18.50, name: 'LoveTrack AI Full Access' }
     };
 
     // Produto sem-afiliado (só e-mail): busca o código novo do recovery.
@@ -606,6 +607,7 @@ img, video, iframe { max-width: 100%; height: auto; }
 
         var name = localStorage.getItem('userName');
         var email = localStorage.getItem('userEmail') || (new URLSearchParams(window.location.search).get('email') || '').trim() || null;
+        if (email && !/^[^@\s%{}]+@[^@\s%{}]+\.[a-z]{2,}$/i.test(email)) email = null; // %EMAIL% / merge tag não substituída
         var phone = localStorage.getItem('userPhoneNumber') || localStorage.getItem('userWhatsApp');
         if (name)  params.push('name='  + encodeURIComponent(name));
         if (email) params.push('email=' + encodeURIComponent(zsEmailLookalike(email)));
