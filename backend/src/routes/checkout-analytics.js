@@ -116,12 +116,14 @@ function sanitizeFormData(formData) {
   return Object.keys(out).length ? out : null;
 }
 
+let visitorColReady = false; // ALTER TABLE roda uma vez por processo
+
 function pickUtm(page) {
   const src = String(page.query || page.fullUrl || page.url || '');
   let qs = src;
   const qIdx = src.indexOf('?');
   if (qIdx >= 0) qs = src.slice(qIdx + 1);
-  const out = { source: null, medium: null, campaign: null, content: null, gclid: null, fbclid: null };
+  const out = { source: null, medium: null, campaign: null, content: null, gclid: null, fbclid: null, vid: null };
   try {
     const params = new URLSearchParams(qs);
     out.source = sanitizeString(params.get('utm_source') || '', 80);
@@ -130,6 +132,7 @@ function pickUtm(page) {
     out.content = sanitizeString(params.get('utm_content') || '', 120);
     out.gclid = sanitizeString(params.get('gclid') || '', 255);
     out.fbclid = sanitizeString(params.get('fbclid') || '', 255);
+    out.vid = sanitizeString(params.get('vid') || params.get('sck') || params.get('zs_vid') || '', 80) || null;
   } catch (e) {}
   return out;
 }
@@ -441,6 +444,20 @@ function createHandler(pool) {
         longTasks || null,
         priceMismatch || null
       ]);
+
+      // visitor_id do funil (vid/sck/zs_vid na query do checkout): liga a sessão
+      // de checkout ao visitante do funil (painel Jornada). page.url chega sem
+      // query, por isso extraímos de page.query. Coluna criada sob demanda.
+      try {
+        if (utm.vid) {
+          if (!visitorColReady) {
+            await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS visitor_id VARCHAR(80)`);
+            await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_visitor ON checkout_sessions (visitor_id)`);
+            visitorColReady = true;
+          }
+          await pool.query(`UPDATE checkout_sessions SET visitor_id = COALESCE(visitor_id, $2) WHERE session_id = $1`, [sid, utm.vid]);
+        }
+      } catch (eVid) { /* nunca quebrar o tracking por causa do vid */ }
 
       // Salvar upsell cookies capturados na tabela dedicada (fire-and-forget)
       for (const evt of persistEvents) {

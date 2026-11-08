@@ -1473,6 +1473,14 @@ app.use('/', adminLucroRealRoutes);
 app.use('/', require('./src/routes/admin-sales-report'));
 app.use('/', require('./src/routes/admin-slugs'));
 app.use('/', require('./src/routes/admin-campaign-intel'));
+// Jornada do lead: funil → checkout → venda → upsells → e-mails, costurado por
+// visitor_id/email. Senha de gestor (/api/slug-auth).
+app.use('/', require('./src/routes/admin-journey'));
+app.get('/painel-jornada', (_req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.sendFile(path.join(__dirname, 'public', 'painel-jornada.html'));
+});
 app.get('/contingencia-slug', (_req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.set('Pragma', 'no-cache');

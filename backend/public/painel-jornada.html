@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Jornada do Lead — Painel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1020;--panel:#121a2e;--panel2:#182240;--line:#223055;--text:#e6ebf5;--muted:#8b96b3;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#60a5fa;--pink:#f472b6;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.45}
+a{color:var(--blue)}
+.wrap{max-width:1280px;margin:0 auto;padding:18px}
+h1{font-size:20px;font-weight:800;letter-spacing:-.3px}
+h2{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:0 0 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input,button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--green);border-color:var(--green);color:#06210f}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c6{grid-column:span 6}.c4{grid-column:span 4}.c3{grid-column:span 3}
+@media(max-width:900px){.c8,.c6,.c4,.c3{grid-column:span 12}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.kpi .v{font-size:24px;font-weight:800;margin-top:2px}
+.kpi .s{font-size:12px;color:var(--muted)}
+.kpi.good .v{color:var(--green)}.kpi.bad .v{color:var(--red)}.kpi.warn .v{color:var(--amber)}
+/* funil */
+.step{display:grid;grid-template-columns:150px 1fr 110px 90px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:0}
+.step .n{font-weight:600}
+.bar{height:22px;background:var(--panel2);border-radius:6px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#60a5fa);border-radius:6px}
+.bar.ck i{background:linear-gradient(90deg,#d97706,#fbbf24)}
+.bar.ok i{background:linear-gradient(90deg,#15803d,#22c55e)}
+.bar.up i{background:linear-gradient(90deg,#9d174d,#f472b6)}
+.bar b{position:absolute;left:8px;top:0;line-height:22px;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.pct{font-variant-numeric:tabular-nums;text-align:right}
+.pct small{display:block;color:var(--muted);font-size:11px}
+.drop{color:var(--red);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.sep{height:1px;background:var(--line);margin:10px 0}
+/* tabela */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:rgba(255,255,255,.02)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.tag.g{color:var(--green);border-color:rgba(34,197,94,.4)}.tag.r{color:var(--red);border-color:rgba(239,68,68,.4)}.tag.a{color:var(--amber);border-color:rgba(245,158,11,.4)}
+/* heat */
+.heat{display:grid;grid-template-columns:repeat(24,1fr);gap:3px}
+.heat .h{height:34px;border-radius:5px;background:var(--panel2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#fff;position:relative}
+.heat .h small{opacity:.75;font-size:9px}
+.hl{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;font-size:10px;color:var(--muted);text-align:center;margin-top:3px}
+/* leaks */
+.leak{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);gap:10px}
+.leak:last-child{border-bottom:0}
+.leak .n{font-weight:600}
+.leak .v{font-weight:800;font-variant-numeric:tabular-nums}
+.leak button{padding:4px 8px;font-size:11px}
+/* timeline */
+.tl{position:relative;padding-left:22px}
+.tl:before{content:'';position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--line)}
+.ev{position:relative;padding:6px 0 8px}
+.ev:before{content:'';position:absolute;left:-19px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--muted);border:2px solid var(--bg)}
+.ev.funnel:before{background:var(--blue)}.ev.checkout:before{background:var(--amber)}.ev.sale:before{background:var(--green)}.ev.email:before{background:var(--pink)}.ev.capi:before{background:#a78bfa}.ev.lead:before{background:#fff}
+.ev .t{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ev .h{font-weight:600}
+.ev .d{font-size:12px;color:var(--muted);word-break:break-word}
+.ev.sale .h{color:var(--green)}.ev.checkout .h{color:var(--amber)}
+.muted{color:var(--muted)}
+.login{max-width:360px;margin:12vh auto;text-align:center}
+.login input{width:100%;margin:10px 0}
+#err{color:var(--red);font-size:13px;min-height:18px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+.small{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="loginBox" class="login">
+  <h1>🧭 Jornada do Lead</h1>
+  <p class="small" style="margin-top:6px">Mesma senha do painel de funil.</p>
+  <input id="pw" type="password" placeholder="Senha" onkeydown="if(event.key==='Enter')doLogin()">
+  <button class="primary" onclick="doLogin()" style="width:100%">Entrar</button>
+  <div id="err"></div>
+</div>
+
+<div id="app" class="wrap" style="display:none">
+  <div class="top">
+    <div><h1>🧭 Jornada do Lead</h1><div class="small" id="sub">—</div></div>
+    <div class="filters">
+      <select id="fFunnel"><option value="insta">Instagram (kidshield)</option><option value="zap">WhatsApp (guardnest)</option></select>
+      <select id="fDays"><option value="1">Hoje</option><option value="2">Hoje + ontem</option><option value="7">7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option></select>
+      <select id="fCountry"><option value="">Todos os países</option><option value="tier1">Tier 1 (US/CA/GB/AU)</option><option value="tier3">Tier 3 (IN/ID/PH…)</option><option value="US">US</option><option value="GB">GB</option><option value="CA">CA</option><option value="AU">AU</option></select>
+      <select id="fInapp"><option value="">Todos dispositivos</option><option value="1">In-app (IG/FB)</option><option value="0">Navegador</option></select>
+      <select id="fCamp"><option value="">Todas campanhas</option></select>
+      <button class="primary" onclick="loadAll()">Atualizar</button>
+      <button onclick="logout()">Sair</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card c12"><div class="kpis" id="kpis"></div></div>
+
+    <div class="card c8">
+      <h2>Escada completa — funil → checkout → venda → upsells</h2>
+      <div id="ladder"><span class="spin"></span></div>
+    </div>
+
+    <div class="card c4">
+      <h2>Onde estamos perdendo (checkout)</h2>
+      <div id="leaks"><span class="spin"></span></div>
+      <div class="sep"></div>
+      <h2>Mensagens do gateway</h2>
+      <div id="gwmsgs" class="small">—</div>
+    </div>
+
+    <div class="card c12">
+      <h2>Por hora (BRT) — entrada · CTA · checkout · vendas</h2>
+      <div id="heat"><span class="spin"></span></div>
+    </div>
+
+    <div class="card c6">
+      <h2>Checkout por país</h2>
+      <div id="segCountry"><span class="spin"></span></div>
+    </div>
+    <div class="card c6">
+      <h2>Checkout por campanha</h2>
+      <div id="segCamp"><span class="spin"></span></div>
+    </div>
+    <div class="card c6">
+      <h2>In-app vs navegador</h2>
+      <div id="segInapp"><span class="spin"></span></div>
+    </div>
+    <div class="card c6">
+      <h2>Método de pagamento (quem tentou)</h2>
+      <div id="segPay"><span class="spin"></span></div>
+    </div>
+
+    <div class="card c12">
+      <h2>Leads do bucket <span id="bucketName" class="tag a">—</span></h2>
+      <div id="leadsList" class="small">Clique em um vazamento acima para listar os leads.</div>
+    </div>
+
+    <div class="card c12">
+      <h2>🔍 Trajetória de um lead</h2>
+      <div class="row">
+        <input id="q" placeholder="email ou visitor_id (ex.: insta_1794…)" style="min-width:320px" onkeydown="if(event.key==='Enter')loadLead()">
+        <button class="primary" onclick="loadLead()">Buscar</button>
+        <span id="leadSum" class="small"></span>
+      </div>
+      <div id="leadTl" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let tk = localStorage.getItem('funil_tk') || '';
+const H = () => ({ Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' });
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('pt-BR'));
+const usd = (n) => '$' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+const pct = (a, b) => (b ? (100 * a / b).toFixed(1) + '%' : '—');
+
+if (tk) boot();
+async function doLogin() {
+  const pw = $('pw').value.trim(); $('err').textContent = '';
+  try {
+    const r = await fetch('/api/slug-auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) });
+    const d = await r.json();
+    if (!r.ok || !d.token) { $('err').textContent = d.error || 'Senha incorreta'; return; }
+    tk = d.token; localStorage.setItem('funil_tk', tk); boot();
+  } catch (e) { $('err').textContent = 'Erro de conexão'; }
+}
+function logout() { localStorage.removeItem('funil_tk'); location.reload(); }
+function boot() { $('loginBox').style.display = 'none'; $('app').style.display = 'block'; loadAll(); }
+
+function qs() {
+  const p = new URLSearchParams({ funnel: $('fFunnel').value, days: $('fDays').value });
+  if ($('fCountry').value) p.set('country', $('fCountry').value);
+  if ($('fInapp').value) p.set('inapp', $('fInapp').value);
+  if ($('fCamp').value) p.set('campaign', $('fCamp').value);
+  return p.toString();
+}
+async function api(path) {
+  const r = await fetch(path, { headers: H() });
+  if (r.status === 401 || r.status === 403) { logout(); throw new Error('auth'); }
+  return r.json();
+}
+
+async function loadAll() {
+  ['ladder', 'leaks', 'heat', 'segCountry', 'segCamp', 'segInapp', 'segPay'].forEach((id) => ($(id).innerHTML = '<span class="spin"></span>'));
+  try {
+    const [f, l, h] = await Promise.all([api('/api/admin/journey/funnel?' + qs()), api('/api/admin/journey/leaks?' + qs()), api('/api/admin/journey/hourly?' + qs())]);
+    if (!f.success) throw new Error(f.error);
+    renderKpis(f); renderLadder(f); renderLeaks(l); renderHeat(h); renderSegments(f); fillCampaigns(f);
+    $('sub').textContent = f.funnel + ' · ' + f.period.from + (f.period.from !== f.period.to ? ' → ' + f.period.to : '') + (f.filters.country ? ' · ' + f.filters.country : '') + (f.filters.inapp ? (f.filters.inapp === '1' ? ' · in-app' : ' · navegador') : '') + (f.filters.campaign ? ' · ' + f.filters.campaign : '');
+  } catch (e) { if (e.message !== 'auth') $('ladder').innerHTML = '<span style="color:var(--red)">Erro: ' + e.message + '</span>'; }
+}
+
+function renderKpis(f) {
+  const s = f.steps, c = f.checkout, entrada = s[0]?.count || 0, cta = s[s.length - 1]?.count || 0;
+  const upRev = f.upsells.reduce((a, u) => a + u.revenue, 0), upCount = f.upsells.reduce((a, u) => a + u.count, 0);
+  const k = [
+    { l: 'Entradas', v: fmt(entrada), s: 'visitantes únicos' },
+    { l: 'Chegaram no CTA', v: fmt(cta), s: pct(cta, entrada) + ' da entrada' },
+    { l: 'Sessões de checkout', v: fmt(c.sess), s: pct(c.sess, cta) + ' do CTA' },
+    { l: 'Tentaram pagar', v: fmt(c.tentou), s: pct(c.tentou, c.sess) + ' do checkout', cls: c.sess && c.tentou / c.sess < .4 ? 'warn' : '' },
+    { l: 'Vendas front', v: fmt(c.aprovou), s: pct(c.aprovou, c.tentou) + ' das tentativas · ' + pct(c.aprovou, c.sess) + ' do checkout', cls: c.tentou && c.aprovou / c.tentou < .5 ? 'bad' : 'good' },
+    { l: 'Receita front', v: usd(c.receita), s: c.aprovou ? usd(c.receita / c.aprovou) + ' ticket' : '' , cls: 'good' },
+    { l: 'Upsells', v: fmt(upCount), s: usd(upRev) + ' · ' + pct(f.upsells[0]?.count || 0, c.aprovou) + ' pegam o up1' },
+    { l: 'Recovery (50%)', v: fmt(f.recovery.approved), s: f.recovery.sessions + ' sessões · ' + usd(f.recovery.revenue) },
+    { l: 'Conv. entrada→venda', v: pct(c.aprovou, entrada), s: 'front', cls: 'good' },
+    { l: '3DS', v: c.c3ds ? pct(c.c3ds_ok, c.c3ds) : '—', s: c.c3ds + ' disparos · ' + c.c3ds_ok + ' ok', cls: c.c3ds && c.c3ds_ok / c.c3ds < .6 ? 'bad' : '' },
+    { l: 'Latência cobrança', v: (c.lat_s || 0) + 's', s: '1º input em ' + (c.ttfi_s || 0) + 's', cls: c.lat_s > 40 ? 'bad' : c.lat_s > 20 ? 'warn' : '' },
+    { l: 'Tier 1 no checkout', v: pct(c.tier1, c.sess), s: c.tier1 + ' sessões → ' + c.tier1_ok + ' vendas (' + pct(c.tier1_ok, c.tier1) + ')' },
+  ];
+  $('kpis').innerHTML = k.map((x) => `<div class="kpi ${x.cls || ''}"><div class="l">${x.l}</div><div class="v">${x.v}</div><div class="s">${x.s || ''}</div></div>`).join('');
+}
+
+function renderLadder(f) {
+  const s = f.steps, c = f.checkout, base = s[0]?.count || 1;
+  const rows = [];
+  let prev = null;
+  s.forEach((st) => { rows.push({ n: st.label, v: st.count, cls: '', prev }); prev = st.count; });
+  const ckRows = [
+    ['Checkout visitado', c.sess], ['Preencheu dados', c.preencheu], ['Tentou pagar', c.tentou], ['✅ Venda front', c.aprovou],
+  ];
+  ckRows.forEach(([n, v], i) => { rows.push({ n, v, cls: i === 3 ? 'ok' : 'ck', prev }); prev = v; });
+  const names = { up1: 'Up1 Message Vault', up2: 'Up2 360° Tracker', up3: 'Up3 VIP', up4: 'Up4 Invisible', up5: 'Up5 Live', up6: 'Up6 Multi', up7: 'Up7 AI' };
+  let prevUp = c.aprovou;
+  f.upsells.forEach((u) => { rows.push({ n: names[u.key] || u.key, v: u.count, cls: 'up', prev: prevUp, extra: usd(u.revenue) }); prevUp = u.count || prevUp; });
+  $('ladder').innerHTML = rows.map((r) => {
+    const w = Math.max(0.5, 100 * r.v / base);
+    const drop = r.prev != null && r.prev > r.v ? '−' + fmt(r.prev - r.v) : '';
+    return `<div class="step"><div class="n">${r.n}</div><div class="bar ${r.cls}"><i style="width:${w}%"></i><b>${fmt(r.v)}${r.extra ? ' · ' + r.extra : ''}</b></div><div class="pct">${r.prev != null ? pct(r.v, r.prev) : '100%'}<small>${pct(r.v, base)} da entrada</small></div><div class="drop">${drop}</div></div>`;
+  }).join('');
+}
+
+function renderLeaks(l) {
+  if (!l.success) { $('leaks').textContent = l.error; return; }
+  const x = l.leaks, items = [
+    ['saiu_cedo', 'Saiu sem rolar (não viu o form)', x.saiu_cedo],
+    ['olhou_nao_preencheu', 'Olhou e não preencheu nada', x.olhou_nao_preencheu],
+    ['preencheu_nao_tentou', 'Preencheu e NÃO clicou pagar', x.preencheu_nao_tentou],
+    ['falhou_3ds', 'Falhou no 3DS', x.falhou_3ds],
+    ['recusado_gateway', 'Recusado pelo gateway', x.recusado_gateway],
+    ['tentou_sem_retorno', 'Tentou e ficou sem retorno', x.tentou_sem_retorno],
+    ['tier3_sem_venda', 'Tier 3 (IN/ID/PH…) sem venda', x.tier3_sem_venda],
+  ];
+  const tot = x.sess || 1;
+  $('leaks').innerHTML = `<div class="small" style="margin-bottom:6px">${fmt(x.sess)} sessões · ${fmt(x.aprovou)} vendas · <b style="color:var(--red)">${fmt(x.sess - x.aprovou)} perdidas (${pct(x.sess - x.aprovou, x.sess)})</b></div>` +
+    items.map(([k, n, v]) => `<div class="leak"><div><div class="n">${n}</div><div class="small">${pct(v, tot)} das sessões</div></div><div class="row"><span class="v" style="color:${v / tot > .25 ? 'var(--red)' : v / tot > .1 ? 'var(--amber)' : 'var(--text)'}">${fmt(v)}</span>${['preencheu_nao_tentou', 'falhou_3ds', 'recusado_gateway'].includes(k) ? `<button onclick="loadLeads('${k}')">ver leads</button>` : ''}</div></div>`).join('');
+  $('gwmsgs').innerHTML = l.gateway_messages.length ? l.gateway_messages.map((m) => `<div class="leak"><div><span class="tag r">${m.decline_class || 'erro'}</span> ${m.message || '(sem mensagem)'}</div><div class="v">${m.n}</div></div>`).join('') : '<span class="muted">Nenhuma mensagem de recusa no período.</span>';
+}
+
+function renderHeat(h) {
+  if (!h.success) { $('heat').textContent = h.error; return; }
+  const byDay = {};
+  h.rows.forEach((r) => { const [d, hh] = r.h.split(' '); (byDay[d] = byDay[d] || {})[+hh] = r; });
+  const days = Object.keys(byDay).sort();
+  const maxE = Math.max(1, ...h.rows.map((r) => r.entrada));
+  let html = '';
+  days.forEach((d) => {
+    html += `<div class="small" style="margin:8px 0 3px">${d}</div><div class="heat">`;
+    for (let i = 0; i < 24; i++) {
+      const r = byDay[d][i] || { entrada: 0, cta: 0, sess: 0, ok: 0, rev: 0 };
+      const a = Math.min(1, r.entrada / maxE) * 0.75 + 0.08;
+      const conv = r.entrada ? (100 * r.ok / r.entrada) : 0;
+      const col = r.ok === 0 && r.entrada > 50 ? 'rgba(239,68,68,' + a + ')' : 'rgba(37,99,235,' + a + ')';
+      html += `<div class="h" style="background:${col}" title="${d} ${String(i).padStart(2, '0')}h · entrada ${r.entrada} · CTA ${r.cta} · checkout ${r.sess} · vendas ${r.ok} (${conv.toFixed(2)}%) · ${usd(r.rev)}"><b>${r.ok || ''}</b><small>${r.entrada || ''}</small></div>`;
+    }
+    html += '</div>';
+  });
+  html += '<div class="hl">' + Array.from({ length: 24 }, (_, i) => `<div>${i}h</div>`).join('') + '</div>';
+  html += '<div class="small" style="margin-top:6px">Número grande = vendas · pequeno = entradas · <span style="color:var(--red)">vermelho</span> = hora com tráfego e zero venda</div>';
+  $('heat').innerHTML = html;
+}
+
+function segTable(rows, keyLabel) {
+  if (!rows || !rows.length) return '<span class="muted">—</span>';
+  const tot = rows.reduce((a, r) => a + r.sessions, 0);
+  return `<table><tr><th>${keyLabel}</th><th class="num">Sessões</th><th class="num">%</th><th class="num">Tentou</th><th class="num">Vendas</th><th class="num">Conv.</th></tr>` +
+    rows.slice(0, 14).map((r) => { const cv = r.sessions ? r.approved / r.sessions : 0; return `<tr><td>${r.key}</td><td class="num">${fmt(r.sessions)}</td><td class="num muted">${pct(r.sessions, tot)}</td><td class="num">${fmt(r.attempted)}</td><td class="num">${fmt(r.approved)}</td><td class="num" style="color:${cv === 0 && r.sessions >= 5 ? 'var(--red)' : cv >= .25 ? 'var(--green)' : 'var(--text)'}">${pct(r.approved, r.sessions)}</td></tr>`; }).join('') + '</table>';
+}
+function renderSegments(f) {
+  const s = f.segments || {};
+  $('segCountry').innerHTML = segTable(s.country, 'País');
+  $('segCamp').innerHTML = segTable((s.campaign || []).map((r) => ({ ...r, key: r.key.length > 46 ? r.key.slice(0, 46) + '…' : r.key })), 'Campanha');
+  $('segInapp').innerHTML = segTable(s.inapp, 'Dispositivo');
+  $('segPay').innerHTML = segTable(s.payment_method, 'Método');
+}
+function fillCampaigns(f) {
+  const sel = $('fCamp'), cur = sel.value;
+  sel.innerHTML = '<option value="">Todas campanhas</option>' + (f.campaigns || []).map((c) => `<option value="${c.key.replace(/"/g, '&quot;')}" ${c.key === cur ? 'selected' : ''}>${c.key.slice(0, 60)} (${c.visitors})</option>`).join('');
+}
+
+async function loadLeads(bucket) {
+  $('bucketName').textContent = bucket;
+  $('leadsList').innerHTML = '<span class="spin"></span>';
+  const d = await api('/api/admin/journey/leads?' + qs() + '&bucket=' + bucket);
+  if (!d.success) { $('leadsList').textContent = d.error; return; }
+  if (!d.leads.length) { $('leadsList').innerHTML = '<span class="muted">Nenhum lead nesse bucket.</span>'; return; }
+  $('leadsList').innerHTML = `<table><tr><th>Hora</th><th>Email</th><th>País</th><th>Método</th><th>Tent.</th><th>3DS</th><th>Gateway</th><th>Campanha</th><th></th></tr>` +
+    d.leads.map((l) => `<tr><td>${String(l.at_brt).slice(5, 16).replace('T', ' ')}</td><td>${l.email || '—'}</td><td>${l.ip_country || '?'}</td><td>${l.payment_method || '—'}</td><td class="num">${l.payment_attempts}</td><td>${l.has_3ds ? '<span class="tag ' + (l.three_ds_status === 'Y' || l.three_ds_status === 'success' ? 'g' : 'r') + '">' + (l.three_ds_status || '3DS') + '</span>' : '—'}</td><td class="small">${(l.gateway_message || l.decline_class || '—').slice(0, 40)}</td><td class="small">${(l.utm_campaign || '').split('|')[0].slice(0, 30)}</td><td>${l.email ? `<button onclick="$('q').value='${l.email}';loadLead()">jornada</button>` : ''}</td></tr>`).join('') + '</table>';
+}
+
+async function loadLead() {
+  const q = $('q').value.trim(); if (!q) return;
+  $('leadTl').innerHTML = '<span class="spin"></span>'; $('leadSum').textContent = '';
+  const d = await api('/api/admin/journey/lead?q=' + encodeURIComponent(q));
+  if (!d.success) { $('leadTl').textContent = d.error; return; }
+  const s = d.summary;
+  $('leadSum').innerHTML = `${s.events} eventos · ${s.first_seen ? new Date(s.first_seen).toLocaleString('pt-BR') : ''} → ${s.last_seen ? new Date(s.last_seen).toLocaleString('pt-BR') : ''} · ` +
+    `<span class="tag ${s.reached_cta ? 'g' : ''}">CTA</span> <span class="tag ${s.reached_checkout ? 'g' : ''}">checkout</span> <span class="tag ${s.attempted_payment ? 'g' : ''}">tentou pagar</span> <span class="tag ${s.bought ? 'g' : 'r'}">${s.bought ? 'COMPROU ' + usd(s.revenue) : 'não comprou'}</span> · e-mails ${s.emails_sent} enviados / ${s.emails_clicked} cliques` +
+    `<div class="small">ids: ${s.emails.join(', ')} ${s.visitor_ids.length ? '· ' + s.visitor_ids.join(', ') : ''}</div>`;
+  if (!d.timeline.length) { $('leadTl').innerHTML = '<span class="muted">Nada encontrado para esse lead.</span>'; return; }
+  $('leadTl').innerHTML = '<div class="tl">' + d.timeline.map((e) => {
+    const det = Object.entries(e.detail || {}).filter(([, v]) => v !== null && v !== undefined && v !== '' && v !== false && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<b>${k}</b>: ${Array.isArray(v) ? v.join(', ') : String(v).slice(0, 120)}`).join(' · ');
+    return `<div class="ev ${e.src}"><div class="t">${new Date(e.ts).toLocaleString('pt-BR')} · ${e.src}</div><div class="h">${e.title}</div>${det ? `<div class="d">${det}</div>` : ''}</div>`;
+  }).join('') + '</div>';
+}
+</script>
+</body>
+</html>
