@@ -557,6 +557,10 @@ async function _initDatabaseCore() {
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_email_pairs_original ON checkout_email_pairs (LOWER(email_original));`);
         // email_checkout é o lado usado no dedup (grpKeySql) e no saleMatchJoin do dashboard de checkout
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_email_pairs_checkout ON checkout_email_pairs (LOWER(email_checkout));`);
+        // funnel_email: email capturado no FUNIL (pode ser != do checkout se o lead
+        // trocou). Permite entregar o acesso TAMBÉM no email do funil.
+        await pool.query(`ALTER TABLE checkout_email_pairs ADD COLUMN IF NOT EXISTS funnel_email VARCHAR(255);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_email_pairs_funnel ON checkout_email_pairs (LOWER(funnel_email));`);
 
         // Checkout analytics — eventos detalhados de comportamento no checkout
         await pool.query(`

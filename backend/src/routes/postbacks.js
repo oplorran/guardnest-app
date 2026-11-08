@@ -2792,24 +2792,41 @@ async function perfectpayWebhookHandler(req, res) {
         // ==================== BACKEND DELIVERY EMAIL (front purchase) ====================
         if (buyerEmail && mappedStatus === 'approved' && productType === 'front') {
             setImmediate(async () => {
+                const sendTo = async (toEmail, tag) => {
+                    try {
+                        const r = await deliveryService.sendDeliveryEmail({
+                            email: toEmail,
+                            funnelType: detectFunnelType(productName, productCode),
+                            language: funnelLanguage,
+                            productType,
+                            name: buyerName || '',
+                            phone: buyerPhone || '',
+                            // Raw PerfectPay sale_code (body.code) — matches what the
+                            // console stores, so the signed access link ties the new
+                            // account to this exact purchase (pp_sale_code).
+                            saleCode: transactionCode || ''
+                        });
+                        if (r.sent) console.log(`📦 [PP] Delivery email enviado p/ ${toEmail}${tag} (${r.funnel}/${r.lang}) camp=${r.campaignId}`);
+                        else console.log(`📦 [PP] Delivery skip (${toEmail}${tag}): ${r.reason}${r.detail ? ' — ' + r.detail : ''}`);
+                    } catch (delErr) {
+                        console.error(`PerfectPay delivery email error (${toEmail}${tag}, non-blocking):`, delErr.message);
+                    }
+                };
+                // 1) email do CHECKOUT (buyerEmail já é o real, resolvido do lookalike)
+                await sendTo(buyerEmail, '');
+                // 2) email do FUNIL (se o lead trocou o email no checkout, entrega nos DOIS).
+                //    O par liga checkout_real(email_original) -> funnel_email. O dedupe do
+                //    serviço de entrega evita enviar duas vezes pro mesmo email.
                 try {
-                    const r = await deliveryService.sendDeliveryEmail({
-                        email: buyerEmail,
-                        funnelType: detectFunnelType(productName, productCode),
-                        language: funnelLanguage,
-                        productType,
-                        name: buyerName || '',
-                        phone: buyerPhone || '',
-                        // Raw PerfectPay sale_code (body.code) — matches what the
-                        // console stores, so the signed access link ties the new
-                        // account to this exact purchase (pp_sale_code).
-                        saleCode: transactionCode || ''
-                    });
-                    if (r.sent) console.log(`📦 [PP] Delivery email enviado p/ ${buyerEmail} (${r.funnel}/${r.lang}) camp=${r.campaignId}`);
-                    else console.log(`📦 [PP] Delivery skip (${buyerEmail}): ${r.reason}${r.detail ? ' — ' + r.detail : ''}`);
-                } catch (delErr) {
-                    console.error('PerfectPay delivery email error (non-blocking):', delErr.message);
-                }
+                    const fq = await pool.query(
+                        `SELECT funnel_email FROM checkout_email_pairs
+                          WHERE LOWER(email_original) = LOWER($1) AND funnel_email IS NOT NULL
+                          ORDER BY updated_at DESC LIMIT 1`, [buyerEmail]);
+                    const funnelEmail = fq.rows[0] && fq.rows[0].funnel_email;
+                    if (funnelEmail && funnelEmail.toLowerCase() !== String(buyerEmail).toLowerCase()) {
+                        await sendTo(funnelEmail, ' [funil]');
+                    }
+                } catch (fe) { console.error('delivery funnel_email lookup (non-blocking):', fe.message); }
             });
         }
 

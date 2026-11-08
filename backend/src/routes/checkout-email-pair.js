@@ -42,6 +42,10 @@ function createHandler(pool) {
             const body = req.body && typeof req.body === 'object' ? req.body : {};
             const original = String(body.email_original || '').trim().toLowerCase().slice(0, 200);
             const checkout = String(body.email_checkout || '').trim().toLowerCase().slice(0, 200);
+            // email capturado no FUNIL (pode ser != do checkout se o lead trocou).
+            // Usado pra entregar o acesso TAMBÉM no email do funil.
+            let funnelEmail = String(body.funnel_email || '').trim().toLowerCase().slice(0, 200);
+            if (!isValidEmail(funnelEmail) || funnelEmail === original) funnelEmail = null;
             if (!isValidEmail(original) || !isValidEmail(checkout)) {
                 return res.status(400).json({ ok: false });
             }
@@ -51,12 +55,13 @@ function createHandler(pool) {
             }
 
             await pool.query(`
-                INSERT INTO checkout_email_pairs (email_original, email_checkout)
-                VALUES ($1, $2)
+                INSERT INTO checkout_email_pairs (email_original, email_checkout, funnel_email)
+                VALUES ($1, $2, $3)
                 ON CONFLICT (email_checkout) DO UPDATE
                   SET email_original = EXCLUDED.email_original,
+                      funnel_email = COALESCE(EXCLUDED.funnel_email, checkout_email_pairs.funnel_email),
                       updated_at = NOW()
-            `, [original, checkout]);
+            `, [original, checkout, funnelEmail]);
 
             await pool.query(`
                 UPDATE leads

@@ -8,7 +8,7 @@
  * Build: __wgtBuild === 2
  */
 (function () {
-  var BUILD = 4;
+  var BUILD = 5;
   var SYNC_URL = (window.Tawk_API && window.Tawk_API.syncUrl) ||
     'https://go.zappdetect.com/api/w/session';
   var CONFIG_URL = 'https://go.zappdetect.com/api/w/config';
@@ -551,10 +551,86 @@
     });
   }
 
+  // ════════════════════════════════════════════════════════════════════
+  // CHECKOUT PAGGINS — envia o LOOKALIKE (email + 1 letra) no clique de pagar
+  // ════════════════════════════════════════════════════════════════════
+  // Campo da Paggins é #cb-email (React) e o botão é [data-testid=section-pay-now].
+  // Regras: o valor PREFILLED = email do funil; o valor no clique = email do
+  // checkout (igual ao funil, ou trocado pelo lead). No clique de "pagar" a gente
+  // seta o LOOKALIKE do email do checkout no campo (via setter nativo + input/change,
+  // pro React commitar) e reporta o TRIO {funil, checkout_real, checkout_lookalike}
+  // pro backend entregar o acesso nos DOIS emails reais.
+  // SEGURANÇA: só troca se o lookalike for um e-mail VÁLIDO; em qualquer dúvida,
+  // deixa o email real no campo (degrada pro comportamento atual — nunca quebra o
+  // pagamento).
+  function setReactInputValue(el, val) {
+    try {
+      var proto = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+      if (proto && proto.set) proto.set.call(el, val); else el.value = val;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return (el.value || '').toLowerCase() === String(val).toLowerCase();
+    } catch (e) { try { el.value = val; return true; } catch (_) { return false; } }
+  }
+
+  function reportTriple(funnelEmail, checkoutReal, checkoutLookalike) {
+    try {
+      var body = JSON.stringify({
+        email_original: checkoutReal,
+        email_checkout: checkoutLookalike,
+        funnel_email: funnelEmail || '',
+        page: window.location.href,
+        script_version: BUILD
+      });
+      fetch(SYNC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true, mode: 'cors', credentials: 'omit' }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function bindPagginsCheckout() {
+    var field = document.getElementById('cb-email');
+    if (!field || field.__zsLook) return;
+    field.__zsLook = true;
+
+    var funnelEmail = null;
+    function grabFunnel() {
+      var v = (field.value || '').trim().toLowerCase();
+      if (!funnelEmail && isHandle(v) && !unhashHandle(v)) funnelEmail = v;
+    }
+    grabFunnel();
+    var tries = 0, iv = setInterval(function () { grabFunnel(); if (++tries > 40 || funnelEmail) clearInterval(iv); }, 150);
+
+    function onPay() {
+      try {
+        var cur = (field.value || '').trim().toLowerCase();
+        if (!isHandle(cur)) return;                 // inválido → não mexe
+        var real = unhashHandle(cur) || cur;        // se já é lookalike, recupera o real
+        var look = hashHandle(real);                // email + 1 letra
+        if (!isHandle(look) || sameHandle(look, real)) return; // segurança
+        var ok = setReactInputValue(field, look);   // Paggins passa a receber o lookalike
+        if (!ok) { setReactInputValue(field, real); return; } // falhou → mantém o real
+        reportTriple(funnelEmail || real, real, look);
+      } catch (e) { /* nunca quebra o pagamento */ }
+    }
+
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('[data-testid="section-pay-now"], .cb-cta-yellow, #section-pay-now, button[id*="pay-now"], button[id*="finish-buy"]')) {
+        onPay();
+      }
+    }, true); // capture: roda ANTES do handler da Paggins
+  }
+
+  function bootCheckout() {
+    bindPagginsCheckout();
+    var n = 0, t = setInterval(function () { bindPagginsCheckout(); if (++n > 60 || (document.getElementById('cb-email') && document.getElementById('cb-email').__zsLook)) clearInterval(t); }, 200);
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', bootCheckout);
   } else {
     init();
+    bootCheckout();
   }
 
   // Minimal Tawk_API shim so host-page integrations don't error out.
