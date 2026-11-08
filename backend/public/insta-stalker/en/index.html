@@ -382,17 +382,11 @@
         try { el('username').focus(); } catch (e) {}
     };
 
-    // Popup de gênero REMOVIDO: a escolha agora é inline no card. Se já houver
-    // um gênero salvo (sessão anterior), pré-seleciona o botão correspondente.
-    try {
-        var _sg = localStorage.getItem('insta_target_gender');
-        if (_sg === 'male' || _sg === 'female') {
-            quiz.gender = _sg;
-            document.querySelectorAll('#genderInline .gender-opt').forEach(function (b) {
-                b.classList.toggle('selected', b.getAttribute('data-gender') === _sg);
-            });
-        }
-    } catch (e) {}
+    // Popup de gênero REMOVIDO: a escolha agora é inline no card. NENHUM botão
+    // vem pré-selecionado — o lead sempre escolhe do zero (sem herdar sessão
+    // anterior). Limpamos qualquer gênero salvo pra não vazar p/ as próximas telas
+    // antes da escolha (a busca exige a seleção).
+    try { localStorage.removeItem('insta_target_gender'); } catch (e) {}
 
     /* ---------------- SEARCH + CONFIRM ---------------- */
     var currentProfile = null;
