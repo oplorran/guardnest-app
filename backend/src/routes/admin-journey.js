@@ -34,7 +34,7 @@ const TIER3 = ['IN', 'ID', 'PH', 'PK', 'BD', 'NG', 'EG', 'NP', 'LK', 'KE', 'GH',
 const FUNNELS = {
     insta: {
         label: 'Instagram · kidshield.online',
-        hostLike: '%kidshield%',
+        hostRx: '(kidshield\\.online|ig-en\\.instatrack\\.online)',
         // Dois trackers coexistem no kidshield: v_* (quiz) e insta_* (entrada/oferta/
         // vendas). 'entrada' dispara nos dois → contamos só insta_* pra não dobrar.
         entradaNs: 'insta\\_%',
@@ -57,7 +57,7 @@ const FUNNELS = {
     },
     zap: {
         label: 'WhatsApp · guardnest.online',
-        hostLike: '%guardnest%',
+        hostRx: '(guardnest\\.online|wa-en\\.instatrack\\.online)',
         entradaNs: null,
         steps: [
             ['entrada', 'Landing'],
@@ -104,7 +104,7 @@ function feWhere(c, p, q, params) {
     const w = [`fe.created_at >= $${params.push(p.fromUtc)} AND fe.created_at < $${params.push(p.toUtc)}`];
     // A coluna fe.funnel é NÃO confiável (páginas do insta gravam 'whatsapp-en');
     // o host da page_url é o discriminador correto.
-    w.push(`fe.page_url ILIKE $${params.push(c.hostLike)}`);
+    w.push(`fe.page_url ~* $${params.push(c.hostRx)}`);
     if (q.inapp === '1') w.push(`fe.user_agent ~* $${params.push(INAPP_RX)}`);
     if (q.inapp === '0') w.push(`NOT (fe.user_agent ~* $${params.push(INAPP_RX)})`);
     if (q.campaign) w.push(`split_part(fe.utm_campaign, '|', 1) = $${params.push(q.campaign)}`);
