@@ -348,7 +348,28 @@
         if (fromData > 0 && fromData < 100000) { orderValue = fromData; return fromData; }
       }
     }
-    
+
+    // Fallback genérico (ex.: Paggins usa spans sem classe padrão p/ o total):
+    // varre folhas do DOM com texto monetário curto; prioriza quem está perto de
+    // um rótulo "total"; senão pega o MAIOR valor (normalmente é o total do pedido).
+    try {
+      var best = null;
+      var nodes = document.querySelectorAll('body *');
+      for (var k = 0; k < nodes.length; k++) {
+        var e = nodes[k];
+        if (e.children.length > 0) continue;
+        var t = (e.textContent || '').trim();
+        if (!t || t.length > 24) continue;
+        if (!/(R\$|US\$|USD|BRL|EUR|GBP|PKR|MXN|ARS|COP|INR|\$|€|£)\s?[\d.,]+/i.test(t)) continue;
+        var v = parseMoney(t);
+        if (!v || v <= 0 || v >= 100000) continue;
+        var ctx = ((e.parentElement && e.parentElement.textContent) || '').toLowerCase();
+        if (/total|valor a pagar|amount due|order total|a pagar/.test(ctx)) { orderValue = v; return v; }
+        if (best === null || v > best) best = v;
+      }
+      if (best !== null) { orderValue = best; return best; }
+    } catch (e) {}
+
     return orderValue;
   }
 
