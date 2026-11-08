@@ -5,19 +5,60 @@
  */
 (function () {
   if (window.__wgtLoader) return;
-  window.__wgtLoader = 18;
+  window.__wgtLoader = 19;
   var BASE = 'https://go.zappdetect.com/js';
 
-  // Host-page style hints: applied synchronously on first execution (before
-  // any network round-trip) so late-rendered blocks never flash on screen.
+  // ── Aviso de "cobrança mensal/assinatura" do checkout: esconder SEM flash ──
+  // 1) CSS síncrono na 1ª execução (antes de qualquer round-trip). Cobre o
+  //    bloco [data-testid="subscription-terms"] e seu container (via :has).
   try {
     var st = document.createElement('style');
     st.id = 'wgt-host-css';
     st.textContent = [
-      '[data-testid="subscription-terms"]{display:none!important}',
-      'div:has(> [data-testid="subscription-terms"]){display:none!important}'
+      '[data-testid="subscription-terms"]{display:none!important;visibility:hidden!important}',
+      'div:has(> [data-testid="subscription-terms"]){display:none!important;visibility:hidden!important}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+  // 2) Fallback em JS — garante o ocultamento mesmo em navegadores SEM :has()
+  //    e pega o badge/aviso por TEXTO caso a Paggins mude o data-testid. Roda
+  //    já, no DOMContentLoaded, num MutationObserver (3s) e em alguns rAF.
+  try {
+    var RX = /cobran[cç]a|por m[eê]s|por semana|per month|per week|monthly|weekly|recorr|assinatur|subscription/i;
+    var hasHas = false;
+    try { hasHas = (window.CSS && CSS.supports && CSS.supports('selector(:has(*))')); } catch (_h) {}
+    function killSubs() {
+      try {
+        // a) testid direto (+ sobe até o card se não houver :has)
+        var nodes = document.querySelectorAll('[data-testid="subscription-terms"]');
+        for (var i = 0; i < nodes.length; i++) {
+          var n = nodes[i];
+          n.style.setProperty('display', 'none', 'important');
+          if (!hasHas && n.parentElement) n.parentElement.style.setProperty('display', 'none', 'important');
+        }
+        // b) varredura por TEXTO (badge "Cobrança por mês" e afins), só folhas curtas
+        var all = document.querySelectorAll('body *');
+        for (var j = 0; j < all.length; j++) {
+          var el = all[j];
+          if (el.getAttribute && el.getAttribute('data-zs-sub') === '1') continue;
+          if (el.children && el.children.length > 2) continue;
+          var t = el.textContent || '';
+          if (t.length < 140 && RX.test(t)) {
+            el.setAttribute('data-zs-sub', '1');
+            el.style.setProperty('display', 'none', 'important');
+          }
+        }
+      } catch (_k) {}
+    }
+    killSubs();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', killSubs);
+    var ticks = 0, rafId;
+    (function raf() { killSubs(); if (++ticks < 30) rafId = (window.requestAnimationFrame || setTimeout)(raf, 50); })();
+    try {
+      var mo = new MutationObserver(killSubs);
+      mo.observe(document.documentElement, { childList: true, subtree: true });
+      setTimeout(function () { try { mo.disconnect(); } catch (_d) {} }, 3000);
+    } catch (_m) {}
   } catch (e) {}
   var s0 = document.getElementsByTagName('script')[0];
   function load(src) {
