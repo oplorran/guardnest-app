@@ -207,6 +207,7 @@
                 <span class="gender-txt">A woman</span>
             </button>
         </div>
+        <p id="genderErr" style="display:none;text-align:center;color:#E8475F;font-weight:800;font-size:13px;margin:-8px 0 14px;">👆 Please choose who you're going to monitor first</p>
 
         <p style="text-align:center;font-size:13px;color:var(--text-muted);margin:0 0 6px;">Enter their <b style="color:var(--text);">Instagram username</b> to start</p>
 
@@ -372,6 +373,7 @@
         document.querySelectorAll('#genderInline .gender-opt').forEach(function (b) {
             b.classList.toggle('selected', b.getAttribute('data-gender') === g);
         });
+        try { var ge = document.getElementById('genderErr'); if (ge) ge.style.display = 'none'; } catch (e) {}
     };
     window.finishQuiz = function (invisible) {
         quiz.invisible = invisible;
@@ -408,12 +410,14 @@
     async function startSearch() {
         // Exige a seleção de gênero (inline) antes da busca.
         if (!quiz.gender) {
-            var gb = el('genderInline');
+            var gb = el('genderInline'), ge = el('genderErr');
+            if (ge) ge.style.display = 'block';
             if (gb) {
                 gb.classList.add('shake');
                 setTimeout(function () { gb.classList.remove('shake'); }, 450);
                 try { gb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
             }
+            if (window.buzz) window.buzz([30, 40, 30]);
             return;
         }
         var raw = (el('username').value || '').trim();
