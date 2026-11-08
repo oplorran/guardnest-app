@@ -200,17 +200,7 @@
                 localStorage.setItem('checkout_plan', plan);
                 localStorage.setItem('checkout_username', username || '');
                 if (typeof window.trackInstaStep === 'function') window.trackInstaStep('checkout');
-                // iOS in-app browser (Instagram/Facebook): rota pelo bridge /go
-                // pra abrir o checkout no Safari. O ITP do WKWebView iOS mata
-                // o cookie de sessão do Paggins e os upsells de 1 clique não
-                // funcionam. Android NÃO precisa: Chromium WebView não tem ITP.
-                var _ua = navigator.userAgent || '';
-                var _iosInApp = /iPhone|iPad|iPod/i.test(_ua) && /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(_ua);
-                if (_iosInApp) {
-                    window.location.href = '/go?to=' + encodeURIComponent(target);
-                } else {
-                    window.location.href = target;
-                }
+                window.location.href = target;
             } else {
                 alert('Checkout is being set up. Please try again in a moment.');
             }
@@ -260,15 +250,6 @@
         };
         document.dispatchEvent(new CustomEvent('insta:prices', { detail: window.INSTA_PRICES }));
     });
-
-    // iOS in-app: mostra hint "checkout opens in Safari" perto do botão.
-    // Prepara o comprador pro diálogo do Instagram → menos cancelamentos.
-    try {
-        var _ua2 = navigator.userAgent || '';
-        if (/iPhone|iPad|iPod/i.test(_ua2) && /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(_ua2)) {
-            document.querySelectorAll('.safari-hint').forEach(function(el) { el.style.display = ''; });
-        }
-    } catch (e) {}
 
     console.log('✅ Insta checkout (2-tier + lead gate) loaded');
 })();

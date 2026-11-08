@@ -246,11 +246,7 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
             } catch (e) {}
             if (navigated || !url || url.indexOf('paggins.com') === -1) return;
             navigated = true;
-            // iOS in-app: rota pelo bridge /go (Safari). Android não precisa
-            // (Chromium WebView não tem ITP, cookie Paggins sobrevive).
-            var _ua = navigator.userAgent || '';
-            var _iosIAB = /iPhone|iPad|iPod/i.test(_ua) && /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(_ua);
-            window.location.href = _iosIAB ? '/go?to=' + encodeURIComponent(url) : url;
+            window.location.href = url;
         }
 
         // Overlay de preparação (~3s) antes de revelar a oferta.

@@ -4864,28 +4864,12 @@ body.theme-light .ca-microcopy { color: #b45309; }
             // UTMify lê o pipe cru (nome|id); searchParams/encode trocam | por %7C
             // e a venda cai como "UTM inválida". Desfaz antes de navegar.
             checkoutUrl = checkoutUrl.replace(/%7C/gi, '|');
-            // iOS in-app browser: rota pelo bridge /go pra abrir o checkout
-            // no Safari. O ITP do WKWebView iOS mata o cookie de sessão do
-            // Paggins. Android NÃO precisa: Chromium WebView não tem ITP.
-            var _ua = navigator.userAgent || '';
-            var _iosInApp = /iPhone|iPad|iPod/i.test(_ua) && /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(_ua);
-            if (_iosInApp) {
-                setTimeout(function() { window.location.href = '/go?to=' + encodeURIComponent(checkoutUrl); }, 1200);
-            } else {
-                setTimeout(function() { window.location.href = checkoutUrl; }, 1200);
-            }
+            setTimeout(function() { window.location.href = checkoutUrl; }, 1200);
         }
 
         // Initialize
         localStorage.setItem('funnelProgress', 'cta');
 
-        // iOS in-app: mostra hint "checkout opens in Safari" perto do botão
-        try {
-            var _ua2 = navigator.userAgent || '';
-            if (/iPhone|iPad|iPod/i.test(_ua2) && /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads|Barcelona/i.test(_ua2)) {
-                document.querySelectorAll('.safari-hint').forEach(function(el) { el.style.display = ''; });
-            }
-        } catch(e) {}
 
 
         // Animate suspicion bar
