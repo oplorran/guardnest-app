@@ -4973,48 +4973,67 @@ body.theme-light .ca-microcopy { color: #b45309; }
         function scheduleNextProof() { setTimeout(function() { showSocialProof(); scheduleNextProof(); }, 30000 + Math.random() * 20000); }
         scheduleNextProof();
 
-        // === EXIT INTENT POPUP (synced with accessExpiresAt) ===
+        // === BACKREDIRECT: tentativa de sair → página de oferta com desconto ===
+        // Dispara em: botão voltar (popstate), pull-down no topo (mobile) e
+        // mouse saindo pelo topo (desktop). SÓ depois que a pessoa viu o preço
+        // (#pricing ≥25% visível). Flag em sessionStorage evita loop quando ela
+        // volta do backredirect pelo "No thanks". Timer do funil (accessExpiresAt)
+        // é mantido — o backredirect lê a mesma deadline.
         (function() {
-            const overlay = document.getElementById('exitOverlay');
-            if (!overlay) return;
-            let shown = false;
             var DURATION = 15 * 60 * 1000;
             var stored = parseInt(localStorage.getItem('accessExpiresAt'), 10);
-            // Reset if missing or already expired so returning users see a fresh window.
             if (!stored || isNaN(stored) || stored <= Date.now()) {
-                stored = Date.now() + DURATION;
-                localStorage.setItem('accessExpiresAt', String(stored));
-            }
-            var expiresAt = stored;
-
-            function showExit() {
-                if (shown) return;
-                shown = true;
-                overlay.classList.add('show');
-                const timerEl = document.getElementById('exitTimer');
-                const iv = setInterval(() => {
-                    var rem = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
-                    var m = Math.floor(rem / 60);
-                    var s = rem % 60;
-                    timerEl.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
-                    if (rem <= 0) clearInterval(iv);
-                }, 1000);
+                localStorage.setItem('accessExpiresAt', String(Date.now() + DURATION));
             }
 
-            function hideExit() { overlay.classList.remove('show'); }
+            var FLAG = 'zap_going_br', OFFER = 'backredirect.html';
+            try { sessionStorage.removeItem(FLAG); } catch (e) {}
 
+            function offerUrl() {
+                var qs = location.search || '';
+                try {
+                    var u = new URLSearchParams(qs);
+                    var ph = localStorage.getItem('targetPhone') || localStorage.getItem('target_phone');
+                    var g  = localStorage.getItem('targetGender');
+                    if (ph && !u.has('phone')) u.set('phone', ph);
+                    if (g && !u.has('gender')) u.set('gender', g);
+                    qs = u.toString() ? '?' + u.toString().replace(/%7C/gi, '|') : '';
+                } catch (e) {}
+                return OFFER + qs;
+            }
+            function go() {
+                try { if (sessionStorage.getItem(FLAG) === '1') return; sessionStorage.setItem(FLAG, '1'); } catch (e) {}
+                window.location.href = offerUrl();
+            }
+
+            var saw = false;
+            try { if (sessionStorage.getItem('zap_saw_price') === '1') saw = true; } catch (e) {}
+            function markSaw() { saw = true; try { sessionStorage.setItem('zap_saw_price', '1'); } catch (e) {} }
+            (function watchPrice() {
+                var target = document.getElementById('pricing') || document.querySelector('.tier-cta');
+                if (!target || saw) return;
+                if ('IntersectionObserver' in window) {
+                    var io = new IntersectionObserver(function (es) {
+                        es.forEach(function (en) { if (en.isIntersecting && en.intersectionRatio >= 0.25) { markSaw(); try { io.disconnect(); } catch (e) {} } });
+                    }, { threshold: [0.25, 0.5] });
+                    io.observe(target);
+                } else { markSaw(); }
+            })();
+
+            function trap() { try { history.pushState({ br: 1, t: Date.now() }, '', location.href); } catch (e) {} }
+            trap(); setTimeout(trap, 50); setTimeout(trap, 200); setTimeout(trap, 500);
+            window.addEventListener('popstate', function () { trap(); if (saw) go(); });
+
+            var armed = false; setTimeout(function () { armed = true; }, 2500);
             document.addEventListener('mouseout', function(e) {
-                if (e.clientY < 5 && e.relatedTarget === null) showExit();
+                if (armed && saw && e.clientY < 5 && e.relatedTarget === null) go();
             });
-
-            let touchStartY = 0;
-            document.addEventListener('touchstart', function(e) { touchStartY = e.touches[0].clientY; });
+            var touchStartY = 0;
+            document.addEventListener('touchstart', function(e) { if (e.touches && e.touches[0]) touchStartY = e.touches[0].clientY; }, { passive: true });
             document.addEventListener('touchmove', function(e) {
-                if (e.touches[0].clientY - touchStartY > 80 && window.scrollY < 10) showExit();
-            });
-
-            document.getElementById('exitClose').addEventListener('click', hideExit);
-            document.getElementById('exitDismiss').addEventListener('click', hideExit);
+                if (!armed || !saw || !e.touches || !e.touches[0]) return;
+                if (e.touches[0].clientY - touchStartY > 120 && window.scrollY < 10) go();
+            }, { passive: true });
         })();
 
 

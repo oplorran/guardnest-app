@@ -1291,33 +1291,62 @@
         });
     });
 
-    // Exit / retention modal (mobile: back button + inactivity; desktop: exit intent)
-    (function exitModal() {
-        var ov = el('exitOv'); if (!ov) return;
-        var shown = false;
-        try { if (sessionStorage.getItem('insta_cta_exit') === '1') shown = true; } catch (e) {}
-        if (el('exitLost')) el('exitLost').textContent = nMedia + ' private photos';
-        if (el('exitLost2')) el('exitLost2').textContent = nMsgs + ' messages';
-        function show() {
-            if (shown) return; shown = true;
-            try { sessionStorage.setItem('insta_cta_exit', '1'); } catch (e) {}
-            ov.classList.add('show');
-            if (window.buzz) window.buzz([20, 40, 20]);
+    // ── BACKREDIRECT: tentativa de sair → página de oferta com desconto ──
+    // Dispara em: botão voltar (popstate), pull-down no topo (mobile) e
+    // mouse saindo pelo topo (desktop). SÓ depois que a pessoa viu o preço
+    // (senão ela nem sabe do que está "desistindo"). Flag em sessionStorage
+    // evita loop quando ela volta do backredirect pelo "No thanks".
+    (function backredirect() {
+        var FLAG = 'insta_going_br', OFFER = 'backredirect.html';
+        try { sessionStorage.removeItem(FLAG); } catch (e) {}
+
+        function offerUrl() {
+            var qs = location.search || '';
+            // garante que o @alvo e o nome sigam na URL (o backredirect também lê o localStorage)
+            try {
+                var u = new URLSearchParams(qs);
+                var tg = localStorage.getItem('instagram_username') || localStorage.getItem('espionado_username');
+                if (tg && !u.has('insta_user')) u.set('insta_user', tg.replace(/^@+/, ''));
+                qs = u.toString() ? '?' + u.toString().replace(/%7C/gi, '|') : '';
+            } catch (e) {}
+            return OFFER + qs;
         }
-        function hide() { ov.classList.remove('show'); }
-        var u = el('exitUnlock'); if (u) u.addEventListener('click', function () { hide(); window.scrollToPlans(); });
-        var x = el('exitX'); if (x) x.addEventListener('click', hide);
-        var no = el('exitNo'); if (no) no.addEventListener('click', hide);
-        ov.addEventListener('click', function (e) { if (e.target === ov) hide(); });
-        // Desktop: mouse leaves the top of the viewport
-        document.addEventListener('mouseout', function (e) { if (e.clientY <= 0 && !e.relatedTarget) show(); });
-        // Mobile: trap the back button once
-        try { history.pushState(null, '', location.href); } catch (e) {}
-        window.addEventListener('popstate', function () {
-            if (!shown) { show(); try { history.pushState(null, '', location.href); } catch (e) {} }
-        });
-        // Fallback: nudge after inactivity if never triggered
-        setTimeout(show, 45000);
+        function go() {
+            try { if (sessionStorage.getItem(FLAG) === '1') return; sessionStorage.setItem(FLAG, '1'); } catch (e) {}
+            if (window.buzz) window.buzz([20, 40, 20]);
+            window.location.href = offerUrl();
+        }
+
+        // Guard: viu o preço? (botão de compra ≥25% visível)
+        var saw = false;
+        try { if (sessionStorage.getItem('insta_saw_price') === '1') saw = true; } catch (e) {}
+        function markSaw() { saw = true; try { sessionStorage.setItem('insta_saw_price', '1'); } catch (e) {} }
+        (function watchPrice() {
+            var target = document.querySelector('[data-checkout]');
+            if (!target || saw) return;
+            if ('IntersectionObserver' in window) {
+                var io = new IntersectionObserver(function (es) {
+                    es.forEach(function (en) { if (en.isIntersecting && en.intersectionRatio >= 0.25) { markSaw(); try { io.disconnect(); } catch (e) {} } });
+                }, { threshold: [0.25, 0.5] });
+                io.observe(target);
+            } else { markSaw(); }
+        })();
+
+        // Armadilha de histórico: o "voltar" cai no popstate desta página
+        function trap() { try { history.pushState({ br: 1, t: Date.now() }, '', location.href); } catch (e) {} }
+        trap(); setTimeout(trap, 50); setTimeout(trap, 200); setTimeout(trap, 500);
+        window.addEventListener('popstate', function () { trap(); if (saw) go(); });
+
+        var armed = false; setTimeout(function () { armed = true; }, 2500);
+        // Desktop: mouse sai pelo topo
+        document.addEventListener('mouseout', function (e) { if (armed && saw && e.clientY <= 0 && !e.relatedTarget) go(); });
+        // Mobile: pull-down no topo da página
+        var ty = 0;
+        document.addEventListener('touchstart', function (e) { if (e.touches && e.touches[0]) ty = e.touches[0].clientY; }, { passive: true });
+        document.addEventListener('touchmove', function (e) {
+            if (!armed || !saw || !e.touches || !e.touches[0]) return;
+            if (e.touches[0].clientY - ty > 120 && window.scrollY < 10) go();
+        }, { passive: true });
     })();
 
     // FAQ
