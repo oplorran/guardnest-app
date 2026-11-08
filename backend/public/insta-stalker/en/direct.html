@@ -304,6 +304,24 @@
                 </div>
     </div>
 
+<!-- ===== URGENCY GATE (tempo/scroll -> CTA) ===== -->
+<div class="lock-pop" id="urgPop">
+    <div class="lock-card" style="text-align:center;">
+        <div class="lc-grip"></div>
+        <div style="font-size:42px;line-height:1;margin:2px 0 10px;">⚠️</div>
+        <div style="font-weight:900;font-size:19px;color:#262626;margin-bottom:8px;">Live activity detected right now</div>
+        <p style="font-size:14px;color:#4b4b4b;line-height:1.5;margin:0 0 14px;">
+            New <b>deleted messages</b> are being exchanged in <b id="urgTarget">this inbox</b> at this exact moment. Your <b>free preview</b> is about to expire.
+        </p>
+        <div style="background:#fff2f2;border:1px solid #ffd4d4;border-radius:12px;padding:11px 12px;margin:0 0 14px;">
+            <span style="color:#ff3040;font-weight:800;font-size:14px;">🔒 <span id="urgCount">7</span> new private messages locked</span>
+            <div style="color:#8e8e8e;font-size:12px;margin-top:4px;">Expires in <b id="urgTime" style="color:#ff3040;">00:30</b></div>
+        </div>
+        <button class="btn btn-gradient glow lc-cta" id="urgCta" type="button">🔓 REVEAL EVERYTHING NOW</button>
+        <button class="lc-close" id="urgClose" type="button">Keep looking for a bit</button>
+    </div>
+</div>
+
     <script>
 (function () {
     'use strict';
@@ -446,6 +464,57 @@
     el('dmCompose').addEventListener('click', goCta);
     el('tabGeneral').addEventListener('click', goCta);
     el('tabReq').addEventListener('click', goCta);
+
+    /* ---------------- Urgency gate: após ~12s OU ao rolar a lista -> trava e vai pro CTA ---------------- */
+    (function () {
+        var urg = el('urgPop'); if (!urg) return;
+        var SHOW_AFTER_MS = 12000;   // abre sozinho após 12s
+        var SCROLL_TRIGGER = 320;    // ou ao rolar 320px pra baixo
+        var REARM_MS = 6000;         // se o lead fechar, reaparece em 6s
+        var shown = false, armed = true, cIv = null;
+
+        try { var _t = el('urgTarget'); if (_t) _t.textContent = '@' + TARGET; } catch (e) {}
+        try {
+            var s = String(TARGET || 'x').toLowerCase(), h = 0;
+            for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+            var c = el('urgCount'); if (c) c.textContent = 4 + (h % 9);
+        } catch (e) {}
+
+        function startCountdown() {
+            var left = 30, t = el('urgTime');
+            if (cIv) clearInterval(cIv);
+            cIv = setInterval(function () {
+                left--;
+                if (t) t.textContent = '00:' + (left < 10 ? '0' : '') + Math.max(0, left);
+                if (left <= 0) { clearInterval(cIv); goCta(); }
+            }, 1000);
+        }
+        function openUrg() {
+            if (shown || expired) return;
+            shown = true; armed = false;
+            urg.classList.add('open');
+            if (window.buzz) window.buzz([20, 40, 20]);
+            startCountdown();
+        }
+        function closeUrg() {
+            urg.classList.remove('open');
+            if (cIv) clearInterval(cIv);
+            shown = false;
+            setTimeout(function () { armed = true; openUrg(); }, REARM_MS);
+        }
+        el('urgCta').addEventListener('click', goCta);
+        el('urgClose').addEventListener('click', closeUrg);
+
+        setTimeout(function () { if (armed) openUrg(); }, SHOW_AFTER_MS);
+        function onScroll(e) {
+            if (!armed) return;
+            var y = window.scrollY || document.documentElement.scrollTop || 0;
+            var ty = (e && e.target && e.target.scrollTop) || 0;
+            if (y > SCROLL_TRIGGER || ty > SCROLL_TRIGGER) openUrg();
+        }
+        window.addEventListener('scroll', onScroll, { passive: true });
+        document.addEventListener('scroll', onScroll, true); // pega scroll de containers internos
+    })();
 
     /* ---------------- Notes ---------------- */
     // Deterministic seeded shuffle (same target -> same notes).
