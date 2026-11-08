@@ -106,6 +106,18 @@
         document.getElementById('explicitPhone').textContent =
             'Intimate photos, videos, and explicit words found in private conversations for ' + masked + '.';
 
+        // Pré-aquece a foto do alvo no WhatsApp (/api/avatar) durante o scan,
+        // pra aparecer instantânea no final-report. 404 = sem foto, ignora.
+        try {
+            var _digits = String(phone || '').replace(/\D/g, '');
+            if (_digits.length >= 8) {
+                var _src = location.origin + '/api/avatar/' + encodeURIComponent(_digits);
+                var _pre = new Image();
+                _pre.onload = function () { FH.set('targetAvatar', _src); };
+                _pre.src = _src;
+            }
+        } catch (e) {}
+
         // Connecting overlay
         var conn = document.getElementById('connecting');
         conn.textContent = 'Connecting to ' + masked;

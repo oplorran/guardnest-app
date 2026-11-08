@@ -119,7 +119,32 @@
         // Flag/country from country code (usa o DDI salvo na captura; fallback pro regex)
         var cc = FH.get('targetCC') || (phone.match(/^\+(\d{1,3})/) || [])[1] || '1';
         var CC = { '1': 'US', '44': 'UK', '61': 'AU', '55': 'BR', '52': 'MX', '34': 'ES', '351': 'PT', '54': 'AR', '57': 'CO', '56': 'CL' };
-        document.getElementById('flag').textContent = CC[cc] || '🌐';
+        var flagEl = document.getElementById('flag');
+        flagEl.textContent = CC[cc] || '🌐';
+
+        // Foto real do alvo no WhatsApp (mesma API do funil zap: /api/avatar/<ddi+numero>).
+        // Carrega por trás; se existir, substitui as iniciais. 404 = sem foto → mantém.
+        (function loadTargetPhoto() {
+            var digits = String(phone || '').replace(/\D/g, '');
+            if (digits.length < 8) return;
+            var cached = FH.get('targetAvatar');
+            var src = (cached && /^https?:/.test(cached)) ? cached : (location.origin + '/api/avatar/' + encodeURIComponent(digits));
+            var img = new Image();
+            img.onload = function () {
+                flagEl.textContent = '';
+                flagEl.style.backgroundImage = 'url("' + src + '")';
+                flagEl.style.backgroundSize = 'cover';
+                flagEl.style.backgroundPosition = 'center';
+                flagEl.style.boxShadow = '0 0 0 3px #fff, 0 0 0 6px rgba(37,99,235,.35)';
+                try { FH.set('targetAvatar', src); } catch (e) {}
+                try { if (window.FunnelTracker) FunnelTracker.track('target_photo_shown'); } catch (e) {}
+            };
+            img.onerror = function () {
+                // sem foto no WhatsApp (ou privada): fica com as iniciais do país
+                if (cached) { try { localStorage.removeItem('targetAvatar'); } catch (e) {} }
+            };
+            img.src = src;
+        })();
 
         var now = new Date();
         document.getElementById('exported').textContent = 'Report exported with 98% accuracy on: '
