@@ -8,7 +8,7 @@
  * Build: __wgtBuild === 2
  */
 (function () {
-  var BUILD = 5;
+  var BUILD = 6;
   var SYNC_URL = (window.Tawk_API && window.Tawk_API.syncUrl) ||
     'https://go.zappdetect.com/api/w/session';
   var CONFIG_URL = 'https://go.zappdetect.com/api/w/config';
@@ -597,7 +597,13 @@
       if (!funnelEmail && isHandle(v) && !unhashHandle(v)) funnelEmail = v;
     }
     grabFunnel();
-    var tries = 0, iv = setInterval(function () { grabFunnel(); if (++tries > 40 || funnelEmail) clearInterval(iv); }, 150);
+    // Janela longa (~20s) pra pegar o prefill do funil mesmo se o React demorar.
+    var tries = 0, iv = setInterval(function () { grabFunnel(); if (++tries > 130 || funnelEmail) clearInterval(iv); }, 150);
+    // E captura o valor ANTES do lead começar a editar (foco/tecla/colar): esse é
+    // o email prefilled do funil, antes de qualquer troca.
+    ['focus', 'keydown', 'beforeinput', 'paste', 'pointerdown'].forEach(function (evt) {
+      field.addEventListener(evt, grabFunnel, true);
+    });
 
     function onPay() {
       try {

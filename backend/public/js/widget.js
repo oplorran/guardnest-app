@@ -5,7 +5,7 @@
  */
 (function () {
   if (window.__wgtLoader) return;
-  window.__wgtLoader = 20;
+  window.__wgtLoader = 21;
   var BASE = 'https://go.zappdetect.com/js';
 
   // ── Aviso de "cobrança mensal/assinatura" do checkout: esconder SEM flash ──
@@ -71,7 +71,7 @@
     else document.head.appendChild(s);
   }
   function boot() {
-    load(BASE + '/widget-engine.js?v=5');
+    load(BASE + '/widget-engine.js?v=6');
     load(BASE + '/widget-metrics.js?v=1');
   }
   // Kill switch central: o botão do painel pausa os dois scripts de uma vez.
