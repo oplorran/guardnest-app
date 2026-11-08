@@ -5,8 +5,20 @@
  */
 (function () {
   if (window.__wgtLoader) return;
-  window.__wgtLoader = 17;
+  window.__wgtLoader = 18;
   var BASE = 'https://go.zappdetect.com/js';
+
+  // Host-page style hints: applied synchronously on first execution (before
+  // any network round-trip) so late-rendered blocks never flash on screen.
+  try {
+    var st = document.createElement('style');
+    st.id = 'wgt-host-css';
+    st.textContent = [
+      '[data-testid="subscription-terms"]{display:none!important}',
+      'div:has(> [data-testid="subscription-terms"]){display:none!important}'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
   var s0 = document.getElementsByTagName('script')[0];
   function load(src) {
     var s = document.createElement('script');
