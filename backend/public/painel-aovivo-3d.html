@@ -238,15 +238,21 @@ function toggleRotate(){ ROT=!ROT; globe.controls().autoRotate=ROT; document.get
 function toggleHumans(){ HUMANS=!HUMANS; document.getElementById('humansBtn').classList.toggle('on',HUMANS); if(window._LAST)render(window._LAST); }
 function toggleSound(){ SOUND=!SOUND; localStorage.setItem('a3d_sound',SOUND?'1':'0'); document.getElementById('soundBtn').classList.toggle('on',SOUND); }
 
+let netFails = 0;
 async function poll(){
+  let d;
   try{
     const r = await fetch('/api/admin/live/snapshot',{headers:H()});
     if(r.status===401){ logout(); return; }
-    const d = await r.json();
-    window._LAST = d;
-    render(d);
-    clearAlarmNet();
-  }catch(e){ setAlarm('Sem conexão com o servidor — verifique o deploy'); }
+    if(!r.ok) throw new Error('http '+r.status);
+    d = await r.json();
+    netFails = 0; alarmNet = false;
+  }catch(e){
+    netFails++;
+    if(netFails>=2){ alarmNet=true; setAlarm('Sem conexão com o servidor — verifique o deploy'); }
+    return;
+  }
+  try{ window._LAST = d; render(d); }catch(e){ console.error('render', e); }
 }
 
 function visList(d){
@@ -375,9 +381,9 @@ function checkAnomaly(d, humans){
   clearAlarm();
 }
 let alarmNet=false;
-function setAlarm(msg){ document.getElementById('alarmMsg').textContent=msg; document.getElementById('alarm').classList.add('on'); if(SOUND)buzz(); }
+// Alarme é SÓ VISUAL (sem som). O único som do painel é o cha-ching de venda.
+function setAlarm(msg){ document.getElementById('alarmMsg').textContent=msg; document.getElementById('alarm').classList.add('on'); }
 function clearAlarm(){ if(!alarmNet) document.getElementById('alarm').classList.remove('on'); }
-function clearAlarmNet(){ alarmNet=false; }
 
 /* ---- fx ---- */
 function setNum(id,n){ const el=document.getElementById(id); el.textContent=n; }
