@@ -1191,6 +1191,13 @@ app.use((req, res, next) => {
     if (!dir) return next();
     const p = req.path || '/';
     if (DIRECT_FUNNEL_SKIP.some(s => p === s || p.startsWith(s + '/'))) return next();
+    // Upsells: no-cache forçado. O JS usa acceptUrl/declineUrl que o Paggins
+    // injeta na URL — se o navegador servir cache, o JS antigo ignora esses
+    // params e a cadeia de upsell quebra (compra up1 mas não avança pro up2).
+    if (p.includes('/upsell/') && (req.method === 'GET' || req.method === 'HEAD')) {
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.set('Pragma', 'no-cache');
+    }
     const root = directFunnelRoot(dir);
     if (!(dir in _directFunnelLight)) {
         const light = path.join(root, 'light', 'phone.html');
