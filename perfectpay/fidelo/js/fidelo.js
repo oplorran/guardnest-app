@@ -5,7 +5,8 @@
    ========================================================================== */
 (function () {
     var CHECKOUT_BASE = 'https://go.centerpag.com/';
-    var CHECKOUT_CODES = { basic: 'PPU38CQ7KHI', complete: 'PPU38CQAMBB' };
+    // 08/11: CTA aponta pro checkout PPU38CPQ3N9 (go.centerpag.com/PPU38CPQ3N9)
+    var CHECKOUT_CODES = { basic: 'PPU38CPQ3N9', complete: 'PPU38CPQ3N9' };
     var CHECKOUT_VALUE = { basic: 37, complete: 67 };
 
     var FH = {
