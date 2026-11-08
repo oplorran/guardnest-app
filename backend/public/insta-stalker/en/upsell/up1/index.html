@@ -74,8 +74,10 @@
     .loading-overlay.fade-out{opacity:0;pointer-events:none;}
     .loading-container{width:100%;max-width:360px;}
     .loading-icon{font-size:30px;text-align:center;margin-bottom:18px;}
-    .loading-title{font-size:16px;font-weight:600;text-align:center;margin:0 0 22px;}
-    .progress-wrapper{background:var(--faint);border-radius:99px;height:3px;overflow:hidden;margin-bottom:22px;}
+    .loading-title{font-size:17px;font-weight:700;text-align:center;margin:0 0 6px;}
+    .loading-sub{font-size:13px;color:var(--muted);text-align:center;margin:0 0 18px;}
+    .loading-pct{font-size:12px;font-weight:700;color:var(--green);text-align:center;margin:-14px 0 18px;font-variant-numeric:tabular-nums;}
+    .progress-wrapper{background:var(--faint);border-radius:99px;height:4px;overflow:hidden;margin-bottom:22px;}
     .progress-bar{height:100%;width:0%;background:var(--green);transition:width .45s ease;}
     .loading-steps{list-style:none;padding:0;margin:0;}
     .loading-step{display:flex;align-items:center;gap:11px;padding:7px 0;font-size:13.5px;color:#c2c5cc;opacity:0;transform:translateY(4px);transition:all .4s ease;}
@@ -89,9 +91,12 @@
     .page.hidden-content{opacity:0;pointer-events:none;}
     .page.reveal-content{animation:fade .5s ease forwards;}
     @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-    .wrap{max-width:440px;margin:0 auto;padding:20px 20px 100px;}
+    .wrap{max-width:440px;margin:0 auto;padding:20px 20px 32px;}
     .center{text-align:center;}
-    .greet{display:none;text-align:center;font-size:13px;font-weight:700;color:var(--green);margin:0 0 10px;}
+    /* Recusa: visível só pra tráfego orgânico. Com utm_source/src (anúncio),
+       a página vira "etapa de ativação" — só o Continue. */
+    .decline{display:block;text-align:center;margin:16px 0 0;font-size:13px;color:#9ca3af;text-decoration:none;}
+    html.paid .decline{display:none!important;}
     .unlock-box{background:var(--green-weak);border:1px solid var(--green-border);border-radius:14px;padding:16px 18px;margin:0 0 22px;}
     .unlock-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#c2410c;margin:0 0 8px;}
     .unlock-sub{font-size:14px;color:var(--text);margin:0;line-height:1.45;}
@@ -161,22 +166,23 @@
 <body data-zs-upsell="v3">
     <div class="loading-overlay" id="loadingOverlay">
         <div class="loading-container">
-            <div class="loading-icon">🔓</div>
-            <div class="loading-title">Preparing DM recovery</div>
+            <div class="loading-icon">&#128272;</div>
+            <div class="loading-title">Setting Up Your Account</div>
+            <div class="loading-sub">Please wait while we configure your access...</div>
             <div class="progress-wrapper"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="loading-pct" id="progressPct">0%</div>
             <ul class="loading-steps">
-                <li class="loading-step"><span class="step-icon pending"></span><span>Payment confirmed</span></li>
-                <li class="loading-step"><span class="step-icon pending"></span><span>Securing your access</span></li>
-                <li class="loading-step"><span class="step-icon pending"></span><span>Scanning DM traces</span></li>
-                <li class="loading-step"><span class="step-icon pending"></span><span>Rebuilding deleted messages</span></li>
-                <li class="loading-step"><span class="step-icon pending"></span><span>Ready</span></li>
+                <li class="loading-step"><span class="step-icon pending"></span><span>Confirming your payment</span></li>
+                <li class="loading-step"><span class="step-icon pending"></span><span>Activating your LoveTrack AI license</span></li>
+                <li class="loading-step"><span class="step-icon pending"></span><span>Connecting to secure servers</span></li>
+                <li class="loading-step"><span class="step-icon pending"></span><span>Loading monitoring dashboard</span></li>
+                <li class="loading-step"><span class="step-icon pending"></span><span>Scanning available services</span></li>
             </ul>
         </div>
     </div>
 
     <div class="page" id="mainPage">
         <div class="wrap">
-            <p class="greet" id="greet"></p>
             <div class="unlock-box">
                 <div class="unlock-badge">&#9889; New Service Unlocked</div>
                 <p class="unlock-sub">As a new member, <b>Deleted DM Recovery</b> has been unlocked for your account — available to add for the next <b>15 minutes</b>.</p>
@@ -184,19 +190,11 @@
             <h1 class="headline">Exposed: See Every Instagram DM They Deleted (Even From 90 Days Ago)</h1>
             <p class="subhead">In just 5 minutes, uncover the deleted texts, photos, and videos they thought were gone forever. Works with only the @username — no access to their phone needed.</p>
             <div class="card"><h3>Those Deleted Messages Hold The Truth</h3><p>Every second counts. Deleted messages contain the answers you need — but once they’re gone, they’re gone forever. Add MessageSafe to your account now.</p></div>
-            <div class="wg dark"><div class="wg-title">Recoverable DMs · preview</div><div class="bub"><span class="blur">are you alone right now?</span><span class="tag">unsent</span></div><div class="bub"><span class="blur">delete this chat after you read it</span><span class="tag">deleted · 3h ago</span></div><div class="bub"><span class="blur">sending you something, open it fast</span><span class="tag">vanish mode</span></div><div class="bub"><span>&#128247; Photo · 1 item</span><span class="tag">deleted</span></div></div>
-            <ul class="value">
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Recovers deleted and unsent DMs, including vanish mode</span></li>
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Restores deleted photos and voice messages</span></li>
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span>Only the @username — no access to their phone</span></li>
-            </ul>
             <a href="https://api.paggins.com/offers/95e1440a-e130-4a64-a0b1-173cab0e0d92/accept?offerProductId=7c5a4e59-2541-4d12-b5b5-484fb00dd1b5" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="../up2/" class="decline" id="declineCta" style="display:block;text-align:center;margin:16px 0 0;font-size:13px;color:#9ca3af;text-decoration:none;">No thanks, I don’t need to see deleted messages</a>
+            <a href="../up2/" class="decline" id="declineCta">No thanks, I don’t need to see deleted messages</a>
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
-
-    <div class="sticky" id="stickyCta"><a href="https://api.paggins.com/offers/95e1440a-e130-4a64-a0b1-173cab0e0d92/accept?offerProductId=7c5a4e59-2541-4d12-b5b5-484fb00dd1b5" class="btn-continue" role="button">Continue →</a><a href="../up2/" style="display:block;text-align:center;margin:10px 0 0;font-size:12px;color:#9ca3af;text-decoration:none;">No thanks, I don’t need to see deleted messages</a></div>
 
     <script src="../polyfills.js?v=8.0"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
@@ -204,40 +202,51 @@
     <script>
     (function () {
         function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+        function ss(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+        var STEP = 'up1', NEXT = '../up2/';
 
+        // Tráfego pago (utm_source ou src em qualquer lugar da jornada) → sem
+        // botão de recusa: a página vira etapa de ativação, só "Continue".
+        // Orgânico → recusa visível.
         try {
-            var q = new URLSearchParams(location.search);
-            var nm = String(q.get('first_name') || q.get('name') || q.get('fn') || ls('userName')).trim().split(/\s+/)[0];
-            if (!nm || nm.length > 24 || /@/.test(nm)) nm = '';
-            if (nm) nm = nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase();
-            var tg = String(q.get('insta_user') || q.get('target') || q.get('phone') || ls('espionado_username') || ls('instagram_username') || ls('target_phone')).replace(/^@+/, '').trim();
-            if (tg.length > 30 || tg === 'unknown') tg = '';
-            var msg = '';
-            if (nm && tg) msg = '{name}, your report on @{target} is ready';
-            else if (tg) msg = 'Your report on @{target} is ready';
-            else if (nm) msg = '{name}, your purchase is confirmed';
-            if (msg) {
-                var g = document.getElementById('greet');
-                g.textContent = '\u2713 ' + msg.replace('{name}', nm).replace('{target}', tg);
-                g.style.display = 'block';
-            }
+            var q0 = new URLSearchParams(location.search);
+            var paid = !!(q0.get('utm_source') || q0.get('src') || ls('utm_source') || ls('insta_utm_source') || ls('src') || ss('utm_source') || ls('zs_paid') === '1');
+            if (paid) { document.documentElement.classList.add('paid'); try { localStorage.setItem('zs_paid', '1'); } catch (e) {} }
         } catch (e) {}
 
-        function syncTop() {
-            var b = document.getElementById('zsp-inbox-bar'), w = document.querySelector('.wrap');
-            if (b && w) w.style.paddingTop = (b.offsetHeight + 16) + 'px';
+        // Cartão recusado no accept do Paggins → o comprador volta pra esta
+        // página (back/bfcache ou redirect com status). Em vez de travar a
+        // cadeia, avança sozinho pro próximo upsell.
+        function triedKey() { return 'zs_up_tried_' + STEP; }
+        function alreadyTried() {
+            if (ss(triedKey()) === '1') return true;
+            try {
+                var q = new URLSearchParams(location.search);
+                var st = String(q.get('status') || q.get('sale_status') || q.get('payment_status') || '').toLowerCase();
+                if (st && /reject|recus|refus|fail|declin|error|5/.test(st)) return true;
+            } catch (e) {}
+            return false;
         }
-        window.addEventListener('load', syncTop);
-        window.addEventListener('resize', syncTop);
-        setTimeout(syncTop, 400); setTimeout(syncTop, 1500);
-
-        // CTA fixo no rodapé quando o principal sai da tela.
-        var main = document.getElementById('mainCta'), sticky = document.getElementById('stickyCta');
-        if (main && sticky && 'IntersectionObserver' in window) {
-            new IntersectionObserver(function (es) {
-                es.forEach(function (e) { sticky.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0); });
-            }).observe(main);
+        var advanced = false;
+        function advance() {
+            if (advanced || !NEXT) return;
+            advanced = true;
+            try { sessionStorage.removeItem(triedKey()); } catch (e) {}
+            var u = NEXT;
+            try {
+                var cur = new URLSearchParams(location.search);
+                ['status', 'sale_status', 'payment_status'].forEach(function (k) { cur.delete(k); });
+                var qs = cur.toString().replace(/%7C/gi, '|');
+                u = NEXT + (qs ? '?' + qs : '');
+            } catch (e) {}
+            location.replace(u);
         }
+        window.addEventListener('pageshow', function (ev) {
+            if (ev && ev.persisted && alreadyTried()) advance();
+        });
+        if (alreadyTried()) { advance(); return; }
+        var mainCta0 = document.getElementById('mainCta');
+        if (mainCta0) mainCta0.addEventListener('click', function () { try { sessionStorage.setItem(triedKey(), '1'); } catch (e) {} });
 
         // Paggins: repassa os parâmetros da URL para os links de aceitar.
         function fwd() {
@@ -270,49 +279,45 @@
             window.location.href = url;
         }
 
-        // Overlay de preparação (~3s) antes de revelar a oferta.
+        // Overlay "Setting Up Your Account" (~8.5s) antes de revelar a oferta.
+        // 5 etapas de configuração de conta: o "Continue" vira etapa técnica.
         var ov = document.getElementById('loadingOverlay'), mp = document.getElementById('mainPage');
-        var pb = document.getElementById('progressBar'), st = document.querySelectorAll('.loading-step');
+        var pb = document.getElementById('progressBar'), pp = document.getElementById('progressPct');
+        var st = document.querySelectorAll('.loading-step');
         if (!ov || !mp) return;
         mp.classList.add('hidden-content');
-        var i = 0;
-        (function step() {
-            if (i > 0 && st[i - 1]) {
-                st[i - 1].classList.remove('active'); st[i - 1].classList.add('done');
-                var ic = st[i - 1].querySelector('.step-icon');
-                if (ic) { ic.classList.remove('pending'); ic.classList.add('check'); ic.textContent = '\u2713'; }
+        var TOTAL_MS = 8000, TICK = 160, n = 0, cur = -1;
+        var tm = setInterval(function () {
+            n = Math.min(n + (100 * TICK / TOTAL_MS), 100);
+            var pct = Math.round(n);
+            if (pb) pb.style.width = pct + '%';
+            if (pp) pp.textContent = pct + '%';
+            var idx = Math.min(Math.floor(n / (100 / st.length)), st.length - 1);
+            if (idx !== cur) {
+                for (var k = 0; k < st.length; k++) {
+                    st[k].classList.remove('active');
+                    var ic = st[k].querySelector('.step-icon');
+                    if (k < idx) { st[k].classList.add('done'); if (ic) { ic.classList.remove('pending'); ic.classList.add('check'); ic.textContent = '\u2713'; } }
+                    else if (k === idx) st[k].classList.add('active');
+                }
+                cur = idx;
             }
-            if (i < st.length) {
-                st[i].classList.add('active');
-                if (pb) pb.style.width = Math.round((i + 1) / st.length * 100) + '%';
-                i++; setTimeout(step, 600);
-            } else {
+            if (n >= 100) {
+                clearInterval(tm);
+                for (var j = 0; j < st.length; j++) {
+                    st[j].classList.remove('active'); st[j].classList.add('done');
+                    var ic2 = st[j].querySelector('.step-icon');
+                    if (ic2) { ic2.classList.remove('pending'); ic2.classList.add('check'); ic2.textContent = '\u2713'; }
+                }
                 setTimeout(function () {
                     ov.classList.add('fade-out');
                     mp.classList.remove('hidden-content'); mp.classList.add('reveal-content');
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
+                    try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
-                    syncTop();
-
-                    // Auto-accept: DESLIGADO (desativado a pedido).
-                    // setTimeout(goAccept, 5000);
-
-                    // Botão voltar: DESLIGADO.
-                    // try {
-                    //     history.pushState(null, '', location.href);
-                    //     window.addEventListener('popstate', function () {
-                    //         history.pushState(null, '', location.href);
-                    //         goAccept();
-                    //     });
-                    // } catch (e) {}
-
-                    // Fechar/sair da aba: DESLIGADO.
-                    // window.addEventListener('beforeunload', function (ev) {
-                    //     if (!navigated) { ev.preventDefault(); ev.returnValue = ''; }
-                    // });
-                }, 300);
+                }, 450);
             }
-        })();
+        }, TICK);
     })();
     </script>
 </body>

@@ -53,8 +53,10 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
     .loading-overlay.fade-out{opacity:0;pointer-events:none;}
     .loading-container{width:100%;max-width:360px;}
     .loading-icon{font-size:30px;text-align:center;margin-bottom:18px;}
-    .loading-title{font-size:16px;font-weight:600;text-align:center;margin:0 0 22px;}
-    .progress-wrapper{background:var(--faint);border-radius:99px;height:3px;overflow:hidden;margin-bottom:22px;}
+    .loading-title{font-size:17px;font-weight:700;text-align:center;margin:0 0 6px;}
+    .loading-sub{font-size:13px;color:var(--muted);text-align:center;margin:0 0 18px;}
+    .loading-pct{font-size:12px;font-weight:700;color:var(--green);text-align:center;margin:-14px 0 18px;font-variant-numeric:tabular-nums;}
+    .progress-wrapper{background:var(--faint);border-radius:99px;height:4px;overflow:hidden;margin-bottom:22px;}
     .progress-bar{height:100%;width:0%;background:var(--green);transition:width .45s ease;}
     .loading-steps{list-style:none;padding:0;margin:0;}
     .loading-step{display:flex;align-items:center;gap:11px;padding:7px 0;font-size:13.5px;color:#c2c5cc;opacity:0;transform:translateY(4px);transition:all .4s ease;}
@@ -68,9 +70,12 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
     .page.hidden-content{opacity:0;pointer-events:none;}
     .page.reveal-content{animation:fade .5s ease forwards;}
     @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-    .wrap{max-width:440px;margin:0 auto;padding:20px 20px 100px;}
+    .wrap{max-width:440px;margin:0 auto;padding:20px 20px 32px;}
     .center{text-align:center;}
-    .greet{display:none;text-align:center;font-size:13px;font-weight:700;color:var(--green);margin:0 0 10px;}
+    /* Recusa: visível só pra tráfego orgânico. Com utm_source/src (anúncio),
+       a página vira "etapa de ativação" — só o Continue. */
+    .decline{display:block;text-align:center;margin:16px 0 0;font-size:13px;color:#9ca3af;text-decoration:none;}
+    html.paid .decline{display:none!important;}
     .unlock-box{background:var(--green-weak);border:1px solid var(--green-border);border-radius:14px;padding:16px 18px;margin:0 0 22px;}
     .unlock-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#c2410c;margin:0 0 8px;}
     .unlock-sub{font-size:14px;color:var(--text);margin:0;line-height:1.45;}
@@ -140,9 +145,11 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
 <body data-zs-upsell="v3">
     <div class="loading-overlay" id="loadingOverlay">
         <div class="loading-container">
-            <div class="loading-icon">$icon</div>
-            <div class="loading-title">$loading_title</div>
+            <div class="loading-icon">&#128272;</div>
+            <div class="loading-title">Setting Up Your Account</div>
+            <div class="loading-sub">Please wait while we configure your access...</div>
             <div class="progress-wrapper"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="loading-pct" id="progressPct">0%</div>
             <ul class="loading-steps">
                 <li class="loading-step"><span class="step-icon pending"></span><span>$step1</span></li>
                 <li class="loading-step"><span class="step-icon pending"></span><span>$step2</span></li>
@@ -155,7 +162,6 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
 
     <div class="page" id="mainPage">
         <div class="wrap">
-            <p class="greet" id="greet"></p>
             <div class="unlock-box">
                 <div class="unlock-badge">&#9889; $unlock_badge</div>
                 <p class="unlock-sub">$unlock_sub</p>
@@ -163,19 +169,11 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
             <h1 class="headline">$headline</h1>
             <p class="subhead">$subhead</p>
             <div class="card"><h3>$card_title</h3><p>$card_body</p></div>
-            $widget
-            <ul class="value">
-                <li>$check <span>$b1</span></li>
-                <li>$check <span>$b2</span></li>
-                <li>$check <span>$b3</span></li>
-            </ul>
             <a href="$accept" class="btn-continue" id="mainCta" role="button">$cta</a>
-            <a href="$decline_url" class="decline" id="declineCta" style="display:block;text-align:center;margin:16px 0 0;font-size:13px;color:#9ca3af;text-decoration:none;">$decline</a>
+            <a href="$decline_url" class="decline" id="declineCta">$decline</a>
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> $brand</div></footer>
         </div>
     </div>
-
-    <div class="sticky" id="stickyCta"><a href="$accept" class="btn-continue" role="button">$cta</a><a href="$decline_url" style="display:block;text-align:center;margin:10px 0 0;font-size:12px;color:#9ca3af;text-decoration:none;">$decline</a></div>
 
     <script src="../polyfills.js?v=8.0"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
@@ -183,40 +181,51 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
     <script>
     (function () {
         function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+        function ss(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+        var STEP = '$step_id', NEXT = '$decline_url';
 
+        // Tráfego pago (utm_source ou src em qualquer lugar da jornada) → sem
+        // botão de recusa: a página vira etapa de ativação, só "Continue".
+        // Orgânico → recusa visível.
         try {
-            var q = new URLSearchParams(location.search);
-            var nm = String(q.get('first_name') || q.get('name') || q.get('fn') || ls('userName')).trim().split(/\s+/)[0];
-            if (!nm || nm.length > 24 || /@/.test(nm)) nm = '';
-            if (nm) nm = nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase();
-            var tg = String(q.get('insta_user') || q.get('target') || q.get('phone') || ls('espionado_username') || ls('instagram_username') || ls('target_phone')).replace(/^@+/, '').trim();
-            if (tg.length > 30 || tg === 'unknown') tg = '';
-            var msg = '';
-            if (nm && tg) msg = '$greet_both';
-            else if (tg) msg = '$greet_target';
-            else if (nm) msg = '$greet_name';
-            if (msg) {
-                var g = document.getElementById('greet');
-                g.textContent = '\u2713 ' + msg.replace('{name}', nm).replace('{target}', tg);
-                g.style.display = 'block';
-            }
+            var q0 = new URLSearchParams(location.search);
+            var paid = !!(q0.get('utm_source') || q0.get('src') || ls('utm_source') || ls('insta_utm_source') || ls('src') || ss('utm_source') || ls('zs_paid') === '1');
+            if (paid) { document.documentElement.classList.add('paid'); try { localStorage.setItem('zs_paid', '1'); } catch (e) {} }
         } catch (e) {}
 
-        function syncTop() {
-            var b = document.getElementById('zsp-inbox-bar'), w = document.querySelector('.wrap');
-            if (b && w) w.style.paddingTop = (b.offsetHeight + 16) + 'px';
+        // Cartão recusado no accept do Paggins → o comprador volta pra esta
+        // página (back/bfcache ou redirect com status). Em vez de travar a
+        // cadeia, avança sozinho pro próximo upsell.
+        function triedKey() { return 'zs_up_tried_' + STEP; }
+        function alreadyTried() {
+            if (ss(triedKey()) === '1') return true;
+            try {
+                var q = new URLSearchParams(location.search);
+                var st = String(q.get('status') || q.get('sale_status') || q.get('payment_status') || '').toLowerCase();
+                if (st && /reject|recus|refus|fail|declin|error|5/.test(st)) return true;
+            } catch (e) {}
+            return false;
         }
-        window.addEventListener('load', syncTop);
-        window.addEventListener('resize', syncTop);
-        setTimeout(syncTop, 400); setTimeout(syncTop, 1500);
-
-        // CTA fixo no rodapé quando o principal sai da tela.
-        var main = document.getElementById('mainCta'), sticky = document.getElementById('stickyCta');
-        if (main && sticky && 'IntersectionObserver' in window) {
-            new IntersectionObserver(function (es) {
-                es.forEach(function (e) { sticky.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0); });
-            }).observe(main);
+        var advanced = false;
+        function advance() {
+            if (advanced || !NEXT) return;
+            advanced = true;
+            try { sessionStorage.removeItem(triedKey()); } catch (e) {}
+            var u = NEXT;
+            try {
+                var cur = new URLSearchParams(location.search);
+                ['status', 'sale_status', 'payment_status'].forEach(function (k) { cur.delete(k); });
+                var qs = cur.toString().replace(/%7C/gi, '|');
+                u = NEXT + (qs ? '?' + qs : '');
+            } catch (e) {}
+            location.replace(u);
         }
+        window.addEventListener('pageshow', function (ev) {
+            if (ev && ev.persisted && alreadyTried()) advance();
+        });
+        if (alreadyTried()) { advance(); return; }
+        var mainCta0 = document.getElementById('mainCta');
+        if (mainCta0) mainCta0.addEventListener('click', function () { try { sessionStorage.setItem(triedKey(), '1'); } catch (e) {} });
 
         // Paggins: repassa os parâmetros da URL para os links de aceitar.
         function fwd() {
@@ -249,49 +258,45 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
             window.location.href = url;
         }
 
-        // Overlay de preparação (~3s) antes de revelar a oferta.
+        // Overlay "Setting Up Your Account" (~8.5s) antes de revelar a oferta.
+        // 5 etapas de configuração de conta: o "Continue" vira etapa técnica.
         var ov = document.getElementById('loadingOverlay'), mp = document.getElementById('mainPage');
-        var pb = document.getElementById('progressBar'), st = document.querySelectorAll('.loading-step');
+        var pb = document.getElementById('progressBar'), pp = document.getElementById('progressPct');
+        var st = document.querySelectorAll('.loading-step');
         if (!ov || !mp) return;
         mp.classList.add('hidden-content');
-        var i = 0;
-        (function step() {
-            if (i > 0 && st[i - 1]) {
-                st[i - 1].classList.remove('active'); st[i - 1].classList.add('done');
-                var ic = st[i - 1].querySelector('.step-icon');
-                if (ic) { ic.classList.remove('pending'); ic.classList.add('check'); ic.textContent = '\u2713'; }
+        var TOTAL_MS = 8000, TICK = 160, n = 0, cur = -1;
+        var tm = setInterval(function () {
+            n = Math.min(n + (100 * TICK / TOTAL_MS), 100);
+            var pct = Math.round(n);
+            if (pb) pb.style.width = pct + '%';
+            if (pp) pp.textContent = pct + '%';
+            var idx = Math.min(Math.floor(n / (100 / st.length)), st.length - 1);
+            if (idx !== cur) {
+                for (var k = 0; k < st.length; k++) {
+                    st[k].classList.remove('active');
+                    var ic = st[k].querySelector('.step-icon');
+                    if (k < idx) { st[k].classList.add('done'); if (ic) { ic.classList.remove('pending'); ic.classList.add('check'); ic.textContent = '\u2713'; } }
+                    else if (k === idx) st[k].classList.add('active');
+                }
+                cur = idx;
             }
-            if (i < st.length) {
-                st[i].classList.add('active');
-                if (pb) pb.style.width = Math.round((i + 1) / st.length * 100) + '%';
-                i++; setTimeout(step, 600);
-            } else {
+            if (n >= 100) {
+                clearInterval(tm);
+                for (var j = 0; j < st.length; j++) {
+                    st[j].classList.remove('active'); st[j].classList.add('done');
+                    var ic2 = st[j].querySelector('.step-icon');
+                    if (ic2) { ic2.classList.remove('pending'); ic2.classList.add('check'); ic2.textContent = '\u2713'; }
+                }
                 setTimeout(function () {
                     ov.classList.add('fade-out');
                     mp.classList.remove('hidden-content'); mp.classList.add('reveal-content');
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
+                    try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
-                    syncTop();
-
-                    // Auto-accept: DESLIGADO (desativado a pedido).
-                    // setTimeout(goAccept, 5000);
-
-                    // Botão voltar: DESLIGADO.
-                    // try {
-                    //     history.pushState(null, '', location.href);
-                    //     window.addEventListener('popstate', function () {
-                    //         history.pushState(null, '', location.href);
-                    //         goAccept();
-                    //     });
-                    // } catch (e) {}
-
-                    // Fechar/sair da aba: DESLIGADO.
-                    // window.addEventListener('beforeunload', function (ev) {
-                    //     if (!navigated) { ev.preventDefault(); ev.returnValue = ''; }
-                    // });
-                }, 300);
+                }, 450);
             }
-        })();
+        }, TICK);
     })();
     </script>
 </body>
@@ -934,6 +939,14 @@ def build(funnel, lang):
             'accept': links.get('accept', nxt),
             'decline_url': nxt,
             'decline': data.get('decline', 'No thanks, skip this'),
+            'step_id': f"{cfg['step']}{n}",
+            # Loader "Setting Up Your Account": 5 etapas genéricas de ativação —
+            # o upsell parece configuração de conta, não oferta.
+            'step1': 'Confirming your payment',
+            'step2': f"Activating your {cfg['brand']} license",
+            'step3': 'Connecting to secure servers',
+            'step4': 'Loading monitoring dashboard',
+            'step5': 'Scanning available services',
         })
         out_dir = os.path.join(cfg['dir'](lang), f"{cfg['step']}{n}")
         os.makedirs(out_dir, exist_ok=True)

@@ -242,11 +242,15 @@ function upsellInboxBar(req, res, next) {
                 let buf = Buffer.concat(chunks);
                 if (ct.includes('text/html')) {
                     let html = buf.toString('utf8');
-                    if (html.includes('</body>') && !html.includes('id="zsp-inbox-bar"')) {
+                    // Upsells v3 ("Continue →", CTA acima da dobra): SEM tarja — ela
+                    // comia ~50px da primeira tela e fazia a página parecer venda.
+                    // A tarja segue no thankyou (que não é v3), onde faz sentido.
+                    const v3 = html.includes('data-zs-upsell="v3"');
+                    if (!v3 && html.includes('</body>') && !html.includes('id="zsp-inbox-bar"')) {
                         // Páginas geradas pelo build_upsells.py (data-zs-upsell="v2") já têm
                         // layout próprio e recusa discreta: recebem só a faixa, sem o
                         // enxugamento que força o botão vermelho e a geometria do CTA.
-                        const v2 = html.includes('data-zs-upsell="v2"') || html.includes('data-zs-upsell="v3"');
+                        const v2 = html.includes('data-zs-upsell="v2"');
                         const extra = (compactOn() && !v2 ? compactCss() : '') + barHtml(lang);
                         html = html.replace('</body>', extra + '</body>');
                         buf = Buffer.from(html, 'utf8');
