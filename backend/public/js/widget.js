@@ -27,19 +27,7 @@
   try {
     function slimCheckout() {
       var HIDE = ['cb-phone', 'document']; // nomes dos inputs a esconder
-      // Telefone: type=tel (o name pode ser vazio no React); pega o wrapper flex
-      document.querySelectorAll('input[type="tel"]').forEach(function (el) {
-        el.removeAttribute('required');
-        var row = el.closest('.mt-4.rounded') || el.closest('[class*="mt-4"][class*="rounded"]');
-        if (!row) { row = el.parentElement; if (row) row = row.parentElement; }
-        if (row && row.querySelector('select')) { // confirma: wrapper com DDI select
-          row.style.setProperty('display', 'none', 'important');
-          row.style.setProperty('height', '0', 'important');
-          row.style.setProperty('margin', '0', 'important');
-          row.style.setProperty('padding', '0', 'important');
-          row.style.setProperty('overflow', 'hidden', 'important');
-        }
-      });
+      // Telefone: mantido visível (Paggins valida no backend).
       var HIDE_ADDR = ['shippingAddress', 'zipCode', 'street', 'city', 'number', 'neighborhood', 'state', 'complement'];
       function hideField(el) {
         if (!el) return;
