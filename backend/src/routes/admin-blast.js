@@ -688,32 +688,24 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
           // Personalize the email HTML with lead's email
           const html = htmlTemplate.replace(/%EMAIL%/g, encodeURIComponent(lead.email));
           
-          // Sync contact first
-          const contactId = await acService.syncContact(lead.email, lead.name, lead.phone);
-          if (!contactId) throw new Error('syncContact returned no id');
-          
-          // Create a transactional message and send it
-          const msgRes = await acApiV1Post('message_add', {
-            'p[1]': '1',
-            format: 'mime',
-            htmlconstructor: 'editor',
-            fromemail: 'noreply@zappdetect.com',
-            fromname: 'ZapSpy',
-            subject: subject,
-            'html': html,
+          // Sai pelo Resend. O caminho antigo (message_add + campaign_send só com
+          // messageid, sem campanha) recebe HTTP 500 do AC em 100% dos envios —
+          // em 30 dias foram 0 enviados.
+          const r = await require('../services/resend-blast').sendBlast({
+            to: lead.email, subject, html, language, emailNum,
+            category: BLAST_CATEGORY, batchId,
           });
-          
-          if (!msgRes.id) throw new Error('message_add failed');
-          
-          const sendRes = await acApiV1Get('campaign_send', {
-            email: lead.email,
-            messageid: msgRes.id,
-            type: 'mime',
-            action: 'send',
-          });
-          
-          if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
-          acService.fullCleanupByEmail(lead.email).catch(() => {});
+          if (!r.sent) {
+            if (r.reason === 'suppressed' || r.reason === 'lang_paused') continue;
+            // Sem orçamento de domínio hoje não é falha do lead: para o lote sem
+            // gravar 'error' (que tiraria a pessoa da sequência pra sempre).
+            if (/budget|dominio|aquecimento/.test(r.reason || '')) {
+              status.running = false;
+              if (status.errors.length < 50) status.errors.push(`parado: ${r.reason}`);
+              continue;
+            }
+            throw new Error(`${r.reason}${r.detail ? ' ' + r.detail : ''}`);
+          }
         }
 
         await pool.queryRetry(`
