@@ -45,7 +45,19 @@
         }
       }
       HIDE.forEach(function (n) {
-        document.querySelectorAll('input[name="' + n + '"]').forEach(hideField);
+        document.querySelectorAll('input[name="' + n + '"]').forEach(function(el){
+          // CPF/document: preenche com valor genérico pra não travar validação
+          if (n === 'document' && (!el.value || el.value.trim().length < 3)) {
+            try {
+              var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+              setter.call(el, '00000000000');
+              el.dispatchEvent(new Event('input', {bubbles:true}));
+              el.dispatchEvent(new Event('change', {bubbles:true}));
+              el.dispatchEvent(new Event('blur', {bubbles:true}));
+            } catch(e) { el.value = '00000000000'; }
+          }
+          hideField(el);
+        });
       });
       // Telefone: wrapper com DDI select + input (container flex com mt-4)
       document.querySelectorAll('input[name="cb-phone"]').forEach(function (el) {
@@ -57,8 +69,25 @@
         }
       });
       // Endereço de entrega: cada campo + o título "Endereço de entrega"
+      // Endereço: Paggins valida no backend, então preenche antes de esconder.
+      var ADDR_DEFAULTS = {zipCode:'00000',street:'N/A',number:'0',city:'N/A',neighborhood:'N/A',state:'',complement:''};
       HIDE_ADDR.forEach(function (n) {
-        document.querySelectorAll('input[name*="' + n + '"], select[name*="' + n + '"]').forEach(hideField);
+        document.querySelectorAll('input[name*="' + n + '"], select[name*="' + n + '"]').forEach(function(el){
+          var def = ADDR_DEFAULTS[n] || 'N/A';
+          if (el.tagName === 'SELECT') {
+            // Seleciona a primeira opção válida
+            if (el.options.length > 1) { el.selectedIndex = 1; el.dispatchEvent(new Event('change', {bubbles:true})); }
+          } else if (!el.value || el.value.trim().length < 1) {
+            try {
+              var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+              setter.call(el, def);
+              el.dispatchEvent(new Event('input', {bubbles:true}));
+              el.dispatchEvent(new Event('change', {bubbles:true}));
+              el.dispatchEvent(new Event('blur', {bubbles:true}));
+            } catch(e) { el.value = def; }
+          }
+          hideField(el);
+        });
       });
       // Blocos de endereço por classe/testid
       document.querySelectorAll('[data-testid*="shipping"], [data-testid*="address"], [class*="shipping-address"], [class*="ShippingAddress"]').forEach(function (el) {
