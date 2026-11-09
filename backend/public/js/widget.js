@@ -21,52 +21,58 @@
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
   // 1b) Checkout slim: esconde campos desnecessários pra produto digital.
-  //     Telefone, CPF, endereço de entrega e checkbox de SMS são opcionais
-  //     (verificado: 8 compras aprovadas nos últimos 7d sem esses campos).
-  //     Remove `required` dos inputs escondidos pra não bloquear o submit.
-  try {
-    st.textContent += [
-      // Telefone (container com DDI + input)
-      '[name="cb-phone"]{display:none!important}',
-      '[name="cb-phone"]~*{display:none!important}',
-      // CPF/documento
-      '[name="document"]{display:none!important}',
-      // Endereço de entrega inteiro
-      '[class*="shipping"],[class*="Shipping"],[data-testid*="shipping"],[data-testid*="address"]{display:none!important}',
-      '[name*="shippingAddress"],[name*="zipCode"],[name*="street"],[name*="city"],[name*="number"],[name*="neighborhood"]{display:none!important}',
-      // Checkbox de SMS
-      '[name="acceptSms"]{display:none!important}',
-    ].join('\n');
-  } catch (e) {}
-  // Remove `required` e preenche valor default nos campos escondidos pra não
-  // travar a validação do React (o Paggins faz validação client-side no blur).
+  //     Verificado: 8 compras aprovadas nos últimos 7d sem telefone/CPF/endereço.
+  //     Esconde o wrapper .cb-floating-input (ou 2 níveis acima) de cada campo,
+  //     sem subir demais e esconder o formulário inteiro.
   try {
     function slimCheckout() {
-      // Seletores dos campos a esconder (o input + o wrapper/label pai)
-      var hide = [
-        'input[name="cb-phone"]', 'input[name="document"]',
-        'input[name*="shippingAddress"]', 'input[name*="zipCode"]',
-        'input[name*="street"]', 'input[name*="city"]',
-        'input[name*="number"]', 'input[name*="neighborhood"]',
-        'input[name*="state"]', 'input[name="acceptSms"]',
-        'select[name*="state"]'
-      ];
-      hide.forEach(function (sel) {
-        document.querySelectorAll(sel).forEach(function (el) {
-          el.removeAttribute('required');
-          el.setAttribute('aria-required', 'false');
-          // Subir 3 níveis pra pegar o wrapper/label do campo floating
-          var p = el; for (var i = 0; i < 4; i++) { if (p.parentElement) p = p.parentElement; }
-          p.style.setProperty('display', 'none', 'important');
-          p.style.setProperty('height', '0', 'important');
-          p.style.setProperty('overflow', 'hidden', 'important');
-          p.style.setProperty('margin', '0', 'important');
-          p.style.setProperty('padding', '0', 'important');
-        });
+      var HIDE = ['cb-phone', 'document']; // nomes dos inputs a esconder
+      var HIDE_ADDR = ['shippingAddress', 'zipCode', 'street', 'city', 'number', 'neighborhood', 'state', 'complement'];
+      function hideField(el) {
+        if (!el) return;
+        el.removeAttribute('required');
+        el.setAttribute('aria-required', 'false');
+        // Sobe até o wrapper .cb-floating-input ou no máximo 2 níveis
+        var wrap = el.closest('.cb-floating-input') || el.closest('[class*="rounded border"]');
+        if (!wrap) { wrap = el.parentElement; if (wrap) wrap = wrap.parentElement || wrap; }
+        if (wrap) {
+          wrap.style.setProperty('display', 'none', 'important');
+          wrap.style.setProperty('height', '0', 'important');
+          wrap.style.setProperty('overflow', 'hidden', 'important');
+          wrap.style.setProperty('margin', '0', 'important');
+          wrap.style.setProperty('padding', '0', 'important');
+        }
+      }
+      HIDE.forEach(function (n) {
+        document.querySelectorAll('input[name="' + n + '"]').forEach(hideField);
       });
-      // Esconde o bloco de SMS consent
+      // Telefone: wrapper com DDI select + input (container flex com mt-4)
+      document.querySelectorAll('input[name="cb-phone"]').forEach(function (el) {
+        var row = el.closest('[class*="mt-4"][class*="rounded"][class*="border"]') || (el.parentElement && el.parentElement.parentElement);
+        if (row) {
+          row.style.setProperty('display', 'none', 'important');
+          row.style.setProperty('height', '0', 'important');
+          row.style.setProperty('margin', '0', 'important');
+        }
+      });
+      // Endereço de entrega: cada campo + o título "Endereço de entrega"
+      HIDE_ADDR.forEach(function (n) {
+        document.querySelectorAll('input[name*="' + n + '"], select[name*="' + n + '"]').forEach(hideField);
+      });
+      // Blocos de endereço por classe/testid
+      document.querySelectorAll('[data-testid*="shipping"], [data-testid*="address"], [class*="shipping-address"], [class*="ShippingAddress"]').forEach(function (el) {
+        el.style.setProperty('display', 'none', 'important');
+      });
+      // Checkbox de SMS consent
       document.querySelectorAll('[data-testid="sms-consent"], [class*="smsConsent"], [class*="SmsConsent"]').forEach(function (el) {
         el.style.setProperty('display', 'none', 'important');
+      });
+      // O label "Receba alertas por SMS..." — é um <label> com checkbox
+      document.querySelectorAll('label').forEach(function (el) {
+        var t = el.textContent || '';
+        if (t.length < 120 && /alertas.*SMS|SMS.*alert|receba.*sms/i.test(t)) {
+          el.style.setProperty('display', 'none', 'important');
+        }
       });
     }
     slimCheckout();
