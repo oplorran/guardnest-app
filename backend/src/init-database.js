@@ -188,6 +188,8 @@ async function _initDatabaseCore() {
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
             );
         `);
+        // Upsell Rescue consulta webhooks recentes por vid — índice por data.
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_postback_logs_created ON postback_logs(created_at DESC);`);
         
         // Create capi_purchase_logs table for tracking Purchase event attribution
         await pool.query(`

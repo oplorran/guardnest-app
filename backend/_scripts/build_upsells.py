@@ -179,6 +179,9 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
     <script src="../polyfills.js?v=8.0"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="../upsell-tracking.js?v=$track_v"></script>
+    <!-- Upsell Rescue: se este step já foi pago (Paggins devolveu pro step
+         errado), pula pro próximo. Ver backend/src/routes/upsell-rescue.js -->
+    <script src="/js/upsell-rescue.js?v=1"></script>
     <script>
     (function () {
         function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }

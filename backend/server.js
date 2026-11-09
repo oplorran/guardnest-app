@@ -1439,6 +1439,10 @@ app.use('/api/zapi', domainGuard);
 // Public routes (health, leads, tracking, CAPI, refunds)
 app.use('/', publicRoutes);
 
+// Upsell Rescue: estado do funil de upsell por vid (contorna a corrida do
+// Paggins que manda o comprador pro thankyou antes do up2). Mesma origem.
+app.use('/', require('./src/routes/upsell-rescue'));
+
 // Email tracking routes (public - no auth, called from emails)
 app.use('/', trackingRoutes);
 
