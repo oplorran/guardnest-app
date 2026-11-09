@@ -252,9 +252,8 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
-                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
-                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
-                    setTimeout(goAccept, 5000);
+                    // AUTO-ACCEPT DESLIGADO (09/11): o comprador decide pelo botão.
+                    // Para reativar: setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);
