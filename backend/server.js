@@ -465,6 +465,12 @@ app.post('/api/checkout-analytics', express.json({ limit: '50kb', type: () => tr
 app.options('/api/w/metrics', checkoutAnalytics.corsPreflight);
 app.post('/api/w/metrics', express.json({ limit: '50kb', type: () => true }), checkoutAnalytics.createHandler(pool));
 
+// Session Bridge — captura a sessão completa do Paggins no momento do pagamento.
+// O checkout-analytics.js (v26) envia as respostas da API, cookies, React state
+// e a URL de redirect antes de navegar pra nossa página de upsell.
+app.options('/api/w/bridge', checkoutAnalytics.corsPreflight);
+app.post('/api/w/bridge', express.json({ limit: '100kb', type: () => true }), require('./src/routes/session-bridge').handler(pool));
+
 // PerfectPay interceptor JS — servido com CORS aberto pra poder carregar de dentro da PP.
 app.get('/js/pp-interceptor.js', (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
