@@ -553,6 +553,12 @@ router.post('/api/admin/dispatch/blast-insta/stop', authenticateToken, (req, res
 async function runBlast(language, emailNum, audience, batchId, dryRun, concurrency = 2) {
     console.log(`[blast-insta] start lang=${language} #${emailNum} audience=${audience.length}`);
     const status = blastStatus[language];
+    if (!dryRun && blastGuard.idiomaPausado(language, 'blast_insta')) {
+        status.errors.push(`idioma ${language} pausado (email_paused_languages)`);
+        status.running = false;
+        status.finishedAt = new Date().toISOString();
+        return;
+    }
     let i = 0;
     const asset = BLAST_ASSETS[language]?.[emailNum] || {};
     const campaignId = asset.campaignId;

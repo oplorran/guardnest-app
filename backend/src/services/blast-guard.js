@@ -392,4 +392,22 @@ function emControle(email, categoria) {
     return (h % 100) < pct;
 }
 
-module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, bloqueado, globalBlockClause, maybeAutoRamp, warmReserve, inReclaimWindow, MASS_LABELS, MASS_RECLAIM_HOUR, emControle, pctControle };
+// Idiomas com disparo PAUSADO (app_settings.email_paused_languages, ex.:
+// "es,fr,it,de"). Existe porque as páginas de recuperação desses idiomas
+// apontam pra checkouts PerfectPay desativados: cada e-mail vira clique em
+// "produto indisponível" e só gasta reputação de domínio. Vazio = nada pausado.
+//
+// Categorias que levam pro CONSOLE (créditos/app) não dependem desses checkouts
+// e seguem saindo: são as que vendem nesses idiomas.
+const PAUSA_ISENTAS = /^(nudge_credits|blast_app_console|credit_refusal|upsell_refusal)/;
+
+function idiomaPausado(language, categoria = '') {
+    const lang = String(language || '').toLowerCase().slice(0, 2);
+    if (!lang) return false;
+    if (categoria && PAUSA_ISENTAS.test(String(categoria))) return false;
+    const lista = String(appSettings.get('email_paused_languages', '') || '')
+        .toLowerCase().split(/[\s,]+/).filter(Boolean);
+    return lista.includes(lang);
+}
+
+module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, bloqueado, globalBlockClause, maybeAutoRamp, warmReserve, inReclaimWindow, MASS_LABELS, MASS_RECLAIM_HOUR, emControle, pctControle, idiomaPausado };

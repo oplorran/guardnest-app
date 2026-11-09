@@ -300,6 +300,7 @@ async function isSuppressed(email) {
 async function sendBlast({ to, subject, html, text, language = null, emailNum = 1, replyTo, domainsState, forceDomain, category = CATEGORY, headers, batchId = null }) {
     const key = apiKey();
     if (!key) return { sent: false, reason: 'not_configured' };
+    if (require('./blast-guard').idiomaPausado(language, category)) return { sent: false, reason: 'lang_paused' };
     if (await isSuppressed(to)) return { sent: false, reason: 'suppressed' };
 
     // Endereço não confirmado só sai por domínio maduro — ver isConfirmed.

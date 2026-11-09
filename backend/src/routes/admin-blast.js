@@ -664,6 +664,12 @@ router.post('/api/admin/dispatch/blast/stop', authenticateToken, (req, res) => {
 async function runBlast(language, audience, emailNum, batchId, dryRun) {
   console.log(`[blast] start lang=${language} emailNum=${emailNum} audience=${audience.length} dryRun=${dryRun}`);
   const status = blastStatus[language];
+  if (!dryRun && require('../services/blast-guard').idiomaPausado(language, 'blast')) {
+    status.errors.push(`idioma ${language} pausado (email_paused_languages)`);
+    status.running = false;
+    status.finishedAt = new Date().toISOString();
+    return;
+  }
   const CONCURRENCY = 4; // 4 parallel * 250ms = 16/sec per language
   let i = 0;
 

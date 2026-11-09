@@ -1011,6 +1011,12 @@ router.post('/api/admin/dispatch/blast4/stop', authenticateToken, (req, res) => 
 async function runBlast(language, audience, emailNum, batchId, dryRun, concurrency = 4) {
     console.log(`[blast-v4] start lang=${language} emailNum=${emailNum} audience=${audience.length} dryRun=${dryRun} concurrency=${concurrency} delay=${BASE_DELAY_MS}ms`);
     const status = blastStatus[language];
+    if (!dryRun && blastGuard.idiomaPausado(language, 'blast_recovery_v4')) {
+        status.errors.push(`idioma ${language} pausado (email_paused_languages)`);
+        status.running = false;
+        status.finishedAt = new Date().toISOString();
+        return;
+    }
     let i = 0;
 
     // Freio adaptativo: acelerar é seguro só enquanto o AC não reclama. Cada

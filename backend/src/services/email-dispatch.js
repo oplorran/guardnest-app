@@ -381,7 +381,11 @@ async function sendCampaignEmail(email, category, language, emailNum, opts = {})
   // suspendeu a conta do Resend uma vez, e a AC é hoje o único caminho do
   // marketing.
   try {
-    const veto = await require('./blast-guard').bloqueado(email);
+    const guard = require('./blast-guard');
+    if (guard.idiomaPausado(language, category)) {
+      return { result_code: 1, result_message: 'skipped_lang_paused', via: 'paused', skipped: true };
+    }
+    const veto = await guard.bloqueado(email);
     if (veto) {
       return { result_code: 1, result_message: `skipped_${veto}`, via: 'blocked', skipped: true };
     }
@@ -983,6 +987,10 @@ async function startBatchDispatch(category, language, batchSize = 500) {
 }
 
 async function runDispatch(category, language, batchSize, batchId) {
+  if (require('./blast-guard').idiomaPausado(language, category)) {
+    console.log(`⏸️ Dispatch ${category} ${language} pausado (email_paused_languages)`);
+    return;
+  }
   try {
     console.log(`📧 Starting FULL dispatch: ${category} ${language} (batch size: ${batchSize})`);
 

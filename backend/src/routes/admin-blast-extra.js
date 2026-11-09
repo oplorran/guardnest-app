@@ -751,6 +751,11 @@ const audClick3 = followupAudience('blast_clickers_3', 'blast_clickers_2', false
 
 async function runSimple(spec, language, audience, batchId, dryRun, concurrency, htmlFn) {
     const status = spec.status[language];
+    if (!dryRun && blastGuard.idiomaPausado(language, spec.category)) {
+        status.running = false;
+        status.errors.push(`idioma ${language} pausado (email_paused_languages)`);
+        return;
+    }
     let i = 0;
     const asset = spec.assets[language] || {};
     const campaignId = asset.campaignId;

@@ -804,6 +804,12 @@ router.post('/api/admin/dispatch/blast-insta-recovery/stop', authenticateToken, 
 async function runBlast(language, emailNum, audience, batchId, dryRun, concurrency = 2) {
     console.log(`[blast-insta-recovery] start lang=${language} #${emailNum} audience=${audience.length} dryRun=${dryRun} conc=${concurrency}`);
     const status = blastStatus[language];
+    if (!dryRun && blastGuard.idiomaPausado(language, 'blast_insta_recovery')) {
+        status.errors.push(`idioma ${language} pausado (email_paused_languages)`);
+        status.running = false;
+        status.finishedAt = new Date().toISOString();
+        return;
+    }
     let i = 0;
 
     const asset = BLAST_ASSETS[language]?.[emailNum] || {};
