@@ -23,6 +23,12 @@ router.get('/checkout-kill-switch', killSwitchStatusHandler);
 router.get('/w/config', killSwitchStatusHandler);
 
 async function killSwitchStatusHandler(req, res) {
+    // CORS aberto — o script roda em checkouts de terceiros (paggins.com,
+    // perfectpay.com, centerpag.com). Sem este header o fetch falha por CORS
+    // e o console do checkout enche de erros (visível pro comprador no DevTools,
+    // e cada erro gera uma Promise rejection que scripts de antifraude podem interpretar).
+    res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.set('Vary', 'Origin');
     try {
         // Verificar variável de ambiente primeiro (mais rápido)
         if (process.env.CHECKOUT_EMAIL_CAPTURE_DISABLED === 'true') {

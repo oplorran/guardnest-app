@@ -574,6 +574,15 @@ app.get('/js/widget-metrics.js', (req, res) => {
 
 // Kill switch para checkout scripts
 const checkoutKillSwitch = require('./src/routes/checkout-kill-switch');
+// Preflight CORS para /api/w/config (acessado de paggins.com/perfectpay.com)
+app.options('/api/w/config', (req, res) => {
+    res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.set('Vary', 'Origin');
+    res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+    res.set('Access-Control-Max-Age', '86400');
+    res.status(204).end();
+});
 app.use('/api', checkoutKillSwitch);
 
 // Captura de emails do checkout (versão segura)
