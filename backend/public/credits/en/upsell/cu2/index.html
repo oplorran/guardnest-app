@@ -138,7 +138,8 @@
             <p class="subhead">Tinder, Bumble, Hinge, and 12 more apps. If they have a profile, we find it — even if it’s set to private or uses a different name.</p>
             <div class="card"><h3>They Think No One Can Find It</h3><p>Private profiles, fake names, hidden photos — none of it matters. Our scanner cross-references their data across every major dating platform.</p></div>
             <a href="https://api.paggins.com/offers/b1adc04a-f05b-4728-b3cc-58c19fc1c41e/accept?offerProductId=49ff1f9a-60c5-448a-a7a0-b00515b15239" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/b1adc04a-f05b-4728-b3cc-58c19fc1c41e/decline" class="decline" id="declineCta">No thanks, I don’t need to check dating apps</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -244,6 +245,9 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);

@@ -186,7 +186,8 @@
             <p class="subhead">Standard reports wait in line for up to 72 hours. VIP jumps yours to the front and delivers everything in minutes.</p>
             <div class="card"><h3>In 3 Days, The Evidence Could Be Gone</h3><p>Messages get deleted. Status updates vanish. Profiles go silent. Every hour you wait is another hour they can clean up. VIP members don’t wait.</p></div>
             <a href="https://api.paggins.com/offers/7ac5a8b4-0ff1-445a-9c4d-608895bb421d/accept?offerProductId=84b4e35a-15b1-4283-858c-1feac0f25249" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/7ac5a8b4-0ff1-445a-9c4d-608895bb421d/decline" class="decline" id="declineCta">No thanks, I can wait a few days</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -292,6 +293,9 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);

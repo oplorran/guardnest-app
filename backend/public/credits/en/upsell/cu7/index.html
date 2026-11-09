@@ -138,7 +138,8 @@
             <p class="subhead">Every finding organized with dates, times and screenshots in a timestamped PDF. Download it, keep it forever, show it to whoever needs to see it.</p>
             <div class="card"><h3>Screenshots Disappear. This Doesn’t.</h3><p>A proper evidence file, organized the way a legal professional expects to see it. Timestamped, formatted, and yours to keep.</p></div>
             <a href="https://api.paggins.com/offers/ac436954-f3e9-45e0-875f-7f5217048032/accept?offerProductId=d4339f12-7880-4454-990d-3e2e7de89938" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/ac436954-f3e9-45e0-875f-7f5217048032/decline" class="decline" id="declineCta">No thanks, I don’t need a legal report</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -244,6 +245,9 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);

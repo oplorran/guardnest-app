@@ -138,7 +138,8 @@
             <p class="subhead">Stories vanish in 24 hours. Messages get unsent. Every hour you wait is another hour they can delete the evidence.</p>
             <div class="card"><h3>The Queue Is Real</h3><p>Every second counts. The longer you wait, the more they can erase. Priority members see results in minutes, not days.</p></div>
             <a href="https://api.paggins.com/offers/24a48139-2530-4153-abb9-0e2f3aa33f21/accept?offerProductId=88860a3f-3e78-47cb-93e1-26b8c843d1b8" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/24a48139-2530-4153-abb9-0e2f3aa33f21/decline" class="decline" id="declineCta">No thanks, I’ll wait in line</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -244,6 +245,9 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);

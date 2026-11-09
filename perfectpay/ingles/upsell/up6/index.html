@@ -184,7 +184,8 @@
             <p class="subhead">A burner phone, a work phone, a tablet — people use multiple devices to hide conversations. Monitor up to 3 devices with a single license.</p>
             <div class="card"><h3>The Clean Phone Is Never The Only Phone</h3><p>The phone they show you is the one with nothing on it. Add their other devices and see the conversations they thought were safe.</p></div>
             <a href="https://api.paggins.com/offers/88d3ad97-5d63-48b5-aa14-400b528a01a5/accept?offerProductId=67857dba-a7b7-4380-add8-e6e26323fdeb" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/88d3ad97-5d63-48b5-aa14-400b528a01a5/decline" class="decline" id="declineCta">No thanks, one device is enough</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -290,6 +291,9 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);

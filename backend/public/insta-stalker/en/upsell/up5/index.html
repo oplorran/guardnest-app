@@ -190,7 +190,8 @@
             <p class="subhead">Get a live feed of their activity — when they come online, who they interact with, what they like — the moment it happens.</p>
             <div class="card"><h3>Your Report Shows The Past. This Shows Now.</h3><p>The live feed catches what reports miss — the 2 AM activity, the deleted-within-seconds messages, the connections they make in real time.</p></div>
             <a href="https://api.paggins.com/offers/a61969d7-ec42-49a7-a760-e3a3915cb702/accept?offerProductId=ac15405f-3c27-40ea-91b8-2ef614cdf643" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/a61969d7-ec42-49a7-a760-e3a3915cb702/decline" class="decline" id="declineCta">No thanks, I don’t need real-time alerts</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -296,6 +297,9 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);

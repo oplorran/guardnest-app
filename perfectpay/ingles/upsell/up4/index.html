@@ -184,7 +184,8 @@
             <p class="subhead">Blue ticks, “online” status, “typing” indicator — WhatsApp tells them everything. Invisible Mode hides all of it.</p>
             <div class="card"><h3>One Blue Tick Changes Everything</h3><p>If they see you’re reading their messages at 3 AM, they’ll know you’re watching. Invisible Mode makes sure they never find out.</p></div>
             <a href="https://api.paggins.com/offers/6bf8fbe3-bbf8-406d-b15e-666a0313bca7/accept?offerProductId=b795e314-5715-4846-82b4-445e0125f96e" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/6bf8fbe3-bbf8-406d-b15e-666a0313bca7/decline" class="decline" id="declineCta">No thanks, skip this</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -290,6 +291,9 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);

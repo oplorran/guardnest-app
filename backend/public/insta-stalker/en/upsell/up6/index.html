@@ -190,7 +190,8 @@
             <p class="subhead">Secret accounts are where people hide what they don’t want you to see. Unlock 5 extra profiles and investigate them all in the same report.</p>
             <div class="card"><h3>The Main Account Is The Clean One</h3><p>The real activity happens on the account nobody knows about. Add their secret account, their backup, or the person they keep talking to.</p></div>
             <a href="https://api.paggins.com/offers/811a12c8-7f85-455f-a730-d0dff1dd5502/accept?offerProductId=a145c149-a27b-4720-a552-75be593e79b6" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/811a12c8-7f85-455f-a730-d0dff1dd5502/decline" class="decline" id="declineCta">No thanks, one profile is enough</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -296,6 +297,9 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);

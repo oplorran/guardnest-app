@@ -170,7 +170,8 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
             <p class="subhead">$subhead</p>
             <div class="card"><h3>$card_title</h3><p>$card_body</p></div>
             <a href="$accept" class="btn-continue" id="mainCta" role="button">$cta</a>
-            <a href="$decline_url" class="decline" id="declineCta">$decline</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> $brand</div></footer>
         </div>
     </div>
@@ -276,6 +277,9 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);

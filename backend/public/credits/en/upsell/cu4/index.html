@@ -138,7 +138,8 @@
             <p class="subhead">Real-time GPS tracking plus a full history of every location they’ve visited. Recurring routes, late-night stops, addresses they never mentioned.</p>
             <div class="card"><h3>Locations Don’t Lie</h3><p>Words can be rehearsed. Locations can’t. See the places they go when they think no one is watching.</p></div>
             <a href="https://api.paggins.com/offers/850f507c-4234-4dce-b603-c462673d53ac/accept?offerProductId=94be223a-6220-4396-8831-bd1aceb0e052" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/850f507c-4234-4dce-b603-c462673d53ac/decline" class="decline" id="declineCta">No thanks, I don’t need to know where they go</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -244,6 +245,9 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);

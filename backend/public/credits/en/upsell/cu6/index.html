@@ -138,7 +138,8 @@
             <p class="subhead">Our AI analyzes their activity patterns, flags the real red flags and predicts what they’re likely to do next — then tells you exactly how to handle it.</p>
             <div class="card"><h3>The Signs Are Already There</h3><p>Late-night logins, deleted chats, sudden pattern changes — the AI sees connections a human would miss and explains them in plain words.</p></div>
             <a href="https://api.paggins.com/offers/a0bdde3b-2082-4e41-8069-5bd20a6e60e7/accept?offerProductId=867e9dbb-53f4-470b-9cde-cfa5eede2451" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/a0bdde3b-2082-4e41-8069-5bd20a6e60e7/decline" class="decline" id="declineCta">No thanks, I’ll figure it out myself</a>
+            <!-- botão de recusa removido (decisão 09/11): só "Continue" + auto-accept 5s -->
+
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
         </div>
     </div>
@@ -244,6 +245,9 @@
                     setTimeout(function () { ov.style.display = 'none'; }, 500);
                     try { window.scrollTo(0, 0); } catch (e) {}
                     try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT (reativado 09/11): 5s após revelar a oferta, aceita
+                    // sozinho (só dispara se houver URL válida do Paggins — goAccept guarda).
+                    setTimeout(goAccept, 5000);
                 }, 450);
             }
         }, TICK);
