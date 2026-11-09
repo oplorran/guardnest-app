@@ -20,6 +20,16 @@
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
+  // 1b) Fix zoom no iOS: inputs com font < 16px fazem o Safari dar zoom ao focar.
+  //     Forçamos 16px nos inputs + viewport com maximum-scale=1. É o fix padrão
+  //     recomendado pela Apple. Não afeta o layout (os inputs já têm 48px de altura).
+  try {
+    st.textContent += '\ninput,select,textarea{font-size:16px!important}';
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp && vp.content && vp.content.indexOf('maximum-scale') === -1) {
+      vp.content = vp.content.replace(/,?\s*$/, ', maximum-scale=1');
+    }
+  } catch (e) {}
   // 2) Fallback em JS — garante o ocultamento mesmo em navegadores SEM :has()
   //    e pega o badge/aviso por TEXTO caso a Paggins mude o data-testid. Roda
   //    já, no DOMContentLoaded, num MutationObserver (3s) e em alguns rAF.
