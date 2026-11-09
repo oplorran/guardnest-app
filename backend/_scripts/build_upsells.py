@@ -219,8 +219,12 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
                     el.setAttribute('href', u.toString().replace(/%7C/gi, '|'));
                 } catch (e) {}
             }
-            if (yes) { if (au) yes.setAttribute('href', au); else appendParams(yes); }
-            if (no)  { if (du) no.setAttribute('href', du);  else appendParams(no); }
+            // SEMPRE repassa os parâmetros da VSL pra URL de aceite/recusa (o Paggins
+            // pede isso pra sessão/params seguirem até o fim do fluxo). Antes a gente
+            // só repassava no fallback; na URL injetada ia cru → o Paggins perdia o
+            // contexto e não reinjetava no up2+ (só 22% chegavam com acceptUrl).
+            if (yes) { if (au) yes.setAttribute('href', au); appendParams(yes); }
+            if (no)  { if (du) no.setAttribute('href', du);  appendParams(no); }
         }
         wireCtas();
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireCtas);
