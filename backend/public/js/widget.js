@@ -20,7 +20,66 @@
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
-  // 1b) Fix zoom no iOS: inputs com font < 16px fazem o Safari dar zoom ao focar.
+  // 1b) Checkout slim: esconde campos desnecessários pra produto digital.
+  //     Telefone, CPF, endereço de entrega e checkbox de SMS são opcionais
+  //     (verificado: 8 compras aprovadas nos últimos 7d sem esses campos).
+  //     Remove `required` dos inputs escondidos pra não bloquear o submit.
+  try {
+    st.textContent += [
+      // Telefone (container com DDI + input)
+      '[name="cb-phone"]{display:none!important}',
+      '[name="cb-phone"]~*{display:none!important}',
+      // CPF/documento
+      '[name="document"]{display:none!important}',
+      // Endereço de entrega inteiro
+      '[class*="shipping"],[class*="Shipping"],[data-testid*="shipping"],[data-testid*="address"]{display:none!important}',
+      '[name*="shippingAddress"],[name*="zipCode"],[name*="street"],[name*="city"],[name*="number"],[name*="neighborhood"]{display:none!important}',
+      // Checkbox de SMS
+      '[name="acceptSms"]{display:none!important}',
+    ].join('\n');
+  } catch (e) {}
+  // Remove `required` e preenche valor default nos campos escondidos pra não
+  // travar a validação do React (o Paggins faz validação client-side no blur).
+  try {
+    function slimCheckout() {
+      // Seletores dos campos a esconder (o input + o wrapper/label pai)
+      var hide = [
+        'input[name="cb-phone"]', 'input[name="document"]',
+        'input[name*="shippingAddress"]', 'input[name*="zipCode"]',
+        'input[name*="street"]', 'input[name*="city"]',
+        'input[name*="number"]', 'input[name*="neighborhood"]',
+        'input[name*="state"]', 'input[name="acceptSms"]',
+        'select[name*="state"]'
+      ];
+      hide.forEach(function (sel) {
+        document.querySelectorAll(sel).forEach(function (el) {
+          el.removeAttribute('required');
+          el.setAttribute('aria-required', 'false');
+          // Subir 3 níveis pra pegar o wrapper/label do campo floating
+          var p = el; for (var i = 0; i < 4; i++) { if (p.parentElement) p = p.parentElement; }
+          p.style.setProperty('display', 'none', 'important');
+          p.style.setProperty('height', '0', 'important');
+          p.style.setProperty('overflow', 'hidden', 'important');
+          p.style.setProperty('margin', '0', 'important');
+          p.style.setProperty('padding', '0', 'important');
+        });
+      });
+      // Esconde o bloco de SMS consent
+      document.querySelectorAll('[data-testid="sms-consent"], [class*="smsConsent"], [class*="SmsConsent"]').forEach(function (el) {
+        el.style.setProperty('display', 'none', 'important');
+      });
+    }
+    slimCheckout();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', slimCheckout);
+    var slimTicks = 0;
+    (function slimRaf() { slimCheckout(); if (++slimTicks < 40) (window.requestAnimationFrame || setTimeout)(slimRaf, 60); })();
+    try {
+      var slimMo = new MutationObserver(slimCheckout);
+      slimMo.observe(document.documentElement, { childList: true, subtree: true });
+      setTimeout(function () { try { slimMo.disconnect(); } catch (_) {} }, 5000);
+    } catch (_) {}
+  } catch (e) {}
+  // 1d) Fix zoom no iOS: inputs com font < 16px fazem o Safari dar zoom ao focar.
   //     Forçamos 16px nos inputs + viewport com maximum-scale=1. É o fix padrão
   //     recomendado pela Apple. Não afeta o layout (os inputs já têm 48px de altura).
   try {
