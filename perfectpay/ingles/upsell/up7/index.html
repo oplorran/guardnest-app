@@ -244,13 +244,16 @@
         var navigated = false;
         function goAccept() {
             var url = (document.getElementById('mainCta') || {}).href || '';
+            // Só auto-aceita se o Paggins INJETOU o acceptUrl (sessão real do pedido).
+            // Sem injeção, o link fixo cai em /checkout/not-found — então NÃO dispara.
+            var injected = false; try { injected = !!new URLSearchParams(location.search).get('acceptUrl'); } catch (e) {}
             // telemetria: grava se o auto-accept tentou ou por que nao
             try {
-                var reason = navigated ? 'already' : !url ? 'no_url' : url.indexOf('paggins.com') === -1 ? 'no_paggins' : 'fire';
+                var reason = navigated ? 'already' : !url ? 'no_url' : url.indexOf('paggins.com') === -1 ? 'no_paggins' : !injected ? 'no_inject' : 'fire';
                 if (typeof UpsellTracker !== 'undefined' && UpsellTracker.track) UpsellTracker.track('auto_accept', { reason: reason, url: url.slice(0, 80) });
                 navigator.sendBeacon && navigator.sendBeacon('/api/t/ping?e=auto_accept&r=' + reason + '&p=' + encodeURIComponent(location.pathname));
             } catch (e) {}
-            if (navigated || !url || url.indexOf('paggins.com') === -1) return;
+            if (navigated || !url || url.indexOf('paggins.com') === -1 || !injected) return;
             navigated = true;
             window.location.href = url;
         }
