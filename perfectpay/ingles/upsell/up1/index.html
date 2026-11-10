@@ -84,11 +84,17 @@
     .loading-step.active .step-icon.pending{border-color:var(--green);}
     .loading-step .step-icon.check{background:var(--green);color:#fff;border:0;}
     /* Loading overlay ao clicar em aceitar */
-    .pay-loading{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:system-ui,-apple-system,sans-serif;}
+    .pay-loading{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,-apple-system,sans-serif;}
+    .pay-loading .pay-lock{font-size:28px;animation:pulse-lock 1.8s ease-in-out infinite;}
+    @keyframes pulse-lock{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.12)}}
     .pay-loading .spinner{width:36px;height:36px;border:3.5px solid #e5e7eb;border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;}
     @keyframes spin{to{transform:rotate(360deg)}}
-    .pay-loading .pay-text{font-size:15px;color:#374151;font-weight:600;text-align:center;}
-    .pay-loading .pay-sub{font-size:13px;color:#9ca3af;text-align:center;margin-top:-8px;}
+    .pay-loading .pay-text{font-size:16px;color:#111827;font-weight:700;text-align:center;letter-spacing:-.2px;}
+    .pay-loading .pay-sub{font-size:13px;color:#6b7280;text-align:center;margin-top:-6px;line-height:1.5;}
+    .pay-loading .pay-steps{list-style:none;padding:0;margin:8px 0 0;text-align:left;font-size:13px;color:#9ca3af;}
+    .pay-loading .pay-steps li{padding:3px 0;transition:color .4s,opacity .4s;}
+    .pay-loading .pay-steps li.done{color:#16a34a;}
+    .pay-loading .pay-steps li.active{color:#374151;font-weight:600;}
     .page.hidden-content{opacity:0;pointer-events:none;}
     .page.reveal-content{animation:fade .5s ease forwards;}
     @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -196,9 +202,16 @@
 
     <!-- Loading overlay (escondido até clicar) -->
     <div class="pay-loading" id="payLoading" style="display:none;">
+        <div class="pay-lock">&#128274;</div>
         <div class="spinner"></div>
-        <div class="pay-text">Processing your payment...</div>
-        <div class="pay-sub">Please wait, do not close this page.</div>
+        <div class="pay-text">Activating Your Access...</div>
+        <div class="pay-sub">Securing your slot &mdash; this only takes a moment.</div>
+        <ul class="pay-steps" id="paySteps">
+            <li class="active">&#9679; Verifying your account</li>
+            <li>&#9679; Reserving your license</li>
+            <li>&#9679; Enabling premium features</li>
+            <li>&#9679; Finalizing setup</li>
+        </ul>
     </div>
 
             <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
@@ -268,6 +281,15 @@
             cta.addEventListener('click', function () {
                 var lo = document.getElementById('payLoading');
                 if (lo) lo.style.display = 'flex';
+                // Anima os steps um por um
+                var steps = document.querySelectorAll('#paySteps li');
+                var idx = 0;
+                var iv = setInterval(function () {
+                    if (idx > 0 && steps[idx - 1]) { steps[idx - 1].classList.remove('active'); steps[idx - 1].classList.add('done'); steps[idx - 1].textContent = '\u2713 ' + steps[idx - 1].textContent.replace(/^[\u25CF\u2713]\s*/, ''); }
+                    if (idx < steps.length) { steps[idx].classList.add('active'); }
+                    else { clearInterval(iv); }
+                    idx++;
+                }, 2200);
             });
         }
 
