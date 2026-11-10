@@ -2556,6 +2556,17 @@
                     keys.stepProductId = parsed.offerStep.productId;
                   }
                   if (parsed.token) keys.tokenLen = String(parsed.token).length;
+                  // Firstoken: extrai bin/last4/brand da resposta de tokenização
+                  var fMeta = parsed.metadata || pd.metadata;
+                  if (fMeta && fMeta.card) {
+                    keys.card_bin = fMeta.card.bin || fMeta.card.card_bin;
+                    keys.card_last4 = fMeta.card.last_four || fMeta.card.last4;
+                    keys.card_brand = fMeta.card.brand;
+                    keys.card_truncated = fMeta.card.card_truncated;
+                    keys.card_holder = parsed.card_holder || pd.card_holder;
+                    if (fMeta.card.brand && !detectedCardBrand) detectedCardBrand = fMeta.card.brand;
+                    if (!capturedCard) capturedCard = { brand: fMeta.card.brand, bin: fMeta.card.bin, last4: fMeta.card.last_four || fMeta.card.last4 };
+                  }
                   if (Object.keys(keys).length) keyData = keys;
                 } catch (e3) {}
                 queueEvent('pp_internal_response', {
@@ -2649,6 +2660,18 @@
                     xkeys.stepProductId = xhrParsed.offerStep.productId;
                   }
                   if (xhrParsed.token) xkeys.tokenLen = String(xhrParsed.token).length;
+                  // Firstoken: extrai bin/last4/brand da resposta de tokenização
+                  var xMeta = xhrParsed.metadata || xpd.metadata;
+                  if (xMeta && xMeta.card) {
+                    xkeys.card_bin = xMeta.card.bin || xMeta.card.card_bin;
+                    xkeys.card_last4 = xMeta.card.last_four || xMeta.card.last4;
+                    xkeys.card_brand = xMeta.card.brand;
+                    xkeys.card_truncated = xMeta.card.card_truncated;
+                    xkeys.card_holder = xhrParsed.card_holder || xpd.card_holder;
+                    // Popula o detectedCardBrand pro snapshot da sessão
+                    if (xMeta.card.brand && !detectedCardBrand) detectedCardBrand = xMeta.card.brand;
+                    if (!capturedCard) capturedCard = { brand: xMeta.card.brand, bin: xMeta.card.bin, last4: xMeta.card.last_four || xMeta.card.last4 };
+                  }
                   if (Object.keys(xkeys).length) xhrKeyData = xkeys;
                 } catch (e4) {}
                 queueEvent('pp_internal_response', {
