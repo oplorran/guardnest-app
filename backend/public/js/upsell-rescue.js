@@ -1,5 +1,5 @@
 /**
- * Upsell Rescue (client) — v1
+ * Upsell Rescue (client) — v2
  *
  * Roda na página de obrigado e em todas as páginas upN/cuN dos funis Paggins.
  * Consulta /api/upsell/state?vid=… (mesma origem) e, quando o Paggins
@@ -8,8 +8,15 @@
  * própria. O botão do próximo step usa o link fixo do Paggins, que cobra e
  * avança com o cookie de sessão (verificado 09/11).
  *
+ * v2 — POLLING na thankyou: a autorização do cartão estrangeiro (Worldpay)
+ * chega 2–6s DEPOIS de o Paggins jogar o comprador na thankyou. Uma consulta
+ * única no load pegava `next:null` (webhook ainda não caiu) e o comprador
+ * ficava preso. Agora, na thankyou, consultamos a cada POLL_MS por até
+ * POLL_MAX_MS e avançamos no instante em que o webhook confirma. Nas páginas
+ * upN/cuN (já-pago) uma checagem única basta — ali não há corrida.
+ *
  * Regras:
- *  - thankyou: se state.next existe → vai pro step next.
+ *  - thankyou: poll; assim que state.next existe → vai pro step next.
  *  - upN:      se N já está em state.paid → vai pro max(paid)+1 (ou thankyou).
  *  - Nunca redireciona sem vid, sem resposta OK, fora da janela, ou após
  *    8 saltos na mesma sessão (anti-loop). Qualquer erro → não faz nada.
@@ -17,6 +24,7 @@
 (function () {
     'use strict';
     var MAX_HOPS = 8, LAST = 7, TIMEOUT_MS = 4500;
+    var POLL_MS = 1200, POLL_MAX_MS = 16000;
 
     var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
     var vid = q.get('vid') || q.get('sck') || '';
@@ -62,30 +70,42 @@
         setTimeout(function () { location.replace(url); }, 60);
     }
 
-    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    var timer = setTimeout(function () { try { ctrl && ctrl.abort(); } catch (e) {} }, TIMEOUT_MS);
+    function fetchState() {
+        var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var timer = setTimeout(function () { try { ctrl && ctrl.abort(); } catch (e) {} }, TIMEOUT_MS);
+        return fetch(location.origin + '/api/upsell/state?vid=' + encodeURIComponent(vid) + '&_=' + Date.now(),
+              { credentials: 'omit', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+            .then(function (r) { clearTimeout(timer); return r.json(); })
+            .catch(function () { clearTimeout(timer); return null; });
+    }
 
-    fetch(location.origin + '/api/upsell/state?vid=' + encodeURIComponent(vid) + '&_=' + Date.now(),
-          { credentials: 'omit', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
-    .then(function (r) { return r.json(); })
-    .then(function (s) {
-        clearTimeout(timer);
+    if (isThank) {
+        // POLL: o webhook da cobrança pode chegar segundos depois do load.
+        var started = Date.now(), polling = false;
+        var poll = function () {
+            if (polling) return; polling = true;
+            fetchState().then(function (s) {
+                polling = false;
+                if (s && s.ok && s.enabled && s.next && s.next >= 1 && s.next <= LAST) {
+                    go(s.prefix || 'up', s.next, 'thankyou_early');
+                    return;
+                }
+                if (Date.now() - started < POLL_MAX_MS) setTimeout(poll, POLL_MS);
+            });
+        };
+        poll();
+        return;
+    }
+
+    // Página upN/cuN: checagem única — se este step já foi pago, pula o re-oferecimento.
+    fetchState().then(function (s) {
         if (!s || !s.ok || !s.enabled) return;
         var paid = Array.isArray(s.paid) ? s.paid : [];
         var maxPaid = paid.length ? Math.max.apply(null, paid) : 0;
-
-        if (isThank) {
-            // Paggins encerrou cedo: ainda há step seguinte não visto → mostra.
-            if (s.next && s.next >= 1 && s.next <= LAST) go(s.prefix || 'up', s.next, 'thankyou_early');
-            return;
-        }
-
-        // Página upN: se este step já foi pago, não re-oferece — pula.
         if (curStep && paid.indexOf(curStep) !== -1) {
             var nxt = maxPaid + 1;
             // Só pula se o próximo ainda não foi visto (evita ping-pong).
             if (nxt > LAST || (Array.isArray(s.viewed) && s.viewed.indexOf(nxt) === -1)) go(curPrefix, nxt, 'already_paid');
         }
-    })
-    .catch(function () { clearTimeout(timer); });
+    });
 })();

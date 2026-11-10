@@ -54,8 +54,10 @@
     .center{text-align:center;}
     /* Recusa: visível só pra tráfego orgânico. Com utm_source/src (anúncio),
        a página vira "etapa de ativação" — só o Continue. */
-    .decline{display:block;text-align:center;margin:16px 0 0;font-size:13px;color:#9ca3af;text-decoration:none;}
-    html.paid .decline{display:none!important;}
+    /* Escondido por padrão (anti-flash/pulo). Só aparece quando o JS decide que
+       é orgânico (html.organic). Assim nunca renderiza visível pra depois sumir. */
+    .decline{display:none;text-align:center;margin:16px 0 0;font-size:13px;color:#9ca3af;text-decoration:none;}
+    html.organic .decline{display:block;}
     .unlock-box{background:var(--green-weak);border:1px solid var(--green-border);border-radius:14px;padding:16px 18px;margin:0 0 22px;}
     .unlock-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#c2410c;margin:0 0 8px;}
     .unlock-sub{font-size:14px;color:var(--text);margin:0;line-height:1.45;}
@@ -175,7 +177,7 @@
     <script src="../upsell-tracking.js?v=3.2"></script>
     <!-- Upsell Rescue: se este step já foi pago (Paggins devolveu pro step
          errado), pula pro próximo. Ver backend/src/routes/upsell-rescue.js -->
-    <script src="/js/upsell-rescue.js?v=1"></script>
+    <script src="/js/upsell-rescue.js?v=2"></script>
     <script>
     (function () {
         function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -189,7 +191,8 @@
             var q0 = new URLSearchParams(location.search);
             var paid = !!(q0.get('utm_source') || q0.get('src') || ls('utm_source') || ls('insta_utm_source') || ls('src') || ss('utm_source') || ls('zs_paid') === '1');
             if (paid) { document.documentElement.classList.add('paid'); try { localStorage.setItem('zs_paid', '1'); } catch (e) {} }
-        } catch (e) {}
+            else { document.documentElement.classList.add('organic'); }
+        } catch (e) { document.documentElement.classList.add('organic'); }
 
         // Wiring dos CTAs com as URLs do Paggins.
         //

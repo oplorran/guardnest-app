@@ -45,6 +45,19 @@ function readPage(lang, step) {
   }
 }
 
+// As páginas de crédito não-EN são legado (geradas antes do Upsell Rescue existir)
+// e o gerador atual só produz EN, então não as regenera. Sem o script, o comprador
+// europeu (it/es/fr/de/pt) não é resgatado quando o Paggins encerra o funil cedo.
+// Injetamos o script em tempo de request pra toda página que não o tenha — cobre
+// o legado sem tocar nos arquivos nem no layout.
+const RESCUE_TAG = '<script src="/js/upsell-rescue.js?v=2"></script>';
+function ensureRescue(html) {
+  if (!html || html.indexOf('upsell-rescue.js') !== -1) return html;
+  return html.indexOf('</body>') !== -1
+    ? html.replace('</body>', RESCUE_TAG + '\n</body>')
+    : html + RESCUE_TAG;
+}
+
 router.get('/credits/upsell/:step', async (req, res) => {
   const step = String(req.params.step || '').toLowerCase();
   if (!STEPS.has(step)) return res.status(404).send('Not found');
@@ -80,7 +93,7 @@ router.get('/credits/upsell/:step', async (req, res) => {
   }
 
   res.set('Cache-Control', 'no-store');
-  res.type('html').send(localizeAssets(html, lang));
+  res.type('html').send(ensureRescue(localizeAssets(html, lang)));
 });
 
 module.exports = router;
