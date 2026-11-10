@@ -182,7 +182,7 @@ $head_extra    <meta name="viewport" content="width=device-width, initial-scale=
             <p class="subhead">$subhead</p>
             <div class="card"><h3>$card_title</h3><p>$card_body</p></div>
             <a href="$accept" class="btn-continue" id="mainCta" role="button">$cta</a>
-            <!-- botão de recusa removido (decisão 09/11): só "Continue" -->
+            <a href="$decline_url" class="decline" id="declineCta">$decline</a>
 
     <!-- Loading overlay (escondido até clicar) -->
     <div class="pay-loading" id="payLoading" style="display:none;">
