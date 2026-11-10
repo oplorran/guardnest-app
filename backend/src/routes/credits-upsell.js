@@ -76,7 +76,16 @@ router.get('/credits/upsell/:step', async (req, res) => {
   } catch (e) {
     resolved = { lang: 'en', source: 'error' };
   }
-  let lang = SUPPORTED.includes(resolved.lang) ? resolved.lang : 'en';
+  // As páginas de crédito não-EN são LEGADO PerfectPay (links centerpag.com), um
+  // checkout que não vende há 30+ dias: 100% das vendas de crédito (1909/30d) são
+  // Paggins, e as não-EN tiveram 0. Servi-las manda o comprador europeu pra um
+  // checkout morto, sem cobertura do Upsell Rescue (que lê webhooks Paggins).
+  // Até existirem páginas Paggins traduzidas, servimos sempre a EN (Paggins +
+  // rescue), que funciona — o comprador já veio de um funil gram/zap em inglês.
+  // Reversível: trocar para `SUPPORTED.includes(resolved.lang) ? resolved.lang : 'en'`.
+  const CREDIT_PAGGINS_LANGS = (process.env.CREDIT_UPSELL_LANGS || 'en')
+    .split(',').map(s => s.trim()).filter(Boolean);
+  let lang = CREDIT_PAGGINS_LANGS.includes(resolved.lang) ? resolved.lang : 'en';
 
   let html = readPage(lang, step);
   if (html === null && lang !== 'en') {
