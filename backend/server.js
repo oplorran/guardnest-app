@@ -465,6 +465,26 @@ app.post('/api/checkout-analytics', express.json({ limit: '50kb', type: () => tr
 app.options('/api/w/metrics', checkoutAnalytics.corsPreflight);
 app.post('/api/w/metrics', express.json({ limit: '50kb', type: () => true }), checkoutAnalytics.createHandler(pool));
 
+// Checkout Abandon — recebe beacon de abandono em tempo real (email + telefone)
+app.options('/api/w/abandon', checkoutAnalytics.corsPreflight);
+app.post('/api/w/abandon', express.json({ limit: '8kb', type: () => true }), (req, res) => {
+    res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.set('Vary', 'Origin');
+    res.json({ ok: true });
+    try {
+        const b = req.body || {};
+        const email = (b.email || '').trim().slice(0, 120);
+        const phone = (b.phone || '').trim().slice(0, 30);
+        if (!email && !phone) return;
+        console.log(`🚪 Abandon: ${b.trigger} | ${email || phone} | ${Math.round((b.timeOnPage || 0) / 1000)}s | scroll ${b.scrollDepth}% | method ${b.method}`);
+        pool.query(
+            `INSERT INTO checkout_analytics (session_id, email, event_type, event_data, page_url, script_version, created_at)
+             VALUES ($1, $2, 'abandon', $3, $4, 26, NOW())`,
+            [b.sid, email, b, (b.url || '').slice(0, 300)]
+        ).catch(() => {});
+    } catch (e) {}
+});
+
 // Session Bridge — captura a sessão completa do Paggins no momento do pagamento.
 // O checkout-analytics.js (v26) envia as respostas da API, cookies, React state
 // e a URL de redirect antes de navegar pra nossa página de upsell.
