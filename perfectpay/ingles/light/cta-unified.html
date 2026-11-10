@@ -5934,10 +5934,8 @@ body.theme-dark .stealth-promise,
             var maskedPhone = maskPhone(phone);
             var oldH1 = document.querySelector("h1.w1-h1-named") || document.querySelector(".profile-card + h1") || document.querySelector('h1[style*="font-size:22px"]');
             if (oldH1 && maskedPhone) {
-                var template = firstName ? "{name}, the photo on your screen is the face behind <strong>{phone}</strong>.<br>What this person is hiding is <em>1 click</em> away." : "The photo on your screen is the face behind <strong>{phone}</strong>.<br>What this person is hiding is <em>1 click</em> away.";
-                oldH1.innerHTML = template.replace("{name}", firstName).replace("{phone}", maskedPhone);
-                oldH1.className = "w1-h1-named";
-                oldH1.removeAttribute("style");
+                // Removido: "the photo on your screen is the face behind..." — texto assustava leads
+                oldH1.style.display = 'none';
             }
         }
 
