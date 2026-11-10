@@ -15,7 +15,7 @@ Atualizado em 2026-11-10 — 3129 arquivos, 882.1 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-11-10 | [`2026-11-10-12a3e1ba`](./2026-11-10-12a3e1ba.md) | 427 | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-10 | [`2026-11-10-12a3e1ba`](./2026-11-10-12a3e1ba.md) | 430 | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-09 | [`2026-11-09-12a3e1ba`](./2026-11-09-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-08 | [`2026-11-08-f67f563e`](./2026-11-08-f67f563e.md) | 1 | um amigo quer construir um sistema de cloaker igual ao nosso |
 | 2026-11-08 | [`2026-11-08-12a3e1ba`](./2026-11-08-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |

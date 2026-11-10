@@ -4864,20 +4864,11 @@ body.theme-dark #vslContainer,
         function setLoading(on, label) { var b = $('igContinueBtn'); b.classList.toggle('loading', !!on); if (label) b.textContent = label; }
 
         window.igShowStep = function () {
-            // Step do Instagram REMOVIDO: vai direto pras conversas.
+            // Step do Instagram PULADO: marca como done e segue pra análise.
             // Motivo: o lead veio pelo funil de WhatsApp, pode não saber o @ do alvo.
-            try {
-                track('ig_step_skipped');
-                var urlParams = new URLSearchParams(window.location.search);
-                var gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
-                var genderParam = gender ? '&gender=' + gender : '';
-                var phone = currentPhone || localStorage.getItem('targetPhone') || '';
-                var dest = 'conversas.html?phone=' + encodeURIComponent(phone) + genderParam;
-                window.location.href = (typeof TrackingUtils !== 'undefined') ? TrackingUtils.appendUTMs(dest) : dest;
-            } catch (e) {
-                // Fallback: mostra o step do Instagram se algo falhar
-                showScreen('screenInsta');
-            }
+            try { track('ig_step_skipped'); } catch (e) {}
+            window.__igDone = true;
+            igProceedToAnalysis();
         };
         window.igReset = function () {
             state.step = 'idle'; state.profile = null;
