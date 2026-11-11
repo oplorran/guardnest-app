@@ -57,14 +57,33 @@
     } catch (_) {}
   }
 
-  // Roda 1× no DOMContentLoaded + 1× com delay (pega conteúdo lazy do Paggins)
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', hideSubsText);
-  } else {
-    hideSubsText();
+  // ── 4. Troca email de suporte (support@paggins.com → nosso) ──
+  var SUPPORT_EMAIL = 'suportwhatsdetect@gmail.com';
+  function swapSupportEmail() {
+    try {
+      document.querySelectorAll('a[href*="support@paggins"], a[href*="mailto:support"]').forEach(function (a) {
+        a.href = 'mailto:' + SUPPORT_EMAIL;
+        a.textContent = SUPPORT_EMAIL;
+      });
+      // Pega menções em texto solto também
+      document.querySelectorAll('span, p, a, div').forEach(function (el) {
+        if (el.children && el.children.length > 2) return;
+        if (el.textContent && el.textContent.indexOf('support@paggins') > -1) {
+          el.textContent = el.textContent.replace(/support@paggins\.com/g, SUPPORT_EMAIL);
+        }
+      });
+    } catch (_) {}
   }
-  setTimeout(hideSubsText, 1500);
-  setTimeout(hideSubsText, 3500);
+
+  // Roda tudo 1× no DOMContentLoaded + 2× com delay (pega conteúdo lazy do Paggins)
+  function runAll() { hideSubsText(); swapSupportEmail(); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', runAll);
+  } else {
+    runAll();
+  }
+  setTimeout(runAll, 1500);
+  setTimeout(runAll, 3500);
 
   // ── 4. Scripts externos (UTMify etc.) — mantidos como antes ──
   var s0 = document.getElementsByTagName('script')[0];
