@@ -70,35 +70,12 @@
       setTimeout(function () { try { mo.disconnect(); } catch (_d) {} }, 3000);
     } catch (_m) {}
   } catch (e) {}
-  // 3) Checkbox "Salvar cartão": marca por padrão e esconde.
-  try {
-    function forceSaveCard() {
-      document.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
-        var lbl = (cb.closest('label') || cb.parentElement || {}).textContent || '';
-        if (!/salvar|save|próximas compras|future purchase/i.test(lbl)) return;
-        if (!cb.checked) {
-          cb.checked = true;
-          cb.dispatchEvent(new Event('change', { bubbles: true }));
-          cb.dispatchEvent(new Event('click', { bubbles: true }));
-        }
-        var wrap = cb.closest('label') || cb.parentElement;
-        if (wrap) {
-          wrap.style.setProperty('display', 'none', 'important');
-          wrap.style.setProperty('height', '0', 'important');
-          wrap.style.setProperty('overflow', 'hidden', 'important');
-        }
-      });
-    }
-    forceSaveCard();
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', forceSaveCard);
-    var scTicks = 0;
-    (function scRaf() { forceSaveCard(); if (++scTicks < 30) (window.requestAnimationFrame || setTimeout)(scRaf, 80); })();
-    try {
-      var scMo = new MutationObserver(forceSaveCard);
-      scMo.observe(document.documentElement, { childList: true, subtree: true });
-      setTimeout(function () { try { scMo.disconnect(); } catch (_) {} }, 4000);
-    } catch (_) {}
-  } catch (e) {}
+  // 3) Checkbox "Salvar cartão" — DESLIGADO (11/11).
+  // O script tentava marcar e esconder, mas o React do Paggins desfazia a
+  // marcação, e a checkbox ficava escondida E desmarcada → sem efeito real
+  // (save_on=0 em todas as sessões de 3 dias). Melhor deixar visível pro
+  // comprador decidir. Para religar, descomente o bloco abaixo.
+  // try { function forceSaveCard() { ... } } catch (e) {}
   var s0 = document.getElementsByTagName('script')[0];
   function load(src) {
     var s = document.createElement('script');
