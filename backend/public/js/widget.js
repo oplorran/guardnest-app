@@ -45,7 +45,7 @@
         if (nodes[i].parentElement) nodes[i].parentElement.style.setProperty('display', 'none', 'important');
       }
       // b) texto solto — só folhas curtas, sem varrer 'body *'
-      var candidates = document.querySelectorAll('span, p, small, div > small, label, [class*="subscription"], [class*="recur"]');
+      var candidates = document.querySelectorAll('span, p, small, div, label, [class*="subscription"], [class*="recur"]');
       for (var j = 0; j < candidates.length; j++) {
         var el = candidates[j];
         if (el.children && el.children.length > 2) continue;
