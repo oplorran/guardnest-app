@@ -492,7 +492,7 @@
         }
     };
     function fbDetectLang() {
-        try { var m = (location.pathname || '').toLowerCase().match(/\/(en|es|pt|fr|de|it)(\/|$)/); if (m) return m[1]; } catch (e) {}
+        try { var m = ((window.__ZS_VPATH||location.pathname) || '').toLowerCase().match(/\/(en|es|pt|fr|de|it)(\/|$)/); if (m) return m[1]; } catch (e) {}
         // Domínio próprio serve o funil na raiz (sem idioma no caminho).
         try { var hl = (document.documentElement.lang || '').toLowerCase().slice(0, 2); if (FB_NAMES[hl]) return hl; } catch (e) {}
         return 'en';

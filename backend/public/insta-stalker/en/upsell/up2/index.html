@@ -312,7 +312,7 @@
             try {
                 var reason = navigated ? 'already' : !url ? 'no_url' : url.indexOf('paggins.com') === -1 ? 'no_paggins' : !injected ? 'no_inject' : 'fire';
                 if (typeof UpsellTracker !== 'undefined' && UpsellTracker.track) UpsellTracker.track('auto_accept', { reason: reason, url: url.slice(0, 80) });
-                navigator.sendBeacon && navigator.sendBeacon('/api/t/ping?e=auto_accept&r=' + reason + '&p=' + encodeURIComponent(location.pathname));
+                navigator.sendBeacon && navigator.sendBeacon('/api/t/ping?e=auto_accept&r=' + reason + '&p=' + encodeURIComponent((window.__ZS_VPATH||location.pathname)));
             } catch (e) {}
             if (navigated || !url || url.indexOf('paggins.com') === -1 || !injected) return;
             navigated = true;

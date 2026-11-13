@@ -2860,7 +2860,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
         </div>
         <script>
         (function(){
-            var p = window.location.pathname;
+            var p = (window.__ZS_VPATH||location.pathname);
             var lang = 'en';
             if (p.indexOf('/espanhol') !== -1) lang = 'es';
             else if (p.indexOf('/portugues') !== -1) lang = 'pt';
@@ -3752,7 +3752,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
         (function() {
             var cl = document.getElementById('convList');
             if (!cl) return;
-            var p = window.location.pathname;
+            var p = (window.__ZS_VPATH||location.pathname);
             var lang = 'en';
             if (p.indexOf('/espanhol/') !== -1) lang = 'es';
             else if (p.indexOf('/portugues/') !== -1) lang = 'pt';

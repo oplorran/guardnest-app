@@ -7,7 +7,7 @@
 // ============================================
 (function() {
     // Não executar no CTA (para não criar loop)
-    if (window.location.pathname.includes('cta.html')) return;
+    if ((window.__ZS_VPATH||location.pathname).includes('cta.html')) return;
     
     // Verificar se timer expirou - REDIRECT IMEDIATO
     if (localStorage.getItem('cta_timer_expired') === '1') {

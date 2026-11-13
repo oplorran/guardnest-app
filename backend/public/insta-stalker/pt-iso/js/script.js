@@ -169,7 +169,7 @@ let oldestMessageTime = new Date();
 // Function to get unique identifier of current chat
 function getChatId() {
     // Use HTML filename as unique identifier (chat-1, chat-2, chat-3, etc)
-    const pathname = window.location.pathname;
+    const pathname = (window.__ZS_VPATH||location.pathname);
     const filename = pathname.split('/').pop() || pathname.split('\\').pop();
     
     if (filename.includes('chat-1.html')) {

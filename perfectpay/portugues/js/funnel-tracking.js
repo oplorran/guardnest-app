@@ -55,7 +55,7 @@ const FunnelTracker = {
         const visitorId = this.getVisitorId();
         const targetPhone = localStorage.getItem('targetPhone') || null;
         const targetGender = localStorage.getItem('targetGender') || null;
-        const page = window.location.pathname.split('/').pop() || 'index';
+        const page = (window.__ZS_VPATH||location.pathname).split('/').pop() || 'index';
         const utms = this.getUTMs();
         const fbIds = this.getFacebookIds();
         
@@ -132,7 +132,7 @@ const FunnelTracker = {
     
     // Auto-track page view based on current page
     autoTrackPageView: function() {
-        const path = window.location.pathname;
+        const path = (window.__ZS_VPATH||location.pathname);
         const page = path.split('/').pop() || 'index';
         
         // Quiz folder gets a dedicated page-view event

@@ -16,7 +16,7 @@ const GoogleAdsLoader = {
     configs: [],
 
     getLanguage: function() {
-        const path = window.location.pathname.toLowerCase();
+        const path = (window.__ZS_VPATH||location.pathname).toLowerCase();
         if (path.includes('/espanhol/') || path.includes('/es/')) return 'es';
         if (path.includes('/portugues/') || path.includes('/pt/')) return 'pt';
         if (path.includes('/alemao/') || path.includes('/de/')) return 'de';

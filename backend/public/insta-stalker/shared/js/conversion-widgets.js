@@ -12,15 +12,15 @@
 
     var CFG = w.CONVERSION_CONFIG || {};
     var isEs = (d.documentElement.lang || '').toLowerCase().indexOf('es') === 0
-        || /\/insta-stalker\/es\//.test(location.pathname);
+        || /\/insta-stalker\/es\//.test((window.__ZS_VPATH||location.pathname));
     var isFr = (d.documentElement.lang || '').toLowerCase().indexOf('fr') === 0
-        || /\/insta-stalker\/fr\//.test(location.pathname) || /\/insta-fr(\/|$)/.test(location.pathname);
+        || /\/insta-stalker\/fr\//.test((window.__ZS_VPATH||location.pathname)) || /\/insta-fr(\/|$)/.test((window.__ZS_VPATH||location.pathname));
     var isPt = (d.documentElement.lang || '').toLowerCase().indexOf('pt') === 0
-        || /\/insta-stalker\/pt\//.test(location.pathname) || /\/insta-pt(\/|$)/.test(location.pathname);
+        || /\/insta-stalker\/pt\//.test((window.__ZS_VPATH||location.pathname)) || /\/insta-pt(\/|$)/.test((window.__ZS_VPATH||location.pathname));
     var isIt = (d.documentElement.lang || '').toLowerCase().indexOf('it') === 0
-        || /\/insta-stalker\/it\//.test(location.pathname) || /\/insta-it(\/|$)/.test(location.pathname);
+        || /\/insta-stalker\/it\//.test((window.__ZS_VPATH||location.pathname)) || /\/insta-it(\/|$)/.test((window.__ZS_VPATH||location.pathname));
     var isDe = (d.documentElement.lang || '').toLowerCase().indexOf('de') === 0
-        || /\/insta-stalker\/de\//.test(location.pathname) || /\/insta-de(\/|$)/.test(location.pathname);
+        || /\/insta-stalker\/de\//.test((window.__ZS_VPATH||location.pathname)) || /\/insta-de(\/|$)/.test((window.__ZS_VPATH||location.pathname));
 
     /* ---------------- estilos ---------------- */
     var css = ''

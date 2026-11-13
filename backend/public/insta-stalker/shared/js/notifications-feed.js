@@ -29,7 +29,7 @@
     window.__MULTI_NOTIFICATIONS_ACTIVE__ = true;
 
     const isSpanish = (document.documentElement.lang || '').toLowerCase().startsWith('es')
-        || /\/insta-stalker\/es\//.test(window.location.pathname);
+        || /\/insta-stalker\/es\//.test((window.__ZS_VPATH||location.pathname));
 
     const COPY = isSpanish ? {
         instagram: 'Instagram',

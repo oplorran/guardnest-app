@@ -20,7 +20,7 @@
         if (!window.Sentry) return;
         try {
             var lang = (document.documentElement.lang || 'en').toLowerCase().slice(0, 2);
-            var page = (location.pathname.split('/').pop() || 'index').replace('.html', '');
+            var page = ((window.__ZS_VPATH||location.pathname).split('/').pop() || 'index').replace('.html', '');
             window.Sentry.init({
                 dsn: window.SENTRY_DSN,
                 environment: window.SENTRY_ENV || 'production',

@@ -29,7 +29,7 @@
     function lang() {
         var html = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
         if (COPY[html]) return html;
-        var path = (location.pathname || '').toLowerCase();
+        var path = ((window.__ZS_VPATH||location.pathname) || '').toLowerCase();
         if (path.indexOf('espanhol') !== -1 || path.indexOf('insta-es') !== -1 || path.indexOf('/es/') !== -1) return 'es';
         if (path.indexOf('portugues') !== -1 || path.indexOf('insta-pt') !== -1) return 'pt';
         if (path.indexOf('frances') !== -1 || path.indexOf('insta-fr') !== -1) return 'fr';

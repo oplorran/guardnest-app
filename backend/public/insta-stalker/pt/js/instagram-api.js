@@ -1616,7 +1616,7 @@ console.log('✅ Instagram API loaded (Backend Proxy) - Full Penetration Mode');
 // checkout e disparado no checkout.js ao clicar em comprar.
 (function autoTrackInstaStep() {
     try {
-        var path = (location.pathname || '').toLowerCase();
+        var path = ((window.__ZS_VPATH||location.pathname) || '').toLowerCase();
         var map = [
             ['analyzing', 'analyzing'],
             ['lead-capture', 'lead_capture'],

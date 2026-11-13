@@ -1,7 +1,7 @@
 (function() {
     'use strict';
 
-    var DEST = (window.location.pathname.indexOf('/quiz/') !== -1) ? '../dashboard.html' : 'dashboard.html';
+    var DEST = ((window.__ZS_VPATH||location.pathname).indexOf('/quiz/') !== -1) ? '../dashboard.html' : 'dashboard.html';
     var _fromPhone = (window.location.search.indexOf('from_phone=true') !== -1);
     var TOTAL = 4; /* QUIZ_REDUCED_3Q_V1 */
     var ACTIVE = TOTAL - 1; /* GENDER_Q1_REMOVED_V1 */

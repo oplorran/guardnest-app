@@ -126,7 +126,7 @@
         if (tag.startsWith('fr')) return 'fr';
         if (tag.startsWith('it')) return 'it';
         if (tag.startsWith('de')) return 'de';
-        const p = window.location.pathname;
+        const p = (window.__ZS_VPATH||location.pathname);
         if (/\/insta-stalker\/es\//.test(p) || /\/insta-es\//.test(p)) return 'es';
         if (/\/insta-pt\//.test(p)) return 'pt';
         if (/\/insta-fr\//.test(p)) return 'fr';

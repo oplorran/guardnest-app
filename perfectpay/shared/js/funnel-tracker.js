@@ -46,7 +46,7 @@
 
     // Detect funnel language from URL
     function detectLanguage() {
-        const path = window.location.pathname.toLowerCase();
+        const path = (window.__ZS_VPATH||location.pathname).toLowerCase();
         const host = window.location.hostname.toLowerCase();
 
         if (path.includes('/mtz-en') || host.includes('mtz-en')) return 'en';
@@ -63,7 +63,7 @@
     // Detect channel (whatsapp vs instagram) so the funnel key matches the
     // canonical registry keys (whatsapp-en, insta-es, ...).
     function detectChannel() {
-        const path = window.location.pathname.toLowerCase();
+        const path = (window.__ZS_VPATH||location.pathname).toLowerCase();
         const host = window.location.hostname.toLowerCase();
         if (path.includes('/insta') || host.includes('insta') ||
             path.includes('/report-') || path.includes('/vw')) return 'insta';
@@ -76,7 +76,7 @@
 
     // Detect funnel source (mtz vs main)
     function detectSource() {
-        const path = window.location.pathname.toLowerCase();
+        const path = (window.__ZS_VPATH||location.pathname).toLowerCase();
         if (path.includes('/mtz-')) return 'mtz';
         return 'main';
     }
@@ -138,7 +138,7 @@
 
     // Auto-detect page and send the matching canonical view event
     function autoTrack() {
-        const path = window.location.pathname.toLowerCase();
+        const path = (window.__ZS_VPATH||location.pathname).toLowerCase();
         const page = path.split('/').pop()?.replace('.html', '') || 'index';
 
         if (page === 'phone') {

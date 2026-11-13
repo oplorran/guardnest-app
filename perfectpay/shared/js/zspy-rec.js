@@ -26,7 +26,7 @@
                 try {
                     var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
                     var fcp = 0; try { var pe = performance.getEntriesByType('paint').filter(function (e) { return e.name === 'first-contentful-paint'; })[0]; fcp = pe ? Math.round(pe.startTime) : 0; } catch (e) {}
-                    var p = (location.pathname || '').toLowerCase();
+                    var p = ((window.__ZS_VPATH||location.pathname) || '').toLowerCase();
                     var ch = (p.indexOf('/instagram') >= 0 || p.indexOf('/insta') >= 0) ? 'insta' : 'whatsapp';
                     var lang = 'en';
                     if (/\/es(\/|$)/.test(p) || p.indexOf('/espanhol') >= 0) lang = 'es';
@@ -67,7 +67,7 @@
     var VID = (function () { try { return localStorage.getItem('visitor_id') || localStorage.getItem('zap_visitor_id') || localStorage.getItem('zspy_vid') || ''; } catch (e) { return ''; } })();
 
     function detect() {
-        var p = (location.pathname || '').toLowerCase();
+        var p = ((window.__ZS_VPATH||location.pathname) || '').toLowerCase();
         var ch = (p.indexOf('/instagram') >= 0 || p.indexOf('/insta') >= 0) ? 'insta' : 'whatsapp';
         var lang = 'en';
         if (p.indexOf('/espanhol') >= 0 || /\/es(\/|$)/.test(p)) lang = 'es';

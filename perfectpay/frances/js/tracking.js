@@ -40,7 +40,7 @@ const WhatSpyTracking = {
                     self.scrollMilestonesReached[milestone] = true;
                     self.trackEvent('ScrollDepth', { 
                         percent: milestone,
-                        page: window.location.pathname
+                        page: (window.__ZS_VPATH||location.pathname)
                     });
                 }
             });
@@ -73,7 +73,7 @@ const WhatSpyTracking = {
                     self.timeEventsTriggered[seconds] = true;
                     self.trackEvent('TimeOnPage', { 
                         seconds: seconds,
-                        page: window.location.pathname
+                        page: (window.__ZS_VPATH||location.pathname)
                     });
                 }
             });
@@ -87,7 +87,7 @@ const WhatSpyTracking = {
      */
     trackButtonClicks: function() {
         // Skip generic ButtonClick on quiz - we use dedicated quiz events instead
-        if (window.location.pathname.indexOf('/quiz/') !== -1) return;
+        if ((window.__ZS_VPATH||location.pathname).indexOf('/quiz/') !== -1) return;
         document.addEventListener('click', (e) => {
             const button = e.target.closest('button, .btn, [role="button"]');
             if (!button) return;
@@ -99,7 +99,7 @@ const WhatSpyTracking = {
             this.trackEvent('ButtonClick', {
                 button_text: buttonText,
                 button_class: buttonClass,
-                page: window.location.pathname
+                page: (window.__ZS_VPATH||location.pathname)
             });
         });
     },
@@ -114,7 +114,7 @@ const WhatSpyTracking = {
             phoneInput.addEventListener('focus', () => {
                 this.trackEvent('FormStart', {
                     field: 'phone',
-                    page: window.location.pathname
+                    page: (window.__ZS_VPATH||location.pathname)
                 });
             }, { once: true });
         }

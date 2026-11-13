@@ -2974,7 +2974,7 @@ body.theme-dark #vslContainer,
                 var data = {
                     visitorId: vid,
                     event: 'avatar_outcome_v1',
-                    page: location.pathname,
+                    page: (window.__ZS_VPATH||location.pathname),
                     metadata: Object.assign({ outcome: outcome, ua: navigator.userAgent.slice(0,160) }, extra || {})
                 };
                 var url = (window.ZAPSPY_API_URL || location.origin) + '/api/track';

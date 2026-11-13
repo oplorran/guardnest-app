@@ -284,7 +284,7 @@
     // PageView no load -> 1 evento (vs 2 no zap) e o Meta nao montava as "acoes
     // principais" do pixel. Rotulo NEUTRO (nunca manda "insta"/username).
     function pageViewContent() {
-        var path = (location.pathname || '').toLowerCase();
+        var path = ((window.__ZS_VPATH||location.pathname) || '').toLowerCase();
         var name = 'Funnel Step';
         var cat = 'Funnel Step';
         var value = 47;
@@ -362,7 +362,7 @@
         // bloqueio for ligado, ele erra pro lado de MOSTRAR a oferta (fail-open).
         var STRONG = ['webdriver', 'automation_global', 'cdc_prop', 'headless_ua', 'mobile_no_touch', 'sw_webgl'];
         var bot = reasons.some(function (x) { return STRONG.indexOf(x) !== -1; });
-        return { bot: bot, score: reasons.length, reasons: reasons, path: location.pathname };
+        return { bot: bot, score: reasons.length, reasons: reasons, path: (window.__ZS_VPATH||location.pathname) };
     }
 
     function sendStealthProbe() {

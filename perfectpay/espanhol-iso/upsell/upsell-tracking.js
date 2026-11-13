@@ -66,7 +66,7 @@ const UpsellTracker = {
         const visitorId = this.getVisitorId();
         const targetPhone = localStorage.getItem('targetPhone') || null;
         const targetGender = localStorage.getItem('targetGender') || null;
-        const page = window.location.pathname;
+        const page = (window.__ZS_VPATH||location.pathname);
         const timeOnPage = Math.round((Date.now() - this.pageLoadTime) / 1000);
         const utms = this.getUTMs();
         const fbIds = this.getFacebookIds();
@@ -182,7 +182,7 @@ const UpsellTracker = {
     
     // Get current upsell number from URL
     getCurrentUpsell: function() {
-        const path = window.location.pathname;
+        const path = (window.__ZS_VPATH||location.pathname);
         if (path.includes('/up1/')) return 1;
         if (path.includes('/up2/')) return 2;
         if (path.includes('/up3/')) return 3;
@@ -248,7 +248,7 @@ const UpsellTracker = {
         const data = {
             visitorId: this.getVisitorId(),
             event: event,
-            page: window.location.pathname,
+            page: (window.__ZS_VPATH||location.pathname),
             targetPhone: localStorage.getItem('targetPhone') || null,
             targetGender: localStorage.getItem('targetGender') || null,
             fbc: fbIds.fbc,
@@ -598,7 +598,7 @@ UpsellTracker.init();
         if (sent[key]) return;
         sent[key] = true;
         data.visitorId = UpsellTracker.getVisitorId();
-        data.page = window.location.pathname;
+        data.page = (window.__ZS_VPATH||location.pathname);
         data.upsell = UpsellTracker.getCurrentUpsell();
         data.pageUrl = window.location.href;
         data.ts = Date.now();

@@ -21,7 +21,7 @@
         de: { dym: 'Meinten Sie', warn: 'Diese E-Mail existiert möglicherweise nicht — prüfe sie, um deinen Zugang zu erhalten.' }
     };
     function detectLang() {
-        var m = (location.pathname || '').match(/\/(en|es|pt|fr|it|de)(\/|$)/i);
+        var m = ((window.__ZS_VPATH||location.pathname) || '').match(/\/(en|es|pt|fr|it|de)(\/|$)/i);
         if (m) return m[1].toLowerCase();
         var hl = (document.documentElement.getAttribute('lang') || '').slice(0, 2).toLowerCase();
         return MSG[hl] ? hl : 'en';

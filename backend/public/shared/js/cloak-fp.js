@@ -72,7 +72,7 @@
 
         function beacon(n, t) {
             try {
-                var payload = JSON.stringify({ h: n >= 2, s: n, where: where, path: location.pathname, tells: t });
+                var payload = JSON.stringify({ h: n >= 2, s: n, where: where, path: (window.__ZS_VPATH||location.pathname), tells: t });
                 if (navigator.sendBeacon) {
                     navigator.sendBeacon('/api/cloak/fp', new Blob([payload], { type: 'application/json' }));
                 } else {

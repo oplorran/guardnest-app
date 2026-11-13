@@ -35,7 +35,7 @@
 
     var EP = '/api/t/event';
 
-    function path() { return (location.pathname || '').toLowerCase(); }
+    function path() { return ((window.__ZS_VPATH||location.pathname) || '').toLowerCase(); }
 
     function detectFunnel() {
         var p = path();

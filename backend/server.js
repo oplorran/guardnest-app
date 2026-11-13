@@ -1217,6 +1217,19 @@ const ZS_RESTORE_JS = "(function(){try{var u=new URL(location.href),z=u.searchPa
     + "var s=JSON.parse(decodeURIComponent(escape(atob(z))));"
     + "for(var k in s){if(Object.prototype.hasOwnProperty.call(s,k)&&typeof s[k]==='string')localStorage.setItem(k,s[k]);}"
     + "u.searchParams.delete('zs');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}})();";
+// Parâmetros da URL do mirror que acompanham o lead de etapa em etapa (os do
+// próprio cloaker + atribuição). Os de página (phone, gender, username…) vêm do destino.
+const MIRROR_KEEP_PARAM = /^(twr|utm_)|^(cwr|cname|domain|placement|adset|adname|site|ad_id|xid|fbclid|gclid|ttclid|atk|ref|src|aff|afiliado|afil)$/i;
+// Referer de uma página servida via mirror (domínio liberado em front_domains e
+// com o caminho da campanha) — é pra lá que a navegação do funil deve voltar.
+function mirrorReferer(req) {
+    let u;
+    try { u = new URL(req.get('referer') || ''); } catch (e) { return null; }
+    if (!/^https?:$/.test(u.protocol) || !u.pathname || u.pathname === '/') return null;
+    const h = u.hostname.toLowerCase();
+    const mirrors = appSettings.getList('front_domains');
+    return (mirrors.includes(h) || mirrors.includes(h.replace(/^www\./, ''))) ? u : null;
+}
 const _directFunnelStatic = {};
 const _directFunnelLight = {}; // dir → caminho da light/phone.html (ou null se não é funil Zap)
 if (Object.keys(DIRECT_FUNNEL_DOMAINS).length) {
@@ -1243,28 +1256,73 @@ app.use((req, res, next) => {
         const light = path.join(root, 'light', 'phone.html');
         _directFunnelLight[dir] = fs.existsSync(light) ? light : null;
     }
+    const isGet = req.method === 'GET' || req.method === 'HEAD';
+    const isZap = !!_directFunnelLight[dir];
+    const pageDir = isZap ? path.join(root, 'light') : root;
+
+    // Mirror de cloaker (TWR): ele espelha UMA URL (a raiz deste domínio) e repassa
+    // a query. Cada etapa do funil vira "<mirror>/<campanha>/?pg=<página>", e a
+    // navegação que escapar pra cá (o <base> do mirror aponta pra este host) volta
+    // pro mirror — o domínio da oferta nunca aparece na barra.
+    const navPage = /^\/(?:light\/)?([a-z0-9-]+)\.html$/i.exec(p);
+    if (isGet && navPage
+        && (req.get('sec-fetch-mode') || 'navigate') === 'navigate'
+        && (req.get('sec-fetch-dest') || 'document') === 'document') {
+        const m = mirrorReferer(req);
+        if (m && fs.existsSync(path.join(pageDir, navPage[1] + '.html'))) {
+            const q = new URLSearchParams();
+            m.searchParams.forEach((v, k) => { if (MIRROR_KEEP_PARAM.test(k)) q.set(k, v); });
+            Object.entries(req.query || {}).forEach(([k, v]) => {
+                if (k !== 'zs' && k !== 'pg' && typeof v === 'string') q.set(k, v);
+            });
+            q.set('pg', navPage[1]);
+            res.set('Cache-Control', 'no-store');
+            // UTMify lê o pipe cru (nome|id): desfaz o %7C do URLSearchParams.
+            return res.redirect(302, m.origin + m.pathname + '?' + q.toString().replace(/%7C/gi, '|'));
+        }
+    }
+
     // Funil Zap: a raiz é a phone.html LIGHT (o index.html da pasta manda pro
     // phone.html não-light, desatualizado). Mesmo truque do /whatsapp/{lang}.
     // Páginas da raiz com versão light (/conversas.html, /account.html, /cta-unified.html…)
     // também servem a light: mirrors de cloaker (TWR) injetam <base href="https://host/">
     // antes da nossa, e aí a navegação relativa cairia nas páginas antigas da raiz.
-    const rootPage = /^\/([a-z0-9-]+\.html)$/i.exec(p);
-    let lightFile = (p === '/' || p === '/index.html') ? _directFunnelLight[dir] : null;
-    if (_directFunnelLight[dir] && !lightFile && rootPage) {
-        const cand = path.join(root, 'light', rootPage[1]);
-        if (fs.existsSync(cand)) lightFile = cand;
+    const isRoot = p === '/' || p === '/index.html';
+    const pg = isRoot && typeof (req.query || {}).pg === 'string' && /^[a-z0-9-]+$/i.test(req.query.pg) ? req.query.pg : null;
+    const viaMirror = !!(req.query && (req.query.pg || req.query.twrclid || req.query.twr_test));
+    let pageFile = null;
+    let pageName = '';
+    if (pg && fs.existsSync(path.join(pageDir, pg + '.html'))) {
+        pageFile = path.join(pageDir, pg + '.html');
+        pageName = pg + '.html';
+    } else if (isRoot && isZap) {
+        pageFile = _directFunnelLight[dir];
+        pageName = 'phone.html';
+    } else if (isRoot && viaMirror && fs.existsSync(path.join(root, 'index.html'))) {
+        pageFile = path.join(root, 'index.html');
+    } else if (isZap && navPage && fs.existsSync(path.join(root, 'light', navPage[1] + '.html'))) {
+        pageFile = path.join(root, 'light', navPage[1] + '.html');
+        pageName = navPage[1] + '.html';
     }
-    if (lightFile && (req.method === 'GET' || req.method === 'HEAD')) {
+    if (pageFile && isGet) {
         try {
-            let html = fs.readFileSync(lightFile, 'utf8');
-            if (!/<base\s/i.test(html)) html = html.replace('<head>', '<head>\n    <base href="/light/">');
+            let html = fs.readFileSync(pageFile, 'utf8');
+            const inject = (tag) => { html = html.replace(/<head[^>]*>/i, (h) => h + '\n    ' + tag); };
+            if (isZap && !/<base\s/i.test(html)) inject('<base href="/light/">');
             // zs= traz o estado do lead quando ele chega vindo de um mirror (outro
             // domínio, localStorage vazio). Precisa rodar antes de qualquer script.
-            if (req.query && req.query.zs) html = html.replace('<head>', '<head>\n    <script>' + ZS_RESTORE_JS + '</script>');
+            if (req.query && req.query.zs) inject('<script>' + ZS_RESTORE_JS + '</script>');
+            if (viaMirror) {
+                // Sob mirror o pathname é o da campanha (/<hash>/): os scripts que
+                // detectam etapa/idioma/canal/tema pelo caminho leem __ZS_VPATH.
+                // O referrer completo deixa a navegação seguinte voltar pro mirror.
+                const vpath = '/' + dir.replace(/^perfectpay\//, '') + (isZap ? '/light/' : '/') + pageName;
+                inject('<meta name="referrer" content="unsafe-url"><script>window.__ZS_VPATH=' + JSON.stringify(vpath) + ';</script>');
+            }
             res.set('Cache-Control', 'no-cache');
             return res.type('html').send(html);
         } catch (e) {
-            return res.redirect(302, '/light/' + (rootPage && lightFile !== _directFunnelLight[dir] ? rootPage[1] : 'phone.html'));
+            if (isZap) return res.redirect(302, '/light/' + (pageName || 'phone.html'));
         }
     }
     if (!_directFunnelStatic[dir]) {
