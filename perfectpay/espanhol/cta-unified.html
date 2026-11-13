@@ -4054,7 +4054,10 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
 
         function handlePurchase() {
-            showResponsibilityPopup();
+            // Sem o popup "your report is ready": o clique de compra já vai pro checkout.
+            // AddToCart + InitiateCheckout (pixel + CAPI) disparam em proceedToCheckout().
+            if (typeof showCheckoutRedirecting === 'function') showCheckoutRedirecting();
+            proceedToCheckout();
         }
 
         function showResponsibilityPopup() {

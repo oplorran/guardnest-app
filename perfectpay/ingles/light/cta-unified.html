@@ -4678,16 +4678,10 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
 
         function handlePurchase() {
-            // DIRECT_CHECKOUT_V1 (tema WhatsApp): sem o popup "your report is ready" — vai direto
-            // pro checkout. O InitiateCheckout + AddToCart (FacebookCAPI / fbq + CAPI) e o beacon
-            // `checkout_click` continuam sendo disparados DENTRO de proceedToCheckout(), antes do
-            // redirect de 1,2 s — agora já no 1º clique (antes só marcavam após o 2º clique, no popup).
-            if (document.documentElement.getAttribute('data-theme') === 'wa') {
-                showCheckoutRedirecting();
-                proceedToCheckout();
-                return;
-            }
-            showResponsibilityPopup();
+            // Sem o popup "your report is ready": o clique de compra já vai pro checkout.
+            // AddToCart + InitiateCheckout (pixel + CAPI) disparam em proceedToCheckout().
+            if (typeof showCheckoutRedirecting === 'function') showCheckoutRedirecting();
+            proceedToCheckout();
         }
 
         // Feedback visual nos CTAs enquanto o tracking completa e o redirect acontece.
