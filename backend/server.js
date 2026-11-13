@@ -1212,6 +1212,11 @@ function directFunnelRoot(dir) {
         ? path.join(__dirname, '..', dir)
         : path.join(__dirname, 'public', dir);
 }
+const ZS_RESTORE_JS = "(function(){try{var u=new URL(location.href),z=u.searchParams.get('zs');if(!z)return;"
+    + "z=z.replace(/-/g,'+').replace(/_/g,'/');while(z.length%4)z+='=';"
+    + "var s=JSON.parse(decodeURIComponent(escape(atob(z))));"
+    + "for(var k in s){if(Object.prototype.hasOwnProperty.call(s,k)&&typeof s[k]==='string')localStorage.setItem(k,s[k]);}"
+    + "u.searchParams.delete('zs');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}})();";
 const _directFunnelStatic = {};
 const _directFunnelLight = {}; // dir → caminho da light/phone.html (ou null se não é funil Zap)
 if (Object.keys(DIRECT_FUNNEL_DOMAINS).length) {
@@ -1253,6 +1258,9 @@ app.use((req, res, next) => {
         try {
             let html = fs.readFileSync(lightFile, 'utf8');
             if (!/<base\s/i.test(html)) html = html.replace('<head>', '<head>\n    <base href="/light/">');
+            // zs= traz o estado do lead quando ele chega vindo de um mirror (outro
+            // domínio, localStorage vazio). Precisa rodar antes de qualquer script.
+            if (req.query && req.query.zs) html = html.replace('<head>', '<head>\n    <script>' + ZS_RESTORE_JS + '</script>');
             res.set('Cache-Control', 'no-cache');
             return res.type('html').send(html);
         } catch (e) {

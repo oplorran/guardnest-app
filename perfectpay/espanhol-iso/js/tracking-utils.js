@@ -179,6 +179,26 @@ const TrackingUtils = {
             if (ppRef && !params.has(ppName) && !params.has('ref') && !params.has('src')) {
                 params.set(ppName, ppRef);
             }
+            // Sob mirror de cloaker (<base> apontando pra outro domínio) o próximo
+            // passo abre em outro domínio, com localStorage vazio. Leva o estado do
+            // lead na URL (zs=); o servidor o restaura no destino antes dos scripts.
+            try {
+                var baseOrigin = new URL(document.baseURI).origin;
+                var dest = new URL(base, document.baseURI);
+                if (baseOrigin !== location.origin && dest.origin !== location.origin && !params.has('zs')) {
+                    var keys = ['targetPhone','target_phone','targetGender','target_gender','targetName','targetAvatar','targetAvatarBlurred','targetOsint',
+                        'userWhatsApp','userPhoneNumber','userName','userEmail','leadWhatsApp','userCountryCode','userCountry','detectedCountry','userCity','userState','userGeo',
+                        'deletedMsgs','deletedMedia','hiddenContacts','lateNightCount','suspiciousCount','totalMsgs','riskDay','accessExpiresAt','funnelProgress','zsTheme',
+                        'zap_visitor_id','funnelVisitorId','visitorId','_fbc','_fbp','fbclid_raw','gclid','adToken','affiliateRef','affiliateRefName','pp_ref',
+                        'instagram_target_username','instagram_target_profile',
+                        'utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_source_exp','utm_medium_exp','utm_campaign_exp','utm_content_exp','utm_term_exp'];
+                    var state = {};
+                    keys.forEach(function (k) { var v = localStorage.getItem(k); if (v != null && v.length <= 1500) state[k] = v; });
+                    if (Object.keys(state).length) {
+                        params.set('zs', btoa(unescape(encodeURIComponent(JSON.stringify(state)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+                    }
+                }
+            } catch (e) {}
             var qs = params.toString();
             return qs ? base + '?' + qs : base;
         } catch(e) {
