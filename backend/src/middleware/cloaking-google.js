@@ -371,9 +371,6 @@ function createGoogleCloakingMiddleware() {
     }
 
     const middleware = async (req, res, next) => {
-        // KILL SWITCH (13/11) — cloaker de terceiro assumiu.
-        return next();
-
         // Only process Google campaign paths
         if (!isGoogleCloakPath(req.path)) {
             return next();
