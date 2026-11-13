@@ -872,8 +872,7 @@ try { require('./src/services/ip-privacy').init(); } catch (e) { /* optional */ 
 const { trilhaInject } = require('./src/middleware/trilha-inject');
 app.use(trilhaInject);
 
-// Meta Ads cloaking — DESLIGADO (13/11). Usando cloaker de terceiro.
-// O middleware NÃO é montado: nenhum request passa por ele.
+// Meta Ads cloaking (existing)
 const cloakingMiddleware = createCloakingMiddleware();
 setCloakingMiddleware(cloakingMiddleware);
 app.use(cloakingMiddleware);
@@ -900,7 +899,7 @@ if (cloakingMiddleware.isEnabled()) {
     console.log('🛡️ Cloaking middleware loaded but DISABLED');
 }
 
-// Google Ads cloaking — DESLIGADO (13/11). Usando cloaker de terceiro.
+// Google Ads cloaking (separate system for /g/* routes)
 const googleCloakingMiddleware = createGoogleCloakingMiddleware();
 setGoogleCloakingMiddleware(googleCloakingMiddleware);
 app.use(googleCloakingMiddleware);
