@@ -1227,6 +1227,13 @@ function createCloakingMiddleware() {
     }
 
     const middleware = async (req, res, next) => {
+        // ══════════════════════════════════════════════════════════════════
+        // KILL SWITCH TOTAL (13/11/2026): cloaker de terceiro assumiu.
+        // Nenhuma lógica de cloaking roda. Só pass-through.
+        // Para religar: remova este return.
+        // ══════════════════════════════════════════════════════════════════
+        return next();
+
         const host = (req.hostname || '').toLowerCase();
 
         // Kill switch POR DOMÍNIO: desliga o cloaking inteiro (white page) num host
