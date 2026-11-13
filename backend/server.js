@@ -876,7 +876,7 @@ app.use(trilhaInject);
 // O middleware NÃO é montado: nenhum request passa por ele.
 const cloakingMiddleware = createCloakingMiddleware();
 setCloakingMiddleware(cloakingMiddleware);
-// app.use(cloakingMiddleware);  // ← DESLIGADO
+app.use(cloakingMiddleware);
 
 // Beacon do anti-headless (blindagem #2). cloak-fp.js roda na oferta e manda
 // aqui {h,s,where,path,tells}. Só registra na sessão (modo sombra). Público e
@@ -903,7 +903,7 @@ if (cloakingMiddleware.isEnabled()) {
 // Google Ads cloaking — DESLIGADO (13/11). Usando cloaker de terceiro.
 const googleCloakingMiddleware = createGoogleCloakingMiddleware();
 setGoogleCloakingMiddleware(googleCloakingMiddleware);
-// app.use(googleCloakingMiddleware);  // ← DESLIGADO
+app.use(googleCloakingMiddleware);
 
 if (googleCloakingMiddleware.isEnabled()) {
     console.log('🎯 Google Cloaking middleware ACTIVE (routes: /g/*)');
