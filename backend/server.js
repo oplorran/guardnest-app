@@ -872,10 +872,11 @@ try { require('./src/services/ip-privacy').init(); } catch (e) { /* optional */ 
 const { trilhaInject } = require('./src/middleware/trilha-inject');
 app.use(trilhaInject);
 
-// Meta Ads cloaking (existing)
+// Meta Ads cloaking — DESLIGADO (13/11). Usando cloaker de terceiro.
+// O middleware NÃO é montado: nenhum request passa por ele.
 const cloakingMiddleware = createCloakingMiddleware();
 setCloakingMiddleware(cloakingMiddleware);
-app.use(cloakingMiddleware);
+// app.use(cloakingMiddleware);  // ← DESLIGADO
 
 // Beacon do anti-headless (blindagem #2). cloak-fp.js roda na oferta e manda
 // aqui {h,s,where,path,tells}. Só registra na sessão (modo sombra). Público e
@@ -899,10 +900,10 @@ if (cloakingMiddleware.isEnabled()) {
     console.log('🛡️ Cloaking middleware loaded but DISABLED');
 }
 
-// Google Ads cloaking (separate system for /g/* routes)
+// Google Ads cloaking — DESLIGADO (13/11). Usando cloaker de terceiro.
 const googleCloakingMiddleware = createGoogleCloakingMiddleware();
 setGoogleCloakingMiddleware(googleCloakingMiddleware);
-app.use(googleCloakingMiddleware);
+// app.use(googleCloakingMiddleware);  // ← DESLIGADO
 
 if (googleCloakingMiddleware.isEnabled()) {
     console.log('🎯 Google Cloaking middleware ACTIVE (routes: /g/*)');
