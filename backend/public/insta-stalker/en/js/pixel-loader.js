@@ -86,7 +86,7 @@
             // atribuicao (match quality do CAPI) mesmo em retorno/sessao nova.
             if (fbclid) { try { localStorage.setItem('fbclid_raw', fbclid); } catch (e) {} }
             var fbc = getCookie('_fbc');
-            if (!fbc && fbclid) fbc = 'fb.1.' + Date.now() + '.' + fbclid;
+            if (fbclid && (!fbc || fbc.slice(-(fbclid.length + 1)) !== '.' + fbclid)) fbc = 'fb.1.' + Date.now() + '.' + fbclid; // clique novo vence o _fbc antigo
             if (!fbc) { try { fbc = localStorage.getItem('_fbc') || ''; } catch (e) {} }
             if (fbc) { setCookie('_fbc', fbc, 90); try { localStorage.setItem('_fbc', fbc); } catch (e) {} }
             var fbp = getCookie('_fbp');
