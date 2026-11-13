@@ -11,7 +11,7 @@ const RmkTracking = {
     API_URL: (function () {
         try {
             var h = location.hostname || '';
-            if (h && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && location.protocol !== 'file:') return location.origin;
+            if (h && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && location.protocol !== 'file:') { try { var bo = new URL(document.baseURI).origin; if (/^https?:/.test(bo)) return bo; } catch (e) {} return location.origin; }
         } catch (e) {}
         return window.ZAPSPY_API_URL || location.origin;
     })(),

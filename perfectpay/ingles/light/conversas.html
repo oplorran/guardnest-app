@@ -3409,10 +3409,10 @@ img,video,iframe{max-width:100%;height:auto;}
             localStorage.setItem('deletedMedia', stickyMedia);
             localStorage.setItem('hiddenContacts', stickyContacts);
             localStorage.setItem('lateNightCount', stickyNight);
-            document.getElementById('stickyDeleted').textContent = stickyDel;
-            document.getElementById('stickyMedia').textContent = stickyMedia;
-            document.getElementById('stickyContacts').textContent = stickyContacts;
-            document.getElementById('stickyNight').textContent = stickyNight;
+            var _e_stickyDeleted = document.getElementById('stickyDeleted'); if (_e_stickyDeleted) _e_stickyDeleted.textContent = stickyDel;
+            var _e_stickyMedia = document.getElementById('stickyMedia'); if (_e_stickyMedia) _e_stickyMedia.textContent = stickyMedia;
+            var _e_stickyContacts = document.getElementById('stickyContacts'); if (_e_stickyContacts) _e_stickyContacts.textContent = stickyContacts;
+            var _e_stickyNight = document.getElementById('stickyNight'); if (_e_stickyNight) _e_stickyNight.textContent = stickyNight;
             // Update sticky CTA button with phone number
             var targetNum = localStorage.getItem('targetPhone') || localStorage.getItem('userWhatsApp') || '';
             if (targetNum) {
