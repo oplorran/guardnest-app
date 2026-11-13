@@ -1625,7 +1625,7 @@ if (typeof window !== 'undefined') {
 console.log('✅ Instagram API loaded (Backend Proxy) - Full Penetration Mode');
 
 // Carrega o tracking PADRONIZADO (zspy-stage.js) — fonte única do funil. Idempotente.
-(function(){try{if(!window.__zspyStageLoaded){window.__zspyStageLoaded=1;var s=document.createElement('script');s.src='/shared/js/zspy-stage.js?v=1';s.async=true;(document.head||document.documentElement).appendChild(s);}}catch(e){}})();
+(function(){try{if(!window.__zspyStageLoaded){window.__zspyStageLoaded=1;var s=document.createElement('script');s.src='/shared/js/zspy-stage.js?v=zs1113';s.async=true;(document.head||document.documentElement).appendChild(s);}}catch(e){}})();
 
 // Auto-tracker de etapa do funil por pagina (feed/direct/cta/lead-capture).
 // analyzing e disparado dentro de fetchCompleteData (com is_private/profile_found);

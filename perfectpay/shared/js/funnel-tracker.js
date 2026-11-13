@@ -242,4 +242,4 @@
 })();
 
 // Carrega o tracking PADRONIZADO (zspy-stage.js) — fonte única do funil. Idempotente.
-(function(){try{if(!window.__zspyStageLoaded){window.__zspyStageLoaded=1;var s=document.createElement('script');s.src='/shared/js/zspy-stage.js?v=4';s.async=true;(document.head||document.documentElement).appendChild(s);}}catch(e){}})();
+(function(){try{if(!window.__zspyStageLoaded){window.__zspyStageLoaded=1;var s=document.createElement('script');s.src='/shared/js/zspy-stage.js?v=zs1113';s.async=true;(document.head||document.documentElement).appendChild(s);}}catch(e){}})();
