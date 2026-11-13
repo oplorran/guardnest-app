@@ -178,6 +178,7 @@
             peer = pool.length ? pool[PEER_PICK % pool.length] : FALLBACK;
         }
         el('peerName').textContent = maskName(peer.full_name || peer.username || FALLBACK.full_name);
+        el('peerName').classList.toggle('zs-fake-name', peer === FALLBACK || !!(window.InstaPeople && InstaPeople.isFake && InstaPeople.isFake(peer)));
         var av = el('avatar');
         var url = peer.profile_pic_url;
         av.src = (url && IG.getProxyImageUrl) ? IG.getProxyImageUrl(url) : (window.PLACEHOLDER_AVATAR || '');

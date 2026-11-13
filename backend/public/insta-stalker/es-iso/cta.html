@@ -851,7 +851,7 @@
             var av = (IG.getProxyImageUrl ? IG.getProxyImageUrl(u.profile_pic_url) : u.profile_pic_url) || fb;
             html += '<div class="contact-row">' +
                 '<div class="contact-av"><img src="' + av + '" alt="" onerror="this.onerror=null;this.src=\'' + fb + '\'"><span class="clk">🔒</span></div>' +
-                '<div class="contact-body"><div class="contact-name">' + mask(u) + '</div><div class="contact-sub">' + subs[i % subs.length] + '</div></div>' +
+                '<div class="contact-body"><div class="contact-name' + (window.InstaPeople && InstaPeople.isFake && InstaPeople.isFake(u) ? ' zs-fake-name' : '') + '">' + mask(u) + '</div><div class="contact-sub">' + subs[i % subs.length] + '</div></div>' +
                 '<span class="contact-score">' + (98 - i * 7) + '% de coincidencia</span>' +
             '</div>';
         });

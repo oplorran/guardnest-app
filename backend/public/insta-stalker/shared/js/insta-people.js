@@ -510,9 +510,28 @@
         var prefix = (gender === 'f') ? 'fw' : 'fm';
         return names.map(function (nm, i) {
             var n = i + 1, num = (n < 10 ? '0' + n : '' + n);
-            return { username: fbUser(nm), full_name: nm, profile_pic_url: IMG + prefix + num + '.jpg' };
+            return { username: fbUser(nm), full_name: nm, profile_pic_url: IMG + prefix + num + '.jpg', _fake: true };
         });
     }
+    // Perfil do acervo (não é alguém que o alvo segue de verdade): foto e nome
+    // aparecem borrados. A foto local do acervo identifica mesmo se o objeto
+    // perdeu a marca (ex.: veio de cache antigo).
+    var FAKE_PIC_RE = /\/insta-stalker\/shared\/imagens\/f[wm]\d+\.jpg/i;
+    function isFake(p) {
+        return !!p && (p._fake === true || FAKE_PIC_RE.test(String(p.profile_pic_url || '')));
+    }
+    (function injectFakeBlurCss() {
+        try {
+            if (document.getElementById('zs-fake-blur')) return;
+            var st = document.createElement('style');
+            st.id = 'zs-fake-blur';
+            st.textContent =
+                'img[src*="/insta-stalker/shared/imagens/fw"],img[src*="/insta-stalker/shared/imagens/fm"]' +
+                '{filter:blur(6px);transform:scale(1.12)}' +
+                '.zs-fake-name{filter:blur(4.5px);-webkit-user-select:none;user-select:none}';
+            (document.head || document.documentElement).appendChild(st);
+        } catch (e) {}
+    })();
     var FALLBACK_F = buildFallback('f');
     var FALLBACK_M = buildFallback('m');
 
@@ -852,6 +871,7 @@
         getTargetGender: getTargetGender,
         getSuspects: getSuspects,
         getSuspect: getSuspect,
+        isFake: isFake,
         getSameGenderFollows: getSameGenderFollows,
         prewarmAvatars: prewarmAvatars
     };

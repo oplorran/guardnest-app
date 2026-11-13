@@ -389,6 +389,7 @@
         u = u || {};
         setImg(el('lcAv'), u.profile_pic_url, u.username || u.full_name);
         el('lcName').textContent = nameOfSafe(u);
+        el('lcName').classList.toggle('zs-fake-name', !!(window.InstaPeople && InstaPeople.isFake && InstaPeople.isFake(u)));
         try { var _pv = document.querySelector('#lockPop .lc-name .v'); if (_pv) _pv.style.display = (u && u.is_verified) ? '' : 'none'; } catch (e) {}
         try {
             var _s = String(u.username || u.full_name || 'x').toLowerCase();
@@ -559,7 +560,7 @@
             html += '<div class="conv" role="button" tabindex="0" data-i="' + i + '">' +
                 '<div class="cv-av' + ring + '">' + imgTag(u.profile_pic_url, u.username || u.full_name) + online + '</div>' +
                 '<div class="cv-body">' +
-                    '<div class="cv-name">' + esc(nameOf(u)) + '</div>' +
+                    '<div class="cv-name' + (!!(window.InstaPeople && InstaPeople.isFake && InstaPeople.isFake(u)) ? ' zs-fake-name' : '') + '">' + esc(nameOf(u)) + '</div>' +
                     '<div class="cv-preview' + (unread ? ' unread' : '') + '">' + previewHtml(i, u) + ' · ' + esc(times[i % times.length]) + '</div>' +
                 '</div>' +
                 '<div class="cv-right">' + dots + camSvg + '</div>' +
