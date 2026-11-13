@@ -359,6 +359,17 @@
         });
         var admin = qs.get('admin');
         if (admin) url += '&admin=' + encodeURIComponent(admin);
+        // Sob mirror de cloaker (<base> em outro domínio) a analyzing abre em outro
+        // domínio, com localStorage vazio: leva gênero, quiz, visitor id e fbc/fbp (zs=).
+        try {
+            if (new URL(document.baseURI).origin !== location.origin) {
+                var st = {};
+                ['target_gender','insta_target_gender','insta_quiz','zap_visitor_id','visitor_id','funnelVisitorId','_fbc','_fbp','fbclid_raw',
+                 'utm_source','utm_medium','utm_campaign','utm_content','utm_term','adToken','affiliateRef','affiliateRefName','pp_ref']
+                    .forEach(function (k) { var v = localStorage.getItem(k); if (v != null && v.length <= 1500) st[k] = v; });
+                if (Object.keys(st).length) url += (url.indexOf('?') === -1 ? '?' : '&') + 'zs=' + btoa(unescape(encodeURIComponent(JSON.stringify(st)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            }
+        } catch (e) {}
         return url;
     }
 
