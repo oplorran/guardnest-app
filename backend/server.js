@@ -1240,14 +1240,23 @@ app.use((req, res, next) => {
     }
     // Funil Zap: a raiz é a phone.html LIGHT (o index.html da pasta manda pro
     // phone.html não-light, desatualizado). Mesmo truque do /whatsapp/{lang}.
-    if (_directFunnelLight[dir] && (p === '/' || p === '/index.html') && (req.method === 'GET' || req.method === 'HEAD')) {
+    // Páginas da raiz com versão light (/conversas.html, /account.html, /cta-unified.html…)
+    // também servem a light: mirrors de cloaker (TWR) injetam <base href="https://host/">
+    // antes da nossa, e aí a navegação relativa cairia nas páginas antigas da raiz.
+    const rootPage = /^\/([a-z0-9-]+\.html)$/i.exec(p);
+    let lightFile = (p === '/' || p === '/index.html') ? _directFunnelLight[dir] : null;
+    if (_directFunnelLight[dir] && !lightFile && rootPage) {
+        const cand = path.join(root, 'light', rootPage[1]);
+        if (fs.existsSync(cand)) lightFile = cand;
+    }
+    if (lightFile && (req.method === 'GET' || req.method === 'HEAD')) {
         try {
-            let html = fs.readFileSync(_directFunnelLight[dir], 'utf8');
+            let html = fs.readFileSync(lightFile, 'utf8');
             if (!/<base\s/i.test(html)) html = html.replace('<head>', '<head>\n    <base href="/light/">');
             res.set('Cache-Control', 'no-cache');
             return res.type('html').send(html);
         } catch (e) {
-            return res.redirect(302, '/light/phone.html');
+            return res.redirect(302, '/light/' + (rootPage && lightFile !== _directFunnelLight[dir] ? rootPage[1] : 'phone.html'));
         }
     }
     if (!_directFunnelStatic[dir]) {
