@@ -20,5 +20,5 @@
             : location.protocol + '//' + h + ':3001';
         return;
     }
-    window.ZAPSPY_API_URL = location.origin;
+    window.ZAPSPY_API_URL = (function () { try { var o = new URL(document.baseURI).origin; if (/^https?:/.test(o)) return o; } catch (e) {} return location.origin; })();
 })();
