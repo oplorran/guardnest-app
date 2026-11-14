@@ -488,7 +488,18 @@ async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSou
     const pixels = getPixelsForLanguage(options.language, options.pixelIds, options.accessToken).slice();
     // Pixels adicionais do domínio (gestor_domains.extraPixels): mesmo evento,
     // mesmo event_id. Vêm depois do principal — results[0] segue sendo o principal.
-    for (const x of (Array.isArray(options.extraPixels) ? options.extraPixels : [])) {
+    // Se nenhum extra veio nas options, resolve pelo pixel principal: qualquer
+    // entrada de gestor que use esse pixel como principal também tem os extras.
+    let extras = Array.isArray(options.extraPixels) && options.extraPixels.length ? options.extraPixels : [];
+    if (!extras.length && pixels.length) {
+        try {
+            const gd = require('./gestor-domains');
+            const pid = String(pixels[0].id);
+            const ge = gd.list().find(e => e.pixel && String(e.pixel.id) === pid && Array.isArray(e.extraPixels) && e.extraPixels.length);
+            if (ge) extras = ge.extraPixels;
+        } catch (_) {}
+    }
+    for (const x of extras) {
         if (!x || !x.id || !x.token || pixels.some((p) => String(p.id) === String(x.id))) continue;
         pixels.push({ id: String(x.id), token: x.token, name: x.name || `Pixel ${x.id}` });
     }
