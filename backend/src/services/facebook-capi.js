@@ -485,7 +485,13 @@ async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSou
     }
     
     // Get pixels for the correct language (or use custom pixels from frontend)
-    const pixels = getPixelsForLanguage(options.language, options.pixelIds, options.accessToken);
+    const pixels = getPixelsForLanguage(options.language, options.pixelIds, options.accessToken).slice();
+    // Pixels adicionais do domínio (gestor_domains.extraPixels): mesmo evento,
+    // mesmo event_id. Vêm depois do principal — results[0] segue sendo o principal.
+    for (const x of (Array.isArray(options.extraPixels) ? options.extraPixels : [])) {
+        if (!x || !x.id || !x.token || pixels.some((p) => String(p.id) === String(x.id))) continue;
+        pixels.push({ id: String(x.id), token: x.token, name: x.name || `Pixel ${x.id}` });
+    }
     
     // Test event codes for Facebook Events Manager testing
     // EN: TEST23104, ES: TEST96875
@@ -1112,6 +1118,7 @@ async function sendMissingCAPIPurchases() {
                                 capiOptions.pixelIds = [ge.pixel.id];
                                 capiOptions.accessToken = sameAsEnv ? capiOptions.accessToken : ge.pixel.token;
                                 capiOptions.pixelName = ge.pixel.name || null;
+                                capiOptions.extraPixels = ge.extraPixels || [];
                                 console.log(`📸 CAPI CATCH-UP: Domínio ${u.hostname} -> pixel próprio ${ge.pixel.id}${ge.pixel.name ? ' (' + ge.pixel.name + ')' : ''}${sameAsEnv ? ' [token env]' : ''}`);
                             } else {
                                 // Domínio de gestor SEM pixel próprio (ex.: xstalkerapp
@@ -1140,6 +1147,7 @@ async function sendMissingCAPIPurchases() {
                             capiOptions.pixelIds = [ge.pixel.id];
                             capiOptions.accessToken = ge.pixel.token;
                             capiOptions.pixelName = ge.pixel.name || null;
+                            capiOptions.extraPixels = ge.extraPixels || [];
                             eventSourceUrl = `https://${ge.hosts[0]}/`;
                             domainPixelResolved = true;
                             console.log(`📸 CAPI CATCH-UP: plan.code ${rd.plan.code} -> gestor ${ge.gestor} pixel ${ge.pixel.id}`);

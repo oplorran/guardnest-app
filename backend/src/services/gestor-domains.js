@@ -71,7 +71,21 @@ function sanitize(list) {
             const pname = String((e.pixel && e.pixel.name) || '').trim();
             if (pname) pixel.name = pname;
         }
-        return { gestor, nome: String(e.nome || gestor), hosts, rotas, codes, pixel };
+        // Pixels adicionais do domínio: recebem os MESMOS eventos que o pixel
+        // principal (navegador + CAPI + Purchase), com o mesmo event_id.
+        const extraPixels = [];
+        for (const x of (Array.isArray(e.extraPixels) ? e.extraPixels : [])) {
+            const xid = String((x && x.id) || '').trim();
+            if (!/^\d{10,20}$/.test(xid)) throw new Error(`item ${i} (${gestor}): extraPixels id inválido ${xid}`);
+            if (xid === (pixel && pixel.id) || extraPixels.some((p) => p.id === xid)) continue;
+            const xp = { id: xid, token: String((x && x.token) || '').trim() };
+            const xname = String((x && x.name) || '').trim();
+            if (xname) xp.name = xname;
+            extraPixels.push(xp);
+        }
+        const out = { gestor, nome: String(e.nome || gestor), hosts, rotas, codes, pixel };
+        if (extraPixels.length) out.extraPixels = extraPixels;
+        return out;
     });
     // Dois gestores no mesmo domínio + mesma rota = checkout ambíguo.
     const dono = new Map();
@@ -103,7 +117,14 @@ function list() {
 }
 
 async function save(listIn) {
-    const clean = sanitize(listIn);
+    // O painel não edita extraPixels: entrada salva sem o campo mantém os atuais.
+    const atuais = new Map(list().map((e) => [e.gestor, e]));
+    const merged = !Array.isArray(listIn) ? listIn : listIn.map((e) => {
+        if (!e || e.extraPixels !== undefined) return e;
+        const cur = atuais.get(String(e.gestor || '').trim().toLowerCase());
+        return (cur && cur.extraPixels) ? { ...e, extraPixels: cur.extraPixels } : e;
+    });
+    const clean = sanitize(merged);
     await appSettings.set(KEY, JSON.stringify(clean));
     return list();
 }
@@ -139,6 +160,12 @@ function gestorForRequest(host, pathname) {
 function pixelForRequest(host, pathname) {
     const e = gestorForRequest(host, pathname);
     return (e && e.pixel && e.pixel.id) ? e.pixel : null;
+}
+
+// Pixels adicionais do host+rota (lista vazia se não houver).
+function extraPixelsForRequest(host, pathname) {
+    const e = gestorForRequest(host, pathname);
+    return (e && Array.isArray(e.extraPixels)) ? e.extraPixels : [];
 }
 
 // Primeira entrada com pixel que atende o funil (rota começando em /<funil>).
@@ -199,4 +226,4 @@ function swapConfigByLang(host, funil, cfg) {
     return changed;
 }
 
-module.exports = { KEY, list, save, gestorForRequest, isGestorHost, gestorForPlanCode, pixelForRequest, pixelEntryForFunnel, swapCodes, swapConfigByLang, normHost };
+module.exports = { KEY, list, save, gestorForRequest, isGestorHost, gestorForPlanCode, pixelForRequest, extraPixelsForRequest, pixelEntryForFunnel, swapCodes, swapConfigByLang, normHost };

@@ -1188,6 +1188,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                             capiOptions.pixelIds = [px.id];
                             capiOptions.accessToken = px.token;
                             capiOptions.pixelName = px.name || null;
+                            capiOptions.extraPixels = gd.extraPixelsForRequest(u.hostname, rota);
                             // Passa a page_url REAL como event_source_url: o
                             // sanitizeEventSourceUrl decide (domínio real + caminho
                             // neutro p/ hosts na allowlist tipo zapstalker; senão
@@ -2596,6 +2597,7 @@ async function perfectpayWebhookHandler(req, res) {
                             capiOptions.pixelIds = [px.id];
                             capiOptions.accessToken = px.token;
                             capiOptions.pixelName = px.name || null;
+                            capiOptions.extraPixels = gd.extraPixelsForRequest(u.hostname, rota);
                             // Passa a page_url REAL como event_source_url: o
                             // sanitizeEventSourceUrl decide (domínio real + caminho
                             // neutro p/ hosts na allowlist tipo zapstalker; senão

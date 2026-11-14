@@ -139,6 +139,14 @@ function gestorCheckout(req, res, next) {
                             if (def !== targetPixel) after = after.split(def).join(targetPixel);
                         }
                     }
+                    // Pixels adicionais: inicia cada um logo depois do snippet do pixel principal.
+                    const extraPx = (entry && Array.isArray(entry.extraPixels) ? entry.extraPixels : [])
+                        .map(x => x.id).filter(id => id && id !== targetPixel);
+                    if (extraPx.length && ct.includes('text/html') && !after.includes('data-zs-extra-px')) {
+                        const inits = extraPx.map(id => "fbq('init','" + id + "');").join('');
+                        const tag = '<script data-zs-extra-px>if(window.fbq){' + inits + '}</script>';
+                        after = after.replace('</head>', tag + '</head>');
+                    }
                     if (after !== before) {
                         buf = Buffer.from(after, 'utf8');
                         res.removeHeader('Content-Length');

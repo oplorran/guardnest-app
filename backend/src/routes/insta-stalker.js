@@ -2876,6 +2876,7 @@ router.post('/capi', async (req, res) => {
     let accessToken = process.env['INSTA_PIXEL_TOKEN_' + LANG] || process.env.INSTA_PIXEL_TOKEN_EN
         || instaPixel(lang).token || instaPixel('en').token;
 
+    let extraPixels = [];
     // Pixel próprio do DOMÍNIO (cadastrado no painel): o navegador já dispara nele
     // via /api/insta/config, então o CAPI tem que ir pro MESMO pixel — senão não
     // deduplica com o evento do navegador e os dados se dividem entre dois pixels.
@@ -2900,6 +2901,7 @@ router.post('/capi', async (req, res) => {
             if (ap && ap.id && ap.token) { pixelId = ap.id; accessToken = ap.token; }
         } else {
             const px = gestorDomains.pixelForRequest(host, '/instagram/' + lang);
+            extraPixels = gestorDomains.extraPixelsForRequest(host, '/instagram/' + lang);
             if (px && px.id && px.token) {
                 pixelId = px.id; accessToken = px.token;
                 // Gestor apontando pro MESMO pixel da casa (env): o token da env
@@ -2991,6 +2993,7 @@ router.post('/capi', async (req, res) => {
                 language: lang,
                 pixelIds: [pixelId],
                 accessToken: accessToken,
+                extraPixels,
                 eventTime: event_time ? event_time * 1000 : null,
                 // test_event_code (opcional): quando enviado, o evento vai pra aba
                 // "Eventos de teste" do Events Manager e NÃO conta como real — serve
