@@ -1270,12 +1270,14 @@
     postaDominio({}).then(pintaDominioForm).catch(function(){});
   }
 
+  var PLATAFORMA = "perfectpay";
+
   function consulta(rota, code, mail){
     // POST e não GET: na query o e-mail ficava no log de acesso e no histórico.
     return fetch("/afiliados/api/" + rota, {
       method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: code, email: mail }),
+      body: JSON.stringify({ code: code, email: mail, plataforma: PLATAFORMA }),
     }).then(function(r){ return r.json(); });
   }
 
@@ -1514,7 +1516,7 @@
     var vai = function(){
       var cod = (inp.value || "").trim().toUpperCase();
       var par = sel.value.split(":");
-      if (!/^PPA[0-9A-Z]{3,}$/.test(cod)) return falha("Esse não parece um código de afiliado: eles começam com PPA.");
+      if (!/^PPA[0-9A-Z]{3,}$/.test(cod) && !/^[A-Z]{3,}[0-9]{2,}$/.test(cod)) return falha("Esse não parece um código de afiliado.");
       // Código que já está na lista é de outro produto, por definição: é o
       // erro mais provável aqui, colar o mesmo código de sempre.
       for (var i=0;i<list.length;i++){
@@ -2702,7 +2704,7 @@
         } else if (motivo === "email_invalido") {
           avisa("Confira o e-mail: faltou algo nele.");
         } else if (motivo === "formato") {
-          mostraManual("Esse não parece um código de afiliado — eles começam com PPA. Confira a digitação.", false);
+          mostraManual("Esse não parece um código de afiliado. Confira a digitação.", false);
         } else if (motivo === "muitas_consultas") {
           mostraManual("Muitas consultas seguidas deste aparelho. Espere alguns minutos, ou gere o link escolhendo o produto deste código:");
         } else if (motivo === "indisponivel") {
@@ -2720,7 +2722,7 @@
 
   function generateManual(){
     var code = ($code.value || "").trim().toUpperCase();
-    if (!/^PPA[0-9A-Z]{3,}$/.test(code)){ $code.focus(); return; }
+    if (!/^PPA[0-9A-Z]{3,}$/.test(code) && !/^[A-Z]{3,}[0-9]{2,}$/.test(code)){ $code.focus(); return; }
     lembra(code);
     var par = $frontSel.value.split(":");
     BASE_P.then(function(){
@@ -2815,7 +2817,7 @@
     }
     if (!code) code = (lsGet(MEM) || "").toUpperCase();
     if (!mail) mail = lsGet(MEM_MAIL) || "";
-    if (/^PPA[0-9A-Z]{3,}$/.test(code)) $code.value = code;
+    if (/^PPA[0-9A-Z]{3,}$/.test(code) || /^[A-Z]{3,}[0-9]{2,}$/.test(code)) $code.value = code;
     if (mail) $mail.value = mail;
     if ($code.value && $mail.value) generate();
   })();

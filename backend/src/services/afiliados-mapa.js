@@ -61,6 +61,17 @@ const ORDEM_IDIOMA = ['en', 'es', 'pt', 'fr', 'it', 'de'];
 
 const TABELA = 'afiliado_codigos';
 
+// Formato de código por plataforma:
+//   PerfectPay: PPA + 3+ alfanuméricos  (ex: PPAB7FVD, PPA25KTV)
+//   Paggins:    3+ letras + 2+ dígitos  (ex: VINICI8087, MARK4521)
+// O padrão combinado é usado em validação, extração de colagem e queries.
+const RE_CODIGO_PP = /PPA[0-9A-Z]{3,}/gi;
+const RE_CODIGO_PG = /[A-Z]{3,}[0-9]{2,}/gi;
+const RE_CODIGO_AMBOS = /(?:PPA[0-9A-Z]{3,}|[A-Z]{3,}[0-9]{2,})/gi;
+function codigoValido(c) {
+    return /^PPA[0-9A-Z]{3,}$/.test(c) || /^[A-Z]{3,}[0-9]{2,}$/.test(c);
+}
+
 // Afiliação encerrada na PerfectPay e na Cúpula em 23/09/2026. O seed e as
 // vendas antigas continuam no banco (o histórico de comissão é real), mas o
 // painel não devolve link nem placar: os três copiaram o funil pra virar
@@ -142,6 +153,10 @@ async function criaTabelas() {
         primeira TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         ultima   TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
+    // Plataforma de origem do código: 'perfectpay' (default/legado) ou 'paggins'.
+    // Separação pedida pra que cada plataforma tenha seu painel admin próprio.
+    await pool.query(`ALTER TABLE ${TABELA} ADD COLUMN IF NOT EXISTS plataforma TEXT NOT NULL DEFAULT 'perfectpay'`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS ${TABELA}_plataforma ON ${TABELA} (plataforma)`);
     // Configuração do programa (metas do mês, relatório semanal), chave → JSON.
     await pool.query(`CREATE TABLE IF NOT EXISTS afiliado_config (
         chave  TEXT PRIMARY KEY,
@@ -233,21 +248,43 @@ async function aprende() {
              WHERE status = 'approved'
                AND ($1::timestamptz IS NULL
                     OR COALESCE(updated_at, created_at) > $1::timestamptz - interval '2 hours')
+        ),
+        codigos_raw AS (
+            -- Fonte 1: commission[] (PerfectPay e Paggins com deploy novo)
+            SELECT x->>'affiliation_code' codigo,
+                   x->>'name'  nome,
+                   x->>'email' email,
+                   novas.product, novas.quando,
+                   novas.rd ? '_paggins' AS is_paggins
+              FROM novas, jsonb_array_elements(novas.rd->'commission') x
+             WHERE x->>'affiliation_type_enum_key' = 'affiliate'
+               AND COALESCE(x->>'affiliation_code', '') <> ''
+            UNION ALL
+            -- Fonte 2: _paggins.data.affiliateCode (Paggins pré-deploy, sem commission)
+            SELECT novas.rd->'_paggins'->'data'->>'affiliateCode' codigo,
+                   NULL nome,
+                   NULL email,
+                   novas.product, novas.quando,
+                   TRUE AS is_paggins
+              FROM novas
+             WHERE novas.rd ? '_paggins'
+               AND COALESCE(novas.rd->'_paggins'->'data'->>'affiliateCode', '') <> ''
+               AND NOT (novas.rd ? 'commission'
+                        AND jsonb_array_length(novas.rd->'commission') > 0)
         )
-        SELECT x->>'affiliation_code' codigo,
-               MAX(x->>'name')  nome,
-               MAX(x->>'email') email,
-               MAX(novas.product) FILTER (WHERE novas.product = ANY($2)) produto,
-               MAX(novas.quando) quando
-          FROM novas, jsonb_array_elements(novas.rd->'commission') x
-         WHERE x->>'affiliation_type_enum_key' = 'affiliate'
-           AND COALESCE(x->>'affiliation_code', '') <> ''
+        SELECT codigo,
+               MAX(nome)  nome,
+               MAX(email) email,
+               MAX(product) FILTER (WHERE product = ANY($2)) produto,
+               MAX(quando) quando,
+               bool_or(is_paggins) AS is_paggins
+          FROM codigos_raw
          GROUP BY 1`, [marca, Object.keys(FRONT_POR_PRODUTO)]);
 
     if (!rows.length) return { novos: 0, vistos: 0 };
 
     const codigos = [], grupos = [], nomes = [], emails = [];
-    const funis = [], idiomas = [], fronts = [];
+    const funis = [], idiomas = [], fronts = [], plataformas = [];
     let maxQuando = marca;
     for (const r of rows) {
         const fr = r.produto ? FRONT_POR_PRODUTO[r.produto] : null;
@@ -262,6 +299,7 @@ async function aprende() {
         funis.push(fr ? fr.f : null);
         idiomas.push(fr ? fr.l : null);
         fronts.push(Boolean(fr));
+        plataformas.push(r.is_paggins ? 'paggins' : 'perfectpay');
         if (!maxQuando || r.quando > maxQuando) maxQuando = r.quando;
     }
 
@@ -269,9 +307,9 @@ async function aprende() {
     // promovido (o seed pode não ter sabido que aquele código é front). Nunca
     // rebaixa front pra false, senão uma venda de upsell apagaria o link.
     const r = await pool.queryRetry(`
-        INSERT INTO ${TABELA} (codigo, grupo, nome, email, funil, idioma, front, origem, visto_em)
+        INSERT INTO ${TABELA} (codigo, grupo, nome, email, funil, idioma, front, plataforma, origem, visto_em)
         SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[],
-                             $5::text[], $6::text[], $7::bool[]),
+                             $5::text[], $6::text[], $7::bool[], $8::text[]),
                     (SELECT 'venda'), (SELECT NOW())
         ON CONFLICT (codigo) DO UPDATE
            SET nome     = COALESCE(excluded.nome, ${TABELA}.nome),
@@ -279,8 +317,9 @@ async function aprende() {
                funil    = COALESCE(${TABELA}.funil, excluded.funil),
                idioma   = COALESCE(${TABELA}.idioma, excluded.idioma),
                front    = ${TABELA}.front OR excluded.front,
+               plataforma = excluded.plataforma,
                visto_em = NOW()
-        RETURNING (xmax = 0) AS inserido`, [codigos, grupos, nomes, emails, funis, idiomas, fronts]);
+        RETURNING (xmax = 0) AS inserido`, [codigos, grupos, nomes, emails, funis, idiomas, fronts, plataformas]);
 
     await pool.query(`
         INSERT INTO ${TABELA}_estado (id, marca, em) VALUES (1, $1, NOW())
@@ -435,12 +474,13 @@ async function confereDono(codigo, email) {
     return { estado: 'nao_confere' };
 }
 
-async function resolve(codigoBruto, emailBruto) {
+async function resolve(codigoBruto, emailBruto, { plataforma } = {}) {
     const codigo = String(codigoBruto || '').trim().toUpperCase();
-    if (!/^PPA[0-9A-Z]{3,}$/.test(codigo)) return { ok: false, motivo: 'formato' };
+    if (!codigoValido(codigo)) return { ok: false, motivo: 'formato' };
     const email = String(emailBruto || '').trim().toLowerCase();
     if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(email)) return { ok: false, motivo: 'email_invalido' };
     if (afiliacaoRemovida(email)) return { ok: false, motivo: 'removido' };
+    const platOk = (plataforma === 'perfectpay' || plataforma === 'paggins') ? plataforma : null;
     try {
         await atualiza();
         // O par é conferido ANTES de montar a lista. A lista é o que revela em
@@ -448,6 +488,10 @@ async function resolve(codigoBruto, emailBruto) {
         // ele viaja no ?ref= de todo anúncio que ele publica.
         const dono = await confereDono(codigo, email);
         if (dono.estado === 'nao_confere') return { ok: false, motivo: 'nao_confere' };
+        const platWhere = platOk ? `AND irmao.plataforma = $3` : '';
+        const params = platOk
+            ? [codigo, ORDEM_IDIOMA, platOk]
+            : [codigo, ORDEM_IDIOMA];
         const { rows } = await pool.queryRetry(`
             SELECT irmao.codigo c, irmao.funil f, irmao.idioma l,
                    irmao.sal, irmao.sal_em "salEm"
@@ -455,9 +499,10 @@ async function resolve(codigoBruto, emailBruto) {
               JOIN ${TABELA} irmao ON irmao.grupo = alvo.grupo
              WHERE alvo.codigo = $1 AND irmao.front
                AND irmao.funil IS NOT NULL AND irmao.idioma IS NOT NULL
+               ${platWhere}
              ORDER BY irmao.funil,
                       COALESCE(ARRAY_POSITION($2::text[], irmao.idioma), 99)`,
-        [codigo, ORDEM_IDIOMA]);
+        params);
         if (rows.length) {
             return { ok: true, fonte: 'banco', nome: dono.nome || null, entradas: rows };
         }
@@ -527,7 +572,7 @@ const MARCA_UPSELL = /credit|credito|credits?\b|cofre|boveda|coffre|cassaforte|v
 function nomeFront(linha) {
     const limpo = String(linha)
         .replace(/https?:\/\/\S+/gi, ' ')
-        .replace(/PPA[0-9A-Z]{3,}/gi, ' ')
+        .replace(RE_CODIGO_AMBOS, ' ')
         .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, ' ');
     for (const pedaco of limpo.split(/\t|\||;|,|\s{2,}/)) {
         const chave = semAcento(pedaco).replace(/^[\s\-–—:.]+|[\s\-–—:.]+$/g, '').trim();
@@ -549,7 +594,7 @@ function parseColagem(texto) {
     const linhas = String(texto || '').split(/\r?\n/);
     const achados = new Map();
     for (const linha of linhas) {
-        const codigos = linha.match(/PPA[0-9A-Z]{3,}/gi);
+        const codigos = linha.match(RE_CODIGO_AMBOS);
         if (!codigos) continue;
         const norm = semAcento(linha);
 
@@ -594,7 +639,7 @@ function parseColagem(texto) {
  * passaria a ver os links de outro — o mesmo risco que a trava do reconcilia()
  * evita. Esses casos saem na resposta como conflito, pra decisão humana.
  */
-async function importa({ email, nome, texto, aplicar = false }) {
+async function importa({ email, nome, texto, aplicar = false, plataforma = 'perfectpay' }) {
     const dono = String(email || '').trim().toLowerCase();
     if (dono && !/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(dono)) {
         return { ok: false, motivo: 'email_invalido' };
@@ -609,7 +654,7 @@ async function importa({ email, nome, texto, aplicar = false }) {
             detalhe: `${semDono.length} códigos sem e-mail na linha e sem e-mail no formulário`,
         };
     }
-    return aplicaItens(itens, { dono, nome, aplicar });
+    return aplicaItens(itens, { dono, nome, aplicar, plataforma });
 }
 
 /**
@@ -618,7 +663,7 @@ async function importa({ email, nome, texto, aplicar = false }) {
  * Separado de quem produz a lista porque hoje há dois produtores — colagem de
  * texto e arquivo da PerfectPay — e a parte perigosa é esta, não a leitura.
  */
-async function aplicaItens(itens, { dono = '', nome = '', aplicar = false } = {}) {
+async function aplicaItens(itens, { dono = '', nome = '', aplicar = false, plataforma = 'perfectpay' } = {}) {
     await garanteTabela();
     const codigos = itens.map((i) => i.codigo);
     const { rows: existentes } = await pool.query(
@@ -657,11 +702,12 @@ async function aplicaItens(itens, { dono = '', nome = '', aplicar = false } = {}
 
     const grava = [...novos, ...enriquece];
     if (grava.length) {
+        const _plat = (plataforma === 'paggins') ? 'paggins' : 'perfectpay';
         await pool.queryRetry(`
-            INSERT INTO ${TABELA} (codigo, grupo, nome, email, funil, idioma, front, origem, visto_em)
+            INSERT INTO ${TABELA} (codigo, grupo, nome, email, funil, idioma, front, plataforma, origem, visto_em)
             SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[],
                                  $5::text[], $6::text[], $7::bool[]),
-                        (SELECT 'painel'), (SELECT NOW())
+                        (SELECT $8::text), (SELECT 'painel'), (SELECT NOW())
             ON CONFLICT (codigo) DO UPDATE
                SET grupo  = excluded.grupo,
                    nome   = COALESCE(excluded.nome, ${TABELA}.nome),
@@ -669,6 +715,7 @@ async function aplicaItens(itens, { dono = '', nome = '', aplicar = false } = {}
                    funil  = COALESCE(${TABELA}.funil, excluded.funil),
                    idioma = COALESCE(${TABELA}.idioma, excluded.idioma),
                    front  = ${TABELA}.front OR excluded.front,
+                   plataforma = excluded.plataforma,
                    visto_em = NOW()`,
         [
             grava.map((g) => g.codigo),
@@ -680,6 +727,7 @@ async function aplicaItens(itens, { dono = '', nome = '', aplicar = false } = {}
             grava.map((g) => g.f),
             grava.map((g) => g.l),
             grava.map((g) => Boolean(g.f)),
+            _plat,
         ]);
     }
     resumo.aplicado = true;
@@ -728,7 +776,7 @@ function achaCabecalho(linhas) {
  * existirem: afiliação desativada não deve voltar a gerar link, e 'Produtor' ou
  * 'Co-Produtor' na lista é você mesmo, não afiliado.
  */
-async function importaTabela(linhas, { aplicar = false } = {}) {
+async function importaTabela(linhas, { aplicar = false, plataforma = 'perfectpay' } = {}) {
     const cab = achaCabecalho(linhas);
     if (!cab) return { ok: false, motivo: 'cabecalho_nao_encontrado' };
     const { col } = cab;
@@ -740,7 +788,7 @@ async function importaTabela(linhas, { aplicar = false } = {}) {
 
     for (const linha of linhas.slice(cab.linha + 1)) {
         const codigo = pega(linha, 'codigo').toUpperCase();
-        if (!/^PPA[0-9A-Z]{3,}$/.test(codigo)) { ignoradas++; continue; }
+        if (!codigoValido(codigo)) { ignoradas++; continue; }
         // Ancorado no início de propósito: /ativ/ solto casa dentro de
         // "inativo" e deixaria entrar afiliação desativada.
         const status = semAcento(pega(linha, 'status'));
@@ -767,7 +815,7 @@ async function importaTabela(linhas, { aplicar = false } = {}) {
     }
 
     const lista = [...itens.values()];
-    const out = await aplicaItens(lista, { aplicar });
+    const out = await aplicaItens(lista, { aplicar, plataforma });
     out.arquivo = {
         linhas: linhas.length, ignoradas, foraDeStatus, foraDeTipo, semEmail,
         colunas: Object.keys(col).filter((k) => col[k] != null),
@@ -806,7 +854,7 @@ async function registraTentativa(codigo, email) {
     await garanteTabela();
     const c = String(codigo || '').trim().toUpperCase().slice(0, 40);
     const e = String(email || '').trim().toLowerCase().slice(0, 200);
-    if (!/^PPA[0-9A-Z]{3,}$/.test(c)) return;
+    if (!codigoValido(c)) return;
     await pool.query(`
         INSERT INTO afiliado_tentativas (codigo, email, n, primeira, ultima) VALUES ($1, $2, 1, NOW(), NOW())
         ON CONFLICT (codigo) DO UPDATE SET email = excluded.email, n = afiliado_tentativas.n + 1, ultima = NOW()`, [c, e || null]);
@@ -855,7 +903,7 @@ function linkDe(base, { codigo, funil, idioma, sal }) {
 async function infoLink(codigoBruto, base) {
     await garanteTabela();
     const codigo = String(codigoBruto || '').trim().toUpperCase();
-    if (!/^PPA[0-9A-Z]{3,}$/.test(codigo)) return { ok: false, motivo: 'formato' };
+    if (!codigoValido(codigo)) return { ok: false, motivo: 'formato' };
     const { rows } = await pool.query(`
         SELECT c.codigo, c.funil, c.idioma, c.front, c.sal, c.sal_em,
                (SELECT MAX(nome) FROM ${TABELA} x WHERE x.grupo = c.grupo) nome
@@ -892,7 +940,7 @@ async function trocaLink(codigoBruto, base) {
 /** Marca o acesso ao painel. Não espera nem falha: é registro, não função. */
 function marcaAcesso(codigoBruto) {
     const codigo = String(codigoBruto || '').trim().toUpperCase();
-    if (!/^PPA[0-9A-Z]{3,}$/.test(codigo)) return;
+    if (!codigoValido(codigo)) return;
     pool.query(`UPDATE ${TABELA} SET painel_em = NOW(), painel_n = painel_n + 1 WHERE codigo = $1`, [codigo])
         .catch((e) => console.error('[afiliados] marcaAcesso:', e.message));
 }
@@ -931,6 +979,7 @@ async function apagaNota(id) {
 module.exports = {
     atualiza, resolve, garanteTabela, importa, importaTabela, parseColagem,
     FRONT_POR_PRODUTO, ORDEM_IDIOMA, afiliacaoRemovida, REMOVIDOS,
+    codigoValido,
     infoLink, trocaLink, linkDe, PREFIXO_LINK,
     marcaAcesso, notas, anota, apagaNota, config, gravaConfig,
     registraTentativa, tentativas,

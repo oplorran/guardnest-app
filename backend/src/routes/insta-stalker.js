@@ -2680,6 +2680,9 @@ router.get('/config', (req, res) => {
         // aponta pro mesmo link por seguranca (back-compat).
         checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1',
         checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1',
+        // PerfectPay (afiliados PPA) — roteamento por plataforma
+        pp_checkout_url_en_basic: 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
+        pp_checkout_url_en_complete: 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
 
         // Spanish — produtos ES dedicados (Gram Espia): Basic PPU38CQEEPN / Complete PPU38CQEEPO.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7.

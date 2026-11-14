@@ -27,7 +27,7 @@
  */
 
 const pool = require('../database');
-const { afiliacaoRemovida, REMOVIDOS, config } = require('./afiliados-mapa');
+const { afiliacaoRemovida, REMOVIDOS, config, codigoValido } = require('./afiliados-mapa');
 const { usdBrl } = require('./cotacao');
 
 // Grupos de afiliação encerrada ficam fora dos agregados: as vendas deles são
@@ -136,10 +136,10 @@ async function visitas() {
     const { rows } = await pool.queryRetry(`
         WITH vis AS (
             SELECT e.visitor_id, e.created_at, e.metadata->>'source' AS src,
-                   UPPER(substring(e.page_url from '[?&]ref=(PPA[0-9A-Za-z]+)')) AS cod
+                   UPPER(substring(e.page_url from '[?&]ref=([A-Z0-9]{4,})')) AS cod
               FROM funnel_events e
              WHERE e.created_at > NOW() - INTERVAL '7 days'
-               AND e.page_url ~* '[?&]ref=PPA[0-9A-Z]+'),
+               AND e.page_url ~* '[?&]ref=[A-Z0-9]{4,}'),
         vm AS (
             SELECT m.grupo, m.funil, m.idioma, vis.visitor_id, vis.created_at
               FROM vis JOIN afiliado_codigos m ON m.codigo = vis.cod
@@ -702,7 +702,7 @@ async function placarTodos() {
 async function placar({ codigo, email }) {
     const cod = String(codigo || '').trim().toUpperCase();
     const mail = String(email || '').trim().toLowerCase();
-    if (!/^PPA[0-9A-Z]{3,}$/.test(cod)) return { ok: false, motivo: 'formato' };
+    if (!codigoValido(cod)) return { ok: false, motivo: 'formato' };
     if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(mail)) return { ok: false, motivo: 'email_invalido' };
     if (afiliacaoRemovida(mail)) return { ok: false, motivo: 'removido' };
 
@@ -818,7 +818,7 @@ const STATUS_PT = { approved: 'Aprovada', refunded: 'Reembolsada', chargeback: '
 async function vendasCsv({ codigo, email }) {
     const cod = String(codigo || '').trim().toUpperCase();
     const mail = String(email || '').trim().toLowerCase();
-    if (!/^PPA[0-9A-Z]{3,}$/.test(cod)) return { ok: false, motivo: 'formato' };
+    if (!codigoValido(cod)) return { ok: false, motivo: 'formato' };
     if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(mail)) return { ok: false, motivo: 'email_invalido' };
     if (afiliacaoRemovida(mail)) return { ok: false, motivo: 'removido' };
 

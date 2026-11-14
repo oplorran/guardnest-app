@@ -1004,6 +1004,64 @@ app.use('/afiliados/api', require('./src/middleware').afiliadosApiLimiter);
 // /afiliados/api/* tem que bater aqui e não procurar arquivo em public/.
 app.use('/afiliados', require('./src/routes/afiliados'));
 
+// ── Painel self-service de afiliados PAGGINS (/afiliados-paggins) ──
+// Mesmo portão e mesma chave, cookie separado (path diferente).
+const AFL_PG_COOKIE = 'afl_pg_ok';
+const afiliadosPagginsTemCookie = (req) => (req.headers.cookie || '').split(';')
+    .some(c => c.trim() === `${AFL_PG_COOKIE}=${AFILIADOS_KEY}`);
+function afiliadosPagginsGate(req, res, next) {
+    const provided = (req.query.k || '').toString();
+    const hasCookie = afiliadosPagginsTemCookie(req);
+    if (provided) {
+        if (provided === AFILIADOS_KEY) {
+            res.setHeader('Set-Cookie',
+                `${AFL_PG_COOKIE}=${AFILIADOS_KEY}; Path=/afiliados-paggins; Max-Age=2592000; HttpOnly; SameSite=Lax; Secure`);
+            const resto = new URLSearchParams();
+            for (const [chave, valor] of Object.entries(req.query)) {
+                if (chave !== 'k') resto.append(chave, String(valor));
+            }
+            const qs = resto.toString();
+            return res.redirect(302, '/afiliados-paggins/' + (qs ? `?${qs}` : ''));
+        }
+    }
+    if (hasCookie) return next();
+    const wrong = provided && provided !== AFILIADOS_KEY;
+    res.status(401).type('html').send(`<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Acesso restrito — Paggins</title>
+<style>
+  body{margin:0;background:#0e1116;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    display:flex;min-height:100vh;align-items:center;justify-content:center}
+  .box{width:320px;max-width:90vw;background:#161b22;border:1px solid #2a323d;border-radius:14px;padding:24px}
+  h1{font-size:17px;margin:0 0 4px} p{color:#9aa7b4;font-size:13px;margin:0 0 18px}
+  input{width:100%;box-sizing:border-box;background:#1c232d;border:1px solid #2a323d;color:#e6edf3;
+    border-radius:10px;padding:12px 14px;font-size:16px;outline:none}
+  input:focus{border-color:#3b82f6}
+  button{width:100%;margin-top:12px;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;
+    cursor:pointer;background:#3b82f6;color:#fff}
+  .err{color:#fca5a5;font-size:13px;margin-top:10px;${wrong ? '' : 'display:none'}}
+</style></head><body>
+  <div class="box">
+    <h1>Acesso restrito — Paggins</h1>
+    <p>Digite a senha de acesso para gerar seu link de afiliado.</p>
+    <input id="k" type="password" placeholder="Senha" autocomplete="off" autofocus>
+    <button id="b">Entrar</button>
+    <div class="err">Senha incorreta. Tente novamente.</div>
+  </div>
+  <script>
+    function go(){var v=document.getElementById('k').value.trim();
+      if(v) location.href='/afiliados-paggins/?k='+encodeURIComponent(v);}
+    document.getElementById('b').addEventListener('click',go);
+    document.getElementById('k').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  </script>
+</body></html>`);
+}
+app.use('/afiliados-paggins', require('./src/middleware').criaAfiliadosGateLimiter(afiliadosPagginsTemCookie));
+app.use('/afiliados-paggins', afiliadosPagginsGate);
+app.use('/afiliados-paggins/api', require('./src/middleware').afiliadosApiLimiter);
+app.use('/afiliados-paggins', require('./src/routes/afiliados'));
+
 // Tarja "confira seu e-mail" no topo de toda página de upsell (todos os funis),
 // injetada num único ponto antes de servir os HTML estáticos. Depois do
 // compression() (linha ~95) de propósito: captura o HTML cru e deixa o

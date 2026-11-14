@@ -4000,6 +4000,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
         
         // === selectTier (added by apply_3tier_cta.py) ===
         window.checkoutCodeMap = { basic: 'PAGGINS', complete: 'PAGGINS' };
+        window.ppCheckoutCode = 'PPU38CQ7KHI'; // PerfectPay fallback (afiliados PPA)
         window.priceMap = { basic: 37, complete: 37 };
         window.selectedTier = 'complete';
         window.productValue = 37;
@@ -4133,7 +4134,11 @@ body.theme-light .ca-microcopy { color: #b45309; }
             setTimeout(function() { checkoutLocked = false; }, 6000);
             // Get current product value
             const currentValue = window.productValue || 67;
-            const currentCheckoutCode = window.checkoutCode || 'PAGGINS';
+            var _rawCode = window.checkoutCode || 'PAGGINS';
+            // Roteamento por plataforma: afiliado PPA → PerfectPay checkout
+            var _affRef = '';
+            try { _affRef = localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref') || ''; } catch(e){}
+            const currentCheckoutCode = (/^PPA[0-9A-Z]{3,}$/i.test(_affRef) && window.ppCheckoutCode) ? window.ppCheckoutCode : _rawCode;
             
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.trackAddToCart(currentValue, 'LoveTrack AI VIP Access');
@@ -4202,15 +4207,23 @@ body.theme-light .ca-microcopy { color: #b45309; }
             if (userEmail) checkoutUrl += '&email=' + encodeURIComponent(zsEmailLookalike(userEmail));
 
             // Forward affiliate ref (captured from landing URL) so commission is attributed
+            // PerfectPay/Centerpag: ?ref=CODE&src=CODE | Paggins: ?aff=CODE
             try {
                 var _aff = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAffiliateRef) ? TrackingUtils.getAffiliateRef() : { value: (localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref')), paramName: localStorage.getItem('affiliateRefName') || 'ref' };
                 if (_aff && _aff.value) {
-                    var _affName = _aff.paramName || 'ref';
-                    if (checkoutUrl.indexOf('&' + _affName + '=') === -1 && checkoutUrl.indexOf('?' + _affName + '=') === -1) {
-                        checkoutUrl += '&' + _affName + '=' + encodeURIComponent(_aff.value);
-                    }
-                    if (_affName !== 'src' && checkoutUrl.indexOf('&src=') === -1 && checkoutUrl.indexOf('?src=') === -1) {
-                        checkoutUrl += '&src=' + encodeURIComponent(_aff.value);
+                    var _isPaggins = checkoutUrl.indexOf('paggins.com') !== -1;
+                    if (_isPaggins) {
+                        if (checkoutUrl.indexOf('&aff=') === -1 && checkoutUrl.indexOf('?aff=') === -1) {
+                            checkoutUrl += '&aff=' + encodeURIComponent(_aff.value);
+                        }
+                    } else {
+                        var _affName = _aff.paramName || 'ref';
+                        if (checkoutUrl.indexOf('&' + _affName + '=') === -1 && checkoutUrl.indexOf('?' + _affName + '=') === -1) {
+                            checkoutUrl += '&' + _affName + '=' + encodeURIComponent(_aff.value);
+                        }
+                        if (_affName !== 'src' && checkoutUrl.indexOf('&src=') === -1 && checkoutUrl.indexOf('?src=') === -1) {
+                            checkoutUrl += '&src=' + encodeURIComponent(_aff.value);
+                        }
                     }
                 }
             } catch(e) {}

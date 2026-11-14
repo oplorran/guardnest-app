@@ -22,18 +22,36 @@ const relatorio = require('../services/afiliados-relatorio');
 
 router.use(authenticateToken);
 
+// Helper: filtra por plataforma (perfectpay | paggins). Sem o param, retorna
+// tudo (backward compatible pro painel que já existe).
+function platFilter(req) {
+    const p = String(req.query.plataforma || '').toLowerCase();
+    return (p === 'perfectpay' || p === 'paggins') ? p : null;
+}
+// Gera cláusula SQL + valor de bind. Uso: const pf = platSQL(req, 'alias');
+// → pf.where = "AND alias.plataforma = $N"  pf.params = ['paggins']
+function platSQL(req, alias, startParam = 1) {
+    const p = platFilter(req);
+    if (!p) return { where: '', params: [], nextParam: startParam };
+    const ref = alias ? `${alias}.plataforma` : 'plataforma';
+    return { where: `AND ${ref} = $${startParam}`, params: [p], nextParam: startParam + 1 };
+}
+
 /** Cobertura atual, pra dar contexto antes de colar qualquer coisa. */
 router.get('/resumo', async (req, res) => {
     try {
         await mapa.garanteTabela();
+        const pf = platFilter(req);
+        const pw = pf ? `WHERE plataforma = $1` : '';
+        const pp = pf ? [pf] : [];
         const { rows: t } = await pool.query(`
             SELECT COUNT(*)::int codigos,
                    COUNT(*) FILTER (WHERE front)::int fronts,
                    COUNT(DISTINCT grupo)::int afiliados,
                    COUNT(DISTINCT grupo) FILTER (WHERE grupo LIKE 'e:%')::int com_email
-              FROM afiliado_codigos`);
+              FROM afiliado_codigos ${pw}`, pp);
         const { rows: o } = await pool.query(
-            `SELECT origem, COUNT(*)::int n FROM afiliado_codigos GROUP BY 1 ORDER BY 2 DESC`);
+            `SELECT origem, COUNT(*)::int n FROM afiliado_codigos ${pw} GROUP BY 1 ORDER BY 2 DESC`, pp);
         const { rows: f } = await pool.query(`
             WITH vistos AS (
                 SELECT DISTINCT x->>'affiliation_code' c
@@ -46,8 +64,9 @@ router.get('/resumo', async (req, res) => {
             )
             SELECT COUNT(*)::int vendidos,
                    COUNT(*) FILTER (WHERE m.codigo IS NULL)::int faltando
-              FROM vistos LEFT JOIN afiliado_codigos m ON m.codigo = vistos.c`);
-        res.json({ ok: true, ...t[0], porOrigem: o, cobertura: f[0] });
+              FROM vistos LEFT JOIN afiliado_codigos m ON m.codigo = vistos.c
+              ${pf ? "WHERE m.plataforma = $1 OR m.codigo IS NULL" : ''}`, pp);
+        res.json({ ok: true, ...t[0], porOrigem: o, cobertura: f[0], plataforma: pf || 'todas' });
     } catch (e) {
         console.error('[admin-afiliados] /resumo:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
@@ -57,12 +76,15 @@ router.get('/resumo', async (req, res) => {
 /** Lista os afiliados conhecidos, pra reaproveitar e-mail sem digitar errado. */
 router.get('/lista', async (req, res) => {
     try {
+        const pf = platFilter(req);
+        const pw = pf ? `WHERE plataforma = $1` : '';
         const { rows } = await pool.query(`
             SELECT grupo, MAX(nome) nome, MIN(email) email,
                    COUNT(*)::int codigos, COUNT(*) FILTER (WHERE front)::int fronts,
                    MAX(visto_em) visto_em
-              FROM afiliado_codigos GROUP BY grupo
-             ORDER BY COUNT(*) FILTER (WHERE front) DESC, MAX(nome) NULLS LAST`);
+              FROM afiliado_codigos ${pw} GROUP BY grupo
+             ORDER BY COUNT(*) FILTER (WHERE front) DESC, MAX(nome) NULLS LAST`,
+            pf ? [pf] : []);
         res.json({ ok: true, afiliados: rows });
     } catch (e) {
         res.status(500).json({ ok: false, motivo: e.message });
@@ -104,20 +126,21 @@ router.get('/painel', async (req, res) => {
         await mapa.garanteTabela();
         const per = PERIODOS[req.query.periodo] || PERIODOS['30d'];
         const periodo = PERIODOS[req.query.periodo] ? req.query.periodo : '30d';
+        // platFilter retorna só 'perfectpay'|'paggins'|null (whitelist), seguro pra interpolar.
+        const pf = platFilter(req);
+        const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
+        const pfWhere = pf ? `WHERE plataforma = '${pf}'` : '';
         const { rows } = await pool.query(`
             WITH v AS (
                 SELECT m.grupo, t.created_at, t.status = 'approved' AS ap,
                        (x->>'commission_amount')::numeric AS comissao,
                        t.value::numeric AS venda,
-                       -- O que ficou pra você na mesma venda: a comissão de
-                       -- produtor (tipo 1), já sem a taxa da PerfectPay (tipo 0)
-                       -- e sem a do afiliado. É o lucro exato, não uma conta.
                        (SELECT COALESCE(SUM((y->>'commission_amount')::numeric), 0)
                           FROM jsonb_array_elements(t.raw_data::jsonb -> 'commission') y
                          WHERE y->>'affiliation_type_enum' = '1') AS produtor
                   FROM transactions t
                   CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
-                  JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+                  JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
                  WHERE t.status IN ('approved', 'refunded', 'chargeback')
                    AND (x->>'affiliation_type_enum') = '5'
                    AND t.created_at > NOW() - INTERVAL '180 days'
@@ -154,13 +177,10 @@ router.get('/painel', async (req, res) => {
                 SELECT grupo, MAX(nome) AS nome, MIN(email) AS email,
                        COUNT(*)::int AS codigos,
                        COUNT(*) FILTER (WHERE front)::int AS fronts,
-                       -- Um código de front qualquer, pro botão que monta o link
-                       -- pessoal. Qualquer código do grupo resolveria, mas de
-                       -- front o link já sai apontando pra uma página de venda.
                        MIN(codigo) FILTER (WHERE front) AS codigo_front,
                        MAX(painel_em) AS painel_em,
                        COALESCE(SUM(painel_n), 0)::int AS painel_n
-                  FROM afiliado_codigos GROUP BY grupo)
+                  FROM afiliado_codigos ${pfWhere} GROUP BY grupo)
             SELECT b.*, COALESCE(p.v7, 0) v7, COALESCE(p.v30, 0) v30,
                    COALESCE(p.v180, 0) v180, COALESCE(p.c7, 0) c7, COALESCE(p.c7ant, 0) c7ant,
                    COALESCE(p.c30, 0) c30, COALESCE(p.bruto30, 0) bruto30,
@@ -325,20 +345,23 @@ router.get('/diario', async (req, res) => {
  */
 router.get('/cruzados', async (req, res) => {
     try {
+        const pf = platFilter(req);
+        const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
+        const pfWhere = pf ? `WHERE plataforma = '${pf}'` : '';
         const { rows } = await pool.query(`
             WITH f AS (
                 SELECT LOWER(t.email) AS em, m.grupo, MIN(t.created_at) AS quando,
                        string_agg(DISTINCT t.product, ', ') AS produtos
                   FROM transactions t
                   CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
-                  JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+                  JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
                  WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '30 days'
                    AND (x->>'affiliation_type_enum') = '5' AND m.front
                    AND COALESCE(t.email, '') <> ''
                  GROUP BY 1, 2),
             c AS (SELECT em FROM f GROUP BY em HAVING COUNT(*) > 1)
             SELECT f.* FROM f JOIN c USING (em) ORDER BY f.em, f.quando`);
-        const { rows: nm } = await pool.query(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos GROUP BY grupo`);
+        const { rows: nm } = await pool.query(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos ${pfWhere} GROUP BY grupo`);
         const nome = new Map(nm.map((r) => [r.grupo, r.nome]));
         const mascara = (e) => { const [u, d] = String(e).split('@'); return (u || '').slice(0, 2) + '***@' + (d || ''); };
         const porEm = new Map();
@@ -378,13 +401,15 @@ router.get('/cruzados', async (req, res) => {
  */
 router.get('/metas', async (req, res) => {
     try {
+        const pf = platFilter(req);
+        const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
         const cfg = (await mapa.config('metas')) || { faixas: [] };
         const { rows } = await pool.query(`
             SELECT m.grupo, MAX(m.nome) AS nome, COUNT(*)::int AS vendas,
                    ROUND(SUM((x->>'commission_amount')::numeric), 2)::float8 AS c
               FROM transactions t
               CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
-              JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+              JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
              WHERE t.status = 'approved' AND t.created_at >= ${MES_BR}
                AND (x->>'affiliation_type_enum') = '5'
                AND m.grupo NOT IN (SELECT grupo FROM afiliado_codigos WHERE LOWER(email) = ANY($1::text[]))
@@ -492,7 +517,9 @@ router.get('/cotacao', async (req, res) => {
  */
 router.get('/campanhas-risco', async (req, res) => {
     try {
-        const { rows } = await pool.query(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos GROUP BY grupo`);
+        const pf = platFilter(req);
+        const pfWhere = pf ? `WHERE plataforma = '${pf}'` : '';
+        const { rows } = await pool.query(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos ${pfWhere} GROUP BY grupo`);
         const lista = await campanhasRisco(new Map(rows.map((r) => [r.grupo, r.nome])));
         res.json({ ok: true, campanhas: lista });
     } catch (e) {
@@ -559,12 +586,14 @@ router.delete('/notas/:id', async (req, res) => {
  */
 router.get('/semanal', async (req, res) => {
     try {
+        const pf = platFilter(req);
+        const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
         const { rows } = await pool.query(`
             WITH v AS (
                 SELECT m.grupo, t.created_at, (x->>'commission_amount')::numeric AS comissao
                   FROM transactions t
                   CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
-                  JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+                  JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
                  WHERE t.status = 'approved' AND (x->>'affiliation_type_enum') = '5'
                    -- Os removidos ficam: é histórico real, e a saída deles
                    -- tem que aparecer na série como a queda que foi.
@@ -600,6 +629,8 @@ router.get('/semanal', async (req, res) => {
  */
 router.get('/origem', async (req, res) => {
     try {
+        const pf = platFilter(req);
+        const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
         const dias = [1, 7, 30].includes(Number(req.query.dias)) ? Number(req.query.dias) : 7;
         const { rows } = await pool.query(`
             WITH t AS (
@@ -615,7 +646,7 @@ router.get('/origem', async (req, res) => {
                        (SELECT COALESCE(SUM((y->>'commission_amount')::numeric), 0)
                           FROM jsonb_array_elements(t.rd -> 'commission') y
                          WHERE y->>'affiliation_type_enum' = '1') AS produtor
-                  FROM t LEFT JOIN afiliado_codigos m ON m.codigo = t.af->>'affiliation_code')
+                  FROM t LEFT JOIN afiliado_codigos m ON m.codigo = t.af->>'affiliation_code' ${pfJoin})
             SELECT CASE WHEN af IS NULL THEN 'sem_afiliado'
                         WHEN grupo IS NULL THEN 'fora_do_mapa'
                         WHEN grupo IN (SELECT grupo FROM afiliado_codigos WHERE LOWER(email) = ANY($2::text[])) THEN 'removidos'
@@ -658,8 +689,9 @@ router.post('/trocar-link', async (req, res) => {
  */
 router.post('/importar', async (req, res) => {
     try {
-        const { email, nome, texto, aplicar } = req.body || {};
-        const out = await mapa.importa({ email, nome, texto, aplicar: aplicar === true });
+        const { email, nome, texto, aplicar, plataforma } = req.body || {};
+        const pf = (plataforma === 'paggins') ? 'paggins' : 'perfectpay';
+        const out = await mapa.importa({ email, nome, texto, aplicar: aplicar === true, plataforma: pf });
         res.json(out);
     } catch (e) {
         console.error('[admin-afiliados] /importar:', e.message);
@@ -677,7 +709,8 @@ router.post('/importar', async (req, res) => {
  */
 router.post('/importar-arquivo', async (req, res) => {
     try {
-        const { arquivo, aplicar } = req.body || {};
+        const { arquivo, aplicar, plataforma } = req.body || {};
+        const pf = (plataforma === 'paggins') ? 'paggins' : 'perfectpay';
         if (!arquivo || typeof arquivo !== 'string') {
             return res.json({ ok: false, motivo: 'sem_arquivo' });
         }
@@ -691,7 +724,7 @@ router.post('/importar-arquivo', async (req, res) => {
         } catch (e) {
             return res.json({ ok: false, motivo: 'ilegivel', detalhe: e.message });
         }
-        const out = await mapa.importaTabela(linhas, { aplicar: aplicar === true });
+        const out = await mapa.importaTabela(linhas, { aplicar: aplicar === true, plataforma: pf });
         res.json(out);
     } catch (e) {
         console.error('[admin-afiliados] /importar-arquivo:', e.message);

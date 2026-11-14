@@ -3070,6 +3070,17 @@ function mapPagginsToPerfectPay(payload) {
             fbclid: cv.fbclid || null,
             gclid: cv.gclid || null,
         },
+        // Afiliado: o Paggins manda affiliateCode/affiliateId/affiliateCommission
+        // no data do webhook. Mapeamos para o formato commission[] que a PerfectPay
+        // usa e que o afiliados-mapa.js lê para aprender códigos novos.
+        commission: d.affiliateCode ? [{
+            affiliation_code: d.affiliateCode,
+            affiliation_type_enum_key: 'affiliate',
+            name: null,
+            email: null,
+            commission_amount: d.affiliateCommission || 0,
+            _paggins_affiliate_id: d.affiliateId || null,
+        }] : [],
         _paggins: payload,
     };
 }

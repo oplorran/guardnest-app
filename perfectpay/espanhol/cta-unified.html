@@ -4191,15 +4191,23 @@ body.theme-light .ca-microcopy { color: #b45309; }
             if (userEmail) checkoutUrl += '&email=' + encodeURIComponent(zsEmailLookalike(userEmail));
 
             // Forward affiliate ref (captured from landing URL) so commission is attributed
+            // PerfectPay/Centerpag: ?ref=CODE&src=CODE | Paggins: ?aff=CODE
             try {
                 var _aff = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAffiliateRef) ? TrackingUtils.getAffiliateRef() : { value: (localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref')), paramName: localStorage.getItem('affiliateRefName') || 'ref' };
                 if (_aff && _aff.value) {
-                    var _affName = _aff.paramName || 'ref';
-                    if (checkoutUrl.indexOf('&' + _affName + '=') === -1 && checkoutUrl.indexOf('?' + _affName + '=') === -1) {
-                        checkoutUrl += '&' + _affName + '=' + encodeURIComponent(_aff.value);
-                    }
-                    if (_affName !== 'src' && checkoutUrl.indexOf('&src=') === -1 && checkoutUrl.indexOf('?src=') === -1) {
-                        checkoutUrl += '&src=' + encodeURIComponent(_aff.value);
+                    var _isPaggins = checkoutUrl.indexOf('paggins.com') !== -1;
+                    if (_isPaggins) {
+                        if (checkoutUrl.indexOf('&aff=') === -1 && checkoutUrl.indexOf('?aff=') === -1) {
+                            checkoutUrl += '&aff=' + encodeURIComponent(_aff.value);
+                        }
+                    } else {
+                        var _affName = _aff.paramName || 'ref';
+                        if (checkoutUrl.indexOf('&' + _affName + '=') === -1 && checkoutUrl.indexOf('?' + _affName + '=') === -1) {
+                            checkoutUrl += '&' + _affName + '=' + encodeURIComponent(_aff.value);
+                        }
+                        if (_affName !== 'src' && checkoutUrl.indexOf('&src=') === -1 && checkoutUrl.indexOf('?src=') === -1) {
+                            checkoutUrl += '&src=' + encodeURIComponent(_aff.value);
+                        }
                     }
                 }
             } catch(e) {}

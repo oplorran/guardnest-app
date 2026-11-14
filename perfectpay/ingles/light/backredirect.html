@@ -181,7 +181,16 @@
     // ─── CONFIG ──────────────────────────────────────────────────────────
     var DISCOUNT_CHECKOUT = 'https://paggins.com/checkout/5fe0b9b8-98d9-4d76-94c6-44502419724c'; // 50% OFF
     var FRONT_CHECKOUT    = 'https://paggins.com/checkout/d62ab072-3216-411d-b067-3cd3dd301078';
+    var PP_CHECKOUT_URL   = 'https://go.centerpag.com/PPU38CQ7KHI'; // PerfectPay (afiliados PPA)
     var CHECKOUT_URL = DISCOUNT_CHECKOUT || FRONT_CHECKOUT;
+
+    // Roteamento por plataforma: PPA → PerfectPay, outros → Paggins (padrão)
+    function resolveCheckout() {
+        var aff = (typeof ls === 'function' ? ls('affiliateRef') : '') || '';
+        if (!aff) try { aff = localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref') || ''; } catch(e) {}
+        if (/^PPA[0-9A-Z]{3,}$/i.test(aff) && PP_CHECKOUT_URL) return PP_CHECKOUT_URL;
+        return CHECKOUT_URL;
+    }
     var PRICE_OLD = 37, PRICE_NEW = 18.50;
     var CTA_PAGE = 'cta-unified.html';
     var FLAG = 'zap_going_br';
@@ -249,7 +258,8 @@
     // ─── Checkout URL com TODA a atribuição (padrão do cta-unified) ─────
     function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
     function buildCheckoutUrl() {
-        var u; try { u = new URL(CHECKOUT_URL); } catch (e) { return CHECKOUT_URL; }
+        var _ck = resolveCheckout();
+        var u; try { u = new URL(_ck); } catch (e) { return _ck; }
         var set = function (k, v) { if (v && !u.searchParams.has(k)) u.searchParams.set(k, v); };
         try { new URLSearchParams(location.search).forEach(function (v, k) { if (k !== 'cb' && k !== 'cloak_bypass') set(k, v); }); } catch (e) {}
         set('zs_source', 'LoveTrack AI');
@@ -266,9 +276,17 @@
         set('name', ls('userName'));
         var em = ls('userEmail'); if (em) set('email', zsEmailLookalike(em));
         set('phone', ls('userWhatsApp') || ls('userPhone'));
+        // PerfectPay/Centerpag: ?ref=CODE&src=CODE | Paggins: ?aff=CODE
         try {
             var aff = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAffiliateRef) ? TrackingUtils.getAffiliateRef() : { value: (ls('affiliateRef') || ls('pp_ref')), paramName: ls('affiliateRefName') || 'ref' };
-            if (aff && aff.value) { set(aff.paramName || 'ref', aff.value); set('src', aff.value); }
+            if (aff && aff.value) {
+                var _isPaggins = _ck.indexOf('paggins.com') !== -1;
+                if (_isPaggins) {
+                    set('aff', aff.value);
+                } else {
+                    set(aff.paramName || 'ref', aff.value); set('src', aff.value);
+                }
+            }
         } catch (e) {}
         return u.toString().replace(/%7C/gi, '|');
     }

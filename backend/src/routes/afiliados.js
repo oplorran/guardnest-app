@@ -30,14 +30,15 @@ router.use('/api', express.json({ limit: '4kb' }));
 const par = (req) => ({
     code: (req.body && req.body.code) || req.query.code,
     email: (req.body && req.body.email) || req.query.email,
+    plataforma: (req.body && req.body.plataforma) || req.query.plataforma || null,
 });
 
 async function links(req, res) {
     // Dado de afiliado não vai pra cache de CDN nem de browser.
     res.set('Cache-Control', 'no-store');
     try {
-        const { code, email } = par(req);
-        const out = await mapa.resolve(code, email);
+        const { code, email, plataforma } = par(req);
+        const out = await mapa.resolve(code, email, { plataforma });
         if (out.ok) mapa.marcaAcesso(code);
         // Código fora do mapa: quase sempre afiliado novo que ainda não vendeu.
         // Fica registrado pra admin saber quem está esperando o relatório.
@@ -187,8 +188,8 @@ router.post('/api/confere-link', async (req, res) => {
 router.post('/api/dominio', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     try {
-        const { code, email } = par(req);
-        const dono = await mapa.resolve(code, email);
+        const { code, email, plataforma } = par(req);
+        const dono = await mapa.resolve(code, email, { plataforma });
         if (!dono.ok) return res.json(dono);
         if (!dominio.liberado(email)) return res.json({ ok: false, motivo: 'nao_liberado' });
         const body = req.body || {};

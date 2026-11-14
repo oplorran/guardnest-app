@@ -1,9 +1,9 @@
 /**
  * Upsell Affiliate Passthrough
  *
- * Garante que o parâmetro de afiliado (PerfectPay/Centerpag = ?ref=AFID)
- * seja propagado para os links de checkout dos upsells, SEM contaminar
- * vendas do produtor que vêm sem ref.
+ * Garante que o parâmetro de afiliado (PerfectPay/Centerpag = ?ref=AFID,
+ * Paggins = ?aff=AFID) seja propagado para os links de checkout dos
+ * upsells, SEM contaminar vendas do produtor que vêm sem ref.
  *
  * Fontes consideradas (somente "mesma jornada de compra"):
  *   1. Query string da URL atual (?ref=, ?src=, ?aff=, ?afiliado=, ?afil=)
@@ -35,8 +35,21 @@
         'go.centerpag.com',
         'centerpag.com',
         'pay.perfectpay.com.br',
-        'go.perfectpay.com.br'
+        'go.perfectpay.com.br',
+        'www.paggins.com',
+        'checkout.paggins.com',
+        'paggins.com'
     ];
+
+    // Hosts da Paggins usam o parâmetro 'aff' em vez de 'ref'/'src'.
+    var PAGGINS_HOSTS = ['paggins.com'];
+    function isPagginsUrl(url) {
+        var lower = (url || '').toLowerCase();
+        for (var i = 0; i < PAGGINS_HOSTS.length; i++) {
+            if (lower.indexOf(PAGGINS_HOSTS[i]) !== -1) return true;
+        }
+        return false;
+    }
 
     function getFromUrl() {
         try {
@@ -86,7 +99,9 @@
     function appendAffiliateToUrl(url, ref) {
         if (!ref || !ref.value) return url;
         try {
-            var paramName = ref.paramName || 'ref';
+            // Paggins usa exclusivamente o parâmetro 'aff'; PerfectPay usa ref/src.
+            var usePaggins = isPagginsUrl(url);
+            var paramName = usePaggins ? 'aff' : (ref.paramName || 'ref');
             for (var i = 0; i < ACCEPTED_PARAMS.length; i++) {
                 var rx = new RegExp('[?&]' + ACCEPTED_PARAMS[i] + '=', 'i');
                 if (rx.test(url)) return url;
@@ -149,7 +164,7 @@
                 console.log(
                     '[UpsellAffiliate] propagating',
                     ref.paramName + '=' + ref.value,
-                    '→ centerpag.com / perfectpay links'
+                    '→ centerpag.com / perfectpay / paggins links'
                 );
             } catch (_e) { /* noop */ }
         } else {

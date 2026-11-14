@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Afiliados Paggins — admin</title>
+<script>
+// Tema decidido ANTES da primeira pintura, e por isso aqui no <head>: se
+// esperasse o fim da página, o tema claro nasceria preto e viraria branco em
+// cada carregamento. Escolha manda; sem escolha, segue o sistema.
+(function(){
+  try {
+    var t = localStorage.getItem("afl_tema");
+    if (t !== "claro" && t !== "escuro") {
+      t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches)
+        ? "claro" : "escuro";
+    }
+    document.documentElement.setAttribute("data-tema", t);
+  } catch (e) { document.documentElement.setAttribute("data-tema", "escuro"); }
+})();
+</script>
+<style>
+  /* Tema escuro e claro pelo mesmo conjunto de tokens, igual ao painel do
+   * afiliado. Cada família de cor tem fundo, borda e texto separados, porque o
+   * tema claro precisa trocar o TEXTO por tom escuro — o verde do dinheiro e o
+   * âmbar do "Esfriando" foram feitos pra brilhar no escuro e desaparecem no
+   * branco. Trocar só o fundo daria uma tela branca com o dado invisível. */
+  :root{--bg:#0e1116;--panel:#161b22;--panel2:#1c232d;--line:#2a323d;--txt:#e6edf3;
+    --muted:#9aa7b4;--muted2:#7d8894;--accent:#3b82f6;--accent2:#2563eb;--ok:#22c55e;
+    --warn:#f59e0b;--bad:#ef4444;--insta:#d6249f;--wa:#25d366;
+    --btn-txt:#fff;--hover:#1a212b;--hover2:#2a333f;--linha:#1e2530;--line2:#3a4553;
+    --trilho:#232c37;--solta-bg:#141a22;
+    --marca1:#1d4ed8;--marca2:#3b82f6;--marca-sombra:rgba(59,130,246,.3);
+    --ok-bg:rgba(34,197,94,.12);--ok-bg2:rgba(34,197,94,.04);
+    --ok-line:rgba(34,197,94,.3);--ok-line2:rgba(34,197,94,.4);
+    --ok-halo:rgba(34,197,94,.15);--ok-forte:#4ade80;--ok-suave:#86efac;
+    --info-bg:rgba(59,130,246,.15);--info-line:rgba(59,130,246,.3);--info-txt:#93c5fd;
+    --info-bg2:rgba(59,130,246,.07);
+    --neutro-bg:rgba(148,163,184,.14);--neutro-line:rgba(148,163,184,.22);--neutro-txt:#cbd5e1;
+    --warn-bg:rgba(245,158,11,.1);--warn-bg2:rgba(245,158,11,.03);
+    --warn-line:rgba(245,158,11,.28);--warn-halo:rgba(245,158,11,.2);--warn-txt:#fcd34d;
+    --bad-bg:rgba(239,68,68,.09);--bad-line:rgba(239,68,68,.28);--bad-txt:#fca5a5;
+    --insta-bg:rgba(214,36,159,.15);--insta-line:rgba(214,36,159,.3);--insta-txt:#f0abfc;
+    --wa-bg:rgba(37,211,102,.13);--wa-line:rgba(37,211,102,.3);--wa-txt:#86efac;
+    /* Faz select, cursor de texto e barra de rolagem nativos acompanharem. */
+    color-scheme:dark}
+  [data-tema="claro"]{--bg:#f4f6f9;--panel:#ffffff;--panel2:#f2f5f9;--line:#dbe1e8;--txt:#1b2027;
+    --muted:#5a6672;--muted2:#6b7280;--accent:#2563eb;--accent2:#1d4ed8;--ok:#16a34a;
+    --warn:#d97706;--bad:#dc2626;
+    --hover:#f7f9fc;--hover2:#e8edf3;--linha:#eaeef3;--line2:#c3ccd6;
+    --trilho:#e5eaf0;--solta-bg:#f8fafc;
+    --marca-sombra:rgba(37,99,235,.22);
+    --ok-bg:rgba(22,163,74,.12);--ok-bg2:rgba(22,163,74,.05);
+    --ok-line:rgba(22,163,74,.3);--ok-line2:rgba(22,163,74,.45);
+    --ok-halo:rgba(22,163,74,.18);--ok-forte:#15803d;--ok-suave:#166534;
+    --info-bg:rgba(37,99,235,.1);--info-line:rgba(37,99,235,.3);--info-txt:#1d4ed8;
+    --info-bg2:rgba(37,99,235,.06);
+    --neutro-bg:rgba(100,116,139,.1);--neutro-line:rgba(100,116,139,.24);--neutro-txt:#475569;
+    --warn-bg:rgba(217,119,6,.12);--warn-bg2:rgba(217,119,6,.04);
+    --warn-line:rgba(217,119,6,.34);--warn-halo:rgba(217,119,6,.22);--warn-txt:#b45309;
+    --bad-bg:rgba(220,38,38,.09);--bad-line:rgba(220,38,38,.3);--bad-txt:#b91c1c;
+    --insta-bg:rgba(190,24,159,.1);--insta-line:rgba(190,24,159,.3);--insta-txt:#a21caf;
+    --wa-bg:rgba(21,128,61,.1);--wa-line:rgba(21,128,61,.3);--wa-txt:#15803d;
+    color-scheme:light}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);line-height:1.5;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  /* 1080 e não 920: a tabela tem 8 colunas e no limite antigo os números de
+     dinheiro quebravam em duas linhas. */
+  /* 1240: com lucro, estorno e acesso ao painel a tabela passou a 12 colunas. */
+  .wrap{max-width:1240px;margin:0 auto;padding:26px 20px 64px}
+  h1{font-size:23px;margin:0 0 5px;letter-spacing:-.4px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+
+  /* Mesma marca do painel do afiliado, pras duas telas serem o mesmo produto.
+     O símbolo é SVG inline porque não existe arquivo de logo no projeto. */
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:24px}
+  .brand .mark{flex:0 0 auto;width:38px;height:38px;border-radius:11px;
+    background:linear-gradient(145deg,var(--marca1),var(--marca2));display:flex;
+    align-items:center;justify-content:center;box-shadow:0 2px 10px var(--marca-sombra)}
+  .brand .nm{font-size:15.5px;font-weight:700;letter-spacing:-.2px;line-height:1.2}
+  .brand .tag{font-size:12.5px;color:var(--muted);line-height:1.3}
+  .brand .acoes-topo{margin-left:auto;display:flex;align-items:center;gap:8px}
+  /* Icone so, sem rotulo: o rotulo teria que dizer o tema de DESTINO e isso
+     confunde ("claro" e o atual ou o proximo?). */
+  .brand .tema{flex:0 0 auto;width:34px;height:34px;border-radius:9px;background:var(--panel2);
+    border:1px solid var(--line);color:var(--muted);cursor:pointer;display:flex;
+    align-items:center;justify-content:center;transition:color .15s,background .15s}
+  .brand .tema:hover{background:var(--hover2);color:var(--txt)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+  input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);
+    color:var(--txt);border-radius:10px;padding:12px 13px;font-size:15px;outline:none;font-family:inherit}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  textarea{min-height:190px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+  .btn{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:600;
+    cursor:pointer;background:var(--accent);color:var(--btn-txt)}
+  .btn:hover{background:var(--accent2)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .btn.ok{background:var(--ok)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .row>div{flex:1;min-width:200px}
+  .acoes{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  #loginBox{max-width:380px;margin:90px auto}
+  .hidden{display:none}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+  th{text-align:left;color:var(--muted2);font-weight:600;font-size:11px;text-transform:uppercase;
+    letter-spacing:.5px;padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap;
+    /* 41 linhas: o cabeçalho grudado evita rolar de volta pra saber a coluna. */
+    position:sticky;top:0;background:var(--panel);z-index:2}
+  /* Cabecalho que pode quebrar em duas linhas. So nele, porque nos outros a
+     quebra deixaria a coluna mais estreita que o proprio conteudo. */
+  th.q{white-space:normal;line-height:1.25;max-width:56px}
+  td{padding:11px 6px;border-bottom:1px solid var(--linha);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr{transition:background .12s}
+  tbody tr:hover{background:var(--hover)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+  .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;
+    background:var(--neutro-bg);color:var(--neutro-txt);border:1px solid var(--neutro-line)}
+  .tag.i{background:var(--insta-bg);color:var(--insta-txt);border-color:var(--insta-line)}
+  .tag.w{background:var(--wa-bg);color:var(--wa-txt);border-color:var(--wa-line)}
+  .tag.t{background:rgba(253,80,104,.14);color:#fda4af;border-color:rgba(253,80,104,.32)}
+  [data-tema="claro"] .tag.t{background:rgba(225,29,72,.09);color:#be123c;border-color:rgba(225,29,72,.28)}
+  .tag.no{background:var(--warn-bg);color:var(--warn-txt);border-color:var(--warn-line)}
+  /* Os números eram uma fileira solta dentro de um cartão só, todos do mesmo
+     tamanho: nada dizia qual importa. Agora cada um é um cartão, o rótulo vem
+     ANTES (leitura de cima pra baixo: "o quê", depois "quanto") e a comissão
+     paga ganha destaque verde por ser o número que resume o programa. */
+  .nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
+  .num{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .num span{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.5px;font-weight:600;margin-bottom:5px}
+  .num b{display:block;font-size:23px;line-height:1.15;letter-spacing:-.6px;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  .num.forte{background:linear-gradient(160deg,var(--ok-bg),var(--ok-bg2));
+    border-color:var(--ok-line)}
+  /* Duas colunas: com uma só, "US$ 124.130,82" quebrava entre o US$ e o número. */
+  .num.forte,.num.largo{grid-column:span 2}
+  .num.forte b{color:var(--ok-forte);font-size:26px}
+  @media (max-width:520px){ .num.forte,.num.largo{grid-column:span 1} .num.forte b{font-size:23px} }
+  /* Faixa do meio: 3 colunas fixas. A grade automatica dava 5 vagas pra 6 e
+     deixava o ultimo cartao orfao numa linha propria. */
+  @media (min-width:521px) and (max-width:999px){
+    .nums{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+  /* Dinheiro em 4 colunas iguais. Na grade automática a comissão ocupava 2 e os
+     outros seis se espalhavam em duas linhas tortas, com dois órfãos embaixo. */
+  .nums.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .nums.k4 .num.forte,.nums.k4 .num.largo{grid-column:span 1}
+  .num small{display:block;font-size:12px;color:var(--muted2);margin-top:4px;font-variant-numeric:tabular-nums}
+  .num small.sobe{color:var(--ok-suave)} .num small.desce{color:var(--warn-txt)}
+  @media (max-width:899px){ .nums.k4{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:420px){ .nums.k4{grid-template-columns:1fr} }
+  /* Estados como botões: clicar filtra o ranking. Eram cartões do mesmo tamanho
+     do dinheiro, e "Pararam 14" somava quem esfriou com quem parou há meses. */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
+    color:var(--muted);border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .chip b{color:var(--txt);font-size:15px;font-variant-numeric:tabular-nums}
+  .chip:hover{background:var(--hover2);border-color:var(--line2)}
+  .chip i{width:7px;height:7px;border-radius:50%;background:var(--muted2)}
+  .chip.ativo i{background:var(--ok)} .chip.esfriando i{background:var(--warn)}
+  .chip.parou i,.chip.removido i{background:var(--bad)} .chip.nao_abriu i{background:var(--accent)}
+
+  /* Navegação fixa: a página tem 8 seções e ~5.000px. */
+  .secnav{position:sticky;top:0;z-index:20;display:flex;gap:4px;overflow-x:auto;white-space:nowrap;
+    margin:0 -6px 14px;padding:8px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .secnav a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px}
+  .secnav a:hover{background:var(--panel2);color:var(--txt)}
+  .secnav a span{color:var(--bad-txt)}
+  [id^="sec"]{scroll-margin-top:62px}
+
+  /* O invisível: dentro da manutenção os números são inventário, não dinheiro. */
+  #inventario .num b{font-size:19px}
+  .aviso{font-size:13.5px;border-radius:10px;padding:11px 13px;margin-top:12px}
+  .aviso.bom{background:var(--ok-bg2);border:1px solid var(--ok-line);color:var(--ok-suave)}
+  .aviso.mau{background:var(--bad-bg);border:1px solid var(--bad-line);color:var(--bad-txt)}
+  .aviso.at{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-txt)}
+  .note{font-size:12.5px;color:var(--muted2);margin-top:8px}
+  /* O alerta empilhava .card com .aviso e ficava com dois fundos. Desenho
+     próprio: faixa âmbar na borda esquerda e um sinal, pra ele ler como aviso e
+     não como mais um cartão de conteúdo. */
+  .alerta{display:flex;gap:13px;background:linear-gradient(100deg,var(--warn-bg),var(--warn-bg2));
+    border:1px solid var(--warn-line);border-left:3px solid var(--warn);
+    border-radius:12px;padding:15px 17px;margin-bottom:16px;font-size:13.5px;line-height:1.55}
+  .alerta .sinal{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--warn-halo);
+    color:var(--warn-txt);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .alerta b{color:var(--warn-txt)}
+  .alerta .quem-parou{color:var(--txt)}
+  /* Alerta recolhível: a linha do título já diz o número; o resto abre. */
+  details.alerta{display:block;padding:12px 16px;margin-bottom:10px}
+  details.alerta > summary{display:flex;gap:13px;align-items:flex-start;cursor:pointer;list-style:none}
+  details.alerta > summary::-webkit-details-marker{display:none}
+  details.alerta .tit{flex:1;min-width:0}
+  details.alerta .abrir{flex:0 0 auto;font-size:12px;color:var(--muted);font-weight:600;padding-top:2px}
+  details.alerta[open] .abrir .f{display:none} details.alerta:not([open]) .abrir .a{display:none}
+  details.alerta .corpo{margin:10px 0 2px 35px}
+  .corpo .dl{font-size:13px}
+  .corpo .dl em b{color:var(--txt)}
+  /* Parou há mais de um mês: vale lembrar, mas não é dinheiro saindo agora. */
+  .alerta.leve{background:var(--panel2);border-color:var(--line);border-left-color:var(--muted2)}
+  .alerta.leve .sinal{background:var(--neutro-bg);color:var(--muted)}
+  .alerta.leve b{color:var(--txt)}
+  /* Estorno das campanhas: é o alerta que é risco pra conta, em vermelho. */
+  .alerta.mau{background:var(--bad-bg);border-color:var(--bad-line);border-left-color:var(--bad)}
+  .alerta.mau .sinal{background:var(--bad-bg);color:var(--bad-txt)}
+  .alerta.mau b{color:var(--bad-txt)}
+  .solta{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;
+    background:var(--solta-bg);transition:border-color .15s,background .15s}
+  .solta.ativo{border-color:var(--accent);background:var(--info-bg2)}
+  .solta.cheio{border-style:solid;border-color:var(--ok-line2);background:var(--ok-bg2)}
+  .solta-txt{font-size:14.5px;color:var(--muted)}
+  #arqNome{font-size:14.5px}
+  #arqNome b{color:var(--txt)}
+  details summary::-webkit-details-marker{color:var(--muted2)}
+  .topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .filtros{display:flex;gap:6px;flex-wrap:wrap}
+  .filtros button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .filtros button.on{background:var(--info-bg);color:var(--info-txt);border-color:var(--accent)}
+  /* Estado como ponto colorido, não pílula. Com 41 linhas, 41 pílulas viravam um
+     campo de retângulos coloridos competindo com o dinheiro pela atenção. */
+  .est{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;color:var(--muted)}
+  .est::before{content:"";width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--muted2)}
+  .est.ativo{color:var(--ok-suave)} .est.ativo::before{background:var(--ok);box-shadow:0 0 0 3px var(--ok-halo)}
+  .est.esfriando{color:var(--warn-txt)} .est.esfriando::before{background:var(--warn);box-shadow:0 0 0 3px var(--warn-halo)}
+  .est.parou{color:var(--bad-txt)} .est.parou::before{background:var(--bad)}
+  .est.nunca{color:var(--muted2)}
+  .est.removido{color:var(--bad-txt)} .est.removido::before{background:var(--bad)}
+
+  /* Identificação da linha: iniciais em círculo. Era um paredão de 41 nomes em
+     texto puro, e achar alguém exigia ler. A cor sai do próprio nome, então cada
+     afiliado fica sempre com a mesma. */
+  .quem{display:flex;align-items:center;gap:9px;min-width:0}
+  .ini{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;
+    justify-content:center;font-size:12.5px;font-weight:700;color:#fff;letter-spacing:.3px}
+  /* 280 e não 210: no print de 1280 os nomes cortavam em "Pamyla Chaiene Ribeiro
+     Domi…" com a coluna sobrando espaço vazio à direita. */
+  .quem .nm{font-weight:600;font-size:13.5px;line-height:1.25;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;max-width:210px}
+  .quem .em{font-size:11.5px;color:var(--muted2);line-height:1.3;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;max-width:210px}
+  .pos{color:var(--muted2);font-size:12px;font-variant-numeric:tabular-nums;width:26px;text-align:right}
+
+  td.dir{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  th.dir{text-align:right}
+  td.money{color:var(--ok-forte);font-weight:600;font-size:13.5px}
+  td.zero{color:var(--muted2)}
+
+  /* Barra de participação na comissão. Faz o 36% do maior afiliado ser visível
+     de relance, em vez de precisar comparar 41 números entre si. */
+  /* Coluna própria, e não embaixo do valor. Embaixo do número ela lia como
+     sublinhado do texto — e afinar de 4px pra 2px piorou, porque 2px sob uma
+     palavra é exatamente o desenho de um sublinhado. Num trilho separado, com o
+     fundo do trilho à vista, fica claro que é medidor. */
+  /* A largura vive na barra, não na célula. Com ela só na célula, a tabela
+     encolhia esta coluna até zero quando as outras precisavam de espaço — foi o
+     que aconteceu ao pôr nowrap nos cabeçalhos: o medidor sumiu da tela. */
+  td.trilha{padding-right:10px;padding-left:2px}
+  .fatia{width:48px;height:6px;border-radius:4px;background:var(--trilho);overflow:hidden}
+  .fatia i{display:block;height:100%;border-radius:4px;
+    background:linear-gradient(90deg,var(--ok),var(--ok-forte))}
+
+  .mini{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:7px;
+    padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .12s}
+  tbody tr:hover .mini{color:var(--txt);border-color:var(--line2)}
+  .mini:hover{background:var(--hover2)}
+  .mini.done{background:var(--ok);border-color:var(--ok);color:var(--btn-txt)}
+  /* Ações da linha em ícone: "Convite" + "Copiar link" em texto somavam 184px e
+     empurravam o botão pra fora da tela em qualquer janela menor que 1440. */
+  .mini.ic{width:32px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+  .mini.ic svg{width:15px;height:15px}
+  .mini.ic.done svg{stroke:var(--btn-txt)}
+  td.acoesl{white-space:nowrap;text-align:right}
+  td.money.apagado{color:var(--muted);font-weight:500}
+  tr.pouca td{color:var(--muted2)} tr.pouca .tag{opacity:.6}
+  .quem .em.ct{color:var(--info-txt)}
+  /* Metas: uma linha por afiliado, barra até a próxima faixa. */
+  .fxs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .fx{font-size:12.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+  .fx b{color:var(--txt)}
+  .meta{display:grid;grid-template-columns:minmax(180px,260px) 1fr minmax(150px,210px);gap:12px;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--linha);font-size:13px}
+  .meta-l{display:flex;flex-direction:column;min-width:0} .meta-l b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .meta-l span{color:var(--muted);font-size:12px}
+  .meta-b{height:8px;border-radius:5px;background:var(--trilho);overflow:hidden}
+  .meta-b i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--ok),var(--ok-forte))}
+  .meta-r{color:var(--muted);font-size:12px;text-align:right}
+  @media (max-width:640px){ .meta{grid-template-columns:1fr} .meta-r{text-align:left} }
+  .notas .nota.contato .nd::after{content:" · contato";color:var(--info-txt)}
+  .selo{display:inline-block;font-size:10.5px;font-weight:600;color:var(--muted);border:1px dashed var(--line2);
+    border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+  tr.mais td{text-align:center;padding:12px 6px}
+  tr.mais:hover{background:transparent}
+  .rolar{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -20px;padding:0 20px}
+  /* Detalhe do afiliado: linha extra embaixo da dele. */
+  tr.det td{background:var(--panel2);padding:0}
+  @media (min-width:640px) and (max-width:1199px){ tr.det{grid-column:1/-1} }
+  tr.det:hover{background:transparent}
+  .detbox{padding:14px 16px 16px}
+  .detgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  .dk{font-size:11px;color:var(--muted2);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:3px}
+  .dv{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+  .detcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:14px}
+  .dl{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;border-bottom:1px solid var(--linha)}
+  .dl em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .dl span{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .mg{display:flex;align-items:flex-end;gap:2px;height:46px;margin-top:12px}
+  .mg i{flex:1;background:var(--accent);border-radius:2px 2px 0 0;opacity:.8}
+  .mg i.hj{background:var(--ok)}
+  .notas .nota{font-size:13px;padding:5px 0;border-bottom:1px solid var(--linha)}
+  .notas .nd{color:var(--muted2);font-size:12px;margin-right:4px}
+  .notas .mini{padding:1px 7px;margin-left:4px}
+  /* 12 semanas: barra de comissão, e embaixo ativos e primeiras vendas. */
+  .sem{display:flex;gap:6px;align-items:stretch}
+  .sem-c{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;cursor:default}
+  .sem-v{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .sem-a{height:90px;width:100%;display:flex;align-items:flex-end}
+  .sem-a i{display:block;width:100%;background:linear-gradient(180deg,var(--ok-forte),var(--ok));border-radius:4px 4px 0 0}
+  .sem-c.atual .sem-a i{opacity:.45}
+  .sem-r{font-size:11px;color:var(--muted2);margin-top:4px}
+  .sem-n{font-size:11px;color:var(--muted);text-align:center;line-height:1.35}
+  .sem-n b{color:var(--ok-suave)}
+  /* Dia a dia: 30 barras finas, valor só no toque/hover; data a cada 5 dias. */
+  .dia{display:flex;gap:3px;align-items:flex-end;height:110px}
+  .dia i{flex:1;min-width:0;background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:3px 3px 0 0;opacity:.85;cursor:default}
+  .dia i.hj{background:linear-gradient(180deg,var(--ok-forte),var(--ok))}
+  .dia i:hover{opacity:1}
+  .dia-r{display:flex;gap:3px;margin-top:5px}
+  .dia-r span{flex:1;min-width:0;font-size:10.5px;color:var(--muted2);text-align:center;overflow:visible;white-space:nowrap}
+  .ritmo{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-top:12px;padding:10px 13px;border-radius:10px;
+    background:var(--panel2);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .ritmo b{color:var(--txt)} .ritmo .money{color:var(--ok-forte);font-size:15px}
+  .ritmo:empty{display:none}
+  .ritmo .sobe{color:var(--ok-suave);font-weight:600} .ritmo .desce{color:var(--warn-txt);font-weight:600}
+  @media (max-width:1100px){ .sem-c.alt .sem-r{visibility:hidden} }
+
+  /* A tabela de 10 colunas não cabe de jeito nenhum abaixo de 1000px, e rolar na
+     horizontal esconde justamente o nome de quem você está olhando. Cada linha
+     virou um cartão, com o rótulo da coluna vindo do data-r.
+     999 e não 760: medido, a tabela precisa de 942px mais 40 de respiro, então
+     numa janela de 860px o botão "Copiar link" ficava cortado em 121px. Era a
+     tabela aparecendo onde ela não cabia, não o cartão faltando. */
+  /* 1199 e não mais 999: com 12 colunas a tabela pede ~1150px. */
+  @media (max-width:1199px){
+    .rolar{overflow:visible;margin:0;padding:0}
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tbody tr{background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+      padding:13px 14px;margin-bottom:10px}
+    tbody tr:hover{background:var(--panel2)}
+    td{border:0;padding:3px 0;text-align:left!important}
+    td.celula{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+    td.celula::before{content:attr(data-r);color:var(--muted2);font-size:11.5px;
+      text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+    td.posc{display:none}
+    .quem .nm,.quem .em{max-width:none}
+    .pos{display:none}
+    td.trilha{display:none}
+  }
+  /* Dos 640 aos 999 os cartões vão dois por linha. Um cartão de 900px de largura
+     com seis linhas rotuladas fica ridiculamente esparramado, e são 41 deles. */
+  @media (min-width:640px) and (max-width:1199px){
+    tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+    tbody tr{margin-bottom:0}
+  }
+</style>
+</head>
+<body>
+
+<div id="loginBox" class="card hidden">
+  <h1 style="font-size:17px">Acesso admin</h1>
+  <p class="sub" style="margin-bottom:16px">Mesma conta do painel.</p>
+  <label for="loginEmail">E-mail</label>
+  <input id="loginEmail" type="email" autocomplete="username">
+  <label for="loginPass" style="margin-top:12px">Senha</label>
+  <input id="loginPass" type="password" autocomplete="current-password">
+  <button class="btn" id="btnLogin" style="width:100%;margin-top:14px">Entrar</button>
+  <div id="loginErro" class="aviso mau hidden"></div>
+</div>
+
+<div class="wrap hidden" id="app">
+  <div class="brand">
+    <div class="mark">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="M11 7.5v3.5l2.5 1.6"></path><path d="M16.2 16.2 21 21"></path>
+      </svg>
+    </div>
+    <div>
+      <div class="nm">ZappDetect</div>
+      <div class="tag">Admin do programa de afiliados</div>
+    </div>
+    <div class="acoes-topo">
+      <button class="tema" id="btnTema" type="button" aria-label="Alternar tema claro e escuro"></button>
+      <button class="btn sec" id="btnSair" style="padding:8px 14px;font-size:13px">Sair</button>
+    </div>
+  </div>
+
+  <h1>Afiliados <span style="color:#38bdf8;font-size:0.65em;vertical-align:middle;">PAGGINS</span></h1>
+  <p class="sub">Afiliados da plataforma Paggins — separados do painel PerfectPay.</p>
+
+  <!-- Ordem de uso: números, o que pede ação, quem (ranking), onde (ofertas) e
+       só depois as conferências. O ranking era a última seção, a 2.400px do
+       topo, embaixo de cinco alertas e das ofertas. -->
+  <nav class="secnav" aria-label="Seções">
+    <a href="#secResumo">Resumo</a><a href="#secAlertas">Alertas <span id="navAlertas"></span></a>
+    <a href="#secRanking">Ranking</a><a href="#secOfertas">Ofertas</a><a href="#secMetas">Metas</a>
+    <a href="#secOrigem">Vendas por origem</a><a href="#secDiario">Dia a dia</a><a href="#secSemanal">Semana a semana</a>
+    <a href="#secRelatorio">Relatório por e-mail</a><a href="#secTroca">Trocar link</a>
+  </nav>
+
+  <div class="card" id="secResumo">
+    <div class="topo" style="margin-bottom:12px">
+      <label style="margin:0">Resumo e ranking · <span id="perNome">últimos 30 dias</span></label>
+      <div class="filtros" id="periodoFiltro">
+        <button data-p="7d">7 dias</button><button data-p="30d" class="on">30 dias</button><button data-p="mes">Este mês</button><button data-p="mesant">Mês passado</button>
+      </div>
+    </div>
+    <div class="nums k4" id="resumo"><span class="sub" style="margin:0">carregando…</span></div>
+    <div class="ritmo" id="ritmo"></div>
+    <div class="chips" id="estados"></div>
+    <div class="note" id="concentra"></div>
+  </div>
+
+  <!-- Alertas antes da tabela: é o que vira ação hoje. Recolhidos: aberto, cada
+       um é um parágrafo, e os cinco juntos empurravam o ranking pra baixo. -->
+  <div id="secAlertas">
+    <div id="alertasNovos"></div>
+    <div id="alertasCamp"></div>
+    <div id="alertas"></div>
+    <div id="alertasOfertas"></div>
+  </div>
+
+  <div class="card" id="secRanking">
+    <div class="topo">
+      <label style="margin:0" id="rankTit">Ranking por comissão paga · últimos 30 dias</label>
+      <div class="filtros"><span id="filtros" class="filtros"></span>
+        <button id="btnPlanilha" title="Baixar o ranking do período em planilha (CSV, abre no Excel)">Baixar planilha</button></div>
+    </div>
+    <div id="lista" class="sub" style="margin:12px 0 0">carregando…</div>
+  </div>
+
+  <!-- Metas do mês: faixas de premiação e quanto falta pra cada um. O afiliado
+       vê a dele no painel. -->
+  <div class="card" id="secMetas">
+    <div class="topo">
+      <label style="margin:0">Metas do mês · <span id="metaMes"></span></label>
+      <button class="mini" id="btnEditaMetas">Editar faixas</button>
+    </div>
+    <div id="metasEdit" class="hidden" style="margin-top:12px">
+      <div id="metasLinhas"></div>
+      <div class="acoes" style="margin-top:10px">
+        <button class="btn sec" id="btnMaisFaixa" type="button">+ faixa</button>
+        <button class="btn ok" id="btnSalvaMetas" type="button">Salvar</button>
+      </div>
+      <div class="note">Valor em reais de comissão no mês (do dia 1 até hoje, horário de Brasília). O prêmio é o texto que o
+        afiliado vê, ex.: "Bônus de R$ 2.000" ou "Mentoria 1:1". Faixa sem valor é ignorada.</div>
+    </div>
+    <div id="metas" class="sub" style="margin:12px 0 0">carregando…</div>
+  </div>
+
+  <!-- Ofertas: o que vende, quantos disputam cada uma e quanto depende de uma
+       pessoa só. A tabela de afiliados responde "quem", esta responde "onde". -->
+  <div class="card" id="secOfertas">
+    <label style="margin:0">Ofertas nos últimos 30 dias</label>
+    <div id="ofertas" class="sub" style="margin:12px 0 0">carregando…</div>
+    <div class="note" id="ofertasNota"></div>
+  </div>
+
+  <!-- Comprador que levou front de dois afiliados: clique cruzado ou um pegando
+       o público do outro. Recolhido: é conferência, não dia a dia. -->
+  <details class="card" id="secCruzados">
+    <summary style="cursor:pointer"><label style="margin:0;display:inline;cursor:pointer">Compradores em dois afiliados · 30 dias</label>
+      <span class="sub" id="cruzResumo" style="margin:0 0 0 6px"></span></summary>
+    <div id="cruzados" class="sub" style="margin:12px 0 0">carregando…</div>
+    <div class="note">Primeiro = quem vendeu o front antes pra esse comprador; depois = quem vendeu de novo pra ele.
+      Minutos de diferença é o comprador que viu dois anúncios e clicou nos dois; dias é remarketing em cima do
+      público do outro. Cada venda já pagou a comissão a quem a PerfectPay atribuiu; isto é pra ver padrão, não pra estornar.</div>
+  </details>
+
+  <!-- Todas as vendas, não só as de afiliado: é o número que se compara com o
+       relatório da PerfectPay, e sem ele o resto da tela parecia faltar venda. -->
+  <div class="card" id="secOrigem">
+    <div class="topo">
+      <label style="margin:0">Todas as vendas aprovadas, por origem</label>
+      <div class="filtros" id="origemFiltro">
+        <button data-d="1">Hoje</button><button data-d="7" class="on">7 dias</button><button data-d="30">30 dias</button>
+      </div>
+    </div>
+    <div id="origem" class="sub" style="margin:12px 0 0">carregando…</div>
+    <div class="note" id="origemNota"></div>
+  </div>
+
+  <div class="card" id="secDiario">
+    <label style="margin:0">O programa dia a dia · últimos 30 dias</label>
+    <div id="diario" class="sub" style="margin:12px 0 0">carregando…</div>
+    <div class="note" id="diarioNota"></div>
+  </div>
+
+  <div class="card" id="secSemanal">
+    <label style="margin:0">O programa semana a semana</label>
+    <div id="semanal" class="sub" style="margin:12px 0 0">carregando…</div>
+    <div class="note" id="semanalNota"></div>
+  </div>
+
+  <!-- Relatório semanal por e-mail: nasce desligado; prévia e teste antes. -->
+  <div class="card" id="secRelatorio">
+    <div class="topo">
+      <label style="margin:0">Relatório semanal por e-mail pros afiliados</label>
+      <button class="btn sec" id="btnRelAtivo" style="padding:8px 14px;font-size:13px">…</button>
+    </div>
+    <div class="note" id="relStatus" style="margin-top:6px">carregando…</div>
+    <div class="row" style="margin:12px 0 0">
+      <div><select id="relQuem"></select></div>
+      <div style="flex:0 0 auto;min-width:0"><button class="btn sec" id="btnRelPrevia" type="button">Ver prévia</button></div>
+    </div>
+    <div class="row" style="margin:8px 0 0">
+      <div><input id="relPara" type="email" placeholder="Seu e-mail, pra receber o teste" autocomplete="off"></div>
+      <div style="flex:0 0 auto;min-width:0"><button class="btn sec" id="btnRelTeste" type="button">Mandar teste</button></div>
+    </div>
+    <div id="relSaida"></div>
+    <iframe id="relFrame" class="hidden" title="Prévia do e-mail" style="width:100%;height:420px;border:1px solid var(--line);border-radius:10px;margin-top:12px;background:#fff"></iframe>
+    <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">Quem não recebe (pediu pra sair)</summary>
+      <textarea id="relFora" style="min-height:90px;margin-top:8px" placeholder="Um e-mail por linha"></textarea>
+      <div class="acoes"><button class="btn sec" id="btnRelFora" type="button">Salvar lista</button></div>
+    </details>
+  </div>
+
+  <!-- Link bloqueado pelo Meta. O afiliado avisa, você cola o código aqui, e o
+       painel dele passa a mostrar o link novo com o aviso de trocar. -->
+  <div class="card" id="secTroca">
+    <label for="trocaCod" style="margin:0 0 10px">Trocar link bloqueado pelo Meta</label>
+    <div class="row" style="margin-bottom:0">
+      <div><input id="trocaCod" type="text" placeholder="Código do link bloqueado (PPA…)" autocomplete="off" spellcheck="false"></div>
+      <div style="flex:0 0 auto;min-width:0"><button class="btn sec" id="btnTrocaVer">Conferir</button></div>
+    </div>
+    <div id="trocaOut"></div>
+    <div class="note">Só Instagram: o link ganha um caminho novo e o antigo continua abrindo o funil,
+      então anúncio no ar não quebra. O link do WhatsApp não tem caminho próprio por afiliado.</div>
+  </div>
+
+  <!-- Recolhido de propósito: subir exportação e cadastrar na mão é manutenção
+       ocasional, e ocupava o topo da tela como se fosse o assunto principal. -->
+  <details class="card" id="manut">
+    <summary style="cursor:pointer;color:var(--muted);font-size:14px">
+      Manutenção do mapa — cadastrar afiliados Paggins na mão, inventário</summary>
+
+    <div class="nums" id="inventario" style="margin-top:18px"></div>
+    <div class="note" id="cobertura"></div>
+
+    <div style="margin-top:20px">
+    <label>Envie o relatório de afiliados da Paggins</label>
+    <div id="solta" class="solta">
+      <input id="arq" type="file" accept=".xlsx,.csv,.xls,.txt" hidden>
+      <div class="solta-txt">
+        <b>Arraste o arquivo aqui</b> ou <button type="button" class="btn sec" id="btnEscolher">escolher arquivo</button>
+        <div class="note" style="margin-top:8px">O mesmo arquivo que você baixa da Paggins,
+          sem editar nada. Aceita <code>.xlsx</code> e <code>.csv</code>. Eu acho as colunas pelo
+          cabeçalho, e uso só as linhas com status <b>Ativo</b> e tipo <b>Afiliado</b>.</div>
+      </div>
+      <div id="arqNome" class="hidden"></div>
+    </div>
+
+    <div class="acoes">
+      <button class="btn sec" id="btnConferirArq" disabled>Conferir arquivo</button>
+      <button class="btn ok hidden" id="btnGravarArq">Gravar</button>
+      <button class="btn sec hidden" id="btnLimparArq">Limpar</button>
+    </div>
+    <div id="saidaArq"></div>
+    </div>
+
+    <div style="margin-top:26px;border-top:1px solid var(--line);padding-top:20px">
+    <label style="margin-bottom:12px">Ou cadastre um afiliado só, colando o código na mão</label>
+    <div class="row">
+      <div>
+        <label for="email">E-mail do afiliado <span style="color:var(--muted2)">(identidade dele)</span></label>
+        <input id="email" list="conhecidos" type="email" placeholder="afiliado@exemplo.com" autocomplete="off">
+        <datalist id="conhecidos"></datalist>
+      </div>
+      <div>
+        <label for="nome">Nome <span style="color:var(--muted2)">(opcional)</span></label>
+        <input id="nome" type="text" placeholder="Como aparece na Paggins" autocomplete="off">
+      </div>
+    </div>
+
+    <label for="texto">Cole a lista</label>
+    <textarea id="texto" spellcheck="false" placeholder="Pode colar de qualquer jeito — uma linha por código, tabela copiada, ou os links inteiros.
+
+Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
+  https://go.zappdetect.com/vw-es/abc123/?ref=PPA25XXX   (link: acerto certo)
+  Gram Espia - PPA25XXX                                  (nome do produto: acerto)
+  WhatsApp Ingles PPA25XXX                               (funil + idioma: acerto)
+  PPA25XXX                                               (só o código: guardo, sem link)"></textarea>
+    <div class="note">Nada é gravado no "Conferir". Só o "Gravar" escreve, e depois de
+      você ver o que eu entendi.</div>
+
+    <div class="acoes">
+      <button class="btn sec" id="btnConferir">Conferir</button>
+      <button class="btn ok hidden" id="btnGravar">Gravar</button>
+      <button class="btn sec hidden" id="btnLimpar">Limpar</button>
+    </div>
+    <div id="saida"></div>
+    </div>
+  </details>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var CHAVE = "afl_admin_token";
+  var token = localStorage.getItem(CHAVE);
+  var previa = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  function mostra(el, v){ el.classList[v ? "remove" : "add"]("hidden"); }
+
+  function headers(){ return { Authorization: "Bearer " + token, "Content-Type": "application/json" }; }
+
+  // Painel Paggins: toda chamada GET recebe ?plataforma=paggins, e POST
+  // recebe plataforma: 'paggins' no body.
+  var PLATAFORMA = 'paggins';
+  function api(path, opts){
+    // GET: injeta plataforma na query string
+    if (!opts || !opts.method || opts.method === 'GET') {
+      path += (path.indexOf('?') === -1 ? '?' : '&') + 'plataforma=' + PLATAFORMA;
+    }
+    // POST: injeta plataforma no body JSON
+    if (opts && opts.body && typeof opts.body === 'string') {
+      try {
+        var b = JSON.parse(opts.body);
+        b.plataforma = PLATAFORMA;
+        opts = Object.assign({}, opts, { body: JSON.stringify(b) });
+      } catch(e){}
+    }
+    return fetch(path, Object.assign({ headers: headers() }, opts || {}))
+      .then(function(r){
+        if (r.status === 401 || r.status === 403){
+          localStorage.removeItem(CHAVE); token = null; telaLogin();
+          throw new Error("sessão expirada");
+        }
+        return r.json();
+      });
+  }
+
+  function telaLogin(){ mostra($("loginBox"), true); mostra($("app"), false); }
+  function telaApp(){ mostra($("loginBox"), false); mostra($("app"), true); carrega(); }
+
+  $("btnLogin").addEventListener("click", function(){
+    var erro = $("loginErro");
+    mostra(erro, false);
+    fetch("/api/admin/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("loginEmail").value, password: $("loginPass").value })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (d && d.token){ token = d.token; localStorage.setItem(CHAVE, token); telaApp(); }
+      else { erro.textContent = "Login falhou: " + ((d && d.error) || "erro"); mostra(erro, true); }
+    }).catch(function(e){ erro.textContent = "Login falhou: " + e.message; mostra(erro, true); });
+  });
+  $("loginPass").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnLogin").click(); });
+
+  // Não existia jeito de sair a não ser limpar o localStorage na mão.
+  $("btnSair").addEventListener("click", function(){
+    localStorage.removeItem(CHAVE); token = null; telaLogin();
+  });
+
+  var PAINEL = null;
+  var FILTRO = "todos";
+  var MOSTRA_RESTO = false;
+  // Nome ESTADO_NOME e nao ROTULO: mais abaixo neste mesmo escopo ja existe um
+  // var ROTULO com nomes de idioma, e como var sobe pro topo da funcao ele
+  // sobrescrevia este antes de qualquer render — os estados saiam "undefined".
+  var ESTADO_NOME = { ativo: "Ativo", esfriando: "Esfriando", parou: "Parou", nunca: "Nunca vendeu", removido: "Removido" };
+
+  // A cotação vem antes de tudo: todas as seções pintam dinheiro, e buscá-la
+  // junto faria a tela nascer em dólar e virar real no meio.
+  function carrega(){
+    api("/api/admin/afiliados/cotacao")
+      .then(function(d){ if (d && d.cotacao && d.cotacao.brl > 0) COT = d.cotacao; })
+      .catch(function(){})
+      .then(carregaTudo);
+  }
+  function notaCotacao(){
+    if (!COT) return "";
+    var c = COT.brl.toFixed(2).replace(".", ",");
+    return "Valores em reais pela cotação de US$ 1 = R$ " + c +
+      (COT.em ? " (" + new Date(COT.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ")" : "") +
+      ". A PerfectPay mostra em dólar: pra conferir com o relatório dela, divida por " + c + ".";
+  }
+
+  // Período do resumo e do ranking. Estado, alertas e "7 dias" não mudam com
+  // ele: dizem como cada um está agora.
+  var PERIODO = "30d";
+  var PER_CURTO = { "7d": "7d", "30d": "30d", mes: "mês", mesant: "mês passado" };
+  function falhaPainel(msg){
+    var t = "Não consegui carregar" + (msg ? ": " + msg : "") + ".";
+    $("lista").textContent = t;
+    $("resumo").textContent = t;
+  }
+  function carregaPainel(){
+    return api("/api/admin/afiliados/painel?periodo=" + PERIODO).then(function(d){
+      if (!d || !d.ok) { falhaPainel(d && d.motivo); return; }
+      PAINEL = d;
+      $("perNome").textContent = d.periodoNome || "";
+      $("rankTit").textContent = "Ranking por comissão paga · " + (d.periodoNome || "");
+      var dl = $("conhecidos"); dl.innerHTML = "";
+      d.afiliados.forEach(function(a){
+        if (a.email && a.estado !== "removido"){ var o = document.createElement("option"); o.value = a.email; dl.appendChild(o); }
+      });
+      pintaTopo(d.total);
+      pintaAlertas(d);
+      pintaFiltros(d.total.porEstado);
+      pintaLista();
+    }).catch(function(e){ falhaPainel(e.message); });
+  }
+  // Planilha do ranking: todos do período (inclusive os recolhidos), em R$ e em
+  // US$ — o dólar é o que confere com a PerfectPay no fechamento.
+  $("btnPlanilha").addEventListener("click", function(){
+    if (!PAINEL) return;
+    var num2 = function(v){ return (Math.round((v || 0) * 100) / 100).toFixed(2).replace(".", ","); };
+    var cel = function(v){ var s = String(v == null ? "" : v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    var dt = function(iso){ return iso ? new Date(iso).toLocaleDateString("pt-BR") : ""; };
+    var lin = PAINEL.afiliados.slice().sort(function(a, b){ return b.cp - a.cp || b.c30 - a.c30; });
+    var cab = ["Posição", "Afiliado", "E-mail", "Código", "Estado", "Comissão R$", "Comissão US$", "Vendas no período",
+      "Vendas 7d", "Seu lucro R$", "Estorno %", "Última venda", "Último acesso ao painel", "Último contato"];
+    var linhas = [cab.join(";")].concat(lin.map(function(a, i){
+      var tot = (a.vp || 0) + (a.estornosp || 0);
+      return [i + 1, a.nome || "", a.email || "", a.codigo_front || "", ESTADO_NOME[a.estado], num2(emReais(a.cp)), num2(a.cp),
+        a.vp || 0, a.v7 || 0, num2(emReais(a.lucrop)), tot ? num2(100 * (a.estornosp || 0) / tot) : "",
+        dt(a.ultima), dt(a.painel_em), dt(a.contato_em)].map(cel).join(";");
+    }));
+    // Ponto e vírgula e BOM: é o que o Excel em português abre certo, com acento.
+    var blob = new Blob(["\uFEFF" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "ranking-afiliados-" + PERIODO + "-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+
+  $("periodoFiltro").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      PERIODO = b.getAttribute("data-p");
+      $("periodoFiltro").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
+      $("lista").innerHTML = "<span class='sub' style='margin:0'>carregando…</span>";
+      carregaPainel();
+    });
+  });
+
+  // O resumo, as ofertas, o dia a dia e a origem varrem a mesma tabela de
+  // vendas. Disparadas juntas, a do painel passa de 20s e o Postgres cancela
+  // — e o cartão de cima ficava eterno em "carregando…". O resumo vai primeiro,
+  // sozinho; o resto entra de dois em dois.
+  function fila(tarefas, n){
+    var i = 0, andando = 0;
+    return new Promise(function(fim){
+      function passo(){
+        if (i >= tarefas.length && andando === 0){ fim(); return; }
+        while (andando < n && i < tarefas.length){
+          andando++;
+          var fn = tarefas[i++];
+          Promise.resolve().then(fn).then(feito, feito);
+        }
+      }
+      function feito(){ andando--; passo(); }
+      passo();
+    });
+  }
+  function carregaTudo(){
+    carregaPainel().then(function(){
+      return fila([
+        function(){ return carregaResumo(); },
+        function(){ return carregaOrigem(7); },
+        function(){ return api("/api/admin/afiliados/semanal").then(function(d){ pintaSemanal(d && d.semanas); })
+          .catch(function(e){ $("semanal").textContent = "Não consegui carregar: " + e.message; }); },
+        function(){ return api("/api/admin/afiliados/ofertas").then(function(d){
+          if (!d || !d.ok){ $("ofertas").textContent = "Não consegui carregar."; return; }
+          pintaOfertas(d);
+        }).catch(function(e){ $("ofertas").textContent = "Não consegui carregar: " + e.message; }); },
+        function(){ return api("/api/admin/afiliados/campanhas-risco").then(pintaCampRisco).catch(function(){}); },
+        function(){ return carregaMetas(); },
+        function(){ return carregaRelatorio(); },
+        function(){ return api("/api/admin/afiliados/novos").then(pintaNovos).catch(function(){}); },
+        function(){ return api("/api/admin/afiliados/cruzados").then(pintaCruzados)
+          .catch(function(e){ $("cruzados").textContent = "Não consegui carregar: " + e.message; }); },
+        function(){ return api("/api/admin/afiliados/diario").then(pintaDiario)
+          .catch(function(e){ $("diario").textContent = "Não consegui carregar: " + e.message; }); },
+      ], 2);
+    });
+  }
+  function carregaResumo(){
+    // Inventário do mapa: continua existindo, mas dentro da manutenção. Era o
+    // topo da tela e respondia "quantos códigos existem", que é pergunta minha
+    // de quando eu estava construindo o mapa, não sua de todo dia.
+    return api("/api/admin/afiliados/resumo").then(function(d){
+      if (!d || !d.ok) return;
+      $("inventario").innerHTML =
+        num(d.codigos, "códigos") + num(d.fronts, "links de front") +
+        num(d.afiliados, "afiliados") + num(d.com_email, "com e-mail");
+      var c = d.cobertura || {};
+      $("cobertura").textContent = "Dos " + c.vendidos + " códigos que já geraram venda, " +
+        (c.faltando === 0 ? "nenhum está fora do mapa." : c.faltando + " estão fora do mapa.") +
+        " Por origem: " + (d.porOrigem || []).map(function(o){ return o.origem + " " + o.n; }).join(", ") + ".";
+    }).catch(function(){});
+  }
+
+  /* ------------------------------------------- afiliados novos sem venda */
+  // A API da PerfectPay não lista afiliados: quem se afiliou e não vendeu só
+  // entra no mapa pelo relatório. Aqui aparece quem já tentou entrar no painel
+  // e ainda não está nele, e há quanto tempo o relatório não é atualizado.
+  function pintaNovos(d){
+    var box = $("alertasNovos"); box.innerHTML = "";
+    if (!d || !d.ok) return;
+    var t = d.tentativas || [];
+    var ult = d.ultimoRelatorio && d.ultimoRelatorio.em;
+    var dias = ult ? Math.floor((Date.now() - new Date(ult).getTime()) / 864e5) : null;
+    var velho = dias == null || dias > 3;
+    if (!t.length && !velho) return;
+    var quando = ult ? (dias === 0 ? "hoje" : dias === 1 ? "ontem" : "há " + dias + " dias") : "sem registro";
+    var titulo = t.length
+      ? "<b>" + t.length + (t.length === 1 ? " afiliado novo tentou entrar no painel e não está no mapa" : " afiliados novos tentaram entrar no painel e não estão no mapa") +
+        "</b> — suba o relatório de afiliados atualizado (último: " + quando + ")"
+      : "<b>Relatório de afiliados " + (ult ? "enviado " + quando : "sem registro de envio") + "</b> — afiliado novo sem venda só aparece depois dele";
+    var corpo = t.map(function(x){
+      return linhaAlerta(x.codigo + " · " + (x.email || "sem e-mail") + (x.nome_conhecido ? " (" + x.nome_conhecido + ")" : ""),
+        "tentou " + quandoFoi(x.ultima).replace(/^(\d+)d$/, "há $1d") + (x.n > 1 ? " · " + x.n + " vezes" : ""));
+    }).join("") +
+      "<div class='note'>Na PerfectPay, baixe o relatório de afiliados e envie em Manutenção do mapa. Ele traz todos os códigos de cada " +
+      "afiliado, produto por produto — o painel dele passa a abrir com todas as ofertas.</div>" +
+      "<div class='acoes' style='margin-top:8px'><button class='btn sec' type='button' id='btnAbreManut' style='padding:8px 14px;font-size:13px'>Enviar o relatório agora</button></div>";
+    var el = alerta(t.length ? "" : "leve", titulo, corpo);
+    if (t.length) el.open = true;
+    box.appendChild(el);
+    $("btnAbreManut").addEventListener("click", function(){
+      $("manut").open = true;
+      $("solta").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    var n = document.querySelectorAll("#secAlertas details.alerta").length;
+    $("navAlertas").textContent = n ? "(" + n + ")" : "";
+  }
+
+  /* ------------------------------------------------------------- metas */
+  var METAS = null;
+  function carregaMetas(){
+    return api("/api/admin/afiliados/metas").then(function(d){
+      if (!d || !d.ok){ $("metas").textContent = "Não consegui carregar."; return; }
+      METAS = d; pintaMetas();
+    }).catch(function(e){ $("metas").textContent = "Não consegui carregar: " + e.message; });
+  }
+  function reais(v){ return "R$ " + Math.round(v).toLocaleString("pt-BR"); }
+  // Faixa atingida e a próxima, pra comissão do mês já em reais.
+  function faixaDe(cBrl, faixas){
+    var ating = null, prox = null;
+    faixas.forEach(function(f){ if (cBrl >= f.valor) ating = f; else if (!prox) prox = f; });
+    return { ating: ating, prox: prox };
+  }
+  function pintaMetas(){
+    var nomeMes = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    $("metaMes").textContent = nomeMes;
+    var fx = METAS.faixas || [];
+    pintaEditorMetas(fx.length ? fx : [{ valor: 25000, premio: "" }, { valor: 50000, premio: "" }, { valor: 100000, premio: "" }]);
+    if (!fx.length){
+      $("metas").innerHTML = "Nenhuma faixa cadastrada. Cadastre em <b>Editar faixas</b> e o afiliado passa a ver, no painel dele, " +
+        "quanto falta pra próxima.";
+      return;
+    }
+    if (!COT){ $("metas").textContent = "Sem cotação do dólar agora; as faixas são em reais e não dá pra comparar."; return; }
+    var l = (METAS.afiliados || []).filter(function(a){ return a.c > 0; });
+    var topo = fx[fx.length - 1].valor;
+    $("metas").innerHTML = "<div class='fxs'>" + fx.map(function(f){
+      var n = l.filter(function(a){ return a.c * COT.brl >= f.valor; }).length;
+      return "<span class='fx'><b>" + reais(f.valor) + "</b>" + (f.premio ? " · " + esc(f.premio) : "") + " — " + n + (n === 1 ? " bateu" : " bateram") + "</span>";
+    }).join("") + "</div>" +
+      l.slice(0, 20).map(function(a){
+        var c = a.c * COT.brl, st = faixaDe(c, fx);
+        var alvo = st.prox ? st.prox.valor : topo;
+        return "<div class='meta'><div class='meta-l'><b>" + esc(a.nome || "sem nome") + "</b><span>" + reais(c) +
+          (st.ating ? " · bateu " + reais(st.ating.valor) : "") + "</span></div>" +
+          "<div class='meta-b'><i style='width:" + Math.min(100, Math.round(100 * c / alvo)) + "%'></i></div>" +
+          "<div class='meta-r'>" + (st.prox ? "faltam " + reais(st.prox.valor - c) + " pra " + reais(st.prox.valor) : "bateu todas") + "</div></div>";
+      }).join("") + (l.length > 20 ? "<div class='note'>E mais " + (l.length - 20) + " com venda no mês.</div>" : "");
+  }
+  function pintaEditorMetas(fx){
+    $("metasLinhas").innerHTML = fx.map(function(f){
+      return "<div class='row' style='margin-bottom:8px'><div style='flex:0 0 180px;min-width:140px'><input class='mv' type='number' min='0' step='1000' placeholder='Valor R$' value='" +
+        (f.valor || "") + "'></div><div><input class='mp' type='text' maxlength='120' placeholder='Prêmio (opcional)' value='" + esc(f.premio || "") + "'></div></div>";
+    }).join("");
+  }
+  $("btnEditaMetas").addEventListener("click", function(){ $("metasEdit").classList.toggle("hidden"); });
+  $("btnMaisFaixa").addEventListener("click", function(){
+    var atual = [].map.call($("metasLinhas").querySelectorAll(".row"), function(r){
+      return { valor: Number(r.querySelector(".mv").value) || 0, premio: r.querySelector(".mp").value };
+    });
+    atual.push({ valor: 0, premio: "" }); pintaEditorMetas(atual);
+  });
+  $("btnSalvaMetas").addEventListener("click", function(){
+    var b = $("btnSalvaMetas");
+    var faixas = [].map.call($("metasLinhas").querySelectorAll(".row"), function(r){
+      return { valor: Number(r.querySelector(".mv").value) || 0, premio: r.querySelector(".mp").value };
+    });
+    b.disabled = true; b.textContent = "Salvando…";
+    api("/api/admin/afiliados/metas", { method: "POST", body: JSON.stringify({ faixas: faixas }) }).then(function(d){
+      b.disabled = false; b.textContent = "Salvar";
+      if (d && d.ok){ $("metasEdit").classList.add("hidden"); carregaMetas(); }
+    }).catch(function(){ b.disabled = false; b.textContent = "Salvar"; });
+  });
+
+  /* ------------------------------------------------ relatório semanal */
+  var REL = null;
+  function carregaRelatorio(){
+    return api("/api/admin/afiliados/relatorio").then(function(d){
+      if (!d || !d.ok){ $("relStatus").textContent = "Não consegui carregar."; return; }
+      REL = d;
+      var ult = d.ultimo ? " Último envio: " + new Date(d.ultimo).toLocaleString("pt-BR") +
+        (d.ultimoResultado ? " (" + d.ultimoResultado.enviados + " enviados, " + d.ultimoResultado.falhas + " falhas)" : "") + "." : "";
+      $("relStatus").innerHTML = (d.ativo
+        ? "<b style='color:var(--ok-suave)'>Ligado</b> — sai toda segunda às 9h (Brasília) pra " + d.recebem + " afiliados."
+        : "<b>Desligado.</b> Veja a prévia e mande um teste pra você antes de ligar. Quando ligado, sai toda segunda às 9h pra " + d.recebem + " afiliados.") + ult;
+      $("btnRelAtivo").textContent = d.ativo ? "Desligar" : "Ligar envio semanal";
+      $("relQuem").innerHTML = (d.afiliados || []).map(function(a){
+        return "<option value='" + esc(a.grupo) + "'>" + esc((a.nome || "sem nome") + " · " + a.email) + "</option>";
+      }).join("");
+      $("relFora").value = (d.fora || []).join("\n");
+    }).catch(function(e){ $("relStatus").textContent = "Não consegui carregar: " + e.message; });
+  }
+  $("btnRelAtivo").addEventListener("click", function(){
+    if (!REL) return;
+    if (!REL.ativo && !window.confirm("Ligar o envio? Toda segunda às 9h cada afiliado recebe o próprio resumo por e-mail.")) return;
+    api("/api/admin/afiliados/relatorio", { method: "POST", body: JSON.stringify({ ativo: !REL.ativo }) }).then(carregaRelatorio);
+  });
+  $("btnRelPrevia").addEventListener("click", function(){
+    var b = $("btnRelPrevia"); b.disabled = true; b.textContent = "Montando…";
+    api("/api/admin/afiliados/relatorio/previa?grupo=" + encodeURIComponent($("relQuem").value)).then(function(d){
+      b.disabled = false; b.textContent = "Ver prévia";
+      if (!d || !d.ok){ $("relSaida").innerHTML = "<div class='aviso mau'>Não consegui montar a prévia.</div>"; return; }
+      $("relSaida").innerHTML = "<div class='note'>Para: " + esc(d.para) + " · Assunto: <b>" + esc(d.assunto) + "</b></div>";
+      var f = $("relFrame"); f.classList.remove("hidden"); f.srcdoc = d.html;
+    }).catch(function(){ b.disabled = false; b.textContent = "Ver prévia"; });
+  });
+  $("btnRelTeste").addEventListener("click", function(){
+    var b = $("btnRelTeste"), para = $("relPara").value.trim();
+    if (!para){ $("relPara").focus(); return; }
+    b.disabled = true; b.textContent = "Enviando…";
+    api("/api/admin/afiliados/relatorio/teste", { method: "POST", body: JSON.stringify({ para: para, grupo: $("relQuem").value }) })
+      .then(function(d){
+        b.disabled = false; b.textContent = "Mandar teste";
+        $("relSaida").innerHTML = d && d.ok
+          ? "<div class='aviso bom'>Teste enviado pra " + esc(para) + " (e-mail de " + esc(d.de || "") + ").</div>"
+          : "<div class='aviso mau'>Não saiu: " + esc((d && d.motivo) || "erro") + ".</div>";
+      }).catch(function(){ b.disabled = false; b.textContent = "Mandar teste"; });
+  });
+  $("btnRelFora").addEventListener("click", function(){
+    var fora = $("relFora").value.split(/[\s,;]+/).filter(Boolean);
+    api("/api/admin/afiliados/relatorio", { method: "POST", body: JSON.stringify({ fora: fora }) }).then(carregaRelatorio);
+  });
+
+  function tempo(min){
+    if (min < 60) return min + " min";
+    if (min < 48 * 60) return Math.round(min / 60) + " h";
+    return Math.round(min / 1440) + " dias";
+  }
+  function pintaCruzados(d){
+    if (!d || !d.ok){ $("cruzados").textContent = "Não consegui carregar."; return; }
+    var l = d.pares || [];
+    $("cruzResumo").textContent = d.compradores + " compradores, " + l.length + (l.length === 1 ? " par de afiliados" : " pares de afiliados");
+    if (!l.length){ $("cruzados").textContent = "Nenhum comprador levou front de dois afiliados em 30 dias."; return; }
+    $("cruzados").innerHTML = '<div class="rolar"><table><thead><tr><th>Primeiro</th><th>Depois</th>' +
+      "<th class='dir'>Compradores</th><th class='dir'>Em até 1 h</th><th class='dir'>Intervalo típico</th><th>Exemplos</th></tr></thead><tbody>" +
+      l.map(function(p){
+        return "<tr><td class='celula' data-r='Primeiro'>" + esc(p.primeiro) + "</td>" +
+          "<td class='celula' data-r='Depois'>" + esc(p.depois) + "</td>" +
+          "<td class='dir celula' data-r='Compradores'><b>" + p.compradores + "</b></td>" +
+          "<td class='dir celula' data-r='Em até 1 h'>" + p.rapidos + "</td>" +
+          "<td class='dir celula' data-r='Intervalo típico'>" + tempo(p.mediana) + "</td>" +
+          "<td class='celula' data-r='Exemplos' style='font-size:12px;color:var(--muted)'>" + p.exemplos.map(function(x){
+            return esc(x.comprador) + ": " + esc(x.antes) + " → " + esc(x.depois) + " (" + tempo(x.minutos) + ")";
+          }).join("<br>") + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+
+  function pintaDiario(d){
+    if (!d || !d.ok){ $("diario").textContent = "Não consegui carregar."; return; }
+    var s = d.serie, max = Math.max.apply(null, s.map(function(x){ return x.c; })) || 1;
+    $("diario").innerHTML = "<div class='dia'>" + s.map(function(x, i){
+      return "<i class='" + (i === s.length - 1 ? "hj" : "") + "' style='height:" + Math.max(2, Math.round(100 * x.c / max)) + "%' title='" +
+        x.d.slice(8, 10) + "/" + x.d.slice(5, 7) + ": " + dinheiro(x.c) + " de comissão · " + x.va + " vendas de afiliado · " +
+        x.v + " vendas no total" + (i === s.length - 1 ? " (hoje, até agora)" : "") + "'></i>";
+    }).join("") + "</div><div class='dia-r'>" + s.map(function(x, i){
+      // Data a cada 5 dias, contando de hoje pra trás, e sempre o "hoje".
+      var mostra = (s.length - 1 - i) % 5 === 0;
+      return "<span>" + (i === s.length - 1 ? "hoje" : mostra ? x.d.slice(8, 10) + "/" + x.d.slice(5, 7) : "") + "</span>";
+    }).join("") + "</div>";
+    var semHoje = s.slice(0, -1);
+    var melhor = semHoje.reduce(function(a, x){ return x.c > a.c ? x : a; }, semHoje[0]);
+    var media = semHoje.reduce(function(t, x){ return t + x.c; }, 0) / (semHoje.length || 1);
+    $("diarioNota").textContent = "Barra: comissão de afiliado por dia, em Brasília (passe o mouse pra ver o dia). Média de " +
+      dinheiro(media) + " por dia; o melhor foi " + melhor.d.slice(8, 10) + "/" + melhor.d.slice(5, 7) + ", com " + dinheiro(melhor.c) + ".";
+
+    // Ritmo no resumo: hoje até agora contra ontem até a mesma hora.
+    var r = d.ritmo, h = r.hoje, o = r.ontem;
+    var seta = function(a, b){
+      if (!b || a + b < 1) return "";
+      var p = Math.round(100 * (a - b) / b);
+      if (Math.abs(p) < 5) return " <span>igual a ontem</span>";
+      return " <span class='" + (p > 0 ? "sobe" : "desce") + "'>" + (p > 0 ? "↑ " : "↓ ") + Math.abs(p) + "%</span>";
+    };
+    $("ritmo").innerHTML = "<span>Hoje até " + esc(r.hora) + "</span><b class='money'>" + dinheiro(h.c) + "</b><span>de comissão" + seta(h.c, o.c) + "</span>" +
+      "<span><b>" + h.va + "</b> vendas de afiliado · <b>" + h.v + "</b> no total" + seta(h.v, o.v) + "</span>" +
+      "<span style='color:var(--muted2)'>ontem até esta hora: " + dinheiro(o.c) + " · " + o.v + " vendas</span>";
+  }
+
+  // Campanhas de estorno alto no programa inteiro. Só aparecia abrindo o
+  // detalhe de cada afiliado, e é o que pesa na SUA conta de recebimento.
+  function pintaCampRisco(d){
+    var box = $("alertasCamp"); box.innerHTML = "";
+    var l = (d && d.campanhas) || [];
+    if (!l.length) return;
+    var est = l.reduce(function(s, c){ return s + c.estornos; }, 0);
+    var afs = {}; l.forEach(function(c){ afs[c.grupo] = 1; });
+    box.appendChild(alerta("mau",
+      "<b>" + l.length + (l.length === 1 ? " campanha com estorno de 30% ou mais" : " campanhas com estorno de 30% ou mais") +
+        "</b> — " + est + " estornos em 30 dias, de " + Object.keys(afs).length + " afiliados",
+      l.map(function(c){
+        return "<div class='dl'><em><b>" + esc(c.nome || "sem nome") + "</b> · " + esc(c.campanha) + "</em><span>" +
+          c.estornos + " de " + (c.vendas + c.estornos) + " (" + String(c.estornoPct).replace(".", ",") + "%)</span></div>";
+      }).join("") + "<div class='note'>Mais estornos primeiro. O afiliado vê as dele no painel; vale pedir pra pausar.</div>"));
+    var n = document.querySelectorAll("#secAlertas details.alerta").length;
+    $("navAlertas").textContent = n ? "(" + n + ")" : "";
+  }
+
+  function nomeFront(f){
+    var rede = f.f === "i" ? "Instagram" : f.f === "t" ? "Tinder" : "WhatsApp";
+    return rede + " " + String(ROTULO[f.l] || f.l).toLowerCase();
+  }
+  // Semana contra a anterior; abaixo de 5 vendas nas duas é ruído e não sai seta.
+  function tendencia(f){
+    if (f.v7 < 5 && f.v7ant < 5) return "<span style='color:var(--muted2)'>—</span>";
+    if (!f.v7ant) return "<span style='color:var(--ok-suave)'>↑ novo</span>";
+    var p = Math.round(100 * (f.v7 - f.v7ant) / f.v7ant);
+    if (Math.abs(p) < 10) return "<span style='color:var(--muted2)'>estável</span>";
+    return p > 0 ? "<span style='color:var(--ok-suave)'>↑ " + p + "%</span>"
+                 : "<span style='color:var(--warn-txt)'>↓ " + Math.abs(p) + "%</span>";
+  }
+
+  /* ----------------------------------------------- troca de link bloqueado */
+  function mostraTroca(d, trocado){
+    var o = $("trocaOut");
+    if (!d || !d.ok){
+      var m = { formato: "Esse não parece um código PPA.", desconhecido: "Não conheço esse código.",
+        nao_e_front: "Esse código não é de front: ele não gera link.",
+        whatsapp_sem_caminho: "Link de WhatsApp não tem caminho próprio pra trocar." };
+      o.innerHTML = "<div class='aviso mau'>" + esc(m[d && d.motivo] || ("Falhou: " + ((d && d.motivo) || "erro"))) + "</div>";
+      return;
+    }
+    var h = "<div class='aviso " + (trocado ? "bom" : "at") + "'><b>" + esc(d.nome || "sem nome") + "</b> · " +
+      esc(nomeFront({ f: d.funil, l: d.idioma })) + "<br>" +
+      (trocado ? "Antes: <code>" + esc(d.anterior) + "</code><br>Agora: " : "Link de hoje: ") +
+      "<code>" + esc(d.link) + "</code>" +
+      (d.trocadoEm && !trocado ? "<br>Já trocado em " + data(d.trocadoEm) + "." : "") +
+      (trocado ? "<br>O painel dele vai avisar pra trocar nos anúncios." : "") + "</div>";
+    h += "<div class='acoes'>" +
+      (!trocado && d.podeTrocar ? "<button class='btn' id='btnTrocaSim'>Gerar link novo</button>" : "") +
+      "<button class='btn sec' id='btnTrocaCopia'>Copiar link" + (trocado ? " novo" : "") + "</button></div>";
+    if (!d.podeTrocar) h += "<div class='note'>É WhatsApp: esse link não tem caminho por afiliado pra trocar.</div>";
+    o.innerHTML = h;
+    var cp = $("btnTrocaCopia"); if (cp) cp.addEventListener("click", function(){ copia(d.link, cp); });
+    var sim = $("btnTrocaSim");
+    if (sim) sim.addEventListener("click", function(){
+      sim.disabled = true;
+      api("/api/admin/afiliados/trocar-link", { method: "POST", body: JSON.stringify({ codigo: d.codigo }) })
+        .then(function(x){ mostraTroca(x, true); })
+        .catch(function(e){ mostraTroca({ ok: false, motivo: e.message }); });
+    });
+  }
+  $("btnTrocaVer").addEventListener("click", function(){
+    var c = ($("trocaCod").value || "").trim();
+    if (!c) return;
+    api("/api/admin/afiliados/link?codigo=" + encodeURIComponent(c)).then(function(d){ mostraTroca(d, false); })
+      .catch(function(e){ mostraTroca({ ok: false, motivo: e.message }); });
+  });
+  $("trocaCod").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnTrocaVer").click(); });
+
+  var AMOSTRA_MIN = 20;
+  function pintaOfertas(d){
+    OFERTAS = d;
+    // Comissão da oferta JÁ com o upsell que os compradores dela levaram: é o
+    // dinheiro que ela rende. A coluna "por afiliado c/ upsell" passava da
+    // comissão do front (R$ 35 mil contra R$ 15 mil) e lia como erro.
+    var rende = function(f){ return (f.valorVenda || 0) * f.vendas; };
+    // Menos de 20 vendas vai pro fim, apagada: o Tinder "valia R$ 1.432 por
+    // venda" com 2 vendas porque um comprador levou os 7 upsells.
+    var pouca = function(f){ return f.vendas < AMOSTRA_MIN; };
+    var fr = d.fronts.slice().sort(function(a, b){
+      return (pouca(a) - pouca(b)) || (rende(b) - rende(a));
+    });
+    var html = '<div class="rolar"><table><thead><tr>' +
+      "<th>Oferta</th><th class='dir'>Comissão c/ upsell</th><th class='dir'>Vendas 30d</th>" +
+      "<th class='dir'>Semana</th><th class='dir'>Afiliados 30d · 7d</th>" +
+      "<th class='dir'>Vale por venda</th><th class='dir'>Empata até</th>" +
+      "<th class='dir'>Estorno</th><th>Maior afiliado</th>" +
+      "</tr></thead><tbody>";
+    fr.forEach(function(f){
+      var dep = f.topo && f.topo.pct >= 70 && f.vendas >= AMOSTRA_MIN;
+      var pq = pouca(f);
+      html += "<tr" + (pq ? " class='pouca'" : "") + ">" +
+        "<td><span class='tag " + f.f + "' style='white-space:nowrap'>" + esc(nomeFront(f)) + "</span>" +
+          (pq ? " <span class='selo' title='Com menos de " + AMOSTRA_MIN + " vendas, um comprador muda tudo'>amostra pequena</span>" : "") + "</td>" +
+        "<td class='dir celula" + (pq ? "" : " money") + "' data-r='Comissão c/ upsell · 30d' title='" +
+          dinheiro(f.comissaoTotal) + " do front + " + dinheiro(rende(f) - f.comissaoTotal) + " de upsell'>" + dinheiro(rende(f)) + "</td>" +
+        "<td class='dir celula' data-r='Vendas 30d'>" + f.vendas.toLocaleString("pt-BR") + "</td>" +
+        "<td class='dir celula' data-r='Semana vs anterior'>" + f.v7 + " vs " + f.v7ant + " " + tendencia(f) + "</td>" +
+        "<td class='dir celula' data-r='Afiliados 30d · 7d'>" + f.afiliados + " · " + f.afiliados7 + "</td>" +
+        // Front + upsell que o comprador daquele front levou. É quanto uma venda
+        // rende pro afiliado, e o "empata até" é o teto de custo por venda no
+        // anúncio, já contando as compras que viram estorno.
+        "<td class='dir celula' data-r='Vale por venda' title='" + dinheiro(f.comissao) + " do front + " +
+          dinheiro(f.upsellPorVenda) + " de upsell'>" + dinheiro(f.valorVenda) + "</td>" +
+        "<td class='dir celula' data-r='Empata até'>" + dinheiro(f.cpaMax) + "</td>" +
+        "<td class='dir celula" + (!pq && f.estornoPct > (d.estornoPct || 100) ? "' style='color:var(--warn-txt)" : " zero") +
+          "' data-r='Estorno'>" + String(f.estornoPct).replace(".", ",") + "%</td>" +
+        "<td class='celula' data-r='Maior afiliado'" + (dep ? " style='color:var(--warn-txt)'" : "") + ">" +
+          esc((f.topo && f.topo.nome) || "sem nome") + " · " + (f.topo ? f.topo.pct : 0) + "%</td>" +
+        "</tr>";
+    });
+    $("ofertas").innerHTML = html + "</tbody></table></div>";
+
+    var p = [];
+    if (d.upsell && d.upsell.parte != null){
+      p.push("Upsells: " + d.upsell.vendas.toLocaleString("pt-BR") + " vendas, " + d.upsell.parte +
+        "% de toda a comissão de afiliado — fora desta tabela, que é só front.");
+    }
+    if (d.estornoPct != null) p.push("Estorno do programa: " + String(d.estornoPct).replace(".", ",") + "%.");
+    if (d.semVenda && d.semVenda.length){
+      p.push("Sem nenhuma venda de front em 30 dias: " + d.semVenda.map(nomeFront).join(", ") + ".");
+    }
+    $("ofertasNota").textContent = p.join(" ");
+
+    // Alerta de dependência: front em que um afiliado só faz 70% ou mais. Se
+    // ele parar, o front para junto — foi o que os três removidos mostraram,
+    // com 35% da comissão do programa saindo de uma vez.
+    var box = $("alertasOfertas"); box.innerHTML = "";
+    var dep = fr.filter(function(f){ return f.topo && f.topo.pct >= 70 && f.vendas >= AMOSTRA_MIN; });
+    if (!dep.length) return;
+    box.appendChild(alerta("",
+      "<b>" + dep.length + (dep.length === 1 ? " oferta depende" : " ofertas dependem") + " de um afiliado só</b> — " +
+        dep.map(function(f){ return esc(nomeFront(f)); }).join(", "),
+      dep.map(function(f){
+        return linhaAlerta(nomeFront(f) + " · " + (f.topo.nome || "sem nome"), f.topo.pct + "% das " + f.vendas + " vendas");
+      }).join("") + "<div class='note'>Vale trazer mais gente pra esses mercados antes que ele pare.</div>"));
+    var n = document.querySelectorAll("#secAlertas details.alerta").length;
+    $("navAlertas").textContent = n ? "(" + n + ")" : "";
+  }
+
+  // Cartão de dinheiro com uma linha de contexto embaixo (a semana, a margem).
+  function numSub(v, rot, sub, forte){
+    return '<div class="num' + (forte ? " forte" : "") + '"><span>' + rot + "</span><b>" + v + "</b>" +
+      (sub ? "<small" + (sub.cls ? " class='" + sub.cls + "'" : "") + ">" + sub.txt + "</small>" : "") + "</div>";
+  }
+  function pintaTopo(t){
+    // Semana contra a anterior, sem os removidos nas duas: com eles, a saída
+    // de 23/09 lia como queda do programa.
+    var sem = null;
+    if (t.c7ant){
+      var pc = Math.round(100 * (t.c7 - t.c7ant) / t.c7ant);
+      sem = { txt: "7 dias: " + dinheiro(t.c7) + " · " + (Math.abs(pc) < 5 ? "estável" : (pc > 0 ? "↑ " : "↓ ") + Math.abs(pc) + "%") +
+        " vs 7 dias antes", cls: Math.abs(pc) < 5 ? "" : pc > 0 ? "sobe" : "desce" };
+    }
+    var P = t.p || { c: t.c30, v: t.v30, bruto: t.bruto30, lucro: t.lucro30 };
+    var pc = PER_CURTO[PERIODO] || "30d";
+    $("resumo").innerHTML =
+      numSub(dinheiro(P.c), "comissão paga · " + pc, sem, true) +
+      numSub(dinheiro(P.lucro), "seu lucro · " + pc,
+        P.bruto ? { txt: String(Math.round(1000 * P.lucro / P.bruto) / 10).replace(".", ",") + "% do bruto das vendas de afiliado" } : null) +
+      numSub(dinheiro(P.bruto), "bruto · " + pc, P.v ? { txt: "ticket médio " + dinheiro(P.bruto / P.v) } : null) +
+      numSub(P.v.toLocaleString("pt-BR"), "vendas · " + pc, { txt: "7 dias: " + (t.v7 || 0).toLocaleString("pt-BR") });
+
+    // Estados separados e clicáveis: "Pararam 14" somava 5 que esfriaram na
+    // semana com 9 que pararam há meses, e o filtro da tabela dizia 5 e 9.
+    var e = t.porEstado || {};
+    var naoAbriu = PAINEL.afiliados.filter(function(a){ return a.estado === "ativo" && !a.painel_em; }).length;
+    var chips = [["ativo", "vendendo agora"], ["esfriando", "esfriaram"], ["parou", "pararam"],
+      ["nunca", "nunca venderam"], ["removido", "removidos"], ["nao_abriu", "ativos sem abrir o painel"]];
+    $("estados").innerHTML = chips.map(function(c){
+      var n = c[0] === "nao_abriu" ? naoAbriu : (e[c[0]] || 0);
+      if (!n) return "";
+      return '<button class="chip ' + c[0] + '" data-f="' + c[0] + '"><i></i><b>' + n + "</b>" + c[1] + "</button>";
+    }).join("");
+    $("estados").querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        FILTRO = b.getAttribute("data-f");
+        pintaFiltros(PAINEL.total.porEstado); pintaLista();
+        $("secRanking").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+
+    var p = [];
+    if (P.topo1 != null) {
+      p.push("O maior afiliado é " + P.topo1.toString().replace(".", ",") +
+        "% da comissão paga, e os 3 maiores somam " + P.topo3.toString().replace(".", ",") + "%.");
+    }
+    if (t.semEmail) {
+      // Depois que o painel passou a exigir código + e-mail, afiliado sem e-mail
+      // no mapa não consegue entrar. Deixou de ser detalhe de cadastro.
+      p.push(t.semEmail + (t.semEmail === 1 ? " afiliado está sem e-mail no mapa e não consegue"
+        : " afiliados estão sem e-mail no mapa e não conseguem") + " entrar no painel.");
+    }
+    if (COT) p.push(notaCotacao());
+    $("concentra").textContent = p.join(" ");
+  }
+
+  function pintaAlertas(d){
+    var box = $("alertas"); box.innerHTML = "";
+    // Estorno alto primeiro: é o único alerta que é risco pra VOCÊ. Chargeback
+    // pesa na conta de recebimento do produtor, e com a conta travada param
+    // todos os afiliados, não só o que trouxe o estorno.
+    var altos = d.afiliados.filter(function(a){
+      var t = (a.v30 || 0) + (a.estornos30 || 0);
+      return a.estado !== "removido" && t >= 20 && 100 * a.estornos30 / t >= LIMITE_ESTORNO;
+    }).sort(function(a, b){ return b.estornos30 - a.estornos30; });
+    if (altos.length){
+      var med = d.total.estornos30 ? Math.round(1000 * d.total.estornos30 / (d.total.estornos30 + d.total.v30)) / 10 : null;
+      box.appendChild(alerta("",
+        "<b>" + altos.length + (altos.length === 1 ? " afiliado com estorno acima de " : " afiliados com estorno acima de ") +
+          LIMITE_ESTORNO + "%</b>" + (med != null ? " — o programa está em " + String(med).replace(".", ",") + "%" : ""),
+        altos.map(function(a){
+          var t = a.v30 + a.estornos30;
+          return linhaAlerta(nomeUnico(a, d.afiliados), a.estornos30 + " de " + t + " (" + Math.round(100 * a.estornos30 / t) + "%)");
+        }).join("") + "<div class='note'>Chargeback pesa na sua conta de recebimento. As campanhas dele estão no detalhe (clique no nome, no ranking).</div>"));
+    }
+    // Esfriando e parou em alertas separados: somados, "14 pararam — US$ 11 mil
+    // em 30 dias" misturava 5 que venderam no mês com 9 que já tinham parado
+    // há 40 a 116 dias e não somavam nada.
+    var esf = d.afiliados.filter(function(a){ return a.estado === "esfriando"; });
+    if (esf.length){
+      // Pelo que mais pagava: quem estava produzindo mais vale recuperar primeiro.
+      esf.sort(function(a, b){ return b.c30 - a.c30; });
+      var soma = esf.reduce(function(s, a){ return s + (a.c30 || 0); }, 0);
+      box.appendChild(alerta("",
+        "<b>" + esf.length + (esf.length === 1 ? " afiliado esfriou" : " afiliados esfriaram") + "</b> — " +
+          dinheiro(soma) + " de comissão em 30 dias e nada nos últimos 7",
+        esf.map(function(a){
+          return linhaAlerta(nomeUnico(a, d.afiliados), dinheiro(a.c30) + " · calado há " + a.dias_calado + (a.dias_calado === 1 ? " dia" : " dias"));
+        }).join("") + "<div class='note'>O botão de mensagem, no ranking, já traz o texto com os números dele e o link.</div>"));
+    }
+    var par = d.afiliados.filter(function(a){ return a.estado === "parou"; });
+    if (par.length){
+      // Quem parou há menos tempo primeiro: é o mais fácil de trazer de volta.
+      par.sort(function(a, b){ return (a.dias_calado || 0) - (b.dias_calado || 0); });
+      box.appendChild(alerta("leve",
+        "<b>" + par.length + (par.length === 1 ? " afiliado parou" : " afiliados pararam") + " há mais de 30 dias</b> — sem comissão no mês",
+        par.map(function(a){
+          return linhaAlerta(nomeUnico(a, d.afiliados), "última venda há " + a.dias_calado + " dias");
+        }).join("")));
+    }
+    var n = document.querySelectorAll("#secAlertas details.alerta").length;
+    $("navAlertas").textContent = n ? "(" + n + ")" : "";
+  }
+
+  // Alerta recolhível: o título com o número fica à vista e o detalhe abre em
+  // lista. Aberto, cada um era um parágrafo de 3 a 5 linhas.
+  function alerta(cls, titulo, corpoHtml){
+    var d = document.createElement("details");
+    d.className = "alerta" + (cls ? " " + cls : "");
+    d.innerHTML = "<summary><span class='sinal'>!</span><span class='tit'>" + titulo + "</span>" +
+      "<span class='abrir'><span class='f'>ver ▾</span><span class='a'>fechar ▴</span></span></summary>" +
+      "<div class='corpo'>" + corpoHtml + "</div>";
+    return d;
+  }
+  function linhaAlerta(esquerda, direita){
+    return "<div class='dl'><em>" + esc(esquerda) + "</em><span>" + direita + "</span></div>";
+  }
+
+  // Nome com o e-mail quando outro afiliado tem o mesmo nome: são dois "Junior
+  // Rangel" em contas diferentes, e o alerta de um parecia ser do outro.
+  function nomeUnico(a, lista){
+    var n = a.nome || "sem nome";
+    var repete = lista.some(function(b){ return b !== a && b.nome && a.nome && b.nome.toLowerCase() === a.nome.toLowerCase(); });
+    return repete && a.email ? n + " (" + a.email + ")" : n;
+  }
+
+  function pintaFiltros(porEstado){
+    var ordem = ["todos", "ativo", "esfriando", "parou", "nunca", "removido", "nao_abriu"];
+    // Ativo que nunca abriu o painel: é pra quem mandar o convite.
+    var naoAbriu = PAINEL.afiliados.filter(function(a){ return a.estado === "ativo" && !a.painel_em; }).length;
+    $("filtros").innerHTML = ordem.filter(function(k){
+      return k === "todos" || (k === "nao_abriu" ? naoAbriu : porEstado[k]);
+    }).map(function(k){
+      var n = k === "todos" ? PAINEL.afiliados.length : k === "nao_abriu" ? naoAbriu : porEstado[k];
+      return '<button data-f="' + k + '"' + (k === FILTRO ? ' class="on"' : "") +
+        (k === "nao_abriu" ? ' title="Ativos que ainda não abriram o painel (registro desde 23/09)"' : "") + ">" +
+        (k === "todos" ? "Todos" : k === "nao_abriu" ? "Nunca abriu o painel" : ESTADO_NOME[k]) + " " + n + "</button>";
+    }).join("");
+    $("filtros").querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        FILTRO = b.getAttribute("data-f");
+        pintaFiltros(porEstado); pintaLista();
+      });
+    });
+  }
+
+  function pintaLista(){
+    var lin = PAINEL.afiliados.filter(function(a){
+      if (FILTRO === "nao_abriu") return a.estado === "ativo" && !a.painel_em;
+      return FILTRO === "todos" || a.estado === FILTRO;
+    });
+    // Removidos no fim: com a comissão de antes da saída, o maior deles abria o
+    // ranking e empurrava todos os ativos uma posição pra baixo.
+    if (FILTRO === "todos"){
+      lin = lin.filter(function(a){ return a.estado !== "removido"; })
+        .concat(lin.filter(function(a){ return a.estado === "removido"; }));
+    }
+    if (!lin.length){ $("lista").textContent = "Ninguém nesse estado."; return; }
+    // Em "Todos", quem não vendeu no mês fica recolhido: eram 25 linhas só de
+    // tracinho (parou, nunca vendeu, removido) depois dos 19 que vendem.
+    // Ordem do período escolhido; o recolhido é quem não vendeu NELE (no mês
+    // passado, quem parou agora ainda aparece).
+    lin.sort(function(a, b){
+      return ((a.estado === "removido") - (b.estado === "removido")) || (b.cp - a.cp) || (b.c30 - a.c30);
+    });
+    var resto = [];
+    if (FILTRO === "todos" && !MOSTRA_RESTO){
+      resto = lin.filter(function(a){ return !(a.cp > 0 || a.vp > 0) || a.estado === "removido"; });
+      lin = lin.filter(function(a){ return (a.cp > 0 || a.vp > 0) && a.estado !== "removido"; });
+    }
+    var pc = PER_CURTO[PERIODO] || "30d";
+    // A barra de cada linha é relativa ao MAIOR da lista filtrada, não ao total.
+    // Contra o total, 39 das 41 barras ficariam invisíveis (o maior é 36% e o
+    // resto some), e uma barra que ninguém vê não desenha nada.
+    var teto = Math.max.apply(null, lin.map(function(a){ return a.cp || 0; })) || 1;
+    var html = '<div class="rolar"><table><thead><tr>' +
+      "<th></th><th>Afiliado</th><th>Estado</th><th class='dir'>Comissão " + pc + "</th>" +
+      // Vendas de 30 e 7 dias numa coluna só, e as ações em ícone: com 12
+      // colunas e dois botões de texto a tabela pedia 1.200px e cortava o
+      // "Copiar link" em qualquer janela menor.
+      "<th></th><th class='dir'>Vendas " + pc + " · 7d</th>" +
+      "<th class='dir'>Seu lucro</th><th class='dir'>Estorno</th><th class='dir'>Última venda</th>" +
+      "<th class='dir'>Painel</th><th></th></tr></thead><tbody>";
+    lin.forEach(function(a, i){
+      var fatia = a.cp > 0
+        ? "<div class='fatia'><i style='width:" + Math.max(3, (100 * a.cp / teto)).toFixed(1) + "%'></i></div>"
+        : "";
+      var tot = (a.vp || 0) + (a.estornosp || 0);
+      var ep = tot ? Math.round(1000 * (a.estornosp || 0) / tot) / 10 : null;
+      // Estorno alto só com amostra: 1 chargeback em 3 vendas é 33% e não diz nada.
+      var epAlto = ep != null && tot >= 20 && ep >= LIMITE_ESTORNO;
+      html += "<tr>" +
+        "<td class='posc'><span class='pos'>" + (i + 1) + "</span></td>" +
+        "<td><div class='quem' data-g='" + i + "' title='Ver o placar dele e as anotações' style='cursor:pointer'>" +
+          "<div class='ini' style='background:" + corDe(a.nome || "?") + "'>" +
+          esc(iniciais(a.nome)) + "</div><div style='min-width:0'>" +
+          "<div class='nm'>" + esc(a.nome || a.codigo_front || "sem nome") + "</div>" +
+          "<div class='em'>" + esc(a.email || ("sem e-mail" + (a.nome && a.codigo_front ? " · " + a.codigo_front : ""))) +
+            (a.notas ? " · " + a.notas + (a.notas === 1 ? " nota" : " notas") : "") + "</div>" +
+          // Último contato embaixo do nome, e não numa coluna: a tabela já está
+          // no limite de 1.200px.
+          (a.contato_em ? "<div class='em ct' title='Último contato (mensagem ou convite copiado)'>contatado " +
+            (quandoFoi(a.contato_em) === "hoje" ? "hoje" : quandoFoi(a.contato_em) === "ontem" ? "ontem" : "há " + quandoFoi(a.contato_em)) + "</div>" : "") +
+          "</div></div></td>" +
+        "<td class='celula' data-r='Estado'><span class='est " + a.estado + "'>" +
+          ESTADO_NOME[a.estado] + "</span></td>" +
+        "<td class='dir celula " + (a.cp > 0 ? "money" + (a.estado === "removido" ? " apagado" : "") : "zero") + "' data-r='Comissão " + pc + "'>" +
+          (a.cp > 0 ? dinheiro(a.cp) : "—") + "</td>" +
+        "<td class='trilha'>" + fatia + "</td>" +
+        "<td class='dir celula" + (a.vp ? "" : " zero") + "' data-r='Vendas " + pc + " · 7d'>" +
+          (a.vp ? a.vp.toLocaleString("pt-BR") + " <span style='color:var(--muted2)'>· " + (a.v7 || 0) + "</span>" : "—") + "</td>" +
+        // O que ficou pra você nas vendas dele: comissão de produtor, já sem a
+        // taxa da PerfectPay e sem a comissão do afiliado.
+        "<td class='dir celula" + (a.lucrop > 0 ? "" : " zero") + "' data-r='Seu lucro " + pc + "'>" +
+          (a.lucrop > 0 ? dinheiro(a.lucrop) : "—") + "</td>" +
+        "<td class='dir celula" + (ep == null ? " zero" : "") + "' data-r='Estorno " + pc + "'" +
+          (epAlto ? " style='color:var(--bad-txt);font-weight:600'" : "") + ">" +
+          (ep == null ? "—" : String(ep).replace(".", ",") + "%") + "</td>" +
+        "<td class='dir celula zero' data-r='Última venda'>" + (a.ultima ? data(a.ultima) +
+          (a.dias_calado > 1 ? " <span class='note' style='display:inline'>(" + a.dias_calado + "d)</span>" : "") : "—") + "</td>" +
+        "<td class='dir celula" + (a.painel_em ? "" : " zero") + "' data-r='Último acesso ao painel'" +
+          (a.painel_n ? " title='" + a.painel_n + (a.painel_n === 1 ? " acesso" : " acessos") + "'" : "") + ">" +
+          quandoFoi(a.painel_em) + "</td>" +
+        "<td class='acoesl'>" + botaoLink(a, i) + "</td></tr>";
+    });
+    if (resto.length){
+      var conta = {};
+      resto.forEach(function(a){ conta[a.estado] = (conta[a.estado] || 0) + 1; });
+      var partes = [["ativo", "ativos"], ["esfriando", "esfriaram"], ["parou", "pararam"], ["nunca", "nunca venderam"], ["removido", "removidos"]]
+        .filter(function(x){ return conta[x[0]]; }).map(function(x){ return conta[x[0]] + " " + x[1]; });
+      html += "<tr class='mais'><td colspan='11'><button class='mini' id='btnResto'>Mostrar os outros " + resto.length +
+        " sem venda no período (" + partes.join(", ") + ")</button></td></tr>";
+    } else if (FILTRO === "todos" && MOSTRA_RESTO){
+      html += "<tr class='mais'><td colspan='11'><button class='mini' id='btnResto'>Recolher quem não vendeu no período</button></td></tr>";
+    }
+    $("lista").innerHTML = html + "</tbody></table></div>";
+    if ($("btnResto")) $("btnResto").addEventListener("click", function(){ MOSTRA_RESTO = !MOSTRA_RESTO; pintaLista(); });
+    $("lista").querySelectorAll("button[data-i]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var a = lin[Number(b.getAttribute("data-i"))];
+        copia(linkPessoal(a), b);
+      });
+    });
+    $("lista").querySelectorAll("button[data-m]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var a = lin[Number(b.getAttribute("data-m"))];
+        copia(mensagem(a), b);
+        // Copiar é o gesto de quem vai mandar: registra o contato sem pedir um
+        // clique a mais, e a linha passa a dizer "contatado hoje".
+        var txt = a.estado === "ativo" ? "Convite ao painel copiado" : "Mensagem copiada (" + ESTADO_NOME[a.estado].toLowerCase() + ")";
+        api("/api/admin/afiliados/contato", { method: "POST", body: JSON.stringify({ grupo: a.grupo, texto: txt }) })
+          .then(function(x){ if (x && x.ok){ a.contato_em = x.nota.criado_em; setTimeout(pintaLista, 1700); } })
+          .catch(function(){});
+      });
+    });
+    $("lista").querySelectorAll("button[data-e]").forEach(function(b){
+      b.addEventListener("click", function(){ poeEmail(lin[Number(b.getAttribute("data-e"))], b); });
+    });
+    $("lista").querySelectorAll(".quem[data-g]").forEach(function(q){
+      q.addEventListener("click", function(){ abreDetalhe(lin[Number(q.getAttribute("data-g"))], q.closest("tr")); });
+    });
+  }
+
+  /**
+   * Link pessoal do afiliado: chave do portão + código + e-mail, tudo pronto.
+   *
+   * Existe porque agora o painel exige o par código/e-mail, e montar isso à mão
+   * pra 40 pessoas é onde você erraria — trocar um código, colar o e-mail de
+   * outro. Sem código de front ou sem e-mail não dá pra montar, e aí o botão nem
+   * aparece em vez de entregar um link que não vai funcionar.
+   */
+  function linkPessoal(a){
+    // O domínio vem do backend, não da janela: é o domínio em que o afiliado vai
+    // ABRIR o painel, e era ele que acabava dentro dos anúncios. Você abre este
+    // admin pelo endereço antigo e o link copiado continuava levando pra lá.
+    var base = String(PAINEL.base || location.origin).replace(/\/+$/, "");
+    return base + "/afiliados/?k=" + encodeURIComponent(PAINEL.chave || "") +
+      "&code=" + encodeURIComponent(a.codigo_front) + "&email=" + encodeURIComponent(a.email);
+  }
+  var ICONE = {
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
+    msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+    convite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+  };
+  function botaoLink(a, i){
+    if (a.estado === "removido") return "";
+    // Sem e-mail o afiliado não entra no painel: o botão resolve ali mesmo, em
+    // vez de mandar pro cadastro lá embaixo com o código copiado à mão.
+    if (!a.email && a.codigo_front){
+      return '<button class="mini" data-e="' + i + '" title="Sem e-mail ele não entra no painel">Pôr e-mail</button>';
+    }
+    var msg = (a.estado === "esfriando" || a.estado === "parou" || a.estado === "nunca")
+      ? '<button class="mini ic" data-m="' + i + '" title="Copiar mensagem pra mandar no WhatsApp" aria-label="Copiar mensagem">' + ICONE.msg + '</button> '
+      : (a.estado === "ativo" && !a.painel_em && a.codigo_front && a.email)
+      ? '<button class="mini ic" data-m="' + i + '" title="Ainda não abriu o painel. Copiar o convite com o link dele" aria-label="Copiar convite">' + ICONE.convite + '</button> ' : "";
+    if (!a.codigo_front || !a.email || !PAINEL.chave) return msg;
+    return msg + '<button class="mini ic" data-i="' + i + '" title="Copiar o link do painel dele" aria-label="Copiar link do painel">' + ICONE.link + '</button>';
+  }
+
+  // Grava o e-mail pelo mesmo /importar do cadastro manual: se o e-mail já é de
+  // outro afiliado, o código entra no grupo dele em vez de ficar solto.
+  function poeEmail(a, btn){
+    var em = (window.prompt("E-mail de afiliado na PerfectPay do dono de " + a.codigo_front + ":", "") || "").trim().toLowerCase();
+    if (!em) return;
+    if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(em)){ window.alert("Esse e-mail não parece válido."); return; }
+    btn.disabled = true; btn.textContent = "Gravando…";
+    api("/api/admin/afiliados/importar", { method: "POST",
+      body: JSON.stringify({ email: em, texto: a.codigo_front, aplicar: true }) })
+      .then(function(d){
+        if (!d || !d.ok){ btn.disabled = false; btn.textContent = "Pôr e-mail"; window.alert(motivoEmTexto(d || {})); return; }
+        if (d.conflitos && d.conflitos.length){
+          btn.disabled = false; btn.textContent = "Pôr e-mail";
+          window.alert(a.codigo_front + " já está com " + d.conflitos[0].atual + ". Nada foi alterado.");
+          return;
+        }
+        carrega();
+      })
+      .catch(function(e){ btn.disabled = false; btn.textContent = "Pôr e-mail"; window.alert("Falhou: " + e.message); });
+  }
+
+  // Estorno a partir do qual a linha fica vermelha e entra no alerta. O
+  // programa está em ~15%; 20% com 20+ compras já é padrão, não azar.
+  var LIMITE_ESTORNO = 20;
+
+  // Sem registro vira "—" e não "nunca": o acesso só passou a ser gravado em
+  // 23/09, então quem abriu antes disso também aparece sem data.
+  function quandoFoi(iso){
+    if (!iso) return "—";
+    var d = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+    return d <= 0 ? "hoje" : d === 1 ? "ontem" : d + "d";
+  }
+
+  /* ----------------------------------------------------- detalhe do afiliado */
+  // Uma linha extra embaixo do afiliado, com o placar que ELE vê e as notas.
+  var ABERTO = null;
+  function abreDetalhe(a, tr){
+    var ja = tr.nextElementSibling && tr.nextElementSibling.classList.contains("det");
+    document.querySelectorAll("#lista tr.det").forEach(function(x){ x.parentNode.removeChild(x); });
+    if (ja && ABERTO === a.grupo){ ABERTO = null; return; }
+    ABERTO = a.grupo;
+    var det = document.createElement("tr"); det.className = "det";
+    var td = document.createElement("td"); td.colSpan = 11;
+    td.innerHTML = "<div class='detbox'><span class='sub' style='margin:0'>carregando…</span></div>";
+    det.appendChild(td); tr.parentNode.insertBefore(det, tr.nextSibling);
+    api("/api/admin/afiliados/detalhe?grupo=" + encodeURIComponent(a.grupo)).then(function(d){
+      pintaDetalhe(td.firstChild, a, d);
+    }).catch(function(e){ td.firstChild.textContent = "Não consegui carregar: " + e.message; });
+  }
+
+  function miniGrafico(serie){
+    var max = Math.max.apply(null, serie.map(function(x){ return x.c; })) || 1;
+    return "<div class='mg'>" + serie.map(function(x, i){
+      return "<i title='" + x.d.slice(8, 10) + "/" + x.d.slice(5, 7) + ": " + dinheiro(x.c) + " · " + x.v +
+        (x.v === 1 ? " venda" : " vendas") + "' style='height:" + Math.max(x.c > 0 ? 4 : 1, Math.round(100 * x.c / max)) + "%'" +
+        (i === serie.length - 1 ? " class='hj'" : "") + "></i>";
+    }).join("") + "</div>";
+  }
+
+  function pintaDetalhe(box, a, d){
+    if (!d || !d.ok){ box.textContent = "Sem dados."; return; }
+    var h = "<div class='detgrid'>";
+    h += "<div><div class='dk'>Comissão 30d / 7d</div><div class='dv'>" + dinheiro(d.c30) + " · " + dinheiro(d.c7) + "</div></div>";
+    h += "<div><div class='dk'>Vale por venda / empata até</div><div class='dv'>" +
+      (d.valorVenda != null ? dinheiro(d.valorVenda) + " · " + dinheiro(d.cpaMax) : "—") + "</div></div>";
+    h += "<div><div class='dk'>Posição</div><div class='dv'>" + (d.posicao ? d.posicao + "º de " + d.deQuantos : "—") + "</div></div>";
+    h += "<div><div class='dk'>Painel</div><div class='dv'>" + quandoFoi(a.painel_em) +
+      (a.painel_n ? " · " + a.painel_n + (a.painel_n === 1 ? " acesso" : " acessos") : "") + "</div></div>";
+    h += "</div>";
+    if (d.v30) h += miniGrafico(d.serie);
+    var blocos = [];
+    if (d.fronts && d.fronts.length){
+      blocos.push("<div><div class='dk'>De onde veio</div>" + d.fronts.map(function(f){
+        return "<div class='dl'>" + esc(nomeFront(f)) + "<span>" + f.vendas + " · " + dinheiro(f.comissao) + "</span></div>";
+      }).join("") + (d.upsell ? "<div class='dl'>Upsells<span>" + d.upsell.vendas + " · " + dinheiro(d.upsell.comissao) + "</span></div>" : "") + "</div>");
+    }
+    if (d.campanhas && d.campanhas.length){
+      blocos.push("<div><div class='dk'>Campanhas (" + d.campanhasTotal + ")</div>" + d.campanhas.slice(0, 6).map(function(c){
+        var t = c.vendas + (c.estornos || 0);
+        var e = c.estornos && t >= 5 ? " · " + Math.round(100 * c.estornos / t) + "% est." : "";
+        return "<div class='dl' title='" + esc(c.nome) + "'><em>" + esc(c.nome) + "</em><span>" + c.vendas + e + " · " + dinheiro(c.comissao) + "</span></div>";
+      }).join("") + "</div>");
+    }
+    var extra = [];
+    if (d.estornos){
+      var te = d.estornos.chargebacks + d.estornos.reembolsos;
+      extra.push("<div class='dl'>Estornos<span>" + d.estornos.chargebacks + " chargeback, " + d.estornos.reembolsos +
+        " reembolso · " + String(Math.round(1000 * te / (te + d.v30)) / 10).replace(".", ",") + "%</span></div>");
+    }
+    (d.trafego || []).forEach(function(t){
+      extra.push("<div class='dl'>Tráfego 7d " + esc(nomeFront(t)) + "<span>" + t.visitantes.toLocaleString("pt-BR") +
+        " visitantes · " + t.vendas + " vendas · " + String(t.conv).replace(".", ",") + "%</span></div>");
+    });
+    if (extra.length) blocos.push("<div><div class='dk'>Qualidade</div>" + extra.join("") + "</div>");
+    if (blocos.length) h += "<div class='detcols'>" + blocos.join("") + "</div>";
+
+    h += "<div class='dk' style='margin-top:14px'>Anotações e contatos</div><div class='notas'>" +
+      (d.notas || []).map(function(n){
+        return "<div class='nota" + (n.tipo === "contato" ? " contato" : "") + "'><span class='nd'>" + data(n.criado_em) + "</span> " + esc(n.texto) +
+          " <button class='mini' data-apaga='" + n.id + "' title='Apagar'>×</button></div>";
+      }).join("") + "</div>" +
+      "<div class='row' style='margin:8px 0 0'><div><input class='nt' type='text' maxlength='2000' placeholder='Ex.: chamei no WhatsApp, disse que a conta de anúncio caiu'></div>" +
+      "<div style='flex:0 0 auto;min-width:0'><button class='btn sec' data-anota='1'>Anotar</button></div></div>";
+    box.innerHTML = h;
+
+    var inp = box.querySelector("input.nt");
+    var salva = function(){
+      var t = (inp.value || "").trim(); if (!t) return;
+      api("/api/admin/afiliados/notas", { method: "POST", body: JSON.stringify({ grupo: a.grupo, texto: t }) })
+        .then(function(x){ if (x && x.ok){ d.notas = [x.nota].concat(d.notas || []); a.notas = (a.notas || 0) + 1; pintaDetalhe(box, a, d); } });
+    };
+    box.querySelector("[data-anota]").addEventListener("click", salva);
+    inp.addEventListener("keydown", function(e){ if (e.key === "Enter") salva(); });
+    box.querySelectorAll("[data-apaga]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var id = Number(b.getAttribute("data-apaga"));
+        api("/api/admin/afiliados/notas/" + id, { method: "DELETE" }).then(function(){
+          d.notas = (d.notas || []).filter(function(n){ return n.id !== id; });
+          a.notas = Math.max(0, (a.notas || 1) - 1);
+          pintaDetalhe(box, a, d);
+        });
+      });
+    });
+  }
+
+  /* ------------------------------------------------ todas as vendas, por origem */
+  var ORIGEM_NOME = {
+    sem_afiliado: "Sem afiliado (seu tráfego, e-mail, recarga)",
+    front: "Afiliados ativos · front",
+    upsell: "Afiliados ativos · upsell",
+    removidos: "Afiliados removidos",
+    fora_do_mapa: "Afiliado fora do mapa",
+  };
+  var ORIGEM_ORDEM = ["sem_afiliado", "front", "upsell", "removidos", "fora_do_mapa"];
+  function carregaOrigem(dias){
+    $("origemFiltro").querySelectorAll("button").forEach(function(b){
+      b.classList.toggle("on", Number(b.getAttribute("data-d")) === dias);
+    });
+    $("origem").textContent = "carregando…";
+    return api("/api/admin/afiliados/origem?dias=" + dias).then(function(d){
+      if (!d || !d.ok){ $("origem").textContent = "Não consegui carregar."; return; }
+      var por = {}; d.origens.forEach(function(o){ por[o.origem] = o; });
+      var tot = { vendas: 0, bruto: 0, comissao_afiliado: 0, seu: 0 };
+      var html = "<div class='rolar'><table><thead><tr><th>Origem</th><th class='dir'>Vendas</th>" +
+        "<th class='dir'>Bruto</th><th class='dir q'>Comissão do afiliado</th><th class='dir q'>Seu (produtor)</th></tr></thead><tbody>";
+      ORIGEM_ORDEM.forEach(function(k){
+        var o = por[k]; if (!o) return;
+        ["vendas", "bruto", "comissao_afiliado", "seu"].forEach(function(c){ tot[c] += o[c] || 0; });
+        html += "<tr><td>" + ORIGEM_NOME[k] + "</td>" +
+          "<td class='dir celula' data-r='Vendas'>" + o.vendas.toLocaleString("pt-BR") + "</td>" +
+          "<td class='dir celula' data-r='Bruto'>" + dinheiro(o.bruto) + "</td>" +
+          "<td class='dir celula" + (o.comissao_afiliado ? "" : " zero") + "' data-r='Comissão do afiliado'>" +
+            (o.comissao_afiliado ? dinheiro(o.comissao_afiliado) : "—") + "</td>" +
+          "<td class='dir celula money' data-r='Seu (produtor)'>" + dinheiro(o.seu) + "</td></tr>";
+      });
+      html += "<tr style='font-weight:700'><td>Total</td>" +
+        "<td class='dir celula' data-r='Vendas'>" + tot.vendas.toLocaleString("pt-BR") + "</td>" +
+        "<td class='dir celula' data-r='Bruto'>" + dinheiro(tot.bruto) + "</td>" +
+        "<td class='dir celula' data-r='Comissão do afiliado'>" + dinheiro(tot.comissao_afiliado) + "</td>" +
+        "<td class='dir celula money' data-r='Seu (produtor)'>" + dinheiro(tot.seu) + "</td></tr>";
+      $("origem").innerHTML = html + "</tbody></table></div>";
+      var af = (por.front ? por.front.vendas : 0) + (por.upsell ? por.upsell.vendas : 0) + (por.removidos ? por.removidos.vendas : 0);
+      $("origemNota").textContent = (d.dias === 1 ? "Hoje" : "Nos últimos " + d.dias + " dias (hoje e os " + (d.dias - 1) + " anteriores)") +
+        ", horário de Brasília. Deve bater com o relatório da PerfectPay filtrado por data da venda e status aprovado. " +
+        "Afiliados trouxeram " + (tot.vendas ? Math.round(100 * af / tot.vendas) : 0) + "% das vendas. " +
+        "O resto desta tela conta só os afiliados ativos, por isso os números de lá são menores.";
+    }).catch(function(e){ $("origem").textContent = "Não consegui carregar: " + e.message; });
+  }
+  $("origemFiltro").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){ carregaOrigem(Number(b.getAttribute("data-d"))); });
+  });
+
+  /* ------------------------------------------------ o programa em 12 semanas */
+  function pintaSemanal(s){
+    var box = $("semanal");
+    if (!s || !s.length){ box.textContent = "Sem dados."; return; }
+    // Semana sem venda não vem da consulta, e sumir com ela esconderia o buraco.
+    // Preenche do primeiro dado até hoje. Antes de 28/08 o webhook não trazia
+    // o commission; de maio a agosto ele vem do relatório de vendas da
+    // PerfectPay, com a comissão do afiliado estimada por produto.
+    var cheio = [], porSem = {};
+    s.forEach(function(x){ porSem[x.semana] = x; });
+    for (var d = new Date(s[0].semana + "T12:00:00Z"); d.toISOString().slice(0, 10) <= s[s.length - 1].semana; d.setUTCDate(d.getUTCDate() + 7)){
+      var k = d.toISOString().slice(0, 10);
+      cheio.push(porSem[k] || { semana: k, comissao: 0, vendas: 0, ativos: 0, novos: 0 });
+    }
+    s = cheio;
+    var max = Math.max.apply(null, s.map(function(x){ return x.comissao; })) || 1;
+    box.innerHTML = "<div class='sem'>" + s.map(function(x, i){
+      var ult = i === s.length - 1;
+      // Semana sim, semana não, contando da atual pra trás: em tela estreita
+      // estas perdem a data, e as datas deixam de encavalar ("27/0404/05…").
+      var alt = (s.length - 1 - i) % 2 === 1;
+      return "<div class='sem-c" + (ult ? " atual" : "") + (alt ? " alt" : "") + "' title='Semana de " + x.semana.slice(8, 10) + "/" + x.semana.slice(5, 7) +
+        ": " + dinheiro(x.comissao) + " · " + x.vendas + " vendas · " + x.ativos + " afiliados vendendo · " + x.novos + " primeiras vendas" +
+        (ult ? " (semana em andamento)" : "") + "'>" +
+        "<div class='sem-v'>" + (emReais(x.comissao) >= 1000 ? Math.round(emReais(x.comissao) / 1000) + "k" : Math.round(emReais(x.comissao))) + "</div>" +
+        "<div class='sem-a'><i style='height:" + Math.max(3, Math.round(100 * x.comissao / max)) + "%'></i></div>" +
+        "<div class='sem-r'>" + x.semana.slice(8, 10) + "/" + x.semana.slice(5, 7) + "</div>" +
+        "<div class='sem-n'>" + x.ativos + "<br><b>" + (x.novos ? "+" + x.novos : "·") + "</b></div></div>";
+    }).join("") + "</div>";
+    $("semanalNota").textContent = "Barra: comissão de afiliado por semana (segunda a domingo). Embaixo: quantos afiliados " +
+      "venderam na semana e, em destaque, quantos fizeram a primeira venda. A última coluna é a semana em andamento. " +
+      "Os três removidos continuam na série: a saída deles aparece como a queda que foi. Antes de 28/08 a comissão " +
+      "do afiliado é estimada (≈70% da venda, por produto), a partir do relatório de vendas da PerfectPay.";
+  }
+
+  /* Mensagem pronta pra quem parou ou nunca começou. Com os números dele e o
+   * que está vendendo agora, porque "e aí, sumiu?" não traz ninguém de volta;
+   * "você fazia US$ 4.286 e o WhatsApp inglês subiu 20% na semana" traz. */
+  var OFERTAS = null;
+  function primeiro(nome){
+    var p = String(nome || "").trim().split(/\s+/)[0] || "";
+    if (!p || /^(sr|sra|dr|dra)\.?$/i.test(p)) return String(nome || "").trim();
+    return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+  }
+  function mensagem(a){
+    var ola = "Oi, " + (primeiro(a.nome) || "tudo bem") + "! ";
+    var topo = OFERTAS && OFERTAS.fronts.slice().sort(function(x, y){ return y.comissaoTotal - x.comissaoTotal; })[0];
+    var mercado = "";
+    if (topo){
+      var t = topo.v7ant ? Math.round(100 * (topo.v7 - topo.v7ant) / topo.v7ant) : null;
+      mercado = "O " + nomeFront(topo) + " está " + (t != null && t >= 10 ? "subindo (" + t + "% na semana)" : "vendendo bem")
+        + ", e cada venda está rendendo ≈ " + dinheiro(topo.valorVenda) + " pra você somando os upsells. ";
+    }
+    var corpo;
+    if (a.estado === "ativo"){
+      // Convite: ativo que nunca abriu o painel. Não fala de parar, fala do que
+      // ele ganha abrindo — os números dele, as campanhas com estorno e os
+      // parâmetros prontos pro Meta.
+      var link0 = (a.codigo_front && a.email && PAINEL.chave) ? "\n\n" + linkPessoal(a) : "";
+      return ola + "Montei um painel só seu no programa: suas vendas e comissão do dia, "
+        + "quanto já passou da janela de estorno, quais campanhas estão dando mais estorno "
+        + "e os parâmetros prontos pra colar no Meta. Salva o link, ele já entra direto:" + link0;
+    }
+    if (a.estado === "nunca"){
+      corpo = "Vi que você ainda não fez sua primeira venda com a gente. " + mercado
+        + "No seu painel tem o passo a passo: a oferta pra começar, os parâmetros pra colar no Meta e o teste do link. ";
+    } else {
+      corpo = "Vi que suas vendas pararam há " + a.dias_calado + (a.dias_calado === 1 ? " dia" : " dias")
+        + (a.c30 > 0 ? " — nos últimos 30 dias você fez " + dinheiro(a.c30) + " de comissão" : "") + ". "
+        + "Seus links continuam funcionando. " + mercado;
+    }
+    var link = (a.codigo_front && a.email && PAINEL.chave) ? "\n\nSeu painel: " + linkPessoal(a) : "";
+    return ola + corpo + "Travou alguma coisa (conta, criativo, link)? Me chama que eu te ajudo." + link;
+  }
+  function copia(txt, btn){
+    // Botão de ícone troca pelo check; o de texto, por "Copiado".
+    var ic = btn.classList.contains("ic");
+    var ok = function(){ var t = btn.innerHTML; btn.innerHTML = ic ? ICONE.ok : "Copiado";
+      btn.classList.add("done");
+      setTimeout(function(){ btn.innerHTML = t; btn.classList.remove("done"); }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(ok, function(){ ok(); });
+    } else {
+      var t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t);
+      t.select(); try { document.execCommand("copy"); } catch(e){} document.body.removeChild(t); ok();
+    }
+  }
+  /**
+   * Iniciais e cor do afiliado.
+   *
+   * A cor sai de um hash do nome, e não de uma lista em ordem, pra cada afiliado
+   * ficar sempre com a mesma cor mesmo quando ele muda de posição no ranking —
+   * se a cor viesse da ordem, o filtro trocaria a cor de todo mundo. A paleta é
+   * fechada em tons que aguentam texto branco em cima.
+   */
+  var PALETA = ["#4f46e5","#0891b2","#b45309","#be185d","#15803d","#6d28d9",
+    "#0f766e","#a16207","#9d174d","#1d4ed8","#7c2d12","#4d7c0f"];
+  function corDe(nome){
+    var h = 0;
+    for (var i = 0; i < nome.length; i++) h = (h * 31 + nome.charCodeAt(i)) % 100000;
+    return PALETA[h % PALETA.length];
+  }
+  function iniciais(nome){
+    if (!nome) return "?";
+    var p = String(nome).replace(/^@/, "").trim().split(/\s+/).filter(Boolean);
+    if (!p.length) return "?";
+    if (p.length === 1) return p[0].slice(0, 2).toUpperCase();
+    return (p[0][0] + p[p.length - 1][0]).toUpperCase();
+  }
+  // Em reais pela cotação do servidor. A PerfectPay registra tudo em dólar; sem
+  // cotação (fonte fora do ar) a tela fica em dólar em vez de chutar câmbio.
+  var COT = null;
+  function emReais(v){ return COT ? (v || 0) * COT.brl : (v || 0); }
+  function dinheiro(v){
+    return (COT ? "R$ " : "US$ ") + Number(emReais(v)).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function data(iso){
+    var d = new Date(iso);
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  }
+
+  // Rótulo ANTES do número: a leitura fica "o quê", depois "quanto". Com o
+  // número em cima, os cinco cartões viravam cinco números soltos e você tinha
+  // que descer pra descobrir o que cada um era.
+  function num(v, rot, forte, extra){
+    return '<div class="num' + (forte ? " forte" : "") + (extra ? " " + extra : "") + '"><span>' + rot +
+      "</span><b>" + v + "</b></div>";
+  }
+  function esc(s){ return String(s == null ? "" : s).replace(/[<>&"]/g, function(c){
+    return ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]; }); }
+
+  function corpo(aplicar){
+    return JSON.stringify({
+      email: $("email").value, nome: $("nome").value,
+      texto: $("texto").value, aplicar: aplicar
+    });
+  }
+
+  function motivoEmTexto(d){
+    if (d.motivo === "nada_encontrado") return "Não achei nenhum código PPA nesse texto.";
+    if (d.motivo === "email_invalido") return "Esse e-mail não parece válido.";
+    if (d.motivo === "sem_dono") return "Preciso saber de quem são os códigos: " +
+      (d.detalhe || "") + ". Preencha o e-mail do afiliado, ou cole linhas que tenham o e-mail.";
+    return "Não deu: " + (d.motivo || "erro");
+  }
+
+  $("btnConferir").addEventListener("click", function(){
+    var b = $("btnConferir");
+    b.disabled = true; b.textContent = "Conferindo…";
+    mostra($("btnGravar"), false);
+    api("/api/admin/afiliados/importar", { method: "POST", body: corpo(false) })
+      .then(function(d){
+        b.disabled = false; b.textContent = "Conferir";
+        if (!d || !d.ok){ $("saida").innerHTML = aviso("mau", motivoEmTexto(d || {})); return; }
+        previa = d;
+        desenhaPrevia(d);
+        mostra($("btnGravar"), d.novos + d.enriquecidos > 0);
+        mostra($("btnLimpar"), true);
+      })
+      .catch(function(e){
+        b.disabled = false; b.textContent = "Conferir";
+        $("saida").innerHTML = aviso("mau", "Falhou: " + e.message);
+      });
+  });
+
+  $("btnGravar").addEventListener("click", function(){
+    var b = $("btnGravar");
+    b.disabled = true; b.textContent = "Gravando…";
+    api("/api/admin/afiliados/importar", { method: "POST", body: corpo(true) })
+      .then(function(d){
+        b.disabled = false; b.textContent = "Gravar";
+        if (!d || !d.ok){ $("saida").innerHTML = aviso("mau", motivoEmTexto(d || {})); return; }
+        $("saida").innerHTML = aviso("bom", "Gravado: " + d.gravados + " códigos (" +
+          d.novos + " novos, " + d.enriquecidos + " completados)." +
+          " O afiliado já pode colar qualquer um deles no painel.");
+        mostra(b, false);
+        carrega();
+      })
+      .catch(function(e){
+        b.disabled = false; b.textContent = "Gravar";
+        $("saida").innerHTML = aviso("mau", "Falhou: " + e.message);
+      });
+  });
+
+  $("btnLimpar").addEventListener("click", function(){
+    $("texto").value = ""; $("saida").innerHTML = "";
+    mostra($("btnGravar"), false); mostra($("btnLimpar"), false);
+  });
+
+  function aviso(tipo, txt){ return '<div class="aviso ' + tipo + '">' + esc(txt) + "</div>"; }
+
+  // ─── upload do relatorio da PerfectPay ───────────────────────────────────
+  var arqB64 = null, previaArq = null;
+
+  function pegaArquivo(f){
+    if (!f) return;
+    if (f.size > 20 * 1024 * 1024){
+      $("saidaArq").innerHTML = aviso("mau", "Arquivo grande demais (" +
+        Math.round(f.size / 1048576) + " MB). O relatório de afiliados costuma ter menos de 1 MB.");
+      return;
+    }
+    var fr = new FileReader();
+    fr.onload = function(){
+      // O FileReader devolve data URL; o servidor aceita com ou sem prefixo.
+      arqB64 = String(fr.result);
+      $("solta").classList.add("cheio");
+      $("solta").querySelector(".solta-txt").classList.add("hidden");
+      var n = $("arqNome");
+      n.classList.remove("hidden");
+      n.innerHTML = "<b>" + esc(f.name) + "</b> — " + Math.max(1, Math.round(f.size / 1024)) + " KB";
+      $("btnConferirArq").disabled = false;
+      $("saidaArq").innerHTML = "";
+      mostra($("btnGravarArq"), false);
+      mostra($("btnLimparArq"), true);
+    };
+    fr.onerror = function(){ $("saidaArq").innerHTML = aviso("mau", "Não consegui ler o arquivo."); };
+    fr.readAsDataURL(f);
+  }
+
+  $("btnEscolher").addEventListener("click", function(){ $("arq").click(); });
+  $("arq").addEventListener("change", function(e){ pegaArquivo(e.target.files[0]); });
+
+  var alvo = $("solta");
+  ["dragenter", "dragover"].forEach(function(ev){
+    alvo.addEventListener(ev, function(e){ e.preventDefault(); alvo.classList.add("ativo"); });
+  });
+  ["dragleave", "drop"].forEach(function(ev){
+    alvo.addEventListener(ev, function(e){ e.preventDefault(); alvo.classList.remove("ativo"); });
+  });
+  alvo.addEventListener("drop", function(e){
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      pegaArquivo(e.dataTransfer.files[0]);
+    }
+  });
+
+  function motivoArquivo(d){
+    var m = d && d.motivo;
+    if (m === "cabecalho_nao_encontrado") return "Não achei o cabeçalho nesse arquivo. " +
+      "Preciso de uma coluna de código de afiliado e uma de produto — envie o relatório " +
+      "da PerfectPay sem editar.";
+    if (m === "sem_coluna_email") return "O arquivo não tem coluna de e-mail do afiliado, e sem " +
+      "ela eu não sei de quem é cada código.";
+    if (m === "ilegivel") return "Não consegui abrir o arquivo (" + (d.detalhe || "formato") +
+      "). Aceito .xlsx e .csv.";
+    if (m === "arquivo_vazio" || m === "sem_arquivo") return "O arquivo chegou vazio.";
+    if (m === "nada_encontrado") return "Li o arquivo mas não sobrou nenhuma linha usável.";
+    return "Não deu: " + (m || "erro");
+  }
+
+  function chamaArquivo(aplicar, botao, depois){
+    var rot = botao.textContent;
+    botao.disabled = true; botao.textContent = aplicar ? "Gravando…" : "Lendo…";
+    api("/api/admin/afiliados/importar-arquivo", {
+      method: "POST", body: JSON.stringify({ arquivo: arqB64, aplicar: aplicar })
+    }).then(function(d){
+      botao.disabled = false; botao.textContent = rot;
+      if (!d || !d.ok){ $("saidaArq").innerHTML = aviso("mau", motivoArquivo(d)); return; }
+      depois(d);
+    }).catch(function(e){
+      botao.disabled = false; botao.textContent = rot;
+      $("saidaArq").innerHTML = aviso("mau", "Falhou: " + e.message);
+    });
+  }
+
+  $("btnConferirArq").addEventListener("click", function(){
+    chamaArquivo(false, $("btnConferirArq"), function(d){
+      previaArq = d;
+      desenhaArquivo(d, false);
+      mostra($("btnGravarArq"), d.novos + d.enriquecidos > 0);
+    });
+  });
+
+  $("btnGravarArq").addEventListener("click", function(){
+    chamaArquivo(true, $("btnGravarArq"), function(d){
+      desenhaArquivo(d, true);
+      mostra($("btnGravarArq"), false);
+      carrega();
+    });
+  });
+
+  $("btnLimparArq").addEventListener("click", function(){
+    arqB64 = null; previaArq = null; $("arq").value = "";
+    $("solta").classList.remove("cheio");
+    $("solta").querySelector(".solta-txt").classList.remove("hidden");
+    mostra($("arqNome"), false);
+    $("btnConferirArq").disabled = true;
+    $("saidaArq").innerHTML = "";
+    mostra($("btnGravarArq"), false); mostra($("btnLimparArq"), false);
+  });
+
+  function desenhaArquivo(d, gravado){
+    var a = d.arquivo || {};
+    var html = "";
+    if (gravado){
+      html += aviso("bom", "Gravado: " + d.gravados + " códigos de " + (d.afiliados || []).length +
+        " afiliados (" + d.novos + " novos, " + d.enriquecidos + " completados). " +
+        "Eles já podem colar qualquer código no painel.");
+    } else {
+      html += aviso(d.novos + d.enriquecidos > 0 ? "at" : "bom",
+        "Li " + d.lidos + " códigos de " + (d.afiliados || []).length + " afiliados: " +
+        d.novos + " novos, " + d.enriquecidos + " que ganham informação, " +
+        d.inalterados + " já iguais. " + d.comFunil + " geram link, " + d.semFunil +
+        " são upsell (guardo, sem link).");
+    }
+
+    var pulos = [];
+    if (a.foraDeStatus) pulos.push(a.foraDeStatus + " fora do status Ativo");
+    if (a.foraDeTipo) pulos.push(a.foraDeTipo + " que não são do tipo Afiliado");
+    if (a.semEmail) pulos.push(a.semEmail + " sem e-mail válido");
+    if (a.ignoradas) pulos.push(a.ignoradas + " sem código PPA (cabeçalho, totais)");
+    if (pulos.length){
+      html += '<div class="note">Puladas: ' + esc(pulos.join(", ")) +
+        ". Colunas encontradas: " + esc((a.colunas || []).join(", ")) + ".</div>";
+    }
+
+    if (d.conflitos && d.conflitos.length){
+      html += aviso("mau", d.conflitos.length + " códigos aparecem no arquivo com um dono " +
+        "diferente do que já está gravado, e eu não vou mexer neles — mover faria um afiliado " +
+        "ver os links do outro. " + d.conflitos.slice(0, 5).map(function(c){
+          return c.codigo + " (gravado: " + c.atual + ", arquivo: " + c.colado + ")"; }).join("; "));
+    }
+
+    var linhas = (d.afiliados || []).map(function(x){
+      return "<tr><td>" + esc(x.nome || "—") + "</td><td><code>" + esc(x.email) +
+        "</code></td><td>" + x.fronts + "</td><td>" + x.codigos + "</td></tr>";
+    }).join("");
+    html += "<table><thead><tr><th>Afiliado</th><th>E-mail</th><th>Links</th>" +
+      "<th>Códigos</th></tr></thead><tbody>" + linhas + "</tbody></table>";
+    $("saidaArq").innerHTML = html;
+  }
+
+  var ROTULO = { en:"Inglês", es:"Espanhol", pt:"Português", fr:"Francês", it:"Italiano", de:"Alemão" };
+
+  function desenhaPrevia(d){
+    var html = "";
+    html += aviso(d.novos + d.enriquecidos > 0 ? "at" : "bom",
+      "Li " + d.lidos + " códigos: " + d.novos + " novos, " + d.enriquecidos +
+      " que ganham informação, " + d.inalterados + " já iguais ao que está gravado. " +
+      d.comFunil + " com funil e idioma reconhecidos, " + d.semFunil + " sem.");
+
+    if (d.conflitos && d.conflitos.length){
+      html += aviso("mau", d.conflitos.length + " códigos já pertencem a OUTRO e-mail e " +
+        "eu não vou mexer neles — mover faria um afiliado ver os links do outro. " +
+        d.conflitos.slice(0, 6).map(function(c){
+          return c.codigo + " (é de " + c.atual + ")"; }).join(", "));
+    }
+    if (d.semFunil > 0){
+      html += aviso("at", "Os " + d.semFunil + " sem funil/idioma ficam guardados e fazem o " +
+        "afiliado ser reconhecido quando ele colar qualquer um deles — mas não geram link. " +
+        "Se quiser link para esses, cole a linha com o nome do produto ou a URL completa.");
+    }
+
+    var linhas = (d.amostra || []).map(function(i){
+      var t = i.f
+        ? '<span class="tag ' + i.f + '">' + (i.f === "i" ? "Instagram" : i.f === "t" ? "Tinder" : "WhatsApp") + "</span> " +
+          '<span class="tag">' + (ROTULO[i.l] || i.l) + "</span>"
+        : '<span class="tag no">sem funil</span>';
+      return "<tr><td><code>" + esc(i.codigo) + "</code></td><td>" + t + "</td><td><code>" +
+        esc(i.email || "(do formulário)") + "</code></td></tr>";
+    }).join("");
+    html += "<table><thead><tr><th>Código</th><th>O que eu entendi</th><th>Dono</th>" +
+      "</tr></thead><tbody>" + linhas + "</tbody></table>";
+    if (d.lidos > (d.amostra || []).length){
+      html += '<div class="note">Mostrando ' + d.amostra.length + " de " + d.lidos + ".</div>";
+    }
+    $("saida").innerHTML = html;
+  }
+
+  if (token) telaApp(); else telaLogin();
+})();
+
+/**
+ * Alternador de tema.
+ *
+ * Bloco próprio, fora do IIFE de cima, pra não depender de nada que possa falhar
+ * lá dentro. Guarda a escolha na mesma chave do painel do afiliado ("afl_tema"),
+ * de propósito: é o mesmo host, então escolher claro aqui já vale nas duas telas.
+ *
+ * O ícone mostra o tema de DESTINO, não o atual.
+ */
+(function(){
+  var SOL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+    + ' stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/>'
+    + '<path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2'
+    + 'M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>';
+  var LUA = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+    + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></svg>';
+  var btn = document.getElementById("btnTema");
+  if (!btn) return;
+  function pinta(){
+    var claro = document.documentElement.getAttribute("data-tema") === "claro";
+    btn.innerHTML = claro ? LUA : SOL;
+    btn.title = claro ? "Mudar para o tema escuro" : "Mudar para o tema claro";
+  }
+  btn.addEventListener("click", function(){
+    var novo = document.documentElement.getAttribute("data-tema") === "claro" ? "escuro" : "claro";
+    document.documentElement.setAttribute("data-tema", novo);
+    try { localStorage.setItem("afl_tema", novo); } catch(e){}
+    pinta();
+  });
+  pinta();
+})();
+</script>
+</body>
+</html>
