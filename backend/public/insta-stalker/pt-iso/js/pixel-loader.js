@@ -192,12 +192,7 @@
             // não perder o evento se a pessoa sair logo.
             let clientIp = '';
             try { clientIp = await Promise.race([ipv6Ready, new Promise(function (r) { setTimeout(function () { r(''); }, 600); })]); } catch (e) {}
-            const _resp = await fetch(`${API_BASE}/capi`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                // keepalive: garante o envio mesmo com redirect imediato p/ checkout.
-                keepalive: true,
-                body: JSON.stringify({
+            const _body = JSON.stringify({
                     event_name: eventName,
                     event_id: eid,
                     event_source_url: SAFE_SOURCE_URL,
@@ -215,9 +210,20 @@
                         country: ls('userCountryCode')
                     },
                     custom_data: customData
-                })
-            });
-            try { console.log((_resp && _resp.ok ? '✅' : '⚠️') + ' S: ' + eventName + ' (' + eid + ')'); } catch (e) {}
+                });
+            // IC e ATC: sendBeacon sobrevive ao redirect pro checkout.
+            // Os demais: fetch com keepalive (resposta visível no console).
+            const _preNav = /^(InitiateCheckout|AddToCart)$/.test(eventName);
+            if (_preNav && navigator.sendBeacon) {
+                const _ok = navigator.sendBeacon(`${API_BASE}/capi`, new Blob([_body], { type: 'application/json' }));
+                try { console.log((_ok ? '✅' : '⚠️') + ' S: ' + eventName + ' (' + eid + ') [beacon]'); } catch (e) {}
+            } else {
+                const _resp = await fetch(`${API_BASE}/capi`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    keepalive: true, body: _body
+                });
+                try { console.log((_resp && _resp.ok ? '✅' : '⚠️') + ' S: ' + eventName + ' (' + eid + ')'); } catch (e) {}
+            }
         } catch (e) {}
     };
 

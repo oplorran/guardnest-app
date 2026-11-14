@@ -15,7 +15,7 @@ Atualizado em 2026-11-14 — 3133 arquivos, 886.4 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-11-14 | [`2026-11-14-12a3e1ba`](./2026-11-14-12a3e1ba.md) | 560 | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-14 | [`2026-11-14-12a3e1ba`](./2026-11-14-12a3e1ba.md) | 566 | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-13 | [`2026-11-13-12a3e1ba`](./2026-11-13-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-12 | [`2026-11-12-12a3e1ba`](./2026-11-12-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-11 | [`2026-11-11-12a3e1ba`](./2026-11-11-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |

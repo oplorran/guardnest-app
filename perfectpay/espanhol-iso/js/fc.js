@@ -243,10 +243,21 @@ const FacebookCAPI = {
                 if (payload[k] === undefined || payload[k] === null) payload[k] = customData[k];
             });
 
-            const response = await fetch(`${this.API_URL}/api/t/e`, {
+            const body = JSON.stringify(payload);
+            const url = `${this.API_URL}/api/t/e`;
+            // IC e ATC acontecem no clique de compra, imediatamente antes do
+            // redirect pro checkout. sendBeacon sobrevive à navegação; fetch
+            // com keepalive falha em ~95% dos casos (1.2s de janela).
+            const preNav = /^(InitiateCheckout|AddToCart)$/.test(eventName);
+            if (preNav && navigator.sendBeacon) {
+                const ok = navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+                console.log(ok ? `✅ S: ${eventName} (${eventId}) [beacon]` : `⚠️ SF: ${eventName} [beacon]`);
+                return ok;
+            }
+            const response = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
+                body: body,
                 keepalive: true
             });
 
