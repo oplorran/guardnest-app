@@ -3231,7 +3231,18 @@ async function pagginsWebhookHandler(req, res) {
             customer: { email: data.customer.email, full_name: data.customer.fullName || null },
         };
         forwardCreditRechargeToConsole(ppBody, mapped);
-        console.log(`🪙 Paggins CRÉDITO: ${ppBody.code} (${ppBody.plan.name}) ${mapped} → console`);
+        // Grava na tabela transactions pra histórico completo e análises.
+        // Idempotente pelo transaction_id (ON CONFLICT DO UPDATE pro status mudar).
+        const creditTxId = `PP_PG_${_oid}`;
+        const creditProduct = PAGGINS_CREDIT_PRODUCTS[data.productId] || data.productName || 'Paggins Credit';
+        try {
+            await pool.query(`
+                INSERT INTO transactions (transaction_id, email, product, value, status, funnel_source, funnel_language, raw_data, created_at, updated_at)
+                VALUES ($1, $2, $3, $4, $5, 'credit_recharge', 'en', $6, NOW(), NOW())
+                ON CONFLICT (transaction_id) DO UPDATE SET status = EXCLUDED.status, updated_at = NOW()
+            `, [creditTxId, data.customer.email, creditProduct, data.totalAmount || 0, mapped, JSON.stringify(data)]);
+        } catch (_e) { console.error('🪙 credit tx save:', _e.message); }
+        console.log(`🪙 Paggins CRÉDITO: ${ppBody.code} (${ppBody.plan.name}) ${mapped} → console + transactions`);
         return res.status(200).json({ received: true, credit: true, status: mapped, sig: sig.status });
     }
 
