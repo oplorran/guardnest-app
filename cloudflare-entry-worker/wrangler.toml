@@ -50,8 +50,8 @@ CID_SECRET = "ece1874fed66"
 # Mapa de rotas: hash do path → {offer, safe}
 # O hash vai no path: https://dominio-isca.com/spy_en/?cid=...
 # Cada hash aponta pra um funil/idioma diferente.
-# Oferta SEMPRE no zapstalker.com = nosso funil real (pixel 1419 + CAPI +
-# checkout 2027 + otimização). NÃO usar zappdetect.com (pixel 726 antigo, sem CAPI).
+# Oferta SEMPRE no origin do funil real (pixel único 1821511809067813 + CAPI +
+# checkout + otimização). NÃO usar zappdetect.com (pixel 726 antigo, sem CAPI).
 ROUTES = '''
 {
   "spy_en": { "offer": "https://zapstalker.com/instagram/en/", "safe": "https://oakandtruth.com/cybershield/en/" },
@@ -88,12 +88,16 @@ PASS_UTMS = "1"
 
 # JS Challenge anti-automação. "1" liga; vazio/0 = redirect direto (padrão).
 # Serve uma página JS que fingerprint headless/Puppeteer/Selenium antes da oferta.
-CHALLENGE_ENABLED = ""
+# LIGADO (18/11): é a camada anti-headless que o revisor do Meta usa; passa a
+# aposentar o TWR, que fazia exatamente isso na borda.
+CHALLENGE_ENABLED = "1"
 
 # Reverse Proxy. "1" liga; vazio/0 = redirect 302 (padrão).
-# Quando ligado, o Worker busca o conteúdo do zapstalker e serve sob o domínio-isca.
-# O zapstalker NUNCA aparece no browser nem no pixel.
-PROXY_MODE = ""
+# Quando ligado, o Worker busca o conteúdo do origin e serve sob o domínio-isca.
+# O domínio real NUNCA aparece no browser nem no pixel — é o que o TWR fazia.
+# LIGADO (18/11): este é o substituto do TWR. O domínio-isca é a única coisa
+# que o Meta vê.
+PROXY_MODE = "1"
 
 # Origin do proxy (de onde buscar o funil). Só usado se PROXY_MODE=1.
 PROXY_ORIGIN = "https://zapstalker.com"

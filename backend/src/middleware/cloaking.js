@@ -1228,25 +1228,13 @@ function createCloakingMiddleware() {
 
     const middleware = async (req, res, next) => {
         // ══════════════════════════════════════════════════════════════════
-        // BOT GUARD (18/11/2026): cloaker de terceiro (TWR) protege os
-        // domínios de MIRROR. Os domínios de OFERTA ficam abertos pro lead,
-        // mas crawlers conhecidos (facebookexternalhit, Googlebot, etc.)
-        // veem a white page pra não indexar o conteúdo real.
+        // CLOAKER COMPLETO RELIGADO (18/11/2026): objetivo = aposentar o TWR.
+        // O BOT_GUARD-only (que fazia `return next()` aqui e deixava o domínio
+        // de oferta aberto) foi removido — agora roda todo o pipeline de
+        // detecção (Meta IP, datacenter, geo, fingerprint, click-id gate, ML).
+        // A borda que esconde o domínio real é o nosso Cloudflare Worker
+        // (cloudflare-entry-worker/), que entra na frente via ENTRY_WORKER_SECRET.
         // ══════════════════════════════════════════════════════════════════
-        const _botUa = (req.headers['user-agent'] || '');
-        const _BOT_RE = /facebookexternalhit|facebookcatalog|facebookplatform|meta-externalagent|googlebot|bingbot|yandexbot|baiduspider|duckduckbot|slurp|ia_archiver|semrushbot|ahrefsbot|mj12bot|dotbot|petalbot|bytespider|gptbot|chatgpt|anthropic|claudebot/i;
-        if (_BOT_RE.test(_botUa)) {
-            const whitePath = '/cybershield/';
-            const whiteRoot = require('path').join(__dirname, '..', 'public', 'cybershield');
-            const fs = require('fs');
-            const indexFile = require('path').join(whiteRoot, 'index.html');
-            if (fs.existsSync(indexFile)) {
-                res.set('Cache-Control', 'no-cache');
-                return res.type('html').sendFile(indexFile);
-            }
-        }
-        return next();
-
         const host = (req.hostname || '').toLowerCase();
 
         // Kill switch POR DOMÍNIO: desliga o cloaking inteiro (white page) num host

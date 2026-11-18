@@ -15,7 +15,7 @@ Atualizado em 2026-11-18 — 3145 arquivos, 891.6 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-11-18 | [`2026-11-18-12a3e1ba`](./2026-11-18-12a3e1ba.md) | 623 | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-18 | [`2026-11-18-12a3e1ba`](./2026-11-18-12a3e1ba.md) | 633 | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-18 | [`2026-11-18-12a3e1ba-subagentes`](./2026-11-18-12a3e1ba-subagentes.md) | 4 | Investigações delegadas nessa sessão (4) |
 | 2026-11-17 | [`2026-11-17-12a3e1ba-subagentes`](./2026-11-17-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-17 |
 | 2026-11-17 | [`2026-11-17-12a3e1ba`](./2026-11-17-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |

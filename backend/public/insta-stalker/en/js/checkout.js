@@ -195,8 +195,8 @@
                     value: price,
                     currency: currency,
                     content_type: 'product',
-                    content_ids: ['insta_' + plan],
-                    content_name: 'Gram Detect ' + (plan === 'basic' ? 'Basic' : 'Complete'),
+                    content_ids: ['app_' + plan],
+                    content_name: 'App',
                     num_items: 1
                 };
                 sendCAPIEvent('AddToCart', cart, (typeof window.newEventId === 'function') ? window.newEventId('atc') : ('atc_' + Date.now()));
