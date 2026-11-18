@@ -11,12 +11,21 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-11-15 — 3134 arquivos, 887.6 MB.
+Atualizado em 2026-11-18 — 3145 arquivos, 891.6 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-11-15 | [`2026-11-15-12a3e1ba`](./2026-11-15-12a3e1ba.md) | 578 | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-18 | [`2026-11-18-12a3e1ba`](./2026-11-18-12a3e1ba.md) | 623 | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-18 | [`2026-11-18-12a3e1ba-subagentes`](./2026-11-18-12a3e1ba-subagentes.md) | 4 | Investigações delegadas nessa sessão (4) |
+| 2026-11-17 | [`2026-11-17-12a3e1ba-subagentes`](./2026-11-17-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-17 |
+| 2026-11-17 | [`2026-11-17-12a3e1ba`](./2026-11-17-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-16 | [`2026-11-16-12a3e1ba-subagentes`](./2026-11-16-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-16 |
+| 2026-11-16 | [`2026-11-16-12a3e1ba`](./2026-11-16-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-15 | [`2026-11-15-caef0f05`](./2026-11-15-caef0f05.md) | 1 | Você está no repositório zapspy-funnel-backend em ~/Desktop/zapspy-funnel-backend. O ba... |
+| 2026-11-15 | [`2026-11-15-12a3e1ba-subagentes`](./2026-11-15-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-15 |
+| 2026-11-15 | [`2026-11-15-12a3e1ba`](./2026-11-15-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-14 | [`2026-11-14-12a3e1ba`](./2026-11-14-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-14 | [`2026-11-14-1e582efe`](./2026-11-14-1e582efe.md) | — | esse projeto tem varios funis, como o codigo de afliado entra no checkout do funil? |
 | 2026-11-13 | [`2026-11-13-12a3e1ba`](./2026-11-13-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-12 | [`2026-11-12-12a3e1ba`](./2026-11-12-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-11 | [`2026-11-11-12a3e1ba`](./2026-11-11-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
@@ -41,9 +50,11 @@ Atualizado em 2026-11-15 — 3134 arquivos, 887.6 MB.
 | 2026-11-04 | [`2026-11-04-7bfa3b4d`](./2026-11-04-7bfa3b4d.md) | — | preciso fazer uma engenharia reserva de um funil |
 | 2026-11-03 | [`2026-11-03-09fddcc1-subagentes`](./2026-11-03-09fddcc1-subagentes.md) | — | Subagentes — 2026-11-03 |
 | 2026-11-03 | [`2026-11-03-09fddcc1`](./2026-11-03-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
+| 2026-11-03 | [`2026-11-03-131eee38`](./2026-11-03-131eee38.md) | — | o servidor desse projeto esta rodando? |
 | 2026-11-03 | [`2026-11-03-7bfa3b4d`](./2026-11-03-7bfa3b4d.md) | — | preciso fazer uma engenharia reserva de um funil |
 | 2026-11-02 | [`2026-11-02-09fddcc1-subagentes`](./2026-11-02-09fddcc1-subagentes.md) | — | Subagentes — 2026-11-02 |
 | 2026-11-02 | [`2026-11-02-09fddcc1`](./2026-11-02-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
+| 2026-11-02 | [`2026-11-02-69b0b0e8`](./2026-11-02-69b0b0e8.md) | — | lista para mim os funis presentes nesse projeto |
 | 2026-11-01 | [`2026-11-01-0ca1b50e`](./2026-11-01-0ca1b50e.md) | 3 | estou querendo continuar esses projetos pelo meu windows |
 | 2026-11-01 | [`2026-11-01-69b0b0e8`](./2026-11-01-69b0b0e8.md) | — | lista para mim os funis presentes nesse projeto |
 | 2026-10-31 | [`2026-10-31-131eee38`](./2026-10-31-131eee38.md) | — | o servidor desse projeto esta rodando? |
