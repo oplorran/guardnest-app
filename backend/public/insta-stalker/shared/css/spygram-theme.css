@@ -5,18 +5,19 @@
    ============================================================= */
 
 :root {
-    /* Vibrant Instagram palette */
-    --pink: #ff0069;
+    /* LoveTrack palette — rosa→roxo (sem amarelo/laranja do Instagram) */
+    --pink: #ff2d7a;
     --red: #e1306c;
-    --orange: #ff7a00;
-    --yellow: #ffd600;
+    --orange: #ff5fa2;
+    --yellow: #ff8fc0;
     --purple: #7638fa;
 
-    /* Brand gradient — EXACT SPYGRAM stop values (yellow -> orange 27% -> pink 66% -> purple) */
-    --grad-brand: linear-gradient(100deg, #ffd600, #ff7a00 27%, #ff0069 66%, #7638fa);
-    --grad-brand-soft: linear-gradient(100deg, #ffc74d 0%, #ff9a3d 30%, #ff4d8d 66%, #9d6bff 100%);
-    /* Instagram official gradient (used on the "open Instagram" pill / logo) */
-    --grad-ig: linear-gradient(100deg, #ffd600, #ff7a00 27%, #ff0069 66%, #7638fa);
+    /* Brand gradient — rosa→roxo romântico (NÃO usar o gradiente oficial do
+       Instagram amarelo→laranja→rosa→roxo: é trade dress da marca do Meta). */
+    --grad-brand: linear-gradient(120deg, #ff5fa2, #ff2d7a 45%, #a24bff);
+    --grad-brand-soft: linear-gradient(120deg, #ff8fc0 0%, #ff4d8d 50%, #b47bff 100%);
+    /* Neutro (antes era o gradiente oficial do Instagram) */
+    --grad-ig: linear-gradient(120deg, #ff5fa2, #ff2d7a 45%, #a24bff);
 
     /* Surfaces */
     --bg-page: #fff8f6;                 /* soft warm base */

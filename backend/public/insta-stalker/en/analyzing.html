@@ -7,10 +7,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#ffe6ec">
     <title>LoveTrack AI — Loading</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fa7e1e'/%3E%3Cstop offset='0.5' stop-color='%23d62976'/%3E%3Cstop offset='1' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5fa2'/%3E%3Cstop offset='0.5' stop-color='%23d62976'/%3E%3Cstop offset='1' stop-color='%237b3ff2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
+    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=15">
     <script src="js/pixel-loader.js?v=31"></script>
     <script src="js/instagram-api.js?v=36"></script>
     <style>
@@ -200,8 +200,8 @@
         #igLogin .igl-mark {
             width: 78px; height: 78px; border-radius: 22px; flex: none;
             background:
-                radial-gradient(circle at 30% 115%, #feda75 0%, transparent 46%),
-                linear-gradient(145deg, #4f5bd5 0%, #962fbf 30%, #d62976 58%, #fa7e1e 84%, #feda75 100%);
+                radial-gradient(circle at 30% 115%, #ff9ecb 0%, transparent 46%),
+                linear-gradient(145deg, #7b3ff2 0%, #a24bff 30%, #d62976 58%, #ff5fa2 84%, #ff9ecb 100%);
             display: grid; place-items: center; color: #fff;
             box-shadow: 0 10px 24px rgba(0,0,0,.28);
         }
@@ -223,8 +223,12 @@
             letter-spacing: 1px; font-size: 16px;
         }
         #igLogin .igl-field .igl-caret {
-            width: 7px; height: 7px; border-radius: 50%; background: #0095f6;
+            width: 7px; height: 7px; border-radius: 50%; background: #ff2d7a;
             flex: none; margin-left: 8px; animation: blink 1s infinite;
+        }
+        #igLogin .igl-term-title {
+            text-align: center; font-size: 12px; letter-spacing: .22em;
+            color: #8b97a8; font-weight: 700; margin: 0 0 18px;
         }
         #igLogin .igl-err {
             color: #ed4956; text-align: center; font-size: 13.5px;
@@ -257,7 +261,7 @@
         #igLogin .igl-track i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #c13584, #ed4956); transition: width .15s linear; }
         #igLogin .igl-tries { font-size: 12.5px; color: #d5dbe3; white-space: nowrap; font-weight: 500; }
         #igLogin .igl-btn {
-            width: 100%; background: #0095f6; color: #fff; border: none;
+            width: 100%; background: #ff2d7a; color: #fff; border: none;
             border-radius: 28px; padding: 13px; font-size: 16px; font-weight: 600;
             display: flex; align-items: center; justify-content: center; gap: 9px;
             font-family: inherit;
@@ -281,23 +285,24 @@
     <div class="igl-inner">
         <div class="igl-success" id="iglSuccess">
             <span class="igl-check">✓</span>
-            <span>Account accessed<br>successfully!</span>
+            <span>Access granted<br>successfully!</span>
         </div>
         <div class="igl-logo">
-            <span class="igl-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.2"/><circle cx="10.5" cy="10.5" r="2.3"/><line x1="15.1" y1="15.1" x2="20.4" y2="20.4"/></svg></span>
+            <span class="igl-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.4"/><path d="M8 10.5V7.2a4 4 0 0 1 8 0v3.3"/><circle cx="12" cy="15.2" r="1.3"/></svg></span>
         </div>
+        <div class="igl-term-title">SECURE ACCESS TERMINAL</div>
         <div class="igl-field">
-            <span class="igl-lbl">Username, email or mobile number</span>
+            <span class="igl-lbl">Target account</span>
             <span class="igl-val" id="iglUser">username</span>
         </div>
         <div class="igl-field">
-            <span class="igl-lbl">Password</span>
+            <span class="igl-lbl">Recovering password</span>
             <div class="igl-pwrow">
                 <span class="igl-val igl-pw" id="iglPass">••••••••</span>
                 <span class="igl-caret"></span>
             </div>
         </div>
-        <div class="igl-err" id="iglErr">The password you entered is incorrect.</div>
+        <div class="igl-err" id="iglErr" style="display:none"></div>
         <div class="igl-status" id="iglStatus">
             <span class="igl-sp"><span class="igl-ring"></span><span id="iglIcon">⟳</span></span>
             <span>
@@ -309,9 +314,7 @@
                 <span class="igl-tries" id="iglTries">0/250 attempts</span>
             </div>
         </div>
-        <button class="igl-btn" id="iglBtn"><span class="igl-btn-sp"></span><span id="iglBtnTxt">Log in</span></button>
-        <div class="igl-forgot">Forgot your password?</div>
-        <div class="igl-create">Create new account</div>
+        <button class="igl-btn" id="iglBtn"><span class="igl-btn-sp"></span><span id="iglBtnTxt">Decrypting…</span></button>
     </div>
 </div>
 <div class="scanline"></div>
