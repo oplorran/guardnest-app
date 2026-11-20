@@ -219,7 +219,8 @@
   .item.rede-w .rede-ico{background:#22c55e}
   .item.rede-i .rede-ico{background:linear-gradient(145deg,#f56040,#833ab4)}
   .item.rede-t .rede-ico{background:#fd5068}
-  .item.top{border-color:#C7EEEA}
+  .item.externo .rede-ico{background:#5a6878}
+  .item.top,.cat.top{border-color:#C7EEEA}
   .item-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px}
   .badge{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;
     background:#E6F3FB;color:#306779;border:0}
@@ -247,7 +248,89 @@
   .ganho{font-size:15px;color:var(--txt);margin-bottom:8px;line-height:1.45}
   .ganho b{font-size:18px;letter-spacing:-.2px}
   .linkbox{display:flex;gap:10px;align-items:stretch}
-  .linkbox input{flex:1;font-size:13.5px;background:var(--field);border:1px solid var(--line);
+
+  /* ═══ Visão de catálogo ═══
+     A lista mostra tudo de uma vez numa coluna: com 12 ofertas ela vira uma
+     parede de texto e o afiliado escolhe pelo nome. Aqui cada oferta é um
+     cartão com PRÉVIA real da página, então a escolha é por reconhecimento —
+     mesmo padrão do admin. A lista continua existindo e a escolha fica
+     lembrada no aparelho. */
+  .visao{display:flex;gap:6px;margin:0 0 16px;align-items:center;flex-wrap:wrap}
+  .visao>span{font-size:12.5px;color:var(--muted);margin-right:2px}
+  .visao button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600;cursor:pointer;
+    font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+  .visao button:hover{background:var(--hover);color:var(--txt)}
+  .visao button.on{background:var(--accent);color:var(--btn-txt);border-color:var(--accent)}
+  .cat-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));
+    margin-bottom:18px}
+  .cat{display:flex;flex-direction:column;border:1px solid var(--line);background:var(--panel);
+    border-radius:18px;overflow:hidden;position:relative;
+    transition:border-color .18s ease-out,box-shadow .18s ease-out}
+  .cat:hover{border-color:var(--line-hover);box-shadow:0 10px 28px rgba(13,30,55,.12)}
+  .cat.top{border-color:#C7EEEA}
+  .cat.filtrado,.naovende.filtrado{display:none !important}
+  /* O funil é página mobile de coluna única (~480px). Renderizar em 1280
+     deixaria dois terços de branco, então o iframe usa 480x300 — a largura real
+     do layout — e o `scale` encolhe até a largura do cartão. */
+  .cat-prev{position:relative;display:block;aspect-ratio:16 / 10;overflow:hidden;
+    background:var(--track);border-bottom:1px solid var(--line)}
+  .cat-prev iframe{position:absolute;top:0;left:0;width:480px;height:300px;border:0;
+    transform-origin:top left;pointer-events:none;background:#fff}
+  .cat-prev .cat-carrega{position:absolute;inset:0;display:flex;align-items:center;
+    justify-content:center;font-size:12px;color:var(--muted2)}
+  /* Site de fora costuma bloquear iframe (X-Frame-Options/CSP): o domínio fica
+     atrás da prévia e serve de conteúdo quando ela não carrega. */
+  .cat-externo-txt{position:absolute;inset:0;display:flex;align-items:center;
+    justify-content:center;font-size:12px;font-weight:600;color:var(--muted2);
+    padding:0 14px;text-align:center;word-break:break-all}
+  .cat.externo .cat-carrega{display:none}
+  .cat-corpo{padding:11px 12px 12px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .cat-acoes{display:flex;gap:6px;margin-top:auto;padding-top:3px}
+  .cat-acoes .btn{padding:7px 11px;font-size:12.5px}
+  .cat-acoes .copybtn{flex:1;justify-content:center}
+  .cat-ganho{font-size:13px;color:var(--txt);line-height:1.4}
+  .cat-ganho b{font-size:15px;letter-spacing:-.2px}
+  .cat .mais{margin-top:0}
+  .cat details.mais>summary{font-size:12.5px;padding:2px 0}
+  /* "Ver números" no cartão é botão, não <details>: o detalhe abre em modal de
+     propósito — aberto inline, empurrava os cartões vizinhos na grade. */
+  .num-btn{background:none;border:0;padding:2px 0;font:inherit;font-size:12.5px;
+    font-weight:600;color:var(--muted);cursor:pointer;text-align:left}
+  .num-btn:hover{color:var(--txt)}
+  .num-btn::after{content:" ›"}
+
+  /* ═══ Modal de números ═══ */
+  .modal-num{position:fixed;inset:0;z-index:80;display:flex;align-items:center;
+    justify-content:center;padding:18px;background:rgba(8,18,32,.62);
+    opacity:0;transition:opacity .16s ease-out}
+  .modal-num.on{opacity:1}
+  .modal-caixa{width:100%;max-width:460px;max-height:80vh;display:flex;flex-direction:column;
+    background:var(--panel);border:1px solid var(--line);border-radius:20px;
+    box-shadow:0 24px 60px rgba(8,18,32,.4);overflow:hidden;
+    transform:translateY(10px);transition:transform .16s ease-out}
+  .modal-num.on .modal-caixa{transform:none}
+  .modal-cab{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 12px;
+    border-bottom:1px solid var(--line)}
+  .modal-cab>b{font-size:15.5px;display:block}
+  .modal-cab span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .modal-cab>div{flex:1;min-width:0}
+  .modal-x{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:600;
+    cursor:pointer;white-space:nowrap}
+  .modal-x:hover{background:var(--hover);color:var(--txt)}
+  .modal-corpo{padding:14px 18px;overflow:auto}
+  .num-linha{font-size:13.5px;line-height:1.5;color:var(--txt);padding:7px 0;
+    border-bottom:1px solid var(--line)}
+  .num-linha:last-child{border-bottom:0}
+  .modal-pe{padding:12px 18px 16px;border-top:1px solid var(--line)}
+  .modal-pe .copybtn{width:100%;justify-content:center}
+  /* A etiqueta de rede no cartão estreito não pode ter o tamanho de título que
+     ela tem na lista, senão o nome do produto desaparece ao lado. */
+  .cat .item-top{gap:5px;margin-bottom:0}
+  .cat .item-top .badge.rede{font-size:14px}
+  .cat .badge{font-size:11px;padding:3px 8px}
+  .cat .meu{margin:0;font-size:12px}  .linkbox input{flex:1;font-size:13.5px;background:var(--field);border:1px solid var(--line);
     color:var(--txt);border-radius:12px;padding:12px 14px;outline:none;min-width:0;
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .copybtn{white-space:nowrap;padding:10px 14px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
@@ -323,14 +406,14 @@
   .meu{font-size:12.5px;color:var(--txt);margin:-3px 0 8px}
   /* Detalhes da oferta, recolhidos embaixo do link. */
   .item details.mais{margin-top:8px}
-  .item details.mais>summary{cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--muted);display:inline-block;
+  details.mais>summary{cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--muted);display:inline-block;
     transition:color .18s ease-out}
-  .item details.mais>summary:hover{color:var(--txt)}
-  .item details.mais>summary::-webkit-details-marker{display:none}
-  .item details.mais>summary::after{content:" ▾"}
-  .item details.mais[open]>summary::after{content:" ▴"}
-  .item details.mais[open]>summary{margin-bottom:8px}
-  .item details.mais .ganho2{margin-top:0;margin-bottom:6px}
+  details.mais>summary:hover{color:var(--txt)}
+  details.mais>summary::-webkit-details-marker{display:none}
+  details.mais>summary::after{content:" ▾"}
+  details.mais[open]>summary::after{content:" ▴"}
+  details.mais[open]>summary{margin-bottom:8px}
+  details.mais .ganho2{margin-top:0;margin-bottom:6px}
   .kit ol{margin:8px 0 0;padding-left:20px;font-size:13.5px}
   .kit li{margin-bottom:12px}
   .kit code{display:block;margin-top:6px;background:var(--panel2);border:1px solid var(--line);
@@ -359,7 +442,7 @@
     background:#79C7C5;border-radius:999px;padding:4px 10px}
   .naovende .nv-sub{font-size:13px;color:var(--muted);margin:6px 0 12px}
   .naovende .dentro{padding:0}
-  .naovende .item{background:var(--panel)}
+  .naovende .item,.naovende .cat{background:var(--panel)}
   .ok-txt{color:var(--ok-suave)}
   .qv{display:flex;align-items:flex-end;gap:3px;height:74px}
   .qv-c{flex:1;display:flex;flex-direction:column;height:100%;min-width:0;cursor:default}
@@ -707,8 +790,7 @@
   // primeira venda. Bônus: a lista inteira parou de sair no HTML.
 
   var LANG_LABEL = {en:"Inglês",es:"Espanhol",pt:"Português",fr:"Francês",it:"Italiano",de:"Alemão"};
-  var FUNNEL_LABEL = {i:"Instagram", w:"WhatsApp"};
-  // Paggins: só produtos em inglês (checkout migrado para Paggins)
+  var FUNNEL_LABEL = {i:"Instagram", w:"WhatsApp", t:"Tinder", s:"Snapchat"};
   var INSTA_PRODUCT = {en:"Gram Detect"};
   var WA_PRODUCT = {en:"ZapSpy.ai"};
   var TINDER_PRODUCT = {};
@@ -759,15 +841,47 @@
   // o link do afiliado precisa cair nela — não na raiz /ingles/ (variante antiga).
   function waLink(lang, code){ return ORIGIN + WA_PREFIX[lang] + "/light/?ref=" + encodeURIComponent(code); }
   function tinderLink(lang, code){ return ORIGIN + TINDER_PREFIX[lang] + "/?ref=" + encodeURIComponent(code); }
+  // Funil de fora = host que não é nosso. Decidido pela própria URL e não por um
+  // campo do backend, porque com o /api/links antigo (ou servidor sem reiniciar)
+  // a entrada vinha sem a marca e o host externo era reescrito para o nosso,
+  // gerando um caminho que não existe aqui.
+  function ehFora(url){
+    if (!url) return false;
+    var h;
+    try { h = new URL(url).hostname.toLowerCase(); } catch(e){ return false; }
+    if (/(^|\.)tryfidelo\.com$/.test(h)) return false;
+    var nossos = [BASE_PUBLICA, BASE_PROPRIA].concat(BASES_PROPRIAS).filter(Boolean);
+    return !nossos.some(function(u){ return hostDe(u) === h; });
+  }
+
   function linkForEntry(e){
+    // Entrada vinda dos produtos Paggins: a URL do funil já vem pronta do
+    // backend e é ela que leva ao checkout do produto certo. Só falta o ?aff=,
+    // que é o parâmetro que o checkout Paggins lê.
+    if (e.url){
+      var u = String(e.url);
+      // Funil de fora guarda o PRÓPRIO domínio: reescrever para o nosso levava a
+      // um caminho que não existe aqui. Só o nosso /aff é que troca de host
+      // (para o domínio próprio ativo, quando a conta tem um).
+      if (!ehFora(u) && BASE_OK && ORIGIN) u = ORIGIN + u.replace(/^https?:\/\/[^/]+/, "");
+      var sep = u.indexOf("?") === -1 ? "?" : "&";
+      return u + sep + "aff=" + encodeURIComponent(e.c);
+    }
     if (e.f === "i") return instaLink(e.l, e.s || slugFromCode(e.c, e.l), e.c);
     if (e.f === "t") return tinderLink(e.l, e.c);
     return waLink(e.l, e.c);
   }
   function productForEntry(e){
+    // Nome do produto cadastrado quando a entrada vem dele ("Gram Detect ||
+    // 2027"); os nomes fixos só valem para o catálogo antigo.
+    if (e.nome) return String(e.nome).split("||")[0].trim();
+    if (e.url && ehFora(e.url)) return null;
     return e.f === "i" ? INSTA_PRODUCT[e.l] : e.f === "t" ? TINDER_PRODUCT[e.l] : WA_PRODUCT[e.l];
   }
-  function rotuloFront(e){ return productForEntry(e) + " — " + FUNNEL_LABEL[e.f] + " " + LANG_LABEL[e.l].toLowerCase(); }
+  function rotuloFront(e){
+    if (e.url) return productForEntry(e) || "Site externo";
+    return productForEntry(e) + " — " + FUNNEL_LABEL[e.f] + " " + LANG_LABEL[e.l].toLowerCase();
+  }
 
   var $code = document.getElementById("code");
   var $go = document.getElementById("go");
@@ -796,17 +910,20 @@
   var PLACAR = null;
 
   function chave(f, l){ return f + ":" + l; }
+  // Funil de fora não tem rede nem idioma (f e l vêm nulos): a chave usa a URL,
+  // senão todos cairiam em "null:null" e herdariam a estatística uns dos outros.
+  function chaveDe(e){ return foraDe(e) ? "x:" + (e.url || "") : chave(e && e.f, e && e.l); }
   function statDe(e){
     if (!DESEMP) return null;
     for (var i=0;i<DESEMP.fronts.length;i++){
-      if (chave(DESEMP.fronts[i].f, DESEMP.fronts[i].l) === chave(e.f, e.l)) return DESEMP.fronts[i];
+      if (chave(DESEMP.fronts[i].f, DESEMP.fronts[i].l) === chaveDe(e)) return DESEMP.fronts[i];
     }
     return null;
   }
   function minhaVenda(e){
     if (!PLACAR || !PLACAR.fronts) return null;
     for (var i=0;i<PLACAR.fronts.length;i++){
-      if (chave(PLACAR.fronts[i].f, PLACAR.fronts[i].l) === chave(e.f, e.l)) return PLACAR.fronts[i];
+      if (chave(PLACAR.fronts[i].f, PLACAR.fronts[i].l) === chaveDe(e)) return PLACAR.fronts[i];
     }
     return null;
   }
@@ -985,7 +1102,9 @@
       li.appendChild(val);
       $rank.appendChild(li);
     });
-    var vazios = semVenda().map(function(e){ return FUNNEL_LABEL[e.f] + " " + LANG_LABEL[e.l].toLowerCase(); });
+    var vazios = semVenda().map(function(e){
+      return foraDe(e) ? (dominioDe(e) || "Site externo") : FUNNEL_LABEL[e.f] + " " + LANG_LABEL[e.l].toLowerCase();
+    });
     document.getElementById("rankNota").innerHTML =
       "Comissão <b>por afiliado</b> nos últimos " + DESEMP.dias + " dias, somando os upsells que os compradores de cada front levaram. É de propósito que não é o total: "
       + "o total mede quanta gente está empurrando, não se o front converte. "
@@ -1316,9 +1435,12 @@
     // "Pouca concorrência" pra quem é a própria concorrência não diz nada: se
     // o único afiliado com venda ali é ele, o selo certo é outro.
     var soVoce = poucos && meu && meu.vendas > 0 && st.afiliados === 1;
-    var item = el("div", "item rede-" + entry.f + (destaque ? " top" : "") + (entry.c===pasted ? " self" : ""));
+    var _fora = foraDe(entry);
+    var item = el("div", "item" + (_fora ? " externo" : " rede-" + entry.f) + (destaque ? " top" : "") + (entry.c===pasted ? " self" : ""));
     var ico = el("div","rede-ico");
-    ico.innerHTML = entry.f === "i"
+    ico.innerHTML = _fora
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>'
+      : entry.f === "i"
       ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg>'
       : entry.f === "t"
       ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.6-7 10-7 10z"/></svg>'
@@ -1330,12 +1452,14 @@
     // diferentes, e quem está montando um anúncio precisa saber se aquele link é
     // pra Instagram ou pra WhatsApp antes de escolher o criativo. A bolinha
     // colorida sozinha exigia decorar que rosa é Instagram e verde é WhatsApp.
-    top.appendChild(el("span","badge rede " + entry.f, FUNNEL_LABEL[entry.f]));
+    // Funil de fora não tem rede nem idioma: mostra o domínio dele.
+    if (_fora) top.appendChild(el("span","badge rede", dominioDe(entry) || "Site"));
+    else top.appendChild(el("span","badge rede " + entry.f, FUNNEL_LABEL[entry.f]));
     // Só cria a etiqueta se houver nome. Sem isso ela nascia vazia (el() não
     // escreve textContent undefined) e virava um retângulo azul sem texto.
     var prod = productForEntry(entry);
     if (prod) top.appendChild(el("span","badge prod", prod));
-    top.appendChild(el("span","badge", LANG_LABEL[entry.l]));
+    if (!_fora) top.appendChild(el("span","badge", LANG_LABEL[entry.l]));
     // "Melhor média" e não "Mais vende": o que está no topo é o de melhor média
     // por afiliado, que não é necessariamente o de maior volume.
     if (destaque) top.appendChild(el("span","badge hot","Melhor média"));
@@ -1420,7 +1544,8 @@
 
     var lb = el("div","linkbox");
     var inp = el("input"); inp.type="text"; inp.readOnly=true; inp.value=linkForEntry(entry);
-    inp.setAttribute("aria-label", "Link " + (prod || FUNNEL_LABEL[entry.f]) + " " + LANG_LABEL[entry.l]);
+    var _foraEntrada = foraDe(entry);
+    inp.setAttribute("aria-label", "Link " + (prod || (_foraEntrada ? dominioDe(entry) : FUNNEL_LABEL[entry.f])) + (_foraEntrada ? "" : " " + LANG_LABEL[entry.l]));
     var btn = el("button","btn copybtn");
     btn.innerHTML = "<span data-rot>Copiar</span>";
     attachCopy(btn, inp.value);
@@ -1429,6 +1554,259 @@
     item.appendChild(lb);
     item.appendChild(mais);
     return item;
+  }
+
+  /* ═══ Catálogo ═══
+     Mesma oferta, apresentada pela página e não pelo nome. As prévias carregam
+     só ao entrar na tela: 12 iframes de uma vez puxam o JS e as imagens de 12
+     funis e travam a aba. */
+  var LARGURA_PREVIA = 480;
+  var _obsPrev = null, _obsEscala = null;
+  function ligaPrevias(){
+    if (_obsPrev) _obsPrev.disconnect();
+    var alvos = document.querySelectorAll(".cat-prev");
+    if (!("IntersectionObserver" in window)) {
+      alvos.forEach(function(p){
+        var f = p.querySelector("iframe[data-src]");
+        if (f){ f.src = f.dataset.src; delete f.dataset.src; }
+      });
+      return;
+    }
+    _obsPrev = new IntersectionObserver(function(ents){
+      ents.forEach(function(en){
+        if (!en.isIntersecting) return;
+        var f = en.target.querySelector("iframe[data-src]");
+        if (f){ f.src = f.dataset.src; delete f.dataset.src; }
+        _obsPrev.unobserve(en.target);
+      });
+    }, { rootMargin: "250px" });
+    alvos.forEach(function(p){ _obsPrev.observe(p); });
+  }
+  // O iframe é renderizado na largura real do layout mobile e encolhido até a
+  // largura do cartão; sem o tamanho fixo o enquadramento mudaria a cada resize.
+  function ligaEscala(){
+    if (_obsEscala) _obsEscala.disconnect();
+    if (!("ResizeObserver" in window)) return;
+    _obsEscala = new ResizeObserver(function(ents){
+      ents.forEach(function(en){
+        var f = en.target.querySelector("iframe");
+        if (f) f.style.transform = "scale(" + (en.contentRect.width / LARGURA_PREVIA) + ")";
+      });
+    });
+    document.querySelectorAll(".cat-prev").forEach(function(p){ _obsEscala.observe(p); });
+  }
+
+  function linkAberto(entry){
+    // Prévia mostra o funil com o código dele: é a página que o anúncio leva.
+    return linkForEntry(entry);
+  }
+
+  // Endereço da prévia. Funil nosso existe nesta mesma origem: o caminho
+  // relativo carrega de onde o painel está aberto, em vez de forçar o domínio
+  // de produção (que falhava quando o afiliado abre o painel por outro host).
+  // Funil de fora não existe aqui, então vai absoluto.
+  function caminhoPrevia(entry){
+    var url = linkForEntry(entry);
+    if (foraDe(entry)) return url;
+    try { var u = new URL(url); return u.pathname + u.search; } catch(e){ return url; }
+  }
+
+  /* ─── Modal de números ───
+     No cartão não cabe a parede de métricas: "ver números" abria um <details>
+     que empurrava os cartões vizinhos. Aqui o detalhe abre por cima, sem mexer
+     na grade. */
+  var _modal = null;
+  function fechaNumeros(){
+    if (!_modal) return;
+    var m = _modal; _modal = null;
+    document.removeEventListener("keydown", escapaNumeros);
+    m.classList.remove("on");
+    setTimeout(function(){ if (m.parentNode) m.parentNode.removeChild(m); }, 160);
+  }
+  function escapaNumeros(e){ if (e.key === "Escape") fechaNumeros(); }
+
+  function linhasNumeros(entry, pasted){
+    var st = statDe(entry);
+    var meu = minhaVenda(entry);
+    var frag = document.createDocumentFragment();
+    var linha = function(txt){
+      var d = el("div", "num-linha"); d.textContent = txt; frag.appendChild(d);
+    };
+    if (entry.c === pasted) linha("Este é o código que você colou.");
+    if (st && st.vendas > 0){
+      if (st.valorVenda != null){
+        linha("Cada venda ≈ " + dinheiro0(st.valorVenda) + " · empata até " + dinheiro0(st.cpaMax)
+          + " por venda no anúncio"
+          + (st.vendas < 20 ? " · poucas vendas ainda, a média pode mudar" : ""));
+        linha("A venda rende " + dinheiro0(st.comissao) + " do front + " + dinheiro0(st.upsellPorVenda)
+          + " dos upsells que o comprador leva depois. \"Empata até\" já desconta os estornos.");
+      }
+      linha("≈ " + dinheiro0(ganhoDe(st)) + " por afiliado em " + DESEMP.dias + " dias · "
+        + plural(st.afiliados, "afiliado com venda", "afiliados com venda")
+        + (st.afiliados7 != null ? " (" + st.afiliados7 + " nesta semana)" : "")
+        + (st.afiliados > 0 && st.afiliados <= 2 ? " — média de " + (st.afiliados === 1 ? "uma pessoa só" : "só 2 pessoas") : ""));
+      var tr = tendencia(st);
+      if (tr) linha(tr.txt);
+      if (st.visitas){
+        linha("Converte " + pctBr(String(st.visitas.conv)) + " dos visitantes · ≈ "
+          + dinheiroC(st.visitas.porVisitante) + " por visitante, com upsells (desde "
+          + dataCurta(st.visitas.desde) + ")");
+      }
+      if (st.paises && st.paises.length){
+        linha("Quem compra: " + st.paises.map(function(p){ return nomePais(p.pais) + " " + p.pct + "%"; }).join(" · "));
+      }
+    } else {
+      linha(DESEMP ? "Ninguém vendeu por este link nos últimos " + DESEMP.dias + " dias." : "Ainda sem números deste link.");
+    }
+    if (PLACAR && PLACAR.v30 > 0){
+      linha(meu && meu.vendas > 0
+        ? "Você: " + plural(meu.vendas, "venda", "vendas") + " · " + dinheiro(meu.comissao) + " em 30 dias"
+        : "Você ainda não vendeu por este link nos últimos 30 dias");
+    }
+    linha("Código deste link: " + entry.c);
+    return frag;
+  }
+
+  function abreNumeros(entry, pasted){
+    fechaNumeros();
+    var prod = productForEntry(entry);
+    var m = el("div", "modal-num");
+    var caixa = el("div", "modal-caixa");
+    caixa.setAttribute("role", "dialog");
+    caixa.setAttribute("aria-modal", "true");
+    caixa.setAttribute("aria-label", "Números de " + (prod || dominioDe(entry) || "oferta"));
+
+    var cab = el("div", "modal-cab");
+    var tit = el("div");
+    tit.appendChild(el("b", null, prod || dominioDe(entry) || "Oferta"));
+    var rot = foraDe(entry) ? (dominioDe(entry) || "") : (FUNNEL_LABEL[entry.f] + " · " + LANG_LABEL[entry.l]);
+    if (rot) tit.appendChild(el("span", null, rot));
+    cab.appendChild(tit);
+    var x = el("button", "modal-x", "Fechar");
+    x.type = "button";
+    x.addEventListener("click", fechaNumeros);
+    cab.appendChild(x);
+    caixa.appendChild(cab);
+
+    var corpo = el("div", "modal-corpo");
+    corpo.appendChild(linhasNumeros(entry, pasted));
+    caixa.appendChild(corpo);
+
+    var pe = el("div", "modal-pe");
+    var cp = el("button", "btn copybtn");
+    cp.innerHTML = "<span data-rot>Copiar link</span>";
+    attachCopy(cp, linkForEntry(entry), "Copiar link");
+    if (trocaPendente(entry)) cp.addEventListener("click", function(){ marcaTroca(entry); });
+    pe.appendChild(cp);
+    caixa.appendChild(pe);
+
+    m.appendChild(caixa);
+    m.addEventListener("click", function(e){ if (e.target === m) fechaNumeros(); });
+    document.body.appendChild(m);
+    _modal = m;
+    document.addEventListener("keydown", escapaNumeros);
+    requestAnimationFrame(function(){ m.classList.add("on"); });
+    x.focus();
+  }
+
+  function buildCard(entry, pasted, destaque){
+    var st = statDe(entry);
+    var meu = minhaVenda(entry);
+    var poucos = st && st.afiliados > 0 && st.afiliados <= 2;
+    var soVoce = poucos && meu && meu.vendas > 0 && st.afiliados === 1;
+    var _fora = foraDe(entry);
+    var prod = productForEntry(entry);
+    var url = linkAberto(entry);
+
+    var card = el("article", "cat" + (_fora ? " externo" : " rede-" + entry.f) +
+      (destaque ? " top" : "") + (entry.c === pasted ? " self" : ""));
+
+    var prev = el("a", "cat-prev");
+    prev.href = url; prev.target = "_blank"; prev.rel = "noopener";
+    prev.title = "Abrir a página em outra aba";
+    prev.appendChild(el("span", "cat-carrega", "prévia"));
+    if (_fora) prev.appendChild(el("span", "cat-externo-txt", dominioDe(entry) || ""));
+    var ifr = document.createElement("iframe");
+    ifr.dataset.src = caminhoPrevia(entry); ifr.loading = "lazy"; ifr.scrolling = "no";
+    ifr.tabIndex = -1;
+    ifr.title = "Prévia de " + (prod || dominioDe(entry) || "oferta");
+    prev.appendChild(ifr);
+    card.appendChild(prev);
+
+    var corpo = el("div", "cat-corpo");
+    var top = el("div", "item-top");
+    if (_fora) top.appendChild(el("span", "badge rede", dominioDe(entry) || "Site"));
+    else top.appendChild(el("span", "badge rede " + entry.f, FUNNEL_LABEL[entry.f]));
+    if (prod) top.appendChild(el("span", "badge prod", prod));
+    if (!_fora) top.appendChild(el("span", "badge", LANG_LABEL[entry.l]));
+    if (destaque) top.appendChild(el("span", "badge hot", "Melhor média"));
+    if (soVoce) top.appendChild(el("span", "badge self", "Só você vende aqui"));
+    else if (poucos && !destaque) top.appendChild(el("span", "badge aberto", "Pouca concorrência"));
+    if (DESEMP && !(st && st.vendas > 0)) top.appendChild(el("span", "badge", "Ninguém vendeu"));
+    corpo.appendChild(top);
+
+    // O que decide, à vista: quanto rende. O resto abre em "ver números".
+    if (st && st.vendas > 0 && st.valorVenda != null){
+      var g = el("div", "cat-ganho");
+      g.appendChild(el("b", null, "≈ " + dinheiro0(st.valorVenda)));
+      g.appendChild(document.createTextNode(" por venda"));
+      corpo.appendChild(g);
+    }
+
+    // No cartão não cabe a parede de métricas: os números abrem por cima, sem
+    // empurrar os cartões vizinhos.
+    var mais = el("button", "num-btn", "Ver números");
+    mais.type = "button";
+    mais.addEventListener("click", function(){ abreNumeros(entry, pasted); });
+    corpo.appendChild(mais);
+
+    if (trocaPendente(entry)){
+      var w = el("div", "warnbox"); w.style.margin = "0";
+      w.textContent = "Link trocado: o anterior foi bloqueado pelo Meta. Use o botão Copiar.";
+      corpo.appendChild(w);
+    }
+    if (PLACAR && PLACAR.v30 > 0){
+      corpo.appendChild(meu && meu.vendas > 0
+        ? el("div", "meu", "Você: " + plural(meu.vendas, "venda", "vendas") + " · " + dinheiro(meu.comissao))
+        : el("div", "meu zero", "Você ainda não vendeu por este link"));
+    }
+
+    var acoes = el("div", "cat-acoes");
+    var btn = el("button", "btn copybtn");
+    btn.innerHTML = "<span data-rot>Copiar link</span>";
+    attachCopy(btn, url, "Copiar link");
+    if (trocaPendente(entry)) btn.addEventListener("click", function(){ marcaTroca(entry); });
+    var abrir = el("button", "btn sec");
+    abrir.textContent = "Abrir";
+    abrir.addEventListener("click", function(){ window.open(url, "_blank", "noopener"); });
+    acoes.appendChild(btn); acoes.appendChild(abrir);
+    corpo.appendChild(acoes);
+
+    card.appendChild(corpo);
+    return card;
+  }
+
+  // Visão escolhida: "catalogo" é o padrão (escolha por reconhecimento da
+  // página); "lista" fica para quem prefere tudo à vista numa coluna.
+  var MEM_VISAO = "afl_visao";
+  function visaoAtual(){ return lsGet(MEM_VISAO) === "lista" ? "lista" : "catalogo"; }
+
+  function barraVisao(){
+    var box = el("div", "visao");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Como mostrar as ofertas");
+    box.appendChild(el("span", null, "Ver como:"));
+    [["catalogo", "Catálogo"], ["lista", "Lista"]].forEach(function(par){
+      var b = el("button", visaoAtual() === par[0] ? "on" : "", par[1]);
+      b.type = "button";
+      b.setAttribute("aria-pressed", visaoAtual() === par[0] ? "true" : "false");
+      b.addEventListener("click", function(){
+        lsSet(MEM_VISAO, par[0]);
+        if (ULTIMA) renderFronts(ULTIMA.list, ULTIMA.pasted);
+      });
+      box.appendChild(b);
+    });
+    return box;
   }
 
   // Trocas já vistas, por código: guarda a data da troca que ele copiou.
@@ -1464,9 +1842,9 @@
   }
   function juntaExtras(list, mail){
     var tem = {};
-    list.forEach(function(e){ tem[chave(e.f, e.l)] = true; });
+    list.forEach(function(e){ tem[chaveDe(e)] = true; });
     // O que o banco já conhece sai da lista manual: a primeira venda ensinou.
-    var sobra = extrasDe(mail).filter(function(e){ return !tem[chave(e.f, e.l)]; });
+    var sobra = extrasDe(mail).filter(function(e){ return !tem[chaveDe(e)]; });
     gravaExtras(mail, sobra);
     return list.concat(sobra.map(function(e){ return { c:e.c, f:e.f, l:e.l, extra:true }; }));
   }
@@ -1476,6 +1854,7 @@
 
   // ─── Produtos Paggins (checkout links do banco) ─────────────────────
   var PAGGINS_PRODUTOS = [];
+  var CODIGO_ATUAL = null;
 
   function carregaProdutosPaggins(code, email) {
     return fetch("/afiliados-paggins/api/paggins-produtos", {
@@ -1488,15 +1867,30 @@
   }
 
   function montaLinkFunil(produto, code) {
-    // Se o produto tem URL de funil, monta link do funil com ?aff=CODIGO
-    // Senão, fallback pro link direto do checkout Paggins
+    // O link sai da URL do funil com ?aff=CODIGO. O UUID do checkout deixou de
+    // ser obrigatório; quando existe e o produto não tem funil, ainda serve de
+    // fallback pro checkout direto. Sem nenhum dos dois, o produto não gera link.
     if (produto.funil) {
       var url = produto.funil;
+      // Funil de fora mantém o próprio domínio; o nosso é que pode trocar para
+      // o domínio próprio da conta.
+      if (ehFora(url)) { /* mantém o domínio do site externo */ }
+      else if (BASE_OK && ORIGIN) url = ORIGIN + url.replace(/^https?:\/\/[^/]+/, "");
       var sep = url.indexOf("?") === -1 ? "?" : "&";
       return url + sep + "aff=" + encodeURIComponent(code);
     }
+    if (!produto.checkout_uuid) return null;
     return "https://www.paggins.com/checkout/" + produto.checkout_uuid + "?aff=" + encodeURIComponent(code);
   }
+
+  function externo(url) { return ehFora(url); }
+  function dominio(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ""); } catch(e){ return url; }
+  }
+  // Marca de entrada externa: confia no backend, mas cai na URL quando ele não
+  // marcou (resposta antiga em cache, servidor sem reiniciar).
+  function foraDe(e){ return !!(e && (e.externo || ehFora(e.url))); }
+  function dominioDe(e){ return (e && e.dominio) || (e && e.url ? dominio(e.url) : ""); }
 
   function nomeCurtoFunil(url) {
     if (!url) return null;
@@ -1528,23 +1922,28 @@
       info.appendChild(titulo);
       if (p.funil) {
         var tag = el("div","note"); tag.style.cssText = "font-size:11px;margin-top:1px;color:var(--muted2)";
-        tag.textContent = "Funil: " + nomeCurtoFunil(p.funil);
+        // Funil de fora mostra o domínio dele: o caminho de um site externo não
+        // diz nada e "Funil:" fazia parecer que era um funil nosso.
+        tag.textContent = ehFora(p.funil) ? dominio(p.funil) : "Funil: " + nomeCurtoFunil(p.funil);
         info.appendChild(tag);
       }
       var linkEl = el("div","note"); linkEl.style.cssText = "font-size:12px;word-break:break-all;margin-top:2px";
-      linkEl.textContent = link;
+      linkEl.textContent = link || "Sem funil cadastrado — ainda não gera link.";
       info.appendChild(linkEl);
       row.appendChild(info);
-      var btn = el("button","btn sec mini","Copiar");
-      attachCopy(btn, link, "Copiar");
-      row.appendChild(btn);
+      if (link) {
+        var btn = el("button","btn sec mini","Copiar");
+        attachCopy(btn, link, "Copiar");
+        row.appendChild(btn);
+      }
       wrap.appendChild(row);
     });
 
-    // Botão copiar todos
+    // Botão copiar todos — só os produtos que geraram link.
+    var linkaveis = PAGGINS_PRODUTOS.filter(function(p){ return montaLinkFunil(p, code); });
     var allBtn = el("button","btn sec mini linha"); allBtn.style.marginTop = "12px";
     allBtn.innerHTML = "<span data-rot>Copiar todos</span>";
-    attachCopy(allBtn, PAGGINS_PRODUTOS.map(function(p){
+    attachCopy(allBtn, linkaveis.map(function(p){
       return p.nome + ": " + montaLinkFunil(p, code);
     }).join("\n"), "Copiar todos");
     wrap.appendChild(allBtn);
@@ -1650,6 +2049,7 @@
 
   function renderFronts(list, pasted){
     ULTIMA = { list: list, pasted: pasted };
+    fechaNumeros();
     $manual.classList.add("hidden");
     $result.innerHTML = "";
     // Lista única ordenada, não separada por funil. A separação por funil
@@ -1695,7 +2095,9 @@
     // Um link por linha, com o nome do produto na frente: colado no bloco de
     // notas ou no grupo, ele consegue saber qual é qual.
     attachCopy(todos, ord.map(function(e){
-      return (productForEntry(e) || FUNNEL_LABEL[e.f]) + " (" + LANG_LABEL[e.l] + "): " + linkForEntry(e);
+      var nomeProd = productForEntry(e) || (foraDe(e) ? (dominioDe(e) || "Site") : FUNNEL_LABEL[e.f]);
+      var lingua = foraDe(e) ? "" : " (" + LANG_LABEL[e.l] + ")";
+      return nomeProd + lingua + ": " + linkForEntry(e);
     }).join("\n"), "Copiar todos");
     bar.appendChild(todos);
     head.appendChild(bar);
@@ -1716,6 +2118,7 @@
     head.appendChild(t1);
     var alt = alternaBase();
     if (alt) head.appendChild(alt);
+    head.appendChild(barraVisao());
     // "Melhor média" só em front com 3+ afiliados vendendo e 10+ vendas: com um
     // afiliado só, a média é a dele, e o selo afirmaria mais do que o dado diz.
     // Por isso o destaque nem sempre é o primeiro da lista.
@@ -1736,10 +2139,22 @@
       : [];
     if (ocultas.length < 3) { ocultas = []; } // não vale recolher 1 ou 2
 
-    ord.forEach(function(e, i){
-      if (ocultas.indexOf(e) !== -1) return;
-      head.appendChild(buildItem(e, pasted, i === destaque));
-    });
+    var catalogo = visaoAtual() === "catalogo";
+    var monta = catalogo ? buildCard : buildItem;
+
+    if (catalogo) {
+      var grade = el("div", "cat-grid");
+      ord.forEach(function(e, i){
+        if (ocultas.indexOf(e) !== -1) return;
+        grade.appendChild(buildCard(e, pasted, i === destaque));
+      });
+      head.appendChild(grade);
+    } else {
+      ord.forEach(function(e, i){
+        if (ocultas.indexOf(e) !== -1) return;
+        head.appendChild(buildItem(e, pasted, i === destaque));
+      });
+    }
 
     // À vista e em destaque, não recolhidas: fechado num "abrir", o afiliado não
     // via que já estava afiliado a outras ofertas com o link pronto.
@@ -1751,8 +2166,8 @@
       det.appendChild(cab2);
       det.appendChild(el("div","nv-sub", "Você já está afiliado a todas: o link está pronto, é só copiar e testar. "
         + "Em ordem do que mais rende por afiliado — a primeira é a aposta mais forte."));
-      var dentro = el("div","dentro");
-      ocultas.forEach(function(e){ dentro.appendChild(buildItem(e, pasted, false)); });
+      var dentro = el("div", catalogo ? "dentro cat-grid" : "dentro");
+      ocultas.forEach(function(e){ dentro.appendChild(monta(e, pasted, false)); });
       det.appendChild(dentro);
       head.appendChild(det);
     }
@@ -1761,6 +2176,7 @@
 
     $result.appendChild(head);
     $result.classList.remove("hidden");
+    if (catalogo) { ligaPrevias(); ligaEscala(); }
     // Com os links na tela, os blocos de ajuda viram ruído: o assunto agora é
     // copiar. O placar de vendas continua útil, então volta pro fim da página.
     $ajuda.style.display = "none";
@@ -1771,6 +2187,15 @@
       var wrap = document.querySelector(".wrap");
       wrap.insertBefore(document.getElementById("cardRank"),
                         document.querySelector(".foot"));
+    }
+    // Os links de divulgação entram no próprio render: se ficassem fora, um
+    // renderFronts posterior (ex.: reload do placar) limpava o container e
+    // levava o bloco junto. Quando as ofertas já vieram dos produtos Paggins
+    // (entrada com `url`), cada uma já traz o próprio funil e o bloco extra
+    // seria a mesma lista duas vezes.
+    if (CODIGO_ATUAL && PAGGINS_PRODUTOS.length && !ord.some(function(e){ return e.url; })) {
+      var prodBlock = renderProdutosPaggins(CODIGO_ATUAL);
+      if (prodBlock) $result.appendChild(prodBlock);
     }
     ligaAbas(ord.length);
   }
@@ -2642,11 +3067,11 @@
   });
   document.getElementById("buscaOferta").addEventListener("input", function(){
     var q = this.value.trim().toLowerCase();
-    document.querySelectorAll("#result .item").forEach(function(it){
+    document.querySelectorAll("#result .item, #result .cat").forEach(function(it){
       it.classList.toggle("filtrado", !!q && (it.textContent || "").toLowerCase().indexOf(q) === -1);
     });
     document.querySelectorAll("#result .naovende").forEach(function(box){
-      box.classList.toggle("filtrado", !box.querySelector(".item:not(.filtrado)"));
+      box.classList.toggle("filtrado", !box.querySelector(".item:not(.filtrado), .cat:not(.filtrado)"));
     });
   });
   document.addEventListener("keydown", function(e){
@@ -2669,7 +3094,9 @@
     // são de outro afiliado até o par ser conferido de novo.
     limpaPlacar();
     if (!code){ $code.focus(); return; }
-    if (!mail){ $mail.focus(); return; }
+    // O e-mail não é mais obrigatório: sem ele o backend identifica o dono pelo
+    // próprio código e a página completa o campo. Exigir os dois aqui barraria
+    // justamente o link pessoal que traz só o código.
     // A busca anterior pode ter sido de outra conta, com outro domínio.
     BASE_PESSOAL = false;
     BASE_PROPRIA = null;
@@ -2681,6 +3108,14 @@
       .then(function(d){
         solta();
         if (d && d.ok && d.entradas && d.entradas.length){
+          // O código manda. Se o e-mail digitado/lembrado era de outra conta, o
+          // backend devolve o e-mail do dono: a página adota esse par em vez de
+          // exibir links de quem não é o dono do código.
+          if (d.emailDono && d.emailDono !== mail){
+            mail = d.emailDono;
+            $mail.value = mail;
+            lsSet(MEM_MAIL, mail);
+          }
           lembra(code);
           lsSet(MEM_MAIL, mail);
           NOME = d.nome || null;
@@ -2696,15 +3131,23 @@
           guardaCotacao(d.cotacao);
           // O slug do /vw é FNV-1a do próprio código (FR com sal), calculado aqui.
           // Os idiomas que o Meta não queimou saem idênticos ao que já está anunciado.
+          // Entrada de produto Paggins vem com `url` e já resolve o link sozinha.
           var lista = d.entradas.map(function(e){
-            return { c:e.c, f:e.f, l:e.l, salEm:e.salEm || null,
+            var url = e.url || null;
+            // `externo` vem do backend, mas a URL decide quando ele não veio: uma
+            // resposta antiga ou em cache não pode fazer o link sair no nosso host.
+            var fora = !!e.externo || (!!url && ehFora(url));
+            return { c:e.c, f:e.f, l:e.l, url:url, nome:e.nome || null,
+                     externo:fora, dominio:e.dominio || (fora ? dominio(url) : null),
+                     salEm:e.salEm || null,
                      s:(e.f === "i" ? slugFromCode(e.c, e.l, e.sal) : undefined) };
           });
-          renderFronts(juntaExtras(lista, mail.toLowerCase()), code);
-          // Carrega e mostra produtos Paggins do banco
+          // Carrega produtos antes de renderizar: o bloco de divulgação é montado
+          // dentro do renderFronts, junto com o resto, para não ser apagado por
+          // um render posterior.
+          CODIGO_ATUAL = code;
           carregaProdutosPaggins(code, mail).then(function(){
-            var prodBlock = renderProdutosPaggins(code);
-            if (prodBlock) $result.appendChild(prodBlock);
+            renderFronts(juntaExtras(lista, mail.toLowerCase()), code);
           });
           // Identificado, o formulário sai: quem volta todo dia via primeiro
           // os campos que já tinha preenchido. O "Sair" traz de volta.
@@ -2820,26 +3263,38 @@
   $mail.addEventListener("keydown", function(e){ if(e.key==="Enter") generate(); });
 
   // Entrada sem atrito. Duas origens, nesta ordem:
-  //   ?code=…&email=… -> link pessoal, abre já resolvido
-  //   localStorage    -> já usou o painel neste aparelho, não digita de novo
-  // Só busca sozinho com os DOIS preenchidos, porque agora o par é obrigatório.
-  // Com um só, preenche o campo e espera — melhor que disparar uma busca que já
-  // se sabe que vai falhar e encher a tela de erro em quem só abriu a página.
+  //   ?code=…  -> link pessoal, abre já resolvido (o e-mail é opcional: o
+  //               backend identifica o dono do código e a página completa)
+  //   localStorage -> já usou o painel neste aparelho, não digita de novo
   (function inicia(){
     var q = null;
     try { q = new URLSearchParams(window.location.search); } catch(e){}
     var code = ((q && q.get("code")) || "").trim().toUpperCase();
     var mail = ((q && q.get("email")) || "").trim();
+    var veioCodigo = !!code;
     // Lidos, saem da barra de endereço: o e-mail no link pessoal ficaria no
     // histórico e em qualquer print da tela.
     if ((code || mail) && window.history && history.replaceState){
       try { history.replaceState(null, "", window.location.pathname); } catch(e){}
     }
-    if (!code) code = (lsGet(MEM) || "").toUpperCase();
-    if (!mail) mail = lsGet(MEM_MAIL) || "";
+    var lembrete = (lsGet(MEM) || "").toUpperCase();
+    if (!code){
+      // Sem código no link: é a volta de quem já usou este aparelho.
+      code = lembrete;
+      if (!mail) mail = lsGet(MEM_MAIL) || "";
+    } else if (!mail && code === lembrete){
+      // Link só com o código, e é o MESMO de antes: o e-mail lembrado é dele.
+      mail = lsGet(MEM_MAIL) || "";
+    }
+    // Link com código DIFERENTE do lembrado e sem e-mail: não herda o e-mail
+    // antigo. Herdava, e o par misturado (código de um, e-mail de outro) era
+    // recusado com "esse e-mail não é o dono do código" — parecia que o link
+    // da outra pessoa caía sempre no afiliado anterior.
     if (/^PPA[0-9A-Z]{3,}$/.test(code) || /^[A-Z]{3,}(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,}$/.test(code)) $code.value = code;
     if (mail) $mail.value = mail;
-    if ($code.value && $mail.value) generate();
+    // Código no link sempre busca, com ou sem e-mail: o dono do código é quem
+    // manda na tela, e o backend devolve o e-mail certo para completar o par.
+    if ($code.value && ($mail.value || veioCodigo)) generate();
   })();
 })();
 
