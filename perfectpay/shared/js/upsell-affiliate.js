@@ -38,7 +38,10 @@
         'go.perfectpay.com.br',
         'www.paggins.com',
         'checkout.paggins.com',
-        'paggins.com'
+        'paggins.com',
+        // api.paggins.com serve os links de upsell (offers/.../accept). Ficava
+        // fora e todo 1-click saía sem código, perdendo a comissão dos upsells.
+        'api.paggins.com'
     ];
 
     // Hosts da Paggins usam o parâmetro 'aff' em vez de 'ref'/'src'.
@@ -100,14 +103,19 @@
         if (!ref || !ref.value) return url;
         try {
             // Paggins usa exclusivamente o parâmetro 'aff'; PerfectPay usa ref/src.
+            // O paramName de origem é ignorado: vale o host de DESTINO. Sem isso
+            // um afiliado chegado por ?aff= ia pro PerfectPay com 'aff', que a
+            // PerfectPay não lê.
             var usePaggins = isPagginsUrl(url);
-            var paramName = usePaggins ? 'aff' : (ref.paramName || 'ref');
+            var paramName = usePaggins ? 'aff' : 'ref';
             for (var i = 0; i < ACCEPTED_PARAMS.length; i++) {
                 var rx = new RegExp('[?&]' + ACCEPTED_PARAMS[i] + '=', 'i');
                 if (rx.test(url)) return url;
             }
             var sep = url.indexOf('?') === -1 ? '?' : '&';
-            return url + sep + paramName + '=' + encodeURIComponent(ref.value);
+            var out = url + sep + paramName + '=' + encodeURIComponent(ref.value);
+            if (!usePaggins) out += '&src=' + encodeURIComponent(ref.value);
+            return out;
         } catch (_e) { return url; }
     }
 

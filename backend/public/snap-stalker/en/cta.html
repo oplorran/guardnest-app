@@ -559,6 +559,35 @@
         try { utms = JSON.parse(localStorage.getItem('snap_utms') || '{}'); } catch (e) {}
         Object.keys(utms).forEach(function (k) { if (utms[k]) u.searchParams.set(k, utms[k]); });
 
+        // Cupom de afiliado: jornada iniciada por ?aff= (link do painel do
+        // afiliado). Sem isto o clique chegava ao checkout Paggins sem código e
+        // a comissão ia pro produtor. Só a jornada ATUAL conta: ref da URL, ou o
+        // sessionStorage gravado por ela (zera ao fechar a aba, então não
+        // contamina venda futura do produtor). Paggins usa 'aff'; PerfectPay
+        // usa ref/src.
+        try {
+            var aff = null;
+            var qs = new URLSearchParams(window.location.search);
+            ['ref', 'src', 'aff', 'afiliado', 'afil'].forEach(function (k) {
+                if (!aff && qs.get(k)) aff = { value: qs.get(k), paramName: k };
+            });
+            if (!aff) {
+                var raw = sessionStorage.getItem('aff_ref_session');
+                if (raw) { var p = JSON.parse(raw); if (p && p.value) aff = p; }
+            }
+            if (aff && aff.value) {
+                if (u.hostname.indexOf('paggins.com') !== -1) {
+                    if (!u.searchParams.has('aff')) u.searchParams.set('aff', aff.value);
+                } else {
+                    // PerfectPay: comissão vem no ref/src. Sobrescreve o src
+                    // padrão (snapdetect) de propósito — com afiliado na jornada
+                    // o src precisa ser o cupom dele.
+                    u.searchParams.set('ref', aff.value);
+                    u.searchParams.set('src', aff.value);
+                }
+            }
+        } catch (e) { /* nunca bloquear o checkout por causa do ref */ }
+
         setTimeout(function () { location.href = u.toString(); }, 900);
     };
 

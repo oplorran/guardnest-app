@@ -384,6 +384,11 @@
             var v = qs.get(k);
             if (v) url += (url.indexOf('?') === -1 ? '?' : '&') + k + '=' + encodeURIComponent(v);
         });
+        // Cupom de afiliado: precisa chegar até o CTA, senão a comissão se perde.
+        ['ref', 'src', 'aff', 'afiliado', 'afil'].forEach(function (k) {
+            var v = qs.get(k);
+            if (v) url += (url.indexOf('?') === -1 ? '?' : '&') + k + '=' + encodeURIComponent(v);
+        });
         var admin = qs.get('admin');
         if (admin) url += (url.indexOf('?') === -1 ? '?' : '&') + 'admin=' + encodeURIComponent(admin);
         return url;

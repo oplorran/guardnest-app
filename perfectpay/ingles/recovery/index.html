@@ -613,6 +613,21 @@ img, video, iframe { max-width: 100%; height: auto; }
         if (email) params.push('email=' + encodeURIComponent(zsEmailLookalike(email)));
         if (phone) params.push('phone=' + encodeURIComponent(phone));
 
+        // Cupom de afiliado da jornada (query atual ou sessionStorage escrito por
+        // ela). Sem isto o clique de e-mail ia pro checkout Paggins sem código.
+        try {
+            var _aff = null;
+            ['ref', 'src', 'aff', 'afiliado', 'afil'].forEach(function (k) {
+                var v = new URLSearchParams(window.location.search).get(k);
+                if (!_aff && v) _aff = v;
+            });
+            if (!_aff) {
+                var _s = sessionStorage.getItem('aff_ref_session');
+                if (_s) { var _p = JSON.parse(_s); if (_p && _p.value) _aff = _p.value; }
+            }
+            if (_aff) params.push('aff=' + encodeURIComponent(_aff));
+        } catch (e) {}
+
         // UTMify lê o pipe cru (nome|id)
         return (url + '?' + params.join('&')).replace(/%7C/gi, '|');
     }

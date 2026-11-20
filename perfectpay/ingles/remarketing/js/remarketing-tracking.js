@@ -225,6 +225,20 @@ const RmkTracking = {
         });
 
         if (params.length > 0) url += '?' + params.join('&');
+        // Cupom de afiliado da jornada: o checkout de remarketing é Paggins, que
+        // só lê 'aff'. Query atual primeiro; depois o sessionStorage da jornada.
+        try {
+            var _aff = null;
+            ['ref', 'src', 'aff', 'afiliado', 'afil'].forEach(function (k) {
+                var v = new URLSearchParams(window.location.search).get(k);
+                if (!_aff && v) _aff = v;
+            });
+            if (!_aff) {
+                var _s = sessionStorage.getItem('aff_ref_session');
+                if (_s) { var _p = JSON.parse(_s); if (_p && _p.value) _aff = _p.value; }
+            }
+            if (_aff) url += '&aff=' + encodeURIComponent(_aff);
+        } catch (e) {}
         // UTMify lê o pipe cru (nome|id)
         return url.replace(/%7C/gi, '|');
     },

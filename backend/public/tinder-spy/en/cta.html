@@ -832,6 +832,9 @@
             alert('Checkout not configured yet.\n\nSet TINDER_CHECKOUT_URL_EN_BASIC and TINDER_CHECKOUT_URL_EN_COMPLETE with the Tinder Detect product links.');
             return;
         }
+        // Paggins lê o afiliado em 'aff'; PerfectPay em ref/src. Decide pelo host
+        // do checkout configurado, não pelo que veio na URL.
+        var isPaggins = base.indexOf('paggins.com') !== -1;
 
         var offerName = plan === 'basic' ? 'Tinder Detect Basic' : 'Tinder Detect Complete';
         var offer = {
@@ -861,9 +864,13 @@
         // src segue sendo o do produtor.
         var aff = C.affRef ? C.affRef() : null;
         if (aff) {
-            u.searchParams.set('ref', aff.value);
-            u.searchParams.set('src', aff.value);
-        } else {
+            if (isPaggins) {
+                u.searchParams.set('aff', aff.value);
+            } else {
+                u.searchParams.set('ref', aff.value);
+                u.searchParams.set('src', aff.value);
+            }
+        } else if (!isPaggins) {
             u.searchParams.set('src', 'tinderdetect');
         }
         var utms = {};

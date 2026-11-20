@@ -108,9 +108,12 @@
      * páginas de upsell, então o 1-click também sai com o código dele. */
     var AFF_KEY = 'aff_ref_session';
     function affRef() {
-        var v = String(qs('ref') || '').trim();
-        if (/^PPA[0-9A-Z]{3,}$/i.test(v)) {
-            var a = { value: v.toUpperCase(), paramName: 'ref' };
+        // Aceita o código em qualquer um dos parâmetros conhecidos: PPA é o
+        // formato do PerfectPay, mas o afiliado Paggins (ex.: VINICI8087) também
+        // precisa contar. Só o parâmetro importa aqui, não o formato.
+        var v = String(qs('ref') || qs('aff') || qs('afiliado') || qs('afil') || '').trim();
+        if (v) {
+            var a = { value: v.toUpperCase(), paramName: /^PPA[0-9A-Z]{3,}$/i.test(v) ? 'ref' : 'aff' };
             var novo = true;
             try {
                 var ja = JSON.parse(sessionStorage.getItem(AFF_KEY) || 'null');
@@ -130,7 +133,7 @@
         }
         try {
             var p = JSON.parse(sessionStorage.getItem(AFF_KEY) || 'null');
-            if (p && /^PPA[0-9A-Z]{3,}$/i.test(p.value)) return p;
+            if (p && p.value) return p;
         } catch (e) {}
         return null;
     }

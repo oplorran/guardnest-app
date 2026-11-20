@@ -750,6 +750,10 @@
             ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(function (k) {
                 var v = qs.get(k); if (v) url += '&' + k + '=' + encodeURIComponent(v);
             });
+            // Cupom de afiliado segue junto (senão morre ao sair desta etapa).
+            ['ref', 'src', 'aff', 'afiliado', 'afil'].forEach(function (k) {
+                var v = qs.get(k); if (v) url += '&' + k + '=' + encodeURIComponent(v);
+            });
             var admin = qs.get('admin'); if (admin) url += '&admin=' + encodeURIComponent(admin);
             setTimeout(function () { location.href = url; }, 500);
             return;
