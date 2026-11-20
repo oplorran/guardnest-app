@@ -1,10 +1,13 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Afiliados Paggins — admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
 // Tema decidido ANTES da primeira pintura, e por isso aqui no <head>: se
 // esperasse o fim da página, o tema claro nasceria preto e viraria branco em
@@ -21,92 +24,231 @@
 })();
 </script>
 <style>
-  /* Tema escuro e claro pelo mesmo conjunto de tokens, igual ao painel do
-   * afiliado. Cada família de cor tem fundo, borda e texto separados, porque o
-   * tema claro precisa trocar o TEXTO por tom escuro — o verde do dinheiro e o
-   * âmbar do "Esfriando" foram feitos pra brilhar no escuro e desaparecem no
-   * branco. Trocar só o fundo daria uma tela branca com o dado invisível. */
-  :root{--bg:#0e1116;--panel:#161b22;--panel2:#1c232d;--line:#2a323d;--txt:#e6edf3;
-    --muted:#9aa7b4;--muted2:#7d8894;--accent:#3b82f6;--accent2:#2563eb;--ok:#22c55e;
-    --warn:#f59e0b;--bad:#ef4444;--insta:#d6249f;--wa:#25d366;
-    --btn-txt:#fff;--hover:#1a212b;--hover2:#2a333f;--linha:#1e2530;--line2:#3a4553;
-    --trilho:#232c37;--solta-bg:#141a22;
-    --marca1:#1d4ed8;--marca2:#3b82f6;--marca-sombra:rgba(59,130,246,.3);
-    --ok-bg:rgba(34,197,94,.12);--ok-bg2:rgba(34,197,94,.04);
-    --ok-line:rgba(34,197,94,.3);--ok-line2:rgba(34,197,94,.4);
-    --ok-halo:rgba(34,197,94,.15);--ok-forte:#4ade80;--ok-suave:#86efac;
-    --info-bg:rgba(59,130,246,.15);--info-line:rgba(59,130,246,.3);--info-txt:#93c5fd;
-    --info-bg2:rgba(59,130,246,.07);
-    --neutro-bg:rgba(148,163,184,.14);--neutro-line:rgba(148,163,184,.22);--neutro-txt:#cbd5e1;
-    --warn-bg:rgba(245,158,11,.1);--warn-bg2:rgba(245,158,11,.03);
-    --warn-line:rgba(245,158,11,.28);--warn-halo:rgba(245,158,11,.2);--warn-txt:#fcd34d;
-    --bad-bg:rgba(239,68,68,.09);--bad-line:rgba(239,68,68,.28);--bad-txt:#fca5a5;
-    --insta-bg:rgba(214,36,159,.15);--insta-line:rgba(214,36,159,.3);--insta-txt:#f0abfc;
-    --wa-bg:rgba(37,211,102,.13);--wa-line:rgba(37,211,102,.3);--wa-txt:#86efac;
-    /* Faz select, cursor de texto e barra de rolagem nativos acompanharem. */
-    color-scheme:dark}
-  [data-tema="claro"]{--bg:#f4f6f9;--panel:#ffffff;--panel2:#f2f5f9;--line:#dbe1e8;--txt:#1b2027;
-    --muted:#5a6672;--muted2:#6b7280;--accent:#2563eb;--accent2:#1d4ed8;--ok:#16a34a;
-    --warn:#d97706;--bad:#dc2626;
-    --hover:#f7f9fc;--hover2:#e8edf3;--linha:#eaeef3;--line2:#c3ccd6;
-    --trilho:#e5eaf0;--solta-bg:#f8fafc;
+  /* Tema escuro e claro pelo mesmo conjunto de tokens, IGUAL ao painel do
+   * afiliado (/afiliados-paggins/). O admin é a mesma tela do mesmo programa:
+   * fundo petróleo, cartões de 24px, marca em imagem e o turquesa #79C7C5 como
+   * cor de ação — nada de azul genérico de template.
+   *
+   * Cada família de cor tem fundo, borda e texto separados, porque o tema claro
+   * precisa trocar o TEXTO por tom escuro — o verde do dinheiro e o âmbar do
+   * "Esfriando" foram feitos pra brilhar no escuro e desaparecem no branco.
+   *
+   * Os tokens do fim do bloco (--bad, --ok-halo, --trilho, --solta-bg, --hover2,
+   * --linha, --line2, --info-bg2, --warn-bg2) são apelidos que só o admin usa,
+   * criados para a tabela e os gráficos não quebrarem com a troca de paleta. */
+  :root{
+    --bg:#0D1E37; --bg-2:#0D1E37; --panel:#132540; --panel2:#1A314B; --elev:#132540;
+    --field:#1A314B; --track:#0B182C;
+    --line:#223651; --line-hover:#2C4664;
+    --txt:#F9FAFB; --muted:#94A3B8; --muted2:#94A3B8;
+    --accent:#79C7C5; --accent2:#62b5b2; --ok:#20D890; --warn:#F5B82E;
+    --accent-txt:#79C7C5;
+    --insta:#E83EBA; --wa:#20D890; --tinder:#F05268;
+    --hover:#1A314B; --btn-txt:#0D1E37;
+    --marca1:#2878F0; --marca2:#3D8BFF; --marca-sombra:rgba(40,120,240,.28);
+    --ok-bg:rgba(32,216,144,.10); --ok-bg2:rgba(32,216,144,.04);
+    --ok-line:rgba(32,216,144,.28); --ok-line2:rgba(32,216,144,.45);
+    --ok-forte:#20D890; --ok-suave:#8ee8c6; --ok-txt:#b7f3df; --ok-txt2:#e7fff6;
+    --info-bg:rgba(40,120,240,.14); --info-line:rgba(40,120,240,.32); --info-txt:#9ec2ff;
+    --neutro-bg:rgba(167,180,196,.10); --neutro-line:rgba(167,180,196,.20); --neutro-txt:#C5D0DC;
+    --roxo-bg:rgba(139,92,246,.12); --roxo-line:rgba(139,92,246,.32); --roxo-txt:#c4b5fd;
+    --warn-bg:rgba(245,184,46,.10); --warn-line:rgba(245,184,46,.28); --warn-txt:#f6d48a;
+    --insta-bg:rgba(232,62,186,.12); --insta-line:rgba(232,62,186,.32); --insta-txt:#f3a4dc;
+    --wa-bg:rgba(32,216,144,.12); --wa-line:rgba(32,216,144,.30); --wa-txt:#8ee8c6;
+    --tinder-bg:rgba(240,82,104,.12); --tinder-line:rgba(240,82,104,.32); --tinder-txt:#f7a8b3;
+    /* apelidos exclusivos do admin */
+    --bad:#F05268; --ok-halo:rgba(32,216,144,.16); --warn-halo:rgba(245,184,46,.20);
+    --info-bg2:rgba(40,120,240,.07); --warn-bg2:rgba(245,184,46,.04);
+    --hover2:#1A314B; --linha:#1A2B44; --line2:#33496A;
+    --trilho:#0B182C; --solta-bg:#0F2039;
+    --bad-bg:rgba(240,82,104,.10); --bad-line:rgba(240,82,104,.30); --bad-txt:#f7a8b3;
+    color-scheme:dark;
+  }
+  [data-tema="claro"]{
+    --bg:#F2F4F8; --panel:#ffffff; --panel2:#F9FAFB; --elev:#ffffff; --line:#DDE5EC;
+    --field:#F2F4F8; --track:#E9EEF3;
+    --txt:#132540; --muted:#526070; --muted2:#5A6878;
+    --accent:#79C7C5; --accent2:#62b5b2; --ok:#16a34a; --warn:#d97706;
+    /* O turquesa da marca tem contraste baixíssimo como TEXTO no branco
+       (1,9), então o tema claro usa um turquesa fechado só para links e afins. */
+    --accent-txt:#16736F;
+    --hover:#F9FAFB; --line-hover:#CBD5E1; --bg-2:#0D1E37; --btn-txt:#0D1E37;
     --marca-sombra:rgba(37,99,235,.22);
-    --ok-bg:rgba(22,163,74,.12);--ok-bg2:rgba(22,163,74,.05);
-    --ok-line:rgba(22,163,74,.3);--ok-line2:rgba(22,163,74,.45);
-    --ok-halo:rgba(22,163,74,.18);--ok-forte:#15803d;--ok-suave:#166534;
-    --info-bg:rgba(37,99,235,.1);--info-line:rgba(37,99,235,.3);--info-txt:#1d4ed8;
-    --info-bg2:rgba(37,99,235,.06);
-    --neutro-bg:rgba(100,116,139,.1);--neutro-line:rgba(100,116,139,.24);--neutro-txt:#475569;
-    --warn-bg:rgba(217,119,6,.12);--warn-bg2:rgba(217,119,6,.04);
-    --warn-line:rgba(217,119,6,.34);--warn-halo:rgba(217,119,6,.22);--warn-txt:#b45309;
-    --bad-bg:rgba(220,38,38,.09);--bad-line:rgba(220,38,38,.3);--bad-txt:#b91c1c;
-    --insta-bg:rgba(190,24,159,.1);--insta-line:rgba(190,24,159,.3);--insta-txt:#a21caf;
-    --wa-bg:rgba(21,128,61,.1);--wa-line:rgba(21,128,61,.3);--wa-txt:#15803d;
-    color-scheme:light}
+    --ok-bg:rgba(22,163,74,.10); --ok-bg2:rgba(22,163,74,.04);
+    --ok-line:rgba(22,163,74,.28); --ok-line2:rgba(22,163,74,.45);
+    --ok-forte:#15803d; --ok-suave:#166534; --ok-txt:#166534; --ok-txt2:#14532d;
+    --info-bg:rgba(37,99,235,.10); --info-line:rgba(37,99,235,.28); --info-txt:#1d4ed8;
+    --neutro-bg:rgba(100,116,139,.10); --neutro-line:rgba(100,116,139,.24); --neutro-txt:#475569;
+    --roxo-bg:rgba(124,58,237,.10); --roxo-line:rgba(124,58,237,.28); --roxo-txt:#6d28d9;
+    --warn-bg:rgba(217,119,6,.10); --warn-line:rgba(217,119,6,.32); --warn-txt:#b45309;
+    --insta-bg:rgba(190,24,159,.10); --insta-line:rgba(190,24,159,.3); --insta-txt:#a21caf;
+    /* #166534 e nao o #15803d da marca: medido, o verde da marca dava 4,03 de
+       contraste na etiqueta clara contra o minimo de 4,5. */
+    --wa-bg:rgba(21,128,61,.10); --wa-line:rgba(21,128,61,.3); --wa-txt:#166534;
+    --tinder-bg:rgba(225,29,72,.09); --tinder-line:rgba(225,29,72,.28); --tinder-txt:#be123c;
+    --bad:#dc2626; --ok-halo:rgba(22,163,74,.18); --warn-halo:rgba(217,119,6,.22);
+    --info-bg2:rgba(37,99,235,.06); --warn-bg2:rgba(217,119,6,.04);
+    --hover2:#F1F5F9; --linha:#E9EEF3; --line2:#C7D3DF;
+    --trilho:#E9EEF3; --solta-bg:#F8FAFC;
+    --bad-bg:rgba(220,38,38,.09); --bad-line:rgba(220,38,38,.30); --bad-txt:#b91c1c;
+    color-scheme:light;
+  }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);line-height:1.5;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  /* 1080 e não 920: a tabela tem 8 colunas e no limite antigo os números de
-     dinheiro quebravam em duas linhas. */
-  /* 1240: com lucro, estorno e acesso ao painel a tabela passou a 12 colunas. */
-  .wrap{max-width:1240px;margin:0 auto;padding:26px 20px 64px}
-  h1{font-size:23px;margin:0 0 5px;letter-spacing:-.4px}
-  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+  body{margin:0;background:var(--bg);color:var(--txt);line-height:1.5;overflow-x:clip;
+    font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  /* Casca: coluna lateral petróleo fixa (marca + menu) e conteúdo ao lado.
+     A lateral é escura nos DOIS temas, igual à do painel — o logo é claro e
+     sumiria no branco do tema claro. */
+  .wrap{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh;align-items:start}
+  .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;overflow:hidden;
+    padding:28px 16px 20px;border-right:1px solid #1A314B;color:#E6F3FB;
+    background:#0d1e37 url("/afiliados/meu-fundo.png") center top / cover no-repeat}
+  .main{min-width:0;padding:28px 40px 48px}
+  h1{font-size:32px;margin:0 0 8px;letter-spacing:-.6px;font-weight:700;line-height:1.15}
+  .sub{color:var(--muted);font-size:15px;margin:0 0 24px;line-height:1.55}
 
-  /* Mesma marca do painel do afiliado, pras duas telas serem o mesmo produto.
-     O símbolo é SVG inline porque não existe arquivo de logo no projeto. */
-  .brand{display:flex;align-items:center;gap:11px;margin-bottom:24px}
-  .brand .mark{flex:0 0 auto;width:38px;height:38px;border-radius:11px;
-    background:linear-gradient(145deg,var(--marca1),var(--marca2));display:flex;
-    align-items:center;justify-content:center;box-shadow:0 2px 10px var(--marca-sombra)}
-  .brand .nm{font-size:15.5px;font-weight:700;letter-spacing:-.2px;line-height:1.2}
-  .brand .tag{font-size:12.5px;color:var(--muted);line-height:1.3}
-  .brand .acoes-topo{margin-left:auto;display:flex;align-items:center;gap:8px}
+  /* A marca mora DENTRO da coluna petróleo, como no painel, e é a mesma
+     lockup (logo+nome.png). */
+  .brand{display:flex;flex-direction:column;align-items:flex-start;gap:11px;margin-bottom:26px}
+  .brand-txt{min-width:0;display:block}
+  .brand-lockup{display:block;flex:0 0 auto;height:64px;width:auto;max-width:none}
+  .brand .nm{font-size:16px;font-weight:700;letter-spacing:-.2px;line-height:1.2;color:#fff}
+  .brand .tag{font-size:12.5px;color:#94A3B8;line-height:1.35;margin-top:2px}
+  /* Ações no rodapé da lateral, longe do logo. */
+  .acoes-topo{margin-top:auto;display:flex;align-items:center;gap:8px;padding-top:16px}
   /* Icone so, sem rotulo: o rotulo teria que dizer o tema de DESTINO e isso
      confunde ("claro" e o atual ou o proximo?). */
-  .brand .tema{flex:0 0 auto;width:34px;height:34px;border-radius:9px;background:var(--panel2);
-    border:1px solid var(--line);color:var(--muted);cursor:pointer;display:flex;
-    align-items:center;justify-content:center;transition:color .15s,background .15s}
-  .brand .tema:hover{background:var(--hover2);color:var(--txt)}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  .tema{flex:0 0 auto;width:36px;height:36px;border-radius:10px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);
+    color:#C7EEEA;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:color .15s,background .15s}
+  .tema:hover{background:rgba(255,255,255,.12);color:#fff}
+  .side .btn.sec{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);
+    color:#C7EEEA}
+  .side .btn.sec:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.24);
+    color:#fff}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:26px;
+    margin-bottom:24px;box-shadow:0 8px 30px rgba(13,30,55,.06);
+    transition:border-color .18s ease-out,box-shadow .18s ease-out}
   label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
-  input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);
-    color:var(--txt);border-radius:10px;padding:12px 13px;font-size:15px;outline:none;font-family:inherit}
-  input:focus,textarea:focus{border-color:var(--accent)}
+  input,textarea,select{width:100%;background:var(--field);border:1px solid var(--line);
+    color:var(--txt);border-radius:12px;padding:12px 14px;font-size:15px;outline:none;font-family:inherit;
+    transition:border-color .18s ease-out}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+  input::placeholder,textarea::placeholder{color:var(--muted2);opacity:1}
   textarea{min-height:190px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
-  .btn{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:600;
-    cursor:pointer;background:var(--accent);color:var(--btn-txt)}
+
+  /* ═══ Catálogo de checkouts ═══
+     A área de produtos era uma tabela com um <select> de 40 funis por linha: dava
+     pra escolher, mas ninguém sabia o que estava escolhendo — "Instagram — English"
+     não diz como a página é. Agora cada funil é um cartão com PRÉVIA real da
+     landing (iframe servindo o próprio /aff), então a escolha é por reconhecimento.
+     As prévias carregam só quando entram na tela: 40 iframes de uma vez derrubam
+     a página (cada uma puxa JS e imagens do funil). */
+  .cat-topo{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:12px}
+  .cat-conta{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+  .cat-conta b{color:var(--txt)}
+  .cat-barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 16px}
+  .cat-busca{flex:1;min-width:180px;padding:9px 12px;font-size:13px;border-radius:10px}
+  .cat-filtros{display:flex;gap:6px;flex-wrap:wrap}
+  .cat-filtros button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;
+    font-family:inherit;transition:background .18s ease-out,color .18s ease-out,border-color .18s ease-out}
+  .cat-filtros button:hover{background:var(--hover);color:var(--txt)}
+  .cat-filtros button.on{background:var(--accent);color:var(--btn-txt);border-color:var(--accent)}
+  /* Cadastro por URL livre fica no TOPO: é o primeiro passo quando o funil é
+     novo, e antes vivia escondido depois de 28 cartões. */
+  .cat-novo{border:1px solid var(--line);background:var(--panel2);border-radius:14px;
+    padding:13px 14px;margin:0 0 18px}
+  .cat-novo .row{gap:8px;flex-wrap:wrap}
+  .cat-novo > label{display:block;font-size:13.5px;font-weight:600;color:var(--txt);margin-bottom:2px}
+  .cat-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .cat{display:flex;flex-direction:column;border:1px solid var(--line);background:var(--panel2);
+    border-radius:18px;overflow:hidden;transition:border-color .18s ease-out,box-shadow .18s ease-out}
+  .cat:hover{border-color:var(--line-hover);box-shadow:0 8px 24px rgba(13,30,55,.10)}
+  /* O funil é uma página mobile de coluna única (~480px). Renderizar em 1280
+     deixaria dois terços de branco no cartão, então o iframe usa 480x300 — a
+     largura real do layout — e o `scale` encolhe até a largura do cartão. */
+  .cat-prev{position:relative;display:block;aspect-ratio:16 / 10;overflow:hidden;
+    background:var(--track);border-bottom:1px solid var(--line)}
+  .cat-prev iframe{position:absolute;top:0;left:0;width:480px;height:300px;border:0;
+    transform-origin:top left;pointer-events:none;background:#fff}
+  .cat-prev .cat-carrega{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:12px;color:var(--muted2)}
+  /* Prévia de site de fora: fica atrás do iframe e aparece se ele não carregar
+     (bloqueio de iframe ou página fora do ar). Com o iframe carregado, some. */
+  .cat-externo-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:600;color:var(--muted2);padding:0 14px;text-align:center;word-break:break-all}
+  .cat-externo .cat-carrega{display:none}
+  .cat-externo iframe{background:transparent}
+  .cat-corpo{padding:12px 13px 13px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .cat-nome{font-size:13.5px;font-weight:600;line-height:1.3;display:flex;align-items:center;
+    gap:6px;flex-wrap:wrap}
+  .cat-url{font-size:11.5px;color:var(--muted2);word-break:break-all;line-height:1.35;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .cat-acoes{display:flex;gap:6px;margin-top:auto;padding-top:4px}
+  .cat-acoes .btn{padding:7px 11px;font-size:12.5px}
+  .cat-vazio{grid-column:1 / -1;padding:30px 14px;text-align:center;font-size:13px;color:var(--muted2)}
+  .cat-cad{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;
+    background:var(--ok-bg);color:var(--ok-txt);border:1px solid var(--ok-line)}
+  .cat-off{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;
+    background:var(--neutro-bg);color:var(--neutro-txt);border:1px solid var(--neutro-line)}
+  .cat-url-edit{margin-top:2px}
+  /* ═══ Seletor de produtos do afiliado ═══
+     Era uma pilha de checkbox cru, agrupada pelo caminho técnico
+     ("aff / insta-stalker / en") que o admin tinha que decodificar, sem busca
+     e sem dizer quantos estavam marcados. Agora: busca, contador, marcar/limpar
+     e agrupamento por CANAL com o link de divulgação já montado em cada linha. */
+  .pick{border:1px solid var(--line);border-radius:16px;background:var(--panel2);overflow:hidden}
+  .pick-topo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:11px;
+    border-bottom:1px solid var(--line);background:var(--panel)}
+  .pick-busca{flex:1;min-width:150px;padding:8px 12px;font-size:13px;border-radius:10px}
+  .pick-conta{font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pick-conta b{color:var(--txt)}
+  .pick-acoes{display:flex;gap:6px}
+  .pick-lista{max-height:330px;overflow-y:auto;padding:8px}
+  .pick-grupo{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:10px 2px 5px}
+  .pick-grupo:first-child{margin-top:2px}
+  .pick-grupo .tag{text-transform:none;letter-spacing:0}
+  .pick-prod{display:flex;align-items:flex-start;gap:9px;padding:8px;border-radius:10px;
+    cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}
+  .pick-prod:hover{background:var(--hover2);border-color:var(--line)}
+  .pick-prod.on{background:var(--info-bg2);border-color:var(--info-line)}
+  .pick-prod input{width:16px;height:16px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--accent);
+    cursor:pointer;padding:0}
+  .pick-txt{min-width:0;flex:1}
+  .pick-nome{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13.5px;font-weight:600}
+  .pick-link{margin-top:2px;font-size:11.5px;color:var(--muted2);word-break:break-all;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .pick-vazio{padding:22px 12px;text-align:center;font-size:13px;color:var(--muted2)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;
+    padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;background:var(--accent);
+    color:var(--btn-txt);font-family:inherit;
+    transition:background .18s ease-out,border-color .18s ease-out}
   .btn:hover{background:var(--accent2)}
+  .btn:active{background:#579e9c}
   .btn:disabled{opacity:.45;cursor:not-allowed}
-  .btn.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .btn.sec{background:transparent;color:var(--txt);border:1px solid var(--line)}
+  .btn.sec:hover{background:var(--hover);border-color:var(--line-hover)}
   .btn.ok{background:var(--ok)}
   .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
   .row>div{flex:1;min-width:200px}
   .acoes{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-  #loginBox{max-width:380px;margin:90px auto}
+  /* Login: mesma casca petróleo da lateral, pra a primeira tela não parecer de
+     outro sistema. O cartão é claro (painel) e o logo fica na faixa escura em
+     cima — nos dois temas. */
+  #loginBox{max-width:400px;margin:64px auto;padding:0;overflow:hidden}
+  #loginBox .login-marca{display:flex;align-items:center;gap:11px;padding:26px 28px;
+    background:#0D1E37 url("/afiliados/meu-fundo.png") center top / cover no-repeat;
+    border-bottom:1px solid #223651}
+  #loginBox .login-marca img{display:block;height:44px;width:auto}
+  #loginBox .login-corpo{padding:24px 28px 28px}
+  #loginBox h1{margin-bottom:6px}
   .hidden{display:none}
   table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
-  th{text-align:left;color:var(--muted2);font-weight:600;font-size:11px;text-transform:uppercase;
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;
     letter-spacing:.5px;padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap;
     /* 41 linhas: o cabeçalho grudado evita rolar de volta pra saber a coluna. */
     position:sticky;top:0;background:var(--panel);z-index:2}
@@ -118,19 +260,18 @@
   tbody tr{transition:background .12s}
   tbody tr:hover{background:var(--hover)}
   code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
-  .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;
+  .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;
     background:var(--neutro-bg);color:var(--neutro-txt);border:1px solid var(--neutro-line)}
   .tag.i{background:var(--insta-bg);color:var(--insta-txt);border-color:var(--insta-line)}
   .tag.w{background:var(--wa-bg);color:var(--wa-txt);border-color:var(--wa-line)}
-  .tag.t{background:rgba(253,80,104,.14);color:#fda4af;border-color:rgba(253,80,104,.32)}
-  [data-tema="claro"] .tag.t{background:rgba(225,29,72,.09);color:#be123c;border-color:rgba(225,29,72,.28)}
+  .tag.t{background:var(--tinder-bg);color:var(--tinder-txt);border-color:var(--tinder-line)}
   .tag.no{background:var(--warn-bg);color:var(--warn-txt);border-color:var(--warn-line)}
   /* Os números eram uma fileira solta dentro de um cartão só, todos do mesmo
      tamanho: nada dizia qual importa. Agora cada um é um cartão, o rótulo vem
      ANTES (leitura de cima pra baixo: "o quê", depois "quanto") e a comissão
      paga ganha destaque verde por ser o número que resume o programa. */
   .nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
-  .num{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .num{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:15px 17px}
   .num span{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;
     letter-spacing:.5px;font-weight:600;margin-bottom:5px}
   .num b{display:block;font-size:23px;line-height:1.15;letter-spacing:-.6px;
@@ -158,24 +299,65 @@
      do dinheiro, e "Pararam 14" somava quem esfriou com quem parou há meses. */
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
-    color:var(--muted);border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+    color:var(--muted);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;
+    cursor:pointer;font-family:inherit;transition:background .18s ease-out,border-color .18s ease-out}
   .chip b{color:var(--txt);font-size:15px;font-variant-numeric:tabular-nums}
   .chip:hover{background:var(--hover2);border-color:var(--line2)}
   .chip i{width:7px;height:7px;border-radius:50%;background:var(--muted2)}
   .chip.ativo i{background:var(--ok)} .chip.esfriando i{background:var(--warn)}
   .chip.parou i,.chip.removido i{background:var(--bad)} .chip.nao_abriu i{background:var(--accent)}
 
-  /* Navegação fixa: a página tem 8 seções e ~5.000px. */
-  .secnav{position:sticky;top:0;z-index:20;display:flex;gap:4px;overflow-x:auto;white-space:nowrap;
-    margin:0 -6px 14px;padding:8px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
-  .secnav a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px}
-  .secnav a:hover{background:var(--panel2);color:var(--txt)}
-  .secnav a span{color:var(--bad-txt)}
-  [id^="sec"]{scroll-margin-top:62px}
+  /* Menu lateral: mesmas pílulas do painel do afiliado — item ativo com barra
+     turquesa à esquerda e nada de botão em bloco cheio, que pesava. */
+  .menu{display:flex;flex-direction:column;gap:4px}
+  .menu .rotulo{font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;
+    color:#94A3B8;margin:0 0 8px 11px}
+  .menu button{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:none;border:0;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600;
+    color:#C5D4E4;cursor:pointer;font-family:inherit;
+    transition:background .18s ease-out,color .18s ease-out}
+  .menu button:hover{background:rgba(255,255,255,.06);color:#fff}
+  .menu button[aria-selected="true"]{background:rgba(121,199,197,.14);color:#fff}
+  .menu button[aria-selected="true"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;
+    width:3px;border-radius:3px;background:#79C7C5}
+  .menu button .ic{flex:0 0 auto;width:17px;display:flex;justify-content:center;opacity:.9}
+  .menu button .qtd{margin-left:auto;background:rgba(255,255,255,.08);color:#C7EEEA;
+    border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700}
+  .menu button[aria-selected="true"] .qtd{background:rgba(121,199,197,.28);color:#fff}
+  .menu button .qtd:empty{display:none}
+  .painel{display:none}
+  .painel.on{display:block}
+  /* Título da aba: no desktop o menu já rotula, e no celular ele vira uma
+     faixa rolável sem contexto — o h2 repõe o contexto. */
+  .painel>h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted2);
+    font-weight:700;margin:0 0 12px}
+  [id^="sec"]{scroll-margin-top:18px}
+  /* Abaixo de 981 a lateral vira faixa petróleo no topo — mesmo ponto de quebra
+     do painel, pra barra recolhida não brigar com o conteúdo. Marca e botões
+     dividem a primeira linha e o menu desce pra segunda, senão a faixa fica com
+     três andares e come a tela no celular. */
+  @media (max-width:980px){
+    .wrap{grid-template-columns:1fr}
+    .side{position:sticky;top:0;z-index:30;height:auto;padding:10px 14px 8px;
+      border-right:0;border-bottom:1px solid #1A314B;
+      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px}
+    .brand{grid-column:1;grid-row:1;flex-direction:row;align-items:center;gap:10px;margin:0}
+    .brand-lockup{height:38px}
+    .brand .tag{display:none}
+    .acoes-topo{grid-column:2;grid-row:1;margin:0;padding:0}
+    .menu{grid-column:1 / -1;grid-row:2;flex-direction:row;overflow-x:auto;gap:4px;scrollbar-width:none}
+    .menu .rotulo{display:none}
+    .menu button{width:auto;white-space:nowrap;padding:8px 12px;font-size:13px}
+    .menu button .ic{display:none}
+    .menu button[aria-selected="true"]::before{left:8px;right:8px;top:auto;bottom:2px;
+      width:auto;height:2px}
+    .main{padding:18px 16px 40px}
+    .rolar{margin:0 -16px;padding:0 16px}
+  }
 
   /* O invisível: dentro da manutenção os números são inventário, não dinheiro. */
   #inventario .num b{font-size:19px}
-  .aviso{font-size:13.5px;border-radius:10px;padding:11px 13px;margin-top:12px}
+  .aviso{font-size:13.5px;border-radius:12px;padding:12px 14px;margin-top:12px}
   .aviso.bom{background:var(--ok-bg2);border:1px solid var(--ok-line);color:var(--ok-suave)}
   .aviso.mau{background:var(--bad-bg);border:1px solid var(--bad-line);color:var(--bad-txt)}
   .aviso.at{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-txt)}
@@ -185,7 +367,7 @@
      não como mais um cartão de conteúdo. */
   .alerta{display:flex;gap:13px;background:linear-gradient(100deg,var(--warn-bg),var(--warn-bg2));
     border:1px solid var(--warn-line);border-left:3px solid var(--warn);
-    border-radius:12px;padding:15px 17px;margin-bottom:16px;font-size:13.5px;line-height:1.55}
+    border-radius:16px;padding:15px 18px;margin-bottom:16px;font-size:13.5px;line-height:1.55}
   .alerta .sinal{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--warn-halo);
     color:var(--warn-txt);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
   .alerta b{color:var(--warn-txt)}
@@ -208,7 +390,7 @@
   .alerta.mau{background:var(--bad-bg);border-color:var(--bad-line);border-left-color:var(--bad)}
   .alerta.mau .sinal{background:var(--bad-bg);color:var(--bad-txt)}
   .alerta.mau b{color:var(--bad-txt)}
-  .solta{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;
+  .solta{border:1.5px dashed var(--line);border-radius:16px;padding:26px 18px;text-align:center;
     background:var(--solta-bg);transition:border-color .15s,background .15s}
   .solta.ativo{border-color:var(--accent);background:var(--info-bg2)}
   .solta.cheio{border-style:solid;border-color:var(--ok-line2);background:var(--ok-bg2)}
@@ -219,7 +401,9 @@
   .topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
   .filtros{display:flex;gap:6px;flex-wrap:wrap}
   .filtros button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
-    border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
+    border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;
+    transition:background .18s ease-out,color .18s ease-out,border-color .18s ease-out}
+  .filtros button:hover{background:var(--hover);color:var(--txt)}
   .filtros button.on{background:var(--info-bg);color:var(--info-txt);border-color:var(--accent)}
   /* Estado como ponto colorido, não pílula. Com 41 linhas, 41 pílulas viravam um
      campo de retângulos coloridos competindo com o dinheiro pela atenção. */
@@ -264,8 +448,9 @@
   .fatia i{display:block;height:100%;border-radius:4px;
     background:linear-gradient(90deg,var(--ok),var(--ok-forte))}
 
-  .mini{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:7px;
-    padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .12s}
+  .mini{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:8px;
+    padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;
+    transition:background .18s ease-out,color .18s ease-out,border-color .18s ease-out}
   tbody tr:hover .mini{color:var(--txt);border-color:var(--line2)}
   .mini:hover{background:var(--hover2)}
   .mini.done{background:var(--ok);border-color:var(--ok);color:var(--btn-txt)}
@@ -280,7 +465,7 @@
   .quem .em.ct{color:var(--info-txt)}
   /* Metas: uma linha por afiliado, barra até a próxima faixa. */
   .fxs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-  .fx{font-size:12.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+  .fx{font-size:12.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
   .fx b{color:var(--txt)}
   .meta{display:grid;grid-template-columns:minmax(180px,260px) 1fr minmax(150px,210px);gap:12px;align-items:center;
     padding:7px 0;border-bottom:1px solid var(--linha);font-size:13px}
@@ -295,7 +480,7 @@
     border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
   tr.mais td{text-align:center;padding:12px 6px}
   tr.mais:hover{background:transparent}
-  .rolar{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -20px;padding:0 20px}
+  .rolar{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -40px;padding:0 40px}
   /* Detalhe do afiliado: linha extra embaixo da dele. */
   tr.det td{background:var(--panel2);padding:0}
   @media (min-width:640px) and (max-width:1199px){ tr.det{grid-column:1/-1} }
@@ -372,46 +557,69 @@
 <body>
 
 <div id="loginBox" class="card hidden">
-  <h1 style="font-size:17px">Acesso admin</h1>
+  <div class="login-marca">
+    <img src="/afiliados/logo+nome.png" alt="ZappDetect">
+  </div>
+  <div class="login-corpo">
+  <h1 style="font-size:22px">Acesso admin</h1>
   <p class="sub" style="margin-bottom:16px">Mesma conta do painel.</p>
   <label for="loginEmail">E-mail</label>
   <input id="loginEmail" type="email" autocomplete="username">
   <label for="loginPass" style="margin-top:12px">Senha</label>
   <input id="loginPass" type="password" autocomplete="current-password">
-  <button class="btn" id="btnLogin" style="width:100%;margin-top:14px">Entrar</button>
+  <button class="btn" id="btnLogin" style="width:100%;margin-top:16px">Entrar</button>
   <div id="loginErro" class="aviso mau hidden"></div>
+  </div>
 </div>
 
 <div class="wrap hidden" id="app">
-  <div class="brand">
-    <div class="mark">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
-           stroke-linecap="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"></circle><path d="M11 7.5v3.5l2.5 1.6"></path><path d="M16.2 16.2 21 21"></path>
-      </svg>
+  <aside class="side">
+    <div class="brand">
+      <img class="brand-lockup" src="/afiliados/logo+nome.png" alt="ZappDetect">
+      <div class="brand-txt">
+        <div class="tag">Admin do programa de afiliados</div>
+      </div>
     </div>
-    <div>
-      <div class="nm">ZappDetect</div>
-      <div class="tag">Admin do programa de afiliados</div>
-    </div>
+    <nav class="menu" role="tablist" aria-label="Seções do painel">
+      <p class="rotulo">Painel</p>
+      <button type="button" role="tab" data-aba="visao" aria-selected="true" aria-controls="tab-visao" id="btnAbaVisao">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+        Visão geral</button>
+      <button type="button" role="tab" data-aba="alertas" aria-selected="false" aria-controls="tab-alertas" id="btnAbaAlertas">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2.6 20h18.8L12 3z"/><path d="M12 9.5v4M12 17h.01"/></svg></span>
+        Alertas <span class="qtd" id="navAlertas"></span></button>
+      <button type="button" role="tab" data-aba="ranking" aria-selected="false" aria-controls="tab-ranking" id="btnAbaRanking">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
+        Ranking</button>
+      <button type="button" role="tab" data-aba="ofertas" aria-selected="false" aria-controls="tab-ofertas" id="btnAbaOfertas">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3V10.5z"/><path d="M9 21v-6h6v6"/></svg></span>
+        Ofertas</button>
+      <button type="button" role="tab" data-aba="numeros" aria-selected="false" aria-controls="tab-numeros" id="btnAbaNumeros">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17l5-5 4 3 6-7"/><path d="M3 21h18"/></svg></span>
+        Números</button>
+      <button type="button" role="tab" data-aba="afiliados" aria-selected="false" aria-controls="tab-afiliados" id="btnAbaAfiliados">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0"/><path d="M17 8.5h4M19 6.5v4"/></svg></span>
+        Afiliados</button>
+      <button type="button" role="tab" data-aba="produtos" aria-selected="false" aria-controls="tab-produtos" id="btnAbaProdutos">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span>
+        Produtos</button>
+      <button type="button" role="tab" data-aba="ferramentas" aria-selected="false" aria-controls="tab-ferramentas" id="btnAbaFerramentas">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 1 5.4 5.2L10 20.6a2.3 2.3 0 0 1-3.2-3.2L16.9 7.3"/><path d="M14.5 5.5 17 3"/></svg></span>
+        Ferramentas</button>
+    </nav>
     <div class="acoes-topo">
       <button class="tema" id="btnTema" type="button" aria-label="Alternar tema claro e escuro"></button>
       <button class="btn sec" id="btnSair" style="padding:8px 14px;font-size:13px">Sair</button>
     </div>
-  </div>
+  </aside>
 
-  <h1>Afiliados <span style="color:#38bdf8;font-size:0.65em;vertical-align:middle;">PAGGINS</span></h1>
+  <div class="main">
+
+  <h1>Afiliados <span style="color:var(--accent-txt);font-size:0.65em;vertical-align:middle;">PAGGINS</span></h1>
   <p class="sub">Afiliados da plataforma Paggins — separados do painel PerfectPay.</p>
 
-  <!-- Ordem de uso: números, o que pede ação, quem (ranking), onde (ofertas) e
-       só depois as conferências. O ranking era a última seção, a 2.400px do
-       topo, embaixo de cinco alertas e das ofertas. -->
-  <nav class="secnav" aria-label="Seções">
-    <a href="#secResumo">Resumo</a><a href="#secAlertas">Alertas <span id="navAlertas"></span></a>
-    <a href="#secRanking">Ranking</a><a href="#secOfertas">Ofertas</a><a href="#secMetas">Metas</a>
-    <a href="#secOrigem">Vendas por origem</a><a href="#secDiario">Dia a dia</a><a href="#secSemanal">Semana a semana</a>
-    <a href="#secRelatorio">Relatório por e-mail</a><a href="#secTroca">Trocar link</a>
-  </nav>
+    <section class="painel on" role="tabpanel" id="tab-visao" aria-labelledby="btnAbaVisao">
+    <h2>Visão geral</h2>
 
   <div class="card" id="secResumo">
     <div class="topo" style="margin-bottom:12px">
@@ -426,6 +634,11 @@
     <div class="note" id="concentra"></div>
   </div>
 
+    </section>
+
+    <section class="painel" role="tabpanel" id="tab-alertas" aria-labelledby="btnAbaAlertas">
+    <h2>Alertas</h2>
+
   <!-- Alertas antes da tabela: é o que vira ação hoje. Recolhidos: aberto, cada
        um é um parágrafo, e os cinco juntos empurravam o ranking pra baixo. -->
   <div id="secAlertas">
@@ -434,6 +647,11 @@
     <div id="alertas"></div>
     <div id="alertasOfertas"></div>
   </div>
+
+    </section>
+
+    <section class="painel" role="tabpanel" id="tab-ranking" aria-labelledby="btnAbaRanking">
+    <h2>Ranking</h2>
 
   <div class="card" id="secRanking">
     <div class="topo">
@@ -463,6 +681,11 @@
     <div id="metas" class="sub" style="margin:12px 0 0">carregando…</div>
   </div>
 
+  </section>
+
+  <section class="painel" role="tabpanel" id="tab-ofertas" aria-labelledby="btnAbaOfertas">
+  <h2>Ofertas</h2>
+
   <!-- Ofertas: o que vende, quantos disputam cada uma e quanto depende de uma
        pessoa só. A tabela de afiliados responde "quem", esta responde "onde". -->
   <div class="card" id="secOfertas">
@@ -481,6 +704,11 @@
       Minutos de diferença é o comprador que viu dois anúncios e clicou nos dois; dias é remarketing em cima do
       público do outro. Cada venda já pagou a comissão a quem a PerfectPay atribuiu; isto é pra ver padrão, não pra estornar.</div>
   </details>
+
+  </section>
+
+  <section class="painel" role="tabpanel" id="tab-numeros" aria-labelledby="btnAbaNumeros">
+  <h2>Números</h2>
 
   <!-- Todas as vendas, não só as de afiliado: é o número que se compara com o
        relatório da PerfectPay, e sem ele o resto da tela parecia faltar venda. -->
@@ -506,6 +734,13 @@
     <div id="semanal" class="sub" style="margin:12px 0 0">carregando…</div>
     <div class="note" id="semanalNota"></div>
   </div>
+
+  </section>
+
+  <!-- Relatório e troca de link são operação, não leitura: ficam juntos em
+       Ferramentas, fora do caminho de quem só olha número. -->
+  <section class="painel" role="tabpanel" id="tab-ferramentas" aria-labelledby="btnAbaFerramentas">
+  <h2>Ferramentas</h2>
 
   <!-- Relatório semanal por e-mail: nasce desligado; prévia e teste antes. -->
   <div class="card" id="secRelatorio">
@@ -543,40 +778,58 @@
       então anúncio no ar não quebra. O link do WhatsApp não tem caminho próprio por afiliado.</div>
   </div>
 
-  <!-- ═══ Produtos Paggins ═══ -->
-  <details class="card" id="secProdutos">
-    <summary style="cursor:pointer;color:var(--muted);font-size:14px">
-      📦 Produtos Paggins — catálogo de checkouts</summary>
-    <div style="margin-top:14px">
-      <div class="note">Cada produto tem um nome, o UUID do checkout Paggins e a <b>URL do funil</b> — a página que o afiliado divulga.<br>
-        O sistema monta o link completo: <code>URL do funil + ?aff=CODIGO</code>.<br>
-        No final do funil, o visitante é redirecionado para <code>paggins.com/checkout/{uuid}?aff=CODIGO</code>.</div>
-      <div id="listaProdutos" style="margin-top:12px"></div>
-      <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
-        <label>Adicionar produtos em lote</label>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <div class="row" style="gap:8px">
-            <div style="flex:1"><label>Nomes (um por linha)</label>
-              <textarea id="prodNomes" rows="6" spellcheck="false" placeholder="ZapSpy.ai || 2027&#10;Gram Detect || 2027"></textarea></div>
-            <div style="flex:1"><label>UUIDs do checkout (um por linha)</label>
-              <textarea id="prodUuids" rows="6" spellcheck="false" placeholder="96b2acbc-083a-4871-9595-d5cb59303ae0&#10;6249a504-b77c-4884-8b55-bb4a31a77c16"></textarea></div>
-          </div>
-          <div><label>URL do funil (um por linha, mesma ordem)</label>
-            <textarea id="prodFunis" rows="6" spellcheck="false" placeholder="https://tryfidelo.com/ingles/&#10;https://tryfidelo.com/vw/"></textarea>
-            <div class="note" style="margin-top:4px;font-size:12px">Selecione da lista ou cole manualmente:</div>
-            <select id="selFunilLote" style="margin-top:4px;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg);max-width:100%">
-              <option value="">— Clique para adicionar URL de funil ao campo —</option>
-            </select>
-          </div>
-        </div>
-        <div class="note" style="margin-top:4px;font-size:12px">A URL do funil é a landing page que o visitante acessa. O código do afiliado (<code>?aff=</code>) é adicionado automaticamente.</div>
-        <div class="acoes" style="margin-top:10px">
-          <button class="btn ok" id="btnSalvarProd">Salvar produtos</button>
-        </div>
-        <div id="saidaProd" class="note" style="margin-top:8px"></div>
+  </section>
+
+  <section class="painel" role="tabpanel" id="tab-produtos" aria-labelledby="btnAbaProdutos">
+  <h2>Produtos</h2>
+
+  <!-- ═══ Produtos Paggins ═══
+       `open` fixo: a aba já é só de produtos, então esconder o conteúdo atrás de
+       um clique só somava um passo. -->
+  <div class="card" id="secProdutos">
+    <div class="cat-topo">
+      <div>
+        <label style="margin:0;font-size:15px;color:var(--txt);font-weight:600">Catálogo de checkouts</label>
+        <div class="note" style="margin-top:4px">Cada cartão é a página real do funil. O link do afiliado sai do
+          que estiver marcado como <b>cadastrado</b>, no formato <code>URL do funil + ?aff=CODIGO</code> —
+          o checkout é resolvido dentro do próprio funil.</div>
+      </div>
+      <div class="cat-conta" id="catConta"></div>
+    </div>
+
+    <div class="cat-barra">
+      <input class="cat-busca" id="catBusca" type="search" placeholder="Buscar por canal, idioma ou URL…" autocomplete="off">
+      <div class="cat-filtros" id="catCanais"></div>
+      <div class="cat-filtros">
+        <button type="button" id="catSoFora">Só os que faltam</button>
+        <button type="button" id="catSoAtivos">Só cadastrados</button>
       </div>
     </div>
-  </details>
+
+    <div class="cat-novo">
+      <label for="prodFunilNovo">URL de funil fora da lista</label>
+      <div class="note" style="margin-bottom:8px">Para um funil novo, fora do padrão <code>/aff/</code>. O nome é
+        seu — aparece igual no catálogo e no painel do afiliado.</div>
+      <div class="row" style="margin-bottom:0">
+        <div><label for="prodNomeNovo">Nome do produto</label>
+          <input id="prodNomeNovo" type="text" placeholder="Ex.: Gram Detect — 50% OFF" autocomplete="off"></div>
+        <div><label for="prodFunilNovo">URL do funil</label>
+          <input id="prodFunilNovo" type="url" placeholder="https://tryfidelo.com/aff/..." autocomplete="off"></div>
+        <div style="flex:0 0 auto">
+          <label>&nbsp;</label>
+          <button class="btn ok" id="btnSalvarProd" style="white-space:nowrap">Cadastrar produto</button>
+        </div>
+      </div>
+      <div id="saidaProd" class="note"></div>
+    </div>
+
+    <div class="cat-grid" id="listaProdutos"></div>
+  </div>
+
+  </section>
+
+  <section class="painel" role="tabpanel" id="tab-afiliados" aria-labelledby="btnAbaAfiliados">
+  <h2>Afiliados</h2>
 
   <!-- ═══ Cadastrar afiliado Paggins ═══ -->
   <details class="card" id="manut" open>
@@ -598,11 +851,13 @@
       <div style="margin-top:12px">
         <label for="cadCodigo">Código do afiliado</label>
         <input id="cadCodigo" type="text" placeholder="Ex.: GUSTAV6BA2" autocomplete="off" style="max-width:300px">
+        <div class="note" style="margin-top:4px">O código entra no link final (<code>?aff=CÓDIGO</code>) de cada produto marcado.</div>
       </div>
       <div style="margin-top:16px">
-        <label>Produtos que este afiliado promove:</label>
-        <div id="cadProdutos" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div>
-        <div class="note" style="margin-top:6px">Marque os produtos que devem aparecer no painel do afiliado.</div>
+        <label for="cadProdBusca">Produtos que este afiliado promove:</label>
+        <div class="pick" id="cadPick" data-alvo="cad"></div>
+        <div class="note" style="margin-top:6px">Marque o que deve aparecer no painel dele.
+          O contador no topo mostra quantos estão marcados.</div>
       </div>
       <div class="acoes" style="margin-top:14px">
         <button class="btn ok" id="btnCadastrar">Cadastrar afiliado</button>
@@ -624,7 +879,7 @@
       <div id="gerInfo" style="margin-top:12px"></div>
       <div id="gerProdutos" style="margin-top:12px;display:none">
         <label>Produtos atribuídos (marque/desmarque):</label>
-        <div id="gerCheckboxes" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div>
+        <div class="pick" id="gerPick" data-alvo="ger"></div>
         <div class="acoes" style="margin-top:14px">
           <button class="btn ok" id="btnSalvarProdutos">Salvar alterações</button>
         </div>
@@ -632,7 +887,70 @@
       </div>
     </div>
   </details>
-</div>
+
+  <!-- ═══ Importar códigos de afiliado ═══ -->
+  <details class="card" id="importar">
+    <summary style="cursor:pointer;color:var(--muted);font-size:14px">
+      📥 Importar códigos de afiliado — planilha ou colagem</summary>
+    <div style="margin-top:16px">
+      <label>Envie o relatório de afiliados</label>
+      <div id="solta" class="solta">
+        <input id="arq" type="file" accept=".xlsx,.csv,.xls,.txt" hidden>
+        <div class="solta-txt">
+          <b>Arraste o arquivo aqui</b> ou <button type="button" class="btn sec" id="btnEscolher">escolher arquivo</button>
+          <div class="note" style="margin-top:8px">O mesmo arquivo que você baixa da PerfectPay,
+            sem editar nada. Aceita <code>.xlsx</code> e <code>.csv</code>. Eu acho as colunas pelo
+            cabeçalho, e uso só as linhas com status <b>Ativo</b> e tipo <b>Afiliado</b>.</div>
+        </div>
+        <div id="arqNome" class="hidden"></div>
+      </div>
+
+      <div class="acoes">
+        <button class="btn sec" id="btnConferirArq" disabled>Conferir arquivo</button>
+        <button class="btn ok hidden" id="btnGravarArq">Gravar</button>
+        <button class="btn sec hidden" id="btnLimparArq">Limpar</button>
+      </div>
+      <div id="saidaArq"></div>
+    </div>
+
+    <div style="margin-top:26px;border-top:1px solid var(--line);padding-top:20px">
+      <label style="margin-bottom:12px">Ou cole os códigos na mão</label>
+      <div class="row">
+        <div>
+          <label for="email">E-mail do afiliado <span style="color:var(--muted2)">(identidade dele)</span></label>
+          <input id="email" list="conhecidos" type="email" placeholder="afiliado@exemplo.com" autocomplete="off">
+          <datalist id="conhecidos"></datalist>
+        </div>
+        <div>
+          <label for="nome">Nome <span style="color:var(--muted2)">(opcional)</span></label>
+          <input id="nome" type="text" placeholder="Como aparece na PerfectPay" autocomplete="off">
+        </div>
+      </div>
+
+      <label for="texto">Cole a lista</label>
+      <textarea id="texto" spellcheck="false" placeholder="Pode colar de qualquer jeito — uma linha por código, tabela copiada, ou os links inteiros.
+
+Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
+  https://go.zappdetect.com/vw-es/abc123/?ref=PPA25XXX   (link: acerto certo)
+  Gram Espia - PPA25XXX                                  (nome do produto: acerto)
+  WhatsApp Ingles PPA25XXX                               (funil + idioma: acerto)
+  PPA25XXX                                               (só o código: guardo, sem link)"></textarea>
+      <div class="note">Nada é gravado no "Conferir". Só o "Gravar" escreve, e depois de
+        você ver o que eu entendi.</div>
+
+      <div class="acoes">
+        <button class="btn sec" id="btnConferir">Conferir</button>
+        <button class="btn ok hidden" id="btnGravar">Gravar</button>
+        <button class="btn sec hidden" id="btnLimpar">Limpar</button>
+      </div>
+      <div id="saida"></div>
+    </div>
+  </details>
+
+  </section>
+
+  </div><!-- /main -->
+</div><!-- /wrap do app -->
 
 <script>
 (function(){
@@ -673,7 +991,11 @@
   }
 
   function telaLogin(){ mostra($("loginBox"), true); mostra($("app"), false); }
-  function telaApp(){ mostra($("loginBox"), false); mostra($("app"), true); carrega(); }
+  function telaApp(){
+    mostra($("loginBox"), false); mostra($("app"), true);
+    ligaPick($("cadPick")); ligaPick($("gerPick"));
+    carrega();
+  }
 
   $("btnLogin").addEventListener("click", function(){
     var erro = $("loginErro");
@@ -732,10 +1054,13 @@
       PAINEL = d;
       $("perNome").textContent = d.periodoNome || "";
       $("rankTit").textContent = "Ranking por comissão paga · " + (d.periodoNome || "");
-      var dl = $("conhecidos"); dl.innerHTML = "";
-      d.afiliados.forEach(function(a){
-        if (a.email && a.estado !== "removido"){ var o = document.createElement("option"); o.value = a.email; dl.appendChild(o); }
-      });
+      var dl = $("conhecidos");
+      if (dl) {
+        dl.innerHTML = "";
+        (d.afiliados || []).forEach(function(a){
+          if (a.email && a.estado !== "removido"){ var o = document.createElement("option"); o.value = a.email; dl.appendChild(o); }
+        });
+      }
       pintaTopo(d.total);
       pintaAlertas(d);
       pintaFiltros(d.total.porEstado);
@@ -861,12 +1186,14 @@
     if (t.length) el.open = true;
     box.appendChild(el);
     $("btnAbreManut").addEventListener("click", function(){
+      if (window.irParaAba) window.irParaAba("afiliados");
       if ($("manut")) $("manut").open = true;
-      if ($("solta")) $("solta").scrollIntoView({ behavior: "smooth", block: "center" });
-      else if ($("secProdutos")) $("secProdutos").scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(function(){
+        if ($("solta")) $("solta").scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
     });
     var n = document.querySelectorAll("#secAlertas details.alerta").length;
-    $("navAlertas").textContent = n ? "(" + n + ")" : "";
+    $("navAlertas").textContent = n ? n : "";
   }
 
   /* ------------------------------------------------------------- metas */
@@ -1055,7 +1382,7 @@
           c.estornos + " de " + (c.vendas + c.estornos) + " (" + String(c.estornoPct).replace(".", ",") + "%)</span></div>";
       }).join("") + "<div class='note'>Mais estornos primeiro. O afiliado vê as dele no painel; vale pedir pra pausar.</div>"));
     var n = document.querySelectorAll("#secAlertas details.alerta").length;
-    $("navAlertas").textContent = n ? "(" + n + ")" : "";
+    $("navAlertas").textContent = n ? n : "";
   }
 
   function nomeFront(f){
@@ -1178,7 +1505,7 @@
         return linhaAlerta(nomeFront(f) + " · " + (f.topo.nome || "sem nome"), f.topo.pct + "% das " + f.vendas + " vendas");
       }).join("") + "<div class='note'>Vale trazer mais gente pra esses mercados antes que ele pare.</div>"));
     var n = document.querySelectorAll("#secAlertas details.alerta").length;
-    $("navAlertas").textContent = n ? "(" + n + ")" : "";
+    $("navAlertas").textContent = n ? n : "";
   }
 
   // Cartão de dinheiro com uma linha de contexto embaixo (a semana, a margem).
@@ -1219,7 +1546,10 @@
       b.addEventListener("click", function(){
         FILTRO = b.getAttribute("data-f");
         pintaFiltros(PAINEL.total.porEstado); pintaLista();
-        $("secRanking").scrollIntoView({ behavior: "smooth", block: "start" });
+        if (window.irParaAba) window.irParaAba("ranking");
+        setTimeout(function(){
+          if ($("secRanking")) $("secRanking").scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
       });
     });
 
@@ -1283,7 +1613,7 @@
         }).join("")));
     }
     var n = document.querySelectorAll("#secAlertas details.alerta").length;
-    $("navAlertas").textContent = n ? "(" + n + ")" : "";
+    $("navAlertas").textContent = n ? n : "";
   }
 
   // Alerta recolhível: o título com o número fica à vista e o detalhe abre em
@@ -2014,46 +2344,53 @@
 
   // ═══ Produtos Paggins ═══════════════════════════════════════════════
   var _produtosCache = [];
+  var _gerMarcados = null; // produtos já atribuídos ao afiliado em edição
 
   function carregaProdutos() {
     return fetch("/api/admin/afiliados/paggins/produtos", { headers: headers() })
       .then(function(r){ return r.json(); })
       .then(function(d){
         if (d.ok) _produtosCache = d.produtos || [];
+        pintaFiltrosCanal();
         renderProdutos();
         renderCheckboxes();
-        populaSelFunilLote();
         return _produtosCache;
       });
   }
 
-  // Lista de funis disponíveis em produção
+  // Funis disponíveis: SÓ a réplica sob /aff, que é o que o afiliado anuncia.
+  // As rotas antigas (/ingles/, /instagram/en/…) continuam no ar, mas os
+  // caminhos de origem divergem do funil replicado — anunciar por elas dava
+  // link diferente do que o painel do afiliado monta.
+  // Estrutura em /aff: {canal}/{idioma}/. `-iso` é a variante isolada do mesmo
+  // idioma (a página troca o título), então vai rotulada à parte para não
+  // confundir com a versão normal.
+  var AFF_BASE = "https://tryfidelo.com/aff";
+  var AFF_IDIOMAS = {
+    en: "English", es: "Español", pt: "Português", fr: "Français", it: "Italiano", de: "Deutsch"
+  };
+  // Tinder e Snapchat só foram replicados em inglês; listar os outros idiomas
+  // enchia o catálogo de cartões que davam 404. Cada canal declara os idiomas
+  // que realmente existem em /aff.
+  function funisDoCanal(canal, rotulo, opts) {
+    opts = opts || {};
+    var funis = [];
+    (opts.idiomas || ["en"]).forEach(function (slug) {
+      funis.push({ url: AFF_BASE + "/" + canal + "/" + slug + "/", label: rotulo + " — " + AFF_IDIOMAS[slug] });
+      if (opts.iso && (slug === "es" || slug === "pt")) {
+        funis.push({ url: AFF_BASE + "/" + canal + "/" + slug + "-iso/", label: rotulo + " — " + AFF_IDIOMAS[slug] + " (ISO)" });
+      }
+    });
+    return funis;
+  }
+
   var FUNIS_DISPONIVEIS = [
-    { grupo: "Instagram", funis: [
-      { url: "https://tryfidelo.com/instagram/en/", label: "Instagram — English" },
-      { url: "https://tryfidelo.com/instagram/es/", label: "Instagram — Español" },
-      { url: "https://tryfidelo.com/instagram/pt/", label: "Instagram — Português" },
-      { url: "https://tryfidelo.com/instagram/fr/", label: "Instagram — Français" },
-      { url: "https://tryfidelo.com/instagram/it/", label: "Instagram — Italiano" },
-      { url: "https://tryfidelo.com/instagram/de/", label: "Instagram — Deutsch" }
-    ]},
-    { grupo: "WhatsApp", funis: [
-      { url: "https://tryfidelo.com/whatsapp/en/", label: "WhatsApp — English" },
-      { url: "https://tryfidelo.com/whatsapp/es/", label: "WhatsApp — Español" },
-      { url: "https://tryfidelo.com/whatsapp/pt/", label: "WhatsApp — Português" },
-      { url: "https://tryfidelo.com/whatsapp/fr/", label: "WhatsApp — Français" },
-      { url: "https://tryfidelo.com/whatsapp/it/", label: "WhatsApp — Italiano" },
-      { url: "https://tryfidelo.com/whatsapp/de/", label: "WhatsApp — Deutsch" }
-    ]},
-    { grupo: "Tinder", funis: [
-      { url: "https://tryfidelo.com/tinder-en/", label: "Tinder — English" }
-    ]},
-    { grupo: "Snapchat", funis: [
-      { url: "https://tryfidelo.com/snap-en/", label: "Snapchat — English" }
-    ]},
-    { grupo: "Outros", funis: [
-      { url: "https://tryfidelo.com/fidelo/", label: "Fidelo (marca limpa)" }
-    ]}
+    { grupo: "Instagram", funis: funisDoCanal("insta-stalker", "Instagram",
+        { iso: true, idiomas: ["en", "es", "pt", "fr", "it", "de"] }) },
+    { grupo: "WhatsApp", funis: funisDoCanal("whatsapp", "WhatsApp",
+        { iso: true, idiomas: ["en", "es", "pt", "fr", "it", "de"] }) },
+    { grupo: "Tinder", funis: funisDoCanal("tinder-spy", "Tinder") },
+    { grupo: "Snapchat", funis: funisDoCanal("snap-stalker", "Snapchat") }
   ];
 
   // Coleta URLs de funil que estão em produtos mas não na lista fixa
@@ -2063,108 +2400,204 @@
     return fixos;
   }
 
-  function funisPersonalizados() {
-    var fixos = funisConhecidos();
-    var custom = {};
-    _produtosCache.forEach(function(p) {
-      if (p.funil && !fixos[p.funil] && !custom[p.funil]) custom[p.funil] = true;
-    });
-    return Object.keys(custom).sort();
+  // O seletor de funis saiu do HTML: com o catálogo de cartões, um <select> de
+  // 40 opções para escolher "Instagram — English" obrigava a adivinhar como a
+  // página é. `funisConhecidos` continua porque o catálogo separa o funil fixo
+  // do personalizado.
+
+  /* ═══ Catálogo ═══
+     Sem <select>: a escolha é por reconhecimento da página. Cada funil conhecido
+     vira um cartão; cadastrado = o afiliado recebe o link, não cadastrado = dá
+     pra cadastrar em um clique no próprio cartão. */
+  var _cat = { termo: "", canal: "", soFora: false, soAtivos: false };
+  // URL do cartão que está no modo "escolher nome". Cadastrar antes disto usava
+  // o rótulo do funil ("Instagram — English") como nome do produto, o que dava
+  // vários produtos com o mesmo nome no painel do afiliado.
+  var _catNovo = null;
+  var _catNome = "";
+  var _obsPrev = null;
+
+  // Prévia carrega só ao entrar na tela: 40 iframes de uma vez puxam o JS e as
+  // imagens de 40 funis e travam a aba.
+  function ligaPrevias(){
+    if (_obsPrev) _obsPrev.disconnect();
+    if (!("IntersectionObserver" in window)) {
+      document.querySelectorAll(".cat-prev iframe[data-src]").forEach(function(f){
+        f.src = f.dataset.src; delete f.dataset.src;
+      });
+      return;
+    }
+    _obsPrev = new IntersectionObserver(function(ents){
+      ents.forEach(function(en){
+        if (!en.isIntersecting) return;
+        var f = en.target.querySelector("iframe[data-src]");
+        if (f) { f.src = f.dataset.src; delete f.dataset.src; }
+        _obsPrev.unobserve(en.target);
+      });
+    }, { rootMargin: "250px" });
+    document.querySelectorAll(".cat-prev").forEach(function(p){ _obsPrev.observe(p); });
   }
 
-  function selectFunilHtml(idProd, valorAtual) {
-    var s = "<select data-sel-funil='" + idProd + "' style='font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg);max-width:100%'>";
-    s += "<option value=''>— Escolher funil —</option>";
-    FUNIS_DISPONIVEIS.forEach(function(g) {
-      s += "<optgroup label='" + esc(g.grupo) + "'>";
-      g.funis.forEach(function(f) {
-        var sel = (valorAtual && valorAtual === f.url) ? " selected" : "";
-        s += "<option value='" + esc(f.url) + "'" + sel + ">" + esc(f.label) + "</option>";
+  // O iframe é renderizado na largura real do layout mobile (480px) e encolhido
+  // para a largura do cartão. Sem o tamanho fixo ele herdaria a largura do
+  // cartão e o enquadramento mudaria a cada redimensionamento.
+  var LARGURA_PREVIA = 480;
+  var _obsEscala = null;
+  function ligaEscala(){
+    if (_obsEscala) _obsEscala.disconnect();
+    if (!("ResizeObserver" in window)) return;
+    _obsEscala = new ResizeObserver(function(ents){
+      ents.forEach(function(en){
+        var f = en.target.querySelector("iframe");
+        if (f) f.style.transform = "scale(" + (en.contentRect.width / LARGURA_PREVIA) + ")";
       });
-      s += "</optgroup>";
     });
-    // Funis personalizados (URLs cadastradas que não estão na lista fixa)
-    var custom = funisPersonalizados();
-    if (custom.length) {
-      s += "<optgroup label='⭐ Personalizados'>";
-      custom.forEach(function(url) {
-        var sel = (valorAtual && valorAtual === url) ? " selected" : "";
-        s += "<option value='" + esc(url) + "'" + sel + ">" + esc(url) + "</option>";
-      });
-      s += "</optgroup>";
-    }
-    var isCustom = valorAtual && !funisConhecidos()[valorAtual] && custom.indexOf(valorAtual) === -1;
-    s += "<option value='__custom__'" + (isCustom ? " selected" : "") + ">✏️ URL manual…</option>";
-    s += "</select>";
-    return s;
+    document.querySelectorAll(".cat-prev").forEach(function(p){ _obsEscala.observe(p); });
+  }
+
+  // URL que o iframe da prévia deve carregar. Funil do /aff é nosso: usa o
+  // caminho relativo. Funil fora da lista é outro site — aí o endereço tem de
+  // ser absoluto, senão o iframe pede o caminho na nossa origem e recebe 404
+  // (era o que deixava a prévia de URL externa em branco).
+  function caminhoLocal(funil){
+    try {
+      var u = new URL(funil);
+      if (!ehExterno(funil)) return u.pathname + u.search;
+      return u.href;
+    } catch(e){ return funil; }
+  }
+  function ehExterno(url){
+    try { var u = new URL(url); return !!u.hostname && !/(^|\.)tryfidelo\.com$/i.test(u.hostname); }
+    catch(e){ return false; }
+  }
+  function dominioDe(url){
+    try { return new URL(url).hostname.replace(/^www\./, ""); } catch(e){ return ""; }
+  }
+
+  function contaCatalogo(){
+    var cadastrados = {};
+    _produtosCache.forEach(function(p){ if (p.funil) cadastrados[p.funil] = true; });
+    var total = 0;
+    FUNIS_DISPONIVEIS.forEach(function(g){ total += g.funis.length; });
+    var n = 0;
+    Object.keys(cadastrados).forEach(function(u){ if (funisConhecidos()[u]) n++; });
+    var el = $("catConta");
+    if (el) el.innerHTML = "<b>" + n + "</b> de " + total + " funis cadastrados";
+  }
+
+  function pintaFiltrosCanal(){
+    var box = $("catCanais"); if (!box) return;
+    var h = "<button type='button' data-canal='' class='" + (_cat.canal ? "" : "on") + "'>Todos</button>";
+    FUNIS_DISPONIVEIS.forEach(function(g){
+      var c = canalDoFunil(g.funis[0] && g.funis[0].url) || g.grupo.toLowerCase();
+      h += "<button type='button' data-canal='" + esc(c) + "' class='" + (_cat.canal === c ? "on" : "") +
+        "'>" + esc(g.grupo) + "</button>";
+    });
+    box.innerHTML = h;
   }
 
   function renderProdutos() {
     var el = $("listaProdutos"); if (!el) return;
-    if (!_produtosCache.length) { el.innerHTML = "<div class='note'>Nenhum produto cadastrado.</div>"; return; }
-    var html = "<table style='width:100%;border-collapse:collapse;font-size:13px'>" +
-      "<tr style='border-bottom:1px solid var(--line);color:var(--muted)'>" +
-      "<th style='text-align:left;padding:6px'>Nome</th>" +
-      "<th style='text-align:left;padding:6px'>Funil</th>" +
-      "<th style='text-align:left;padding:6px'>Checkout UUID</th>" +
-      "<th style='text-align:left;padding:6px'>Ativo</th>" +
-      "<th style='padding:6px;width:40px'></th></tr>";
-    _produtosCache.forEach(function(p) {
-      var isCustom = p.funil && !FUNIS_DISPONIVEIS.some(function(g){ return g.funis.some(function(f){ return f.url === p.funil; }); });
-      html += "<tr style='border-bottom:1px solid var(--line)'>" +
-        "<td style='padding:6px'>" + esc(p.nome) + "</td>" +
-        "<td style='padding:6px'>" +
-          selectFunilHtml(p.id, p.funil) +
-          "<input type='text' value='" + esc(isCustom ? p.funil : "") + "' data-funil-manual='" + p.id + "' " +
-            "style='display:" + (isCustom ? "block" : "none") + ";width:100%;margin-top:4px;font-size:12px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg)' " +
-            "placeholder='https://meudominio.com/funil/'>" +
-        "</td>" +
-        "<td style='padding:6px;font-family:monospace;font-size:12px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis'>" + esc(p.checkout_uuid) + "</td>" +
-        "<td style='padding:6px'>" + (p.ativo ? "✅" : "❌") + "</td>" +
-        "<td style='padding:6px'><button class='mini ic' data-del-prod='" + p.id + "' title='Remover'>🗑</button></td></tr>";
-    });
-    html += "</table>";
-    el.innerHTML = html;
 
-    // Select de funil — muda ou mostra campo manual
-    el.querySelectorAll("[data-sel-funil]").forEach(function(sel){
-      sel.addEventListener("change", function(){
-        var id = sel.dataset.selFunil;
-        var manual = el.querySelector("[data-funil-manual='" + id + "']");
-        if (sel.value === "__custom__") {
-          manual.style.display = "block";
-          manual.focus();
-          return;
-        }
-        manual.style.display = "none";
-        salvaFunil(id, sel.value);
+    // Lista completa: os funis conhecidos + o que estiver cadastrado fora deles.
+    var fixos = funisConhecidos();
+    var itens = [];
+    FUNIS_DISPONIVEIS.forEach(function(g){
+      g.funis.forEach(function(f){
+        itens.push({ funil: f.url, nome: f.label, canal: canalDoFunil(f.url),
+          idioma: idiomaDoFunil(f.url), prod: null, custom: false });
       });
     });
-
-    // Input manual — salva ao sair do campo
-    el.querySelectorAll("[data-funil-manual]").forEach(function(inp){
-      inp.addEventListener("change", function(){
-        salvaFunil(inp.dataset.funilManual, inp.value.trim());
-      });
+    _produtosCache.forEach(function(p){
+      if (p.funil && fixos[p.funil]) return; // já está na lista fixa
+      // Funil de fora não tem canal nem idioma no caminho: o rótulo passa a ser
+      // o domínio dele, senão o cartão ficava com a etiqueta crua do host.
+      var fora = p.funil && ehExterno(p.funil);
+      itens.push({ funil: p.funil || "", nome: p.nome || "(sem nome)",
+        canal: fora ? null : canalDoFunil(p.funil),
+        canalRotulo: fora ? dominioDe(p.funil) : null,
+        idioma: fora ? null : idiomaDoFunil(p.funil), externo: !!fora,
+        prod: p, custom: true });
+    });
+    itens.forEach(function(it){
+      if (!it.prod && it.funil) {
+        it.prod = _produtosCache.find(function(p){ return p.funil === it.funil; }) || null;
+      }
     });
 
-    el.querySelectorAll("[data-del-prod]").forEach(function(btn){
-      btn.addEventListener("click", function(){
-        if (!confirm("Remover este produto?")) return;
-        fetch("/api/admin/afiliados/paggins/produtos/" + btn.dataset.delProd, {
-          method: "DELETE", headers: headers()
-        }).then(function(){ carregaProdutos(); });
-      });
+    var termo = _cat.termo.toLowerCase().trim();
+    var lista = itens.filter(function(it){
+      if (_cat.canal && it.canal !== _cat.canal) return false;
+      if (_cat.soFora && it.prod) return false;
+      if (_cat.soAtivos && !it.prod) return false;
+      if (!termo) return true;
+      return (it.nome + " " + (it.funil || "") + " " + (it.canalRotulo || CANAL_ROTULO[it.canal] || "") + " " + (it.idioma || ""))
+        .toLowerCase().indexOf(termo) !== -1;
     });
-  }
 
-  function salvaFunil(id, funil) {
-    fetch("/api/admin/afiliados/paggins/produtos/" + id, {
-      method: "PATCH", headers: headers(),
-      body: JSON.stringify({ funil: funil })
-    }).then(function(r){ return r.json(); }).then(function(d){
-      if (d.ok) carregaProdutos();
-    });
+    contaCatalogo();
+    if (!lista.length) {
+      el.innerHTML = "<div class='cat-vazio'>Nada encontrado com esse filtro.</div>";
+    } else {
+      el.innerHTML = lista.map(function(it){
+        var p = it.prod;
+        var rotuloCanal = it.canalRotulo || (it.canal ? (CANAL_ROTULO[it.canal] || it.canal) : null);
+        var tagCanal = rotuloCanal
+          ? "<span class='tag " + (CANAL_TAG[it.canal] || "") + "'>" + esc(rotuloCanal) + "</span>"
+          : "";
+        var selo = p
+          ? "<span class='cat-cad'>cadastrado</span>"
+          : "";
+        var externo = it.funil && ehExterno(it.funil);
+        // Site de fora costuma bloquear iframe (X-Frame-Options/CSP). Nesse caso
+        // a prévia cai num cartão com o domínio e um "Abrir" — melhor que um
+        // quadro branco que parecia erro de carregamento.
+        var prev = it.funil
+          ? "<a class='cat-prev" + (externo ? " cat-externo" : "") + "' href='" + esc(it.funil) + "' target='_blank' rel='noopener' " +
+              "title='Abrir a página em outra aba'>" +
+              "<span class='cat-carrega'>prévia</span>" +
+              (externo
+                ? "<span class='cat-externo-txt'>" + esc(dominioDe(it.funil)) + "</span>"
+                : "") +
+              "<iframe data-src='" + esc(caminhoLocal(it.funil)) + "' loading='lazy' " +
+                "title='Prévia de " + esc(it.nome) + "' tabindex='-1' scrolling='no'></iframe></a>"
+          : "<div class='cat-prev'><span class='cat-carrega'>sem URL de funil</span></div>";
+
+        var nomeHtml = p
+          ? "<input class='cat-nome-edit' data-nome-prod='" + p.id + "' value='" + esc(p.nome) + "' aria-label='Nome do produto'>"
+          : (_catNovo === it.funil
+              ? "<input class='cat-nome-edit' data-nome-novo='" + esc(it.funil) + "' " +
+                  "value='" + esc(_catNome || "") + "' placeholder='Nome do produto' aria-label='Nome do produto'>"
+              : "<div class='cat-nome'>" + esc(it.nome) + "</div>");
+
+        var acoes = p
+          ? "<div class='cat-acoes'>" +
+              "<button class='btn sec' data-abrir-prod='" + esc(caminhoLocal(it.funil || "")) + "'>Abrir</button>" +
+              "<button class='btn sec' data-del-prod='" + p.id + "'>Remover</button></div>"
+          : (_catNovo === it.funil
+              ? "<div class='cat-acoes'>" +
+                  "<button class='btn ok' data-confirmar-prod='" + esc(it.funil) + "'>Salvar</button>" +
+                  "<button class='btn sec' data-cancelar-prod='1'>Cancelar</button></div>"
+              : "<div class='cat-acoes'>" +
+                  "<button class='btn' data-add-prod='" + esc(it.funil) + "' data-add-nome='" + esc(it.nome) + "'>Cadastrar</button>" +
+                  "<button class='btn sec' data-abrir-prod='" + esc(caminhoLocal(it.funil)) + "'>Abrir</button></div>");
+
+        return "<article class='cat'>" + prev +
+          "<div class='cat-corpo'>" +
+            nomeHtml +
+            "<div class='cat-nome cat-meta' style='font-size:12px;font-weight:600;color:var(--muted)'>" +
+              tagCanal + (it.idioma ? "<span class='tag'>" + esc(it.idioma) + "</span>" : "") + selo + "</div>" +
+            (it.funil
+              ? "<div class='cat-url'>" + esc(it.funil) + "</div>"
+              : "<input class='cat-url-edit' data-funil-manual='" + (p ? p.id : "") + "' " +
+                  "placeholder='https://funil…' aria-label='URL do funil'>") +
+            acoes +
+          "</div></article>";
+      }).join("");
+    }
+
+    ligaPrevias();
+    ligaEscala();
   }
 
   function nomeCurtoFunil(url) {
@@ -2173,57 +2606,305 @@
     catch(e) { return url; }
   }
 
-  function renderCheckboxes() {
-    var el = $("cadProdutos"); if (!el) return;
-    if (!_produtosCache.length) { el.innerHTML = "<div class='note'>Cadastre produtos primeiro na aba acima.</div>"; return; }
-    el.innerHTML = "";
-    var ativos = _produtosCache.filter(function(p){ return p.ativo; });
-    var porFunil = {};
-    ativos.forEach(function(p) {
-      var f = p.funil ? nomeCurtoFunil(p.funil) : "(sem funil)";
-      if (!porFunil[f]) porFunil[f] = [];
-      porFunil[f].push(p);
+  /* ═══ Seletor de produtos ═══
+     Um renderizador só, usado no cadastro e no gerenciamento (o `data-alvo` do
+     contêiner diz qual, e o `data-cod` guarda o afiliado em edição).
+
+     Três decisões de leitura:
+       1. Agrupa por CANAL (Instagram/WhatsApp/Tinder/Snapchat), não pelo
+          caminho `aff/insta-stalker/en`, que exigia decodificar a URL.
+       2. Cada linha mostra o link real de divulgação (funil + ?aff=CODIGO):
+          é o que o afiliado vai copiar, e confirma que a URL existe.
+       3. Busca + contador + marcar/limpar: com 40+ produtos a lista rolada
+          sem filtro escondia justamente o que se procura. */
+  var CANAL_ROTULO = { "insta-stalker": "Instagram", whatsapp: "WhatsApp",
+    "tinder-spy": "Tinder", "snap-stalker": "Snapchat" };
+  var CANAL_TAG = { "insta-stalker": "i", whatsapp: "w", "tinder-spy": "t", "snap-stalker": "" };
+
+  function canalDoFunil(url) {
+    var m = /\/aff\/([^\/]+)\//.exec(url || "");
+    return m ? m[1] : null;
+  }
+  function idiomaDoFunil(url) {
+    var m = /\/aff\/[^\/]+\/([a-z]{2}(?:-iso)?)\//.exec(url || "");
+    return m ? m[1].toUpperCase().replace("-ISO", " (ISO)") : null;
+  }
+  // Funil + ?aff=CODIGO, do mesmo jeito que o painel do afiliado monta.
+  function linkDoProduto(produto, codigo) {
+    if (!produto.funil) return null;
+    if (!codigo) return produto.funil;
+    return produto.funil.replace(/#.*$/, "") +
+      (produto.funil.indexOf("?") === -1 ? "?" : "&") + "aff=" + encodeURIComponent(codigo);
+  }
+  function codigoDoAlvo(alvo) {
+    if (alvo === "cad") return ($("cadCodigo").value || "").trim().toUpperCase();
+    return ($("gerProdutos").dataset.codigo || "").trim().toUpperCase();
+  }
+
+  function produtosMarcados(alvo) {
+    // No cadastro o DOM é a fonte. No gerenciamento a fonte é `_gerMarcados`
+    // (sincronizada a cada clique), porque a busca recria os checkboxes.
+    var ids = {};
+    if (alvo === "ger" && _gerMarcados) {
+      Object.keys(_gerMarcados).forEach(function(id){ ids[id] = true; });
+      return ids;
+    }
+    var box = $(alvo === "cad" ? "cadPick" : "gerPick");
+    if (box) box.querySelectorAll("input:checked").forEach(function(cb){ ids[cb.value] = true; });
+    return ids;
+  }
+
+  function renderPick(alvo, filtro) {
+    var box = $(alvo === "cad" ? "cadPick" : "gerPick"); if (!box) return;
+    var aberto = (document.activeElement || {}).dataset;
+    var buscaAtual = filtro != null ? filtro : ((box.querySelector(".pick-busca") || {}).value || "");
+    var marcados = produtosMarcados(alvo);
+    var codigo = codigoDoAlvo(alvo);
+
+    if (!_produtosCache.length) {
+      box.innerHTML = "<div class='pick-vazio'>Nenhum produto cadastrado ainda.<br>" +
+        "Cadastre na aba <b>Produtos</b> para poder atribuir.</div>";
+      return;
+    }
+
+    var termo = buscaAtual.toLowerCase().trim();
+      var lista = _produtosCache.filter(function(p){ return p.ativo; }).filter(function(p){
+      if (!termo) return true;
+      var canalP = canalDoFunil(p.funil);
+      var rotuloP = CANAL_ROTULO[canalP] || canalP || "";
+      return (p.nome + " " + (p.funil || "") + " " + rotuloP).toLowerCase().indexOf(termo) !== -1;
     });
-    var keys = Object.keys(porFunil).sort(function(a,b){ return a === "(sem funil)" ? 1 : b === "(sem funil)" ? -1 : a.localeCompare(b); });
-    keys.forEach(function(funil) {
-      var titulo = document.createElement("div");
-      titulo.style.cssText = "font-size:12px;font-weight:600;color:var(--muted);margin-top:10px;margin-bottom:4px;text-transform:uppercase";
-      titulo.textContent = funil;
-      el.appendChild(titulo);
-      porFunil[funil].forEach(function(p) {
-        var lbl = document.createElement("label");
-        lbl.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0";
-        var cb = document.createElement("input");
-        cb.type = "checkbox"; cb.value = p.id; cb.dataset.prodId = p.id;
-        lbl.appendChild(cb);
-        lbl.appendChild(document.createTextNode(p.nome));
-        el.appendChild(lbl);
+
+    var nMarcados = Object.keys(marcados).length;
+    var h = "<div class='pick-topo'>" +
+      "<input class='pick-busca' type='search' data-pick-busca=\"" + alvo + "\" " +
+        "placeholder='Buscar por nome, canal ou idioma…' value=\"" + esc(buscaAtual) + "\" " +
+        (aberto.pickBusca === alvo ? "autofocus" : "") + ">" +
+      "<div class='pick-conta'><b>" + nMarcados + "</b> marcado" + (nMarcados === 1 ? "" : "s") + "</div>" +
+      "<div class='pick-acoes'>" +
+        "<button type='button' class='btn sec' data-pick-todos='" + alvo + "' style='padding:6px 10px;font-size:12px'>Todos</button>" +
+        "<button type='button' class='btn sec' data-pick-limpar='" + alvo + "' style='padding:6px 10px;font-size:12px'>Limpar</button>" +
+      "</div></div>" +
+      "<div class='pick-lista'>";
+
+    if (!lista.length) {
+      h += "<div class='pick-vazio'>Nada encontrado para “" + esc(buscaAtual) + "”.</div>";
+    } else {
+      // Agrupa por canal preservando a ordem alfabética dos canais.
+      var porCanal = {};
+      lista.forEach(function(p) {
+        var c = canalDoFunil(p.funil) || "outros";
+        (porCanal[c] = porCanal[c] || []).push(p);
       });
+      Object.keys(porCanal).sort().forEach(function(canal) {
+        var rotulo = CANAL_ROTULO[canal] || "Outros";
+        var tag = CANAL_TAG[canal];
+        h += "<div class='pick-grupo'>" + (tag ? "<span class='tag " + tag + "'>" + rotulo + "</span>" : rotulo) + "</div>";
+        porCanal[canal].forEach(function(p) {
+          var idioma = idiomaDoFunil(p.funil);
+          var link = linkDoProduto(p, codigo);
+          h += "<label class='pick-prod" + (marcados[p.id] ? " on" : "") + "'>" +
+            "<input type='checkbox' value='" + p.id + "' data-prod-id='" + p.id + "'" +
+              (marcados[p.id] ? " checked" : "") + ">" +
+            "<span class='pick-txt'><span class='pick-nome'>" + esc(p.nome) +
+              (idioma ? " <span class='tag'>" + esc(idioma) + "</span>" : "") + "</span>" +
+              (link
+                ? "<span class='pick-link'>" + esc(link) + "</span>"
+                : "<span class='pick-link'>⚠️ sem URL de funil — o link não será montado</span>") +
+            "</span></label>";
+        });
+      });
+    }
+    h += "</div>";
+    box.innerHTML = h;
+    if (aberto.pickBusca === alvo) {
+      var inp = box.querySelector(".pick-busca");
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    }
+  }
+
+  function renderCheckboxes(){ renderPick("cad"); }
+
+  // Liga os eventos de um seletor (delegação: o conteúdo é recriado a cada render).
+  function ligaPick(box) {
+    if (!box || box.dataset.ligado) return;
+    box.dataset.ligado = "1";
+    // `_gerMarcados` é a fonte da verdade no gerenciamento: os checkboxes são
+    // recriados a cada busca, então marcado-escondido precisa viver fora do DOM.
+    function sincroniza(cb) {
+      if (box.dataset.alvo !== "ger" || !_gerMarcados) return;
+      if (cb.checked) _gerMarcados[cb.value] = true;
+      else delete _gerMarcados[cb.value];
+    }
+    box.addEventListener("input", function(e) {
+      if (e.target.dataset.pickBusca) renderPick(e.target.dataset.pickBusca, e.target.value);
+    });
+    box.addEventListener("change", function(e) {
+      if (e.target.type !== "checkbox") return;
+      sincroniza(e.target);
+      renderPick(box.dataset.alvo);
+    });
+    box.addEventListener("click", function(e) {
+      var t = e.target;
+      if (t.dataset.pickTodos) {
+        // Marca só o que está visível pelo filtro atual.
+        var termo = ((box.querySelector(".pick-busca") || {}).value || "").toLowerCase().trim();
+        _produtosCache.filter(function(p){ return p.ativo; }).forEach(function(p){
+          if (termo && (p.nome + " " + (p.funil || "")).toLowerCase().indexOf(termo) === -1) return;
+          var cb = box.querySelector("input[data-prod-id='" + p.id + "']");
+          if (cb) { cb.checked = true; sincroniza(cb); }
+        });
+        renderPick(box.dataset.alvo);
+      }
+      if (t.dataset.pickLimpar) {
+        box.querySelectorAll("input[type=checkbox]").forEach(function(cb){ cb.checked = false; sincroniza(cb); });
+        renderPick(box.dataset.alvo);
+      }
     });
   }
 
-  // Salvar produtos em lote
+  // Cadastro de produto (URL fora da lista) e ações do catálogo
   document.addEventListener("click", function(e){
     if (e.target.id === "btnSalvarProd") {
-      var nomes = ($("prodNomes").value || "").split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
-      var uuids = ($("prodUuids").value || "").split("\n").map(function(s){ return s.trim().toLowerCase(); }).filter(Boolean);
-      var funis = ($("prodFunis").value || "").split("\n").map(function(s){ return s.trim(); });
-      if (!nomes.length || !uuids.length) { $("saidaProd").textContent = "Preencha nomes e UUIDs."; return; }
-      if (nomes.length !== uuids.length) { $("saidaProd").textContent = "As listas devem ter o mesmo número de linhas (" + nomes.length + " nomes vs " + uuids.length + " UUIDs)."; return; }
-      var produtos = nomes.map(function(n, i){ return { nome: n, checkout_uuid: uuids[i], funil: funis[i] || "" }; });
+      var nome = ($("prodNomeNovo").value || "").trim();
+      var funil = ($("prodFunilNovo").value || "").trim();
+      if (!nome) { $("saidaProd").textContent = "Preencha o nome."; return; }
+      if (!funil) { $("saidaProd").textContent = "Preencha a URL do funil."; return; }
+      // Sem protocolo a URL relativa quebraria a prévia e o link do afiliado.
+      if (!/^https?:\/\//i.test(funil)) funil = "https://" + funil;
+      try { new URL(funil); } catch (err) { $("saidaProd").textContent = "URL inválida."; return; }
       fetch("/api/admin/afiliados/paggins/produtos", {
         method: "POST", headers: headers(),
-        body: JSON.stringify({ produtos: produtos })
+        body: JSON.stringify({ produtos: [{ nome: nome, funil: funil }] })
       }).then(function(r){ return r.json(); }).then(function(d){
         if (d.ok) {
-          $("saidaProd").innerHTML = "<span style='color:var(--ok)'>✅ " + d.inseridos + " novos, " + d.atualizados + " atualizados.</span>";
-          $("prodNomes").value = ""; $("prodUuids").value = ""; $("prodFunis").value = "";
+          $("saidaProd").innerHTML = "<span style='color:var(--ok)'>✅ Produto cadastrado.</span>";
+          $("prodNomeNovo").value = ""; $("prodFunilNovo").value = "";
           carregaProdutos();
         } else {
           $("saidaProd").textContent = "Erro: " + (d.motivo || "desconhecido");
         }
       });
     }
+
+    // "Cadastrar" no cartão abre o campo de nome em vez de salvar na hora: o
+    // rótulo do funil ("Instagram — English") serve de sugestão, não de nome.
+    if (e.target.dataset.addProd !== undefined && e.target.dataset.addProd !== "") {
+      _catNovo = e.target.dataset.addProd;
+      _catNome = e.target.dataset.addNome || "";
+      renderProdutos();
+      var campo = document.querySelector("[data-nome-novo]");
+      if (campo) { campo.focus(); campo.select(); }
+      return;
+    }
+
+    // Confirma o nome digitado e cadastra
+    if (e.target.dataset.confirmarProd) {
+      var urlNovo = e.target.dataset.confirmarProd;
+      var campoNome = document.querySelector("[data-nome-novo]");
+      var nomeNovo = campoNome ? (campoNome.value || "").trim() : "";
+      if (!nomeNovo) {
+        if (campoNome) campoNome.focus();
+        $("saidaProd").textContent = "Dê um nome ao produto antes de salvar.";
+        return;
+      }
+      e.target.disabled = true;
+      fetch("/api/admin/afiliados/paggins/produtos", {
+        method: "POST", headers: headers(),
+        body: JSON.stringify({ produtos: [{ nome: nomeNovo, funil: urlNovo }] })
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.ok) { _catNovo = null; _catNome = ""; carregaProdutos(); }
+        else { e.target.disabled = false; $("saidaProd").textContent = "Erro ao cadastrar: " + (d.motivo || "desconhecido"); }
+      });
+      return;
+    }
+
+    if (e.target.dataset.cancelarProd) {
+      _catNovo = null; _catNome = "";
+      renderProdutos();
+      return;
+    }
+
+    // Abrir a página do funil em outra aba
+    if (e.target.dataset.abrirProd !== undefined && e.target.dataset.abrirProd !== "") {
+      window.open(e.target.dataset.abrirProd, "_blank", "noopener");
+    }
+
+    // Remover do catálogo
+    if (e.target.dataset.delProd) {
+      if (!confirm("Remover este produto do catálogo? Os afiliados que o usam perdem o link.")) return;
+      fetch("/api/admin/afiliados/paggins/produtos/" + e.target.dataset.delProd, {
+        method: "DELETE", headers: headers()
+      }).then(function(){ carregaProdutos(); });
+    }
+  });
+
+  // Enter salva o nome do cartão, Esc cancela
+  document.addEventListener("keydown", function(e){
+    if (!e.target.dataset.nomeNovo) return;
+    _catNome = e.target.value || "";
+    if (e.key === "Enter") {
+      e.preventDefault();
+      var b = document.querySelector("[data-confirmar-prod]");
+      if (b) b.click();
+    } else if (e.key === "Escape") {
+      _catNovo = null; _catNome = "";
+      renderProdutos();
+    }
+  });
+
+  // Renomear direto no cartão
+  document.addEventListener("change", function(e){
+    if (e.target.dataset.nomeNovo) { _catNome = e.target.value || ""; return; }
+    if (e.target.dataset.nomeProd) {
+      var novo = (e.target.value || "").trim();
+      if (!novo) { carregaProdutos(); return; }
+      fetch("/api/admin/afiliados/paggins/produtos/" + e.target.dataset.nomeProd, {
+        method: "PATCH", headers: headers(),
+        body: JSON.stringify({ nome: novo })
+      }).then(function(){ carregaProdutos(); });
+    }
+    // URL de produto personalizado editada no cartão
+    if (e.target.dataset.funilManual) {
+      var u = (e.target.value || "").trim();
+      if (!u) return;
+      fetch("/api/admin/afiliados/paggins/produtos/" + e.target.dataset.funilManual, {
+        method: "PATCH", headers: headers(),
+        body: JSON.stringify({ funil: u })
+      }).then(function(){ carregaProdutos(); });
+    }
+  });
+
+  // Busca e filtros do catálogo
+  (function ligaCatalogo(){
+    var busca = $("catBusca");
+    if (busca) busca.addEventListener("input", function(){
+      _cat.termo = busca.value; renderProdutos();
+    });
+    var canais = $("catCanais");
+    if (canais) canais.addEventListener("click", function(e){
+      if (!e.target.dataset.canal && e.target.dataset.canal !== "") return;
+      _cat.canal = e.target.dataset.canal; pintaFiltrosCanal(); renderProdutos();
+    });
+    var fora = $("catSoFora");
+    if (fora) fora.addEventListener("click", function(){
+      _cat.soFora = !_cat.soFora; _cat.soAtivos = false;
+      this.classList.toggle("on", _cat.soFora);
+      $("catSoAtivos").classList.remove("on");
+      renderProdutos();
+    });
+    var ativos = $("catSoAtivos");
+    if (ativos) ativos.addEventListener("click", function(){
+      _cat.soAtivos = !_cat.soAtivos; _cat.soFora = false;
+      this.classList.toggle("on", _cat.soAtivos);
+      $("catSoFora").classList.remove("on");
+      renderProdutos();
+    });
+  })();
+
+  /* ═══ Afiliados ═══
+     Cadastro, busca e troca de produtos de um afiliado. */
+  document.addEventListener("click", function(e){
 
     // Cadastrar afiliado
     if (e.target.id === "btnCadastrar") {
@@ -2233,7 +2914,7 @@
       if (!email) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Preencha o e-mail.</span>"; return; }
       if (!codigo) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Preencha o código.</span>"; return; }
       var ids = [];
-      ($("cadProdutos").querySelectorAll("input:checked") || []).forEach(function(cb){ ids.push(Number(cb.value)); });
+      ($("cadPick").querySelectorAll("input:checked") || []).forEach(function(cb){ ids.push(Number(cb.value)); });
       if (!ids.length) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Selecione pelo menos um produto.</span>"; return; }
       fetch("/api/admin/afiliados/paggins/cadastrar", {
         method: "POST", headers: headers(),
@@ -2242,7 +2923,7 @@
         if (d.ok) {
           $("saidaCad").innerHTML = "<span style='color:var(--ok)'>✅ Afiliado <b>" + esc(codigo) + "</b> cadastrado com " + d.produtos + " produto(s).</span>";
           $("cadNome").value = ""; $("cadEmail").value = ""; $("cadCodigo").value = "";
-          ($("cadProdutos").querySelectorAll("input:checked") || []).forEach(function(cb){ cb.checked = false; });
+          renderPick("cad");
         } else {
           $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Erro: " + esc(d.motivo || "desconhecido") + "</span>";
         }
@@ -2255,6 +2936,7 @@
       if (!cod) { $("gerInfo").innerHTML = "<span style='color:var(--bad)'>Digite o código.</span>"; return; }
       $("gerInfo").innerHTML = "<span style='color:var(--muted)'>Buscando…</span>";
       $("gerProdutos").style.display = "none";
+      _gerMarcados = null;
 
       fetch("/api/admin/afiliados/paggins/afiliado/" + encodeURIComponent(cod) + "/produtos", { headers: headers() })
         .then(function(r){ return r.json(); })
@@ -2271,26 +2953,11 @@
             ? "<span style='color:var(--ok)'>Código <b>" + esc(cod) + "</b> — " + qtd + " produto(s) atribuído(s).</span>"
             : "<span style='color:var(--muted)'>Código <b>" + esc(cod) + "</b> — nenhum produto ainda. Marque abaixo e salve.</span>";
 
-          var box = $("gerCheckboxes");
-          box.innerHTML = "";
-          if (!_produtosCache || !_produtosCache.length) {
-            box.innerHTML = "<span class='note'>Nenhum produto cadastrado. Cadastre produtos na aba \"Produtos Paggins\" primeiro.</span>";
-            $("gerProdutos").style.display = "block";
-            return;
-          }
-          _produtosCache.forEach(function(p) {
-            var lbl = document.createElement("label");
-            lbl.style.cssText = "display:flex;align-items:center;gap:6px;cursor:pointer";
-            var cb = document.createElement("input");
-            cb.type = "checkbox"; cb.value = p.id;
-            if (atuais[p.id]) cb.checked = true;
-            lbl.appendChild(cb);
-            lbl.appendChild(document.createTextNode(p.nome));
-            box.appendChild(lbl);
-          });
+          $("gerProdutos").dataset.codigo = cod;
+          _gerMarcados = atuais;
           $("gerProdutos").style.display = "block";
           $("saidaGer").innerHTML = "";
-          $("gerProdutos").dataset.codigo = cod;
+          renderPick("ger", "");
         });
     }
 
@@ -2299,7 +2966,8 @@
       var codGer = ($("gerProdutos").dataset.codigo || "").trim().toUpperCase();
       if (!codGer) { $("saidaGer").innerHTML = "<span style='color:var(--bad)'>Busque um afiliado primeiro.</span>"; return; }
       var idsGer = [];
-      ($("gerCheckboxes").querySelectorAll("input:checked") || []).forEach(function(cb){ idsGer.push(Number(cb.value)); });
+      var marcadosGer = produtosMarcados("ger");
+      Object.keys(marcadosGer).forEach(function(id){ idsGer.push(Number(id)); });
       if (!idsGer.length) { $("saidaGer").innerHTML = "<span style='color:var(--bad)'>Selecione pelo menos um produto.</span>"; return; }
 
       fetch("/api/admin/afiliados/paggins/afiliado/" + encodeURIComponent(codGer) + "/produtos", {
@@ -2308,6 +2976,9 @@
       }).then(function(r){ return r.json(); }).then(function(d){
         if (d.ok) {
           $("saidaGer").innerHTML = "<span style='color:var(--ok)'>✅ Produtos de <b>" + esc(codGer) + "</b> atualizados (" + d.produtos + " produto(s)).</span>";
+          _gerMarcados = {};
+          idsGer.forEach(function(id){ _gerMarcados[id] = true; });
+          renderPick("ger");
         } else {
           var msg = d.motivo === "afiliado_nao_encontrado" ? "Afiliado não encontrado. Cadastre primeiro na aba acima." : (d.motivo || "desconhecido");
           $("saidaGer").innerHTML = "<span style='color:var(--bad)'>Erro: " + esc(msg) + "</span>";
@@ -2316,55 +2987,85 @@
     }
   });
 
-  // Popula o select de funis para cadastro em lote
-  var _selFunilLoteReady = false;
-  function populaSelFunilLote() {
-    var sel = $("selFunilLote"); if (!sel) return;
-    sel.innerHTML = "<option value=''>— Clique para adicionar URL de funil ao campo —</option>";
-    FUNIS_DISPONIVEIS.forEach(function(g) {
-      var og = document.createElement("optgroup");
-      og.label = g.grupo;
-      g.funis.forEach(function(f) {
-        var o = document.createElement("option");
-        o.value = f.url; o.textContent = f.label;
-        og.appendChild(o);
-      });
-      sel.appendChild(og);
-    });
-    var custom = funisPersonalizados();
-    if (custom.length) {
-      var og2 = document.createElement("optgroup");
-      og2.label = "⭐ Personalizados";
-      custom.forEach(function(url) {
-        var o = document.createElement("option");
-        o.value = url; o.textContent = url;
-        og2.appendChild(o);
-      });
-      sel.appendChild(og2);
-    }
-    if (!_selFunilLoteReady) {
-      _selFunilLoteReady = true;
-      sel.addEventListener("change", function() {
-        if (!sel.value) return;
-        var ta = $("prodFunis");
-        if (ta) {
-          var cur = ta.value.trim();
-          ta.value = cur ? cur + "\n" + sel.value : sel.value;
-        }
-        sel.selectedIndex = 0;
-      });
-    }
-  }
-
   // Carrega produtos ao iniciar (após login)
   var _telaAppOriginal = telaApp;
   telaApp = function() {
     _telaAppOriginal();
     try { carregaProdutos(); } catch(e) { console.error("[paggins] carregaProdutos:", e); }
-    try { populaSelFunilLote(); } catch(e) { console.error("[paggins] populaSelFunilLote:", e); }
   };
 
+  // O código digitado entra no link exibido em cada produto.
+  var _cadCodigoTimer = null;
+  $("cadCodigo").addEventListener("input", function() {
+    clearTimeout(_cadCodigoTimer);
+    _cadCodigoTimer = setTimeout(function(){ renderPick("cad"); }, 200);
+  });
+
   if (token) telaApp(); else telaLogin();
+})();
+
+/**
+ * Abas com menu lateral.
+ *
+ * A tela era um rolo de ~5.000px com um menu de âncoras: para chegar em "Metas"
+ * era rolar, e o menu horizontal escondia as seções seguintes fora da viewport.
+ * Agora cada grupo é uma aba, o menu é lateral e a escolha fica guardada — quem
+ * trabalha em "Ranking" volta nele, não no "Visão geral".
+ *
+ * Bloco próprio, fora do IIFE principal, pelo mesmo motivo do alternador de
+ * tema: navegação não pode depender de nenhuma chamada de API ter dado certo.
+ */
+(function(){
+  var CHAVE_ABA = "afl_paggins_aba";
+  var nav = document.querySelector(".side .menu");
+  if (!nav) return;
+  var botoes = [].slice.call(nav.querySelectorAll("button[data-aba]"));
+
+  function pinta(aba, focar){
+    botoes.forEach(function(b){
+      var meu = b.getAttribute("data-aba") === aba;
+      b.setAttribute("aria-selected", meu ? "true" : "false");
+      b.tabIndex = meu ? 0 : -1;
+    });
+    document.querySelectorAll(".painel").forEach(function(p){
+      p.classList.toggle("on", p.id === "tab-" + aba);
+    });
+    if (focar) {
+      // Mostrar uma aba escondida não muda o scroll: sem isto, trocar de aba de
+      // dentro de uma tabela longa jogava o topo da nova aba para fora da tela.
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function abre(aba, focar){
+    if (!document.getElementById("tab-" + aba)) return;
+    try { localStorage.setItem(CHAVE_ABA, aba); } catch(e){}
+    pinta(aba, focar);
+  }
+
+  botoes.forEach(function(b){
+    b.addEventListener("click", function(){ abre(b.getAttribute("data-aba"), true); });
+    // Setas como em tablist de verdade; Home/End vão às pontas.
+    b.addEventListener("keydown", function(e){
+      var i = botoes.indexOf(b), alvo = null;
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") alvo = botoes[(i + 1) % botoes.length];
+      else if (e.key === "ArrowUp" || e.key === "ArrowLeft") alvo = botoes[(i - 1 + botoes.length) % botoes.length];
+      else if (e.key === "Home") alvo = botoes[0];
+      else if (e.key === "End") alvo = botoes[botoes.length - 1];
+      if (!alvo) return;
+      e.preventDefault();
+      alvo.focus();
+      abre(alvo.getAttribute("data-aba"), false);
+    });
+  });
+
+  // Exposto pro resto da tela poder levar o usuário a uma aba antes de rolar
+  // até um cartão dela (o alerta de "envie o relatório" faz isso).
+  window.irParaAba = abre;
+
+  var salva = null;
+  try { salva = localStorage.getItem(CHAVE_ABA); } catch(e){}
+  pinta(salva && document.getElementById("tab-" + salva) ? salva : "visao", false);
 })();
 
 /**
