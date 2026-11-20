@@ -27,6 +27,9 @@
  */
 
 const pool = require('../database');
+// Consultas de analytics são varreduras de 30-365 dias: vão no pool de leitura,
+// que tem timeout de 90s e conexões próprias, para não disputar com os blasts.
+const poolLeitura = pool.leitura || pool;
 const { afiliacaoRemovida, REMOVIDOS, config, codigoValido } = require('./afiliados-mapa');
 const { usdBrl } = require('./cotacao');
 
@@ -55,7 +58,7 @@ let _voando = null;
  * de 5%.
  */
 async function linhasFront() {
-    const { rows } = await pool.queryRetry(`
+    const { rows } = await poolLeitura.queryRetry(`
         WITH v AS (
             SELECT t.status = 'approved' AS ap, t.created_at,
                    t.value::numeric AS venda,
@@ -95,7 +98,7 @@ async function linhasFront() {
  * a venda de WhatsApp inglês vale ~US$ 94 pro afiliado, não os US$ 36 do front.
  */
 async function upsellPorFront() {
-    const { rows } = await pool.queryRetry(`
+    const { rows } = await poolLeitura.queryRetry(`
         WITH v AS (
             SELECT m.grupo, m.front, m.funil, m.idioma, LOWER(t.email) AS em, t.created_at,
                    (x->>'commission_amount')::numeric AS comissao
@@ -133,7 +136,7 @@ async function upsellPorFront() {
  * confiável descartava, e o Instagram nunca aparecia.
  */
 async function visitas() {
-    const { rows } = await pool.queryRetry(`
+    const { rows } = await poolLeitura.queryRetry(`
         WITH vis AS (
             SELECT e.visitor_id, e.created_at, e.metadata->>'source' AS src,
                    UPPER(substring(e.page_url from '[?&]ref=([A-Z0-9]{4,})')) AS cod
@@ -169,7 +172,7 @@ async function visitas() {
 
 /** País de quem compra cada front, 30 dias. O webhook traz o ISO (US, AU, GB). */
 async function paises() {
-    const { rows } = await pool.queryRetry(`
+    const { rows } = await poolLeitura.queryRetry(`
         SELECT m.funil, m.idioma, UPPER(t.raw_data::jsonb -> 'customer' ->> 'country') AS pais,
                COUNT(*)::int AS n
           FROM transactions t
@@ -189,7 +192,7 @@ async function paises() {
  * é o relógio do afiliado e o da conta de anúncio dele.
  */
 async function horas() {
-    const { rows } = await pool.queryRetry(`
+    const { rows } = await poolLeitura.queryRetry(`
         SELECT EXTRACT(ISODOW FROM t.created_at AT TIME ZONE '${TZ}')::int AS dow,
                EXTRACT(HOUR FROM t.created_at AT TIME ZONE '${TZ}')::int AS h,
                COUNT(*)::int AS n
@@ -390,7 +393,7 @@ async function consulta() {
 async function ofertasAdmin() {
     const [rows, { rows: n }, up, vis, pais, hr] = await Promise.all([
         linhasFront(),
-        pool.queryRetry(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos GROUP BY grupo`),
+        poolLeitura.queryRetry(`SELECT grupo, MAX(nome) nome FROM afiliado_codigos GROUP BY grupo`),
         upsellPorFront(), visitas(), paises(), horas(),
     ]);
     return enriquece(agrega(rows, new Map(n.map((x) => [x.grupo, x.nome])), up), vis, pais, hr);
@@ -464,7 +467,7 @@ async function consultaPlacar() {
     // o status da MESMA transação: a venda some do 'approved' e o número do
     // afiliado cai sem explicação. Medido em 30 dias: 871 chargebacks e 106
     // reembolsos contra 5.508 aprovadas, e 94% das estornadas mantêm o commission.
-    const { rows } = await pool.queryRetry(`
+    const { rows } = await poolLeitura.queryRetry(`
         WITH v AS (
             SELECT m.grupo, m.funil, m.idioma, m.front, t.status,
                    to_char(t.created_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD') AS dia,
@@ -711,7 +714,7 @@ async function placar({ codigo, email }) {
     // código colado, o dono legítimo recebia os links e o placar sumia calado.
     // Grupo sem e-mail nenhum não passa aqui, ao contrário dos links: o que sai
     // é faturamento.
-    const { rows } = await pool.queryRetry(`
+    const { rows } = await poolLeitura.queryRetry(`
         SELECT grupo, MAX(nome) nome FROM afiliado_codigos
          WHERE grupo = (SELECT grupo FROM afiliado_codigos WHERE codigo = $1)
          GROUP BY grupo
@@ -728,7 +731,7 @@ async function placar({ codigo, email }) {
  * e é o número que o afiliado abre o painel pra ver.
  */
 async function ritmoDoGrupo(grupo) {
-    const { rows } = await pool.queryRetry(`
+    const { rows } = await poolLeitura.queryRetry(`
         WITH s AS (
             SELECT (x->>'commission_amount')::numeric AS c,
                    (t.created_at AT TIME ZONE '${TZ}')::date AS dia,
@@ -760,7 +763,7 @@ async function ritmoDoGrupo(grupo) {
 async function metaDoGrupo(grupo) {
     const cfg = await config('metas');
     if (!cfg || !Array.isArray(cfg.faixas) || !cfg.faixas.length) return null;
-    const { rows } = await pool.queryRetry(`
+    const { rows } = await poolLeitura.queryRetry(`
         SELECT COALESCE(SUM((x->>'commission_amount')::numeric), 0)::float8 AS c
           FROM transactions t
           CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
@@ -822,13 +825,13 @@ async function vendasCsv({ codigo, email }) {
     if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(mail)) return { ok: false, motivo: 'email_invalido' };
     if (afiliacaoRemovida(mail)) return { ok: false, motivo: 'removido' };
 
-    const { rows: dono } = await pool.queryRetry(`
+    const { rows: dono } = await poolLeitura.queryRetry(`
         SELECT grupo FROM afiliado_codigos
          WHERE grupo = (SELECT grupo FROM afiliado_codigos WHERE codigo = $1)
          GROUP BY grupo HAVING BOOL_OR(LOWER(email) = $2)`, [cod, mail]);
     if (!dono.length) return { ok: false, motivo: 'nao_confere' };
 
-    const { rows } = await pool.queryRetry(`
+    const { rows } = await poolLeitura.queryRetry(`
         SELECT to_char(t.created_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD HH24:MI') AS quando,
                t.product, t.status, m.funil, m.idioma, m.front,
                (x->>'commission_amount')::numeric AS comissao,

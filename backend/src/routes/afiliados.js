@@ -16,6 +16,7 @@ const { desempenho, placar, vendasCsv } = require('../services/afiliados-desempe
 const { baseLinks } = require('../lib/link-base');
 const { usdBrl } = require('../services/cotacao');
 const dominio = require('../services/afiliado-dominio');
+const pool = require('../database');
 
 // Token de anúncio (UPSELL_AD_TOKEN), num lugar só: vai nos parâmetros de URL do
 // Meta e marca a venda como tráfego pago. Sai do /links E do /desempenho — o

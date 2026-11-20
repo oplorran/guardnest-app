@@ -13,6 +13,9 @@ const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../middleware');
 const pool = require('../database');
+// Analytics/relatórios usam o pool de leitura (timeout 90s, conexões próprias):
+// são varreduras pesadas que não podem disputar vaga com os crons de blast.
+const poolLeitura = pool.leitura || pool;
 const mapa = require('../services/afiliados-mapa');
 const { leTabela } = require('../services/xlsx-simples');
 const { baseLinks } = require('../lib/link-base');
@@ -44,15 +47,15 @@ router.get('/resumo', async (req, res) => {
         const pf = platFilter(req);
         const pw = pf ? `WHERE plataforma = $1` : '';
         const pp = pf ? [pf] : [];
-        const { rows: t } = await pool.query(`
+        const { rows: t } = await poolLeitura.query(`
             SELECT COUNT(*)::int codigos,
                    COUNT(*) FILTER (WHERE front)::int fronts,
                    COUNT(DISTINCT grupo)::int afiliados,
                    COUNT(DISTINCT grupo) FILTER (WHERE grupo LIKE 'e:%')::int com_email
               FROM afiliado_codigos ${pw}`, pp);
-        const { rows: o } = await pool.query(
+        const { rows: o } = await poolLeitura.query(
             `SELECT origem, COUNT(*)::int n FROM afiliado_codigos ${pw} GROUP BY 1 ORDER BY 2 DESC`, pp);
-        const { rows: f } = await pool.query(`
+        const { rows: f } = await poolLeitura.query(`
             WITH vistos AS (
                 SELECT DISTINCT x->>'affiliation_code' c
                   FROM transactions t, jsonb_array_elements(t.raw_data::jsonb->'commission') x
@@ -130,7 +133,7 @@ router.get('/painel', async (req, res) => {
         const pf = platFilter(req);
         const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
         const pfWhere = pf ? `WHERE plataforma = '${pf}'` : '';
-        const { rows } = await pool.query(`
+        const { rows } = await poolLeitura.query(`
             WITH v AS (
                 SELECT m.grupo, t.created_at, t.status = 'approved' AS ap,
                        (x->>'commission_amount')::numeric AS comissao,
@@ -297,7 +300,7 @@ router.get('/ofertas', async (req, res) => {
 router.get('/diario', async (req, res) => {
     try {
         const TZ = 'America/Sao_Paulo';
-        const { rows } = await pool.query(`
+        const { rows } = await poolLeitura.query(`
             WITH t AS (
                 SELECT (t.created_at AT TIME ZONE '${TZ}') AS l,
                        (SELECT SUM((x->>'commission_amount')::numeric)
@@ -348,7 +351,7 @@ router.get('/cruzados', async (req, res) => {
         const pf = platFilter(req);
         const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
         const pfWhere = pf ? `WHERE plataforma = '${pf}'` : '';
-        const { rows } = await pool.query(`
+        const { rows } = await poolLeitura.query(`
             WITH f AS (
                 SELECT LOWER(t.email) AS em, m.grupo, MIN(t.created_at) AS quando,
                        string_agg(DISTINCT t.product, ', ') AS produtos
@@ -588,7 +591,7 @@ router.get('/semanal', async (req, res) => {
     try {
         const pf = platFilter(req);
         const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
-        const { rows } = await pool.query(`
+        const { rows } = await poolLeitura.query(`
             WITH v AS (
                 SELECT m.grupo, t.created_at, (x->>'commission_amount')::numeric AS comissao
                   FROM transactions t
@@ -632,7 +635,7 @@ router.get('/origem', async (req, res) => {
         const pf = platFilter(req);
         const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
         const dias = [1, 7, 30].includes(Number(req.query.dias)) ? Number(req.query.dias) : 7;
-        const { rows } = await pool.query(`
+        const { rows } = await poolLeitura.query(`
             WITH t AS (
                 SELECT t.value::numeric AS valor, t.raw_data::jsonb AS rd,
                        (SELECT x FROM jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
@@ -753,7 +756,12 @@ router.get('/paggins/produtos', authenticateToken, async (_req, res) => {
 
 /**
  * POST /paggins/produtos — upsert em lote.
- * Body: { produtos: [{ nome, checkout_uuid, funil?, ativo? }] }
+ * Body: { produtos: [{ nome, funil?, ativo?, checkout_uuid? }] }
+ *
+ * O UUID do checkout passou a ser opcional: o link do afiliado sai da URL do
+ * funil, e o checkout já é resolvido lá dentro. O produto é identificado pelo
+ * NOME — repetir um nome existente atualiza aquele produto em vez de criar
+ * outro. Produto sem nome é ignorado.
  */
 router.post('/paggins/produtos', authenticateToken, async (req, res) => {
     try {
@@ -761,22 +769,24 @@ router.post('/paggins/produtos', authenticateToken, async (req, res) => {
         if (!Array.isArray(produtos) || !produtos.length) {
             return res.json({ ok: false, motivo: 'lista_vazia' });
         }
-        let inseridos = 0, atualizados = 0;
+        let inseridos = 0, atualizados = 0, ignorados = 0;
         for (const p of produtos) {
             const nome = (p.nome || '').trim();
-            const uuid = (p.checkout_uuid || '').trim().toLowerCase();
-            if (!nome || !uuid) continue;
+            if (!nome) { ignorados++; continue; }
+            const uuid = (p.checkout_uuid || '').trim().toLowerCase() || null;
             const ativo = p.ativo !== false;
             const funil = (p.funil || '').trim() || null;
             const r = await pool.query(
                 `INSERT INTO paggins_produtos (nome, checkout_uuid, funil, ativo)
                  VALUES ($1, $2, $3, $4)
-                 ON CONFLICT (checkout_uuid) DO UPDATE
-                    SET nome = EXCLUDED.nome, funil = EXCLUDED.funil, ativo = EXCLUDED.ativo
+                 ON CONFLICT (nome) DO UPDATE
+                    SET checkout_uuid = COALESCE(EXCLUDED.checkout_uuid, paggins_produtos.checkout_uuid),
+                        funil = COALESCE(EXCLUDED.funil, paggins_produtos.funil),
+                        ativo = EXCLUDED.ativo
                  RETURNING (xmax = 0) AS inserido`, [nome, uuid, funil, ativo]);
             if (r.rows[0]?.inserido) inseridos++; else atualizados++;
         }
-        res.json({ ok: true, inseridos, atualizados });
+        res.json({ ok: true, inseridos, atualizados, ignorados });
     } catch (e) {
         console.error('[admin-afiliados] POST /paggins/produtos:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
