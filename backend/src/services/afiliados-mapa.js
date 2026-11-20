@@ -63,13 +63,14 @@ const TABELA = 'afiliado_codigos';
 
 // Formato de código por plataforma:
 //   PerfectPay: PPA + 3+ alfanuméricos  (ex: PPAB7FVD, PPA25KTV)
-//   Paggins:    3+ letras + 2+ dígitos  (ex: VINICI8087, MARK4521)
+//   Paggins:    3+ letras no início, depois alfanumérico com pelo menos 1 dígito
+//               (ex: VINICI8087, GUSTAV6BA2, MARK4521)
 // O padrão combinado é usado em validação, extração de colagem e queries.
 const RE_CODIGO_PP = /PPA[0-9A-Z]{3,}/gi;
-const RE_CODIGO_PG = /[A-Z]{3,}[0-9]{2,}/gi;
-const RE_CODIGO_AMBOS = /(?:PPA[0-9A-Z]{3,}|[A-Z]{3,}[0-9]{2,})/gi;
+const RE_CODIGO_PG = /[A-Z]{3,}(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,}/gi;
+const RE_CODIGO_AMBOS = /(?:PPA[0-9A-Z]{3,}|[A-Z]{3,}(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,})/gi;
 function codigoValido(c) {
-    return /^PPA[0-9A-Z]{3,}$/.test(c) || /^[A-Z]{3,}[0-9]{2,}$/.test(c);
+    return /^PPA[0-9A-Z]{3,}$/.test(c) || /^[A-Z]{3,}(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,}$/.test(c);
 }
 
 // Afiliação encerrada na PerfectPay e na Cúpula em 23/09/2026. O seed e as
@@ -594,8 +595,16 @@ function parseColagem(texto) {
     const linhas = String(texto || '').split(/\r?\n/);
     const achados = new Map();
     for (const linha of linhas) {
-        const codigos = linha.match(RE_CODIGO_AMBOS);
-        if (!codigos) continue;
+        // Extrai códigos pelo regex E por parâmetro ?aff= de URLs Paggins
+        const codigos = linha.match(RE_CODIGO_AMBOS) || [];
+        const affMatch = linha.match(/[?&]aff=([A-Z0-9]{4,})/gi);
+        if (affMatch) {
+            for (const m of affMatch) {
+                const val = m.replace(/^[?&]aff=/i, '').toUpperCase();
+                if (val && !codigos.includes(val)) codigos.push(val);
+            }
+        }
+        if (!codigos.length) continue;
         const norm = semAcento(linha);
 
         let par = null;
