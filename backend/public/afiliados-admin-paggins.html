@@ -548,19 +548,23 @@
     <summary style="cursor:pointer;color:var(--muted);font-size:14px">
       📦 Produtos Paggins — catálogo de checkouts</summary>
     <div style="margin-top:14px">
-      <div class="note">Gerencie os produtos da Paggins. Cada produto tem um nome, o UUID do checkout e o funil para onde direciona.</div>
+      <div class="note">Cada produto tem um nome, o UUID do checkout Paggins e a <b>URL do funil</b> — a página que o afiliado divulga.<br>
+        O sistema monta o link completo: <code>URL do funil + ?aff=CODIGO</code>.<br>
+        No final do funil, o visitante é redirecionado para <code>paggins.com/checkout/{uuid}?aff=CODIGO</code>.</div>
       <div id="listaProdutos" style="margin-top:12px"></div>
       <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
         <label>Adicionar produtos em lote</label>
-        <div class="row" style="gap:8px">
-          <div style="flex:2"><label>Nomes (um por linha)</label>
-            <textarea id="prodNomes" rows="6" spellcheck="false" placeholder="ZapSpy.ai || 2027&#10;Gram Detect || 2027"></textarea></div>
-          <div style="flex:2"><label>UUIDs do checkout (um por linha)</label>
-            <textarea id="prodUuids" rows="6" spellcheck="false" placeholder="96b2acbc-083a-4871-9595-d5cb59303ae0&#10;6249a504-b77c-4884-8b55-bb4a31a77c16"></textarea></div>
-          <div style="flex:1"><label>Funil (um por linha)</label>
-            <textarea id="prodFunis" rows="6" spellcheck="false" placeholder="whatsapp&#10;instagram"></textarea></div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="row" style="gap:8px">
+            <div style="flex:1"><label>Nomes (um por linha)</label>
+              <textarea id="prodNomes" rows="6" spellcheck="false" placeholder="ZapSpy.ai || 2027&#10;Gram Detect || 2027"></textarea></div>
+            <div style="flex:1"><label>UUIDs do checkout (um por linha)</label>
+              <textarea id="prodUuids" rows="6" spellcheck="false" placeholder="96b2acbc-083a-4871-9595-d5cb59303ae0&#10;6249a504-b77c-4884-8b55-bb4a31a77c16"></textarea></div>
+          </div>
+          <div><label>URL do funil (um por linha, mesma ordem)</label>
+            <textarea id="prodFunis" rows="6" spellcheck="false" placeholder="https://tryfidelo.com/ingles/&#10;https://tryfidelo.com/vw/"></textarea></div>
         </div>
-        <div class="note" style="margin-top:4px;font-size:12px">O funil indica de qual página/fluxo o visitante chega ao checkout. Texto livre — ex.: instagram, whatsapp, x, tinder.</div>
+        <div class="note" style="margin-top:4px;font-size:12px">A URL do funil é a landing page que o visitante acessa. O código do afiliado (<code>?aff=</code>) é adicionado automaticamente.</div>
         <div class="acoes" style="margin-top:10px">
           <button class="btn ok" id="btnSalvarProd">Salvar produtos</button>
         </div>
@@ -2032,7 +2036,7 @@
     var html = "<table style='width:100%;border-collapse:collapse;font-size:13px'>" +
       "<tr style='border-bottom:1px solid var(--line);color:var(--muted)'>" +
       "<th style='text-align:left;padding:6px'>Nome</th>" +
-      "<th style='text-align:left;padding:6px'>Funil</th>" +
+      "<th style='text-align:left;padding:6px'>URL do Funil</th>" +
       "<th style='text-align:left;padding:6px'>Checkout UUID</th>" +
       "<th style='text-align:left;padding:6px'>Ativo</th>" +
       "<th style='padding:6px;width:40px'></th></tr>";
@@ -2040,16 +2044,16 @@
       html += "<tr style='border-bottom:1px solid var(--line)'>" +
         "<td style='padding:6px'>" + esc(p.nome) + "</td>" +
         "<td style='padding:6px'><input type='text' value='" + esc(p.funil || "") + "' data-funil-prod='" + p.id + "' " +
-          "style='width:100px;font-size:12px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg)' " +
-          "placeholder='ex: instagram'></td>" +
-        "<td style='padding:6px;font-family:monospace;font-size:12px;color:var(--muted)'>" + esc(p.checkout_uuid) + "</td>" +
+          "style='width:100%;min-width:180px;font-size:12px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg)' " +
+          "placeholder='https://tryfidelo.com/ingles/'></td>" +
+        "<td style='padding:6px;font-family:monospace;font-size:12px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis'>" + esc(p.checkout_uuid) + "</td>" +
         "<td style='padding:6px'>" + (p.ativo ? "✅" : "❌") + "</td>" +
         "<td style='padding:6px'><button class='mini ic' data-del-prod='" + p.id + "' title='Remover'>🗑</button></td></tr>";
     });
     html += "</table>";
     el.innerHTML = html;
 
-    // Edição inline do funil
+    // Edição inline da URL do funil
     el.querySelectorAll("[data-funil-prod]").forEach(function(inp){
       inp.addEventListener("change", function(){
         var id = inp.dataset.funilProd;
@@ -2077,6 +2081,12 @@
 
   function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
 
+  function nomeCurtoFunil(url) {
+    if (!url) return null;
+    try { var u = new URL(url); var p = u.pathname.replace(/\/+$/, "").split("/").filter(Boolean); return p.length ? p.join(" / ") : u.hostname; }
+    catch(e) { return url; }
+  }
+
   function renderCheckboxes() {
     var el = $("cadProdutos"); if (!el) return;
     if (!_produtosCache.length) { el.innerHTML = "<div class='note'>Cadastre produtos primeiro na aba acima.</div>"; return; }
@@ -2084,11 +2094,12 @@
     var ativos = _produtosCache.filter(function(p){ return p.ativo; });
     var porFunil = {};
     ativos.forEach(function(p) {
-      var f = p.funil || "(sem funil)";
+      var f = p.funil ? nomeCurtoFunil(p.funil) : "(sem funil)";
       if (!porFunil[f]) porFunil[f] = [];
       porFunil[f].push(p);
     });
-    Object.keys(porFunil).sort().forEach(function(funil) {
+    var keys = Object.keys(porFunil).sort(function(a,b){ return a === "(sem funil)" ? 1 : b === "(sem funil)" ? -1 : a.localeCompare(b); });
+    keys.forEach(function(funil) {
       var titulo = document.createElement("div");
       titulo.style.cssText = "font-size:12px;font-weight:600;color:var(--muted);margin-top:10px;margin-bottom:4px;text-transform:uppercase";
       titulo.textContent = funil;

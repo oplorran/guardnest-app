@@ -1487,55 +1487,65 @@
       .catch(function(){ PAGGINS_PRODUTOS = []; return []; });
   }
 
+  function montaLinkFunil(produto, code) {
+    // Se o produto tem URL de funil, monta link do funil com ?aff=CODIGO
+    // Senão, fallback pro link direto do checkout Paggins
+    if (produto.funil) {
+      var url = produto.funil;
+      var sep = url.indexOf("?") === -1 ? "?" : "&";
+      return url + sep + "aff=" + encodeURIComponent(code);
+    }
+    return "https://www.paggins.com/checkout/" + produto.checkout_uuid + "?aff=" + encodeURIComponent(code);
+  }
+
+  function nomeCurtoFunil(url) {
+    if (!url) return null;
+    try {
+      var u = new URL(url);
+      var p = u.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
+      return p.length ? p.join(" / ") : u.hostname;
+    } catch(e) { return url; }
+  }
+
   function renderProdutosPaggins(code) {
     if (!PAGGINS_PRODUTOS.length) return null;
     var wrap = el("div","card");
     var t = el("div","section-title");
     t.innerHTML = '<span class="mini-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></span>';
-    t.appendChild(el("span",null,"Seus produtos Paggins"));
+    t.appendChild(el("span",null,"Seus links de divulgação"));
     wrap.appendChild(t);
     var note = el("div","note"); note.style.marginBottom = "12px";
-    note.textContent = "Cada link abaixo já contém seu código de afiliado. Copie e divulgue.";
+    note.textContent = "Cada link abaixo é uma página de funil com seu código já incluído. O visitante entra pelo funil e chega ao checkout automaticamente.";
     wrap.appendChild(note);
 
-    // Agrupa por funil
-    var porFunil = {};
     PAGGINS_PRODUTOS.forEach(function(p) {
-      var f = p.funil || "Outros";
-      if (!porFunil[f]) porFunil[f] = [];
-      porFunil[f].push(p);
-    });
-
-    var funilKeys = Object.keys(porFunil).sort(function(a,b){ return a === "Outros" ? 1 : b === "Outros" ? -1 : a.localeCompare(b); });
-    funilKeys.forEach(function(funil) {
-      // Título do funil (se houver mais de 1 grupo)
-      if (funilKeys.length > 1) {
-        var h = el("div"); h.style.cssText = "font-size:13px;font-weight:600;color:var(--muted);margin-top:16px;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em";
-        h.textContent = funil;
-        wrap.appendChild(h);
+      var link = montaLinkFunil(p, code);
+      var row = el("div","item");
+      row.style.cssText = "display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)";
+      var info = el("div"); info.style.flex = "1";
+      var titulo = el("div"); titulo.style.fontWeight = "500";
+      titulo.textContent = p.nome;
+      info.appendChild(titulo);
+      if (p.funil) {
+        var tag = el("div","note"); tag.style.cssText = "font-size:11px;margin-top:1px;color:var(--muted2)";
+        tag.textContent = "Funil: " + nomeCurtoFunil(p.funil);
+        info.appendChild(tag);
       }
-      porFunil[funil].forEach(function(p) {
-        var link = "https://www.paggins.com/checkout/" + p.checkout_uuid + "?aff=" + encodeURIComponent(code);
-        var row = el("div","item");
-        row.style.cssText = "display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)";
-        var info = el("div"); info.style.flex = "1";
-        info.appendChild(el("div",null, p.nome));
-        var linkEl = el("div","note"); linkEl.style.cssText = "font-size:12px;word-break:break-all;margin-top:2px";
-        linkEl.textContent = link;
-        info.appendChild(linkEl);
-        row.appendChild(info);
-        var btn = el("button","btn sec mini","Copiar");
-        attachCopy(btn, link, "Copiar");
-        row.appendChild(btn);
-        wrap.appendChild(row);
-      });
+      var linkEl = el("div","note"); linkEl.style.cssText = "font-size:12px;word-break:break-all;margin-top:2px";
+      linkEl.textContent = link;
+      info.appendChild(linkEl);
+      row.appendChild(info);
+      var btn = el("button","btn sec mini","Copiar");
+      attachCopy(btn, link, "Copiar");
+      row.appendChild(btn);
+      wrap.appendChild(row);
     });
 
     // Botão copiar todos
     var allBtn = el("button","btn sec mini linha"); allBtn.style.marginTop = "12px";
     allBtn.innerHTML = "<span data-rot>Copiar todos</span>";
     attachCopy(allBtn, PAGGINS_PRODUTOS.map(function(p){
-      return p.nome + ": https://www.paggins.com/checkout/" + p.checkout_uuid + "?aff=" + encodeURIComponent(code);
+      return p.nome + ": " + montaLinkFunil(p, code);
     }).join("\n"), "Copiar todos");
     wrap.appendChild(allBtn);
     return wrap;
