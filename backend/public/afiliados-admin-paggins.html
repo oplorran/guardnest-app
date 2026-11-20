@@ -535,7 +535,7 @@
   <div class="card" id="secTroca">
     <label for="trocaCod" style="margin:0 0 10px">Trocar link bloqueado pelo Meta</label>
     <div class="row" style="margin-bottom:0">
-      <div><input id="trocaCod" type="text" placeholder="Código do link bloqueado (PPA…)" autocomplete="off" spellcheck="false"></div>
+      <div><input id="trocaCod" type="text" placeholder="Código do link bloqueado" autocomplete="off" spellcheck="false"></div>
       <div style="flex:0 0 auto;min-width:0"><button class="btn sec" id="btnTrocaVer">Conferir</button></div>
     </div>
     <div id="trocaOut"></div>
@@ -591,10 +591,10 @@
     <textarea id="texto" spellcheck="false" placeholder="Pode colar de qualquer jeito — uma linha por código, tabela copiada, ou os links inteiros.
 
 Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
-  https://go.zappdetect.com/vw-es/abc123/?ref=PPA25XXX   (link: acerto certo)
-  Gram Espia - PPA25XXX                                  (nome do produto: acerto)
-  WhatsApp Ingles PPA25XXX                               (funil + idioma: acerto)
-  PPA25XXX                                               (só o código: guardo, sem link)"></textarea>
+  https://go.zappdetect.com/vw/abc123/?ref=VINICI8087    (link: acerto certo)
+  Gram Detect - VINICI8087                               (nome do produto: acerto)
+  WhatsApp Ingles VINICI8087                             (funil + idioma: acerto)
+  VINICI8087                                             (só o código: guardo, sem link)"></textarea>
     <div class="note">Nada é gravado no "Conferir". Só o "Gravar" escreve, e depois de
       você ver o que eu entendi.</div>
 
@@ -1049,7 +1049,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   function mostraTroca(d, trocado){
     var o = $("trocaOut");
     if (!d || !d.ok){
-      var m = { formato: "Esse não parece um código PPA.", desconhecido: "Não conheço esse código.",
+      var m = { formato: "Esse não parece um código de afiliado.", desconhecido: "Não conheço esse código.",
         nao_e_front: "Esse código não é de front: ele não gera link.",
         whatsapp_sem_caminho: "Link de WhatsApp não tem caminho próprio pra trocar." };
       o.innerHTML = "<div class='aviso mau'>" + esc(m[d && d.motivo] || ("Falhou: " + ((d && d.motivo) || "erro"))) + "</div>";
@@ -1766,7 +1766,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   }
 
   function motivoEmTexto(d){
-    if (d.motivo === "nada_encontrado") return "Não achei nenhum código PPA nesse texto.";
+    if (d.motivo === "nada_encontrado") return "Não achei nenhum código de afiliado nesse texto.";
     if (d.motivo === "email_invalido") return "Esse e-mail não parece válido.";
     if (d.motivo === "sem_dono") return "Preciso saber de quem são os códigos: " +
       (d.detalhe || "") + ". Preencha o e-mail do afiliado, ou cole linhas que tenham o e-mail.";
@@ -1936,7 +1936,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     if (a.foraDeStatus) pulos.push(a.foraDeStatus + " fora do status Ativo");
     if (a.foraDeTipo) pulos.push(a.foraDeTipo + " que não são do tipo Afiliado");
     if (a.semEmail) pulos.push(a.semEmail + " sem e-mail válido");
-    if (a.ignoradas) pulos.push(a.ignoradas + " sem código PPA (cabeçalho, totais)");
+    if (a.ignoradas) pulos.push(a.ignoradas + " sem código de afiliado (cabeçalho, totais)");
     if (pulos.length){
       html += '<div class="note">Puladas: ' + esc(pulos.join(", ")) +
         ". Colunas encontradas: " + esc((a.colunas || []).join(", ")) + ".</div>";
