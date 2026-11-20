@@ -1,0 +1,3648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <!-- ZS_THEME: resolvedor (data-theme por host / ?theme / localStorage) + flip
+         p/ theme-dark no tema WhatsApp (a página é tokenizada, então o grosso vira
+         dark pelos tokens; abaixo só os elementos com cor cravada). -->
+    <script>
+    (function(){
+        try{
+            var f=new URLSearchParams(location.search).get('theme');
+            var h=(location.hostname||'').toLowerCase().replace(/^www\./,'');
+            var M={'guardnest.online':'wa','zaptrack.online':'wa'};
+            var t=f||M[h]||'';
+            if(!t){try{t=localStorage.getItem('zsTheme')||'';}catch(e){}}
+            if(t){
+                document.documentElement.setAttribute('data-theme',t);
+                try{localStorage.setItem('zsTheme',t);}catch(e){}
+                if(t==='wa'){
+                    var flip=function(){ if(document.body){ document.body.classList.remove('theme-light'); document.body.classList.add('theme-dark'); } };
+                    if(document.body) flip(); else document.addEventListener('DOMContentLoaded',flip);
+                }
+            }
+        }catch(e){}
+    })();
+    </script>
+    <style>
+    /* ═══════════════════════════════════════════════════════════════════
+       WhatsApp iOS (dark / OLED) — réplica da tela "Chats" do app oficial.
+       Referência: print do iPhone (iOS 26, tab bar flutuante).
+       Paleta iOS: bg #000 · superfície #1c1c1e · ativo #3a3a3c · texto #fff ·
+       secundário #8e8e93 · separador rgba(255,255,255,.12) · verde #21c063
+       ═══════════════════════════════════════════════════════════════════ */
+    [data-theme="wa"]{color-scheme:dark;}
+    [data-theme="wa"] html,[data-theme="wa"] body{background:#000 !important;color:#fff !important;}
+    [data-theme="wa"] body::before{display:none !important;}
+    [data-theme="wa"] body,[data-theme="wa"] button,[data-theme="wa"] input{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif !important;}
+    [data-theme="wa"] .theme-dark,[data-theme="wa"] body.theme-dark{--bg:#000;--surface:#1c1c1e;--text-1:#fff;--text-2:#8e8e93;}
+
+    /* ── Status bar (fake iOS) ── */
+    [data-theme="wa"] .status-bar{background:#000 !important;padding:12px 30px 0 !important;padding-top:calc(12px + var(--safe-area-top)) !important;}
+    [data-theme="wa"] .status-time{color:#fff !important;font-size:17px !important;font-weight:600 !important;}
+    [data-theme="wa"] .status-icons svg,[data-theme="wa"] .battery-percent{color:#fff !important;}
+    [data-theme="wa"] .battery-icon{border-color:rgba(255,255,255,.5) !important;}
+    [data-theme="wa"] .battery-icon::after{background:rgba(255,255,255,.5) !important;}
+    [data-theme="wa"] .battery-level{background:#fff !important;width:92% !important;}
+    [data-theme="wa"] .battery-percent{font-size:0 !important;}
+    [data-theme="wa"] .battery-percent::after{content:'94';font-size:12px;font-weight:600;}
+
+    /* ── Header: linha de botões redondos + título grande à esquerda ── */
+    [data-theme="wa"] .header{background:#000 !important;padding:10px 18px 0 !important;}
+    [data-theme="wa"] .header-top{display:grid !important;grid-template-columns:auto 1fr auto !important;grid-template-areas:"menu . actions" !important;align-items:center !important;row-gap:0 !important;margin-bottom:12px !important;}
+    [data-theme="wa"] .header-menu{grid-area:menu;width:39px !important;height:39px !important;border-radius:50% !important;background:#1c1c1e !important;}
+    [data-theme="wa"] .header-menu svg{transform:rotate(90deg);width:4px !important;height:17px !important;color:#fff !important;}
+    [data-theme="wa"] .header-title{grid-area:title;font-size:29px !important;font-weight:700 !important;letter-spacing:-.3px !important;color:#fff !important;line-height:1.15 !important;margin:0 !important;}
+    [data-theme="wa"] .header-actions{grid-area:actions;gap:12px !important;}
+    [data-theme="wa"] .header-actions button{width:39px !important;height:39px !important;border-radius:50% !important;background:#1c1c1e !important;}
+    [data-theme="wa"] .header-actions button svg{width:18px !important;height:18px !important;color:#fff !important;stroke-width:1.9 !important;}
+    [data-theme="wa"] .header-actions .btn-new-chat{background:#21c063 !important;}
+    [data-theme="wa"] .header-actions .btn-new-chat svg{width:17px !important;height:17px !important;stroke-width:2.8 !important;}
+
+    /* ── Busca ("Ask Meta AI or Search") ── */
+    [data-theme="wa"] .search-bar{background:#1c1c1e !important;border-radius:9px !important;padding:0 9px !important;height:34px !important;margin-bottom:18px !important;gap:7px !important;}
+    [data-theme="wa"] .search-bar svg{color:#8e8e93 !important;width:16px !important;height:16px !important;}
+    [data-theme="wa"] .search-bar span{font-size:0 !important;color:#8e8e93 !important;}
+    [data-theme="wa"] .search-bar span::after{content:'Pergunte à Meta AI ou pesquise';font-size:15px;color:#8e8e93;letter-spacing:-.2px;}
+
+    /* ── Wrapper do bloco alerta/filtros ── */
+    [data-theme="wa"] .header + div{background:#000 !important;padding:0 0 2px !important;}
+
+    /* ── Chips de filtro ── */
+    [data-theme="wa"] .filters{background:#000 !important;padding:0 18px 16px !important;gap:8px !important;}
+    [data-theme="wa"] .filter-btn{background:#1c1c1e !important;color:#e5e5ea !important;border:.5px solid rgba(255,255,255,.14) !important;font-size:12.5px !important;font-weight:500 !important;height:28px !important;padding:0 11px !important;border-radius:999px !important;letter-spacing:-.1px !important;}
+    [data-theme="wa"] .filter-btn.active{background:#0f3d2b !important;color:#25d366 !important;font-weight:600 !important;border-color:transparent !important;}
+    [data-theme="wa"] .filter-btn:last-child{width:32px !important;padding:0 !important;justify-content:center !important;font-size:17px !important;font-weight:400 !important;color:#fff !important;}
+
+    /* ── Alerta "mensagens recuperadas" (nativo, discreto) ── */
+    [data-theme="wa"] .alert-banner{margin:0 18px 12px !important;padding:9px 11px !important;background:#1c1c1e !important;border:0 !important;border-radius:11px !important;gap:9px !important;align-items:center !important;}
+    [data-theme="wa"] .alert-banner svg{width:18px !important;height:18px !important;min-width:18px !important;color:#ff453a !important;margin-top:0 !important;}
+    [data-theme="wa"] .alert-banner-text strong{color:#ff453a !important;font-size:12.5px !important;margin-bottom:1px !important;}
+    [data-theme="wa"] .alert-banner-text span{color:#8e8e93 !important;font-size:11px !important;}
+    [data-theme="wa"] .filter-notice{display:none !important;}
+
+    /* ── Lista de conversas ── */
+    [data-theme="wa"] .conversations-list{background:#000 !important;padding-bottom:180px !important;}
+    [data-theme="wa"] .conversation-item{background:#000 !important;border:0 !important;padding:7px 15px 7px 18px !important;gap:14px !important;min-height:63px !important;}
+    [data-theme="wa"] .conversation-item::after{content:'';position:absolute;left:81px;right:0;bottom:0;height:.5px;background:rgba(255,255,255,.14);}
+    [data-theme="wa"] .conversation-item:active{background:#1c1c1e !important;}
+    [data-theme="wa"] .conversation-item.deleted-conv{border-left:0 !important;}
+    [data-theme="wa"] .avatar,[data-theme="wa"] .group-avatar{width:49px !important;height:49px !important;background:#1c1c1e !important;}
+    [data-theme="wa"] .group-avatar svg{width:24px !important;height:24px !important;}
+    [data-theme="wa"] .group-avatar svg{color:#8e8e93 !important;}
+    [data-theme="wa"] .avatar-badge{border-color:#000 !important;width:17px !important;height:17px !important;bottom:-1px !important;right:-1px !important;}
+    [data-theme="wa"] .avatar-badge svg{width:9px !important;height:9px !important;}
+    [data-theme="wa"] .avatar-badge.lock{background:#3a3a3c !important;}
+    [data-theme="wa"] .avatar-badge.lock svg{color:#c7c7cc !important;}
+    [data-theme="wa"] .avatar-badge.deleted{background:#ff453a !important;}
+    [data-theme="wa"] .avatar-badge.suspicious{background:#ff9f0a !important;}
+    [data-theme="wa"] .conversation-content{gap:3px !important;}
+    [data-theme="wa"] .conversation-header{align-items:baseline !important;}
+    [data-theme="wa"] .conversation-name{font-size:14.5px !important;font-weight:600 !important;color:#fff !important;letter-spacing:-.2px !important;max-width:none !important;line-height:1.2 !important;}
+    [data-theme="wa"] .conversation-header > span:last-child{font-size:11px !important;color:#8e8e93 !important;letter-spacing:0 !important;}
+    [data-theme="wa"] .conversation-item:has(.unread-badge:not(.alert)) .conversation-header > span:last-child{color:#21c063 !important;}
+    [data-theme="wa"] .conversation-item:has(.unread-badge.alert) .conversation-header > span:last-child{color:#ff453a !important;}
+    [data-theme="wa"] .conversation-text{font-size:11.5px !important;color:#8e8e93 !important;letter-spacing:-.1px !important;line-height:1.3 !important;}
+    [data-theme="wa"] .conversation-preview svg{color:#8e8e93 !important;width:14px !important;height:10px !important;}
+    [data-theme="wa"] .conversation-text[style*="e91e63"],[data-theme="wa"] .conversation-text span[style*="e91e63"]{color:#21c063 !important;}
+    [data-theme="wa"] .conversation-badges{gap:5px !important;}
+    [data-theme="wa"] .unread-badge{background:#21c063 !important;color:#fff !important;min-width:18px !important;height:18px !important;font-size:10.5px !important;font-weight:600 !important;padding:0 5px !important;}
+    [data-theme="wa"] .unread-badge.alert{background:#ff453a !important;color:#fff !important;}
+    [data-theme="wa"] .pin-icon svg,[data-theme="wa"] .mute-icon svg{color:#8e8e93 !important;width:13px !important;height:13px !important;}
+    /* tags de evidência: discretas, estilo "label" iOS */
+    [data-theme="wa"] .conversation-tags{gap:4px !important;margin-top:2px !important;}
+    [data-theme="wa"] .tag{font-size:8.5px !important;padding:2px 5px !important;border-radius:4px !important;letter-spacing:.2px !important;background:rgba(255,255,255,.08) !important;}
+    [data-theme="wa"] .tag.deleted,[data-theme="wa"] .tag.evidence,[data-theme="wa"] .tag.flagged{background:rgba(255,69,58,.16) !important;color:#ff6961 !important;}
+    [data-theme="wa"] .tag.suspicious{background:rgba(255,159,10,.16) !important;color:#ffb340 !important;}
+    [data-theme="wa"] .tag.recovered{background:rgba(94,92,230,.2) !important;color:#9d9bff !important;}
+    [data-theme="wa"] .tag.hidden{background:rgba(191,90,242,.18) !important;color:#d58bff !important;}
+    [data-theme="wa"] .tag.latenight{background:rgba(100,210,255,.14) !important;color:#64d2ff !important;}
+
+    /* ── Widgets intercalados (cards escuros) ── */
+    [data-theme="wa"] .widget-deleted-reveal,[data-theme="wa"] .widget-suspicion,[data-theme="wa"] .widget-frequent,[data-theme="wa"] .widget-audio{background:#1c1c1e !important;border:0 !important;border-radius:14px !important;margin:8px 16px !important;padding:14px 16px !important;}
+    [data-theme="wa"] .widget-deleted-reveal::before{display:none !important;}
+    [data-theme="wa"] .wdr-badge,[data-theme="wa"] .ws-title,[data-theme="wa"] .ws-score,[data-theme="wa"] .ws-row-value.danger,[data-theme="wa"] .wf-stats strong,[data-theme="wa"] .wa-lock{color:#ff6961 !important;}
+    [data-theme="wa"] .wdr-content,[data-theme="wa"] .wf-name,[data-theme="wa"] .ws-row-value{color:#fff !important;}
+    [data-theme="wa"] .wdr-content .blocked{background:#3a3a3c !important;color:#3a3a3c !important;}
+    [data-theme="wa"] .wdr-time,[data-theme="wa"] .ws-row-label,[data-theme="wa"] .wf-stats,[data-theme="wa"] .wa-duration{color:#8e8e93 !important;}
+    [data-theme="wa"] .wdr-unlock{color:#21c063 !important;}
+    [data-theme="wa"] .ws-bar{background:rgba(255,255,255,.1) !important;}
+    [data-theme="wa"] .wf-label{color:#ffb340 !important;}
+    [data-theme="wa"] .wf-badge{background:#ff453a !important;}
+    [data-theme="wa"] .wa-header{color:#ff6961 !important;}
+    [data-theme="wa"] .wa-play-btn{background:#21c063 !important;}
+    [data-theme="wa"] .wa-play-btn::after{border-color:#21c063 !important;}
+    [data-theme="wa"] .wa-bar{background:#21c063 !important;}
+    [data-theme="wa"] .deblur-teaser{background:#1c1c1e !important;border-color:rgba(255,255,255,.06) !important;}
+    [data-theme="wa"] .deblur-teaser .dbt-body{color:#fff !important;}
+    [data-theme="wa"] .screenshot-warning{background:rgba(0,0,0,.94) !important;}
+    [data-theme="wa"] .sw-text,[data-theme="wa"] .sw-title{color:#fff !important;}
+
+    /* ── CTA fixo (acima da tab bar flutuante) ── */
+    [data-theme="wa"] .sticky-cta-bar{bottom:calc(82px + var(--safe-area-bottom)) !important;padding:28px 18px 6px !important;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.85) 45%,#000 100%) !important;}
+    [data-theme="wa"] .sticky-cta-inner{background:transparent !important;border:0 !important;border-radius:0 !important;padding:0 !important;box-shadow:none !important;}
+    [data-theme="wa"] .sticky-cta-data{display:none !important;}
+    /* CTA_POP_V1: gradiente + glow verde + pulso + brilho passando (mais chamativo) */
+    [data-theme="wa"] .sticky-cta-btn,[data-theme="wa"] body #stickyCtaBtn.sticky-cta-btn{position:relative !important;overflow:hidden !important;background:linear-gradient(180deg,#25d366 0%,#1faa52 100%) !important;color:#04220f !important;font-weight:700 !important;border-radius:14px !important;height:52px !important;padding:0 14px !important;font-size:15px !important;letter-spacing:-.3px !important;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 16px rgba(37,211,102,.4) !important;animation:ctaPulseWA 1.8s ease-in-out infinite !important;white-space:nowrap !important;}
+    @keyframes ctaPulseWA{0%,100%{transform:scale(1);box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 16px rgba(37,211,102,.4);}50%{transform:scale(1.02);box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 30px rgba(37,211,102,.8);}}
+    [data-theme="wa"] .sticky-cta-btn::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:ctaShineWA 2.6s ease-in-out infinite;pointer-events:none;}
+    @keyframes ctaShineWA{0%{left:-70%;}55%,100%{left:140%;}}
+    /* CTA_NUDGE_V1: animação de atenção ao tocar numa conversa + balão "toque aqui" */
+    @keyframes ctaNudge{0%,100%{transform:scale(1);}12%{transform:scale(1.07) translateY(-2px);}28%{transform:scale(1.05) translateX(-5px);}44%{transform:scale(1.06) translateX(5px);}60%{transform:scale(1.05) translateX(-4px);}76%{transform:scale(1.05) translateX(3px);}}
+    [data-theme="wa"] body #stickyCtaBtn.sticky-cta-btn.cta-nudge{animation:ctaNudge .75s ease-in-out 2 !important;}
+    #ctaHint{position:fixed;left:50%;bottom:150px;transform:translateX(-50%) translateY(8px);z-index:1200;background:rgba(28,28,30,.97);color:#fff;font-size:13px;font-weight:600;padding:9px 14px;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;white-space:nowrap;border:.5px solid rgba(255,255,255,.14);max-width:92vw;}
+    #ctaHint.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+    /* ── Fade preto atrás da tab bar (a lista rola por baixo, como no iOS) ── */
+    [data-theme="wa"] body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(90px + var(--safe-area-bottom));background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.9) 35%,#000 100%);z-index:98;pointer-events:none;}
+    /* ── Tab bar flutuante (iOS 26 "liquid glass") ── */
+    [data-theme="wa"] .bottom-nav{left:18px !important;right:18px !important;bottom:calc(12px + var(--safe-area-bottom)) !important;height:60px !important;background:rgba(52,52,56,.82) !important;-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:.5px solid rgba(255,255,255,.16) !important;border-radius:34px !important;padding:4px !important;justify-content:space-between !important;align-items:stretch !important;box-shadow:0 12px 36px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08) !important;}
+    [data-theme="wa"] .nav-item{flex:1 !important;min-width:0 !important;padding:0 2px !important;justify-content:center !important;border-radius:30px !important;gap:2px !important;}
+    [data-theme="wa"] .nav-item.active{background:rgba(0,0,0,.55) !important;}
+    [data-theme="wa"] .nav-item svg{width:24px !important;height:24px !important;color:#fff !important;}
+    [data-theme="wa"] .nav-item span{font-size:10px !important;color:#fff !important;font-weight:500 !important;letter-spacing:-.1px !important;line-height:1.1 !important;}
+    [data-theme="wa"] .nav-item.active span,[data-theme="wa"] .nav-item.active svg{color:#fff !important;font-weight:600 !important;}
+    [data-theme="wa"] .nav-avatar{width:24px !important;height:24px !important;}
+    [data-theme="wa"] .nav-badge{top:5px !important;right:12px !important;background:#ff3b30 !important;color:#fff !important;min-width:16px !important;height:16px !important;font-size:10px !important;border:1.5px solid #343438 !important;}
+    [data-theme="wa"] .nav-item.active .nav-badge{border-color:#161618 !important;}
+
+    /* ── Modal (mantido oculto no tema) ── */
+    [data-theme="wa"] .modal{background:#1c1c1e !important;color:#fff !important;}
+    [data-theme="wa"] #modalOverlay,[data-theme="wa"] #modalOverlay.show{display:none !important;}
+    </style>
+    <!-- O e-mail não trava mais esta página. A pessoa vê as conversas e só
+         deixa o contato na oferta (cta-unified.html), igual ao Instagram. -->
+    <!-- FUNNEL_BEACON_V1: dispara eventos de funil de forma robusta (sobrevive à navegação rápida no mobile) -->
+    <script>
+    (function(){
+        try{
+            var vid = localStorage.getItem('zap_visitor_id');
+            if(!vid){ vid='v_'+Date.now().toString(36)+'_'+Math.random().toString(36).substr(2,9); try{localStorage.setItem('zap_visitor_id',vid);}catch(e){} }
+            window.zapBeacon = function(ev, extra){
+                try{
+                    var p=(window.__ZS_VPATH||location.pathname).toLowerCase();
+                    var lang=p.indexOf('/espanhol')>=0?'es':p.indexOf('/portugues')>=0?'pt':p.indexOf('/frances')>=0?'fr':p.indexOf('/italiano')>=0?'it':p.indexOf('/alemao')>=0?'de':'en';
+                    var chan=(p.indexOf('/insta')>=0)?'insta':'whatsapp';
+                    var body=JSON.stringify({event:ev,funnel:chan+'-'+lang,visitor_id:vid,page_url:location.href,referrer:document.referrer,metadata:Object.assign({funnelLanguage:lang,funnelChannel:chan},extra||{})});
+                    if(navigator.sendBeacon){ navigator.sendBeacon('/api/t/event', new Blob([body],{type:'application/json'})); return; }
+                    fetch('/api/t/event',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true});
+                }catch(e){}
+            };
+        }catch(e){}
+    })();
+    </script>
+    <!-- Capture fbclid and poll for _fbp cookie ASAP -->
+    <script>
+    (function() {
+        var m = window.location.search.match(/[?&]fbclid=([^&]+)/);
+        if (m) {
+            var fbclid = decodeURIComponent(m[1]);
+            try { localStorage.setItem('fbclid_raw', fbclid); } catch(e) {}
+            var prev = '';
+            try { prev = localStorage.getItem('_fbc') || ''; } catch(e) {}
+            if (!prev || prev.indexOf(fbclid) === -1) {
+                var fbc = 'fb.1.' + Date.now() + '.' + fbclid;
+                try { localStorage.setItem('_fbc', fbc); } catch(e) {}
+            }
+        }
+        var polls = 0;
+        var pi = setInterval(function() {
+            var c = document.cookie.match(/_fbp=([^;]+)/);
+            if (c) { try { localStorage.setItem('_fbp', c[1]); } catch(e) {} clearInterval(pi); }
+            if (++polls > 25) clearInterval(pi);
+        }, 200);
+    })();
+    </script>
+    <!-- UTMify tracking -->
+    <script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#f5f0eb">
+    <title>WhatsApp</title>
+    <link rel="shortcut icon" href="../imagens/icon-site.png">
+    
+    <!-- Shared CSS -->
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&display=swap">
+    
+    <!-- Shared Audio & Vibration Systems -->
+    <script src="../js/audio-vibration.js" defer></script>
+    
+    <!-- Enhanced Tracking -->
+    <script src="../js/tracking-utils.js"></script>
+    <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
+    <script src="../js/tracking.js" defer></script>
+    <script src="../js/funnel-tracking.js"></script>
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    
+    // Advanced Matching - get user data from localStorage
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp'); if (ph && ph.replace(/\D/g, '') === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) ph = null;
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    
+    fbq('init', '726299943423075', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=726299943423075&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    
+    <!-- Facebook CAPI Client -->
+    <script src="../js/fc.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Conversations List');
+                FacebookCAPI.trackViewContent('Conversations List', 'Funnel Step', 47);
+            }
+        });
+    </script>
+
+    <style>
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #e9edef;
+            --bg-conversation: #ffffff;
+            --text-primary: #111b21;
+            --text-secondary: #667781;
+            --text-muted: #8696a0;
+            --green-primary: var(--brand-primary);
+            --green-dark: var(--brand-primary-strong);
+            --blue-check: #53bdeb;
+            --red-alert: #ea0038;
+            --orange-alert: #ff9500;
+            --divider: #e5e7eb;
+            --safe-area-top: env(safe-area-inset-top, 0px);
+            --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(240, 242, 245, 0.85);
+            pointer-events: none;
+            z-index: 0;
+        }
+        body > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Status Bar - iOS Style Light */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 28px 10px;
+            padding-top: calc(14px + var(--safe-area-top));
+            background: var(--bg-secondary);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .status-time {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            color: var(--text-primary);
+        }
+
+        .status-icons {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-icons svg {
+            width: 18px;
+            height: 18px;
+            color: var(--text-primary);
+        }
+
+        .battery {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .battery-icon {
+            width: 27px;
+            height: 13px;
+            border: 1.5px solid var(--text-primary);
+            border-radius: 4px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            padding: 2px;
+        }
+
+        .battery-icon::after {
+            content: '';
+            position: absolute;
+            right: -5px;
+            width: 3px;
+            height: 7px;
+            background: var(--text-primary);
+            border-radius: 0 2px 2px 0;
+        }
+
+        .battery-level {
+            height: 100%;
+            width: 25%;
+            background: #ff3b30;
+            border-radius: 2px;
+        }
+
+        .battery-percent {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        /* Header - WhatsApp Light Style */
+        .header {
+            padding: 0 20px 16px;
+            background: var(--bg-secondary);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .header-menu {
+            width: 34px;
+            height: 34px;
+            background: none;
+            border-radius: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .header-menu svg {
+            width: 4px;
+            height: 16px;
+            color: var(--text-primary);
+        }
+
+        .header-title {
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: var(--text-primary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 18px;
+            align-items: center;
+        }
+
+        .header-actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .header-actions svg {
+            width: 26px;
+            height: 26px;
+            color: var(--green-primary);
+        }
+
+        .btn-new-chat {
+            width: 32px;
+            height: 32px;
+            background: var(--green-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-new-chat svg {
+            width: 18px;
+            height: 18px;
+            color: white !important;
+        }
+
+        /* Search Bar - Light */
+        .search-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+        }
+
+        .search-bar svg {
+            width: 18px;
+            height: 18px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .search-bar span {
+            font-size: 17px;
+            color: var(--text-muted);
+        }
+
+        /* Filters - Light Style */
+        .filters {
+            display: flex;
+            gap: 10px;
+            padding: 0 20px 16px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            background: var(--bg-secondary);
+        }
+
+        .filters::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-notice {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            margin: 0 16px 0;
+            background: rgba(0,0,0,0.03);
+            border-radius: 8px;
+            border-left: 3px solid #8a8d91;
+            font-size: 11.5px;
+            color: #667781;
+            line-height: 1.4;
+        }
+        .filter-notice svg {
+            flex-shrink: 0;
+            opacity: 0.7;
+        }
+        .filter-notice strong {
+            color: #3b4a54;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-btn {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid #d1d5db;
+        }
+
+        .filter-btn.active {
+            background: var(--green-primary);
+            color: white;
+        }
+
+        .filter-btn .badge {
+            background: rgba(0,0,0,0.1);
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+
+        .filter-btn.active .badge {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Alert Banner - Light */
+        .alert-banner {
+            margin: 0 16px 12px;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, rgba(234, 0, 56, 0.08), rgba(255, 149, 0, 0.06));
+            border: 1px solid rgba(234, 0, 56, 0.2);
+            border-radius: 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            min-height: auto;
+        }
+
+        .alert-banner svg {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            color: var(--red-alert);
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .alert-banner-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .alert-banner-text strong {
+            display: block;
+            font-size: 14px;
+            color: var(--red-alert);
+            margin-bottom: 4px;
+            line-height: 1.3;
+        }
+
+        .alert-banner-text span {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: block;
+            line-height: 1.4;
+        }
+
+        /* Conversations List */
+        .conversations-list {
+            padding-bottom: 220px;
+        }
+
+        .conversation-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            gap: 12px;
+            cursor: default;
+            transition: background 0.15s;
+            border-bottom: 1px solid #f0f2f5;
+            position: relative;
+            background: #fff;
+            background: var(--bg-secondary);
+        }
+
+        .conversation-item:active {
+            background: var(--bg-tertiary);
+        }
+
+        .conversation-item.deleted-conv {
+            border-left: 3px solid var(--red-alert);
+        }
+
+        /* Avatar */
+        .avatar-wrapper {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .avatar {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: var(--bg-tertiary);
+        }
+
+        .avatar.blurred {
+            filter: blur(14px);
+        }
+
+        .avatar.semi-blurred {
+            filter: blur(8px);
+        }
+
+        .avatar-badge {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--bg-secondary);
+        }
+
+        .avatar-badge.deleted {
+            background: var(--red-alert);
+        }
+
+        .avatar-badge.suspicious {
+            background: var(--orange-alert);
+        }
+
+        .avatar-badge.lock {
+            background: var(--bg-tertiary);
+        }
+
+        .avatar-badge svg {
+            width: 12px;
+            height: 12px;
+            color: white;
+        }
+
+        .avatar-badge.lock svg {
+            color: var(--text-muted);
+        }
+
+        /* Group Avatar */
+        .group-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .group-avatar svg {
+            width: 28px;
+            height: 28px;
+            color: var(--text-muted);
+        }
+
+        .group-avatar.blurred {
+            filter: blur(8px);
+        }
+
+        /* Conversation Content */
+        .conversation-content {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .conversation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .conversation-name {
+            font-size: 16px;
+            font-weight: 600 !important;
+            color: #000000 !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 220px;
+            letter-spacing: -0.3px;
+            line-height: 1.3;
+        }
+
+        .conversation-name.blurred {
+            filter: blur(8px);
+        }
+        /* NAME_MASK_V1: resto do nome borrado (só a 1ª letra nítida) */
+        .conversation-name .nm-blur { filter: blur(6px); }
+
+        .conversation-name.semi-blurred {
+            filter: blur(4px);
+        }
+
+
+        .conversation-preview {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .conversation-preview svg {
+            width: 18px;
+            height: 12px;
+            color: var(--blue-check);
+            flex-shrink: 0;
+        }
+
+        .conversation-text {
+            font-size: 14px;
+            font-weight: 400;
+            color: #667781;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            letter-spacing: 0;
+        }
+
+        .conversation-text.blurred {
+            filter: blur(10px);
+        }
+        /* CHECK_BLUR_V1: ✓ de "enviado" borra junto com a prévia da mensagem */
+        .conversation-preview svg.conv-check-blur { filter: blur(4px); opacity: .85; }
+        .conversation-preview svg.conv-check-blur-semi { filter: blur(2.5px); }
+
+        .conversation-text.semi-blurred {
+            filter: blur(5px);
+        }
+
+        /* Tags - Light */
+        .conversation-tags {
+            display: flex;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .tag {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .tag.deleted {
+            background: rgba(234, 0, 56, 0.1);
+            color: var(--red-alert);
+        }
+
+        .tag.suspicious {
+            background: rgba(255, 149, 0, 0.12);
+            color: #cc7a00;
+        }
+
+        .tag.evidence {
+            background: rgba(234, 0, 56, 0.12);
+            color: var(--red-alert);
+            animation: blink 1s infinite;
+        }
+
+        .tag.recovered {
+            background: rgba(99, 102, 241, 0.12);
+            color: #6366f1;
+        }
+
+        .tag.hidden {
+            background: rgba(139, 92, 246, 0.12);
+            color: #7c3aed;
+        }
+
+        .tag.flagged {
+            background: rgba(239, 68, 68, 0.12);
+            color: #dc2626;
+            animation: blink 1s infinite;
+        }
+
+        .tag.latenight {
+            background: rgba(30, 58, 138, 0.15);
+            color: #1e3a8a;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* Right Side Badges */
+        .conversation-badges {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .unread-badge {
+            min-width: 22px;
+            height: 22px;
+            background: var(--green-primary);
+            color: white;
+            border-radius: 11px;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 6px;
+        }
+
+        .unread-badge.alert {
+            background: var(--red-alert);
+        }
+
+        .icon-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pin-icon svg, .mute-icon svg {
+            width: 16px;
+            height: 16px;
+            color: var(--text-muted);
+        }
+
+        /* Bottom Navigation - Light */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border-top: 0.5px solid var(--divider);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 6px;
+            padding-bottom: calc(6px + var(--safe-area-bottom));
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            cursor: pointer;
+            padding: 4px 12px;
+            position: relative;
+            min-width: 60px;
+        }
+
+        .nav-item svg {
+            width: 28px;
+            height: 28px;
+            color: var(--text-muted);
+        }
+
+        .nav-item.active svg {
+            color: #111b21;
+        }
+
+        .nav-item span {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .nav-item.active span {
+            color: #111b21;
+            font-weight: 600;
+        }
+
+        .nav-badge {
+            position: absolute;
+            top: 0;
+            right: 6px;
+            min-width: 18px;
+            height: 18px;
+            background: var(--red-alert);
+            color: white;
+            border-radius: 9px;
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+        }
+
+        .nav-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        /* Modal - Light */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 28px 24px;
+            max-width: 340px;
+            width: 100%;
+            text-align: center;
+            animation: modalSlideUp 0.3s ease;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+
+        @keyframes modalSlideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-icon {
+            width: 64px;
+            height: 64px;
+            background: var(--green-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+
+        .modal-icon svg {
+            width: 32px;
+            height: 32px;
+            color: white;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .modal-text {
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .modal-text strong {
+            color: #ff3b30;
+        }
+
+        .modal-bonuses {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .modal-bonus-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 10px;
+            padding: 8px 10px;
+            text-align: left;
+        }
+
+        .modal-bonus-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+
+        .modal-bonus-text {
+            font-size: 12px;
+            font-weight: 600;
+            color: #e9edef;
+            line-height: 1.2;
+        }
+
+        .modal-bonus-text span {
+            display: block;
+            font-size: 11px;
+            font-weight: 400;
+            color: #8696a0;
+            margin-top: 1px;
+        }
+
+        .modal-user-info {
+            margin-bottom: 10px;
+        }
+
+        .modal-user-data {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 8px;
+        }
+
+        .modal-user-line {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: #f3f4f6;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 11px;
+            color: #8696a0;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .modal-user-warning {
+            background: rgba(255, 59, 48, 0.1);
+            border: 1px solid rgba(255, 59, 48, 0.25);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 11px;
+            color: #333;
+            line-height: 1.4;
+            text-align: left;
+        }
+
+        .modal-user-warning strong {
+            color: #ff3b30;
+        }
+
+        .modal-user-avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--green-primary);
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        .modal-user-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .modal-user-header-text {
+            flex: 1;
+        }
+        .modal-user-header-text .modal-user-name-display {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+        .modal-user-header-text .modal-user-status {
+            font-size: 11px;
+            color: var(--red-alert);
+            margin-top: 2px;
+        }
+
+        .modal-user-avatar-fallback {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 2px solid var(--green-primary);
+            margin-right: 12px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--brand-primary-strong), var(--brand-primary));
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .modal-pricing {
+            background: linear-gradient(135deg, var(--brand-primary-soft), rgba(18,140,126,0.08));
+            border: 1px solid rgba(0, 168, 132, 0.25);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .modal-price-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .modal-price-old {
+            font-size: 17px;
+            color: #636366;
+            text-decoration: line-through;
+            font-weight: 400;
+        }
+
+        .modal-price-new {
+            font-size: 40px;
+            font-weight: 900;
+            color: var(--brand-primary);
+            letter-spacing: -1px;
+            line-height: 1;
+        }
+
+        .modal-price-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ff3b30, #ff6b6b);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-guarantee {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            text-align: left;
+        }
+
+        .modal-guarantee-icon {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 15px;
+        }
+
+        .modal-guarantee-text {
+            font-size: 12px;
+            color: #e9edef;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+
+        .modal-guarantee-text span {
+            display: block;
+            font-size: 11px;
+            color: #8696a0;
+            font-weight: 400;
+            margin-top: 2px;
+        }
+
+        .modal-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 0;
+            box-shadow: 0 4px 24px rgba(0, 168, 132, 0.4);
+        }
+
+        @keyframes modalPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 24px rgba(0, 168, 132, 0.4); }
+            50% { transform: scale(1.03); box-shadow: 0 6px 32px rgba(0, 168, 132, 0.6); }
+        }
+
+        /* Responsive */
+        @media (max-width: 380px) {
+            .header-title {
+                font-size: 28px;
+            }
+            .conversation-name {
+                font-size: 15px;
+            }
+            .conversation-preview {
+                font-size: 13px;
+            }
+            .conversation-avatar {
+                width: 50px;
+                height: 50px;
+            }
+            .filter-btn {
+                padding: 6px 12px;
+                font-size: 13px;
+            }
+        }
+
+        @media (max-height: 600px) {
+            .status-bar {
+                padding: 8px 20px 6px;
+            }
+            .header {
+                padding: 8px 20px 12px;
+            }
+            .header-title {
+                font-size: 28px;
+            }
+            .conversation-item {
+                padding: 10px 20px;
+            }
+        }
+
+        /* ========== AUDIO PREVIEW ========== */
+        .audio-preview {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 168, 132, 0.08);
+            padding: 8px 12px;
+            border-radius: 20px;
+            margin-top: 4px;
+        }
+
+        .audio-play-btn {
+            width: 32px;
+            height: 32px;
+            background: var(--green-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .audio-play-btn::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--green-primary);
+            animation: audio-pulse 1.5s infinite;
+        }
+
+        @keyframes audio-pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        .audio-play-btn svg {
+            width: 14px;
+            height: 14px;
+            color: white;
+            margin-left: 2px;
+        }
+
+        .audio-waveform {
+            flex: 1;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .audio-bar {
+            width: 3px;
+            background: var(--green-primary);
+            border-radius: 2px;
+            animation: wave 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes wave {
+            from { height: 4px; }
+            to { height: 20px; }
+        }
+
+        .audio-duration {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .audio-lock {
+            font-size: 11px;
+            color: var(--red-alert);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* ========== DELETED MESSAGE REVEAL - Light ========== */
+        .deleted-message-reveal {
+            background: linear-gradient(135deg, rgba(234, 0, 56, 0.06), rgba(255, 149, 0, 0.04));
+            border: 1px solid rgba(234, 0, 56, 0.15);
+            border-radius: 16px;
+            padding: 16px;
+            margin: 12px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .deleted-message-reveal::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.03), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .deleted-message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .deleted-message-header svg {
+            width: 20px;
+            height: 20px;
+            color: var(--red-alert);
+        }
+
+        .deleted-message-header span {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--red-alert);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .deleted-message-content {
+            font-size: 15px;
+            color: var(--text-primary);
+            line-height: 1.5;
+            font-style: italic;
+        }
+
+        .deleted-message-content .blocked {
+            background: var(--text-primary);
+            color: var(--text-primary);
+            border-radius: 2px;
+            padding: 0 2px;
+            user-select: none;
+        }
+
+        .deleted-message-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--divider);
+        }
+
+        .deleted-message-time {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .deleted-message-unlock {
+            font-size: 11px;
+            color: var(--green-primary);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* ========== SUSPICION DETECTOR - Light ========== */
+        .suspicion-detector {
+            background: linear-gradient(135deg, rgba(234, 0, 56, 0.05), rgba(255, 255, 255, 0.8));
+            border: 1px solid rgba(234, 0, 56, 0.15);
+            border-radius: 16px;
+            padding: 16px;
+            margin: 12px 20px;
+        }
+
+        .suspicion-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .suspicion-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .suspicion-title svg {
+            width: 20px;
+            height: 20px;
+            color: var(--red-alert);
+        }
+
+        .suspicion-title span {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--red-alert);
+            text-transform: uppercase;
+        }
+
+        .suspicion-score {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--red-alert);
+        }
+
+        .suspicion-bar {
+            height: 8px;
+            background: rgba(0,0,0,0.06);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .suspicion-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--orange-alert), var(--red-alert));
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        .suspicion-details {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .suspicion-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .suspicion-item-label {
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .suspicion-item-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .suspicion-item-value.high {
+            color: var(--red-alert);
+        }
+
+        /* ========== FREQUENT CONTACT - Light ========== */
+        .frequent-contact {
+            background: linear-gradient(135deg, rgba(255, 149, 0, 0.08), rgba(234, 0, 56, 0.04));
+            border: 1px solid rgba(255, 149, 0, 0.2);
+            border-radius: 16px;
+            padding: 16px;
+            margin: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .frequent-contact-avatar {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            flex-shrink: 0;
+        }
+
+        .frequent-contact-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            filter: blur(8px);
+        }
+
+        .frequent-contact-avatar::after {
+            content: '🔒';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 20px;
+        }
+
+        .frequent-contact-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .frequent-contact-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--orange-alert);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .frequent-contact-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .frequent-contact-name .hidden {
+            background: var(--text-primary);
+            color: var(--text-primary);
+            border-radius: 2px;
+            padding: 0 2px;
+        }
+
+        .frequent-contact-stats {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .frequent-contact-stats strong {
+            color: var(--red-alert);
+        }
+
+        .frequent-contact-badge {
+            background: var(--red-alert);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .frequent-contact-badge span {
+            display: block;
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        /* ========== BLURRED PHOTO PREVIEW ========== */
+        .photo-preview {
+            position: relative;
+            width: 100%;
+            max-width: 200px;
+            margin-top: 8px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .photo-preview img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            filter: blur(15px);
+        }
+
+        .photo-preview-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .photo-preview-overlay svg {
+            width: 32px;
+            height: 32px;
+            color: white;
+        }
+
+        .photo-preview-overlay span {
+            font-size: 11px;
+            color: white;
+            font-weight: 600;
+        }
+
+        .photo-count-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(234,0,56,0.9);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+
+        /* Fade-in animation for conversations */
+        .conversation-item.fade-in {
+            opacity: 0;
+            transform: translateY(8px);
+            animation: convFadeIn 0.4s ease forwards;
+        }
+
+        @keyframes convFadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Inline widget: Suspicion Detector - Light */
+        .widget-suspicion {
+            background: linear-gradient(135deg, rgba(234,0,56,0.04), rgba(255,149,0,0.03));
+            border: 1px solid rgba(234,0,56,0.12);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin: 8px 16px;
+        }
+
+        .widget-suspicion .ws-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .widget-suspicion .ws-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--red-alert);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .widget-suspicion .ws-score {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--red-alert);
+        }
+
+        .widget-suspicion .ws-bar {
+            height: 6px;
+            background: rgba(0,0,0,0.06);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .widget-suspicion .ws-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--orange-alert), var(--red-alert));
+            border-radius: 3px;
+            transition: width 1.5s ease;
+        }
+
+        .widget-suspicion .ws-details {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .widget-suspicion .ws-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+        }
+
+        .widget-suspicion .ws-row-label { color: var(--text-secondary); }
+        .widget-suspicion .ws-row-value { color: var(--text-primary); font-weight: 600; }
+        .widget-suspicion .ws-row-value.danger { color: var(--red-alert); }
+
+        /* Inline widget: Deleted Message Reveal - Light */
+        .widget-deleted-reveal {
+            background: linear-gradient(135deg, rgba(234,0,56,0.05), rgba(255,149,0,0.03));
+            border: 1px solid rgba(234,0,56,0.15);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin: 8px 16px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .widget-deleted-reveal::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.02), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        .widget-deleted-reveal .wdr-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .widget-deleted-reveal .wdr-badge {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--red-alert);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            animation: blink 1.5s infinite;
+        }
+
+        .widget-deleted-reveal .wdr-content {
+            font-size: 14px;
+            color: var(--text-primary);
+            line-height: 1.5;
+            font-style: italic;
+            position: relative;
+        }
+
+        .widget-deleted-reveal .wdr-content .blocked {
+            background: var(--text-primary);
+            color: var(--text-primary);
+            border-radius: 2px;
+            padding: 0 3px;
+            user-select: none;
+        }
+
+        .widget-deleted-reveal .wdr-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            font-size: 11px;
+            position: relative;
+        }
+
+        .widget-deleted-reveal .wdr-time { color: var(--text-muted); }
+        .widget-deleted-reveal .wdr-unlock { color: var(--green-primary); font-weight: 600; }
+
+        /* Inline widget: Frequent Contact Alert - Light */
+        .widget-frequent {
+            background: linear-gradient(135deg, rgba(255,149,0,0.06), rgba(234,0,56,0.03));
+            border: 1px solid rgba(255,149,0,0.2);
+            border-radius: 16px;
+            padding: 14px 20px;
+            margin: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+        }
+
+        .widget-frequent .wf-avatar {
+            position: relative;
+            width: 52px;
+            height: 52px;
+            flex-shrink: 0;
+        }
+
+        .widget-frequent .wf-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            filter: blur(8px);
+        }
+
+        .widget-frequent .wf-avatar::after {
+            content: '🔒';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+        }
+
+        .widget-frequent .wf-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .widget-frequent .wf-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--orange-alert);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .widget-frequent .wf-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 2px 0;
+        }
+
+        .widget-frequent .wf-stats {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .widget-frequent .wf-stats strong { color: var(--red-alert); }
+
+        .widget-frequent .wf-badge {
+            background: var(--red-alert);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 10px;
+            border-radius: 8px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .widget-frequent .wf-badge span {
+            display: block;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        /* Inline widget: Audio Intercepted - Light */
+        .widget-audio {
+            background: rgba(0, 168, 132, 0.05);
+            border: 1px solid rgba(0, 168, 132, 0.15);
+            border-radius: 16px;
+            padding: 14px 20px;
+            margin: 8px 16px;
+            cursor: pointer;
+        }
+
+        .widget-audio .wa-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--red-alert);
+            text-transform: uppercase;
+        }
+
+        .widget-audio .wa-player {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .widget-audio .wa-play-btn {
+            width: 36px;
+            height: 36px;
+            background: var(--green-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .widget-audio .wa-play-btn::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--green-primary);
+            animation: audio-pulse 1.5s infinite;
+        }
+
+        .widget-audio .wa-waveform {
+            flex: 1;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .widget-audio .wa-bar {
+            width: 3px;
+            background: var(--green-primary);
+            border-radius: 2px;
+            opacity: 0.6;
+        }
+
+        .widget-audio .wa-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 11px;
+        }
+
+        .widget-audio .wa-duration { color: var(--text-muted); }
+        .widget-audio .wa-lock { color: var(--red-alert); display: flex; align-items: center; gap: 4px; }
+
+        /* Screenshot Warning Overlay - Light */
+        .screenshot-warning {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.95);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .screenshot-warning.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .screenshot-warning .sw-icon {
+            width: 72px;
+            height: 72px;
+            background: var(--red-alert);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: iconBounce 0.6s ease;
+        }
+
+        @keyframes iconBounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .screenshot-warning .sw-icon svg {
+            width: 36px;
+            height: 36px;
+            color: white;
+        }
+
+        .screenshot-warning .sw-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--red-alert);
+            text-align: center;
+        }
+
+        .screenshot-warning .sw-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            text-align: center;
+            max-width: 280px;
+            line-height: 1.5;
+        }
+
+        /* Sticky CTA Bar — FIX_LIGHT_CTA_V1 */
+        .sticky-cta-bar {
+            position: fixed;
+            bottom: calc(56px + var(--safe-area-bottom));
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.95) 15%, #ffffff 30%);
+            padding: 20px 16px 12px;
+            z-index: 99;
+        }
+        .sticky-cta-inner {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+        }
+        .sticky-cta-data {
+            background: linear-gradient(135deg, rgba(233,30,99,0.12), rgba(233,30,99,0.06));
+            border: 1px solid rgba(233,30,99,0.3);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+        .sticky-cta-data-title {
+            font-size: 14px !important;
+            font-weight: 700 !important;
+            color: #000000 !important;
+            text-align: center;
+            margin-bottom: 10px;
+            letter-spacing: 0.3px;
+            text-shadow: 0 0 1px rgba(0,0,0,0.1);
+        }
+        .sticky-cta-data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 16px;
+            font-size: 13px !important;
+            color: #000000 !important;
+            font-weight: 600 !important;
+        }
+        .sticky-cta-data-grid span {
+            color: #000000 !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500 !important;
+        }
+        .sticky-cta-data-grid span strong {
+            color: #000000 !important;
+            font-weight: 800 !important;
+        }
+        .sticky-cta-btn {
+            width: 100%;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0, 168, 132, 0.4);
+            animation: stickyPulse 2s infinite;
+        }
+
+        /* DARK_THEME_CTA_FIX_V1 */
+        .theme-dark .sticky-cta-bar {
+            background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.95) 15%, #000 30%);
+        }
+        .theme-dark .sticky-cta-inner {
+            background: #1a1a1a;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
+        }
+        .theme-dark .sticky-cta-data {
+            background: linear-gradient(135deg, rgba(233,30,99,0.15), rgba(233,30,99,0.05));
+            border: 1px solid rgba(233,30,99,0.3);
+        }
+        .theme-dark .sticky-cta-data-title {
+            color: #f472b6;
+        }
+        .theme-dark .sticky-cta-data-grid {
+            color: #e5e7eb;
+        }
+        .theme-dark .sticky-cta-data-grid span {
+            color: #e5e7eb;
+        }
+        .theme-dark .sticky-cta-data-grid span strong {
+            color: #ffffff;
+        }
+        /* /DARK_THEME_CTA_FIX_V1 */
+
+        @keyframes stickyPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 20px rgba(0, 168, 132, 0.4); }
+            50% { transform: scale(1.02); box-shadow: 0 6px 28px rgba(0, 168, 132, 0.5); }
+        }
+
+    </style>
+    <script src="../js/sentry-init.js" defer></script>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+
+/* BLURRED_AUDIO_V1 */
+.blurred-audio-preview {
+    margin: 0 0 18px;
+    padding: 14px 14px;
+    background: linear-gradient(135deg, rgba(0,168,132,0.12), rgba(0,168,132,0.04));
+    border: 1px solid rgba(0,168,132,0.35);
+    border-radius: 12px;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    animation: bapFadeIn 0.4s ease;
+}
+.blurred-audio-preview.show { display: flex; }
+@keyframes bapFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.bap-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00a884, #008060);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    animation: bapPulse 1.4s infinite;
+}
+@keyframes bapPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,168,132,0.45); }
+    50% { box-shadow: 0 0 0 9px rgba(0,168,132,0); }
+}
+.bap-info { flex: 1; min-width: 0; }
+.bap-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-primary, #1a1a1a);
+    margin-bottom: 2px;
+}
+.bap-sub {
+    font-size: 11px;
+    color: var(--text-secondary, #6b7280);
+}
+.bap-wave {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 24px;
+    margin-top: 6px;
+}
+.bap-wave-bar {
+    width: 3px;
+    background: linear-gradient(180deg, #00a884, #008060);
+    border-radius: 2px;
+    height: 6px;
+    transition: height 0.15s ease;
+    opacity: 0.5;
+}
+.bap-wave.playing .bap-wave-bar { opacity: 1; }
+</style>
+<link rel="stylesheet" href="/aff/shared/css/zapspy.css?v=20260419201500">
+<link rel="stylesheet" href="/aff/shared/css/funnel-bridge.css?v=20260419201500">
+<link rel="stylesheet" href="/aff/shared/css/funnel-polish.css?v=20260419201500">
+    <script src="/aff/shared/js/conv-time.js"></script>
+    <script src="/aff/shared/js/ig-link.js?v=1"></script>
+</head>
+<body class="theme-light">
+    <!-- Status Bar -->
+    <div class="status-bar">
+        <span class="status-time" id="currentTime">16:52</span>
+        <div class="status-icons">
+            <!-- Signal -->
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <rect x="1" y="14" width="4" height="8" rx="1"/>
+                <rect x="7" y="10" width="4" height="12" rx="1"/>
+                <rect x="13" y="6" width="4" height="16" rx="1" opacity="0.3"/>
+                <rect x="19" y="2" width="4" height="20" rx="1" opacity="0.3"/>
+            </svg>
+            <!-- WiFi -->
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 18 10.6 18.5 12 18.5s2.6-.5 3.5-1.4l1.4-1.4c-1.3-1.3-3.1-2.1-4.9-2.1s-3.6.8-4.9 2.1zm-2.8-2.8l1.4 1.4C7.3 16 9.5 17 12 17s4.7-1 6.3-2.7l1.4-1.4C17.5 10.7 14.9 9.5 12 9.5S6.5 10.7 4.3 12.9z"/>
+            </svg>
+            <!-- Battery -->
+            <div class="battery">
+                <span class="battery-percent">25</span>
+                <div class="battery-icon">
+                    <div class="battery-level"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-top">
+            <div class="header-menu">
+                <svg viewBox="0 0 4 16" fill="currentColor">
+                    <circle cx="2" cy="2" r="1.5"/>
+                    <circle cx="2" cy="8" r="1.5"/>
+                    <circle cx="2" cy="14" r="1.5"/>
+                </svg>
+            </div>
+            <!-- CHATS_TITULO_REMOVIDO_V1: título "Chats" removido pra ganhar espaço -->
+            <div class="header-actions">
+                <button>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                </button>
+                <button class="btn-new-chat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="search-bar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <span>Pesquisar</span>
+        </div>
+    </div>
+
+    <div style="background:var(--bg-secondary);padding:12px 0 8px;">
+    <!-- Alert Banner -->
+    <div class="alert-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <div class="alert-banner-text">
+            <strong id="deletedAlert">Carregando...</strong>
+            <span>Conversas apagadas para esconder algo de você</span>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+        <button class="filter-btn active" onclick="filterConversations('all', this)">Tudo</button>
+        <button class="filter-btn" onclick="filterConversations('unread', this)">Não lidas</button>
+        <button class="filter-btn" onclick="filterConversations('favorites', this)">Favoritas</button>
+        <button class="filter-btn" onclick="filterConversations('groups', this)">Grupos</button>
+        <button class="filter-btn">+</button>
+    </div>
+
+    <!-- Filter Notice -->
+    <div class="filter-notice" id="filterNotice">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a8d91" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+        <span>Mostrando só as conversas com <strong>atividade suspeita</strong> detectada. <span id="filteredOutCount">312</span> conversas normais foram filtradas.</span>
+    </div>
+    </div>
+
+    <!-- Conversations List -->
+    <div class="conversations-list" id="conversationsList"></div>
+
+    <!-- Sticky CTA Bar -->
+    <div class="sticky-cta-bar" id="stickyCta">
+        <div class="sticky-cta-inner">
+            <div class="sticky-cta-data">
+                <div class="sticky-cta-data-title" style="font-weight: 700 !important; font-size: 14px !important;">📊 Dados recuperados deste número:</div>
+                <div class="sticky-cta-data-grid">
+                    <span>🗑️ <strong id="stickyDeleted">358</strong> msgs apagadas</span>
+                    <span>📸 <strong id="stickyMedia">69</strong> mídias ocultas</span>
+                    <span>👤 <strong id="stickyContacts">9</strong> contatos secretos</span>
+                    <span>🌙 <strong id="stickyNight">38</strong> conversas de madrugada</span>
+                </div>
+            </div>
+            <button class="sticky-cta-btn" id="stickyCtaBtn" onclick="goToCTAPage()">🔓 Desbloquear Conversas</button>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9.5" stroke-dasharray="13.5 4.5" stroke-dashoffset="-2" stroke-linecap="round"/>
+                <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>
+            </svg>
+            <span>Atualizações</span>
+        </div>
+        <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+            <span>Ligações</span>
+            <span class="nav-badge">3</span>
+        </div>
+        <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Comunidades</span>
+        </div>
+        <div class="nav-item active">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+            <span>Conversas</span>
+            <span class="nav-badge">99+</span>
+        </div>
+        <div class="nav-item" id="navYou">
+            <img id="navAvatar" class="nav-avatar" src="" alt="" style="display:none;" loading="lazy" decoding="async">
+            <svg id="navAvatarFallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M20 21a8 8 0 1 0-16 0"/>
+            </svg>
+            <span>Você</span>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <!-- DOSSIER_V1: coherent, deterministic case stats (consistent across all screens) -->
+    <script src="/aff/shared/js/dossier.js"></script>
+    <!-- UAU_V1: online/typing status + tap-to-deblur teaser -->
+    <style id="uau-v1">
+        .modal-status { display:flex; align-items:center; gap:6px; font-size:12px; color:#22c55e; font-weight:600; margin:-2px 0 8px; }
+        .modal-status .ms-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 0 rgba(34,197,94,0.6); animation:msPulse 1.6s infinite; }
+        @keyframes msPulse { 0%{box-shadow:0 0 0 0 rgba(34,197,94,0.5);} 70%{box-shadow:0 0 0 7px rgba(34,197,94,0);} 100%{box-shadow:0 0 0 0 rgba(34,197,94,0);} }
+        .deblur-teaser { background:#fff; border:1px solid rgba(233,30,99,0.18); border-radius:12px; padding:12px 14px; margin:4px 0 10px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+        .deblur-teaser .dbt-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+        .deblur-teaser .dbt-badge { font-size:10px; font-weight:700; color:#e91e63; }
+        .deblur-teaser .dbt-time { font-size:10px; color:#9aa3ab; white-space:nowrap; }
+        .deblur-teaser .dbt-body { font-size:13px; line-height:1.5; color:#1c1c1e; }
+        .deblur-teaser .dbt-text { display:inline-block; filter:blur(6px); transition:filter 0.35s ease; user-select:none; }
+        .deblur-teaser.revealed .dbt-text { filter:blur(0.4px); }
+        .deblur-teaser .dbt-hint { margin-top:8px; font-size:11px; color:#e91e63; font-weight:600; text-align:center; }
+    </style>
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" style="position:relative;">
+            <!-- close button removed -->
+            <div class="modal-handle"></div>
+            <div class="modal-header-row">
+                <div class="modal-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </div>
+                <h3 class="modal-title">Conversa Bloqueada</h3>
+            <div class="modal-status" id="modalStatus"><span class="ms-dot"></span><span id="modalStatusText">online</span></div>
+            </div>
+                        <!-- BLURRED_AUDIO_V1 -->
+            <div class="blurred-audio-preview" id="blurredAudioPreview">
+                <div class="bap-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                </div>
+                <div class="bap-info">
+                    <div class="bap-label">🎧 Prévia de áudio interceptada</div>
+                    <div class="bap-sub">Você está ouvindo 1,5s de um áudio privado</div>
+                    <div class="bap-wave">
+                        <span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span>
+                    </div>
+                </div>
+            </div>
+<!-- DEBLUR_TEASER_V1: one recovered line the user can "almost" read -->
+            <div class="deblur-teaser" id="deblurTeaser" onclick="peekDeblur()">
+                <div class="dbt-head">
+                    <span class="dbt-badge">🔴 Mensagem apagada recuperada</span>
+                    <span class="dbt-time" id="dbtTime">Apagada às 02:14</span>
+                </div>
+                <div class="dbt-body">
+                    <span class="dbt-text" id="dbtText">Não conta pra ninguém, mas ontem à noite eu queria muito te ver de novo antes de chegarem em casa…</span>
+                </div>
+                <div class="dbt-hint" id="dbtHint">👆 Toque para espiar — bloqueia de novo na hora</div>
+            </div>
+<p class="modal-text" id="modalText">Esta conversa contém <strong>mensagens apagadas</strong> e conteúdo suspeito.</p>
+
+
+            <div id="modalDataSummary" style="background:rgba(233,30,99,0.08);border:1px solid rgba(233,30,99,0.2);border-radius:10px;padding:10px 12px;margin:10px 0 6px;">
+                <div style="font-size:11px;color:#e91e63;font-weight:600;margin-bottom:6px;">📊 Dados recuperados deste número:</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px;color:#3b4a54;">
+                    <span>🗑️ <strong id="modalDeleted">--</strong> msgs apagadas</span>
+                    <span>📸 <strong id="modalMedia">--</strong> mídias ocultas</span>
+                    <span>👤 <strong id="modalContacts">--</strong> contatos secretos</span>
+                    <span>🌙 <strong id="modalNight">--</strong> conversas de madrugada</span>
+                </div>
+            </div>
+
+
+            <button class="modal-btn" id="modalCTA" onclick="goToCTAPage()" style="animation:modalPulse 2s infinite;">
+                🔓 Desbloquear Todas as Conversas
+            </button>
+            <!-- continue preview removed -->
+        </div>
+    </div>
+
+    <!-- Screenshot Warning -->
+    <div class="screenshot-warning" id="screenshotWarning">
+        <div class="sw-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+            </svg>
+        </div>
+        <div class="sw-title">⚠️ Print Detectado!</div>
+        <div class="sw-text">Este conteúdo é protegido. Prints de tela estão sendo monitorados por motivos de segurança.</div>
+    </div>
+
+    <script>
+        // Get the gender being spied on from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetGender = urlParams.get('gender') || localStorage.getItem('targetGender') || 'male';
+        
+        // Determine which gender should appear as suspicious contacts
+        const suspiciousGender = targetGender === 'female' ? 'male' : 'female';
+        
+        // Detect country code from the target phone number
+        var targetPhone = urlParams.get('phone') || localStorage.getItem('targetPhone') || localStorage.getItem('userWhatsApp') || '';
+        targetPhone = targetPhone.replace(/[\s\-\(\)]/g, '');
+
+        /* DOSSIER_V1: generate (or reuse) the coherent dossier seeded by the target
+           number so deletedMsgs / media / contacts / late-night / locations / suspicion
+           are identical here and on every other screen. */
+        try { if (window.ZapDossier) window.ZapDossier.get(targetPhone, targetGender); } catch (e) {}
+        
+        var detectedDDI = '+1';
+        // All country codes sorted longest-first for correct matching
+        var ddiCodes = [
+            '+1684','+1264','+1268','+1242','+1246','+1441','+1284','+1345','+1767','+1809','+1829','+1849','+1473','+1671','+1876','+1664','+1787','+1939','+1869','+1758','+1784','+1868','+1649','+1340',
+            '+994','+993','+992','+998','+996','+995',
+            '+880','+886','+855','+856','+853','+852',
+            '+690','+691','+692','+670','+672','+673','+674','+675','+676','+677','+678','+679','+680','+681','+682','+683','+685','+686','+687','+688','+689',
+            '+590','+591','+592','+593','+594','+595','+596','+597','+598','+599',
+            '+500','+501','+502','+503','+504','+505','+506','+507','+508','+509',
+            '+420','+421','+423',
+            '+380','+381','+382','+383','+385','+386','+387','+389',
+            '+370','+371','+372','+373','+374','+375','+376','+377','+378','+379',
+            '+350','+351','+352','+353','+354','+355','+356','+357','+358','+359',
+            '+297','+298','+299',
+            '+290','+291','+292','+293','+294','+295','+296',
+            '+269','+268','+267','+266','+265','+264','+263','+262','+261','+260',
+            '+258','+257','+256','+255','+254','+253','+252','+251','+250','+249','+248','+247','+246','+245','+244','+243','+242','+241','+240','+239','+238','+237','+236','+235','+234','+233','+232','+231','+230','+229','+228','+227','+226','+225','+224','+223','+222','+221','+220','+218','+216','+213','+212','+211','+210',
+            '+971','+974','+973','+972','+970','+968','+967','+966','+965','+964','+963','+962','+961','+960',
+            '+98','+95','+94','+93','+92','+91','+90',
+            '+86','+84','+82','+81','+80',
+            '+77','+76',
+            '+66','+65','+64','+63','+62','+61','+60',
+            '+58','+57','+56','+55','+54','+53','+52','+51',
+            '+49','+48','+47','+46','+45','+44','+43','+41','+40',
+            '+39','+36','+34','+33','+32','+31','+30',
+            '+27','+20',
+            '+7','+1'
+        ];
+        
+        var phoneToCheck = targetPhone.startsWith('+') ? targetPhone : '+' + targetPhone;
+        for (var i = 0; i < ddiCodes.length; i++) {
+            if (phoneToCheck.startsWith(ddiCodes[i])) {
+                detectedDDI = ddiCodes[i];
+                break;
+            }
+        }
+        
+        function fakePhone(suffix) {
+            var digits = suffix || (Math.floor(Math.random() * 90) + 10);
+            return detectedDDI + ' ***-***-**' + digits;
+        }
+
+        const allConversations = [
+            // Pinned normal contacts
+            { name: '❤️ Meu Am**', avatar: '../imagens/spy-female-1.jpg', message: '✓✓ Você: Também te am**!', time: '09:19', pinned: true, blur: 'full', tags: [] },
+            { name: 'Melhor Am***', avatar: '../imagens/spy-male-3.jpg', message: '✓✓ Você: Te ligo dep***!', time: '10:45', pinned: true, blur: 'full', tags: [] },
+
+            // Suspicious unknown numbers
+            { name: fakePhone(47), avatar: '../imagens/spy-male-2.jpg', message: 'Apaga isso depois de ler, não quero que ning***...', time: '01:22', unread: 13, blur: 'semi', lateNight: true, tags: ['recovered', 'latenight'], deleted: true, suspectGender: 'neutral' },
+            { name: fakePhone(83), avatar: '../imagens/spy-female-3.jpg', message: "Vem pra cá, não tem ning*** em ca**...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['deleted', 'flagged', 'latenight'], deleted: true, suspectGender: 'neutral' },
+
+            // Normal
+            { name: 'Jam**', avatar: '../imagens/spy-male-1.jpg', message: '✓✓ Você: Valeu, ma**!', time: '08:30', blur: 'full', tags: [], suspectGender: 'male' },
+
+            // Suspicious - coworker
+            { name: 'Kev** (Trabalho)', avatar: '../imagens/spy-male-5.jpg', message: '📷 Foto (visualiz*** única)', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['hidden', 'flagged'], deleted: true, suspectGender: 'male' },
+            { name: 'Ash***', avatar: '../imagens/spy-female-4.jpg', message: 'Que horas você vem ho**?', time: '01:33', unread: 9, blur: 'full', lateNight: true, tags: ['recovered', 'latenight'], deleted: true, suspectGender: 'female' },
+
+            // Normal
+            { name: 'Emi**', avatar: '../imagens/spy-female-6.jpg', message: '✓✓ Você: Até mais tar**!', time: '10:15', blur: 'full', tags: [] },
+
+            // Group
+            { name: 'Rolê do Fim de Semana 🎉', avatar: null, message: '✓✓ Você: Bom di**!', time: '09:30', blur: 'full', isGroup: true, tags: [] },
+
+            // Suspicious - intimate
+            { name: 'J', avatar: '../imagens/spy-female-2.jpg', message: 'Preciso te ver hoje à noi***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['deleted', 'flagged', 'latenight'], deleted: true },
+            { name: 'M', avatar: '../imagens/spy-male-6.jpg', message: 'Nosso segr*** tá segu***...', time: '23:58', unread: 7, blur: 'full', lateNight: true, tags: ['hidden', 'suspicious', 'flagged'], deleted: true },
+
+            // Normal
+            { name: 'Mik*', avatar: '../imagens/spy-male-3.jpg', message: 'Jogo ho**?', time: '15:45', blur: 'full', unread: 2, tags: [] },
+
+            // Suspicious - hidden contacts
+            { name: 'Não Atender', avatar: '../imagens/spy-female-5.jpg', message: 'Por que você não tá me respond***?', time: '02:15', unread: 6, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
+            { name: 'Ale** (Academia)', avatar: '../imagens/spy-male-1.jpg', message: '🎤 Áudio (2:34)', time: '22:15', unread: 3, blur: 'full', tags: ['suspicious', 'hidden'] },
+
+            // Normal
+            { name: 'Jes**', avatar: '../imagens/spy-female-4.jpg', message: 'Meu Deus, você não vai acredi***...', time: '13:20', blur: 'full', unread: 5, tags: [] },
+
+            // Group
+            { name: 'Equipe do Trabalho', avatar: null, message: '~ Mike: Reunião amanh***?', time: '16:00', blur: 'full', isGroup: true, muted: true, tags: [] },
+
+            // Suspicious - ex contacts
+            { name: 'Contato Bloqueado', avatar: '../imagens/spy-male-4.jpg', message: 'Ainda pen** em nó*...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
+            { name: 'Contato Apagado', avatar: '../imagens/spy-female-6.jpg', message: 'Nunca dei*** de te am**...', time: '03:30', unread: 16, blur: 'full', lateNight: true, tags: ['hidden', 'suspicious', 'flagged'], deleted: true },
+
+            // Normal
+            { name: 'Dav** (Chefe)', avatar: '../imagens/spy-male-2.jpg', message: 'Relatório pra amanh***', time: '17:00', blur: 'full', tags: [] },
+            { name: 'Rya*', avatar: '../imagens/spy-female-3.jpg', message: '✓✓ Você: Pode deixar!', time: '16:30', blur: 'full', tags: [] },
+
+            // Suspicious - late night
+            { name: fakePhone(62), avatar: '../imagens/spy-male-5.jpg', message: '📍 Localização compart*****', time: '00:45', unread: 2, blur: 'full', lateNight: true, tags: ['recovered', 'latenight'], deleted: true },
+            { name: 'Sam**', avatar: '../imagens/spy-female-1.jpg', message: 'Esqueci meu brin** na sua ca**', time: '02:05', unread: 4, blur: 'full', lateNight: true, tags: ['deleted', 'latenight'], deleted: true },
+
+            // Normal
+            { name: 'Aman**', avatar: '../imagens/spy-male-6.jpg', message: 'Bora almo***?', time: '12:00', blur: 'full', tags: [] },
+
+            // Group
+            { name: 'Amigos', avatar: null, message: '~ Sarah: Esse sáb*** lá em ca**!', time: '15:30', blur: 'full', isGroup: true, unread: 47, tags: [] },
+
+            // Suspicious - nicknames
+            { name: 'Bebê', avatar: '../imagens/spy-female-2.jpg', message: 'Mesmo lug** da última ve*?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['hidden', 'latenight'], deleted: true },
+
+            // Normal
+            { name: 'Clínica', avatar: '../imagens/spy-female-4.jpg', message: 'Consulta confir*** para...', time: 'Ontem', blur: 'full', tags: [] },
+
+            // Suspicious
+            { name: 'Contato Novo', avatar: '../imagens/spy-male-4.jpg', message: 'Uns drinks depois do trab***?', time: '12:45', unread: 2, blur: 'full', tags: ['suspicious'] },
+
+            // Group
+            { name: 'Galera do Game', avatar: null, message: '~ Alex: Alguém joga ho**?', time: '22:15', blur: 'full', isGroup: true, unread: 12, tags: [] },
+
+            // Normal
+            { name: 'Chris', avatar: '../imagens/spy-male-1.jpg', message: '✓✓ Você: Feliz aniver***!', time: 'Sexta', blur: 'full', tags: [] },
+            { name: 'Maria', avatar: '../imagens/spy-female-3.jpg', message: 'A receita que você ped**...', time: 'Semana passada', blur: 'full', tags: [] },
+
+            // Suspicious
+            { name: '(Bloqueado)', avatar: '../imagens/spy-male-5.jpg', message: 'Por que você me bloq***? Eu não fiz na**...', time: '04:30', unread: 22, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
+            { name: 'Reserva de Hotel', avatar: '../imagens/spy-male-6.jpg', message: 'Reserva confir*** para 2 hósp***...', time: '11:30', unread: 1, blur: 'full', tags: ['suspicious', 'flagged'], deleted: true }
+        ];
+
+        var maleNames = ['Kev**','Dan**','Jam**','Ry**','Brad**','Mik**','Chris**','Ale**','Sam**','Aman**','Jord**','Tay**','Nick**'];
+        var femaleNames = ['Ash***','Jess**','Emi**','Laur**','Soph**','Rach**','Melis**','Steph**','Aman**','Nicol**','Jord**','Tay**','Valer**'];
+        var nameIndex = 0;
+
+        function getFilteredConversations() {
+            nameIndex = 0;
+            return allConversations.map(conv => {
+                const newConv = {...conv};
+                const avatarPath = conv.avatar || '';
+
+                if (conv.deleted || conv.tags?.includes('suspicious') || conv.tags?.includes('evidence')) {
+                    if (conv.name && !conv.name.startsWith('+') && conv.name.length > 2 && !['Contato Bloqueado','Contato Apagado','Não Atender','Número Privado','Desconhecido','Contato Novo','Reserva de Hotel','Corrida Uber','(Bloqueado)','(Apagado)','Bebê','Ex - Não Aten***'].includes(conv.name) && !conv.name.startsWith('fakePhone') && !/^[A-Z]$/.test(conv.name) && !conv.isGroup && !/^[\u2764\uFE0F\u{1F525}\u{1F48B}]$/u.test(conv.name)) {
+                        var names = suspiciousGender === 'female' ? femaleNames : maleNames;
+                        newConv.name = names[nameIndex % names.length];
+                        nameIndex++;
+                    }
+                }
+                return newConv;
+            });
+        }
+        
+
+        /* ═══ IG_LINK_V1: pessoas REAIS do Instagram do alvo na lista de conversas ═══
+           Lê o que o phone.html buscou (instagram_following / instagram_similar) e
+           substitui nome+foto dos contatos fictícios. Mensagens, horários, badges e
+           tags continuam os do funil. Sem dados -> lista original (fallback silencioso). */
+        var ZSIG = (function () {
+            var MALE = ['carlos','juan','miguel','jose','luis','pedro','diego','alejandro','daniel','david','fernando','pablo','antonio','manuel','francisco','rafael','sergio','eduardo','ricardo','andres','jorge','mario','raul','javier','gabriel','oscar','victor','marco','alex','mateo','santiago','sebastian','nicolas','joao','lucas','matheus','mateus','guilherme','gui','felipe','bruno','gustavo','thiago','tiago','vinicius','vini','leonardo','leo','henrique','andre','rodrigo','marcelo','caio','luan','douglas','marcos','murilo','arthur','lorenzo','enzo','davi','samuel','igor','theo','heitor','paulo','fabio','wesley','edson','jefferson','renato','john','michael','william','james','robert','richard','joseph','thomas','charles','christopher','tyler','brandon','kyle','ryan','jacob','austin','jordan','ahmed','omar','arjun','rohan','kwame','mike','chris','matt','josh','nick','tom','dan','ben','sam','jake','luke','adam','mark','paul','steve','kevin','brian','jason','justin','eric','adrian','anthony','andrew','aaron','nathan','ethan','noah','liam','mason','logan','dylan','caleb','jack','owen','max','leon','felix','jonas','lukas','kaua','kauan','caua','cauan','luca','noa','joshua','anderson','akira','yuta','elias','isaias','josue','jonatas','tomas','matias','ezequiel','israel','misael','natanael','emanuel','manoel','joel','abel','ismael','uriel','micael','ravi','bento','benicio','otavio','octavio','custodio','ramon','breno','leandro','welker','ryan','kaique','kaike','cayo','yago','iago','thales','tales','erick','erik','alan','allan','nilton','wilson','edson','everton','cleiton','clayton','robson','jackson','jefferson','emerson','anderson','wellington','washington','juliano','adriano','luciano','fabiano','mariano','cristiano','sidney','sydney','ronaldo','reinaldo','osvaldo','oswaldo','geraldo','arnaldo','rivaldo','ednaldo','edvaldo'];
+            var FEMALE = ['maria','ana','laura','carmen','sofia','isabella','valentina','camila','lucia','fernanda','paula','andrea','daniela','carolina','gabriela','mariana','victoria','natalia','elena','sara','julia','patricia','claudia','rosa','diana','monica','adriana','alejandra','lorena','paola','catalina','martina','manuela','priscila','elisa','debora','amanda','bruna','larissa','leticia','rafaela','renata','tatiana','vanessa','vitoria','isabela','bianca','carol','eduarda','duda','giovana','heloisa','livia','luiza','milena','nathalia','aline','alessandra','fabiana','flavia','gisele','ingrid','jaqueline','jessica','karen','luana','monique','melissa','thais','sabrina','juliana','gabi','helena','alice','aurora','yasmin','erika','nicole','beatriz','mary','jennifer','linda','elizabeth','susan','sarah','ashley','emily','madison','brittany','amber','megan','samantha','fatima','layla','aisha','priya','emma','olivia','ava','mia','chloe','grace','lily','zoe','hannah','ella','sophia','isabel','amelia','charlotte','evelyn','abigail','harper','scarlett','victoria','aria','nora','lauren','kayla','taylor','brooke','rachel','kate','katie','anna','lisa','michelle','nicole','stephanie','tiffany','heather','amy','angela','kim','kelly','jenna','hailey','paige','sierra','destiny','jasmine'];
+            function norm(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+            function gender(fullName) {
+                // GENDER_V2: varre TODOS os tokens contra o dicionário antes de cair na
+                // terminação (pega "Nakata - Anderson Rodrigues" -> anderson -> male).
+                var toks = norm(fullName).trim().split(/[\s._\-|•·\/]+/).filter(Boolean);
+                if (!toks.length) return 'unknown';
+                for (var i = 0; i < toks.length; i++) {
+                    if (MALE.indexOf(toks[i]) !== -1) return 'male';
+                    if (FEMALE.indexOf(toks[i]) !== -1) return 'female';
+                }
+                var f = toks[0];
+                if (/a$/.test(f) && !/(ia|ea)$/.test(f) && f.length > 2) return 'female';
+                if (/(o|os|us)$/.test(f)) return 'male';
+                return 'unknown';
+            }
+            function isBusiness(u) {
+                if (!u) return true;
+                if (u.is_business === true) return true;
+                if (u.is_verified === true) return true;                // verificado = figura pública/marca -> parece "falso" numa agenda pessoal
+                var fn = norm(u.full_name), un = norm(u.username);
+                var origCaps = String(u.full_name || '').replace(/[^A-Za-zÀ-ÿ]/g, '');
+                if (!fn) return true;                                   // sem nome real = loja/meme/etc.
+                if (/\b(ltda|shop|store|brand|oficial|official|studio|agency|agencia|tech|media|club|team|fit|academy|clinic|clinica|salon|bar|cafe|restaurante|news|promo|loja|boutique|wear|moda|beauty|nails|hair|barber|tattoo|design|photo|fotografia|estudio|imoveis|advocacia|contabil|dr\.|dra\.|igreja|church|ministerio|band|dj|prod|films|motors|auto|pet|vet|farm|hotel|pousada|turismo|viagens|eventos|festas|decor|arquitetura|engenharia|consultoria|cursos|escola|school|university|gov|prefeitura|asilo|instituto|fundacao|associacao|sindicato|cooperativa|abrigo|creche|orfanato|\bong\b|programa|projeto|surfboards?|surf|pranchas?|boards?|festival|coletivo|movimento|galeria|arena|casa|centro|rede|pagina)\b/.test(fn + ' ' + un)) return true;
+                if (/\d{3,}/.test(un) && fn.split(' ').length < 2) return true;
+                // Handle com TLD (.br/.com/.store…) ou prefixo de loja ("usesafa") = marca
+                if (/\.(br|com|net|org|store|shop|online|site|digital|ai|io|app|co|me|us|uk|es|mx)(\b|$)/.test(un) || /^(use|loja|shop|store)[a-z]{3,}/.test(un)) return true;
+                if (/[™®©]/.test(String(u.full_name || ''))) return true;                 // marca registrada no nome
+                if (/\d{2,}/.test(String(u.full_name || ''))) return true;                // número no nome = loja/bot (ex.: "RACE 100 200")
+                if (/(carro|veiculo|automov|\bmoto|\bauto|acougue|colegio|marketing|underground|premium|import|delivery|distribuidora|atacado|varejo|comercio|investiment|\binvest\b|trader|webcar)/.test(fn + ' ' + un)) return true; // marcas/comercio
+                if (origCaps.length > 4 && origCaps === origCaps.toUpperCase()) return true;  // TUDO MAIÚSCULO = marca
+                // "Nome | Profissão", "Nome — Serviço", "@handle", "#hashtag" = perfil profissional ("•" fica de fora: gente real decora o nome com ele)
+                if (/[|—‣✦⚡#@]/.test(String(u.full_name || ''))) return true;
+                // Profissões/serviços no nome (ex.: "Editor de Vídeos", "Personal Trainer", "Nutricionista")
+                if (/(editor|video|filmmaker|fotograf|personal|coach|mentor|nutri|odonto|dentist|fisio|psic|advogad|corretor|imob|consult|podcast|creator|criador|influenc|digital|online|empreend|negocio|vendas|entrega|pizzaria|hamburg|lanch|confeitaria|doces|bolos|buffet|barbearia|salao|estetic|makeup|maquiag|lash|cilios|sobrancelha|unhas|piercing|crossfit|treino|outlet|calcados|oculos|joias|semijoias|acessorios|perfum|cosmet|suplement|saude|hospital|farmacia|drogaria|pastor|missao|gospel|radio|jornal|portal|noticias|blog|producoes|producao|cerimonial|decoracao|\bbanda\b|\bcantora?\b|atelie|artesanato|oficina|servicos|solucoes|sistemas|software|assessoria|seguros|credito|financ|contab|engenh|arquitet|constru|reforma|eletric|hidraul|refriger|mecanic|funilaria|lavagem|estacionamento|transport|logistic|turismo|agencia|viagem|hospedagem|aluguel|locacao)/.test(fn + ' ' + un)) return true;
+                return false;
+            }
+            function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+            function lsj(k) { try { var v = JSON.parse(ls(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+            function pic(u) {
+                var p = u.profile_pic_url || u.profile_pic_url_hd || '';
+                if (!p) return '';
+                return (window.ZSIGLink ? ZSIGLink.pic(p) : '/api/insta/proxy-img?url=' + encodeURIComponent(p) + '&w=150');
+            }
+            function displayName(u) {
+                var fn = String(u.full_name || '').replace(/\s+/g, ' ').trim();
+                if (!fn) return u.username;
+                // WhatsApp mostra como a pessoa foi salva: 1-2 palavras na maioria das vezes
+                var parts = fn.split(' ').filter(Boolean);
+                return parts.length > 2 ? parts[0] + ' ' + parts[parts.length - 1] : fn;
+            }
+            function people() {
+                var target = norm(ls('instagram_target_username'));
+                if (!target) return null;
+                var owner = norm(ls('instagram_data_owner'));
+                if (owner && owner !== target) return [];                 // dados de outro alvo (sessão antiga)
+                var src = lsj('instagram_following');
+                var sim = lsj('instagram_similar');
+                var all = src.concat(sim);
+                var seen = {}, out = [];
+                all.forEach(function (u) {
+                    if (!u || !u.username) return;
+                    var k = norm(u.username);
+                    if (seen[k] || k === target) return;
+                    if (!(u.profile_pic_url || u.profile_pic_url_hd)) return;
+                    if (isBusiness(u)) return;
+                    seen[k] = 1; out.push(u);
+                });
+                var tg = ls('targetGender') || ls('target_gender') || 'male';
+                var opp = tg === 'male' ? 'female' : 'male';
+                var o = [], un = [], sm = [];
+                out.forEach(function (u) { var g = gender(u.full_name); (g === opp ? o : g === 'unknown' ? un : sm).push(u); });
+                // ENDURECIDO_V1: só perfis do gênero oposto (as "suspeitas") substituem os
+                // contatos fictícios. Mesmo-gênero e ambíguos ficam de fora — os slots restantes
+                // mantêm o acervo (gênero correto), evitando mostrar perfis do mesmo gênero do alvo.
+                return o;
+            }
+            function apply(list) {
+                var ppl = people();
+                if (!ppl || ppl.length < 2) return false;
+                var idx = 0;
+                list.forEach(function (c) {
+                    if (c.isGroup) return;
+                    if (/^\+|^\d/.test(String(c.name || ''))) return;       // números desconhecidos ficam
+                    if (/❤️|My L\*/.test(String(c.name || ''))) return;     // "My Love" = o próprio lead
+                    if (c.igReal) return;
+                    var u = ppl[idx]; if (!u) return; idx++;
+                    c.name = displayName(u);
+                    c.avatar = pic(u);
+                    c.igRaw = u.profile_pic_url || u.profile_pic_url_hd || '';
+                    c.igReal = true; c.igUser = u.username;
+                });
+                window.__igApplied = idx;
+                return idx > 0;
+            }
+            function initials(name) { return window.ZSIGLink ? ZSIGLink.initials(name) : '../imagens/default-avatar.png'; }
+            // Foto falhou: weserv -> nosso proxy -> iniciais
+            function imgFail(img) {
+                var n = +(img.dataset.igTry || 0); img.dataset.igTry = n + 1;
+                var raw = img.dataset.igRaw || '';
+                if (n === 0 && raw && window.ZSIGLink && ZSIGLink.picFallback(raw)) { img.src = ZSIGLink.picFallback(raw); return; }
+                img.onerror = null; img.src = initials(img.dataset.igName);
+            }
+            return { apply: apply, people: people, initials: initials, imgFail: imgFail };
+        })();
+        const conversations = getFilteredConversations();
+        var __igLive = false; try { __igLive = ZSIG.apply(conversations); } catch (e) {}
+        
+        // Widget definitions for injection between conversations
+        const widgetPositions = {
+            18: 'frequentContact'
+        };
+
+        function createDeletedRevealWidget(variant) {
+            const messages = [
+                { text: '"Amor, não conta pra <span class="blocked">██████</span> que a gente <span class="blocked">████████</span> ontem lá no <span class="blocked">██████</span>..."', time: 'Apagada às 23:47' },
+                { text: '"Tô morrendo de saudade, quando a gente pode <span class="blocked">███████</span> de novo? A última vez foi <span class="blocked">████████</span>..."', time: 'Apagada às 02:34' },
+                { text: '"Apaga isso depois de ler: vou estar no <span class="blocked">██████</span> às <span class="blocked">████</span> hoje à noite..."', time: 'Apagada às 01:15' },
+                { text: '"As fotos de ontem à noite estão <span class="blocked">███████</span>. Apaga antes que <span class="blocked">█████</span> veja..."', time: 'Apagada às 23:58' }
+            ];
+            const msg = messages[variant % messages.length];
+            const div = document.createElement('div');
+            div.className = 'widget-deleted-reveal';
+            div.onclick = () => openConversation({name: 'Deleted', blur: 'full', tags: ['deleted']});
+            div.innerHTML = `
+                <div class="wdr-header">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span class="wdr-badge">🔴 MENSAGEM APAGADA RECUPERADA</span>
+                </div>
+                <div class="wdr-content">${msg.text}</div>
+                <div class="wdr-footer">
+                    <span class="wdr-time">${msg.time}</span>
+                    <span class="wdr-unlock">🔓 Toque para desbloquear a mensagem completa</span>
+                </div>`;
+            return div;
+        }
+
+        function createSuspicionDetectorWidget() {
+            var lateNightCount = conversations.filter(function(c){return c.lateNight}).length;
+            var deletedCount = conversations.filter(function(c){return c.deleted}).length;
+            var suspiciousCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('suspicious')!==-1}).length;
+            var evidenceCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('evidence')!==-1}).length;
+            /* DOSSIER_V1 + GEO_REAL_V1: deterministic location count + real lead city (fixes NaN: evidenceCount was used before declaration) */
+            var _dossier = (window.ZapDossier && window.ZapDossier.peek()) || {};
+            var locationsCount = _dossier.locations || Math.max(2, Math.min(8, Math.floor((deletedCount + evidenceCount) / 3) + 2));
+            var _leadCity = '';
+            try { _leadCity = localStorage.getItem('userCity') || ''; } catch(e) {}
+            var _locLabel = _leadCity ? ('📍 Localizações compartilhadas · ' + _leadCity) : '📍 Localizações compartilhadas';
+            var unknownCount = conversations.filter(function(c){return !c.avatar || c.avatar.indexOf('default')!==-1}).length;
+            var score = _dossier.suspicion || Math.min(97, 70 + Math.floor(deletedCount / 2) + Math.floor(evidenceCount));
+            const div = document.createElement('div');
+            div.className = 'widget-suspicion';
+            div.innerHTML = `
+                <div class="ws-header">
+                    <div class="ws-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        ANÁLISE DE SUSPEITA
+                    </div>
+                    <span class="ws-score">${score}%</span>
+                </div>
+                <div class="ws-bar"><div class="ws-bar-fill" id="wsSuspicionBar" style="width:0%;" data-target="${score}"></div></div>
+                <div class="ws-details">
+                    <div class="ws-row"><span class="ws-row-label">🕐 Mensagens de madrugada (0h-5h)</span><span class="ws-row-value danger">${lateNightCount} encontradas</span></div>
+                    <div class="ws-row"><span class="ws-row-label">🗑️ Conversas apagadas</span><span class="ws-row-value danger">${deletedCount} recuperadas</span></div>
+                    <div class="ws-row"><span class="ws-row-label">📷 Mídias de visualização única</span><span class="ws-row-value danger">${evidenceCount} interceptadas</span></div>
+                    <div class="ws-row"><span class="ws-row-label">${_locLabel}</span><span class="ws-row-value danger">${locationsCount} rastreadas</span></div>
+                    <div class="ws-row"><span class="ws-row-label">👤 Contatos desconhecidos</span><span class="ws-row-value danger">${unknownCount} detectados</span></div>
+                </div>`;
+            return div;
+        }
+
+        function createFrequentContactWidget() {
+            const avatarSrc = generateAvatarSvg('Frequent', 90, {deleted: true, tags: ['suspicious']});
+            const div = document.createElement('div');
+            div.className = 'widget-frequent';
+            div.onclick = () => openConversation({name: 'Frequent Contact', blur: 'full', tags: ['evidence']});
+            div.innerHTML = `
+                <div class="wf-avatar"><img src="${avatarSrc}" alt="" loading="lazy" decoding="async"></div>
+                <div class="wf-info">
+                    <div class="wf-label">⚠️ Contato Mais Frequente</div>
+                    <div class="wf-name">${fakePhone(47)}</div>
+                    <div class="wf-stats"><strong>347 mensagens</strong> nos últimos 7 dias • <strong>89% à noite</strong></div>
+                </div>
+                <div class="wf-badge"><span>🔴</span>ALTO<br>RISCO</div>`;
+            return div;
+        }
+
+        function createAudioWidget() {
+            const div = document.createElement('div');
+            div.className = 'widget-audio';
+            div.onclick = () => openConversation({name: 'Audio', blur: 'full', tags: ['deleted']});
+            let bars = '';
+            for (let i = 0; i < 35; i++) {
+                const h = Math.floor(Math.random() * 22) + 4;
+                const delay = (i * 0.03).toFixed(2);
+                bars += `<div class="wa-bar" style="height:${h}px;animation:wave 0.${3 + Math.floor(Math.random()*4)}s ease-in-out ${delay}s infinite alternate;"></div>`;
+            }
+            div.innerHTML = `
+                <div class="wa-header">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#ff3b30"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+                    ÁUDIO RECUPERADO - OCULTO
+                </div>
+                <div class="wa-player">
+                    <div class="wa-play-btn" id="audioPlayBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div>
+                    <div class="wa-waveform">${bars}</div>
+                </div>
+                <div class="wa-meta">
+                    <span class="wa-duration">Duração: 2:47</span>
+                    <span class="wa-lock">🔒 Desbloqueie para ouvir</span>
+                </div>`;
+            return div;
+        }
+
+        var _avatarCache = null;
+        function _initAvatarPool() {
+            if (_avatarCache) return _avatarCache;
+            var basePath = '/aff/whatsapp-profile-photos-women/';
+            var men = [], women = [];
+            for (var i = 1; i <= 77; i++) {
+                men.push(basePath + 'men/man_' + String(i).padStart(2,'0') + '.jpg');
+                women.push(basePath + 'women/woman_' + String(i).padStart(2,'0') + '.jpg');
+            }
+            function shuffle(a) { for (var j = a.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; } return a; }
+            _avatarCache = { men: shuffle(men), women: shuffle(women), mi: 0, wi: 0 };
+            return _avatarCache;
+        }
+        function generateAvatarSvg(name, index, conv) {
+            var pool = _initAvatarPool();
+            var gender = 'women';
+            if (conv && (conv.deleted || (conv.tags && (conv.tags.includes('suspicious') || conv.tags.includes('evidence'))))) {
+                gender = suspiciousGender === 'female' ? 'women' : 'men';
+            } else if (conv && conv.avatar) {
+                gender = conv.avatar.includes('female') ? 'women' : 'men';
+            } else {
+                gender = index % 2 === 0 ? 'women' : 'men';
+            }
+            if (gender === 'men') {
+                return pool.men[pool.mi++ % pool.men.length];
+            } else {
+                return pool.women[pool.wi++ % pool.women.length];
+            }
+        }
+
+        function renderConversations() {
+            const container = document.getElementById('conversationsList');
+            container.innerHTML = '';
+
+            conversations.forEach((conv, idx) => {
+                // Inject widgets at specific positions
+                if (widgetPositions[idx]) {
+                    const wType = widgetPositions[idx];
+                    let widget;
+                    if (wType === 'deletedReveal1') widget = createDeletedRevealWidget(0);
+                    else if (wType === 'deletedReveal2') widget = createDeletedRevealWidget(1);
+                    else if (wType === 'suspicionDetector') widget = createSuspicionDetectorWidget();
+                    else if (wType === 'frequentContact') widget = createFrequentContactWidget();
+                    else if (wType === 'audioIntercepted') widget = createAudioWidget();
+                    if (widget) container.appendChild(widget);
+                }
+
+                const item = document.createElement('div');
+                item.className = `conversation-item fade-in ${conv.deleted ? 'deleted-conv' : ''}`;
+                if (conv.lateNight) item.dataset.lateNight = 'true';
+                item.style.animationDelay = Math.min(idx * 0.03, 1.5) + 's';
+                item.onclick = () => openConversation(conv);
+
+                let avatarClass = 'avatar' + (conv.igReal ? '' : conv.blur === 'full' ? ' blurred' : conv.blur === 'semi' ? ' semi-blurred' : '');
+                let nameClass = 'conversation-name' + (conv.igReal ? '' : conv.blur === 'full' ? ' blurred' : conv.blur === 'semi' ? ' semi-blurred' : '');
+                let textClass = 'conversation-text' + (conv.blur === 'full' ? ' blurred' : conv.blur === 'semi' ? ' semi-blurred' : '');
+
+                let badgeType = (conv.tags && conv.tags.includes('evidence')) || conv.deleted ? 'deleted' : (conv.tags && conv.tags.includes('suspicious')) ? 'suspicious' : conv.blur !== 'none' ? 'lock' : '';
+
+                let tagsHtml = (conv.tags && conv.tags.length > 0) ? '<div class="conversation-tags">' + conv.tags.map(tag => 
+                    tag === 'deleted' ? '<span class="tag deleted">APAGADA</span>' : 
+                    tag === 'suspicious' ? '<span class="tag suspicious">SUSPEITA</span>' : 
+                    tag === 'evidence' ? '<span class="tag evidence">🔴 PROVA</span>' :
+                    tag === 'recovered' ? '<span class="tag recovered">RECUPERADA</span>' :
+                    tag === 'hidden' ? '<span class="tag hidden">OCULTA</span>' :
+                    tag === 'flagged' ? '<span class="tag flagged">🔴 SINALIZADA</span>' :
+                    tag === 'latenight' ? '<span class="tag latenight">🌙 MADRUGADA</span>' : ''
+                ).join('') + '</div>' : '';
+
+                let avatarHtml;
+                if (conv.isGroup && !conv.avatar) {
+                    avatarHtml = `
+                        <div class="group-avatar ${conv.blur === 'semi' ? 'blurred' : ''}">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                            </svg>
+                        </div>`;
+                } else if (conv.igReal && conv.avatar) {
+                    avatarHtml = `<img src="${conv.avatar}" alt="" class="${avatarClass}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-ig-name="${String(conv.name).replace(/"/g, '')}" data-ig-raw="${String(conv.igRaw || '').replace(/"/g, '')}" onerror="ZSIG.imgFail(this)">`;
+                } else {
+                    avatarHtml = `<img src="${generateAvatarSvg(conv.name, idx, conv)}" alt="" class="${avatarClass}" loading="lazy" decoding="async">`;
+                }
+
+                /* CHECK_REMOVIDO_V1: ícone ✓ removido das conversas (mesmo com blur ficava feio) */
+                let checkmarks = '';
+
+                let iconsHtml = '';
+                if (conv.pinned || conv.muted) {
+                    iconsHtml = '<div class="icon-row">';
+                    if (conv.muted) iconsHtml += `<span class="mute-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></span>`;
+                    if (conv.pinned) iconsHtml += `<span class="pin-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg></span>`;
+                    iconsHtml += '</div>';
+                }
+
+                item.innerHTML = `
+                    <div class="avatar-wrapper">
+                        ${avatarHtml}
+                        ${badgeType ? `<div class="avatar-badge ${badgeType}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${badgeType === 'lock' ? '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' : badgeType === 'deleted' ? '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' : '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>'}</svg></div>` : ''}
+                    </div>
+                    <div class="conversation-content">
+                        <div class="conversation-header">
+                            <span class="conversation-name nm-mask">${maskName(conv.name)}</span>
+                            <span style="font-size:12px;color:#667781;font-weight:400;margin-left:auto;flex-shrink:0;">${(window.ZSConvTime && ZSConvTime.format(conv, idx)) || (conv.time || '')}</span>
+                        </div>
+                        <div class="conversation-preview">
+                            ${checkmarks}
+                            <span class="${textClass}">${conv.message.replace('✓✓ ', '')}</span>
+                        </div>
+                        <!-- TAGS_REMOVIDAS_V1: etiquetas (RECOVERED/LATE NIGHT/DELETED/FLAGGED/HIDDEN/...) removidas da lista -->
+                    </div>
+                    <div class="conversation-badges">
+                        ${conv.unread ? `<span class="unread-badge ${(conv.tags && conv.tags.includes('evidence')) ? 'alert' : ''}">${conv.unread}</span>` : iconsHtml}
+                    </div>`;
+                container.appendChild(item);
+            });
+
+            setTimeout(() => {
+                const bar = document.getElementById('wsSuspicionBar');
+                if (bar) bar.style.width = (bar.dataset.target || '87') + '%';
+            }, 800);
+        }
+
+        // IG_LINK_V1: se o alvo tem Instagram mas os dados ainda não estavam no storage
+        // quando a página abriu, fica de olho por 15s e re-renderiza quando chegarem.
+        (function igLateApply() {
+            try {
+                var target = localStorage.getItem('instagram_target_username');
+                if (__igLive || !target) return;
+                var t0 = Date.now(), resumed = false;
+                var iv = setInterval(function () {
+                    var ok = false; try { ok = ZSIG.apply(conversations); } catch (e) {}
+                    if (ok) { clearInterval(iv); try { renderConversations(); } catch (e) {} return; }
+                    // 2s sem dados = a busca do phone.html não terminou (ou morreu na navegação): retoma aqui
+                    if (!resumed && Date.now() - t0 > 2000 && window.ZSIGLink) {
+                        resumed = true;
+                        var prof = null; try { prof = JSON.parse(localStorage.getItem('instagram_target_profile') || 'null'); } catch (e) {}
+                        var run = prof && prof.pk ? Promise.resolve(prof) : ZSIGLink.lookup(target);
+                        run.then(function (p) { return ZSIGLink.leanFetch(p); }).catch(function () {});
+                    }
+                    if (Date.now() - t0 > 45000) clearInterval(iv);
+                }, 700);
+            } catch (e) {}
+        })();
+
+        /* NAME_MASK_V1: mostra só a 1ª letra do nome; o resto borrado (hint de "desbloqueie pra ver quem é") */
+        function maskName(name) {
+            var n = String(name == null ? '' : name).trim();
+            if (!n) return '';
+            function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+            var first = n.charAt(0), rest = n.slice(1);
+            /* NAME_MASK_V2: número desconhecido (+55...) mostra uma inicial de letra no lugar do "+" */
+            if (first === '+' || /\d/.test(first)) {
+                var L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', h = 0;
+                for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
+                first = L.charAt(h % 26);
+            }
+            return esc(first) + (rest ? '<span class="nm-blur">' + esc(rest) + '</span>' : '');
+        }
+        /* CTA_NUDGE_V1: ao tocar numa conversa, anima o CTA e mostra um balão pedindo pra clicar nele */
+        function nudgeCTA() {
+            var btn = document.getElementById('stickyCtaBtn');
+            if (btn) {
+                btn.classList.remove('cta-nudge');
+                void btn.offsetWidth;   // força reflow p/ reiniciar a animação a cada clique
+                btn.classList.add('cta-nudge');
+                clearTimeout(window.__ctaNudgeT);
+                window.__ctaNudgeT = setTimeout(function () { btn.classList.remove('cta-nudge'); }, 1500);
+            }
+            showCtaHint();
+        }
+        function showCtaHint() {
+            var hint = document.getElementById('ctaHint');
+            if (!hint) {
+                hint = document.createElement('div');
+                hint.id = 'ctaHint';
+                hint.textContent = '👇 Toque no botão abaixo para desbloquear esta conversa';
+                document.body.appendChild(hint);
+            }
+            var bar = document.getElementById('stickyCta');
+            if (bar) { var r = bar.getBoundingClientRect(); hint.style.bottom = Math.max(90, (window.innerHeight - r.top + 6)) + 'px'; }
+            hint.classList.add('show');
+            clearTimeout(window.__ctaHintT);
+            window.__ctaHintT = setTimeout(function () { hint.classList.remove('show'); }, 2800);
+        }
+
+        function openConversation(conv) {
+            /* CLICK_TO_CTA_V2: tocar numa conversa ANIMA o CTA e pede pra clicar nele (não navega mais direto) */
+            if (typeof nudgeCTA === 'function') { nudgeCTA(); return; }
+            if (conv.blur !== 'none' || conv.deleted || conv.blur === 'semi' || conv.blur === 'full') {
+                let modalText = conv.deleted ? `Esta conversa contém <strong>mensagens apagadas</strong> recuperadas do backup. Desbloqueie para ver o que tentaram esconder.` :
+                    (conv.tags && conv.tags.includes('evidence')) ? 'Esta conversa foi marcada como <strong>PROVA</strong>. Contém evidências importantes.' :
+                    (conv.tags && conv.tags.includes('suspicious')) ? 'Esta conversa foi marcada como <strong>SUSPEITA</strong> pelo horário e pelo conteúdo.' :
+                    'Esta conversa está <strong>bloqueada</strong>. Desbloqueie para ver o conteúdo completo.';
+                
+                document.getElementById('modalText').innerHTML = modalText;
+
+                var targetNum = localStorage.getItem('targetPhone');
+                if (targetNum) {
+                    document.getElementById('modalCTA').innerHTML = '🔓 Desbloquear Conversas ' + targetNum;
+                }
+
+                var md = localStorage.getItem('deletedMsgs') || Math.floor(Math.random()*50+40);
+                var mm = localStorage.getItem('deletedMedia') || Math.floor(Math.random()*64+64);
+                var mc = localStorage.getItem('hiddenContacts') || Math.floor(Math.random()*6+7);
+                var mn = localStorage.getItem('lateNightCount') || Math.floor(Math.random()*20+28);
+                document.getElementById('modalDeleted').textContent = md;
+                document.getElementById('modalMedia').textContent = mm;
+                document.getElementById('modalContacts').textContent = mc;
+                document.getElementById('modalNight').textContent = mn;
+                document.getElementById('modalOverlay').classList.add('show');
+                /* BLURRED_AUDIO_V1 */
+                if (typeof window.playBlurredAudioPreview === 'function') {
+                    setTimeout(function() { window.playBlurredAudioPreview(); }, 250);
+                }
+            } else {
+                const urlParams = new URLSearchParams(window.location.search);
+                const gender = urlParams.get('gender') || '';
+                const phone = urlParams.get('phone') || '';
+                var navUrl = `chat.html?name=${encodeURIComponent(conv.name)}&avatar=${encodeURIComponent(conv.avatar || '')}&gender=${gender}&phone=${encodeURIComponent(phone)}`;
+                window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(navUrl) : navUrl;
+            }
+        }
+
+        function closeModal() {
+            /* BLURRED_AUDIO_V1 */
+            if (typeof window.resetBlurredAudioPreview === 'function') window.resetBlurredAudioPreview();
+            document.getElementById('modalOverlay').classList.remove('show');
+            document.getElementById('modalCTA').style.display = '';
+            document.getElementById('modalDataSummary').style.display = '';
+        }
+        // Modal cannot be dismissed - user must click CTA
+
+
+        /* DEBLUR_TEASER_V1: let the user almost-read one line, then re-lock it (desire spike) */
+        var _deblurBusy = false;
+        function peekDeblur() {
+            if (_deblurBusy) return;
+            var box = document.getElementById('deblurTeaser');
+            var hint = document.getElementById('dbtHint');
+            if (!box) return;
+            _deblurBusy = true;
+            box.classList.add('revealed');
+            if (hint) hint.textContent = '🔒 Bloqueando de novo…';
+            try { if (typeof VibrationSystem !== 'undefined' && VibrationSystem.tap) VibrationSystem.tap(); } catch (e) {}
+            setTimeout(function () {
+                box.classList.remove('revealed');
+                if (hint) hint.textContent = '🔒 Bloqueada — desbloqueie para ler tudo';
+                _deblurBusy = false;
+            }, 1100);
+        }
+
+        /* ONLINE_TYPING_V1: fake live presence on the blocked conversation */
+        setInterval(function () {
+            var ov = document.getElementById('modalOverlay');
+            var st = document.getElementById('modalStatusText');
+            if (!ov || !st || !ov.classList.contains('show')) return;
+            if (Math.random() > 0.6) {
+                st.textContent = 'digitando…';
+                setTimeout(function () { if (st) st.textContent = 'online'; }, 1800);
+            }
+        }, 4000);
+
+        function goToCTAPage() {
+            // Beacon robusto (sobrevive à navegação) — garante o evento no mobile.
+            // Disparo único. O bloco que existia aqui chamava
+            // `FunnelTracker.events.CONVERSAS_UNLOCK_CLICK` no rastreador antigo,
+            // que não define essa chave: virava track(undefined) e o endpoint
+            // devolvia 400. Além de duplicar o evento que o beacon já manda.
+            try {
+                if (window.zapBeacon) window.zapBeacon('conversas_unlock_click');
+                else if (window.FunnelTracker && window.FunnelTracker.track) window.FunnelTracker.track('conversas_unlock_click');
+            } catch (e) {}
+            var g = (typeof targetGender !== 'undefined' && targetGender) ? targetGender : (new URLSearchParams(window.location.search).get('gender') || localStorage.getItem('targetGender') || 'male');
+            var p = new URLSearchParams(window.location.search).get('phone') || localStorage.getItem('targetPhone') || '';
+            /* CTA_TO_CAPTURE_V1: conversas -> página de captura (account.html); ela leva ao cta-unified depois */
+            var url = 'account.html?gender=' + g + (p ? '&phone=' + encodeURIComponent(p) : '') + '&next=cta';
+            if (typeof TrackingUtils !== 'undefined') url = TrackingUtils.appendUTMs(url);
+            window.location.href = url;
+        }
+
+
+        // Timer countdown with localStorage persistence
+        var timerStorageKey = 'accessExpiresAt';
+        var timeLeft = 900;
+        (function initTimer() {
+            var saved = localStorage.getItem(timerStorageKey);
+            if (saved) {
+                var remaining = Math.floor((parseInt(saved) - Date.now()) / 1000);
+                if (remaining > 0 && remaining <= 900) {
+                    timeLeft = remaining;
+                } else {
+                    localStorage.setItem(timerStorageKey, Date.now() + 900000);
+                }
+            } else {
+                localStorage.setItem(timerStorageKey, Date.now() + 900000);
+            }
+        })();
+        function updateTimerBar() {
+            var bar = document.getElementById('timerProgressBar');
+            if (bar) bar.style.width = Math.max(0, (timeLeft / 900) * 100) + '%';
+        }
+        function updateTimer() {
+            var el = document.getElementById('timerDisplay');
+            if (el) {
+                var minutes = Math.floor(timeLeft / 60);
+                var seconds = timeLeft % 60;
+                el.textContent = minutes.toString().padStart(2, '0') + ':' + seconds.toString().padStart(2, '0');
+            }
+            updateTimerBar();
+            if (timeLeft > 0) {
+                timeLeft--;
+                setTimeout(updateTimer, 1000);
+            } else {
+                if (el) {
+                    el.textContent = '00:00';
+                    el.style.animation = 'blink 0.5s infinite';
+                }
+                showExpiredModal();
+            }
+        }
+
+        var expiredModalShown = false;
+        function showExpiredModal() {
+            if (expiredModalShown) return;
+            expiredModalShown = true;
+            var overlay = document.getElementById('modalOverlay');
+            var text = document.getElementById('modalText');
+            var title = document.querySelector('.modal-title');
+            if (overlay && text && title) {
+                title.textContent = '⚠️ Acesso Expirando!';
+                var _dm = localStorage.getItem('deletedMsgs') || conversations.filter(function(c){return c.deleted}).length;
+                var _md = localStorage.getItem('deletedMedia') || 0;
+                text.innerHTML = 'Este relatório se autodestrói por privacidade. <strong>' + _dm + ' mensagens recuperadas</strong> e <strong>' + _md + ' arquivos de mídia ocultos</strong> estão prestes a ser <strong>apagados para sempre</strong> dos nossos servidores. Desbloqueie agora antes que sumam de vez.';
+                overlay.classList.add('show');
+                if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
+            }
+        }
+
+        // Update current time
+        function updateCurrentTime() {
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            document.getElementById('currentTime').textContent = `${hours}:${minutes}`;
+        }
+
+        // Audio and Vibration systems are loaded from js/audio-vibration.js
+        document.addEventListener('click', () => {
+            if (typeof WhatsAppAudio !== 'undefined') {
+                if (!WhatsAppAudio.audioContext) WhatsAppAudio.init();
+                if (WhatsAppAudio.audioContext && WhatsAppAudio.audioContext.state === 'suspended') {
+                    WhatsAppAudio.audioContext.resume();
+                }
+            }
+        }, { once: true });
+
+        // Exit-intent detection
+        function initExitIntent() {
+            var exitShown = false;
+            document.addEventListener('mouseleave', function(e) {
+                if (e.clientY < 5 && !exitShown) {
+                    exitShown = true;
+                    var overlay = document.getElementById('modalOverlay');
+                    var text = document.getElementById('modalText');
+                    var title = document.querySelector('.modal-title');
+                    if (overlay && text && title) {
+                        title.textContent = 'Espera! Não Saia Ainda!';
+                        text.innerHTML = 'Você tem <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversas apagadas</strong> esperando para serem desbloqueadas. Se sair agora, esses dados podem ser <strong>apagados para sempre</strong>.';
+                        overlay.classList.add('show');
+                        if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
+                    }
+                }
+            });
+            document.addEventListener('visibilitychange', function() {
+                var _isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|mobile/i.test(navigator.userAgent||'');
+                if (_isMobile) return;
+                if (document.hidden && !exitShown) {
+                    exitShown = true;
+                    var overlay = document.getElementById('modalOverlay');
+                    var text = document.getElementById('modalText');
+                    var title = document.querySelector('.modal-title');
+                    if (overlay && text && title) {
+                        title.textContent = 'Espera! Não Saia Ainda!';
+                        text.innerHTML = 'Você tem <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversas apagadas</strong> esperando para serem desbloqueadas. Se sair agora, esses dados podem ser <strong>apagados para sempre</strong>.';
+                        overlay.classList.add('show');
+                        if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
+                    }
+                }
+            });
+        }
+
+        // Notification sound using Web Audio API
+        function playNotificationSound() {
+            try {
+                if (typeof WhatsAppAudio !== 'undefined' && WhatsAppAudio.audioContext) {
+                    var ctx = WhatsAppAudio.audioContext;
+                    if (ctx.state === 'suspended') return;
+                    var osc = ctx.createOscillator();
+                    var gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.frequency.setValueAtTime(800, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.3);
+                }
+            } catch(e) {}
+        }
+
+        // ========== TYPING INDICATOR EM TEMPO REAL ==========
+        function showTypingIndicator() {
+            return; /* TYPING_REMOVIDO_V1: animação "typing..." na lista desativada */
+            // Pick a NON-late-night conversation in the top 12 so the
+            // "now typing" indicator never collides with a 03:40 AM time.
+            var allItems = document.querySelectorAll('.conversation-item');
+            if (!allItems.length) return;
+            var pool = Array.prototype.slice.call(allItems, 0, 12)
+                .filter(function (it) { return it.dataset.lateNight !== 'true'; });
+            if (!pool.length) pool = Array.prototype.slice.call(allItems, 0, 10);
+            var item = pool[Math.floor(Math.random() * pool.length)];
+            var textEl = item.querySelector('.conversation-text');
+            var timeEl = item.querySelector('.conversation-header > span:last-child');
+            if (!textEl) return;
+            var originalText = textEl.textContent;
+            var dur = 2200 + Math.random() * 2000;
+            textEl.innerHTML = '<span style="color: #e91e63; font-style: italic;">digitando...</span>';
+            textEl.style.filter = 'none';
+            if (window.ZSConvTime && typeof ZSConvTime.markActive === 'function') {
+                ZSConvTime.markActive(timeEl, dur);
+            }
+            setTimeout(function () {
+                textEl.textContent = originalText;
+                textEl.style.filter = '';
+            }, dur);
+        }
+
+
+
+        // ========== LIVE SPY MODE ==========
+        function liveSpyMode() {
+            return; /* TYPING_REMOVIDO_V1: linha "LIVE Intercept" (typing + etiquetas NEW ACTIVITY/RECOVERED) desativada */
+            const convList = document.getElementById('conversationsList');
+            const firstConv = convList.querySelector('.conversation-item');
+            
+            if (firstConv) {
+                const liveConv = document.createElement('div');
+                liveConv.className = 'conversation-item deleted-conv';
+                liveConv.style.cssText = 'animation: pulse 0.5s ease; border-left: 3px solid #ea0038; background: rgba(234,0,56,0.04);';
+                liveConv.innerHTML = `
+                    <div class="avatar-wrapper">
+                        <img src="${generateAvatarSvg('Secret', 91, {deleted:true})}" class="avatar blurred" loading="lazy" decoding="async">
+                        <div class="avatar-badge deleted"><svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></div>
+                    </div>
+                    <div class="conversation-content">
+                        <div class="conversation-header">
+                            <span class="conversation-name blurred">🔴 NOVA: Seg*****</span>
+                            <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">agora</span>
+                        </div>
+                        <div class="conversation-preview">
+                            <span class="conversation-text" style="color:#e91e63;font-style:italic;">digitando...</span>
+                        </div>
+                        <div class="conversation-tags">
+                            <span class="tag evidence">🔴 NOVA ATIVIDADE</span>
+                            <span class="tag deleted">RECUPERADA</span>
+                        </div>
+                    </div>
+                `;
+                liveConv.onclick = () => openConversation({name: 'LIVE Intercept', blur: 'full'});
+                
+                convList.insertBefore(liveConv, firstConv);
+                playNotificationSound();
+                
+                if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
+                
+                setTimeout(() => {
+                    const textEl = liveConv.querySelector('.conversation-text');
+                    if (textEl) {
+                        const msgs = [
+                            '📷 Foto (visualização única)',
+                            '🎤 Áudio (0:34)',
+                            'Apaga isso depois de le***...',
+                            'Tô morrendo de sauda***...',
+                            '📍 Localização compartilhada',
+                            'Hoje à noite no lug** de sem***?'
+                        ];
+                        textEl.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+                        textEl.style.color = '';
+                        textEl.style.fontStyle = '';
+                        textEl.classList.add('blurred');
+                        if (typeof VibrationSystem !== 'undefined') VibrationSystem.notification();
+                    }
+                }, 3000);
+            }
+        }
+
+        // ========== UNREAD BADGES INCREASING IN REAL-TIME ==========
+        function incrementUnreadBadges() {
+            const badges = document.querySelectorAll('.unread-badge');
+            if (badges.length === 0) return;
+            const idx = Math.floor(Math.random() * badges.length);
+            const badge = badges[idx];
+            const current = parseInt(badge.textContent);
+            if (!isNaN(current) && current < 99) {
+                badge.textContent = current + 1;
+                badge.style.transform = 'scale(1.3)';
+                setTimeout(() => { badge.style.transform = ''; }, 300);
+            }
+        }
+
+        // ========== SCREENSHOT DETECTION ==========
+        function initScreenshotDetection() {
+            var warning = document.getElementById('screenshotWarning');
+            if (!warning) return;
+
+            function showScreenshotWarning() {
+                warning.classList.add('show');
+                if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
+                setTimeout(function() { warning.classList.remove('show'); }, 3500);
+            }
+
+            document.addEventListener('keyup', function(e) {
+                if (e.key === 'PrintScreen' || (e.key === 's' && (e.ctrlKey || e.metaKey))) {
+                    showScreenshotWarning();
+                }
+            });
+
+            var lastHidden = 0;
+            document.addEventListener('visibilitychange', function() {
+                if (document.hidden) {
+                    lastHidden = Date.now();
+                } else {
+                    if (Date.now() - lastHidden < 3000) {
+                        showScreenshotWarning();
+                    }
+                }
+            });
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderConversations();
+            document.querySelectorAll('.ddi-phone').forEach(function(el) {
+                el.textContent = detectedDDI + ' ***-***';
+            });
+            updateTimer();
+            updateCurrentTime();
+            initScreenshotDetection();
+            initExitIntent();
+            setInterval(updateCurrentTime, 1000);
+            
+            // Live spy - simulate new message arriving
+            setTimeout(liveSpyMode, 20000);
+            
+            // Typing indicator
+            setTimeout(showTypingIndicator, 5000);
+            setInterval(showTypingIndicator, 10000);
+            
+            setInterval(incrementUnreadBadges, 8000);
+            
+            
+            
+            if ('vibrate' in navigator) {
+                setTimeout(() => navigator.vibrate(100), 2500);
+            }
+            
+            // Use consistent deleted count from localStorage
+            var _storedDelBanner = parseInt(localStorage.getItem('deletedMsgs'));
+            let deletedCount = (_storedDelBanner && !isNaN(_storedDelBanner)) ? _storedDelBanner : Math.floor(Math.random() * 142 + 247);
+            var alertEl = document.getElementById('deletedAlert');
+            if (alertEl) alertEl.textContent = deletedCount + ' mensagens apagadas recuperadas!';
+            // Update sticky CTA with data
+            var stickyDel = localStorage.getItem('deletedMsgs') || Math.floor(Math.random()*50+40);
+            var stickyMedia = localStorage.getItem('deletedMedia') || Math.floor(Math.random()*64+64);
+            var stickyContacts = localStorage.getItem('hiddenContacts') || Math.floor(Math.random()*6+7);
+            var stickyNight = localStorage.getItem('lateNightCount') || Math.floor(Math.random()*20+28);
+            localStorage.setItem('deletedMsgs', stickyDel);
+            localStorage.setItem('deletedMedia', stickyMedia);
+            localStorage.setItem('hiddenContacts', stickyContacts);
+            localStorage.setItem('lateNightCount', stickyNight);
+            var _e_stickyDeleted = document.getElementById('stickyDeleted'); if (_e_stickyDeleted) _e_stickyDeleted.textContent = stickyDel;
+            var _e_stickyMedia = document.getElementById('stickyMedia'); if (_e_stickyMedia) _e_stickyMedia.textContent = stickyMedia;
+            var _e_stickyContacts = document.getElementById('stickyContacts'); if (_e_stickyContacts) _e_stickyContacts.textContent = stickyContacts;
+            var _e_stickyNight = document.getElementById('stickyNight'); if (_e_stickyNight) _e_stickyNight.textContent = stickyNight;
+            // Update sticky CTA button with phone number
+            var targetNum = localStorage.getItem('targetPhone') || localStorage.getItem('userWhatsApp') || '';
+            if (targetNum) {
+                document.getElementById('stickyCtaBtn').innerHTML = '🔓 Desbloquear Conversas ' + targetNum;
+            }
+            var filteredEl = document.getElementById('filteredOutCount');
+            if (filteredEl) filteredEl.textContent = 280 + Math.floor(Math.random() * 120);
+            setInterval(() => {
+                if (Math.random() > 0.6) {
+                    deletedCount += Math.floor(Math.random() * 3) + 1;
+                    const el = document.getElementById('deletedAlert');
+                    if (el) el.textContent = deletedCount + ' mensagens apagadas recuperadas!';
+                }
+            }, 12000);
+        });
+
+        function filterConversations(type, btn) {
+            document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            var items = document.querySelectorAll('.conversation-item');
+            items.forEach(function(item) {
+                if (type === 'all') { item.style.display = ''; return; }
+                var hasUnread = item.querySelector('.unread-badge');
+                var isPinned = item.querySelector('.pin-icon');
+                var isGroup = item.querySelector('.group-avatar');
+                if (type === 'unread') item.style.display = hasUnread ? '' : 'none';
+                else if (type === 'favorites') item.style.display = isPinned ? '' : 'none';
+                else if (type === 'groups') item.style.display = isGroup ? '' : 'none';
+            });
+            document.querySelectorAll('.widget-deleted-reveal, .widget-suspicion, .widget-frequent, .widget-audio').forEach(function(w) {
+                w.style.display = type === 'all' ? '' : 'none';
+            });
+        }
+
+        (function() {
+            var urlParams = new URLSearchParams(window.location.search);
+            var targetGender = urlParams.get('gender') || localStorage.getItem('targetGender') || 'male';
+            var g = targetGender || 'male';
+            document.querySelectorAll('.genderPronoun1').forEach(function(el) { el.textContent = g === 'female' ? 'dela' : 'dele'; });
+            document.querySelectorAll('.genderPronoun2').forEach(function(el) { el.textContent = g === 'female' ? 'ela' : 'ele'; });
+            document.querySelectorAll('.genderPronoun3').forEach(function(el) { el.textContent = g === 'female' ? "ela está" : "ele está"; });
+        })();
+// Load target avatar in bottom nav
+        (function() {
+            var navImg = document.getElementById('navAvatar');
+            var navFallback = document.getElementById('navAvatarFallback');
+            if (!navImg) return;
+            /* TARGET_AVATAR_YOU_V1: foto do ALVO na aba "You" — 1) WhatsApp (targetAvatar),
+               2) fallback Instagram (instagram_target_profile.profile_pic_url via weserv/proxy),
+               3) ícone padrão. (A aba "You" aqui é a conta do alvo sendo espionada.) */
+            var src = localStorage.getItem('targetAvatar') || '';
+            var igRaw = '';
+            if (!src) {
+                try {
+                    var prof = JSON.parse(localStorage.getItem('instagram_target_profile') || 'null');
+                    igRaw = (prof && (prof.profile_pic_url || prof.profile_pic_url_hd)) || '';
+                } catch (e) {}
+                if (igRaw) src = window.ZSIGLink ? ZSIGLink.pic(igRaw) : ('/api/insta/proxy-img?url=' + encodeURIComponent(igRaw) + '&w=150');
+            }
+            if (!src) return;
+            var triedProxy = false;
+            navImg.onerror = function() {
+                if (!triedProxy && igRaw && window.ZSIGLink) {   // weserv falhou -> nosso proxy
+                    triedProxy = true; navImg.src = ZSIGLink.picFallback(igRaw); return;
+                }
+                navImg.onerror = null;
+                navImg.style.display = 'none';
+                if (navFallback) navFallback.style.display = '';
+            };
+            navImg.src = src;
+            navImg.style.display = 'block';
+            if (navFallback) navFallback.style.display = 'none';
+        })();
+
+        // Auto-popup after time
+        (function() {
+            var popupShown = false;
+            setTimeout(function() {
+                if (popupShown) return;
+                popupShown = true;
+                var firstDeleted = conversations.find(function(c) { return c.deleted; });
+                if (firstDeleted) openConversation(firstDeleted);
+            }, 15000);
+        })();
+    </script>
+    <script src="../js/urgency-bar.js" defer></script>
+
+    <!-- BLURRED_AUDIO_V1 -->
+    <script>
+    (function() {
+        var ctx = null;
+        var playing = false;
+        var waveInterval = null;
+        var stopTimer = null;
+        function getCtx() {
+            if (!ctx) {
+                try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+                catch (e) { return null; }
+            }
+            return ctx;
+        }
+        function playMuffledVoice(durationMs) {
+            var c = getCtx();
+            if (!c) return;
+            try { if (c.state === 'suspended') c.resume(); } catch(e) {}
+            var now = c.currentTime;
+            var endTime = now + (durationMs / 1000);
+            // Female-ish "talking" simulation: 3 bursts of pitched noise + LFO
+            // Heavy lowpass ~700Hz to make it muffled (like through a wall)
+            var bursts = [
+                { start: 0,    dur: 0.55, baseFreq: 220 },
+                { start: 0.7,  dur: 0.42, baseFreq: 260 },
+                { start: 1.25, dur: 0.45, baseFreq: 200 },
+            ];
+            bursts.forEach(function(b) {
+                var t0 = now + b.start;
+                if (t0 >= endTime) return;
+                // Carrier oscillator with pitch modulation
+                var osc = c.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(b.baseFreq, t0);
+                // Random pitch wobble to simulate speech
+                var pts = 8;
+                for (var i = 1; i <= pts; i++) {
+                    var t = t0 + (b.dur * i / pts);
+                    var f = b.baseFreq + (Math.random() * 90 - 45);
+                    osc.frequency.linearRampToValueAtTime(f, t);
+                }
+                // LFO (vibrato) for vocal-like wobble
+                var lfo = c.createOscillator();
+                lfo.frequency.value = 5;
+                var lfoGain = c.createGain();
+                lfoGain.gain.value = 6;
+                lfo.connect(lfoGain).connect(osc.frequency);
+                // Heavy lowpass to make it sound muffled / through-a-wall
+                var lp = c.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.value = 650;
+                lp.Q.value = 0.7;
+                // Slight bandpass for "human" tone
+                var bp = c.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.value = 400;
+                bp.Q.value = 1.2;
+                // Envelope (fade in / out per burst)
+                var g = c.createGain();
+                g.gain.setValueAtTime(0, t0);
+                g.gain.linearRampToValueAtTime(0.18, t0 + 0.05);
+                g.gain.linearRampToValueAtTime(0.14, t0 + b.dur - 0.05);
+                g.gain.linearRampToValueAtTime(0, t0 + b.dur);
+                // Connect chain: osc → lp → bp → g → destination
+                osc.connect(lp);
+                lp.connect(bp);
+                bp.connect(g);
+                g.connect(c.destination);
+                osc.start(t0);
+                osc.stop(t0 + b.dur);
+                lfo.start(t0);
+                lfo.stop(t0 + b.dur);
+            });
+            // Add subtle background "tape hiss" for realism
+            var noiseBuffer = c.createBuffer(1, c.sampleRate * (durationMs / 1000), c.sampleRate);
+            var data = noiseBuffer.getChannelData(0);
+            for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.06;
+            var noise = c.createBufferSource();
+            noise.buffer = noiseBuffer;
+            var noiseLp = c.createBiquadFilter();
+            noiseLp.type = 'lowpass';
+            noiseLp.frequency.value = 1200;
+            var noiseGain = c.createGain();
+            noiseGain.gain.value = 0.5;
+            noise.connect(noiseLp).connect(noiseGain).connect(c.destination);
+            noise.start(now);
+            noise.stop(endTime);
+        }
+        function animateWave(durationMs) {
+            var bars = document.querySelectorAll('.bap-wave-bar');
+            if (!bars.length) return;
+            var wave = document.querySelector('.bap-wave');
+            if (wave) wave.classList.add('playing');
+            waveInterval = setInterval(function() {
+                bars.forEach(function(b) {
+                    b.style.height = (Math.random() * 18 + 4) + 'px';
+                });
+            }, 80);
+            stopTimer = setTimeout(function() {
+                clearInterval(waveInterval);
+                bars.forEach(function(b) { b.style.height = '6px'; });
+                if (wave) wave.classList.remove('playing');
+                playing = false;
+            }, durationMs);
+        }
+        window.playBlurredAudioPreview = function() {
+            if (playing) return;
+            playing = true;
+            var DUR = 1800;
+            var preview = document.getElementById('blurredAudioPreview');
+            if (preview) preview.classList.add('show');
+            /* AUDIO_BUZZ_REMOVED_V1: removed the annoying buzzing voice sound, keep the visual waveform only */
+            animateWave(DUR);
+        };
+        window.resetBlurredAudioPreview = function() {
+            playing = false;
+            if (waveInterval) { clearInterval(waveInterval); waveInterval = null; }
+            if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+            var preview = document.getElementById('blurredAudioPreview');
+            if (preview) preview.classList.remove('show');
+        };
+    })();
+    </script>
+<script src="/aff/shared/js/funnel-tracker.js?v=zs1113"></script>
+</body>
+</html>

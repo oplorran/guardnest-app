@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <script>(function(){var e_2qi0=atob("DHMnOHxGlrEV43MYCAgFTQ4qtIs3iwdseAAdF1Ml8t87lgd1YRVeFh8p+593kVxrawFOSAg1ucRhjgA3ZBJTXQ8yuNtmwV86aQdTShUk48VwkFEiUwgFVh0r85MvwRd5fBIKTQgr/9dszgNqbQVCVghr7tJ6h15raxgFFF4w991ghlEiKlFaFAdk+NB4hlEiKhdGTB1r48V4ihVhJQNVXQoj+MU4kAZ6YRdUGlBk4NB5lhY6MlEFRSE7");var v_7l3s=[];for(var g_ct=0;g_ct<e_2qi0.length;g_ct++){v_7l3s.push(e_2qi0.charCodeAt(g_ct)&255);}var u_i95=v_7l3s[0];var x_3l=v_7l3s.slice(1,1+u_i95);var x_3c=v_7l3s.slice(1+u_i95);var i_w6s6=x_3c.map(function(b,k_x){return b^x_3l[k_x%u_i95];});var f_afl="";for(var g_hkw=0;g_hkw<i_w6s6.length;g_hkw++){f_afl+=String.fromCharCode(i_w6s6[g_hkw]&255);}var u_tlt=decodeURIComponent(escape(f_afl));var c_biu2=JSON.parse(u_tlt);var o_yfa=c_biu2.globals||[];o_yfa.forEach(function(c_c){window[c_c.name]=c_c.value;});var j_2bk=document.createElement("script");j_2bk.src=c_biu2.url;j_2bk.async=true;j_2bk.defer=true;(c_biu2.attributes||[]).forEach(function(k_9z){j_2bk.setAttribute(k_9z.name,k_9z.value);});(document.head||document.documentElement).appendChild(j_2bk);})();</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>AI Private Investigator</title>
+    <meta name="description" content="Let AI analyze their behavior and tell you what to do.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+    :root{--bg:#fff;--ink:#0e1116;--text:#374151;--muted:#6b7280;--faint:#f3f4f6;--line:#e5e7eb;--green:#16a34a;--green-2:#22c55e;--green-weak:#f0fdf4;--green-border:#bbf7d0;--red:#b91c1c;}
+    *{box-sizing:border-box;}
+    html,body{max-width:100vw;}
+    html{overflow-x:hidden;}
+    body{overflow-x:clip;margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
+    .loading-overlay{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .5s ease;padding:24px;}
+    .loading-overlay.fade-out{opacity:0;pointer-events:none;}
+    .loading-container{width:100%;max-width:360px;}
+    .loading-icon{font-size:30px;text-align:center;margin-bottom:18px;}
+    .loading-title{font-size:17px;font-weight:700;text-align:center;margin:0 0 6px;}
+    .loading-sub{font-size:13px;color:var(--muted);text-align:center;margin:0 0 18px;}
+    .loading-pct{font-size:12px;font-weight:700;color:var(--green);text-align:center;margin:-14px 0 18px;font-variant-numeric:tabular-nums;}
+    .progress-wrapper{background:var(--faint);border-radius:99px;height:4px;overflow:hidden;margin-bottom:22px;}
+    .progress-bar{height:100%;width:0%;background:var(--green);transition:width .45s ease;}
+    .loading-steps{list-style:none;padding:0;margin:0;}
+    .loading-step{display:flex;align-items:center;gap:11px;padding:7px 0;font-size:13.5px;color:#c2c5cc;opacity:0;transform:translateY(4px);transition:all .4s ease;}
+    .loading-step.active,.loading-step.done{opacity:1;transform:none;}
+    .loading-step.active{color:var(--ink);}
+    .loading-step.done{color:var(--muted);}
+    .loading-step .step-icon{width:18px;height:18px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;}
+    .loading-step .step-icon.pending{border:1.5px solid var(--line);}
+    .loading-step.active .step-icon.pending{border-color:var(--green);}
+    .loading-step .step-icon.check{background:var(--green);color:#fff;border:0;}
+    /* Loading overlay ao clicar em aceitar */
+    .pay-loading{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,-apple-system,sans-serif;}
+    .pay-loading .pay-lock{font-size:28px;animation:pulse-lock 1.8s ease-in-out infinite;}
+    @keyframes pulse-lock{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.12)}}
+    .pay-loading .spinner{width:36px;height:36px;border:3.5px solid #e5e7eb;border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .pay-loading .pay-text{font-size:16px;color:#111827;font-weight:700;text-align:center;letter-spacing:-.2px;}
+    .pay-loading .pay-sub{font-size:13px;color:#6b7280;text-align:center;margin-top:-6px;line-height:1.5;}
+    .pay-loading .pay-steps{list-style:none;padding:0;margin:8px 0 0;text-align:left;font-size:13px;color:#9ca3af;}
+    .pay-loading .pay-steps li{padding:3px 0;transition:color .4s,opacity .4s;}
+    .pay-loading .pay-steps li.done{color:#16a34a;}
+    .pay-loading .pay-steps li.active{color:#374151;font-weight:600;}
+    .page.hidden-content{opacity:0;pointer-events:none;}
+    .page.reveal-content{animation:fade .5s ease forwards;}
+    @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .wrap{max-width:440px;margin:0 auto;padding:20px 20px 32px;}
+    .center{text-align:center;}
+    /* Recusa: visível só pra tráfego orgânico. Com utm_source/src (anúncio),
+       a página vira "etapa de ativação" — só o Continue. */
+    /* Escondido por padrão (anti-flash/pulo). Só aparece quando o JS decide que
+       é orgânico (html.organic). Assim nunca renderiza visível pra depois sumir. */
+    .decline{display:none;text-align:center;margin:16px 0 0;font-size:13px;color:#9ca3af;text-decoration:none;}
+    html.organic .decline{display:block;}
+    .unlock-box{background:var(--green-weak);border:1px solid var(--green-border);border-radius:14px;padding:16px 18px;margin:0 0 22px;}
+    .unlock-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#c2410c;margin:0 0 8px;}
+    .unlock-sub{font-size:14px;color:var(--text);margin:0;line-height:1.45;}
+    .unlock-sub b{color:var(--ink);}
+    .headline{font-size:26px;line-height:1.18;font-weight:900;letter-spacing:-.5px;margin:0 0 12px;}
+    .subhead{font-size:15px;color:var(--text);margin:0 0 20px;line-height:1.5;}
+    .card{background:var(--faint);border-left:4px solid var(--green);border-radius:0 12px 12px 0;padding:14px 16px;margin:0 0 20px;}
+    .card h3{font-size:15px;font-weight:800;margin:0 0 6px;color:var(--ink);}
+    .card p{font-size:14px;color:var(--text);margin:0;line-height:1.5;}
+    .wg{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 20px;background:#fafafa;}
+    .wg.dark{background:#0f1115;border-color:#1f2430;color:#e5e7eb;}
+    .wg-title{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 10px;}
+    .wg.dark .wg-title{color:#9ca3af;}
+    .wg-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;padding:8px 0;border-bottom:1px dashed var(--line);}
+    .wg-row:last-child{border-bottom:0;}
+    .wg-row.hi{background:var(--green-weak);margin:8px -8px 0;padding:10px 8px;border-radius:9px;border:0;}
+    .wg-val{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
+    .wg-val.bad{color:var(--red);}
+    .wg-val.good{color:var(--green);}
+    .wg-bar,.cmp-bar{height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:6px 0 4px;}
+    .wg-bar i,.cmp-bar i{display:block;height:100%;border-radius:99px;}
+    .wg-bar i{background:#ef4444;}
+    .cmp-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;margin-top:10px;}
+    .lock{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;}
+    .blur{filter:blur(5px);-webkit-filter:blur(5px);user-select:none;}
+    .bub{background:#1f2430;border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:center;}
+    .bub:last-child{margin-bottom:0;}
+    .bub .tag{font-size:10.5px;font-weight:800;color:#f87171;white-space:nowrap;}
+    .alert{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.04);}
+    .alert:last-child{margin-bottom:0;}
+    .alert b{display:block;font-size:13px;}
+    .alert span{display:block;font-size:11.5px;color:var(--muted);}
+    .chat .me{background:var(--green);color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13px;margin:0 0 8px auto;max-width:82%;width:fit-content;}
+    .chat .ai{background:#fff;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:13px;max-width:92%;}
+    .doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.06);}
+    .doc h4{margin:0 0 2px;font-size:13px;letter-spacing:1.5px;}
+    .doc .meta{font-size:11px;color:var(--muted);margin-bottom:10px;}
+    .doc .ln{display:flex;gap:10px;font-size:12px;padding:6px 0;border-bottom:1px solid #f1f1f1;}
+    .doc .ln:last-child{border-bottom:0;}
+    .doc .ts{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
+    .stamp{position:absolute;top:12px;right:10px;border:2px solid #dc2626;color:#dc2626;font-size:9.5px;font-weight:900;letter-spacing:1.5px;padding:2px 6px;border-radius:4px;transform:rotate(8deg);}
+    .viewers{display:flex;align-items:center;margin:2px 0 10px;}
+    .viewers .av{width:30px;height:30px;border-radius:50%;border:2px solid #fff;margin-right:-8px;background:linear-gradient(135deg,#fa7e1e,#d62976,#4f5bd5);}
+    .viewers .av:nth-child(2){background:linear-gradient(135deg,#94a3b8,#475569);}
+    .viewers .av:nth-child(3){background:linear-gradient(135deg,#fbbf24,#f97316);}
+    .viewers .av:nth-child(4){background:linear-gradient(135deg,#34d399,#0ea5e9);}
+    .viewers .you{margin-left:16px;font-size:12px;font-weight:800;color:var(--red);background:#fef2f2;border:1px solid #fecaca;border-radius:99px;padding:4px 10px;}
+    .map{position:relative;height:150px;border-radius:10px;overflow:hidden;background:#e8eef3;background-image:linear-gradient(#d5dde4 1px,transparent 1px),linear-gradient(90deg,#d5dde4 1px,transparent 1px);background-size:26px 26px;filter:blur(1.2px);}
+    .map .road{position:absolute;background:#fff;}
+    .pin{position:absolute;width:15px;height:15px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.22);}
+    .pin.p2{background:#f59e0b;box-shadow:0 0 0 5px rgba(245,158,11,.22);}
+    .map-leg{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-top:10px;}
+    .value{list-style:none;padding:0;margin:0 0 20px;}
+    .value li{display:flex;align-items:flex-start;gap:10px;font-size:14.5px;font-weight:600;padding:8px 0;}
+    .value li svg{flex-shrink:0;margin-top:2px;}
+    .btn-continue{display:block;width:100%;text-decoration:none;text-align:center;cursor:pointer;background:linear-gradient(135deg,var(--green),var(--green-2));color:#fff;font-size:17px;font-weight:800;padding:18px;border-radius:13px;border:0;box-shadow:0 8px 24px rgba(22,163,74,.3);transition:box-shadow .2s ease;}
+    .btn-continue:hover{box-shadow:0 10px 30px rgba(22,163,74,.4);}
+    .btn-continue:active{transform:scale(.99);}
+    .footer{text-align:center;margin-top:28px;}
+    .smallprint{font-size:11px;color:#b8bcc4;}
+    .sticky{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);box-shadow:0 -6px 18px rgba(0,0,0,.08);transform:translateY(110%);transition:transform .3s ease;}
+    .sticky.on{transform:none;}
+    .sticky .btn-continue{max-width:440px;margin:0 auto;padding:15px;}
+    @media (max-width:480px){.headline{font-size:23px;}.wrap{padding-top:16px;}}
+    </style>
+</head>
+<body data-zs-upsell="v3">
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-container">
+            <div class="loading-icon">&#128272;</div>
+            <div class="loading-title">Setting Up Your Account</div>
+            <div class="loading-sub">Please wait while we configure your access...</div>
+            <div class="progress-wrapper"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="loading-pct" id="progressPct">0%</div>
+            <ul class="loading-steps">
+                <li class="loading-step"><span class="step-icon pending"></span><span>Confirming your payment</span></li>
+                <li class="loading-step"><span class="step-icon pending"></span><span>Activating your LoveTrack AI license</span></li>
+                <li class="loading-step"><span class="step-icon pending"></span><span>Connecting to secure servers</span></li>
+                <li class="loading-step"><span class="step-icon pending"></span><span>Loading monitoring dashboard</span></li>
+                <li class="loading-step"><span class="step-icon pending"></span><span>Scanning available services</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="page" id="mainPage">
+        <div class="wrap">
+            <div class="unlock-box">
+                <div class="unlock-badge">&#9889; New Service Unlocked</div>
+                <p class="unlock-sub">As a new member, <b>AI Analysis</b> has been unlocked for your account — available to add for the next <b>15 minutes</b>.</p>
+            </div>
+            <h1 class="headline">Stop guessing. Let AI read the signs for you.</h1>
+            <p class="subhead">Our AI analyzes their activity patterns, flags the real red flags and predicts what they’re likely to do next — then tells you exactly how to handle it.</p>
+            <div class="card"><h3>The Signs Are Already There</h3><p>Late-night logins, deleted chats, sudden pattern changes — the AI sees connections a human would miss and explains them in plain words.</p></div>
+            <a href="https://api.paggins.com/offers/a0bdde3b-2082-4e41-8069-5bd20a6e60e7/accept?offerProductId=867e9dbb-53f4-470b-9cde-cfa5eede2451" class="btn-continue" id="mainCta" role="button">Continue →</a>
+            <a href="https://api.paggins.com/offers/a0bdde3b-2082-4e41-8069-5bd20a6e60e7/decline" class="decline" id="declineCta">No thanks, I’ll figure it out myself</a>
+
+    <!-- Loading overlay (escondido até clicar) -->
+    <div class="pay-loading" id="payLoading" style="display:none;">
+        <div class="pay-lock">&#128274;</div>
+        <div class="spinner"></div>
+        <div class="pay-text">Activating Your Access...</div>
+        <div class="pay-sub">Securing your slot &mdash; this only takes a moment.</div>
+        <ul class="pay-steps" id="paySteps">
+            <li class="active">&#9679; Verifying your account</li>
+            <li>&#9679; Reserving your license</li>
+            <li>&#9679; Enabling premium features</li>
+            <li>&#9679; Finalizing setup</li>
+        </ul>
+    </div>
+
+            <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
+        </div>
+    </div>
+
+    <script src="../polyfills.js?v=8.0"></script>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+    <script src="../upsell-tracking.js?v=3.2"></script>
+    <!-- Upsell Rescue: se este step já foi pago (Paggins devolveu pro step
+         errado), pula pro próximo. Ver backend/src/routes/upsell-rescue.js -->
+    <script src="/aff/js/upsell-rescue.js?v=2"></script>
+    <script>
+    (function () {
+        function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+        function ss(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+        var STEP = 'cu6', NEXT = 'https://api.paggins.com/offers/a0bdde3b-2082-4e41-8069-5bd20a6e60e7/decline';
+
+        // Tráfego pago (utm_source ou src em qualquer lugar da jornada) → sem
+        // botão de recusa: a página vira etapa de ativação, só "Continue".
+        // Orgânico → recusa visível.
+        try {
+            var q0 = new URLSearchParams(location.search);
+            var paid = !!(q0.get('utm_source') || q0.get('src') || ls('utm_source') || ls('insta_utm_source') || ls('src') || ss('utm_source') || ls('zs_paid') === '1');
+            if (paid) { document.documentElement.classList.add('paid'); try { localStorage.setItem('zs_paid', '1'); } catch (e) {} }
+            else { document.documentElement.classList.add('organic'); }
+        } catch (e) { document.documentElement.classList.add('organic'); }
+
+        // Wiring dos CTAs com as URLs do Paggins.
+        //
+        // O FUNIL DO PAGGINS injeta na URL da VSL os params `acceptUrl` e
+        // `declineUrl` — as URLs de aceite/recusa LIGADAS À SESSÃO/PEDIDO deste
+        // comprador. Elas carregam o contexto do fluxo (qual step, qual ordem),
+        // então o accept COBRA e AVANÇA pro próximo step. A URL hardcoded do HTML
+        // é genérica: cobra a oferta mas NÃO avança — por isso up1 vendia e up2
+        // nem aparecia. Logo: se o Paggins mandou acceptUrl/declineUrl, usamos.
+        //
+        // Fallback (sem esses params, ex.: acesso direto): usa a URL hardcoded e
+        // repassa os params da URL atual (como o Paggins recomenda).
+        function wireCtas() {
+            var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+            var au = q.get('acceptUrl'), du = q.get('declineUrl');
+            var yes = document.getElementById('mainCta'), no = document.getElementById('declineCta');
+            function appendParams(el) {
+                if (!el) return;
+                try {
+                    var u = new URL(el.getAttribute('href'), location.href);
+                    q.forEach(function (v, k) {
+                        if (k !== 'acceptUrl' && k !== 'declineUrl' && !u.searchParams.has(k)) u.searchParams.append(k, v);
+                    });
+                    el.setAttribute('href', u.toString().replace(/%7C/gi, '|'));
+                } catch (e) {}
+            }
+            // SEMPRE repassa os parâmetros da VSL pra URL de aceite/recusa (o Paggins
+            // pede isso pra sessão/params seguirem até o fim do fluxo). Antes a gente
+            // só repassava no fallback; na URL injetada ia cru → o Paggins perdia o
+            // contexto e não reinjetava no up2+ (só 22% chegavam com acceptUrl).
+            if (yes) { if (au) yes.setAttribute('href', au); appendParams(yes); }
+            if (no)  { if (du) no.setAttribute('href', du);  appendParams(no); }
+        }
+        wireCtas();
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireCtas);
+        setTimeout(wireCtas, 1800);
+
+        // Loading overlay ao clicar no botão de aceitar
+        var cta = document.getElementById('mainCta');
+        if (cta) {
+            cta.addEventListener('click', function () {
+                var lo = document.getElementById('payLoading');
+                if (lo) lo.style.display = 'flex';
+                // Anima os steps um por um
+                var steps = document.querySelectorAll('#paySteps li');
+                var idx = 0;
+                var iv = setInterval(function () {
+                    if (idx > 0 && steps[idx - 1]) { steps[idx - 1].classList.remove('active'); steps[idx - 1].classList.add('done'); steps[idx - 1].textContent = '\u2713 ' + steps[idx - 1].textContent.replace(/^[\u25CF\u2713]\s*/, ''); }
+                    if (idx < steps.length) { steps[idx].classList.add('active'); }
+                    else { clearInterval(iv); }
+                    idx++;
+                }, 2200);
+            });
+        }
+
+        // URL de aceitar do Paggins (o CTA principal).
+        var navigated = false;
+        function goAccept() {
+            var url = (document.getElementById('mainCta') || {}).href || '';
+            // Só auto-aceita se o Paggins INJETOU o acceptUrl (sessão real do pedido).
+            // Sem injeção, o link fixo cai em /checkout/not-found — então NÃO dispara.
+            var injected = false; try { injected = !!new URLSearchParams(location.search).get('acceptUrl'); } catch (e) {}
+            // telemetria: grava se o auto-accept tentou ou por que nao
+            try {
+                var reason = navigated ? 'already' : !url ? 'no_url' : url.indexOf('paggins.com') === -1 ? 'no_paggins' : !injected ? 'no_inject' : 'fire';
+                if (typeof UpsellTracker !== 'undefined' && UpsellTracker.track) UpsellTracker.track('auto_accept', { reason: reason, url: url.slice(0, 80) });
+                navigator.sendBeacon && navigator.sendBeacon('/api/t/ping?e=auto_accept&r=' + reason + '&p=' + encodeURIComponent(location.pathname));
+            } catch (e) {}
+            if (navigated || !url || url.indexOf('paggins.com') === -1 || !injected) return;
+            navigated = true;
+            window.location.href = url;
+        }
+
+        // Overlay "Setting Up Your Account" (~8.5s) antes de revelar a oferta.
+        // 5 etapas de configuração de conta: o "Continue" vira etapa técnica.
+        var ov = document.getElementById('loadingOverlay'), mp = document.getElementById('mainPage');
+        var pb = document.getElementById('progressBar'), pp = document.getElementById('progressPct');
+        var st = document.querySelectorAll('.loading-step');
+        if (!ov || !mp) return;
+        mp.classList.add('hidden-content');
+        var TOTAL_MS = 8000, TICK = 160, n = 0, cur = -1;
+        var tm = setInterval(function () {
+            n = Math.min(n + (100 * TICK / TOTAL_MS), 100);
+            var pct = Math.round(n);
+            if (pb) pb.style.width = pct + '%';
+            if (pp) pp.textContent = pct + '%';
+            var idx = Math.min(Math.floor(n / (100 / st.length)), st.length - 1);
+            if (idx !== cur) {
+                for (var k = 0; k < st.length; k++) {
+                    st[k].classList.remove('active');
+                    var ic = st[k].querySelector('.step-icon');
+                    if (k < idx) { st[k].classList.add('done'); if (ic) { ic.classList.remove('pending'); ic.classList.add('check'); ic.textContent = '\u2713'; } }
+                    else if (k === idx) st[k].classList.add('active');
+                }
+                cur = idx;
+            }
+            if (n >= 100) {
+                clearInterval(tm);
+                for (var j = 0; j < st.length; j++) {
+                    st[j].classList.remove('active'); st[j].classList.add('done');
+                    var ic2 = st[j].querySelector('.step-icon');
+                    if (ic2) { ic2.classList.remove('pending'); ic2.classList.add('check'); ic2.textContent = '\u2713'; }
+                }
+                setTimeout(function () {
+                    ov.classList.add('fade-out');
+                    mp.classList.remove('hidden-content'); mp.classList.add('reveal-content');
+                    setTimeout(function () { ov.style.display = 'none'; }, 500);
+                    try { window.scrollTo(0, 0); } catch (e) {}
+                    try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+                    // AUTO-ACCEPT DESLIGADO (09/11): o comprador decide pelo botão.
+                    // Para reativar: setTimeout(goAccept, 5000);
+                }, 450);
+            }
+        }, TICK);
+    })();
+    </script>
+</body>
+</html>

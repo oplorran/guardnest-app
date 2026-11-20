@@ -1,0 +1,631 @@
+/* ==========================================================================
+   Tinder Detect — clone fiel do app do Tinder (TEMA ESCURO, igual ao app atual)
+   Usado só por app.html (experiência imersiva "você está dentro do Tinder dele").
+   Standalone: NÃO carrega tinder-theme.css para manter o look real.
+   ========================================================================== */
+
+:root {
+    --t-grad: linear-gradient(45deg, #FD297B 0%, #FF5864 50%, #FF655B 100%);
+    --t-grad-h: linear-gradient(90deg, #FD297B, #FF655B);
+    --t-pink: #FD297B;
+    --t-red: #FF5864;
+    --t-gold: linear-gradient(45deg, #E8A54B, #FFD26F 55%, #E8A54B);
+    --t-gold-solid: #f3c969;
+    --t-green: #22c55e;
+    --t-blue: #21b0f4;
+    --t-purple: #b14bff;
+    /* Tema escuro */
+    --ink: #ffffff;
+    --ink-2: #cfcfd6;
+    --ink-3: #9a9aa2;
+    --ink-4: #6a6a73;
+    --line: rgba(255, 255, 255, .09);
+    --bg: #101013;
+    --bg-2: #1c1c22;
+    --bg-3: #26262d;
+    --shadow-card: 0 8px 26px rgba(0, 0, 0, .55);
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --tabH: 56px;
+    --spyH: 26px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+    margin: 0; padding: 0;
+    background: #000;
+    color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    height: 100%;
+}
+img { display: block; max-width: 100%; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+/* ── Moldura tipo celular no desktop; tela cheia no mobile ── */
+.phone {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    margin: 0 auto;
+    height: 100vh;
+    height: 100dvh;
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 60px rgba(0, 0, 0, .6);
+}
+
+/* ── Faixa "spy" (mantém a narrativa do funil) ── */
+.spybar {
+    height: var(--spyH);
+    flex-shrink: 0;
+    background: #08080b;
+    color: rgba(255, 255, 255, .55);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 10px; font-weight: 600; letter-spacing: .02em;
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+}
+.spybar .dot { width: 6px; height: 6px; border-radius: 50%; background: #22d67b; box-shadow: 0 0 0 0 rgba(34,214,123,.7); animation: spul 1.6s infinite; }
+.spybar b { color: rgba(255, 120, 110, .85); font-weight: 700; }
+/* Rosto real do alvo na faixa LIVE — prova de sessão em toda aba. */
+.spybar .spyface {
+    width: 16px; height: 16px; border-radius: 50%;
+    object-fit: cover; flex-shrink: 0;
+    border: 1px solid rgba(255, 120, 110, .6);
+}
+@keyframes spul { 0% { box-shadow: 0 0 0 0 rgba(34,214,123,.6); } 70% { box-shadow: 0 0 0 7px rgba(34,214,123,0); } 100% { box-shadow: 0 0 0 0 rgba(34,214,123,0); } }
+
+/* ── Header do app ── */
+.appbar {
+    height: 52px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px;
+    background: var(--bg);
+}
+.appbar .ic { width: 30px; height: 30px; color: var(--ink-2); display: grid; place-items: center; font-size: 22px; flex-shrink: 0; }
+.appbar .ic svg { width: 25px; height: 25px; fill: currentColor; }
+.appbar .logo { display: flex; align-items: center; gap: 6px; }
+.appbar .logo img.fl { width: 22px; height: 26px; display: block; }
+.appbar .logo img.wm { height: 20px; width: auto; display: block; }
+.appbar .title { font-size: 22px; font-weight: 800; color: #fff; }
+
+/* Abas de categoria do Discover (For You / Double Date / Astrology / Music) */
+.appbar .disctabsWrap { flex: 1; min-width: 0; overflow: hidden; margin: 0 4px; align-self: stretch; }
+.disctabs { display: flex; align-items: center; gap: 10px; height: 100%; overflow-x: auto; scrollbar-width: none; }
+.disctabs::-webkit-scrollbar { display: none; }
+.disctab { font-size: 13.5px; font-weight: 700; color: var(--ink-3); white-space: nowrap; padding: 6px 10px; border-radius: 999px; flex-shrink: 0; }
+.disctab.on { color: #fff; background: rgba(255, 255, 255, .14); }
+
+/* ── Área de conteúdo (rola) ── */
+.screen { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; position: relative; background: var(--bg); }
+.screen.noscroll { overflow: hidden; }
+.screen::-webkit-scrollbar { display: none; }
+.hidden { display: none !important; }
+
+/* ── Tab bar inferior (com rótulos, igual ao app) ── */
+.tabbar {
+    height: var(--tabH); flex-shrink: 0;
+    display: flex; align-items: stretch;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+    background: #0a0a0c;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+.tab svg { width: 28px; height: 28px; fill: var(--ink-4); transition: fill .15s; }
+.tab .navlabel { display: none; }
+.tab.on svg { fill: #fff; }
+.tab.on .navlabel { color: #fff; }
+.tab[data-tab="discover"].on svg { fill: var(--t-red); }
+.tab[data-tab="discover"].on .navlabel { color: var(--t-red); }
+.tab.gold.on svg { fill: var(--t-gold-solid); }
+.tab.gold.on .navlabel { color: var(--t-gold-solid); }
+.tab .badge {
+    position: absolute; top: 6px; right: 50%; transform: translateX(20px);
+    background: var(--t-red); color: #fff; font-size: 10px; font-weight: 800;
+    min-width: 17px; height: 17px; border-radius: 999px; padding: 0 4px;
+    display: grid; place-items: center;
+}
+.tab .reddot { position: absolute; top: 8px; right: 50%; transform: translateX(14px); width: 8px; height: 8px; border-radius: 50%; background: var(--t-red); }
+
+/* =========================== DISCOVER (card stack) ====================== */
+.deck {
+    position: absolute; inset: 6px 10px 86px 10px;
+}
+.deckWrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+.swcard {
+    position: absolute; inset: 0;
+    border-radius: 14px; overflow: hidden;
+    background: #1a1a1f; box-shadow: var(--shadow-card);
+    will-change: transform; touch-action: none;
+    user-select: none;
+}
+.swcard img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.swcard .photo.blur { filter: blur(14px); transform: scale(1.12); }
+/* Card do PRÓPRIO alvo: foto nítida (prova de identidade). */
+.swcard.target { box-shadow: var(--shadow-card); }
+.swcard.target .photo { filter: none; transform: none; }
+.swcard.target .photo.blur { filter: blur(20px); transform: scale(1.14); }
+.tgtbadge {
+    position: absolute; top: 12px; left: 12px;
+    background: var(--t-grad-h); color: #fff; font-size: 11px; font-weight: 800;
+    letter-spacing: .04em; padding: 6px 11px; border-radius: 999px;
+    display: flex; align-items: center; gap: 5px; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+.active-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; display: inline-block; box-shadow: 0 0 0 2px rgba(34,197,94,.3); }
+.cbars { position: absolute; top: 9px; left: 10px; right: 10px; display: flex; gap: 5px; z-index: 4; }
+.cbars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.28); transition: background .2s; }
+.cbars i.on { background: rgba(255,255,255,.95); }
+.swcard.target .tgtbadge { top: 20px; }
+.swcard .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.62) 0%, rgba(0,0,0,.12) 42%, rgba(0,0,0,0) 58%); }
+.swcard .cinfo { position: absolute; left: 16px; right: 16px; bottom: 16px; color: #fff; }
+.swcard .cinfo .nm { font-size: 28px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; text-shadow: 0 1px 6px rgba(0,0,0,.4); filter: blur(8px); user-select: none; }
+.swcard .actflag .nmblur { filter: blur(5px); display: inline-block; user-select: none; }
+.swcard .cinfo .nm .ag { font-size: 24px; font-weight: 300; }
+.swcard .cinfo .row { display: flex; align-items: center; gap: 6px; font-size: 14.5px; margin-top: 5px; opacity: .95; }
+/* Pill de localização (verde) igual ao "Perto de mim" */
+.locpill { display: inline-flex; align-items: center; gap: 5px; background: rgba(0,0,0,.45); backdrop-filter: blur(4px); color: #fff; font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; margin-bottom: 9px; max-width: calc(100% - 16px); }
+.locpill .pin { color: #2ee6a8; }
+.locpill .locpin { width: 14px; height: 14px; fill: #2ee6a8; flex-shrink: 0; }
+.locpill [data-place] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Linha "Matched on N preferences" + pills */
+.prefline { display: flex; align-items: center; gap: 6px; font-size: 12.5px; opacity: .9; margin: 8px 0 7px; }
+.prefrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.prefpill { background: rgba(0,0,0,.55); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
+.prefpill .ic { font-size: 13px; line-height: 1; }
+.prefpill .ck { color: #f5b642; margin-left: 3px; font-weight: 800; }
+/* Selo da AÇÃO do alvo sobre o perfil do card. É a informação que vende (não
+   quem a pessoa é, mas o que ele fez), então fica no topo, à frente da tarja de
+   "foto bloqueada" — que desceu pra não competir. */
+.swcard .actflag {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    background: rgba(0,0,0,.62); backdrop-filter: blur(6px);
+    color: #fff; font-size: 11.5px; font-weight: 800; letter-spacing: .01em;
+    padding: 7px 11px; border-radius: 10px;
+    display: flex; align-items: center; gap: 6px;
+    border-left: 3px solid rgba(255,255,255,.5);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.swcard .actflag.sup   { border-left-color: #1f9cf0; }
+.swcard .actflag.match { border-left-color: #22d67b; }
+.swcard .actflag.like  { border-left-color: #FD297B; }
+.swcard .actflag.nope  { border-left-color: rgba(255,255,255,.35); color: rgba(255,255,255,.72); }
+
+.swcard .locktag {
+    position: absolute; top: 50px; right: 12px; left: auto;
+    width: 28px; height: 28px;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
+    color: #fff; font-size: 13px;
+    border-radius: 50%; display: grid; place-items: center;
+}
+.swcard .stamp {
+    position: absolute; top: 38px; font-size: 34px; font-weight: 800;
+    letter-spacing: 2px; padding: 6px 14px; border-radius: 10px;
+    border: 4px solid; opacity: 0; transform: rotate(-18deg); text-transform: uppercase;
+}
+.swcard .stamp.like { left: 20px; color: var(--t-green); border-color: var(--t-green); transform: rotate(-18deg); }
+.swcard .stamp.nope { right: 20px; color: var(--t-red); border-color: var(--t-red); transform: rotate(18deg); }
+.swcard .stamp.sup { left: 50%; margin-left: -60px; bottom: 90px; top: auto; color: var(--t-blue); border-color: var(--t-blue); transform: rotate(-12deg); }
+
+/* botões de ação (círculos escuros com glifo colorido, igual ao app atual) */
+.actions {
+    position: absolute; left: 0; right: 0; bottom: 22px;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+}
+.act {
+    background: rgba(20, 20, 26, .9); border-radius: 50%;
+    display: grid; place-items: center;
+    box-shadow: 0 3px 12px rgba(0,0,0,.5);
+    border: 1px solid rgba(255,255,255,.07);
+    transition: transform .12s;
+}
+.act:active { transform: scale(.9); }
+.act.sm { width: 50px; height: 50px; font-size: 22px; }
+.act.lg { width: 64px; height: 64px; font-size: 31px; }
+.act.rewind { color: #f7b500; }
+.act.nope { color: var(--t-pink); font-weight: 900; }
+.act.super { color: var(--t-blue); }
+.act.like { color: var(--t-green); font-weight: 900; }
+.act.boost { color: var(--t-purple); }
+.act.send { color: var(--t-blue); }
+.act.send svg { width: 22px; height: 22px; fill: currentColor; }
+
+/* Botão ↑ (subir para ver o perfil) — igual ao Tinder real, canto direito */
+.upbtn {
+    position: absolute; right: 14px; bottom: 104px; z-index: 6;
+    width: 42px; height: 42px; border-radius: 50%;
+    background: #1c1c22; border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
+    display: grid; place-items: center; color: #fff; font-size: 20px;
+}
+.upbtn:active { transform: scale(.9); }
+
+.deck-empty { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 8px; color: var(--ink); }
+.deck-empty h3 { font-size: 19px; margin: 0; }
+.deck-empty p { color: var(--ink-3); font-size: 14px; margin: 0; }
+
+/* Match overlay */
+.matchOv {
+    position: absolute; inset: 0; z-index: 60; display: none;
+    background: var(--t-grad); color: #fff;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: 30px; text-align: center;
+}
+.matchOv.show { display: flex; animation: fade .3s; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.matchOv .its { font-size: 40px; font-weight: 800; font-style: italic; margin-bottom: 6px; text-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.matchOv .sub { font-size: 15px; opacity: .95; margin-bottom: 26px; }
+.matchOv .faces { display: flex; margin-bottom: 30px; }
+.matchOv .faces img { width: 110px; height: 110px; border-radius: 50%; border: 3px solid #fff; object-fit: cover; }
+.matchOv .faces img.ph { object-fit: contain; padding: 28px; background: #1a1a1f; }
+.matchOv .faces img:last-child { margin-left: -22px; }
+.matchOv .faces img.blur { filter: blur(11px); }
+.matchOv .mbtn { width: 100%; max-width: 300px; padding: 15px; border-radius: 999px; font-weight: 800; font-size: 15px; }
+.matchOv .mbtn.primary { background: #fff; color: var(--t-red); margin-bottom: 12px; }
+.matchOv .mbtn.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); }
+
+/* =========================== EXPLORE (grade de categorias) ============== */
+.expWrap { padding: 6px 14px 120px; }
+.expTitle { font-size: 30px; font-weight: 800; padding: 8px 2px 14px; }
+.expBig { position: relative; border-radius: 14px; overflow: hidden; height: 168px; margin-bottom: 8px; display: flex; align-items: flex-end; padding: 14px; }
+.expBig .bgc { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.78), rgba(120,30,60,.28) 50%, rgba(0,0,0,.12)); z-index: 1; }
+.expBig .lbl, .expCard .lbl { position: relative; z-index: 2; font-size: 21px; font-weight: 800; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.5); line-height: 1.1; }
+.expCap { color: var(--ink-2); font-size: 14px; margin: 12px 2px 8px; font-weight: 600; }
+.expCapSub { color: var(--ink-3); font-size: 12.5px; margin: -4px 2px 12px; }
+.expGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.expCard { position: relative; border-radius: 14px; overflow: hidden; height: 150px; display: flex; align-items: flex-end; padding: 12px; }
+.expCard .bgc { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.78), rgba(0,0,0,.15) 55%, rgba(0,0,0,.08)); z-index: 1; }
+.expBig img.expPhoto, .expCard img.expPhoto {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; filter: blur(8px); transform: scale(1.12);
+}
+.expBig .cnt, .expCard .cnt { position: absolute; top: 9px; right: 9px; z-index: 2; background: rgba(0,0,0,.5); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 3px; }
+
+/* =========================== LIKES YOU (Gold) =========================== */
+.likesHead { padding: 20px 16px 12px; }
+.likesHead .lc { font-size: 22px; font-weight: 800; }
+.likesHead .lc b { background: var(--t-gold); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.likesHead p { color: var(--ink-3); font-size: 13.5px; margin: 4px 0 0; }
+.gold-banner {
+    margin: 8px 16px 14px; border-radius: 12px; padding: 13px 15px;
+    background: var(--t-gold); color: #4a3208; font-weight: 700; font-size: 13px;
+    line-height: 1.4;
+}
+.likegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 120px; }
+.liketile { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 3/4; background: #26262d; box-shadow: var(--shadow-card); }
+.liketile img { width: 100%; height: 100%; object-fit: cover; filter: blur(10px); transform: scale(1.1); }
+.liketile.real img { filter: blur(8px); }
+.liketile .gr { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.65), transparent 55%); }
+.liketile .nm { position: absolute; left: 10px; bottom: 8px; color: #fff; font-size: 15px; font-weight: 700; }
+.liketile .lk { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.5); display: grid; place-items: center; font-size: 13px; }
+.liketile .sl { position: absolute; top: 8px; left: 8px; color: var(--t-blue); font-size: 15px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+
+/* =========================== MATCHES / MESSAGES ========================= */
+.delstrip {
+    margin: 8px 16px 12px; padding: 11px 12px;
+    background: rgba(255,88,100,.1); border: 1px solid rgba(255,88,100,.32);
+    border-radius: 12px; display: flex; align-items: center; gap: 10px;
+    font-size: 13px; color: var(--ink-2); line-height: 1.35; cursor: pointer;
+}
+.delstrip .em {
+    width: 8px; height: 8px; border-radius: 50%; background: #ff5864;
+    box-shadow: 0 0 0 4px rgba(255,88,100,.18); flex-shrink: 0;
+}
+.delstrip b { color: #fff; }
+.delstrip .lk { margin-left: auto; color: var(--ink-4); font-size: 14px; }
+.newm { padding: 2px 0 10px; border-bottom: 8px solid #060608; }
+.newm .lbl { padding: 0 16px 10px; font-weight: 800; font-size: 16px; color: #fff; }
+.newm .rowx { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px 4px; }
+.newm .rowx::-webkit-scrollbar { display: none; }
+/* Novos matches: TILES arredondados (igual ao app atual), não círculos. */
+.newface { flex-shrink: 0; width: 74px; text-align: center; }
+.newface .av { position: relative; width: 74px; height: 92px; border-radius: 12px; overflow: hidden; }
+.newface .av img { width: 100%; height: 100%; object-fit: cover; filter: none; transform: none; }
+.newface .av img.blur { filter: blur(11px); transform: scale(1.22); }
+.newface .av .on { position: absolute; right: 6px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--t-green); border: 2px solid #101013; }
+.newface .wave { position: absolute; left: 6px; bottom: 6px; font-size: 15px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.newface .nm { font-size: 13px; color: #fff; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.msgs { padding: 8px 0 128px; }
+.msgs .lbl { padding: 12px 16px 6px; font-weight: 800; font-size: 16px; color: #fff; }
+.mrow { display: flex; align-items: center; gap: 13px; padding: 11px 16px; }
+.mrow:active { background: var(--bg-2); }
+.mrow .av { position: relative; width: 58px; height: 58px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
+.mrow .av img { width: 100%; height: 100%; object-fit: cover; filter: none; transform: none; }
+.mrow .av img.blur { filter: blur(10px); transform: scale(1.2); }
+.mrow .av .on { position: absolute; right: 2px; bottom: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--t-green); border: 2px solid var(--bg); }
+.mrow .bd { flex: 1; min-width: 0; border-bottom: 1px solid var(--line); padding-bottom: 11px; }
+.mrow .t1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mrow .nm { font-weight: 700; font-size: 15.5px; color: #fff; }
+.mrow .nm .blurtxt { filter: blur(5px); }
+.mrow .tm { font-size: 12px; color: var(--ink-4); flex-shrink: 0; }
+.mrow .pv { font-size: 13.5px; color: var(--ink-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mrow .pv .blurtxt { filter: blur(2.4px); }
+.mrow .unread { background: var(--t-red); color: #fff; font-size: 11px; font-weight: 800; min-width: 19px; height: 19px; border-radius: 999px; display: grid; place-items: center; padding: 0 5px; }
+.mrow .newpill { background: var(--t-red); color: #fff; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; letter-spacing: .05em; }
+
+/* =========================== CHAT ======================================= */
+.chatHead { display: flex; flex-direction: column; align-items: center; padding: 8px 0 12px; border-bottom: 1px solid var(--line); position: relative; }
+.chatHead .back { position: absolute; left: 12px; top: 8px; width: 34px; height: 34px; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; font-size: 20px; color: #fff; }
+.chatHead .opt { position: absolute; right: 12px; top: 8px; width: 34px; height: 34px; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; font-size: 16px; color: #fff; }
+.chatHead .av { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; margin-bottom: 5px; }
+.chatHead .av img { width: 100%; height: 100%; object-fit: cover; filter: none; transform: none; }
+.chatHead .av img.blur { filter: blur(10px); transform: scale(1.2); }
+.chatHead .nm { font-size: 14px; font-weight: 700; color: #fff; }
+.chatHead .nm .blurtxt { filter: blur(5px); }
+/* Chat: cabeçalho + input fixos, corpo rolável. */
+#scChat { display: flex; flex-direction: column; overflow: hidden; }
+#scChat .chatHead { flex-shrink: 0; }
+#scChat .chatInput { flex-shrink: 0; }
+.chatBody { flex: 1; overflow-y: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 3px; }
+.chatBody::-webkit-scrollbar { display: none; }
+.daydiv { text-align: center; color: var(--ink-4); font-size: 11px; font-weight: 700; letter-spacing: .06em; margin: 8px 0; }
+.matchline { text-align: center; color: var(--ink-3); font-size: 12px; margin: 10px 0 2px; }
+.matchline b { color: var(--ink-2); font-weight: 700; }
+.bub { max-width: 74%; padding: 9px 13px; border-radius: 18px; font-size: 14.5px; line-height: 1.35; position: relative; word-break: break-word; }
+.bub.them { align-self: flex-end; background: var(--t-grad-h); color: #fff; border-bottom-right-radius: 5px; }
+.bub.match { align-self: flex-start; background: #2a2a30; color: #fff; border-bottom-left-radius: 5px; }
+.bub.locked { user-select: none; position: relative; overflow: hidden; padding-right: 30px; }
+.bub.locked .bw { filter: blur(5.5px); user-select: none; }
+.bub.locked .pk { filter: none; font-style: normal; font-weight: 800; }
+.bub.them.locked { background: linear-gradient(90deg, #7c1c3e, #85332f); }
+.mrow .pv .bw { filter: blur(4.2px); user-select: none; }
+.mrow .pv .pk { filter: none; font-style: normal; font-weight: 700; color: #fff; }
+
+/* Nada no chat pode encolher. Em coluna flex, uma bolha de midia com altura
+   fixa e imagem que nao carregou colapsava pra 0 e sobrava so o horario. */
+.chatBody > * { flex: 0 0 auto; }
+.bub.locked .lk { position: absolute; top: 50%; right: 9px; transform: translateY(-50%); font-size: 12px; color: rgba(255,255,255,.95); }
+.bub.media { padding: 0; overflow: hidden; width: 150px; height: 190px; }
+.bub.media img { width: 100%; height: 100%; object-fit: cover; filter: blur(16px); }
+.bub.media .lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; color: #fff; background: rgba(0,0,0,.2); }
+/* Nota de voz (bloqueada) — waveform + duração + cadeado. */
+.bub.audio { display: flex; align-items: center; gap: 2px; padding: 9px 12px; cursor: pointer; }
+.bub.audio .play { font-size: 13px; margin-right: 4px; }
+.bub.audio .wave { display: flex; align-items: center; gap: 2px; height: 22px; }
+.bub.audio .wave i { width: 2.5px; background: currentColor; opacity: .55; border-radius: 2px; }
+.bub.audio .adur { font-size: 11px; margin-left: 6px; opacity: .85; }
+.bub.audio .lk { font-size: 12px; margin-left: 6px; }
+/* Horário sob cada bolha (atividade de madrugada = prova). */
+.tstamp { font-size: 10px; color: var(--ink-4); margin: -1px 3px 5px; }
+.tstamp.them { align-self: flex-end; }
+.tstamp.match { align-self: flex-start; }
+.freeflag { align-self: center; background: rgba(34,197,94,.16); color: #4ade80; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin: 6px 0; }
+
+/* Bolha revelada de graça: destacada, porque e a unica prova legivel do app. */
+.bub.free { box-shadow: 0 0 0 1.5px rgba(74,222,128,.55), 0 6px 18px rgba(0,0,0,.45); }
+
+/* "Apagada e recuperada" no rodape da bolha — a promessa central da oferta
+   precisa aparecer dentro da conversa, nao so na pagina de vendas. */
+.tstamp .delmark { color: #ff8f6b; font-weight: 700; }
+.delbar {
+    align-self: stretch; margin: 10px 0 4px; padding: 9px 12px;
+    background: rgba(255,88,100,.1); border: 1px solid rgba(255,88,100,.3);
+    border-radius: 11px; font-size: 11.5px; color: var(--ink-3); text-align: center;
+}
+.delbar b { color: #ff5864; font-weight: 800; }
+.chatInput { display: flex; align-items: center; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0)); border-top: 1px solid var(--line); background: var(--bg); }
+.chatInput .gif { width: 34px; height: 26px; border-radius: 6px; border: 1.5px solid var(--ink-4); color: var(--ink-3); font-size: 10px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+.chatInput .fake { flex: 1; background: var(--bg-2); border-radius: 999px; padding: 11px 16px; color: var(--ink-4); font-size: 14px; }
+.chatInput .lockbtn { color: var(--t-red); font-size: 22px; }
+
+/* =========================== PROFILE (do alvo) ========================== */
+.prof { padding-bottom: 24px; background: var(--bg); }
+.prof .hero { position: relative; height: min(38dvh, 340px); background: #1a1a1f; border-radius: 0 0 14px 14px; overflow: hidden; }
+.prof .hero img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+.prof .hero-hidden {
+    position: absolute; inset: 0; z-index: 1;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; background: #1a1a1f;
+}
+.prof .hero-hidden img { width: 56px; height: auto; object-fit: contain; }
+.prof .hero-hidden span { color: #f5b400; font-size: 12px; font-weight: 800; letter-spacing: .08em; }
+.prof .hero .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.82), transparent 42%); }
+.prof .hero .who { position: absolute; left: 18px; right: 18px; bottom: 16px; color: #fff; z-index: 2; }
+.prof .hero .who .nm { font-size: 28px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+.prof .hero .who .nm .ag { font-weight: 300; font-size: 26px; }
+.prof .hero .who .nm .gchip {
+    display: none;
+    font-size: 10px; font-weight: 800; letter-spacing: .04em;
+    background: var(--t-gold); color: #4a3208;
+    padding: 3px 7px; border-radius: 6px; line-height: 1;
+}
+.prof .hero .who .row { display: flex; align-items: center; gap: 6px; font-size: 14px; margin-top: 4px; opacity: .95; }
+.prof .hero .who .row .pin { width: 13px; height: 13px; flex-shrink: 0; opacity: .9; }
+.prof .hero .who .row .dotsep { opacity: .5; }
+.prof .hero .dots { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 4px; z-index: 3; }
+.prof .hero .dots i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.4); }
+.prof .hero .dots i.on { background: #fff; }
+
+.pgold { display: none; }
+.pinfo {
+    display: flex; margin: 10px 16px 0;
+    background: var(--bg-2); border-radius: 14px; overflow: hidden;
+}
+.pinfo .pi {
+    flex: 1; text-align: center; padding: 11px 6px;
+    border-right: 1px solid var(--line);
+}
+.pinfo .pi:last-child { border-right: 0; }
+.pinfo .pi b { display: block; font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -.02em; }
+.pinfo .pi span { display: block; font-size: 11px; color: var(--ink-3); margin-top: 3px; font-weight: 600; }
+/* Cards escuros do perfil (igual ao app: fundo levemente elevado, sem borda) */
+.pcard { margin: 12px 16px; border-radius: 14px; padding: 15px 16px; background: var(--bg-2); }
+.pcard .h { font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--ink-3); margin-bottom: 9px; display: flex; align-items: center; gap: 6px; }
+.pcard .bio { font-size: 15px; color: var(--ink); line-height: 1.5; }
+.pcard .big { font-size: 20px; font-weight: 700; color: #fff; margin-top: 2px; }
+/* Lista de "Informações básicas" (linha com ícone) */
+.pbasic { display: flex; align-items: center; gap: 12px; padding: 11px 0; font-size: 15px; color: var(--ink); border-bottom: 1px solid var(--line); }
+.pbasic:last-child { border-bottom: none; }
+.pbasic .bi { width: 22px; text-align: center; font-size: 16px; opacity: .8; }
+/* Chips de interesses */
+.pchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pchip { background: transparent; border: 1px solid rgba(255,255,255,.22); color: var(--ink); font-size: 13.5px; font-weight: 600; padding: 8px 13px; border-radius: 999px; }
+.pchip.hot { background: var(--t-grad); border-color: transparent; color: #fff; }
+/* Deu match com preferência */
+.pmatched { margin: 12px 16px; border-radius: 14px; padding: 14px 16px; background: var(--bg-2); }
+.pmatched .top { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); margin-bottom: 10px; }
+.pmatched .gbadge { margin-left: auto; background: var(--t-gold); color: #4a3208; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px; }
+.pmatched .pill { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-3); border-radius: 999px; padding: 8px 13px; font-size: 14px; }
+.pmatched .pill .ck { color: #2ee6a8; }
+/* Anthem (Spotify) */
+.panthem { display: flex; align-items: center; gap: 12px; }
+.panthem .cover { width: 52px; height: 52px; border-radius: 8px; background: linear-gradient(135deg, #444, #222); display: grid; place-items: center; font-size: 20px; color: #fff; flex-shrink: 0; }
+.panthem .meta { flex: 1; min-width: 0; }
+.panthem .meta .t { font-size: 15px; font-weight: 700; color: #fff; }
+.panthem .meta .a { font-size: 13px; color: var(--ink-3); display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+.panthem .meta .a .sp { color: #1DB954; }
+
+/* Artistas favoritos (Spotify) */
+.partist { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.partist:last-child { border-bottom: none; }
+.partist .cv { width: 44px; height: 44px; border-radius: 6px; background: linear-gradient(135deg, #3a3a42, #1c1c22); display: grid; place-items: center; font-size: 16px; color: #fff; flex-shrink: 0; }
+.partist .an { flex: 1; font-size: 15px; font-weight: 600; color: #fff; }
+.partist .sp { color: #1DB954; font-size: 13px; }
+/* Ações do rodapé do perfil — um bloco só, como o menu nativo do Tinder */
+.pactions {
+    margin: 12px 16px 4px;
+    background: var(--bg-2);
+    border-radius: 14px;
+    overflow: hidden;
+}
+.pactions .pa {
+    width: 100%; margin: 0; border: 0; border-radius: 0;
+    background: transparent; color: #fff;
+    padding: 16px 14px; text-align: center;
+    font: inherit; font-size: 16px; font-weight: 700;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.pactions .pa:last-child { border-bottom: 0; }
+.pactions .pa:active { background: rgba(255,255,255,.06); }
+.pactions .pa.danger { color: #ff4458; }
+.tinybar { text-align: center; color: var(--ink-4); font-size: 12px; padding: 10px 16px 16px; }
+
+.pphotos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 0 16px 10px; }
+.pphotos .pp { position: relative; aspect-ratio: 3/4; border-radius: 10px; overflow: hidden; background: #26262d; }
+.pphotos .pp img { width: 100%; height: 100%; object-fit: cover; filter: blur(11px) brightness(.92); transform: scale(1.08); }
+.pphotos .pp .lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: #fff; background: rgba(0,0,0,.16); }
+.pphotos .pp.ghost {
+    background: radial-gradient(ellipse at 50% 38%, #3d3d48 0%, #16161c 72%);
+}
+.pphotos .pp.ghost .lk { background: rgba(0,0,0,.18); }
+/* Fotos reais do alvo: nítidas, com selo pequeno no canto em vez do cadeado. */
+.pphotos .pp.real img { filter: none; }
+.pphotos .pp.real .lk { inset: auto 6px 6px auto; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; }
+.pheadlbl { padding: 10px 16px 8px; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--ink-3); }
+.plikes {
+    display: flex; align-items: center; gap: 10px;
+    margin: 4px 16px 14px; padding: 10px 12px; border-radius: 14px;
+    background: linear-gradient(135deg, rgba(255,68,88,.16), rgba(255,255,255,.04));
+    border: 1px solid rgba(255,68,88,.28); cursor: pointer;
+}
+.plikesfaces { display: flex; }
+.plikesav {
+    width: 34px; height: 34px; border-radius: 50%; overflow: hidden;
+    border: 2px solid #1a1a22; margin-left: -8px; background: #2a2a32;
+}
+.plikesav:first-child { margin-left: 0; }
+.plikesav img { width: 100%; height: 100%; object-fit: cover; filter: blur(6px); transform: scale(1.25); }
+.plikescopy { flex: 1; min-width: 0; }
+.plikescopy b { display: block; font-size: 13.5px; color: #fff; }
+.plikescopy span { display: block; font-size: 11.5px; color: var(--ink-3); }
+.plikesgo { color: #ff4458; font-size: 18px; font-weight: 800; }
+
+/* =========================== UNLOCK CTA (sheet) ========================= */
+.ubar {
+    position: absolute; left: 0; right: 0; bottom: var(--tabH); z-index: 45;
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0));
+    background: linear-gradient(to top, var(--bg) 55%, rgba(16,16,19,0));
+    display: flex; justify-content: center;
+    pointer-events: none;
+}
+.ubar .btn { pointer-events: auto; }
+.btn {
+    width: 100%; max-width: 400px; border-radius: 999px; padding: 15px 20px;
+    background: var(--t-grad); color: #fff; font-weight: 800; font-size: 15.5px;
+    box-shadow: 0 8px 24px rgba(253,41,123,.4);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn:active { transform: scale(.98); }
+.btn.gold { background: var(--t-gold); color: #4a3208; box-shadow: 0 8px 24px rgba(217,164,65,.4); }
+.btn.pulse { animation: bp 2s infinite; }
+@keyframes bp { 0%,100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+
+/* Sheet de unlock (aparece ao tentar ler chat / abrir likes) */
+.sheet { position: absolute; inset: 0; z-index: 70; display: none; }
+.sheet.show { display: block; }
+.sheet .ov { position: absolute; inset: 0; background: rgba(0,0,0,.6); animation: fade .2s; }
+.sheet .panel {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: #17171c; border-radius: 20px 20px 0 0; padding: 26px 22px calc(26px + env(safe-area-inset-bottom, 0));
+    text-align: center; animation: slideup .28s cubic-bezier(.2,.8,.2,1);
+    border-top: 1px solid rgba(255,255,255,.08);
+}
+@keyframes slideup { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet .panel .em { font-size: 40px; margin-bottom: 6px; }
+.sheet .panel h3 { font-size: 20px; font-weight: 800; margin: 0 0 6px; color: #fff; }
+.sheet .panel p { color: var(--ink-3); font-size: 14px; margin: 0 0 18px; line-height: 1.5; }
+.sheet .panel .close { margin-top: 12px; color: var(--ink-4); font-weight: 700; font-size: 14px; }
+.lockmini { color: var(--ink-4); }
+
+/* Números recuperados na parede: entram só a partir da 3ª batida, quando a
+   recusa já se repetiu e a oferta precisa de peso em vez de mais promessa. */
+.sheetstats { display: flex; gap: 8px; margin: 0 0 18px; }
+.sheetstats .ss {
+    flex: 1; background: rgba(255,255,255,.05); border: 1px solid rgba(255,88,100,.28);
+    border-radius: 12px; padding: 10px 6px;
+}
+.sheetstats .ss b { display: block; font-size: 20px; font-weight: 800; color: #ff5864; letter-spacing: -.02em; }
+.sheetstats .ss span { font-size: 10.5px; color: var(--ink-4); font-weight: 600; }
+
+/* ── Notificação de interrupção (escada de tensão) ── */
+.appnotif {
+    position: absolute; top: 4px; left: 10px; right: 10px; z-index: 80;
+    display: flex; align-items: center; gap: 10px;
+    background: #1c1c22; border: 1px solid rgba(255,88,100,.45);
+    border-radius: 14px; padding: 10px 12px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.6);
+    transform: translateY(calc(-100% - 40px)); opacity: 0;
+    transition: transform .4s cubic-bezier(.2,.9,.2,1), opacity .3s;
+    pointer-events: none;
+}
+.appnotif.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+.appnotif .nav { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: #2a2a32; }
+.appnotif .nav img { width: 100%; height: 100%; object-fit: cover; filter: none; }
+.appnotif .nbd { flex: 1; min-width: 0; }
+.appnotif .nt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.appnotif .nt b { font-size: 13.5px; color: #fff; font-weight: 700; }
+.appnotif .nt span { font-size: 10.5px; color: var(--ink-4); flex-shrink: 0; }
+.appnotif .npv {
+    font-size: 12.5px; color: var(--ink-3); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    filter: blur(3.2px); user-select: none;
+}
+.appnotif .nlk { font-size: 14px; flex-shrink: 0; }
+
+.phone .live-activity {
+    position: absolute !important;
+    left: 10px !important;
+    right: 10px !important;
+    top: 4px !important;
+    bottom: auto !important;
+    z-index: 55;
+    padding: 0 !important;
+}
+@media (min-width: 500px) {
+    html, body { background: radial-gradient(circle at 50% 0%, #16121a, #050507 70%); }
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .phone {
+        height: min(896px, 94vh);
+        border-radius: 34px;
+        border: 9px solid #05050a;
+        outline: 1px solid #2a2a33;
+    }
+}

@@ -124,6 +124,16 @@ function keyFromUrl(url, langPadrao) {
 
   if (u.includes('/tinder-en/')) return 'tinder-en';
 
+  // Réplica sob /aff: o canal vem no próprio caminho, então não há ambiguidade
+  // com o `/en/` genérico do resto da URL.
+  const aff = u.match(/\/aff\/(insta-stalker|whatsapp|credits|tinder-spy|snap-stalker)\/([a-z]{2})(?:-iso)?(?:\/|$)/);
+  if (aff) {
+    if (aff[1] === 'tinder-spy') return 'tinder-en';
+    const canalAff = aff[1] === 'insta-stalker' ? 'insta' : 'whatsapp';
+    const lAff = LANGS.find((x) => x.lang === aff[2]);
+    return lAff ? `${canalAff}-${lAff.lang}` : null;
+  }
+
   const bate = (p) => u.includes(String(p).toLowerCase());
   // 1ª passada: idioma explícito na URL (mais confiável que o corpo).
   for (const L of LANGS) {

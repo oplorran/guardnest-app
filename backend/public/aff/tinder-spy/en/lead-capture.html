@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Matches are ready — Tinder Detect</title>
+<link rel="stylesheet" href="/aff/shared/tinder/css/tinder-theme.css?v=lc1">
+<link rel="icon" href="/aff/shared/tinder/img/tinder-flame.svg">
+<style>
+    .lc-head { text-align: center; margin: 6px 0 18px; }
+    .lc-head h1 { font-size: 24px; margin: 12px 0 8px; }
+    .lc-head p { max-width: 340px; margin: 0 auto; font-size: 15px; line-height: 1.5; }
+
+    .lc-peek {
+        background: var(--card-2);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px 14px 14px;
+        margin-bottom: 18px;
+        text-align: center;
+    }
+    .inbox-prev {
+        display: flex; justify-content: center; align-items: center;
+        gap: 0; margin: 0 0 12px;
+    }
+    .inbox-prev .av {
+        width: 58px; height: 58px; border-radius: 50%; overflow: hidden;
+        border: 2.5px solid #1a1a22; margin-left: -12px; background: #222;
+        box-shadow: 0 4px 12px rgba(0,0,0,.35);
+    }
+    .inbox-prev .av:first-child { margin-left: 0; }
+    .inbox-prev img {
+        width: 100%; height: 100%; object-fit: cover;
+        filter: blur(8px); transform: scale(1.22);
+    }
+    .inbox-prev .more {
+        display: grid; place-items: center;
+        font-size: 12px; font-weight: 800; color: #fff;
+        background: #2a2a34; filter: none;
+    }
+    .sumrow {
+        display: flex; justify-content: center; gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .lc-card { padding: 20px 18px 18px; }
+    .lc-field { margin-bottom: 16px; }
+    .lc-field .field-label { margin-bottom: 8px; color: var(--text); font-size: 13px; }
+    .lc-field .opt { color: var(--muted); font-weight: 400; }
+    .lc-err { display: none; margin: 8px 0 0 2px; }
+    .field.bad { border-color: var(--danger); }
+
+    .lc-cta {
+        margin-top: 6px;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+    }
+    .lc-priv {
+        display: flex; align-items: flex-start; justify-content: center; gap: 8px;
+        margin-top: 14px; font-size: 12.5px; line-height: 1.45; color: var(--muted);
+        text-align: left;
+    }
+    .lc-priv b { color: var(--text); font-weight: 700; }
+
+    .lc-trust {
+        display: flex; justify-content: center; gap: 16px;
+        flex-wrap: wrap; margin: 2px 0 8px;
+        font-size: 12px; color: var(--muted);
+    }
+    .lc-trust span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+</style>
+</head>
+<body data-pn>
+
+<div class="urgency">⏳ Report held for <b data-tinder-timer>10:00</b></div>
+
+<div class="tinder-topbar">
+    <div class="tinder-logo"><img class="flame" src="/aff/shared/tinder/img/tinder-flame.svg" alt=""> Tinder<span class="hl">Detect</span></div>
+    <span class="tiny" style="font-weight:700">🔒 private</span>
+</div>
+
+<div class="wrap" style="padding-top:20px;padding-bottom:40px">
+
+    <div class="lc-head">
+        <span class="chip chip-ok">● Messages decrypted</span>
+        <h1>Open <span class="pn-poss">their</span> Tinder inbox</h1>
+        <p>
+            <span class="hl" id="tgt">—</span>'s matches &amp; chats are ready.
+            Enter your email to open the conversations — we also send you a copy.
+        </p>
+    </div>
+
+    <div class="lc-peek">
+        <div class="inbox-prev" id="facePrev"></div>
+        <div class="sumrow">
+            <span class="chip"><b id="sMatches">0</b>&nbsp;matches</span>
+            <span class="chip chip-danger"><b id="sChats">0</b>&nbsp;deleted</span>
+            <span class="chip">live chats</span>
+        </div>
+        <span id="sMedia" style="display:none"></span>
+        <span id="sLikes" style="display:none"></span>
+        <span id="sSuper" style="display:none"></span>
+        <span id="sNight" style="display:none"></span>
+    </div>
+
+    <div class="card lc-card">
+        <div class="lc-field">
+            <label class="field-label" for="email">Your email</label>
+            <div class="field" id="emailField">
+                <span class="at">✉️</span>
+                <input id="email" type="email" inputmode="email" autocapitalize="none"
+                       autocomplete="email" autocorrect="off" spellcheck="false"
+                       placeholder="you@email.com" enterkeyhint="next">
+            </div>
+            <div id="err" class="tiny hl-danger lc-err">Enter a valid email address.</div>
+        </div>
+        <div class="lc-field">
+            <label class="field-label" for="phone">WhatsApp</label>
+            <div style="display:flex;gap:8px">
+                <select id="ddi" aria-label="Country code" class="field" style="flex:0 0 112px;padding:0 10px"></select>
+                <div class="field" id="phoneField" style="flex:1">
+                    <span class="at">📱</span>
+                    <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Your WhatsApp number">
+                </div>
+            </div>
+            <div id="errPhone" class="tiny hl-danger lc-err">Enter a valid WhatsApp number.</div>
+        </div>
+        <div class="lc-field">
+            <label class="field-label" for="name">First name</label>
+            <div class="field">
+                <span class="at">👤</span>
+                <input id="name" type="text" autocomplete="given-name"
+                       placeholder="Your first name" maxlength="40">
+            </div>
+            <div id="errName" class="tiny hl-danger lc-err" style="display:none">Enter your name.</div>
+        </div>
+
+        <div class="lc-cta">
+            <button class="btn btn-primary btn-pulse" id="go" onclick="submitLead()">
+                <span id="goLabel">View <span class="pn-poss">their</span> matches →</span>
+            </button>
+            <div class="lc-priv">
+                <span>🔒</span>
+                <div>We <b>never</b> notify <span class="pn-obj">them</span>. Your email only delivers this inbox and is never shared.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="lc-trust">
+        <span>⚡ Opens on the next screen</span>
+        <span>📱 Stays on this device</span>
+    </div>
+</div>
+
+<script src="/aff/shared/tinder/js/tinder-ddi.js"></script>
+<script src="/aff/shared/tinder/js/tinder-core.js?v=faces1"></script>
+<script src="/aff/shared/tinder/js/tinder-widgets.js?v=order1"></script>
+<script>
+(function () {
+    var C = window.TinderCore;
+    if (C.gateIntake('app')) return;
+    var handle = C.target();
+
+    var D = C.dossier();
+    C.track.init();
+    C.applyPronouns();
+    C.track.step('lead_capture');
+    C.track.fire('ViewContent', { content_name: 'Lead Capture', content_category: 'Funnel Step', value: 47, currency: 'USD' });
+
+    var resolved = C.api.resolved();
+    var nomeAlvo = C.shownName(resolved, handle);
+    document.getElementById('tgt').textContent = nomeAlvo;
+    document.getElementById('sMatches').textContent = D.matches;
+    document.getElementById('sChats').textContent = D.deletedChats;
+    document.getElementById('sMedia').textContent = D.intimateMedia;
+    document.getElementById('sLikes').textContent = D.likesSent;
+    document.getElementById('sSuper').textContent = D.superLikes;
+    document.getElementById('sNight').textContent = D.nightSwipes;
+
+    (function paintFaces() {
+        var box = document.getElementById('facePrev');
+        if (!box) return;
+        var list = C.matches().slice(0, 5);
+        var html = '';
+        for (var i = 0; i < list.length; i++) {
+            var srcs = C.photoList(list[i].avatar);
+            html += '<div class="av"><img src="' + (srcs[0] || '') + '" alt="" referrerpolicy="no-referrer"></div>';
+        }
+        html += '<div class="av more">+' + Math.max(0, D.matches - list.length) + '</div>';
+        box.innerHTML = html;
+    })();
+
+    var savedEmail = C.state.get('email', '');
+    if (savedEmail) document.getElementById('email').value = savedEmail;
+
+    (function fillDdi() {
+        var sel = document.getElementById('ddi');
+        if (!sel || !window.TINDER_DDI) return;
+        window.TINDER_DDI.forEach(function (x) { var o = document.createElement('option'); o.value = x.v; o.textContent = x.t; sel.appendChild(o); });
+    })();
+
+    document.getElementById('email').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('name').focus(); }
+    });
+    document.getElementById('name').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); submitLead(); }
+    });
+
+    window.submitLead = function () {
+        var email = document.getElementById('email').value.trim();
+        var name = document.getElementById('name').value.trim();
+        var err = document.getElementById('err');
+        var emailField = document.getElementById('emailField');
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+            err.style.display = 'block';
+            emailField.classList.add('shake', 'bad');
+            setTimeout(function () { emailField.classList.remove('shake'); }, 500);
+            try { document.getElementById('email').focus(); } catch (e) {}
+            return;
+        }
+        err.style.display = 'none';
+        emailField.classList.remove('bad');
+
+        var nameField = document.getElementById('name');
+        var errName = document.getElementById('errName');
+        if (!name || name.length < 2) {
+            if (errName) errName.style.display = 'block';
+            if (nameField) { nameField.classList.add('shake', 'bad'); setTimeout(function () { nameField.classList.remove('shake', 'bad'); }, 500); try { nameField.focus(); } catch (e) {} }
+            return;
+        }
+        if (errName) errName.style.display = 'none';
+
+        var ddi = (document.getElementById('ddi') || {}).value || '';
+        var phoneDigits = ((document.getElementById('phone') || {}).value || '').replace(/\D/g, '');
+        var errPhone = document.getElementById('errPhone');
+        var phoneField = document.getElementById('phoneField');
+        if (phoneDigits.length < 6) {
+            if (errPhone) errPhone.style.display = 'block';
+            if (phoneField) { phoneField.classList.add('shake', 'bad'); setTimeout(function () { phoneField.classList.remove('shake'); }, 500); }
+            return;
+        }
+        if (errPhone) errPhone.style.display = 'none';
+        if (phoneField) phoneField.classList.remove('bad');
+        var fullPhone = ddi + phoneDigits;
+
+        C.state.set('phone', fullPhone);
+        C.state.set('email', email);
+        if (name) C.state.set('name', name);
+        C.state.set('lead_captured', 1);
+
+        var btn = document.getElementById('go');
+        btn.disabled = true;
+        document.getElementById('goLabel').innerHTML = '<span class="spin"></span> Decrypting conversations…';
+
+        C.track.fire('Lead', {
+            content_name: 'Tinder Detect Lead Capture',
+            content_category: 'phone_confirmation',
+            value: 47,
+            currency: 'USD'
+        }, { email: email, name: name });
+        C.track.fire('CompleteRegistration', {
+            content_name: 'Tinder Detect Registration Complete',
+            status: 'completed',
+            value: 47,
+            currency: 'USD'
+        }, { email: email, name: name });
+        C.track.lead({ email: email, name: name || null, phone: fullPhone });
+
+        var next = C.qs('next') === 'chat' ? 'chat' : 'cta';
+        var dest = next === 'chat' ? 'chat.html' : 'cta.html';
+        setTimeout(function () {
+            location.href = C.carry(dest + '?ig=' + encodeURIComponent(handle));
+        }, 1500);
+    };
+
+    function prazoEstourado() {
+        var bar = document.querySelector('.urgency');
+        if (bar) {
+            bar.classList.add('wiped');
+            bar.innerHTML = '\uD83D\uDDD1\uFE0F Hold expired \u00b7 <b>1 restore available</b>';
+        }
+        var h = document.querySelector('h1');
+        if (h) {
+            h.innerHTML = '<span class="pn-poss pn-cap">Their</span> report was archived';
+            C.applyPronouns(h);
+        }
+        var p = h && h.nextElementSibling;
+        if (p) {
+            p.innerHTML = 'The hold on <b class="hl">' + document.getElementById('tgt').textContent
+                + '</b> ran out, but we kept one encrypted copy. Tell us where to send it and we restore it now.';
+        }
+        var lbl = document.getElementById('goLabel');
+        if (lbl) lbl.textContent = '\u267B\uFE0F Restore my report \u2192';
+    }
+
+    TinderWidgets.init({
+        toasts: true, viewers: false,
+        urgency: { minutes: 10, onExpire: prazoEstourado }
+    });
+    if (TinderWidgets.freeExpired()) prazoEstourado();
+})();
+</script>
+    <script src="/aff/shared/js/email-validate.js" defer></script>
+</body>
+</html>

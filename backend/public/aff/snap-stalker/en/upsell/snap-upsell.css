@@ -1,0 +1,256 @@
+/* ==========================================================================
+   Snap Detect — upsells
+   Complementa snap-theme.css. As 7 páginas usam este mesmo arquivo; cada
+   upsell só declara seu conteúdo (ver snap-upsell.js).
+   ========================================================================== */
+
+.up-body { padding: 0 0 120px; }
+
+/* ── Faixa de pedido aprovado ── */
+.up-approved {
+    background: linear-gradient(180deg, rgba(34, 214, 123, .14), rgba(34, 214, 123, .04));
+    border-bottom: 1px solid rgba(34, 214, 123, .25);
+    padding: 14px 16px;
+    text-align: center;
+}
+.up-approved b { color: var(--ok); font-size: 14px; letter-spacing: .2px; }
+.up-approved .tiny { margin-top: 2px; }
+
+/* ── Cabeçalho da oferta ── */
+.up-head { padding: 26px 0 6px; text-align: center; }
+.up-kicker {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--warn);
+    background: rgba(255, 176, 32, .12);
+    border: 1px solid rgba(255, 176, 32, .3);
+    padding: 5px 12px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+}
+.up-head h1 { font-size: 25px; margin-bottom: 10px; }
+.up-head h1 .hl-danger { display: block; }
+
+/* ── Card de descoberta (o "achado" que justifica a oferta) ── */
+.up-finding {
+    border: 1px solid rgba(255, 59, 92, .32);
+    background: linear-gradient(180deg, rgba(255, 59, 92, .1), rgba(255, 59, 92, .02));
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 18px 0;
+}
+.up-finding-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+    font-size: 14px;
+}
+.up-finding-row:last-child { border-bottom: 0; }
+.up-finding-row .ic { font-size: 17px; width: 24px; text-align: center; flex-shrink: 0; }
+.up-finding-row .lb { flex: 1; }
+.up-finding-row .vl {
+    font-weight: 800;
+    color: var(--danger);
+    font-size: 14px;
+    white-space: nowrap;
+    /* Username longo não pode empurrar a linha para fora do card. */
+    max-width: 48%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Lista do que o upsell entrega ── */
+.up-includes { margin: 18px 0; }
+.up-includes-t {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+}
+.up-inc {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 11px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-bottom: 7px;
+}
+.up-inc .ic { font-size: 16px; flex-shrink: 0; }
+.up-inc b { font-size: 14px; display: block; margin-bottom: 2px; }
+.up-inc span { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+/* ── Preço ── */
+.up-price { text-align: center; margin: 22px 0 4px; }
+.up-price-anchor {
+    font-size: 15px;
+    color: var(--muted);
+    text-decoration: line-through;
+    margin-right: 8px;
+}
+.up-price-now {
+    font-size: 44px;
+    font-weight: 900;
+    color: var(--snap-yellow);
+    letter-spacing: -1.5px;
+    line-height: 1;
+}
+.up-price-note {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    margin-top: 8px;
+}
+
+/* ── Botões ── */
+.up-buy {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 18px 20px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--danger), #ff5c78);
+    color: #fff;
+    font-size: 16.5px;
+    font-weight: 800;
+    font-family: var(--font);
+    cursor: pointer;
+    box-shadow: 0 0 26px rgba(255, 59, 92, .38);
+    animation: upPulse 2.4s ease-in-out infinite;
+}
+@keyframes upPulse {
+    0%, 100% { box-shadow: 0 0 26px rgba(255, 59, 92, .38); }
+    50% { box-shadow: 0 0 40px rgba(255, 59, 92, .6); }
+}
+.up-buy:disabled { animation: none; opacity: .6; cursor: default; }
+
+.up-decline {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 15px;
+    margin-top: 10px;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-family: var(--font);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.up-secure { text-align: center; margin-top: 12px; }
+
+/* ── Aviso de config pendente ── */
+.up-pending {
+    border: 1px solid var(--warn);
+    background: rgba(255, 176, 32, .1);
+    border-radius: 12px;
+    padding: 14px;
+    margin: 16px 0;
+}
+.up-pending b { font-size: 13.5px; }
+
+/* ── Overlay de varredura ── */
+.up-scan {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity .7s ease;
+}
+.up-scan.gone { opacity: 0; pointer-events: none; }
+.up-scan-in { width: 90%; max-width: 400px; text-align: center; }
+.up-scan-ic { font-size: 42px; margin-bottom: 12px; animation: upSpin 3s linear infinite; }
+@keyframes upSpin { to { transform: rotate(360deg); } }
+.up-scan h2 { font-size: 18px; }
+.up-scan-bar {
+    height: 6px;
+    background: rgba(255, 255, 255, .08);
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 18px 0 6px;
+}
+.up-scan-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 20px;
+    background: linear-gradient(90deg, var(--snap-yellow-dim), var(--snap-yellow));
+    transition: width .35s ease;
+}
+.up-scan-pct { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+.up-scan-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    margin-bottom: 5px;
+    font-size: 13.5px;
+    color: var(--muted);
+    opacity: .3;
+    transform: translateX(-12px);
+    transition: all .45s cubic-bezier(.22, 1, .36, 1);
+    text-align: left;
+}
+.up-scan-row.on {
+    opacity: 1;
+    transform: none;
+    color: var(--text);
+    background: rgba(255, 252, 0, .06);
+    border: 1px solid rgba(255, 252, 0, .16);
+}
+.up-scan-row.done { opacity: 1; transform: none; border: 1px solid transparent; }
+.up-scan-row .nm { flex: 1; font-weight: 500; }
+.up-scan-row .st { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.up-scan-row.done .st { color: var(--danger); }
+
+/* Visível por padrão: se o JS falhar, a oferta ainda aparece. Só as páginas
+   com overlay de varredura entram com .veiled, removido ao fim da animação. */
+.up-page { opacity: 1; transition: opacity .6s ease; }
+.up-page.veiled { opacity: 0; }
+
+/* ── Thank you ── */
+.ty-ic { font-size: 54px; text-align: center; margin: 30px 0 12px; }
+.ty-step {
+    display: flex;
+    gap: 12px;
+    padding: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-bottom: 8px;
+}
+.ty-step .n {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--snap-yellow);
+    color: #000;
+    font-weight: 800;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.ty-step b { font-size: 14px; display: block; margin-bottom: 3px; }
+.ty-step span { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+@media (max-width: 380px) {
+    .up-head h1 { font-size: 22px; }
+    .up-price-now { font-size: 38px; }
+}

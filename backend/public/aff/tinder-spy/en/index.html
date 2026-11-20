@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Tinder Detect — Find Out If They're Secretly on Tinder</title>
+<link rel="stylesheet" href="/aff/shared/tinder/css/tinder-theme.css">
+<link rel="icon" href="/aff/shared/tinder/img/tinder-flame.svg">
+<style>
+    /* Mesmo gesto do Zap/Gram: dois botões CHEIOS, 17px, um embaixo do outro. */
+    .gpick { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 0; }
+    .gpick .opt {
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+        width: 100%; padding: 18px 16px; margin: 0; border: none; border-radius: 14px;
+        color: #fff; cursor: pointer; font-weight: 800; letter-spacing: .2px;
+        box-shadow: 0 4px 14px rgba(0,0,0,.18);
+        -webkit-tap-highlight-color: transparent;
+        transition: transform .12s ease, filter .15s ease;
+    }
+    .gpick .opt:active { transform: scale(.98); }
+    .gpick .opt .ico { font-size: 22px; line-height: 1; }
+    .gpick .opt .txt b { display: block; font-size: 17px; color: #fff; font-weight: 800; }
+    .gpick .opt[data-v="male"] { background: linear-gradient(135deg,#3b82f6,#2563eb); }
+    .gpick .opt[data-v="female"] { background: linear-gradient(135deg,#f472b6,#db2777); }
+    .gpick .opt.sel { filter: brightness(.95); transform: scale(.98); }
+</style>
+</head>
+<body>
+
+<div class="tinder-topbar">
+    <div class="tinder-logo"><img class="flame" src="/aff/shared/tinder/img/tinder-flame.svg" alt=""> Tinder<span class="hl">Detect</span></div>
+    <span class="tinder-live"><i class="dot-live"></i> <span id="tinderViewers">412</span> online</span>
+</div>
+
+<div class="wrap" style="padding-top:28px;padding-bottom:40px">
+    <div class="center" style="margin-bottom:22px">
+        <h1 style="font-size:clamp(22px,6vw,26px);margin-bottom:8px">Find <span class="hl-grad">the hidden Tinder</span></h1>
+        <p style="max-width:340px;margin:0 auto;font-size:15px;line-height:1.45">
+            Secret profile, matches and deleted messages — in under a minute, 100% anonymous.
+        </p>
+    </div>
+
+    <div class="card">
+        <div class="center" style="font-size:14px;font-weight:600;color:var(--muted);margin-bottom:12px">Who do you want to check?</div>
+        <div class="gpick" id="gpick">
+            <button type="button" class="opt" data-q="gender" data-v="male">
+                <span class="ico">👨</span>
+                <span class="txt"><b>A man</b></span>
+            </button>
+            <button type="button" class="opt" data-q="gender" data-v="female">
+                <span class="ico">👩</span>
+                <span class="txt"><b>A woman</b></span>
+            </button>
+        </div>
+        <div id="gerr" class="tiny hl-danger mt10" style="display:none;text-align:center">Tell us if it's a man or a woman.</div>
+    </div>
+
+    <div class="tiny center" style="margin-top:16px">🔒 They are never notified</div>
+</div>
+
+<script src="/aff/shared/tinder/js/tinder-core.js?v=faces1"></script>
+<script src="/aff/shared/tinder/js/tinder-widgets.js?v=order1"></script>
+<script>
+(function () {
+    var C = window.TinderCore;
+
+    C.track.init();
+    try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
+    try { C.track.step('gender'); C.track.fire('ViewContent', { content_name: 'Gender', content_category: 'Funnel - Entry', value: 47, currency: 'USD' }); } catch (e) {}
+
+    document.querySelectorAll('#gpick .opt').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+            var v = opt.getAttribute('data-v');
+            C.state.set('target_gender', v);
+            C.state.set('quiz', { who: 'partner' });
+            document.querySelectorAll('#gpick .opt').forEach(function (o) { o.classList.remove('sel'); });
+            opt.classList.add('sel');
+            document.getElementById('gerr').style.display = 'none';
+            setTimeout(function () { location.href = C.carry('who.html'); }, 180);
+        });
+    });
+})();
+</script>
+</body>
+</html>

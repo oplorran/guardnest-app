@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta name="robots" content="noindex">
+    <title>Whats Spy</title>
+    <link rel="shortcut icon" href="../imagens/icon-site.png">
+    <!-- Capture fbclid and poll for _fbp cookie before redirect -->
+    <script>
+    (function() {
+        var m = window.location.search.match(/[?&]fbclid=([^&]+)/);
+        if (m) {
+            var fbclid = decodeURIComponent(m[1]);
+            try { localStorage.setItem('fbclid_raw', fbclid); } catch(e) {}
+            var prev = '';
+            try { prev = localStorage.getItem('_fbc') || ''; } catch(e) {}
+            if (!prev || prev.indexOf(fbclid) === -1) {
+                var fbc = 'fb.1.' + Date.now() + '.' + fbclid;
+                try { localStorage.setItem('_fbc', fbc); } catch(e) {}
+            }
+        }
+        var polls = 0;
+        var pi = setInterval(function() {
+            var c = document.cookie.match(/_fbp=([^;]+)/);
+            if (c) { try { localStorage.setItem('_fbp', c[1]); } catch(e) {} clearInterval(pi); }
+            if (++polls > 5) clearInterval(pi);
+        }, 100);
+    })();
+    </script>
+    <!-- PT FUNNEL: Skip landing, go direct to phone.html -->
+    <script>
+        (function () {
+            var qs = window.location.search || '';
+            var hash = window.location.hash || '';
+            // Small delay to allow fbclid capture
+            setTimeout(function() {
+                window.location.replace('phone.html' + qs + hash);
+            }, 150);
+        })();
+    </script>
+</head>
+<body style="background:#000;"></body>
+</html>

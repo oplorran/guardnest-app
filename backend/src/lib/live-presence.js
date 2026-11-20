@@ -99,6 +99,7 @@ const TARGET_CC = {
 // página, senão a raiz do funil vira "en" (/whatsapp/en/) ou o código do slug
 // (/instagram/u/1u2ot9z/) em vez de "index".
 const ROUTE_PREFIXES = [
+    /^\/aff\/(?:whatsapp|insta-stalker|tinder-spy|snap-stalker|credits)\/[a-z]{2}(?:-iso)?/,
     /^\/(?:instagram|insta-stalker)\/(?:u|ue)\/[^/]+/,
     /^\/(?:instagram|insta-stalker)\/[a-z]{2}(?:-iso)?/,
     /^\/insta-[a-z]{2}/,
@@ -144,7 +145,16 @@ function funnelFromDir(dir) {
 
 function funnelFromPath(path) {
     const p = String(path || '/');
-    let m = p.match(/^\/(?:instagram|insta-stalker)\/(u|ue|us|[a-z]{2}(?:-iso)?)(?:\/|$)/);
+    // /aff/{canal}/{idioma}/... — réplica sob prefixo único.
+    let m = p.match(/^\/aff\/(insta-stalker|tinder-spy|snap-stalker|whatsapp|credits)\/([a-z]{2})(?:-iso)?(?:\/|$)/);
+    if (m) {
+        const canal = m[1];
+        const lang = m[2];
+        if (canal === 'whatsapp' || canal === 'credits') return 'whatsapp-' + lang;
+        if (canal === 'tinder-spy') return 'tinder-en';
+        return 'insta-' + lang;
+    }
+    m = p.match(/^\/(?:instagram|insta-stalker)\/(u|ue|us|[a-z]{2}(?:-iso)?)(?:\/|$)/);
     if (m) {
         const k = m[1];
         if (k === 'u' || k === 'us') return 'insta-en';

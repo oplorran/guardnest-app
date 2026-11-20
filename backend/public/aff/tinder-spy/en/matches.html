@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Their matches — live</title>
+<link rel="stylesheet" href="/aff/shared/tinder/css/tinder-app.css?v=faces1">
+</head>
+<body data-pn>
+
+<div class="phone">
+
+    <div class="spybar">
+        <span class="dot"></span> LIVE — inside
+        <img id="spyFace" class="spyface" referrerpolicy="no-referrer" alt="" style="display:none">
+        <b id="spyName">their</b> account · 100% anonymous
+    </div>
+
+    <div class="appbar" id="appbar">
+        <div class="ic" id="abLeft" title="Profile"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.6-9 6v2h18v-2c0-3.4-4-6-9-6z"/></svg></div>
+        <div class="title" id="abCenter">Messages</div>
+        <div class="ic" id="abRight" title="Likes You"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.6-5 4.4 1.5 6.5L12 17.2 5.5 20.6 7 14.1l-5-4.4 6.6-.6z"/></svg></div>
+    </div>
+
+    <div class="screen" id="scMatches">
+        <div class="delstrip" onclick="TinderApp.openSheet('Deleted chats','Those conversations were deleted after being read. They are recovered in the full report.')">
+            <span class="em" aria-hidden="true"></span>
+            <div><b><span id="rbDeleted">—</span> of these chats</b> were deleted after being read</div>
+            <span id="rbMatches" hidden>—</span>
+            <span class="lk">&#128274;</span>
+        </div>
+        <div class="newm">
+            <div class="lbl">New Matches</div>
+            <div class="rowx" id="newMatches"></div>
+        </div>
+        <div class="msgs">
+            <div class="lbl">Messages</div>
+            <div id="msgList" data-pn-skip></div>
+        </div>
+    </div>
+
+    <div class="ubar" id="ubar">
+        <button class="btn pulse" id="unlockBtn" onclick="TinderApp.goUnlock('ubar')">&#128274; Unlock all <span id="ctaUnlockN">—</span> conversations</button>
+    </div>
+
+    <div class="tabbar" id="tabbar">
+        <div class="tab" data-tab="discover">
+            <svg viewBox="0 0 24 24"><path d="M13.5 1.5c.4 2.4-.7 3.7-1.9 5.3-1.3 1.7-2.7 3.6-2.7 6.2 0 .9.2 1.7.6 2.4-1.3-.5-2.3-1.7-2.7-3.2-1.1 1.3-1.8 3-1.8 4.9A6.8 6.8 0 0 0 18 18c0-4.2-2.6-6.2-3.4-9.8-.3-1.5-.4-3.9-1.1-6.7z"/></svg>
+            <span class="navlabel">Swipe</span>
+        </div>
+        <div class="tab" data-tab="explore">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.9 6.1l-2 5.1-5.1 2 2-5.1 5.1-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+            <span class="navlabel">Explore</span>
+        </div>
+        <div class="tab gold" data-tab="likes">
+            <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span class="navlabel">Likes</span>
+        </div>
+        <div class="tab on" data-tab="matches">
+            <svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.5L4 21V6a2 2 0 0 1 0-2z"/></svg>
+            <span class="reddot" id="tabRedDot"></span>
+            <span class="navlabel">Chat</span>
+        </div>
+        <div class="tab" data-tab="profile">
+            <svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.6-9 6v2h18v-2c0-3.4-4-6-9-6z"/></svg>
+            <span class="navlabel">Profile</span>
+        </div>
+    </div>
+
+</div>
+
+<script src="/aff/shared/tinder/js/tinder-core.js?v=faces1"></script>
+<script src="/aff/shared/tinder/js/tinder-widgets.js?v=order1"></script>
+<script src="/aff/shared/tinder/js/tinder-app.js?v=faces1"></script>
+<script>
+(function () {
+    var A = window.TinderApp;
+    var ctx = A.init({
+        page: 'matches',
+        liveActivity: false,
+        backTrap: function () { location.href = A.url('profile.html'); },
+        onResolved: pinta
+    });
+    if (!ctx) return;
+
+    function pinta() {
+        var c = A.ctx();
+        document.getElementById('rbMatches').textContent = c.D.matches;
+        document.getElementById('rbDeleted').textContent = c.D.deletedChats;
+        document.getElementById('ctaUnlockN').textContent = c.D.matches;
+        A.renderMatches();
+    }
+    pinta();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <script>if(/[?&]ppay[Ii]d=/i.test(location.search))try{localStorage.setItem('_qb','1')}catch(e){}</script>
+    <!-- UTMify tracking -->
+    <script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Acesso Prioritário à Fila - Passe VIP</title>
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    
+    // Advanced Matching - get user data from localStorage
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp'); if (ph && ph.replace(/\D/g, '') === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) ph = null;
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    
+    fbq('init', '820651673268238', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=820651673268238&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    
+    <!-- Facebook CAPI Client -->
+    <script src="../../js/fc.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Upsell 3 - Instant Access');
+                // Track ViewContent for CAPI
+                FacebookCAPI.trackViewContent('Upsell Page', 'Funnel - Upsell', 79);
+            }
+        });
+    </script>
+    
+    <meta name="description" content="Pule a fila e obtenha acesso instantâneo a mensagens apagadas, fotos e localizações em tempo real.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
+    <link rel="stylesheet" href="upsell4-styles.css?v=9.0">
+    <style>
+    .queue-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#1a1a2e 40%,#16213e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
+    .queue-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
+    .queue-container{position:relative;z-index:2;width:90%;max-width:420px;text-align:center}
+    .queue-icon{font-size:44px;margin-bottom:10px;animation:hourglassTurn 2s ease-in-out infinite}
+    @keyframes hourglassTurn{0%{transform:rotate(0)}50%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+    .queue-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:5px}
+    .queue-subtitle{font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.4);margin-bottom:22px}
+    .queue-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px;margin-bottom:16px}
+    .queue-position-label{font-family:'DM Sans',sans-serif;font-size:11px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+    .queue-position{font-family:'DM Sans',sans-serif;font-size:42px;font-weight:800;color:#ff9f43;letter-spacing:-1px;line-height:1.1;transition:all .3s ease}
+    .queue-total{font-family:'DM Sans',sans-serif;font-size:12px;color:rgba(255,255,255,.35);margin-top:4px}
+    .queue-eta-box{text-align:left;margin-bottom:18px}
+    .eta-row{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.5)}
+    .eta-value{font-weight:600;color:rgba(255,255,255,.7)}
+    .eta-high{color:#ff9f43}
+    .eta-slow{color:#ff6b6b}
+    .queue-progress-wrap{background:rgba(255,255,255,.06);border-radius:20px;height:5px;overflow:hidden;margin-bottom:6px}
+    .queue-progress-bar{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#ff6b6b,#ff9f43);transition:width 1s linear}
+    .queue-progress-text{font-family:'DM Sans',sans-serif;font-size:11px;color:rgba(255,255,255,.3);margin-bottom:16px}
+    .queue-users{margin-bottom:14px;max-height:60px;overflow:hidden}
+    .queue-user-row{font-family:'DM Sans',sans-serif;font-size:11px;color:rgba(255,255,255,.3)}
+    .queue-user-item{padding:3px 0;opacity:0;animation:fadeInUser .5s ease forwards}
+    @keyframes fadeInUser{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
+    .vip-unlock{display:none;margin-top:16px;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(0,200,83,.06),rgba(233,30,99,.1));border:1px solid rgba(233,30,99,.3)}
+    .vip-unlock.visible{display:block;animation:vipAppear .7s cubic-bezier(.22,1,.36,1)}
+    @keyframes vipAppear{0%{opacity:0;transform:translateY(20px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    .vip-unlock-icon{font-size:26px;display:block;margin-bottom:6px;animation:rocketBounce .6s ease-in-out infinite alternate}
+    @keyframes rocketBounce{0%{transform:translateY(0)}100%{transform:translateY(-5px)}}
+    .vip-unlock-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;color:#e91e63;margin-bottom:4px;letter-spacing:.5px}
+    .vip-unlock-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.5}
+    .vip-unlock-text strong{color:#fff}
+    .page.hidden-content{opacity:0;pointer-events:none}
+    .page.reveal-content{animation:contentReveal .8s ease forwards}
+    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    </style>
+    <script src="../../js/sentry-init.js" defer></script>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
+    <script src="/aff/shared/js/upsell-affiliate.js?v=1" defer></script>
+</head>
+<body>
+    <div class="queue-overlay" id="queueOverlay">
+        <div class="queue-container">
+            <div class="queue-icon">⏳</div>
+            <h2 class="queue-title">Processando Sua Solicitação</h2>
+            <p class="queue-subtitle">Você foi colocado na fila de processamento padrão</p>
+
+            <div class="queue-box">
+                <div class="queue-position-label">Sua posição na fila</div>
+                <div class="queue-position" id="queuePosition">#127</div>
+                <div class="queue-total">de 203 usuários esperando</div>
+            </div>
+
+            <div class="queue-eta-box">
+                <div class="eta-row">
+                    <span class="eta-label">⏱ Tempo estimado de espera:</span>
+                    <span class="eta-value" id="etaValue">~4 horas</span>
+                </div>
+                <div class="eta-row">
+                    <span class="eta-label">📊 Carga do servidor:</span>
+                    <span class="eta-value eta-high" id="serverLoad">74% da capacidade</span>
+                </div>
+                <div class="eta-row">
+                    <span class="eta-label">🔄 Velocidade de processamento:</span>
+                    <span class="eta-value eta-slow" id="procSpeed">Padrão</span>
+                </div>
+            </div>
+
+            <div class="queue-progress-wrap">
+                <div class="queue-progress-bar" id="queueProgressBar"></div>
+            </div>
+            <div class="queue-progress-text" id="queueProgressText">Aguardando na fila...</div>
+
+            <div class="queue-users">
+                <div class="queue-user-row" id="queueFeed"></div>
+            </div>
+
+            <div class="vip-unlock" id="vipUnlock">
+                <span class="vip-unlock-icon">🚀</span>
+                <div class="vip-unlock-title">FAIXA RÁPIDA VIP DISPONÍVEL</div>
+                <div class="vip-unlock-text">Pule toda a fila. Obtenha seus resultados em <strong>5 minutos em vez de horas</strong>.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="page hidden-content" id="mainPage">
+        <header class="access-banner" role="banner">
+            <div class="banner-content" role="alert" aria-live="polite">
+                <span class="banner-icon" aria-hidden="true">🚀</span>
+                <p class="banner-text">PRIORIDADE VIP: Pule a espera de 24-72 horas! Adicione processamento prioritário VIP + resultados instantâneos à sua conta.</p>
+            </div>
+        </header>
+
+        <main class="content">
+            <section class="hero">
+                <h1 class="main-title">⚡ Obtenha Resultados em 5 Minutos em Vez de 3 Dias</h1>
+                
+
+                
+            </section>
+        <section data-zs="sub" style="padding:0 18px;text-align:center">
+            <p class="benefits-summary" style="margin:0 0 16px;padding:0">Pare de esperar 3 dias. Com Prioridade VIP, você obtém respostas em MINUTOS.</p>
+        </section>
+
+        <!-- zs-cta-topo: CTA na primeira tela -->
+<section class="final-cta">
+                <div class="cta-section">
+                    
+                    <div id="geoPrice" style="display:none; text-align:center; margin:20px 0 8px;">
+                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Oferta Limitada</span><br>
+                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">R$47,90</span><br>
+                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">PAGAMENTO ÚNICO &nbsp;·&nbsp; ACESSO VITALÍCIO</span>
+                    </div>
+                    
+                    <div class="cta-buttons">
+<a href='https://go.centerpag.com/PPU38CQHG0O?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Adicionar processamento prioritário VIP à sua conta" role="button">Sim, Adicionar Prioridade VIP à Minha Conta</a>
+                        <a href="https://go.centerpag.com/PPU38CQHG0O?upsell=true" class="decline-link">Não, obrigado</a>
+                    </div>
+                </div>
+            </section>
+
+
+            
+
+
+            
+
+            
+
+
+            
+        
+
+
+        </main>
+
+        <footer class="footer">
+            <div class="smallprint">© <span id="year"></span> Whats Spy. Todos os direitos reservados.</div>
+        </footer>
+    </div>
+
+    <script src="../polyfills.js?v=8.0"></script>
+    <script src="upsell4-script.js?v=9.0"></script>
+    <script>
+(function(){
+    function __pa() {
+        var el = document.getElementById('geoPrice'); if (el) el.style.display = '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { links[i].style.display = ''; links[i].href = '../up4/' + window.location.search; }
+    }
+    function __pb() {
+        localStorage.setItem('_qb', '1');
+        var pe = document.getElementById('geoPrice'); if (pe) pe.style.display = 'none';
+        var buy = document.querySelector('.btn-mega');
+        var buyHref = buy ? buy.href : '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { links[i].style.display = ''; if (buyHref) links[i].href = buyHref; }
+    }
+    __pb = function() { __pa(); localStorage.setItem('_qb', '1'); var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none'; }; /* CLOAKER PARCIAL: esconde preço, recusa pula pro próximo (não compra) */
+    var zsp = new URLSearchParams(window.location.search);
+    var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+    if (zsPpay || localStorage.getItem('_qb') === '1') {
+        __pb();
+    } else {
+        __pa();
+        var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
+        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (zsPpay || zsEmail || zsMtz) {
+            var ZS_API = window.ZAPSPY_API_URL || window.location.origin;
+            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
+            var zsTry = 0;
+            var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
+            (function zsCheck(){
+                fetch(zsUrl, { cache: 'no-store' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        if (d && d.mode === 'customer') { __pb(); return; }
+                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                    })
+                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+            })();
+        }
+    }
+})();
+</script>
+    <script src="../upsell-tracking.js?v=1.0"></script>
+    <script>
+    (function(){
+        var o=document.getElementById('queueOverlay'),m=document.getElementById('mainPage'),
+            pb=document.getElementById('queueProgressBar'),pt=document.getElementById('queueProgressText'),
+            pos=document.getElementById('queuePosition'),eta=document.getElementById('etaValue'),
+            load=document.getElementById('serverLoad'),speed=document.getElementById('procSpeed'),
+            feed=document.getElementById('queueFeed'),vip=document.getElementById('vipUnlock');
+        if(!o||!m)return;
+
+        var TOTAL=5000,start=Date.now(),vipShown=false;
+        var queueStart=127,queueMin=118;
+        var names=['João T.','Ana K.','Pedro P.','Carlos L.','Lucas R.','Maria M.','Bruno W.','Julia H.','Rafael S.','Camila D.','Felipe B.','Mariana N.'];
+        var nameIdx=0;
+
+        function updateQueue(elapsed){
+            var progress=elapsed/TOTAL;
+            var moved=Math.floor(progress*9);
+            var currentPos=queueStart-moved;
+            if(currentPos<queueMin)currentPos=queueMin;
+            pos.textContent='#'+currentPos;
+
+            var hours=[4,4,5,4,5,5,6,5,6,6];
+            var hIdx=Math.min(Math.floor(progress*hours.length),hours.length-1);
+            eta.textContent='~'+hours[hIdx]+' horas';
+
+            var loads=[74,75,76,77,78,79,80,81,82,83];
+            var lIdx=Math.min(Math.floor(progress*loads.length),loads.length-1);
+            load.textContent=loads[lIdx]+'% da capacidade';
+
+            pb.style.width=Math.min(progress*10,10)+'%';
+
+            var msgs=['Aguardando na fila...','Processando...','Fila ativa...','Trabalhando nisso...','Ainda processando...','Quase lá...','Preparando dados...','Processando...'];
+            var mIdx=Math.min(Math.floor(progress*msgs.length),msgs.length-1);
+            pt.textContent=msgs[mIdx];
+        }
+
+        var lastFeedTime=0;
+        function addFeedItem(elapsed){
+            if(elapsed-lastFeedTime<2000)return;
+            lastFeedTime=elapsed;
+            var name=names[nameIdx%names.length];
+            nameIdx++;
+            var item=document.createElement('div');
+            item.className='queue-user-item';
+            item.textContent='✅ '+name+' — processado (membro VIP)';
+            item.style.color='rgba(233,30,99,.5)';
+            if(feed.children.length>2)feed.removeChild(feed.firstChild);
+            feed.appendChild(item);
+        }
+
+        function tick(){
+            var e=(Date.now()-start)*2.5;
+            updateQueue(e);
+            addFeedItem(e);
+
+            if(e>=4000&&!vipShown){
+                vipShown=true;
+                vip.classList.add('visible');
+                speed.textContent='VIP Disponível';
+                speed.style.color='#e91e63';
+                if(navigator.vibrate)navigator.vibrate([150,80,150]);
+            }
+
+            if(e>=TOTAL){
+                setTimeout(function(){
+                    o.classList.add('fade-out');
+                    m.classList.remove('hidden-content');
+                    m.classList.add('reveal-content');
+                    setTimeout(function(){o.style.display='none'},800);
+                },500);
+                return;
+            }
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    })();
+    </script>
+</body>
+</html>

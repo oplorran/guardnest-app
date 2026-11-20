@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Your Report is Ready — Tinder Detect</title>
+<link rel="stylesheet" href="/aff/shared/tinder/css/tinder-theme.css">
+<link rel="icon" href="/aff/shared/tinder/img/tinder-flame.svg">
+<script>
+  (function () {
+    try {
+      var VT = /vturb|smartplayer/i;
+      ['log', 'info', 'debug'].forEach(function (m) {
+        var orig = (console[m] || function () {}).bind(console);
+        console[m] = function () {
+          try {
+            for (var i = 0; i < arguments.length; i++) {
+              if (typeof arguments[i] === 'string' && VT.test(arguments[i])) return;
+            }
+          } catch (e) {}
+          return orig.apply(console, arguments);
+        };
+      });
+    } catch (e) {}
+  })();
+</script>
+<style>
+    .urgency { justify-content: space-between; gap: 10px; }
+    .urgency .u-btn {
+        background: #fff; color: #fd297b; border: 0; border-radius: 999px;
+        font-weight: 800; font-size: 11px; letter-spacing: .04em; padding: 5px 11px; cursor: pointer; flex: none;
+    }
+    .urgency.wiped .u-btn { display: none; }
+
+    .card-title { font-size: 15px; font-weight: 800; margin: 0 0 10px; }
+    .muted { color: var(--muted); }
+    .text-danger { color: var(--danger); }
+
+    .rep-profile { text-align: center; }
+    .rep-profile .avatar {
+        width: 88px; height: 88px; border-radius: 50%; object-fit: cover; margin: 0 auto 8px; display: block;
+        padding: 3px; background: var(--grad);
+    }
+    .rep-profile .rp-name { font-weight: 800; font-size: 18px; }
+    .rep-profile .rp-user { color: var(--muted); font-size: 14px; }
+    .rep-stats3 { display: flex; justify-content: center; gap: 28px; margin: 12px 0; }
+    .rep-stats3 b { display: block; font-size: 18px; font-weight: 900; }
+    .rep-stats3 span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .badges-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+    .social-proof { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 12px; }
+    .social-proof .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: blink 1.2s infinite; }
+    @keyframes blink { 50% { opacity: .3; } }
+
+    .trust-strip { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; text-align: center; }
+    .trust-strip .ts-stars { color: #ffb800; font-size: 16px; letter-spacing: 1px; }
+    .trust-strip .ts-score { font-weight: 900; font-size: 16px; }
+    .trust-strip .ts-sub { font-size: 12.5px; color: var(--muted); }
+
+    .priv-cta { border: 1.5px solid rgba(168, 85, 247, .45); background: linear-gradient(160deg, rgba(88, 28, 135, .28), var(--card)); }
+    .priv-cta .pc-head { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; }
+    .priv-cta .pc-badge { margin-left: auto; font-size: 10.5px; font-weight: 900; letter-spacing: .04em; color: #fff; background: var(--grad); padding: 4px 9px; border-radius: 999px; }
+    .priv-cta .pc-txt { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 10px 0 12px; }
+    .priv-cta .pc-row { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; }
+    .priv-cta .pc-v { color: var(--danger); }
+    .priv-cta .pc-track { height: 8px; border-radius: 999px; background: #2a2a36; margin: 8px 0 10px; overflow: hidden; }
+    .priv-cta .pc-track i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--grad); transition: width 1.1s cubic-bezier(.2,.7,.2,1); }
+    .priv-cta .pc-hint { font-size: 12px; color: #c4a4e8; background: rgba(138,63,252,.1); border-radius: 10px; padding: 9px 11px; margin-bottom: 14px; line-height: 1.45; }
+
+    .risk-head { display: flex; align-items: baseline; justify-content: space-between; }
+    .risk-pct { font-size: 34px; font-weight: 900; color: var(--danger); line-height: 1; }
+    .risk-lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .risk-bar { height: 12px; border-radius: 999px; background: #2a2a36; overflow: hidden; margin: 10px 0 5px; }
+    .risk-bar i { display: block; height: 100%; width: 4%; border-radius: 999px; background: var(--grad); transition: width 1.5s cubic-bezier(.2,.8,.2,1); }
+    .risk-scale { display: flex; justify-content: space-between; font-size: 10.5px; color: #6a6a7a; }
+    .risk-break { margin-top: 14px; }
+    .risk-break .rb { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 7px 0; border-top: 1px solid var(--line); }
+    .risk-break .rb .rb-v { margin-left: auto; font-weight: 800; color: var(--danger); }
+
+    .contact-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+    .contact-row:last-child { border-bottom: 0; }
+    .contact-av { position: relative; width: 46px; height: 46px; flex: none; border-radius: 50%; overflow: hidden; }
+    .contact-av img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; filter: blur(8px); transform: scale(1.22); background: var(--card-2); }
+    .contact-av .clk { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 15px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+    .contact-body { flex: 1; min-width: 0; }
+    .contact-name { font-weight: 800; font-size: 14px; }
+    .contact-sub { font-size: 12px; color: var(--muted); }
+    .contact-score { font-size: 12px; font-weight: 800; color: var(--danger); background: var(--danger-soft); padding: 4px 10px; border-radius: 999px; flex: none; }
+
+    .recovered { background: #07070c; color: #e7eef0; border-radius: 14px; padding: 14px 16px; }
+    .recovered .rc-top { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #ff8fae; letter-spacing: .03em; }
+    .recovered .rc-bubble { margin-top: 10px; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 4px; padding: 11px 14px; font-size: 14px; line-height: 1.55; min-height: 22px; filter: blur(5px); user-select: none; pointer-events: none; }
+    .recovered .rc-bubble.cur::after { content: "▋"; color: #ff6ba0; animation: blink 1s steps(1) infinite; }
+    .recovered .rc-meta { font-size: 11px; opacity: .7; margin-top: 8px; }
+
+    .wave { display: flex; align-items: center; gap: 10px; background: #07070c; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; color: #e7eef0; }
+    .wave .play { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; }
+    .wave .bars { flex: 1; display: flex; align-items: center; gap: 3px; height: 26px; filter: blur(1px); opacity: .8; }
+    .wave .bars i { flex: 1; background: var(--grad); border-radius: 2px; }
+    .wave .dur { font-size: 12px; font-variant-numeric: tabular-nums; opacity: .8; }
+
+    .mcell .mlock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+    .mcell .mtype { position: absolute; bottom: 6px; right: 6px; z-index: 2; font-size: 12px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+    .mcell img { animation: revealBlur 4.5s ease-in-out infinite; }
+    @keyframes revealBlur {
+        0% { filter: blur(16px); } 50% { filter: blur(5px); } 100% { filter: blur(16px); }
+    }
+    @media (prefers-reduced-motion: reduce) { .mcell img { animation: none; } }
+
+    .loss-note { text-align: center; font-size: 14px; color: var(--muted); margin: 8px 8px 18px; font-style: italic; line-height: 1.5; }
+
+    .plans { display: grid; gap: 14px; }
+    .plan {
+        position: relative; background: var(--card); border: 2px solid var(--line);
+        border-radius: 18px; padding: 20px;
+    }
+    .plan.featured {
+        border-color: var(--accent);
+        background: linear-gradient(180deg, rgba(253,41,123,.14), var(--card));
+    }
+    .plan-tag {
+        position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+        background: var(--grad); color: #fff; font-size: 11px; font-weight: 800;
+        letter-spacing: .06em; text-transform: uppercase; padding: 5px 14px; border-radius: 999px; white-space: nowrap;
+    }
+    .plan-name { font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+    .plan-price { font-size: 40px; font-weight: 900; letter-spacing: -.03em; margin: 6px 0 2px; }
+    .plan-price small { font-size: 16px; font-weight: 700; color: var(--muted); }
+    .plan-old { color: #6a6a7a; text-decoration: line-through; font-size: 15px; }
+    .plan-feats { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; gap: 9px; }
+    .plan-feats li { display: flex; gap: 9px; font-size: 14px; color: var(--text); line-height: 1.4; align-items: flex-start; }
+    .plan-feats li::before { content: "✓"; color: var(--ok); font-weight: 900; flex: none; }
+    .plan-feats li.off { color: #6a6a7a; }
+    .plan-feats li.off::before { content: "✕"; color: #6a6a7a; }
+    .plan-feats li.bonus::before { content: "🎁"; }
+    .plan-feats li.bonus { align-items: center; }
+    .plan-feats li .worth {
+        margin-left: auto; font-size: 11.5px; font-weight: 800; color: var(--ok);
+        background: rgba(34,214,123,.12); padding: 1px 7px; border-radius: 8px; white-space: nowrap;
+    }
+    .btn-basic {
+        background: linear-gradient(135deg, #4a3f6b, #6b5b95); color: #fff; border: 0;
+        box-shadow: 0 12px 28px rgba(74, 63, 107, .35);
+    }
+    .vstack { margin: 2px 0 14px; border: 1px dashed var(--line); border-radius: 12px; padding: 11px 13px; background: rgba(253,41,123,.08); }
+    .vstack .vs-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); padding: 2px 0; }
+    .vstack .vs-row .old2 { text-decoration: line-through; color: #6a6a7a; font-weight: 600; }
+    .vstack .vs-row.now2 { font-size: 15px; font-weight: 800; color: var(--text); border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; }
+    .vstack .vs-row.now2 b { color: var(--ok); font-size: 19px; }
+    .vstack .vs-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; }
+    .buy-bump { text-align: center; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-top: 9px; }
+    .buy-bump b { color: var(--danger); }
+    .plan .choose-badge {
+        display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 11px;
+        font-weight: 800; color: #fd297b; background: rgba(253,41,123,.12); border-radius: 999px; padding: 3px 10px;
+    }
+    .guar-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 0; }
+    .guar-bar span {
+        font-size: 11.5px; font-weight: 800; color: #22d67b; background: rgba(34,214,123,.12);
+        border-radius: 999px; padding: 6px 12px;
+    }
+
+    .vt-grid { display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 0; }
+    .vt-item {
+        position: relative; z-index: 0;
+        isolation: isolate;
+        transform: translateZ(0);
+        background: var(--card-2); border: 1px solid var(--line);
+        border-radius: 14px; padding: 10px; overflow: hidden;
+    }
+    .vt-item vturb-smartplayer { display: block; margin: 0 auto; width: 100%; max-width: 100%; min-height: 180px; border-radius: 10px; overflow: hidden; position: relative !important; z-index: 0 !important; }
+    .vt-item iframe, .vt-item video, .vt-item canvas {
+        position: relative !important; z-index: 0 !important; max-width: 100% !important;
+    }
+
+    .only-complete {
+        margin: 14px 0 0; border: 1px solid rgba(255,88,100,.35); border-radius: 14px; padding: 12px 14px; text-align: center;
+        background: linear-gradient(100deg, rgba(255,176,32,.08), rgba(253,41,123,.1));
+    }
+    .only-complete .oc-t { font-size: 12.5px; font-weight: 800; }
+    .only-complete .oc-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 9px; }
+    .only-complete .oc-items span {
+        font-size: 11.5px; font-weight: 700; color: #ff8a94; background: var(--card);
+        border: 1px solid rgba(255,88,100,.35); border-radius: 999px; padding: 3px 10px;
+    }
+
+    .guarantee { display: flex; gap: 12px; align-items: center; background: rgba(34,214,123,.1); border: 1px solid rgba(34,214,123,.28); border-radius: 14px; padding: 14px 16px; }
+    .guarantee .g-ic { font-size: 26px; }
+    .guarantee .g-t { font-weight: 800; font-size: 14px; }
+    .guarantee .g-s { font-size: 12px; color: var(--muted); }
+    .pay-logos { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .pay-logos span { font-size: 11px; font-weight: 800; color: var(--muted); background: var(--card-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; }
+    .trust-badges { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 11.5px; color: var(--muted); }
+
+    .obj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .obj { background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 12px; text-align: center; }
+    .obj .o-ic { font-size: 24px; }
+    .obj .o-t { font-weight: 800; font-size: 13px; margin-top: 6px; }
+    .obj .o-s { font-size: 11.5px; color: var(--muted); line-height: 1.4; margin-top: 3px; }
+
+    .cmp-wrap { overflow-x: auto; margin: 0 -4px; }
+    .cmp-apps { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .cmp-apps th, .cmp-apps td { padding: 10px 6px; text-align: center; border-bottom: 1px solid var(--line); }
+    .cmp-apps th:first-child, .cmp-apps td:first-child { text-align: left; font-weight: 600; }
+    .cmp-apps thead th { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .cmp-apps thead th.us { color: var(--danger); }
+    .cmp-apps .us { background: var(--danger-soft); }
+    .cmp-apps .us-name { color: var(--danger); font-weight: 900; }
+    .cmp-apps .yes { color: var(--ok); font-weight: 800; }
+    .cmp-apps .no { color: var(--danger); opacity: .55; }
+
+    .cmp2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cmp2 .col { border-radius: 14px; padding: 14px; }
+    .cmp2 .col.bad { background: var(--danger-soft); border: 1px solid rgba(255,59,92,.28); }
+    .cmp2 .col.good { background: rgba(34,214,123,.1); border: 1px solid rgba(34,214,123,.32); }
+    .cmp2 .col h4 { font-size: 13px; margin: 0 0 8px; }
+    .cmp2 .col ul { list-style: none; padding: 0; margin: 0; }
+    .cmp2 .col li { font-size: 12.5px; line-height: 1.45; padding: 4px 0; color: var(--muted); }
+
+    .testi { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .testi:last-child { border-bottom: 0; }
+    .testi .t-av { width: 38px; height: 38px; border-radius: 50%; background: var(--grad); flex: none; display: grid; place-items: center; color: #fff; font-weight: 800; }
+    .testi .t-name { font-weight: 700; font-size: 13px; }
+    .testi .t-text { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .stars { color: #ffb800; font-size: 12px; }
+
+    .faq-item { border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; background: var(--card-2); overflow: hidden; }
+    .faq-q { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; cursor: pointer; font-weight: 700; font-size: 15px; }
+    .faq-q .faq-ic { color: var(--danger); font-size: 20px; flex: none; transition: transform .2s ease; }
+    .faq-item.open .faq-ic { transform: rotate(45deg); }
+    .faq-a { max-height: 0; overflow: hidden; transition: max-height .28s ease, padding .28s ease; padding: 0 16px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .faq-item.open .faq-a { max-height: 320px; padding: 0 16px 16px; }
+
+    .float-cta {
+        position: fixed; left: 50%; transform: translateX(-50%);
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 2147483000;
+        width: calc(100% - 32px); max-width: 448px;
+        box-shadow: 0 12px 32px rgba(253,41,123,.35);
+    }
+    .modal { z-index: 2147483646 !important; }
+    body.modal-open .float-cta {
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+    body.modal-open .vt-grid,
+    body.modal-open vturb-smartplayer,
+    body.modal-open .vt-item iframe,
+    body.modal-open iframe[src*="converteai"],
+    body.modal-open iframe[src*="vturb"] {
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+    body.modal-open .toast-stack { display: none !important; }
+</style>
+</head>
+<body class="pad-cta" data-pn>
+
+<div class="urgency">
+    <span>⏱ Report access expires in <b data-tinder-timer>10:00</b></span>
+    <button type="button" class="u-btn" onclick="scrollToPlans()">UNLOCK</button>
+</div>
+
+<div class="wrap" style="padding-top:14px">
+
+    <div class="center" style="margin:6px 0 14px;">
+        <div class="tinder-logo" style="justify-content:center"><img class="flame" src="/aff/shared/tinder/img/tinder-flame.svg" alt=""> Tinder<span class="hl">Detect</span></div>
+    </div>
+
+    <div class="card priv-cta" id="privCta" style="display:none;">
+        <div class="pc-head">
+            <span>🔒</span>
+            <span>This Tinder is <b>HIDDEN</b></span>
+            <span class="pc-badge">PARTIAL DATA</span>
+        </div>
+        <p class="pc-txt">Hidden and dormant profiles stay on Tinder’s servers. We already pulled a <b class="text-danger">partial extraction</b> — matches, chats and photos are still sealed until you unlock.</p>
+        <div class="pc-row"><span>Data recovered so far</span><span class="pc-v" id="pcRecovered">38%</span></div>
+        <div class="pc-track"><i id="pcBar"></i></div>
+        <div class="pc-hint">⚡ Unlocking finishes the decrypt — deleted conversations and the private album land in your report.</div>
+        <button class="btn btn-danger" onclick="scrollToPlans()">🔓 Unlock the complete hidden report</button>
+    </div>
+
+    <div class="card rep-profile">
+        <img class="avatar" id="repAvatar" alt="" src="">
+        <div class="rp-name" id="repName">—</div>
+        <div class="rp-user" id="repPlace">Tinder profile recovered</div>
+        <div class="rep-stats3">
+            <div><b id="sMatches">0</b><span>Matches</span></div>
+            <div><b id="sChat">0</b><span>Deleted</span></div>
+            <div><b id="sMedia">0</b><span>Photos</span></div>
+        </div>
+        <div class="badges-row">
+            <span class="chip chip-ok">✔ Report authenticated</span>
+            <span class="chip chip-danger">● <span id="susTxt">—% suspicion</span></span>
+        </div>
+        <div class="social-proof"><span class="dot"></span><b id="tinderViewers">365</b>&nbsp;people using the system right now</div>
+    </div>
+
+    <div class="card trust-strip">
+        <span class="ts-stars">★★★★★</span>
+        <span class="ts-score">4.9</span>
+        <span class="ts-sub">based on <b>2,847</b> verified reports unlocked</span>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Infidelity risk score</div>
+        <div class="risk-head">
+            <span class="risk-pct" id="riskPct">87%</span>
+            <span class="risk-lbl">Risk level: <b class="text-danger" id="riskLevel">HIGH</b></span>
+        </div>
+        <div class="risk-bar"><i id="riskBar"></i></div>
+        <div class="risk-scale"><span>Low</span><span>Moderate</span><span>High</span><span>Critical</span></div>
+        <div class="risk-break">
+            <div class="rb"><span>🌙</span> Late-night swipes (12am–5am) <span class="rb-v" id="sNight">—</span></div>
+            <div class="rb"><span>🗑️</span> Chats deleted after being read <span class="rb-v" id="rbDel">—</span></div>
+            <div class="rb"><span>⭐</span> Super Likes sent <span class="rb-v" id="sSuper">—</span></div>
+            <div class="rb"><span>👉</span> Right-swipes recovered <span class="rb-v" id="sLikes">—</span></div>
+        </div>
+    </div>
+
+    <div class="card" id="contactsCard">
+        <div class="card-title">Most active matches</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">These profiles had the <b class="text-danger">highest private activity</b> with <span class="pn-obj">them</span> in the last 30 days.</p>
+        <div id="contactsList"></div>
+        <button class="btn btn-danger" style="margin-top:12px;" onclick="scrollToPlans()">🔓 Reveal who they are</button>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Recovered deleted message</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">One of the messages that was <b class="text-danger">deleted seconds after being read</b> was recovered from cache:</p>
+        <div class="recovered">
+            <div class="rc-top">● RECONSTRUCTING FROM CACHE</div>
+            <div class="rc-bubble" id="rcBubble"></div>
+            <div class="rc-meta">Sent last night · deleted 4s later · <b id="rcMore">+21</b> more recovered messages locked</div>
+        </div>
+        <button class="btn btn-danger" style="margin-top:14px;" onclick="scrollToPlans()">🔓 Read all deleted messages</button>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Private photos &amp; videos</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger" id="mediaCount">0 media</b> exchanged inside matches were recovered. Blurred until you unlock.</p>
+        <div class="mgrid" id="mediaGrid"></div>
+        <button class="btn btn-danger" style="margin-top:14px;" onclick="scrollToPlans()">🔓 See recovered photos</button>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Voice notes in chats</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger">4 compromising voice notes</b> found inside matches. Listen to the preview.</p>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w1"></div><div class="dur">1:23</div></div>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w2"></div><div class="dur">0:47</div></div>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w3"></div><div class="dur">2:05</div></div>
+        <button class="btn btn-danger" style="margin-top:6px;" onclick="scrollToPlans()">🎧 Listen to full voice notes</button>
+    </div>
+
+    <p class="loss-note">Tomorrow you'll still be wondering — or you'll finally know the truth.</p>
+
+    <div id="plans" style="scroll-margin-top:60px;">
+        <div class="center" style="margin:6px 0 14px;">
+            <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Unlock the full report</div>
+            <div class="muted" style="font-size:14px;">Choose your access level</div>
+        </div>
+
+        <div class="plans">
+            <div class="plan" id="planBasic">
+                <div class="plan-name">Basic</div>
+                <div class="plan-price"><small>$</small><span id="priceBasic">37</span></div>
+                <div class="plan-old" id="anchorBasic">$67</div>
+                <ul class="plan-feats">
+                    <li>Confirm the hidden Tinder account</li>
+                    <li>Profile photo + last activity</li>
+                    <li>Top 3 matches only</li>
+                    <li class="off">Deleted conversations</li>
+                    <li class="off">Full swipe history</li>
+                    <li class="off">Private album</li>
+                    <li class="off">30-day live monitoring</li>
+                    <li style="background:linear-gradient(90deg,rgba(245,158,11,.16),rgba(245,158,11,.04));border-radius:8px;padding:6px 9px;font-weight:800;color:#f5b301;">30 days of access</li>
+                    <li style="color:var(--ok);font-weight:700;">🛡️ 60-day guarantee</li>
+                </ul>
+                <button class="btn btn-basic buy-go" data-plan="basic" onclick="checkout('basic')">Get Basic — $<span class="pb">37</span></button>
+            </div>
+
+            <div class="plan featured" id="planComplete">
+                <div class="plan-tag">★ Best value · 83% OFF</div>
+                <div class="plan-name hl-grad">Complete</div>
+                <div class="choose-badge">🔥 Most chosen plan</div>
+                <div class="plan-price"><small>$</small><span id="priceComplete">67</span></div>
+                <div class="plan-old" id="anchorComplete">$397</div>
+                <ul class="plan-feats">
+                    <li><b>Everything in Basic</b></li>
+                    <li>All <span class="cMatches">—</span> matches + full conversations</li>
+                    <li>Every deleted message recovered</li>
+                    <li>Complete swipe history (likes &amp; passes)</li>
+                    <li>Private album (<span class="cVault">—</span> photos)</li>
+                    <li>30 days of live monitoring — new match alerts</li>
+                    <li style="background:linear-gradient(90deg,rgba(34,214,123,.2),rgba(34,214,123,.06));border-radius:8px;padding:6px 9px;font-weight:800;color:#22d67b;">Lifetime access to this report</li>
+                    <li class="bonus"><span><b>BONUS:</b> WhatsApp Spy add-on — read their chats too</span><span class="worth">$97</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Instagram Spy — following, stories &amp; DMs</span><span class="worth">$87</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Snapchat Spy — snaps &amp; secret chats</span><span class="worth">$67</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Hidden matches they unmatched (last 90 days)</span><span class="worth">$47</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Catfish &amp; fake-profile detector</span><span class="worth">$39</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Who they Super Like &amp; Boost most</span><span class="worth">$29</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Partner loyalty PDF evidence report</span><span class="worth">$29</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> VIP lifetime updates &amp; priority support</span></li>
+                    <li class="bonus" style="background:linear-gradient(90deg,rgba(34,214,123,.14),rgba(34,214,123,.03));border-radius:8px;padding:8px 10px;margin-top:4px;"><span style="color:var(--ok);font-weight:800;">💰 $395+ in bonuses — included FREE</span></li>
+                </ul>
+                <div class="vstack">
+                    <div class="vs-row"><span>Everything above — total real value</span><b class="old2">$792</b></div>
+                    <div class="vs-row now2"><span>Your price today</span><b>$<span class="pc">67</span></b></div>
+                    <div class="vs-note">One-time payment · Lifetime access · 60-day money-back</div>
+                </div>
+                <button class="btn btn-danger btn-pulse buy-go" data-plan="complete" onclick="checkout('complete')">Unlock Complete — $<span class="pc">67</span></button>
+                <div class="buy-bump">🔓 <b id="bumpCount">312</b> unlocked today · <b id="bumpHour">41</b> in the last hour</div>
+                <div class="guar-bar">
+                    <span>🛡️ 60-day money-back</span>
+                    <span>♾️ Lifetime access</span>
+                    <span>🙈 Never notified</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="only-complete">
+            <div class="oc-t">🔓 Unlocked only in Complete</div>
+            <div class="oc-items">
+                <span>💬 WhatsApp Spy</span>
+                <span>📸 Instagram Spy</span>
+                <span>👻 Snapchat Spy</span>
+                <span>🗑️ Deleted chats</span>
+                <span>♾️ Lifetime access</span>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+            <div class="guarantee" style="margin-bottom:10px;">
+                <div class="g-ic">✅</div>
+                <div>
+                    <div class="g-t">Find-proof guarantee</div>
+                    <div class="g-s">If the report doesn’t give you the proof you came for, we refund every cent — no questions asked.</div>
+                </div>
+            </div>
+            <div class="guarantee">
+                <div class="g-ic">🔒</div>
+                <div>
+                    <div class="g-t">60-day money-back — both plans</div>
+                    <div class="g-s">100% discreet. Secure payment. <span class="pn-pron pn-cap">They</span> are never notified.</div>
+                </div>
+            </div>
+            <div class="pay-logos">
+                <span>VISA</span><span>Mastercard</span><span>Amex</span><span>PayPal</span><span>Apple&nbsp;Pay</span><span>Google&nbsp;Pay</span>
+            </div>
+            <div class="trust-badges">
+                <span>🔐 TLS encrypted</span>
+                <span>🧾 Discreet billing</span>
+                <span>🙈 Target never notified</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Why it's safe &amp; simple</div>
+        <div class="obj-grid">
+            <div class="obj"><div class="o-ic">📵</div><div class="o-t">No app to install</div><div class="o-s">Everything runs online, on our servers.</div></div>
+            <div class="obj"><div class="o-ic">📱</div><div class="o-t">No access to their phone</div><div class="o-s">You only needed a username. Nothing is installed on their device.</div></div>
+            <div class="obj"><div class="o-ic">🙈</div><div class="o-t">100% invisible</div><div class="o-s">No login, no friend request, no ping. Ever.</div></div>
+            <div class="obj"><div class="o-ic">↩️</div><div class="o-t">60-day guarantee</div><div class="o-s">Not satisfied? Get your money back on Basic and Complete.</div></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Why Tinder Detect wins</div>
+        <div class="cmp-wrap">
+            <table class="cmp-apps">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th class="us">Tinder&nbsp;Detect</th>
+                        <th>Spy apps</th>
+                        <th>Private<br>investigator</th>
+                        <th>Just<br>asking</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>No app to install</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                    <tr><td>Finds a hidden Tinder</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Target never notified</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
+                    <tr><td>Deleted chats &amp; private photos</td><td class="us yes">✓</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Result in minutes</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Price</td><td class="us us-name">$37</td><td class="no">$50+/mo</td><td class="no">$800+</td><td class="no">—</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">What changes after you know the truth</div>
+        <div class="cmp2">
+            <div class="col bad">
+                <h4>😰 Without the report</h4>
+                <ul>
+                    <li>✗ You already saw the likes</li>
+                    <li>✗ Chats stay encrypted</li>
+                    <li>✗ Deleted threads stay gone</li>
+                    <li>✗ You keep guessing tonight</li>
+                </ul>
+            </div>
+            <div class="col good">
+                <h4>😌 With Complete</h4>
+                <ul>
+                    <li>✓ Every match + full thread</li>
+                    <li>✓ Deleted messages recovered</li>
+                    <li>✓ Private album decrypted</li>
+                    <li>✓ You know before morning</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="testimonials">
+        <div class="card-title">🎥 Real people, real results</div>
+        <p class="muted" style="font-size:13px;margin:0 0 14px;">Watch what users found when they discovered the truth.</p>
+        <div class="vt-grid">
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af187a0145d87d1903f68" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af18ff20491d575ccadee" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af198f20491d575ccae11" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af19f43ae734a43de3d3e" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af1a79d610fe101dd377d" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+        </div>
+        <button class="btn btn-danger" style="margin-top:14px;" onclick="scrollToPlans()">🔓 Unlock my report — $<span class="pc">67</span></button>
+        <p style="text-align:center;margin-top:10px;font-size:13px;color:var(--danger);font-weight:700;">↑ Unlock Complete above</p>
+        <div class="testi" id="tMaleTarget" style="margin-top:14px">
+            <div class="t-av">A</div>
+            <div>
+                <div class="t-name">Ashley R. <span class="stars">★★★★★</span></div>
+                <div class="t-text">“He was Super Liking girls at 2am while telling me he was asleep. The swipe history didn’t lie. I finally stopped feeling crazy.”</div>
+            </div>
+        </div>
+        <div class="testi" id="tFemaleTarget" style="margin-top:14px">
+            <div class="t-av">M</div>
+            <div>
+                <div class="t-name">Marcus D. <span class="stars">★★★★★</span></div>
+                <div class="t-text">“She swore she deleted Tinder years ago. The report showed she matched with someone new three days ago. The deleted messages said everything.”</div>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var ids = ['6a5af187a0145d87d1903f68', '6a5af18ff20491d575ccadee', '6a5af198f20491d575ccae11', '6a5af19f43ae734a43de3d3e', '6a5af1a79d610fe101dd377d'];
+            ids.forEach(function (id) {
+                var s = document.createElement('script');
+                s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/' + id + '/v4/player.js';
+                s.async = true;
+                document.head.appendChild(s);
+            });
+        })();
+    </script>
+
+    <div class="card">
+        <div class="card-title">Frequently asked questions</div>
+        <div id="faq">
+            <div class="faq-item"><div class="faq-q">Will they know I did this?<span class="faq-ic">+</span></div><div class="faq-a">No. We never log into their Tinder, never send a request and never notify them. There is no ping, no friend request and no email. Ever.</div></div>
+            <div class="faq-item"><div class="faq-q">Do I need their phone?<span class="faq-ic">+</span></div><div class="faq-a">No. Nothing is installed on their device. The scan runs from yours.</div></div>
+            <div class="faq-item"><div class="faq-q">Do I need to install an app?<span class="faq-ic">+</span></div><div class="faq-a">No installation needed. Everything runs online in your browser.</div></div>
+            <div class="faq-item"><div class="faq-q">How do you find a hidden Tinder?<span class="faq-ic">+</span></div><div class="faq-a">Hidden and dormant profiles stay on Tinder's servers. We locate the account and recover matches, chats and photos even when they deleted the app.</div></div>
+            <div class="faq-item"><div class="faq-q">What if I'm not satisfied?<span class="faq-ic">+</span></div><div class="faq-a">60-day refund on Basic and Complete. If it doesn’t give you the proof, you don’t pay.</div></div>
+            <div class="faq-item"><div class="faq-q">Is this a subscription?<span class="faq-ic">+</span></div><div class="faq-a">No. One-time payment. Complete includes lifetime access to this report.</div></div>
+        </div>
+    </div>
+
+    <div class="center muted" style="font-size:12px;margin:8px 0 24px;line-height:1.6">
+        Tinder Detect is an independent monitoring tool, not affiliated with or endorsed by Tinder,
+        Match Group, Meta, Instagram or WhatsApp. For adults (18+) monitoring accounts they own or are
+        legally authorized to access.
+    </div>
+</div>
+
+<button class="btn btn-danger float-cta" onclick="scrollToPlans()">🔓 Unlock full report</button>
+
+<div class="modal" id="respModal">
+    <div class="modal-box">
+        <div class="modal-grip"></div>
+        <div class="center mb16">
+            <div style="font-size:38px">⚖️</div>
+            <h3>Before you continue</h3>
+            <p>This report contains private data. Confirm that you are
+            <b style="color:var(--text)">18 or older</b> and that you are legally authorized
+            to access this account's information.</p>
+        </div>
+        <button class="btn btn-primary" onclick="confirmCheckout()">I confirm — continue to checkout</button>
+        <button class="btn btn-ghost mt10" onclick="document.getElementById('respModal').classList.remove('on')">Cancel</button>
+    </div>
+</div>
+
+<div class="modal" id="tinderWipedModal">
+    <div class="modal-box">
+        <div class="modal-grip"></div>
+        <div class="center">
+            <div style="font-size:40px">🗑️</div>
+            <h3>The timer ran out</h3>
+            <p>Their report was wiped from our servers as promised. We kept
+            <b style="color:var(--text)">one encrypted copy</b> in cold storage —
+            it can be restored once, right now, at the same price.</p>
+        </div>
+        <button class="btn btn-danger" onclick="restoreReport()">♻️ Restore my report — $<span class="pc">67</span></button>
+        <div class="tiny center mt10">After you leave this page the copy is destroyed for good.</div>
+    </div>
+</div>
+
+<div class="modal" id="tinderExitModal">
+    <div class="modal-box">
+        <div class="modal-grip"></div>
+        <div class="center">
+            <div style="font-size:40px">⏳</div>
+            <h3>Wait — your report is about to lock</h3>
+            <p>In a few seconds the matches, recovered photos and deleted chats we found will be sealed again.</p>
+        </div>
+        <button class="btn btn-danger" onclick="closeExit();scrollToPlans()">🔓 Keep my access — unlock now</button>
+        <button class="btn btn-ghost mt10" onclick="closeExit()">No, I'll lose the access</button>
+    </div>
+</div>
+
+<script src="/aff/shared/tinder/js/tinder-core.js?v=faces1"></script>
+<script src="/aff/shared/tinder/js/tinder-widgets.js?v=order1"></script>
+<script>
+(function () {
+    var C = window.TinderCore;
+    function el(id) { return document.getElementById(id); }
+
+    (function reidrataRecuperacao() {
+        if (C.qs('src') !== 'tinder_recovery') return;
+        var em = C.qs('email'), ig = C.qs('ig') || C.qs('username'), nm = C.qs('name');
+        if (ig) C.state.set('ig', String(ig).replace(/^@+/, '').toLowerCase());
+        if (em) { C.state.set('email', em); C.state.set('lead_captured', 1); }
+        if (nm) C.state.set('name', nm);
+        try {
+            localStorage.removeItem('tinder_free_expired');
+            localStorage.removeItem('tinder_deadline');
+            localStorage.removeItem('tinder_app_deadline');
+        } catch (e) {}
+    })();
+
+    // E-mail de recuperação: o lead já preencheu tudo no aparelho antigo.
+    if (C.qs('src') !== 'tinder_recovery' && C.gateIntake('app')) return;
+
+    var handle = C.target();
+
+    if (!C.state.get('lead_captured', 0)) {
+        location.replace(C.carry('lead-capture.html?next=cta'));
+        return;
+    }
+
+    if (C.qs('src') === 'tinder_recovery' && !C.api.resolved()) {
+        try { C.api.resolve(handle, C.phone()); } catch (e) {}
+    }
+
+    var D = C.dossier();
+    var resolved = C.api.resolved();
+    var pers = C.persona();
+    C.applyPronouns();
+    var gAlvo = C.state.get('target_gender', '');
+    var tm = el('tMaleTarget');
+    var tf = el('tFemaleTarget');
+    if (tm && tf) {
+        if (gAlvo === 'male') tf.style.display = 'none';
+        else if (gAlvo === 'female') tm.style.display = 'none';
+    }
+    var plan = 'complete';
+    var prices = { basic: 37, complete: 67 };
+    var currency = 'USD';
+    var cfg = null;
+
+    C.track.init();
+    C.track.step('cta');
+    C.track.fire('ViewContent', { content_name: 'CTA Page', content_category: 'Funnel - Final Step', value: prices.complete, currency: 'USD' });
+
+    window.scrollToPlans = function () {
+        var p = el('plans');
+        if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    window.scrollPlans = window.scrollToPlans;
+
+    function setAll(cls, val) {
+        var els = document.getElementsByClassName(cls);
+        for (var i = 0; i < els.length; i++) els[i].textContent = val;
+    }
+
+    var name = C.shownName(resolved, handle);
+    if (el('repName')) el('repName').textContent = name;
+    var place = C.placeLabel ? C.placeLabel() : '';
+    if (el('repPlace')) el('repPlace').textContent = place ? ('Active in ' + place) : 'Tinder profile recovered';
+    if (el('susTxt')) el('susTxt').textContent = D.suspicion + '% suspicion';
+    if (el('sMatches')) el('sMatches').textContent = D.matches;
+    if (el('sChat')) el('sChat').textContent = D.deletedChats;
+    if (el('sMedia')) el('sMedia').textContent = D.intimateMedia;
+    if (el('sLikes')) el('sLikes').textContent = D.likesSent;
+    if (el('sSuper')) el('sSuper').textContent = D.superLikes;
+    if (el('sNight')) el('sNight').textContent = D.nightSwipes;
+    if (el('rbDel')) el('rbDel').textContent = D.deletedChats;
+    if (el('mediaCount')) el('mediaCount').textContent = D.intimateMedia + ' media';
+    if (el('rcMore')) el('rcMore').textContent = '+' + D.deletedChats;
+    setAll('cMatches', D.matches);
+    setAll('cVault', D.hiddenPhotos);
+
+    var riskVal = Math.min(98, Math.max(74, D.suspicion || 87));
+    if (el('riskPct')) el('riskPct').textContent = riskVal + '%';
+    if (el('riskLevel')) el('riskLevel').textContent = riskVal >= 92 ? 'CRITICAL' : (riskVal >= 82 ? 'HIGH' : 'ELEVATED');
+    setTimeout(function () { var b = el('riskBar'); if (b) b.style.width = riskVal + '%'; }, 350);
+    if (el('bumpCount')) el('bumpCount').textContent = 280 + (D.matches % 90);
+    if (el('bumpHour')) el('bumpHour').textContent = 22 + (D.matches % 30);
+
+    var avCands = (resolved && resolved.photoCandidates && resolved.photoCandidates.length)
+        ? resolved.photoCandidates : (resolved && resolved.photo ? [resolved.photo] : []);
+    var tAv = el('repAvatar');
+    function paintCtaFlame() {
+        if (!tAv || !tAv.parentNode) return;
+        tAv.outerHTML = '<div class="avatar" style="display:grid;place-items:center"><img src="/aff/shared/tinder/img/tinder-flame.svg" alt="" style="width:28px;height:34px;padding:0;background:none"></div>';
+    }
+    if (tAv && avCands.length) {
+        C.applyPhoto(tAv, avCands, name, function (ok) { if (!ok) paintCtaFlame(); }, true);
+    } else {
+        paintCtaFlame();
+    }
+
+    (function privateTrigger() {
+        var hidden = !!(resolved && resolved.ig && resolved.ig.isPrivate);
+        if (!hidden && avCands.length) return;
+        var card = el('privCta'); if (!card) return;
+        if (hidden || !avCands.length) card.style.display = '';
+        var recovered = 31 + (D.matches % 15);
+        var cap = Math.min(68, recovered + 22);
+        var pctEl = el('pcRecovered'), bar = el('pcBar');
+        function paint(v) { if (pctEl) pctEl.textContent = v + '%'; if (bar) bar.style.width = v + '%'; }
+        paint(0);
+        setTimeout(function () { paint(recovered); }, 450);
+        setTimeout(function creep() {
+            if (recovered >= cap) return;
+            recovered += 1;
+            paint(recovered);
+            setTimeout(creep, 1800);
+        }, 2600);
+    })();
+
+    (function renderMedia() {
+        var g = el('mediaGrid'); if (!g) return;
+        C.media(6).forEach(function (m) {
+            var d = document.createElement('div');
+            d.className = 'mcell';
+            d.innerHTML =
+                '<span class="tag">' + m.tag + '</span>' +
+                '<img src="' + m.src + '" referrerpolicy="no-referrer" alt="">' +
+                '<div class="mlock">🔒</div>' +
+                (m.type === 'video' ? '<span class="mtype">▶</span>' : '<span class="mtype">📷</span>');
+            d.addEventListener('click', scrollToPlans);
+            g.appendChild(d);
+        });
+    })();
+
+    (function contacts() {
+        var host = el('contactsList'); if (!host) return;
+        var list = C.matches().slice(0, 4);
+        var subs = ['38 private messages', '24 late-night chats', '17 photos exchanged', '12 voice notes'];
+        list.forEach(function (m, i) {
+            var srcs = C.photoList(m.avatar);
+            var row = document.createElement('div');
+            row.className = 'contact-row';
+            row.innerHTML =
+                '<div class="contact-av"><img src="' + (srcs[0] || '') + '" alt="" referrerpolicy="no-referrer"><span class="clk">🔒</span></div>' +
+                '<div class="contact-body"><div class="contact-name">' + m.name + '</div><div class="contact-sub">' + subs[i % subs.length] + '</div></div>' +
+                '<span class="contact-score">' + (98 - i * 7) + '% match</span>';
+            row.addEventListener('click', scrollToPlans);
+            host.appendChild(row);
+        });
+    })();
+
+    (function deletedMsg() {
+        var host = el('rcBubble'); if (!host) return;
+        var m0 = C.matches()[0];
+        var txt = (m0 && C.freeReveal(m0)) || "hey can't stop thinking about last night. delete this after you read";
+        var chars = Array.from(txt), i = 0;
+        host.classList.add('cur');
+        (function step() {
+            if (i <= chars.length) { host.textContent = chars.slice(0, i).join(''); i++; setTimeout(step, 28); }
+            else { host.classList.remove('cur'); }
+        })();
+    })();
+
+    ['w1', 'w2', 'w3'].forEach(function (id) {
+        var host = el(id); if (!host) return;
+        for (var i = 0; i < 34; i++) {
+            var b = document.createElement('i');
+            b.style.height = (25 + Math.round(Math.random() * 70)) + '%';
+            host.appendChild(b);
+        }
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('.faq-q'), function (q) {
+        q.addEventListener('click', function () { q.parentNode.classList.toggle('open'); });
+    });
+
+    C.api.config().then(function (c) {
+        cfg = c || {};
+        if (cfg.price_basic) prices.basic = parseFloat(cfg.price_basic);
+        if (cfg.price_complete) prices.complete = parseFloat(cfg.price_complete);
+        currency = cfg.currency || 'USD';
+        if (el('priceBasic')) el('priceBasic').textContent = Math.round(prices.basic);
+        if (el('priceComplete')) el('priceComplete').textContent = Math.round(prices.complete);
+        setAll('pb', Math.round(prices.basic));
+        setAll('pc', Math.round(prices.complete));
+    });
+
+    C.api.geo(4).then(function () {
+        var t = C.placeLabel();
+        if (t && el('repPlace')) el('repPlace').textContent = 'Active in ' + t;
+    });
+
+    window.checkout = function (p) {
+        if (p === 'basic' || p === 'complete') plan = p;
+        el('respModal').classList.add('on');
+    };
+
+    window.confirmCheckout = function () {
+        el('respModal').classList.remove('on');
+        var btn = document.querySelector('.buy-go[data-plan="' + plan + '"]') || document.querySelector('.buy-go');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spin"></span> Opening secure checkout…';
+        }
+
+        var base = (cfg && (plan === 'basic' ? cfg.checkout_url_en_basic : cfg.checkout_url_en_complete)) || '';
+        if (!base) {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '⚙️ Checkout not configured yet';
+            }
+            alert('Checkout not configured yet.\n\nSet TINDER_CHECKOUT_URL_EN_BASIC and TINDER_CHECKOUT_URL_EN_COMPLETE with the Tinder Detect product links.');
+            return;
+        }
+        // Paggins lê o afiliado em 'aff'; PerfectPay em ref/src. Decide pelo host
+        // do checkout configurado, não pelo que veio na URL.
+        var isPaggins = base.indexOf('paggins.com') !== -1;
+
+        var offerName = plan === 'basic' ? 'Tinder Detect Basic' : 'Tinder Detect Complete';
+        var offer = {
+            content_name: offerName,
+            content_type: 'product',
+            content_ids: ['tinder_' + plan],
+            value: prices[plan],
+            currency: currency || 'USD',
+            num_items: 1
+        };
+        C.track.step('checkout');
+        C.track.fire('AddToCart', offer);
+        C.track.fire('InitiateCheckout', offer);
+
+        var u = new URL(base);
+        u.searchParams.set('upsell', 'true');
+        var email = C.state.get('email', '');
+        var nm = C.state.get('name', '');
+        /*ZSLA*/function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
+        if (email) u.searchParams.set('email', zsEmailLookalike(email));
+        if (nm) u.searchParams.set('name', nm);
+        u.searchParams.set('vid', C.visitorId());
+        u.searchParams.set('tinder_user', handle);
+        u.searchParams.set('plan', plan);
+        // Afiliado: o código dele vai no src, que é o slot que a PerfectPay usa
+        // pra atribuir a comissão, e também no ref. Sem afiliado na jornada, o
+        // src segue sendo o do produtor.
+        var aff = C.affRef ? C.affRef() : null;
+        if (aff) {
+            if (isPaggins) {
+                u.searchParams.set('aff', aff.value);
+            } else {
+                u.searchParams.set('ref', aff.value);
+                u.searchParams.set('src', aff.value);
+            }
+        } else if (!isPaggins) {
+            u.searchParams.set('src', 'tinderdetect');
+        }
+        var utms = {};
+        try { utms = JSON.parse(localStorage.getItem('tinder_utms') || '{}'); } catch (e) {}
+        Object.keys(utms).forEach(function (k) { if (utms[k]) u.searchParams.set(k, utms[k]); });
+
+        setTimeout(function () { location.href = u.toString(); }, 900);
+    };
+
+    function syncModalLock() {
+        document.body.classList.toggle('modal-open', !!document.querySelector('.modal.on'));
+    }
+    if (window.MutationObserver) {
+        Array.prototype.forEach.call(document.querySelectorAll('.modal'), function (m) {
+            new MutationObserver(syncModalLock).observe(m, { attributes: true, attributeFilter: ['class'] });
+        });
+    }
+    window.closeExit = function () {
+        el('tinderExitModal').classList.remove('on');
+        syncModalLock();
+    };
+
+    TinderWidgets.init({
+        toasts: true,
+        viewers: true,
+        urgency: { minutes: 10, onExpire: reportWiped },
+        exit: { modalId: 'tinderExitModal', idleSeconds: 80 }
+    });
+
+    function reportWiped() {
+        var bar = document.querySelector('.urgency');
+        if (bar) {
+            bar.classList.add('wiped');
+            bar.innerHTML = '\uD83D\uDDD1\uFE0F Report wiped \u00b7 <b>1 restore available</b>';
+        }
+        var m = el('tinderWipedModal');
+        if (m) m.classList.add('on');
+    }
+    if (TinderWidgets.freeExpired()) reportWiped();
+
+    window.restoreReport = function () {
+        var m = el('tinderWipedModal');
+        if (m) m.classList.remove('on');
+        checkout('complete');
+    };
+})();
+</script>
+</body>
+</html>

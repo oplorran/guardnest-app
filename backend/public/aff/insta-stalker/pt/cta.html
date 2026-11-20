@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="description" content="Seu relatório de investigação está pronto. Desbloqueie as mensagens privadas, as fotos ocultas e a localização em tempo real que encontramos neste perfil do Instagram.">
+    <meta name="theme-color" content="#ffe6ec">
+    <title>Seu relatório está pronto — Gram Espião</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='0.5' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/aff/shared/insta/css/spygram-theme.css?v=14">
+    <link rel="stylesheet" href="/aff/shared/insta/css/geo-locations-widget.css?v=12">
+
+    <!-- Silencia os logs verbosos do player VTurb/ConverteAI (poluiam o console).
+         Filtra SO mensagens do vturb/smartplayer; demais logs seguem normais. -->
+    <script>
+      (function () {
+        try {
+          var VT = /vturb|smartplayer/i;
+          ['log', 'info', 'debug'].forEach(function (m) {
+            var orig = (console[m] || function () {}).bind(console);
+            console[m] = function () {
+              try {
+                for (var i = 0; i < arguments.length; i++) {
+                  if (typeof arguments[i] === 'string' && VT.test(arguments[i])) return;
+                }
+              } catch (e) {}
+              return orig.apply(console, arguments);
+            };
+          });
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Captura de lead ANTES da oferta (lead-capture.html): quem ainda nao
+         informou nome/email/WhatsApp e redirecionado pra la. Assim capturamos o
+         lead de TODOS (p/ recuperacao) antes de mostrar o preco, e o botao de
+         compra vai direto ao checkout, sem pedir dados no pior momento. -->
+    <script>
+      (function () {
+        try {
+          if (!localStorage.getItem('insta_lead_captured')) {
+            location.replace('lead-capture.html' + (location.search || ''));
+            return;
+          }
+          // Rede de segurança: se o envio do lead na tela anterior não foi
+          // confirmado pelo servidor, ele ficou pendente aqui. Reenvia agora,
+          // que a navegação já terminou e não há mais corrida contra o unload.
+          // Era essa perda que deixava 1.631 pessoas por mês sem e-mail no
+          // banco, mesmo tendo digitado um e-mail válido.
+          var pendente = localStorage.getItem('insta_lead_pendente');
+          if (pendente) {
+            fetch('/api/insta/lead', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: pendente
+            }).then(function (r) {
+              if (r && r.ok) { try { localStorage.removeItem('insta_lead_pendente'); } catch (e) {} }
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+    <script src="js/pixel-loader.js?v=30"></script>
+    <script src="js/instagram-api.js?v=36"></script>
+    <script src="/aff/shared/insta/js/insta-people.js?v=34"></script>
+    <script src="js/checkout.js?v=23"></script>
+    <script>window.CONVERSION_CONFIG = { social: false, viewers: false, exit: false };</script>
+    <script src="/aff/shared/insta/js/conversion-widgets.js?v=15" defer></script>
+
+    <style>
+        .rep-profile { text-align: center; }
+        .rep-profile .avatar { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; padding: 3px; background: var(--grad-ig); margin: 0 auto 8px; display: block; }
+        .rep-profile .rp-name { font-weight: 800; font-size: 18px; }
+        .rep-profile .rp-user { color: var(--text-muted); font-size: 14px; }
+        .rep-stats3 { display: flex; justify-content: center; gap: 28px; margin: 12px 0; }
+        .rep-stats3 b { display: block; font-size: 18px; font-weight: 900; }
+        .rep-stats3 span { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+        .badges-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+        .social-proof { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+        .social-proof .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: blink 1.2s infinite; }
+        @keyframes blink { 50% { opacity: .3; } }
+
+        /* Verdict banner */
+        .verdict { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg,#ffe7ee,#f3e9ff);
+            border: 1px solid #f3c9dd; border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 14px; }
+        .verdict .v-ic { font-size: 30px; line-height: 1; }
+        .verdict .v-t { font-weight: 900; font-size: 16px; color: #b30b56; letter-spacing: -.01em; }
+        .verdict .v-s { font-size: 13px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+        /* Private-profile trigger */
+        .priv-cta { border: 1.5px solid #b58bff; background: linear-gradient(160deg,#f5efff,#efe6ff); position: relative; overflow: hidden; }
+        .priv-cta::before { content: ""; position: absolute; top: -40%; left: -30%; width: 60%; height: 180%;
+            background: linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent); transform: rotate(18deg);
+            animation: pcShine 3.6s ease-in-out infinite; }
+        @keyframes pcShine { 0% { left: -40%; } 60%,100% { left: 130%; } }
+        .priv-cta .pc-head { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: #6b21a8; }
+        .priv-cta .pc-lock { font-size: 20px; }
+        .priv-cta .pc-badge { margin-left: auto; font-size: 10.5px; font-weight: 900; letter-spacing: .04em; color: #fff;
+            background: linear-gradient(90deg,#fa7e1e,#d62976); padding: 4px 9px; border-radius: 999px; }
+        .priv-cta .pc-txt { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin: 10px 0 12px; }
+        .priv-cta .pc-row { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: #6b21a8; }
+        .priv-cta .pc-v { color: #d62976; }
+        .priv-cta .pc-track { height: 8px; border-radius: 999px; background: #e3d3f7; margin: 8px 0 10px; overflow: hidden; }
+        .priv-cta .pc-track i { display: block; height: 100%; width: 0; border-radius: 999px;
+            background: linear-gradient(90deg,#8a3ffc,#d62976); transition: width 1.1s cubic-bezier(.2,.7,.2,1); }
+        .priv-cta .pc-hint { font-size: 12px; color: #7a4fb5; background: rgba(138,63,252,.08); border-radius: 10px; padding: 9px 11px; margin-bottom: 14px; line-height: 1.45; }
+        /* Scarcity */
+        .scarcity { background: var(--danger-soft); border: 1px solid #f3c9dd; border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
+        .scarcity .sc-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: var(--danger); }
+        .scarcity .sc-bar { height: 7px; border-radius: 999px; background: #f0d3de; margin-top: 8px; overflow: hidden; }
+        .scarcity .sc-bar i { display: block; height: 100%; width: 82%; border-radius: 999px; background: linear-gradient(90deg,#fa7e1e,#d62976); }
+
+        .wave { display: flex; align-items: center; gap: 10px; background: var(--surface-dark); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; color: #e7eef0; }
+        .wave .play { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; }
+        .wave .bars { flex: 1; display: flex; align-items: center; gap: 3px; height: 26px; filter: blur(1px); opacity: .8; }
+        .wave .bars i { flex: 1; background: linear-gradient(#7aa2ff,#4f5bd5); border-radius: 2px; }
+        .wave .dur { font-size: 12px; font-variant-numeric: tabular-nums; opacity: .8; }
+
+        .testi { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .testi:last-child { border-bottom: 0; }
+        .testi .t-av { width: 38px; height: 38px; border-radius: 50%; background: var(--grad-ig); flex: none; display: grid; place-items: center; color: #fff; font-weight: 800; }
+        .testi .t-name { font-weight: 700; font-size: 13px; }
+        .testi .t-text { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+        .stars { color: #ffb800; font-size: 12px; }
+
+        .guarantee { display: flex; gap: 12px; align-items: center; background: var(--success-soft); border-radius: var(--radius); padding: 14px 16px; }
+        .guarantee .g-ic { font-size: 26px; }
+        .guarantee .g-t { font-weight: 800; font-size: 14px; }
+        .guarantee .g-s { font-size: 12px; color: var(--text-muted); }
+
+        /* Frequent contacts (blurred real follows) */
+        .contact-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .contact-row:last-child { border-bottom: 0; }
+        .contact-av { position: relative; width: 46px; height: 46px; flex: none; }
+        .contact-av img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; filter: blur(5px); background: var(--surface-2); }
+        .contact-av .clk { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 15px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+        .contact-body { flex: 1; min-width: 0; }
+        .contact-name { font-weight: 800; font-size: 14px; }
+        .contact-sub { font-size: 12px; color: var(--text-muted); }
+        .contact-score { font-size: 12px; font-weight: 800; color: var(--danger); background: var(--danger-soft); padding: 4px 10px; border-radius: 999px; flex: none; }
+
+        /* ---- Rating strip ---- */
+        .trust-strip { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; text-align: center; }
+        .trust-strip .ts-stars { color: #ffb800; font-size: 16px; letter-spacing: 1px; }
+        .trust-strip .ts-score { font-weight: 900; font-size: 16px; }
+        .trust-strip .ts-sub { font-size: 12.5px; color: var(--text-muted); }
+
+        /* ---- Infidelity risk score ---- */
+        .risk-head { display: flex; align-items: baseline; justify-content: space-between; }
+        .risk-pct { font-size: 34px; font-weight: 900; color: var(--danger); line-height: 1; }
+        .risk-lbl { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+        .risk-bar { height: 12px; border-radius: 999px; background: #f0d3de; overflow: hidden; margin: 10px 0 5px; }
+        .risk-bar i { display: block; height: 100%; width: 4%; border-radius: 999px; background: linear-gradient(90deg,#f7b733,#fa7e1e 45%,#d62976); transition: width 1.5s cubic-bezier(.2,.8,.2,1); }
+        .risk-scale { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-faint); }
+        .risk-break { margin-top: 14px; }
+        .risk-break .rb { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 7px 0; border-top: 1px solid var(--border); }
+        .risk-break .rb .rb-v { margin-left: auto; font-weight: 800; color: var(--danger); }
+
+        /* ---- Recovered deleted message ---- */
+        .recovered { background: var(--surface-dark); color: #e7eef0; border-radius: 14px; padding: 14px 16px; }
+        .recovered .rc-top { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #ff8fae; letter-spacing: .03em; }
+        .recovered .rc-bubble { margin-top: 10px; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 4px; padding: 11px 14px; font-size: 14px; line-height: 1.55; min-height: 22px; filter: blur(5px); -webkit-filter: blur(5px); user-select: none; pointer-events: none; }
+        .recovered .rc-bubble.cur::after { content: "▋"; color: #ff6ba0; animation: blink 1s steps(1) infinite; }
+        .recovered .rc-meta { font-size: 11px; opacity: .7; margin-top: 8px; }
+        .recovered .censored { background: rgba(255,255,255,.82); color: transparent; border-radius: 4px; padding: 0 3px; user-select: none; }
+
+        /* ---- Intel timeline ---- */
+        .timeline { position: relative; margin: 2px 0 0; padding-left: 22px; }
+        .timeline::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+        .tl-item { position: relative; padding: 9px 0; }
+        .tl-item::before { content: ""; position: absolute; left: -19px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+        .tl-item .tl-t { font-weight: 700; font-size: 13.5px; }
+        .tl-item .tl-t .lockic { opacity: .7; }
+        .tl-item .tl-s { font-size: 12px; color: var(--text-muted); }
+        .tl-item .tl-time { font-size: 11px; color: var(--text-faint); margin-top: 1px; }
+
+        /* ---- Objection breakers ---- */
+        .obj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .obj { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 14px 12px; text-align: center; }
+        .obj .o-ic { font-size: 24px; }
+        .obj .o-t { font-weight: 800; font-size: 13px; margin-top: 6px; }
+        .obj .o-s { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; margin-top: 3px; }
+
+        /* ---- Without / With ---- */
+        .cmp2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .cmp2 .col { border-radius: 14px; padding: 14px; }
+        .cmp2 .col.bad { background: var(--danger-soft); border: 1px solid #f3c9dd; }
+        .cmp2 .col.good { background: var(--success-soft); border: 1px solid #bfe6cf; }
+        .cmp2 .col h4 { font-size: 13px; margin: 0 0 8px; }
+        .cmp2 .col ul { list-style: none; padding: 0; margin: 0; }
+        .cmp2 .col li { font-size: 12.5px; line-height: 1.45; padding: 4px 0; }
+
+        /* ---- Guarantee / trust / payment ---- */
+        .pay-logos { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .pay-logos span { font-size: 11px; font-weight: 800; color: var(--text-muted); background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; }
+        .trust-badges { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 11.5px; color: var(--text-muted); }
+        .trust-badges span { display: inline-flex; align-items: center; gap: 5px; }
+
+        /* ---- Personalized evidence proof ---- */
+        .evidence-proof { background: linear-gradient(135deg,#fff2f6,#f2ecff); border: 1px solid #f3c9dd; }
+        .evidence-proof .ep-title { font-size: 14px; font-weight: 800; color: var(--text); text-align: center; margin-bottom: 12px; }
+        .evidence-proof .ep-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+        .evidence-proof .ep-item { background: rgba(255,255,255,.75); border-radius: 12px; padding: 12px 6px; text-align: center; }
+        .evidence-proof .ep-item b { display: block; font-size: 24px; font-weight: 900; color: var(--danger); line-height: 1; }
+        .evidence-proof .ep-item span { font-size: 11px; color: var(--text-muted); line-height: 1.25; display: block; margin-top: 5px; }
+        .evidence-proof .ep-note { text-align: center; font-size: 12.5px; color: var(--text-muted); margin: 12px 0 0; }
+        .evidence-proof .ep-note b { color: #b30b56; }
+
+        .loss-note { text-align: center; font-size: 14px; color: var(--text-muted); margin: 16px 8px 4px; font-style: italic; line-height: 1.5; }
+
+        /* ---- Comparison vs other apps/methods ---- */
+        .cmp-wrap { overflow-x: auto; margin: 0 -4px; }
+        .cmp-apps { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .cmp-apps th, .cmp-apps td { padding: 10px 6px; text-align: center; border-bottom: 1px solid var(--border); }
+        .cmp-apps th:first-child, .cmp-apps td:first-child { text-align: left; font-weight: 600; }
+        .cmp-apps thead th { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+        .cmp-apps thead th.us { color: var(--danger); }
+        .cmp-apps col.us-col, .cmp-apps .us { background: var(--danger-soft); }
+        .cmp-apps .us-name { color: var(--danger); font-weight: 900; }
+        .cmp-apps .yes { color: var(--success); font-weight: 800; }
+        .cmp-apps .no { color: #c0397a; opacity: .55; }
+
+        /* ---- Video testimonials (VTurb players) ---- */
+        .vt-grid { display: flex; flex-direction: column; gap: 14px; }
+        .vt-item { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+        .vt-item vturb-smartplayer { display: block; margin: 0 auto; width: 100%; max-width: 100%; border-radius: 10px; overflow: hidden; }
+
+        /* ---- Video testimonials (legacy fake, unused) ---- */
+        .vid-grid { display: flex; flex-direction: column; gap: 12px; }
+        .vid { display: flex; gap: 12px; align-items: center; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 10px; cursor: pointer; }
+        .vid .v-thumb { position: relative; width: 96px; height: 64px; border-radius: 10px; flex: none; background: linear-gradient(135deg,#fa7e1e,#d62976 55%,#4f5bd5); display: grid; place-items: center; overflow: hidden; }
+        .vid .v-thumb .v-play { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; color: #d62976; font-size: 13px; padding-left: 2px; }
+        .vid .v-thumb .v-dur { position: absolute; bottom: 4px; right: 5px; font-size: 10px; color: #fff; background: rgba(0,0,0,.55); padding: 1px 4px; border-radius: 4px; }
+        .vid .v-meta { flex: 1; min-width: 0; }
+        .vid .v-name { font-weight: 800; font-size: 13.5px; }
+        .vid .v-name .v-badge { color: var(--success); font-size: 11px; font-weight: 700; }
+        .vid .v-quote { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; margin-top: 2px; }
+
+        /* ---- Exit / retention modal ---- */
+        @keyframes exfade { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+        .exit-ov { position: fixed; inset: 0; z-index: 10050; background: rgba(20,10,20,.62); display: none; align-items: center; justify-content: center; padding: 22px; }
+        .exit-ov.show { display: flex; }
+        .exit-card { background: #fff; border-radius: 20px; padding: 26px 20px 20px; max-width: 360px; width: 100%; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.35); position: relative; animation: exfade .22s ease; }
+        .exit-card .ex-x { position: absolute; top: 8px; right: 14px; font-size: 22px; color: var(--text-faint); cursor: pointer; line-height: 1; }
+        .exit-card .ex-ic { font-size: 42px; }
+        .exit-card h3 { font-size: 21px; font-weight: 900; margin: 6px 0 6px; letter-spacing: -.01em; }
+        .exit-card p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin: 0 0 14px; }
+        .exit-card .ex-lost { background: var(--danger-soft); border-radius: 12px; padding: 11px; font-size: 13px; color: #b30b56; font-weight: 700; margin-bottom: 16px; }
+        .exit-card .ex-no { display: block; margin-top: 12px; font-size: 12.5px; color: var(--text-faint); background: none; border: 0; cursor: pointer; width: 100%; }
+
+        /* ---- saudacao personalizada no verdict ---- */
+        .v-hi { display: inline-block; font-size: 12px; font-weight: 800; color: #6b21a8;
+            background: rgba(118,56,250,.10); border-radius: 999px; padding: 3px 10px; margin-bottom: 6px; }
+
+        /* ---- Basic button (cor propria, deixa de ser apagado) ---- */
+        .btn-basic { background: linear-gradient(135deg, #4f5bd5, #7638fa); color: #fff; border: 0;
+            box-shadow: 0 12px 28px rgba(79,91,213,.32); }
+        .btn-basic:hover { filter: brightness(1.06); }
+
+        /* ---- Complete: linhas de bonus + value stack ---- */
+        .plan-feats li.bonus::before { content: "🎁"; color: inherit; }
+        .plan-feats li.bonus { color: var(--text); align-items: center; }
+        .plan-feats li .worth { margin-left: auto; font-size: 11.5px; font-weight: 800; color: var(--success);
+            background: rgba(18,183,106,.12); padding: 1px 7px; border-radius: 8px; white-space: nowrap; }
+        .vstack { margin: 2px 0 14px; border: 1px dashed var(--border-strong); border-radius: 12px;
+            padding: 11px 13px; background: rgba(118,56,250,.06); }
+        .vstack .vs-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+            color: var(--text-muted); padding: 2px 0; }
+        .vstack .vs-row .old2 { text-decoration: line-through; color: var(--text-faint); font-weight: 600; }
+        .vstack .vs-row.now2 { font-size: 15px; font-weight: 800; color: var(--text);
+            border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; }
+        .vstack .vs-row.now2 b { color: var(--success); font-size: 19px; }
+        .vstack .vs-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; }
+
+        /* ---- #1 badge "mais escolhido" no Complete ---- */
+        .plan .choose-badge { display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 11px;
+            font-weight: 800; color: #d62976; background: rgba(214,41,118,.1); border-radius: 999px; padding: 3px 10px; }
+        /* ---- #5 bump de urgencia sob o botao Complete ---- */
+        .buy-bump { text-align: center; font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-top: 9px; }
+        .buy-bump b { color: #d62976; }
+        /* Plano unico: centraliza e limita a largura do card (sem mexer no tema compartilhado) */
+        .plans { grid-template-columns: 1fr; max-width: 440px; margin-left: auto; margin-right: auto; }
+        /* ---- #2 faixa "so no Complete" ---- */
+        /* ---- #3 barra de garantia dupla junto dos botoes ---- */
+        .guar-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 0; }
+        .guar-bar span { font-size: 11.5px; font-weight: 800; color: #12b76a; background: var(--success-soft);
+            border-radius: 999px; padding: 6px 12px; }
+        /* ---- #4 timer de trava de preco na caixa de escassez ---- */
+        .scarcity .sc-price { display: flex; align-items: center; justify-content: space-between; margin-top: 10px;
+            font-size: 12px; font-weight: 800; color: var(--danger); }
+        .scarcity .sc-price .sc-clock { font-variant-numeric: tabular-nums; background: #fff; border: 1px solid #f3c9dd;
+            border-radius: 8px; padding: 2px 9px; letter-spacing: .02em; }
+        .scarcity .sc-price.expired { color: #b30b56; }
+        .scarcity .sc-price.expired .sc-clock { background: #b30b56; color: #fff; border-color: #b30b56; }
+
+    </style>
+</head>
+<body>
+
+<!-- Urgency bar -->
+<div class="urgency-bar">
+    <span>⏱ O acesso ao relatório expira em <span class="u-time" id="countdown">10:00</span></span>
+    <button class="u-btn" onclick="scrollToPlans()">DESBLOQUEAR</button>
+</div>
+
+<div class="app-shell">
+
+    <div class="center" style="margin:6px 0 14px;">
+        <span class="brand-logo"><span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="2.6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span><span class="brand-a">Gram&nbsp;</span><span class="brand-b">Espião</span></span>
+    </div>
+
+    <!-- Private-profile trigger (shown only when target account is private) -->
+    <div class="card priv-cta fade-up" id="privCta" style="display:none;">
+        <div class="pc-head">
+            <span class="pc-lock">🔒</span>
+            <span>Este perfil é <b>PRIVADO</b></span>
+            <span class="pc-badge">DADOS PARCIAIS</span>
+        </div>
+        <p class="pc-txt">As contas privadas escondem suas publicações, seguidores e mensagens de todo mundo. Nosso motor <b>atravessou o muro</b> e já conseguiu uma <b class="text-danger">extração parcial</b>, mas o resto das evidências continua <b>lacrado atrás da conta privada</b>.</p>
+        <div class="pc-row"><span>Dados recuperados até agora</span><span class="pc-v" id="pcRecovered">38%</span></div>
+        <div class="pc-track"><i id="pcBar"></i></div>
+        <div class="pc-hint">⚡ No momento em que você desbloquear, nossos servidores terminam de decifrar a conta privada e as mensagens, fotos e contatos ocultos são liberados no seu relatório completo.</div>
+        <button class="btn btn-gradient glow" onclick="scrollToPlans()">🔓 Desbloquear o relatório privado completo</button>
+    </div>
+
+    <!-- Profile + verdict -->
+    <div class="card rep-profile fade-up">
+        <img class="avatar" id="repAvatar" alt="" src="">
+        <div class="rp-name" id="repName">—</div>
+        <div class="rp-user" id="repUser">@—</div>
+        <div class="rep-stats3">
+            <div><b id="repPosts">0</b><span>Publicações</span></div>
+            <div><b id="repFollowers">0</b><span>Seguidores</span></div>
+            <div><b id="repFollowing">0</b><span>Seguindo</span></div>
+        </div>
+        <div class="badges-row">
+            <span class="badge badge-success">✔ Relatório autenticado</span>
+            <span class="badge badge-danger">● Atividade suspeita detectada</span>
+        </div>
+        <div class="social-proof"><span class="dot"></span><b id="usingNow">365</b>&nbsp;pessoas usando o sistema agora mesmo</div>
+    </div>
+
+    <!-- Rating strip -->
+    <div class="card trust-strip fade-up">
+        <span class="ts-stars">★★★★★</span>
+        <span class="ts-score">4.9</span>
+        <span class="ts-sub">com base em <b id="buyersCount">2,847</b> relatórios verificados desbloqueados</span>
+    </div>
+
+    <!-- Infidelity risk score -->
+    <div class="card">
+        <div class="card-title">Pontuação de risco de infidelidade</div>
+        <div class="risk-head">
+            <span class="risk-pct blur-lock-lg" id="riskPct">87%</span>
+            <span class="risk-lbl">Nível de risco: <b class="text-danger blur-lock" id="riskLevel">ALTO</b></span>
+        </div>
+        <div class="risk-bar blur-lock"><i id="riskBar"></i></div>
+        <div class="risk-scale"><span>Baixo</span><span>Moderado</span><span>Alto</span><span>Crítico</span></div>
+        <div class="risk-break">
+            <div class="rb"><span>🌙</span> Atividade de madrugada (00h–05h) <span class="rb-v blur-lock" id="rbNight">Alta</span></div>
+            <div class="rb"><span>🗑️</span> Mensagens apagadas logo após serem enviadas <span class="rb-v blur-lock" id="rbDel">42</span></div>
+            <div class="rb"><span>👤</span> Interações privadas com contas ocultas <span class="rb-v blur-lock" id="rbHidden">17</span></div>
+            <div class="rb"><span>🔕</span> Conversas silenciadas / arquivadas <span class="rb-v blur-lock" id="rbMute">6</span></div>
+        </div>
+    </div>
+
+    <!-- Most frequent private contacts (real opposite-gender follows) -->
+    <div class="card" id="contactsCard" style="display:none;">
+        <div class="card-title">Contatos privados mais frequentes</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Estas contas tiveram a <b class="text-danger">maior interação privada</b> com este perfil nos últimos 30 dias.</p>
+        <div id="contactsList"></div>
+        <button class="btn btn-gradient" style="margin-top:12px;" onclick="scrollToPlans()">🔓 Revelar quem são</button>
+    </div>
+
+    <!-- Recovered deleted message -->
+    <div class="card">
+        <div class="card-title">Mensagem apagada recuperada</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Uma das mensagens que foi <b class="text-danger">apagada segundos após ser enviada</b> foi recuperada do cache:</p>
+        <div class="recovered">
+            <div class="rc-top">● RECONSTRUINDO A PARTIR DO CACHE</div>
+            <div class="rc-bubble" id="rcBubble"></div>
+            <div class="rc-meta">Enviada 02:14 · apagada 4s depois · <b id="rcMore">+79</b> mensagens recuperadas ainda bloqueadas</div>
+        </div>
+        <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">🔓 Ler todas as mensagens apagadas</button>
+    </div>
+
+    <!-- Private media -->
+    <div class="card">
+        <div class="card-title">Fotos e vídeos privados</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Foram recuperados <b class="text-danger blur-lock" id="mediaCount">35 arquivos</b> trocados em privado com as contas com as quais mais interage. Borrados até você desbloquear.</p>
+        <div class="evidence-grid" id="mediaGrid"></div>
+        <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">🔓 Ver fotos suspeitas</button>
+    </div>
+
+    <!-- Direct audios -->
+    <div class="card">
+        <div class="card-title">Áudios do Direct</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Foram encontrados <b class="text-danger">4 áudios comprometedores</b>. Ouça a prévia.</p>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w1"></div><div class="dur">1:23</div></div>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w2"></div><div class="dur">0:47</div></div>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w3"></div><div class="dur">2:05</div></div>
+        <button class="btn btn-gradient" style="margin-top:6px;" onclick="scrollToPlans()">🎧 Ouvir os áudios completos</button>
+    </div>
+
+    <!-- Locations -->
+    <div class="card">
+        <div class="card-title">Localizações suspeitas</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Foram detectadas <b class="text-danger">3 localizações</b> nos últimos 14 dias, perto de pontos de encontro não revelados.</p>
+        <div id="geoWidget" data-geo-widget data-geo-mode="full" data-geo-cta="#plans"></div>
+        <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">📍 Ver localizações suspeitas</button>
+    </div>
+
+    <p class="loss-note">Amanhã você continuará na dúvida, ou finalmente saberá a verdade.</p>
+
+    <!-- PLANS -->
+    <div id="plans" style="scroll-margin-top:60px;">
+        <div class="center" style="margin:6px 0 14px;">
+            <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Desbloqueie o relatório completo</div>
+            <div class="muted" style="font-size:14px;">Acesso completo, imediato e vitalício — pagamento único</div>
+        </div>
+
+        <div class="plans">
+            <!-- Complete -->
+            <div class="plan featured">
+                <div class="plan-tag">★ Melhor custo-benefício</div>
+                <div class="plan-name gradient-text">Completo</div>
+                <div class="plan-price"><small>R$</small><span id="priceComplete">97</span></div>
+                <div class="plan-old">R$297</div>
+                <ul class="plan-feats">
+                    <li>Acesso completo às mensagens do Direct (incl. apagadas)</li>
+                    <li>Fotos, vídeos e stories ocultos / arquivados</li>
+                    <li>Localização GPS em tempo real + histórico de localizações</li>
+                    <li>Mensagens de áudio + transcrições completas</li>
+                    <li>Alertas de palavras-chave e comportamento suspeito</li>
+                    <li>Com quem ele mais interage (mapa de contatos)</li>
+                    <li>Melhores amigos e contas secretas que ele esconde</li>
+                    <li class="zss-access" style="background:linear-gradient(90deg,rgba(34,197,94,.2),rgba(34,197,94,.06));border-radius:8px;padding:6px 9px;font-weight:800;color:#16a34a;">Acesso vitalício</li>
+                    <li>Suporte prioritário</li>
+                    <li class="bonus"><span><b>BÔNUS:</b> complemento WhatsApp Spy — leia também as conversas dele</span><span class="worth">R$147</span></li>
+                    <li class="bonus"><span><b>BÔNUS:</b> TikTok Spy — mensagens e atividade oculta</span><span class="worth">R$127</span></li>
+                    <li class="bonus"><span><b>BÔNUS:</b> Snapchat Spy — snaps e chats secretos</span><span class="worth">R$97</span></li>
+                    <li class="bonus"><span><b>BÔNUS:</b> recuperação de mensagens e Stories apagados (últimos 90 dias)</span><span class="worth">R$67</span></li>
+                    <li class="bonus"><span><b>BÔNUS:</b> detector de perfis falsos e catfish</span><span class="worth">R$57</span></li>
+                    <li class="bonus"><span><b>BÔNUS:</b> seguidores ocultos e quem ele mais vê</span><span class="worth">R$47</span></li>
+                    <li class="bonus"><span><b>BÔNUS:</b> relatório em PDF com evidências de lealdade do parceiro</span><span class="worth">R$47</span></li>
+                    <li class="bonus"><span><b>BÔNUS:</b> atualizações VIP vitalícias e suporte prioritário</span></li>
+                    <li class="bonus" style="background:linear-gradient(90deg,rgba(34,197,94,.14),rgba(34,197,94,.03));border-radius:8px;padding:8px 10px;margin-top:4px;"><span style="color:var(--success);font-weight:800;">💰 R$589+ em bônus — inclusos GRÁTIS</span></li>
+                </ul>
+                <div class="vstack">
+                    <div class="vs-row"><span>Tudo acima — valor real total</span><b class="old2">R$897</b></div>
+                    <div class="vs-row now2"><span>Seu preço hoje</span><b>R$97</b></div>
+                    <div class="vs-note">Pagamento único · Acesso vitalício · Devolução do dinheiro em 60 dias</div>
+                </div>
+                <button class="btn btn-gradient glow" data-checkout data-plan="basic">Desbloquear Completo — R$<span class="pc">97</span></button>
+                <div class="buy-bump">🔓 <b id="bumpCount">312</b> desbloqueados hoje · <b id="bumpHour">41</b> na última hora</div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+            <div class="guarantee" style="margin-bottom:10px;">
+                <div class="g-ic">✅</div>
+                <div>
+                    <div class="g-t">Garantia de resultado</div>
+                    <div class="g-s">Se o relatório não abrir corretamente, nós resolvemos ou devolvemos o seu dinheiro, sem perguntas.</div>
+                </div>
+            </div>
+            <div class="guarantee">
+                <div class="g-ic">🔒</div>
+                <div>
+                    <div class="g-t">Garantia de satisfação de 60 dias</div>
+                    <div class="g-s">100% discreto e confidencial. Pagamento seguro. O alvo nunca fica sabendo.</div>
+                </div>
+            </div>
+            <div class="pay-logos">
+                <span>PIX</span><span>VISA</span><span>Mastercard</span><span>Elo</span><span>Boleto</span>
+            </div>
+            <div class="trust-badges">
+                <span>🔐 Criptografia TLS</span>
+                <span>🧾 Cobrança discreta</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Objection breakers -->
+    <div class="card">
+        <div class="card-title">Por que é seguro e simples</div>
+        <div class="obj-grid">
+            <div class="obj"><div class="o-ic">📵</div><div class="o-t">Sem apps para instalar</div><div class="o-s">Tudo funciona online, nos nossos servidores.</div></div>
+            <div class="obj"><div class="o-ic">📱</div><div class="o-t">Sem acesso ao celular dele</div><div class="o-s">Você só precisa do @usuário.</div></div>
+            <div class="obj"><div class="o-ic">🙈</div><div class="o-t">100% invisível</div><div class="o-s">A pessoa nunca fica sabendo.</div></div>
+            <div class="obj"><div class="o-ic">↩️</div><div class="o-t">Garantia de 60 dias</div><div class="o-s">Não gostou? Devolvemos o seu dinheiro.</div></div>
+        </div>
+    </div>
+
+    <!-- Comparison vs other methods -->
+    <div class="card">
+        <div class="card-title">Por que o Gram Espião ganha</div>
+        <div class="cmp-wrap">
+            <table class="cmp-apps">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th class="us">Gram&nbsp;Espião</th>
+                        <th>Apps espiãs<br>(mSpy…)</th>
+                        <th>Investigador<br>particular</th>
+                        <th>Só<br>perguntar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Sem apps para instalar</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                    <tr><td>Funciona só com o @usuário</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+                    <tr><td>O alvo nunca fica sabendo</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
+                    <tr><td>Mensagens apagadas e conteúdo oculto</td><td class="us yes">✓</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Resultado em minutos</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Preço</td><td class="us us-name">R$47</td><td class="no">R$250+/mês</td><td class="no">R$2.500+</td><td class="no">—</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Without / With -->
+    <div class="card">
+        <div class="card-title">O que muda quando você sabe a verdade</div>
+        <div class="cmp2">
+            <div class="col bad">
+                <h4>😰 Sem o relatório</h4>
+                <ul>
+                    <li>✗ Ansiedade e dúvidas sem fim</li>
+                    <li>✗ Vasculhar o celular dele escondido</li>
+                    <li>✗ Brigas sem provas</li>
+                    <li>✗ Ser o último a ficar sabendo</li>
+                </ul>
+            </div>
+            <div class="col good">
+                <h4>😌 Com o relatório</h4>
+                <ul>
+                    <li>✓ Respostas reais, em minutos</li>
+                    <li>✓ Evidência concreta nas suas mãos</li>
+                    <li>✓ Tranquilidade, aconteça o que acontecer</li>
+                    <li>✓ Você decide o seu próximo passo</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Video testimonials (real VTurb / ConverteAI players) -->
+    <div class="card">
+        <div class="card-title">🎥 Pessoas reais, resultados reais</div>
+        <p class="muted" style="font-size:13px;margin:0 0 14px;">Veja o que os usuários encontraram quando descobriram a verdade.</p>
+        <div class="vt-grid">
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5ffe878f99c3a55577e814" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5ffe79c965ea774c36ddea" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5ffe806cac4716fc640f50" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5ffe73fd2c055f23a8071f" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5ffe8d24bd9b0f7bde7da6" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+        </div>
+        <p style="text-align:center;margin-top:14px;font-size:13px;color:var(--danger);font-weight:700;">↓ Desbloqueie o seu próprio relatório aqui embaixo</p>
+    </div>
+    <script>
+        (function () {
+            var ids = ['6a5ffe878f99c3a55577e814', '6a5ffe79c965ea774c36ddea', '6a5ffe806cac4716fc640f50', '6a5ffe73fd2c055f23a8071f', '6a5ffe8d24bd9b0f7bde7da6'];
+            var loaded = false;
+            function load() {
+                if (loaded) return; loaded = true;
+                ids.forEach(function (id) {
+                    var s = document.createElement('script');
+                    s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/' + id + '/v4/player.js';
+                    s.async = true;
+                    document.head.appendChild(s);
+                });
+            }
+            // Lazy-load: só baixa os players quando a seção de vídeos se aproxima da tela.
+            var grid = document.querySelector('.vt-grid');
+            if (grid && 'IntersectionObserver' in window) {
+                var io = new IntersectionObserver(function (entries) {
+                    if (entries.some(function (e) { return e.isIntersecting; })) { load(); io.disconnect(); }
+                }, { rootMargin: '600px 0px' });
+                io.observe(grid);
+            } else {
+                load();
+            }
+        })();
+    </script>
+
+    <!-- FAQ -->
+    <div class="card">
+        <div class="card-title">Perguntas frequentes</div>
+        <div id="faq"></div>
+    </div>
+
+    <div class="center muted" style="font-size:12px;margin:8px 0 90px;">
+        Ferramenta atualizada: <span id="today"></span><br>
+        <a href="/aff/shared/insta/legal/terms-pt.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Termos de uso</a>
+        ·
+        <a href="/aff/shared/insta/legal/privacy-pt.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Política de privacidade</a>
+    </div>
+</div>
+
+<!-- Exit / retention modal -->
+<div class="exit-ov" id="exitOvDisabled">
+    <div class="exit-card">
+        <span class="ex-x" id="exitX">✕</span>
+        <div class="ex-ic">⚠️</div>
+        <h3>Espere — seu relatório está prestes a ser bloqueado</h3>
+        <p>Em alguns segundos, as mensagens privadas, as fotos ocultas e as localizações que encontramos serão lacradas novamente.</p>
+        <div class="ex-lost">🔒 <b id="exitLost">45 fotos privadas</b> e <b id="exitLost2">80 mensagens</b> ficarão ocultas</div>
+        <button class="btn btn-gradient glow" id="exitUnlock" style="width:100%;">🔓 Manter meu acesso — desbloquear agora</button>
+        <button class="ex-no" id="exitNo">Não, prefiro perder o acesso</button>
+    </div>
+</div>
+
+<!-- Floating CTA -->
+
+<script src="/aff/shared/insta/js/geo-locations-widget.js?v=14" defer></script>
+<script>
+(function () {
+    'use strict';
+    var IG = window.InstagramAPI || {};
+    function el(id) { return document.getElementById(id); }
+    function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
+
+    window.scrollToPlans = function () {
+        var p = el('plans'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // Deterministic-ish numbers from the target username (so it feels real per profile)
+    var username = (localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
+    var seed = 0; for (var i = 0; i < username.length; i++) seed = (seed * 31 + username.charCodeAt(i)) >>> 0;
+    var nMsgs = 11 + (seed % 8), nMedia = 7 + (seed % 6);
+    if (el('mediaCount')) el('mediaCount').textContent = nMedia + ' arquivos';
+
+    // Sinal REAL: nº de posts em que o alvo foi MARCADO por outros (capturado
+    // da API — funciona ate em conta privada). Cai para valor por-seed se ausente.
+    var taggedReal = parseInt(localStorage.getItem('instagram_tagged_count') || '0', 10) || 0;
+    if (el('usingNow')) el('usingNow').textContent = 280 + (seed % 220);
+    if (el('vFlags')) el('vFlags').textContent = 5 + (seed % 5);
+    if (el('vUser')) el('vUser').textContent = '@' + username;
+
+    // Personalizacao: saudacao com o 1o nome do lead + @ do alvo. Da a sensacao
+    // de relatorio feito sob medida ("Ana, seu relatorio de @fulano esta pronto").
+    (function personalize() {
+        var hi = el('vHi'); if (!hi) return;
+        var raw = (localStorage.getItem('userName') || '').trim();
+        var first = raw ? raw.split(/\s+/)[0] : '';
+        if (first) first = first.charAt(0).toUpperCase() + first.slice(1);
+        if (first && username) {
+            hi.textContent = '👤 ' + first + ', seu relatório privado de @' + username + ' está pronto';
+            hi.style.display = '';
+        }
+    })();
+
+    // Sinal REAL: quantas contas do GENERO OPOSTO o alvo realmente segue.
+    // Usa a lista real de following (quando publica/cacheada). Da credibilidade.
+    (function realFollows() {
+        var line = el('vReal'); if (!line || !window.InstaPeople) return;
+        try {
+            var following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            if (!Array.isArray(following) || !following.length) return;
+            var tg = window.InstaPeople.getTargetGender();
+            var want = tg === 'male' ? 'female' : (tg === 'female' ? 'male' : null);
+            if (!want) return;
+            var n = following.filter(function (p) { return window.InstaPeople.guessGender(p) === want; }).length;
+            if (n < 2) return;
+            var word = want === 'female' ? 'mulheres' : 'homens';
+            line.innerHTML = 'Este perfil segue em privado <b>' + n + ' ' + word + '</b> marcadas como contatos frequentes de madrugada.';
+            line.style.display = '';
+        } catch (e) {}
+    })();
+
+    // ---- Contador de PROVAS personalizado + timeline com nome/horario reais ----
+    (function evidenceAndTimeline() {
+        var IP = window.InstaPeople;
+        var tg = IP ? IP.getTargetGender() : null;
+        var want = tg === 'male' ? 'female' : (tg === 'female' ? 'male' : null);
+        // nº real de contas do genero oposto que o alvo segue (fallback por seed)
+        var followsN = 0;
+        try {
+            var following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            if (Array.isArray(following) && following.length && IP && want) {
+                followsN = following.filter(function (p) { return IP.guessGender(p) === want; }).length;
+            }
+        } catch (e) {}
+        if (!followsN) followsN = 6 + (seed % 12);
+        var wWord = want === 'male' ? 'homens' : 'mulheres';
+        var pron = tg === 'female' ? 'ela' : 'ele';
+
+        // primeiro nome de um suspeito real (para personalizar timeline)
+        var suspectName = null;
+        try {
+            var s = IP && IP.getSuspect ? IP.getSuspect(0) : null;
+            if (s) {
+                suspectName = (s.full_name || '').trim().split(/\s+/)[0] ||
+                    (s.username || '').replace(/^@+/, '').split(/[._0-9]/)[0];
+                if (suspectName) suspectName = suspectName.charAt(0).toUpperCase() + suspectName.slice(1);
+            }
+        } catch (e) {}
+        // preenche o card de provas
+        if (el('evidenceProof')) {
+            if (el('epUser')) el('epUser').textContent = '@' + username;
+            if (el('epFollows')) el('epFollows').textContent = followsN;
+            if (el('epFollowsLbl')) el('epFollowsLbl').textContent = wWord + ' que segue';
+            if (el('epTagged')) el('epTagged').textContent = (taggedReal > 0 ? taggedReal : (12 + (seed % 40)));
+            if (el('epMsgs')) el('epMsgs').textContent = nMsgs;
+            el('evidenceProof').style.display = '';
+        }
+
+        // timeline: horarios seeded (parecem reais e variam por perfil)
+        var h1 = 1 + (seed % 4);            // 1-4h ago
+        var h2 = 5 + (seed % 5);            // 5-9h ago
+        if (el('tlT1')) el('tlT1').textContent = 'há ' + h1 + 'h';
+        if (el('tlT2')) el('tlT2').textContent = 'há ' + h2 + 'h';
+        if (el('tlT3')) el('tlT3').textContent = 'há ' + (10 + (seed % 4)) + 'h';
+        if (el('tlT4')) el('tlT4').textContent = 'há ' + (14 + (seed % 6)) + 'h';
+        // hora da madrugada (00:0x–03:5x) seeded
+        var mm = seed % 60, hh = seed % 4;
+        var hourStr = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
+        if (el('tlHour')) el('tlHour').textContent = hourStr;
+        if (suspectName) {
+            if (el('tlName1')) el('tlName1').textContent = suspectName;
+            if (el('tlName2')) el('tlName2').textContent = suspectName;
+        }
+    })();
+    if (el('scLeft')) el('scLeft').textContent = (3 + (seed % 6)) + ' restantes';
+    if (el('choosePct')) el('choosePct').textContent = 79 + (seed % 9);
+    if (el('bumpCount')) el('bumpCount').textContent = 280 + (seed % 90);
+    if (el('bumpHour')) el('bumpHour').textContent = 22 + (seed % 30);
+
+    // ---- New persuasion blocks (personalized by the same seed) ----
+    var riskVal = 78 + (seed % 20);
+    if (el('riskPct')) el('riskPct').textContent = riskVal + '%';
+    if (el('riskLevel')) el('riskLevel').textContent = riskVal >= 92 ? 'CRÍTICO' : (riskVal >= 82 ? 'ALTO' : 'ELEVADO');
+    setTimeout(function () { var b = el('riskBar'); if (b) b.style.width = riskVal + '%'; }, 350);
+    if (el('rbDel')) el('rbDel').textContent = 5 + (seed % 6);
+    if (el('rbHidden')) el('rbHidden').textContent = 3 + (seed % 5);
+    if (el('rbMute')) el('rbMute').textContent = 2 + (seed % 3);
+    if (el('buyersCount')) el('buyersCount').textContent = fmt(2400 + (seed % 1500));
+    if (el('rcMore')) el('rcMore').textContent = '+' + (5 + (seed % 8));
+    if (el('tlMore')) el('tlMore').textContent = '+ ' + (7 + (seed % 8)) + ' eventos a mais';
+
+    // Typing effect on the recovered deleted message
+    (function deletedMsg() {
+        var host = el('rcBubble'); if (!host) return;
+        var txt = "oi \uD83D\uDE48 não paro de pensar no que rolou ontem à noite\u2026 \u2588\u2588\u2588\u2588\u2588\u2588. apaga isso assim que ler \u2014 não conta pra \u2588\u2588\u2588\u2588\u2588 sobre a gente \u2764\uFE0F";
+        var chars = Array.from(txt), i = 0;
+        host.classList.add('cur');
+        (function step() {
+            if (i <= chars.length) { host.textContent = chars.slice(0, i).join(''); i++; setTimeout(step, 28); }
+            else { host.classList.remove('cur'); }
+        })();
+    })();
+
+    // Profile card
+    try {
+        var prof = JSON.parse(localStorage.getItem('instagram_profile') || '{}');
+        el('repName').textContent = prof.full_name || ('@' + username);
+        el('repUser').textContent = '@' + (prof.username || username);
+        el('repPosts').textContent = fmt(prof.media_count);
+        el('repFollowers').textContent = fmt(prof.follower_count);
+        el('repFollowing').textContent = fmt(prof.following_count);
+        var initFb = (window.initialsAvatar ? window.initialsAvatar(prof.username || username) : (window.PLACEHOLDER_AVATAR || ''));
+        var av = el('repAvatar');
+        if (av) {
+            // foto do alvo a prova de falhas (data URL cacheada) -> proxy -> iniciais
+            var cachedTarget = (window.getTargetAvatarDataUrl && window.getTargetAvatarDataUrl()) || '';
+            av.src = cachedTarget || (IG.getProxyImageUrl ? IG.getProxyImageUrl(prof.profile_pic_url) : prof.profile_pic_url) || initFb;
+            av.onerror = function () { this.onerror = null; this.src = initFb; };
+        }
+    } catch (e) { el('repUser').textContent = '@' + username; }
+
+    // ---- Perfil PRIVADO: ancora expectativa (dados parciais) + gatilho proprio ----
+    (function privateTrigger() {
+        var isPriv = false;
+        try { isPriv = !!(JSON.parse(localStorage.getItem('instagram_profile') || '{}').is_private); } catch (e) {}
+        if (!isPriv) return;
+        var card = el('privCta'); if (!card) return;
+        card.style.display = '';
+        // % recuperado ate agora (parcial, seeded p/ parecer real por perfil).
+        // Decodificacao "ao vivo": comeca baixo e sobe devagar ate um teto,
+        // reforcando que os servidores estao quebrando a conta AGORA.
+        var recovered = 31 + (seed % 15); // 31-45%
+        var cap = Math.min(68, recovered + 22 + (seed % 6));
+        var pctEl = el('pcRecovered'), bar = el('pcBar');
+        function paint(v) { if (pctEl) pctEl.textContent = v + '%'; if (bar) bar.style.width = v + '%'; }
+        paint(0);
+        setTimeout(function () { paint(recovered); }, 450);
+        setTimeout(function creep() {
+            if (recovered >= cap) return;
+            recovered += 1;
+            paint(recovered);
+            setTimeout(creep, 1800 + Math.random() * 1400);
+        }, 2600);
+        // Coerencia: o verdict passa a citar a extracao de conta privada.
+        var vs = document.querySelector('.verdict .v-s');
+        if (vs) vs.innerHTML = 'Nosso sistema detectou <b>' + (5 + (seed % 5)) + '</b> atividades de alto risco em <b>@' + username +
+            '</b>, recuperadas por meio de <b>extração profunda de conta privada</b>.';
+    })();
+
+    // Grade de "midia privada recuperada". Mostra SEMPRE as fotos borradas
+    // intimas do nosso acervo, do GENERO OPOSTO ao alvo (mulheres se o alvo e
+    // homem; homens se e mulher). Igual a CTA do ZapSpy light. Sem tiles vazios.
+    (function media() {
+        var grid = el('mediaGrid'); if (!grid) return;
+        var count = 6;
+        var BASE = '/aff/shared/insta/imagens/';
+        var women = ['1mulher.jpg', '2mulher.jpg', '3mulher.jpg', '4mulher.jpg', '5mulher.jpg', '6mulher.jpg', '7mulher.jpg', '8mulher.jpg', '9mulher.jpg', '10mulher.jpg'];
+        var men = ['men1.jpg', 'men2.jpg', 'men3.jpg', 'men4.jpg', 'men5.jpg', 'men6.jpg', 'men7.jpg', 'men8.jpg'];
+        var targetG = window.InstaPeople ? window.InstaPeople.getTargetGender() : null;
+        var pool = (targetG === 'female' ? men : women).slice();
+        for (var s = pool.length - 1; s > 0; s--) {
+            var r = Math.floor(Math.random() * (s + 1)), t = pool[s]; pool[s] = pool[r]; pool[r] = t;
+        }
+        var imgs = pool.slice(0, count).map(function (f) { return BASE + f; });
+
+        for (var i = 0; i < count; i++) {
+            var d = document.createElement('div');
+            d.className = 'evidence' + (i % 3 === 0 ? ' flagged' : '');
+            var img = document.createElement('img');
+            img.referrerPolicy = 'no-referrer';
+            img.src = imgs[i % imgs.length];
+            d.appendChild(img);
+            var lock = document.createElement('div'); lock.className = 'lock'; lock.textContent = '🔒';
+            d.appendChild(lock);
+            d.addEventListener('click', window.scrollToPlans);
+            grid.appendChild(d);
+        }
+    })();
+
+    // Most frequent private contacts: real opposite-gender follows, blurred
+    (function contacts() {
+        var list = (window.InstaPeople ? window.InstaPeople.getSuspects(4) : []).filter(function (u) { return u && u.username; });
+        if (!list.length) return;
+        var host = el('contactsList'); if (!host) return;
+        function mask(u) {
+            var base = (u.full_name || u.username || 'user').trim();
+            var parts = base.split(/\s+/);
+            return (parts[0] || 'user').slice(0, 3) + '***' + (parts.length > 1 ? ' ' + parts[parts.length - 1] : '');
+        }
+        var subs = ['38 interações privadas', '24 mensagens de madrugada', '17 respostas a stories', '12 arquivos compartilhados'];
+        var html = '';
+        list.slice(0, 4).forEach(function (u, i) {
+            var fb = (window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : (window.PLACEHOLDER_AVATAR || ''));
+            var av = (IG.getProxyImageUrl ? IG.getProxyImageUrl(u.profile_pic_url) : u.profile_pic_url) || fb;
+            html += '<div class="contact-row">' +
+                '<div class="contact-av"><img src="' + av + '" alt="" onerror="this.onerror=null;this.src=\'' + fb + '\'"><span class="clk">🔒</span></div>' +
+                '<div class="contact-body"><div class="contact-name' + (window.InstaPeople && InstaPeople.isFake && InstaPeople.isFake(u) ? ' zs-fake-name' : '') + '">' + mask(u) + '</div><div class="contact-sub">' + subs[i % subs.length] + '</div></div>' +
+                '<span class="contact-score">' + (98 - i * 7) + '% de correspondência</span>' +
+            '</div>';
+        });
+        host.innerHTML = html;
+        Array.prototype.forEach.call(host.querySelectorAll('.contact-row'), function (r) { r.addEventListener('click', window.scrollToPlans); });
+        var card = el('contactsCard'); if (card) card.style.display = '';
+    })();
+
+    // Audio waveforms (random bars)
+    ['w1', 'w2', 'w3'].forEach(function (id) {
+        var host = el(id); if (!host) return;
+        for (var i = 0; i < 34; i++) {
+            var b = document.createElement('i');
+            b.style.height = (25 + Math.round(Math.random() * 70)) + '%';
+            host.appendChild(b);
+        }
+    });
+
+    // Prices from public config (fallback 37/67)
+    function applyPrices(p) {
+        if (!p) return;
+        if (el('priceBasic')) el('priceBasic').textContent = Math.round(p.basic);
+        if (el('priceComplete')) el('priceComplete').textContent = Math.round(p.complete);
+        document.querySelectorAll('.pb').forEach(function (n) { n.textContent = Math.round(p.basic); });
+        document.querySelectorAll('.pc').forEach(function (n) { n.textContent = Math.round(p.complete); });
+    }
+    if (window.INSTA_PRICES) applyPrices(window.INSTA_PRICES);
+    document.addEventListener('insta:prices', function (e) { applyPrices(e.detail); });
+
+    // Today's date
+    try { el('today').textContent = new Date().toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) {}
+
+    // Report countdown (does not leave the page; it IS the final page).
+    // Nunca deve chegar/nascer em 00:00 (parece bug e mata a urgencia). Ao
+    // chegar (ou nascer) com pouco tempo, reinicia uma nova janela de 10min.
+    (function timer() {
+        var KEY = 'insta_report_deadline';
+        var WINDOW = 10 * 60 * 1000;
+        function fresh() { var t = Date.now() + WINDOW; localStorage.setItem(KEY, String(t)); return t; }
+        var deadline = parseInt(localStorage.getItem(KEY) || '0', 10);
+        if (!deadline || (deadline - Date.now()) < 60000) deadline = fresh();
+        var cd = el('countdown');
+        function upd() {
+            var left = deadline - Date.now();
+            if (left <= 0) { deadline = fresh(); left = deadline - Date.now(); }
+            var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+            if (cd) cd.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+            setTimeout(upd, 1000);
+        }
+        upd();
+    })();
+
+    // Price-lock countdown (per session): reforca a urgencia do preco atual.
+    (function priceLock() {
+        var KEY = 'insta_price_deadline';
+        var clock = el('priceLock');
+        if (!clock) return;
+        var deadline = parseInt(localStorage.getItem(KEY) || '0', 10);
+        if (!deadline) { deadline = Date.now() + 15 * 60 * 1000; localStorage.setItem(KEY, String(deadline)); }
+        var row = el('priceLockRow'), label = el('priceLockLabel');
+        function upd() {
+            var left = Math.max(0, deadline - Date.now());
+            var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+            clock.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+            if (left <= 0) {
+                clock.textContent = 'Expirando';
+                if (row) row.classList.add('expired');
+                if (label) label.textContent = '⚠️ Seu desconto está prestes a expirar — garanta os R$47 agora antes que volte ao preço cheio';
+                return;
+            }
+            setTimeout(upd, 1000);
+        }
+        upd();
+    })();
+
+    // Video testimonials: tap reveals the full written quote (transcript)
+    Array.prototype.forEach.call(document.querySelectorAll('.vid'), function (v) {
+        v.addEventListener('click', function () {
+            var q = v.getAttribute('data-quote'); if (!q) return;
+            var qEl = v.querySelector('.v-quote'); if (qEl) qEl.textContent = '\u201C' + q + '\u201D';
+            var play = v.querySelector('.v-play'); if (play) play.textContent = '\u2016';
+            if (window.buzz) window.buzz(10);
+        });
+    });
+
+    // Exit / retention modal (mobile: back button + inactivity; desktop: exit intent)
+    (function exitModal() {
+        var ov = el('exitOv'); if (!ov) return;
+        var shown = false;
+        try { if (sessionStorage.getItem('insta_cta_exit') === '1') shown = true; } catch (e) {}
+        if (el('exitLost')) el('exitLost').textContent = nMedia + ' fotos privadas';
+        if (el('exitLost2')) el('exitLost2').textContent = nMsgs + ' mensagens';
+        function show() {
+            if (shown) return; shown = true;
+            try { sessionStorage.setItem('insta_cta_exit', '1'); } catch (e) {}
+            ov.classList.add('show');
+            if (window.buzz) window.buzz([20, 40, 20]);
+        }
+        function hide() { ov.classList.remove('show'); }
+        var u = el('exitUnlock'); if (u) u.addEventListener('click', function () { hide(); window.scrollToPlans(); });
+        var x = el('exitX'); if (x) x.addEventListener('click', hide);
+        var no = el('exitNo'); if (no) no.addEventListener('click', hide);
+        ov.addEventListener('click', function (e) { if (e.target === ov) hide(); });
+        // Desktop: mouse leaves the top of the viewport
+        document.addEventListener('mouseout', function (e) { if (e.clientY <= 0 && !e.relatedTarget) show(); });
+        // Mobile: trap the back button once
+        try { history.pushState(null, '', location.href); } catch (e) {}
+        window.addEventListener('popstate', function () {
+            if (!shown) { show(); try { history.pushState(null, '', location.href); } catch (e) {} }
+        });
+        // Fallback: nudge after inactivity if never triggered
+        setTimeout(show, 45000);
+    })();
+
+    // FAQ
+    var FAQ = [
+        ['Por quanto tempo tenho acesso?', 'O Básico te dá 30 dias de acesso. O Completo é vitalício — com monitoramento em tempo real, GPS, áudio e futuras atualizações, pagamento único.'],
+        ['Funciona em qualquer celular?', 'Sim. O relatório é gerado nos nossos servidores, então funciona em qualquer dispositivo com navegador.'],
+        ['A pessoa vai perceber que estou monitorando?', 'Não. O processo é 100% discreto e o alvo nunca fica sabendo.'],
+        ['Preciso instalar algum app?', 'Não precisa instalar nada. Tudo funciona online através da sua conta.'],
+        ['E se eu precisar de ajuda?', 'O Completo inclui suporte prioritário. Basta responder ao seu e-mail de confirmação e a nossa equipe vai te ajudar.']
+    ];
+    (function renderFaq() {
+        var host = el('faq');
+        FAQ.forEach(function (row) {
+            var item = document.createElement('div'); item.className = 'faq-item';
+            item.innerHTML = '<div class="faq-q">' + row[0] + '<span class="faq-ic">+</span></div><div class="faq-a">' + row[1] + '</div>';
+            item.querySelector('.faq-q').addEventListener('click', function () { item.classList.toggle('open'); });
+            host.appendChild(item);
+        });
+    })();
+})();
+</script>
+
+</body>
+</html>

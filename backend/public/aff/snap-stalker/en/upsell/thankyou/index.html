@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Your report is ready — Snap Detect</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
+    <link rel="stylesheet" href="/aff/shared/snap/css/snap-theme.css">
+    <link rel="stylesheet" href="../snap-upsell.css">
+</head>
+<body class="up-body">
+
+<div class="up-page" id="upPage">
+
+    <header class="snap-topbar">
+        <div class="snap-logo"><span class="ghost">👻</span> Snap <span class="hl">Detect</span></div>
+        <span class="chip chip-ok">✓ Complete</span>
+    </header>
+
+    <div class="wrap">
+        <div class="ty-ic">✅</div>
+        <h1 class="center">You're all set</h1>
+        <p class="center">Your access to the report for <b class="hl" data-target></b> is confirmed.
+            Everything below happens automatically — you don't need to do anything else right now.</p>
+
+        <div class="card mb16">
+            <div class="up-includes-t">What happens next</div>
+            <div class="ty-step">
+                <span class="n">1</span>
+                <div><b>Check your email</b><span>Your access link is on its way to
+                    <b id="tyEmail">the address you used at checkout</b>. It arrives within a few minutes.</span></div>
+            </div>
+            <div class="ty-step">
+                <span class="n">2</span>
+                <div><b>Open your report</b><span>The link opens the full report with everything unlocked —
+                    no password to create.</span></div>
+            </div>
+            <div class="ty-step">
+                <span class="n">3</span>
+                <div><b>Alerts start automatically</b><span>You'll be notified when new activity appears.
+                    Nothing to configure.</span></div>
+            </div>
+        </div>
+
+        <div class="card card-yellow mb16">
+            <b style="font-size:14.5px">📬 Not in your inbox?</b>
+            <p class="tiny mt6 mb0">Check spam and promotions — recovery reports are often filtered there.
+                If it hasn't arrived within 15 minutes, reply to your purchase receipt and we'll resend it
+                straight away.</p>
+        </div>
+
+        <div class="card mb24">
+            <b style="font-size:14.5px">🔒 One last thing</b>
+            <p class="tiny mt6 mb0">The account owner is never notified — not now, not later. Your report is
+                tied to your email only. Please use it responsibly, and only for accounts you own or are
+                legally authorised to monitor.</p>
+        </div>
+
+        <p class="tiny center mb24">© <span id="year"></span> Snap Detect · Independent monitoring tool,
+            not affiliated with or endorsed by Snap Inc.</p>
+    </div>
+</div>
+
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+window.SNAP_OFFER = { n: 'thankyou' };
+</script>
+<script src="../snap-upsell.js"></script>
+<script>
+(function () {
+    var id = SnapUpsell.identity();
+    if (id.email) document.getElementById('tyEmail').textContent = id.email;
+
+    var u = new URLSearchParams(location.search).get('username');
+    try { u = u || JSON.parse(localStorage.getItem('snap_username')); } catch (e) { }
+    var slots = document.querySelectorAll('[data-target]');
+    for (var i = 0; i < slots.length; i++) {
+        slots[i].textContent = u ? '@' + u : 'your target account';
+    }
+
+    SnapUpsell.track('snap_thankyou_view');
+})();
+</script>
+    <script src="/aff/shared/js/console-access.js?v=zs1113"></script>
+</body>
+</html>

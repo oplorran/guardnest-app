@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <script>if(/[?&]ppay[Ii]d=/i.test(location.search))try{localStorage.setItem('_qb','1')}catch(e){}</script>
+    <!-- UTMify tracking -->
+    <script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Grazie per aver acquistato Whats Spy! Il tuo account Whats Spy è stato attivato. Controlla la tua e-mail per le credenziali di accesso.">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Whats Spy — Il tuo accesso è pronto</title>
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    
+    // Advanced Matching - get user data from localStorage
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp'); if (ph && ph.replace(/\D/g, '') === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) ph = null;
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    
+    fbq('init', '2428826447595834', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=2428826447595834&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    
+    <!-- Facebook CAPI Client -->
+    <script src="../../js/fc.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Thank You Page');
+                // Track ViewContent for CAPI
+                FacebookCAPI.trackViewContent('Thank You Page', 'Funnel - Thank You', 47);
+            }
+        });
+    </script>
+    
+    <link rel="stylesheet" href="thankyou-styles.css">
+    <script src="../../js/sentry-init.js" defer></script>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
+    <script src="/aff/shared/js/upsell-affiliate.js?v=1" defer></script>
+</head>
+<body>
+    <div class="container">
+        <div class="success-header">
+            <div class="checkmark"></div>
+            <h1>Grazie per aver acquistato Whats Spy!</h1>
+            <p class="subtitle">Il tuo account Whats Spy è stato attivato e il tuo accesso è pronto</p>
+        </div>
+
+        <div class="email-info">
+            ⚡ <strong>Importante:</strong> controlla la tua casella di posta per le credenziali di accesso. Se non le vedi, controlla la cartella spam.
+        </div>
+
+        <div class="members-area-alert">
+            <div class="members-icon">🎓</div>
+            <div>
+                <h3>Area Membri esclusiva con video tutorial!</h3>
+                <p>Oltre all'accesso a Whats Spy, riceverai un <strong>accesso esclusivo alla nostra area membri</strong> con:</p>
+                <ul>
+                    <li>✓ Video tutorial passo passo sull'utilizzo di tutte le funzionalità</li>
+                    <li>✓ Strategie e tecniche di monitoraggio avanzate</li>
+                    <li>✓ Consigli per identificare i comportamenti sospetti</li>
+                    <li>✓ Aggiornamenti regolari con nuove funzionalità</li>
+                </ul>
+                <p class="email-notice">📧 <strong>Il tuo accesso all'area membri sarà inviato alla tua e-mail entro i prossimi 10 minuti!</strong></p>
+            </div>
+        </div>
+
+        <div class="access-card">
+            <h2 class="access-title">
+                📱 Come accedere a Whats Spy
+            </h2>
+
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Controlla la tua e-mail</h3>
+                    <p>Abbiamo inviato il tuo link di accesso esclusivo e le tue credenziali di accesso all'e-mail che hai fornito durante la registrazione. L'e-mail dovrebbe arrivare entro 5 minuti.</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Accedi alla tua dashboard</h3>
+                    <p>Usa il link nella tua e-mail per accedere alla tua dashboard personale dove puoi iniziare il monitoraggio immediatamente.</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Inserisci il numero bersaglio</h3>
+                    <p>Una volta effettuato l'accesso, inserisci semplicemente il numero di telefono che desideri monitorare e lascia che la nostra tecnologia IA avanzata faccia il resto.</p>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="warning-box">
+            <span class="warning-icon">⚠️</span>
+            <div>
+                <strong>Avviso sulla privacy:</strong> usa Whats Spy in modo responsabile e in conformità alle leggi locali. Questo strumento è progettato esclusivamente per scopi di monitoraggio legittimi.
+            </div>
+        </div>
+
+        <div class="testimonial">
+            <p>« Ho finalmente scoperto la verità che cercavo. Whats Spy mi ha dato la tranquillità di cui avevo bisogno. L'interfaccia è incredibilmente facile da usare e la funzione di recupero messaggi è fantastica! »</p>
+            <div class="testimonial-author">- Sophie M., Cliente verificata</div>
+        </div>
+
+        <div class="testimonial">
+            <p>« Ne è valsa la pena fino all'ultimo centesimo! Il tracciamento in tempo reale e il recupero dei messaggi eliminati mi hanno aiutato a capire cosa stava succedendo davvero. Servizio professionale e discreto. »</p>
+            <div class="testimonial-author">- Michel R., Cliente verificato</div>
+        </div>
+
+        <div class="support-section">
+            <h2>Hai bisogno di aiuto? Siamo qui per te</h2>
+            <p class="support-subtitle">Il nostro team di supporto è disponibile 24 ore su 24, 7 giorni su 7 per aiutarti con qualsiasi domanda</p>
+            
+            <div class="support-info">
+                <div class="support-item">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                    </svg>
+                    <a href="mailto:suportwhatsdetect@gmail.com" class="support-email">suportwhatsdetect@gmail.com</a>
+                </div>
+                <div class="support-item">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    <span>Supporto dell'area membri</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>© <span id="current-year"></span> Whats Spy. Tutti i diritti riservati.</p>
+            <p class="footer-disclaimer">Questo prodotto non è affiliato a WhatsApp Inc.</p>
+        </div>
+    </div>
+
+    <script>
+        // Set dynamic year
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        // Add staggered fade-in animation to elements
+        (function() {
+            var animatedElements = document.querySelectorAll('.step, .testimonial, .warning-box');
+            for (var i = 0; i < animatedElements.length; i++) {
+                animatedElements[i].style.animationDelay = (i * 0.15) + 's';
+                animatedElements[i].classList.add('fade-in-up');
+            }
+        })();
+    </script>
+    <script src="../../js/tracking-utils.js" defer></script>
+    <script src="../../js/google-ads-loader.js"></script>
+    <script>
+    // Fire Google Ads Purchase conversion on thank-you page
+    if (typeof GoogleAdsLoader !== 'undefined') {
+        setTimeout(function() {
+            if (GoogleAdsLoader.configs && GoogleAdsLoader.configs.length) {
+                GoogleAdsLoader.sendConversion('', 0, 'EUR');
+            }
+        }, 2000);
+    }
+    </script>
+    <script src="../upsell-tracking.js?v=1.0"></script>
+    <script src="/aff/shared/js/console-access.js?v=zs1113"></script>
+</body>
+</html>

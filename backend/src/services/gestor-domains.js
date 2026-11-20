@@ -137,10 +137,27 @@ function isGestorHost(host) {
 // Gestor dono desta requisição: mesma host e a rota mais específica que casa
 // com o caminho (em fronteira de segmento: /instagram/en não pega /instagram/eng).
 // Entrada sem `rotas` vale pro domínio inteiro, com prioridade mais baixa.
+//
+// `/aff/{canal}/{idioma}` é a réplica de todos os funis sob um prefixo único, e
+// o caminho é traduzido para a rota canônica equivalente (`/instagram/en`,
+// `/whatsapp/en`) ANTES de comparar. Assim o gestor configurado nas rotas
+// originais passa a valer também na réplica, sem duplicar cadastro.
+const AFF_CANAL = {
+    'insta-stalker': 'instagram', 'tinder-spy': 'tinder', 'snap-stalker': 'snap',
+    whatsapp: 'whatsapp', credits: 'credits',
+};
+function pathParaRota(p) {
+    const m = p.match(/^\/aff\/([a-z-]+)(\/.*)?$/);
+    if (!m) return p;
+    const canal = AFF_CANAL[m[1]];
+    if (!canal) return p;
+    return `/${canal}${m[2] || ''}`;
+}
+
 function gestorForRequest(host, pathname) {
     const h = normHost(host);
     if (!h) return null;
-    const p = String(pathname || '/').toLowerCase();
+    const p = pathParaRota(String(pathname || '/').toLowerCase());
     let best = null;
     let bestLen = -1;
     for (const e of list()) {
@@ -214,8 +231,14 @@ function swapConfigByLang(host, funil, cfg) {
     for (const e of list()) {
         if (!e.hosts.includes(h) || !Object.keys(e.codes).length) continue;
         let langs = e.rotas.length ? e.rotas.map((r) => (r.match(reRota) || [])[1]).filter(Boolean) : null;
-        // Rota sem idioma (ex: "/instagram") → aplicar a todos os idiomas
-        if (langs && !langs.length) langs = null;
+        // `/aff/insta-stalker/{lang}` também identifica o idioma (réplica sob /aff).
+        if (langs && !langs.length) {
+            for (const r of e.rotas) {
+                const m = r.match(/^\/aff\/(?:insta-stalker|whatsapp|credits)\/([a-z]{2})(?:-iso)?$/);
+                if (m) langs.push(m[1]);
+            }
+            if (!langs.length) langs = null;
+        }
         for (const k of Object.keys(cfg)) {
             const m = k.match(/^checkout_url_([a-z]{2})(?:_|$)/);
             if (!m || typeof cfg[k] !== 'string' || (langs && !langs.includes(m[1]))) continue;

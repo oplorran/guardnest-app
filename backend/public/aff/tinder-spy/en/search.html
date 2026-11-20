@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Tinder Detect — Find their Tinder</title>
+<link rel="stylesheet" href="/aff/shared/tinder/css/tinder-theme.css">
+<link rel="icon" href="/aff/shared/tinder/img/tinder-flame.svg">
+</head>
+<body data-pn>
+
+<div class="tinder-topbar">
+    <div class="tinder-logo"><img class="flame" src="/aff/shared/tinder/img/tinder-flame.svg" alt=""> Tinder<span class="hl">Detect</span></div>
+    <span class="tinder-live"><i class="dot-live"></i> <span id="tinderViewers">412</span> online</span>
+</div>
+
+<div class="wrap intake">
+    <div id="search">
+        <div class="intake-nav">
+            <button class="back" type="button" onclick="location.href=TinderCore.carry('who.html')">← Name</button>
+            <span class="meta">Step 3 of 4</span>
+        </div>
+        <div class="intake-bar" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="on"></i><i></i></div>
+
+        <div class="intake-head">
+            <div class="id-chip" id="idChip" style="display:none"></div>
+            <h1>Let's find <span class="pn-poss">their</span> Tinder</h1>
+            <p>We can only break into Tinder accounts that are connected to Instagram. The @ is required.</p>
+        </div>
+
+        <div class="card intake-form">
+            <div class="field-label"><span class="pn-poss pn-cap">Their</span> Instagram username</div>
+            <div class="field">
+                <span class="at">@</span>
+                <input id="ig" type="text" inputmode="latin" autocapitalize="none"
+                       autocorrect="off" spellcheck="false" placeholder="username"
+                       maxlength="40" enterkeyhint="next">
+            </div>
+            <div id="uerr" class="tiny hl-danger" style="display:none;margin-top:7px">Enter a valid Instagram username.</div>
+
+            <div class="intake-trust">🔒 <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
+
+            <button class="btn btn-primary btn-pulse" id="nextBtn" onclick="goPhone()">
+                Continue →
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="/aff/shared/tinder/js/tinder-core.js?v=faces1"></script>
+<script src="/aff/shared/tinder/js/tinder-widgets.js?v=order1"></script>
+<script>
+(function () {
+    var C = window.TinderCore;
+
+    if (C.gateIntake('search')) return;
+
+    C.track.init();
+    try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
+    C.applyPronouns();
+    var first = C.askedFirstName();
+    var age = C.askedAge();
+    if (first) {
+        var h1 = document.querySelector('.intake-head h1');
+        if (h1) h1.textContent = "Let's find " + first + "'s Tinder";
+        var chip = document.getElementById('idChip');
+        chip.style.display = 'inline-flex';
+        chip.textContent = age ? (first + ', ' + age) : first;
+    }
+    C.track.step('search');
+    C.track.fire('ViewContent', { content_name: 'Instagram', content_category: 'Funnel Step', value: 47, currency: 'USD' });
+
+    var igEl = document.getElementById('ig');
+    var preIg = C.qs('ig') || C.qs('username') || C.state.get('ig', '');
+    if (preIg) igEl.value = String(preIg).replace(/^@+/, '');
+
+    igEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); goPhone(); }
+    });
+    igEl.addEventListener('input', function () { document.getElementById('uerr').style.display = 'none'; });
+
+    function shake(el) {
+        if (!el) return;
+        el.classList.add('shake');
+        setTimeout(function () { el.classList.remove('shake'); }, 500);
+    }
+
+    window.goPhone = function () {
+        var ig = igEl.value.trim().replace(/^@+/, '');
+        if (!/^[\w.\-]{2,40}$/.test(ig)) {
+            document.getElementById('uerr').style.display = 'block';
+            shake(igEl.closest('.field'));
+            return;
+        }
+        C.state.set('ig', ig.toLowerCase());
+        C.state.del('ig_skipped');
+        location.href = C.carry('phone.html?ig=' + encodeURIComponent(ig.toLowerCase()));
+    };
+
+    try { igEl.focus(); } catch (e) {}
+})();
+</script>
+</body>
+</html>

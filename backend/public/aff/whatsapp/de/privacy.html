@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <!-- UTMify tracking -->
+    <script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Datenschutzrichtlinie - Whats Spy</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp'); if (ph && ph.replace(/\D/g, '') === (localStorage.getItem('targetPhone') || '').replace(/\D/g, '')) ph = null;
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    fbq('init', '1042189908225707', userData);
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=1042189908225707&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    
+    <!-- Facebook CAPI Client -->
+    <script src="js/fc.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Privacy Policy');
+            }
+        });
+    </script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0a0a0a;
+            color: #e9edef;
+            min-height: 100vh;
+            line-height: 1.7;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--brand-primary);
+            text-decoration: none;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+        .last-updated {
+            color: #8696a0;
+            font-size: 14px;
+            margin-bottom: 40px;
+        }
+        h2 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            color: var(--brand-primary);
+        }
+        p {
+            margin-bottom: 15px;
+            color: #a0a0a0;
+        }
+        ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+        li {
+            margin-bottom: 8px;
+            color: #a0a0a0;
+        }
+        .footer {
+            margin-top: 60px;
+            padding-top: 30px;
+            border-top: 1px solid #2a2a2a;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+    <script src="js/sentry-init.js" defer></script>
+
+<link rel="stylesheet" href="/aff/shared/css/zapspy.css?v=20260419190100">
+<link rel="stylesheet" href="/aff/shared/css/funnel-bridge.css?v=20260419190100">
+<link rel="stylesheet" href="/aff/shared/css/funnel-polish.css?v=20260419190100">
+</head>
+<body class="theme-dark">
+    <div class="container">
+        <a href="index.html" class="back-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            Zurück zur Startseite
+        </a>
+
+        <h1>Datenschutzrichtlinie</h1>
+        <p class="last-updated">Zuletzt aktualisiert: <script>document.write(new Date().toLocaleDateString('de-DE', {day: 'numeric', month: 'long', year: 'numeric'}))</script></p>
+
+        <h2>1. Informationen, die wir erheben</h2>
+        <p>Wenn du Whats Spy nutzt, können wir die folgenden Informationen erheben:</p>
+        <ul>
+            <li>E-Mail-Adresse (zur Kontoerstellung und Kommunikation)</li>
+            <li>Zahlungsinformationen (sicher verarbeitet durch unseren Zahlungsdienstleister)</li>
+            <li>Nutzungsdaten und Analysen</li>
+            <li>Geräte- und Browserinformationen</li>
+        </ul>
+
+        <h2>2. Wie wir deine Informationen verwenden</h2>
+        <p>Wir verwenden die erhobenen Informationen, um:</p>
+        <ul>
+            <li>unsere Dienste bereitzustellen und aufrechtzuerhalten</li>
+            <li>Transaktionen zu verarbeiten und zugehörige Informationen zu senden</li>
+            <li>Werbemitteilungen zu senden (mit deiner Einwilligung)</li>
+            <li>unsere Dienste und das Nutzererlebnis zu verbessern</li>
+        </ul>
+
+        <h2>3. Datensicherheit</h2>
+        <p>Wir setzen branchenübliche Sicherheitsmaßnahmen ein, um deine persönlichen Informationen zu schützen. Alle Datenübertragungen werden mit SSL-Technologie verschlüsselt.</p>
+
+        <h2>4. Drittanbieterdienste</h2>
+        <p>Wir können Drittanbieterdienste für die Zahlungsabwicklung, Analyse und das Marketing nutzen. Diese Dienste haben ihre eigenen Datenschutzrichtlinien, die die Nutzung deiner Informationen regeln.</p>
+
+        <h2>5. Cookies</h2>
+        <p>Wir verwenden Cookies und ähnliche Tracking-Technologien, um dein Surferlebnis zu verbessern, den Website-Traffic zu analysieren und zu verstehen, woher unsere Besucher kommen.</p>
+
+        <h2>6. Deine Rechte</h2>
+        <p>Du hast das Recht:</p>
+        <ul>
+            <li>auf deine persönlichen Daten zuzugreifen</li>
+            <li>die Berichtigung deiner Daten zu verlangen</li>
+            <li>die Löschung deiner Daten zu verlangen</li>
+            <li>dich von Marketingmitteilungen abzumelden</li>
+        </ul>
+
+        <h2>7. Kontakt</h2>
+        <p>Wenn du Fragen zu dieser Datenschutzrichtlinie hast, kontaktiere uns bitte unter:</p>
+        <p><strong>E-Mail:</strong> support@Whats Spy</p>
+
+        <div class="footer">
+            <p>&copy; <script>document.write(new Date().getFullYear())</script> Whats Spy. Alle Rechte vorbehalten.</p>
+        </div>
+    </div>
+</body>
+</html>

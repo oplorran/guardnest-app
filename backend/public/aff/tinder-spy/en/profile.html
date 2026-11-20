@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Their Tinder profile — live</title>
+<link rel="stylesheet" href="/aff/shared/tinder/css/tinder-app.css?v=faces1">
+<style>
+    /* Prova de que a conta existe: selo por cima da foto, igual ao "PROFILE
+       HIDDEN"/foto real do funil de WhatsApp — é a tela que responde "ele TEM
+       Tinder?" antes de qualquer pedido. */
+    .foundtag {
+        position: absolute; top: 20px; left: 12px; z-index: 4;
+        display: inline-flex; align-items: center; gap: 6px;
+        background: rgba(8,8,11,.78); border: 1px solid rgba(34,214,123,.55); color: #22d67b;
+        font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 5px 9px; border-radius: 999px;
+        backdrop-filter: blur(6px);
+    }
+    .foundtag i {
+        width: 7px; height: 7px; border-radius: 50%; background: #22d67b;
+        box-shadow: 0 0 0 3px rgba(34,214,123,.2);
+    }
+    .foundtag.warn { color: #f5b400; border-color: rgba(245,180,0,.55); }
+    .foundtag.warn i { background: #f5b400; box-shadow: 0 0 0 3px rgba(245,180,0,.2); }
+    .foundbar {
+        margin: 8px 14px 0; padding: 10px 12px; border-radius: 12px;
+        background: linear-gradient(135deg, rgba(253,41,123,.16), rgba(255,101,91,.10));
+        border: 1px solid rgba(255,88,100,.35);
+    }
+    .foundbar b { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: #fff; margin-bottom: 2px; }
+    .foundbar b img { width: 13px; height: 15px; flex-shrink: 0; }
+    .foundbar span { font-size: 12.5px; color: var(--ink-2); line-height: 1.35; }
+    .pinfo .pi.tap { cursor: pointer; }
+    .pinfo .pi.tap b { color: var(--t-red); }
+    .prof { padding-bottom: calc(var(--tabH) + 92px + env(safe-area-inset-bottom, 0px)); }
+    .pcard.locked { cursor: pointer; }
+    .plock { display: flex; flex-direction: column; gap: 10px; }
+    .plrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+    .plrow span { color: var(--ink-3); font-weight: 600; }
+    .plrow b.blurme {
+        color: #fff; filter: blur(6px); user-select: none;
+        max-width: 58%; overflow: hidden; white-space: nowrap;
+    }
+</style>
+</head>
+<body data-pn>
+
+<div class="phone">
+
+    <div class="spybar">
+        <span class="dot"></span> LIVE — inside
+        <img id="spyFace" class="spyface" referrerpolicy="no-referrer" alt="" style="display:none">
+        <b id="spyName">their</b> account · 100% anonymous
+    </div>
+
+    <div class="appbar" id="appbar">
+        <div class="ic" id="abLeft" data-local="1" title="Profile"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.6-9 6v2h18v-2c0-3.4-4-6-9-6z"/></svg></div>
+        <div class="title" id="abCenter">Profile</div>
+        <div class="ic" id="abRight" title="Likes You"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.6-5 4.4 1.5 6.5L12 17.2 5.5 20.6 7 14.1l-5-4.4 6.6-.6z"/></svg></div>
+    </div>
+
+    <!-- PROFILE (do alvo) — a prova: a conta existe, e é ele -->
+    <div class="screen" id="scProfile">
+        <div class="prof">
+            <div class="hero">
+                <div class="dots" id="profDots"></div>
+                <span class="foundtag"><i></i> TINDER ACCOUNT FOUND</span>
+                <img id="profPhoto" referrerpolicy="no-referrer" alt="">
+                <div class="hero-hidden" id="profHidden">
+                    <img src="/aff/shared/tinder/img/tinder-flame.svg" alt="">
+                    <span>PROFILE HIDDEN</span>
+                </div>
+                <div class="shade"></div>
+                <div class="who">
+                    <div class="nm">
+                        <span><span id="profName">—</span><span id="profAge" class="ag"></span></span>
+                        <span class="gchip" id="profGold" style="display:none">GOLD</span>
+                    </div>
+                    <div class="row" id="profRow">
+                        <svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+                        <span id="profDist">Nearby</span>
+                        <span class="dotsep">·</span>
+                        <span id="profWhen">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="foundbar">
+                <b><img src="/aff/shared/tinder/img/tinder-flame.svg" alt="" width="13" height="15"> <span><span id="fbName">Their</span> Tinder is active</span></b>
+                <span id="fbSub">Same face. Tinder profile confirmed.</span>
+            </div>
+
+            <div class="pinfo">
+                <div class="pi tap" onclick="TinderApp.goMatches('profile_stat')"><b id="piMatches">0</b><span>matches</span></div>
+                <div class="pi tap" id="piLikesTap"><b id="piLikes">0</b><span>liked <span class="pn-obj">them</span></span></div>
+                <div class="pi"><b id="piActive">—</b><span>last active</span></div>
+            </div>
+
+            <div class="pheadlbl"><span id="profPhotoHead">RECOVERED PHOTOS</span> &#8212; <span id="profPhotoN">0</span></div>
+            <div class="pphotos" id="profPhotos"></div>
+
+            <div class="plikes" id="profLikesStrip">
+                <div class="plikesfaces" id="profLikesFaces"></div>
+                <div class="plikescopy">
+                    <b><span id="profLikesN">0</span> people liked <span class="pn-obj">them</span></b>
+                    <span>See who swiped right — then open the chats</span>
+                </div>
+                <span class="plikesgo">→</span>
+            </div>
+
+            <div class="pcard locked" id="profLocked">
+                <div class="h">&#128274; MORE ON THIS PROFILE</div>
+                <div class="plock">
+                    <div class="plrow"><span>Looking for</span><b>Locked</b></div>
+                    <div class="plrow"><span>Spotify</span><b>Locked</b></div>
+                    <div class="plrow"><span>Passport</span><b>Locked</b></div>
+                </div>
+                <div class="tiny" style="margin-top:10px;color:var(--ink-4)">Tap to unlock bio, music and travel.</div>
+            </div>
+            <div class="pactions" id="profActions">
+                <button type="button" class="pa" data-act="share">Share <span id="paShareName">their</span> profile</button>
+                <button type="button" class="pa" data-act="unmatch">Unmatch</button>
+                <button type="button" class="pa" data-act="block">Block</button>
+                <button type="button" class="pa danger" data-act="report">Report</button>
+            </div>
+            <div class="tinybar" id="profHint">&#128274; Recovered photos stay locked until you open the matches</div>
+        </div>
+    </div>
+
+    <!-- Próximo passo único (igual ao "Start Analysis"/"View conversations" dos
+         outros funis): daqui só se avança pra lista de matches. -->
+    <div class="ubar" id="ubar">
+        <button class="btn pulse" id="unlockBtn" onclick="TinderApp.goMatches('profile_cta')">&#128172; See <span class="pn-poss">their</span> <span id="ctaN">—</span> matches &amp; chats</button>
+    </div>
+
+    <div class="tabbar" id="tabbar">
+        <div class="tab" data-tab="discover">
+            <svg viewBox="0 0 24 24"><path d="M13.5 1.5c.4 2.4-.7 3.7-1.9 5.3-1.3 1.7-2.7 3.6-2.7 6.2 0 .9.2 1.7.6 2.4-1.3-.5-2.3-1.7-2.7-3.2-1.1 1.3-1.8 3-1.8 4.9A6.8 6.8 0 0 0 18 18c0-4.2-2.6-6.2-3.4-9.8-.3-1.5-.4-3.9-1.1-6.7z"/></svg>
+            <span class="navlabel">Swipe</span>
+        </div>
+        <div class="tab" data-tab="explore">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.9 6.1l-2 5.1-5.1 2 2-5.1 5.1-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+            <span class="navlabel">Explore</span>
+        </div>
+        <div class="tab gold" data-tab="likes">
+            <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span class="navlabel">Likes</span>
+        </div>
+        <div class="tab" data-tab="matches">
+            <svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.5L4 21V6a2 2 0 0 1 0-2z"/></svg>
+            <span class="reddot" id="tabRedDot"></span>
+            <span class="navlabel">Chat</span>
+        </div>
+        <div class="tab on" data-tab="profile">
+            <svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.6-9 6v2h18v-2c0-3.4-4-6-9-6z"/></svg>
+            <span class="navlabel">Profile</span>
+        </div>
+    </div>
+
+</div>
+
+<script src="/aff/shared/tinder/js/tinder-core.js?v=faces1"></script>
+<script src="/aff/shared/tinder/js/tinder-widgets.js?v=order1"></script>
+<script src="/aff/shared/tinder/js/tinder-app.js?v=faces1"></script>
+<script>
+(function () {
+    var A = window.TinderApp;
+    var ctx = A.init({
+        page: 'profile',
+        liveActivity: false,
+        notifs: false,
+        // Voltar não sai do funil: empurra pra frente, pra lista de matches
+        // (passando pelo e-mail) — mesmo padrão feed→direct do funil de Insta.
+        backTrap: function () { A.goMatches('back_trap'); },
+        onResolved: pinta
+    });
+    if (!ctx) return;
+
+    function pinta() {
+        A.renderProfile();
+        var c = A.ctx();
+        document.getElementById('ctaN').textContent = c.D.matches;
+        document.getElementById('fbName').textContent = c.profile.hasPhoto ? c.profile.name + "'s" : A.cap(c.pers.poss);
+    }
+    pinta();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="description" content="Obtiens des insights et infos publiques de profils.">
+    <meta name="theme-color" content="#ffe6ec">
+    <title>Gram Espion</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ec4899'/%3E%3Cstop offset='0.5' stop-color='%23a855f7'/%3E%3Cstop offset='1' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/aff/shared/insta/css/spygram-theme.css?v=15">
+
+    <!-- Utmify -->
+    <script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+    <!-- Meta Pixel (public config) -->
+    <script src="js/pixel-loader.js?v=28"></script>
+    <!-- Instagram data API (backend proxy) -->
+    <script src="js/instagram-api.js?v=34"></script>
+
+    <style>
+        .hero-visual {
+            position: relative;
+            border-radius: var(--radius-lg);
+            background: linear-gradient(135deg, #2a1830, #14101c);
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            margin-bottom: 18px;
+        }
+        .hero-visual .hero-photo {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; display: block; z-index: 1;
+        }
+        .hero-visual .hero-ov {
+            position: absolute; inset: 0; z-index: 2;
+            background: linear-gradient(180deg, rgba(118,56,250,.10) 0%, rgba(255,0,105,.10) 42%, rgba(10,8,20,.60) 100%);
+        }
+        .hero-visual .hero-scan {
+            position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 3;
+            background: linear-gradient(90deg, transparent, #ff2d8d, transparent);
+            animation: heroScan 3.2s linear infinite;
+        }
+        @keyframes heroScan { 0% { top: 0; } 100% { top: 100%; } }
+        .hero-visual .float-ic {
+            position: absolute; z-index: 4; font-size: 20px; opacity: .96;
+            width: 38px; height: 38px; border-radius: 12px; background: #fff;
+            display: grid; place-items: center; box-shadow: 0 8px 22px rgba(0,0,0,.28);
+            animation: floaty 3.4s ease-in-out infinite;
+        }
+        .hero-visual .i1 { top: 14px; left: 16px; }
+        .hero-visual .i2 { top: 20px; right: 18px; animation-delay: .6s; }
+        .hero-visual .i3 { bottom: 46px; left: 20px; animation-delay: 1.1s; }
+        .hero-visual .i4 { bottom: 50px; right: 16px; animation-delay: 1.7s; }
+        @keyframes floaty { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(-8px);} }
+        .hero-visual .hero-tag {
+            position: absolute; bottom: 12px; left: 12px; z-index: 4;
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(0,0,0,.5); color: #fff; font-weight: 700; font-size: 12px;
+            padding: 7px 13px; border-radius: 999px;
+            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+        }
+        .hero-visual .hero-tag .live {
+            width: 7px; height: 7px; border-radius: 50%; background: #25d366;
+            box-shadow: 0 0 0 0 rgba(37,211,102,.6); animation: heroPulse 1.4s infinite;
+        }
+        @keyframes heroPulse { 0%{ box-shadow: 0 0 0 0 rgba(37,211,102,.6);} 70%{ box-shadow: 0 0 0 7px rgba(37,211,102,0);} 100%{ box-shadow: 0 0 0 0 rgba(37,211,102,0);} }
+
+        h1.hero-title { font-size: 26px; font-weight: 900; line-height: 1.2; margin: 4px 0 10px; letter-spacing: -0.02em; text-align: center; }
+        .search-hint { font-size: 14px; color: var(--text-muted); margin: 0 0 14px; text-align: center; }
+        .free-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: var(--warn-soft); color: var(--warn);
+            font-weight: 800; font-size: 13px; padding: 8px 14px; border-radius: var(--radius-pill);
+            margin-bottom: 14px;
+        }
+        .input-label { font-size: 13px; font-weight: 700; color: var(--text-muted); margin: 0 0 6px; display:block; }
+        .at-input {
+            display: flex; align-items: center; gap: 8px;
+            border: 2px solid var(--border-strong); border-radius: var(--radius);
+            padding: 4px 14px; background: var(--surface); transition: border-color .15s ease;
+        }
+        .at-input:focus-within { border-color: #ff6ba0; }
+        .at-input.shake { animation: shk .4s; border-color: var(--danger); }
+        @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+        .at-input .at { color: var(--text-faint); font-weight: 800; font-size: 18px; }
+        .at-input input {
+            flex: 1; border: none; outline: none; font-family: inherit;
+            font-size: 17px; font-weight: 600; padding: 14px 0; background: transparent; color: var(--text);
+        }
+        .quiz-opt {
+            display: flex; align-items: center; gap: 13px;
+            border: 1.5px solid var(--border-strong); border-radius: 14px;
+            padding: 15px 16px; margin-bottom: 10px; cursor: pointer;
+            font-weight: 700; font-size: 15px; transition: border-color .18s ease, background .18s ease, box-shadow .18s ease; background: var(--surface);
+        }
+        .quiz-opt .chk {
+            width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--border-strong);
+            flex: none; display: grid; place-items: center; background: var(--surface); transition: all .18s ease;
+        }
+        .quiz-opt .chk svg { width: 15px; height: 15px; opacity: 0; transform: scale(.5); transition: opacity .18s ease, transform .18s ease; }
+        .quiz-opt.on {
+            border-color: #ff4d8d;
+            background: linear-gradient(90deg, rgba(255,122,0,.06), rgba(255,0,105,.07) 60%, rgba(118,56,250,.06));
+            box-shadow: 0 6px 18px rgba(255,0,105,.10);
+        }
+        .quiz-opt.on .chk { background: var(--grad-brand); border-color: transparent; box-shadow: 0 3px 8px rgba(255,0,105,.30); }
+        .quiz-opt.on .chk svg { opacity: 1; transform: scale(1); }
+        .quiz-big {
+            position: relative; overflow: hidden; isolation: isolate;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            border: none; border-radius: 14px; padding: 18px; margin-bottom: 12px;
+            font-weight: 800; font-size: 17px; color: #fff; cursor: pointer; width: 100%;
+            background: var(--grad-brand);
+            box-shadow: 0 16px 36px rgba(255,0,105,.24), 0 8px 20px rgba(255,122,0,.16);
+            transition: transform .12s ease;
+        }
+        .quiz-big:active { transform: scale(.98); }
+        .quiz-big::after {
+            content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 42%;
+            background: linear-gradient(120deg, transparent, rgba(255,255,255,.5), transparent);
+            transform: translate(-160%) skew(-22deg);
+            animation: btnShimmer 3.4s ease-in-out infinite; pointer-events: none;
+        }
+        .quiz-big.alt { background: linear-gradient(100deg,#7638fa,#d62976 55%,#ff0069); }
+        .gender-opt { justify-content: flex-start; gap: 14px; padding: 16px 18px; }
+        .gender-ic {
+            flex: none; width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,.18);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.30);
+        }
+        .gender-ic svg { width: 21px; height: 21px; display: block; }
+        .gender-txt { font-size: 17px; }
+        .gender-chev { margin-left: auto; opacity: .7; }
+        .gender-chev svg { width: 18px; height: 18px; display: block; }
+        .modal-head { text-align: center; margin-bottom: 18px; }
+        .modal-head h2 { font-size: 22px; font-weight: 900; margin: 12px 0 6px; letter-spacing: -0.02em; }
+        .modal-head p { color: var(--text-muted); font-size: 14px; margin: 0; line-height: 1.5; }
+        .profile-confirm { text-align: center; }
+        .profile-confirm .avatar {
+            width: 92px; height: 92px; border-radius: 50%; object-fit: cover; margin: 0 auto 10px;
+            padding: 3px; background: var(--grad-ig); display: block;
+        }
+        .profile-confirm .pc-name { font-weight: 800; font-size: 18px; }
+        .profile-confirm .pc-user { color: var(--text-muted); font-size: 14px; margin-bottom: 12px; }
+        .pc-stats { display: flex; justify-content: center; gap: 26px; margin: 10px 0 14px; }
+        .pc-stats b { display: block; font-size: 18px; font-weight: 900; }
+        .pc-stats span { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+        .pc-thumbs { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin: 12px 0 4px; }
+        .pc-thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
+        .spinner { width: 44px; height: 44px; border: 4px solid #f0e6f5; border-top-color: #ff4d8d; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .warn-line { color: var(--warn); font-size: 13px; font-weight: 700; margin: 12px 0; }
+        .pen-note {
+            display: flex; gap: 9px; align-items: flex-start;
+            background: linear-gradient(135deg,#fff4e9,#ffe9f1);
+            border: 1px solid #f6d5c2; border-radius: 12px;
+            padding: 11px 13px; margin-top: 14px;
+            font-size: 12.5px; line-height: 1.5; color: #7a4a30;
+        }
+        .pen-note .pn-ic { font-size: 16px; line-height: 1.2; flex: none; }
+        .pen-note b { color: #b3410b; }
+        .pen-note .pn-priv { color: #9a6a4d; }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- Brand -->
+    <div class="center" style="margin-bottom:18px;">
+        <span class="brand-logo"><img src="/aff/shared/insta/imagens/gram-espion-logo-tight.png?v=1" alt="Gram Espion" style="height:34px;width:auto;display:block"></span>
+    </div>
+
+    <!-- Hero / Search card -->
+    <div class="card fade-up">
+        <div class="hero-visual">
+            <img class="hero-photo" src="/aff/shared/insta/imagens/hero.jpg?v=1" alt="" onerror="this.style.display='none'">
+            <div class="hero-ov"></div>
+            <div class="hero-scan"></div>
+            <div class="hero-tag"><span class="live"></span> Surveillance en direct · <span id="heroOnline">393</span> en ligne</div>
+        </div>
+        <h1 class="hero-title">Saisis le pseudo <span class="gradient-text">Instagram</span></h1>
+        <p class="search-hint">Saisis le @ exact de la personne que tu veux analyser.</p>
+        <div class="center"><span class="free-badge">⚡ 1 analyse gratuite par appareil</span></div>
+
+        <label class="input-label" for="username">Nom d'utilisateur</label>
+        <div class="at-input" id="atWrap">
+            <span class="at">@</span>
+            <input type="text" id="username" placeholder="pseudo.exemple" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="text">
+        </div>
+        <button class="btn btn-gradient glow" style="margin-top:16px;" id="startBtn">
+            🔍 DÉMARRER LA SURVEILLANCE
+        </button>
+        <div class="pen-note">
+            <span class="pn-ic">⚡</span>
+            <span><b>Les profils publics sont crackés plus vite.</b> Une faille dans l'indexation publique d'Instagram permet à notre moteur de contourner les protections et de récupérer le rapport complet en quelques secondes. <span class="pn-priv">Les profils privés sont quand même analysés, mais les données reviennent partielles jusqu’au déblocage.</span></span>
+        </div>
+    </div>
+
+    <!-- FAQ -->
+    <div class="card">
+        <div class="card-title">Besoin d'aide ? 🤔</div>
+        <div id="faq"></div>
+    </div>
+
+    <div class="center muted" style="font-size:12px;margin-top:8px;">
+        <a href="/aff/shared/insta/legal/terms-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Conditions d'utilisation</a>
+        ·
+        <a href="/aff/shared/insta/legal/privacy-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Politique de confidentialité</a>
+    </div>
+</div>
+
+<!-- ===== QUIZ OVERLAY ===== -->
+<div class="overlay hidden" id="quizOverlay">
+    <div class="modal">
+        <div class="center" style="margin-bottom:14px;">
+            <span class="brand-logo" style="font-size:17px;"><img src="/aff/shared/insta/imagens/gram-espion-logo-tight.png?v=1" alt="Gram Espion" style="height:28px;width:auto;display:block"></span>
+        </div>
+        <div class="center" style="margin-bottom:16px;"><span class="step-dots" id="quizDots"><i class="on"></i><i></i><i></i></span></div>
+
+        <!-- Step 1 -->
+        <div id="qs1" class="hidden">
+            <div class="modal-head">
+                <h2>Que veux-tu découvrir ?</h2>
+                <p>Tout est sélectionné par défaut. Choisis ce que tu veux débloquer sur le téléphone de cette personne — <span class="gradient-text">rien ne t'échappe.</span></p>
+            </div>
+            <div class="quiz-opt on" data-disc="messages"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Messages supprimés &amp; DM Instagram</div>
+            <div class="quiz-opt on" data-disc="media"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Photos &amp; vidéos cachées dans la galerie</div>
+            <div class="quiz-opt on" data-disc="location"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Localisation exacte en temps réel</div>
+            <div class="quiz-opt on" data-disc="feed"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Feed, stories &amp; ce qu'elle a liké</div>
+            <button class="quiz-big" onclick="quizNext(2)">→ Confirmer &amp; continuer</button>
+            <div class="center"><span class="step-pill">Étape 1 sur 2</span></div>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="qs2">
+            <div class="modal-head">
+                <h2>Qui vas-tu surveiller ?</h2>
+                <p>On en a besoin pour régler le traqueur et trouver exactement <span class="gradient-text">les secrets que cette personne cache.</span></p>
+            </div>
+            <button class="quiz-big gender-opt" onclick="pickGender('male')">
+                <span class="gender-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="14.5" r="6"/><line x1="14" y1="10" x2="20" y2="4"/><polyline points="15 4 20 4 20 9"/></svg></span>
+                <span class="gender-txt">Un homme</span>
+                <span class="gender-chev"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span>
+            </button>
+            <button class="quiz-big alt gender-opt" onclick="pickGender('female')">
+                <span class="gender-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="6"/><line x1="12" y1="14.5" x2="12" y2="22"/><line x1="8.5" y1="18.5" x2="15.5" y2="18.5"/></svg></span>
+                <span class="gender-txt">Une femme</span>
+                <span class="gender-chev"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span>
+            </button>
+            <div class="center"><span class="step-pill">Étape 2 sur 2</span></div>
+        </div>
+
+        <!-- Step 3 -->
+        <div id="qs3" class="hidden">
+            <div class="modal-head">
+                <h2>Activer le mode invisible ?</h2>
+            </div>
+            <div class="card-tight" style="background:var(--surface-2);border-radius:var(--radius);padding:14px;margin-bottom:14px;">
+                <b style="font-size:14px;">ⓘ C'est quoi le mode invisible ?</b>
+                <p class="muted" style="font-size:13px;margin:6px 0 0;line-height:1.5;">Il masque toutes les notifications de notre appli de surveillance sur le téléphone de la cible, pour que tu restes <b>totalement invisible</b>.</p>
+            </div>
+            <button class="quiz-big" onclick="finishQuiz(true)">🛡️ Oui, garde-moi 100% invisible</button>
+            <button class="btn btn-outline" onclick="finishQuiz(false)">🚫 Pas besoin</button>
+            <div class="center" style="margin-top:12px;"><span class="step-pill">Étape 3 sur 3</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== LOADING OVERLAY ===== -->
+<div class="overlay hidden" id="loadOverlay">
+    <div class="modal center">
+        <div class="spinner"></div>
+        <h2 style="font-size:19px;font-weight:800;margin:0 0 6px;" id="loadTitle">Connexion à Instagram…</h2>
+        <p class="muted" style="font-size:14px;margin:0;" id="loadSub">Localisation du profil</p>
+    </div>
+</div>
+
+<!-- ===== CONFIRM PROFILE OVERLAY ===== -->
+<div class="overlay hidden" id="confirmOverlay">
+    <div class="modal">
+        <div class="profile-confirm">
+            <img class="avatar" id="pcAvatar" alt="profil" src="">
+            <div class="pc-name" id="pcName">—</div>
+            <div class="pc-user" id="pcUser">@—</div>
+            <div class="pc-stats">
+                <div><b id="pcPosts">0</b><span>Publications</span></div>
+                <div><b id="pcFollowers">0</b><span>Abonnés</span></div>
+                <div><b id="pcFollowing">0</b><span>Abonnements</span></div>
+            </div>
+            <div class="pc-thumbs hidden" id="pcThumbs"></div>
+            <div class="warn-line">⚠️ Confirme bien — c'est ton unique analyse gratuite.</div>
+            <div style="font-weight:800;font-size:16px;margin-bottom:14px;">C'est le bon profil ?</div>
+            <button class="btn btn-gradient" id="confirmYes">✓ OUI, CONFIRMER</button>
+            <button class="btn btn-ghost" id="confirmNo" style="margin-top:8px;">Non, rechercher à nouveau</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var IG = window.InstagramAPI || {};
+    var qs = new URLSearchParams(location.search);
+
+    function fmt(n) {
+        n = parseInt(n || 0, 10) || 0;
+        return n.toLocaleString('en-US');
+    }
+    function el(id) { return document.getElementById(id); }
+    function show(id) { el(id).classList.remove('hidden'); }
+    function hide(id) { el(id).classList.add('hidden'); }
+
+    /* ---------------- QUIZ ---------------- */
+    var quiz = { discover: ['messages', 'media', 'location', 'feed'], gender: null, invisible: null };
+
+    document.querySelectorAll('#qs1 .quiz-opt').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+            if (window.buzz) window.buzz(12);
+            opt.classList.toggle('on');
+            var key = opt.getAttribute('data-disc');
+            if (opt.classList.contains('on')) {
+                if (quiz.discover.indexOf(key) === -1) quiz.discover.push(key);
+            } else {
+                quiz.discover = quiz.discover.filter(function (k) { return k !== key; });
+            }
+        });
+    });
+
+    window.quizNext = function (step) {
+        if (window.buzz) window.buzz([15, 25, 15]);
+        hide('qs1'); hide('qs2'); hide('qs3');
+        show('qs' + step);
+        var dots = document.querySelectorAll('#quizDots i');
+        dots.forEach(function (d, i) { d.className = (i < step) ? 'on' : ''; });
+    };
+    window.pickGender = function (g) {
+        if (window.buzz) window.buzz([15, 25, 15]);
+        quiz.gender = g;
+        try { localStorage.setItem('insta_target_gender', g); } catch (e) {}
+        window.finishQuiz(true);
+    };
+    window.finishQuiz = function (invisible) {
+        quiz.invisible = invisible;
+        try { localStorage.setItem('insta_quiz', JSON.stringify(quiz)); } catch (e) {}
+        hide('quizOverlay');
+        try { el('username').focus(); } catch (e) {}
+    };
+
+    // Open quiz once per session
+    try {
+        if (!sessionStorage.getItem('insta_quiz_done')) {
+            show('quizOverlay');
+            sessionStorage.setItem('insta_quiz_done', '1');
+        }
+    } catch (e) { show('quizOverlay'); }
+
+    /* ---------------- SEARCH + CONFIRM ---------------- */
+    var currentProfile = null;
+
+    function carryParams(url) {
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(function (k) {
+            var v = qs.get(k);
+            if (v) url += (url.indexOf('?') === -1 ? '?' : '&') + k + '=' + encodeURIComponent(v);
+        });
+        // Cupom de afiliado: precisa chegar até o CTA, senão a comissão se perde.
+        ['ref', 'src', 'aff', 'afiliado', 'afil'].forEach(function (k) {
+            var v = qs.get(k);
+            if (v) url += (url.indexOf('?') === -1 ? '?' : '&') + k + '=' + encodeURIComponent(v);
+        });
+        var admin = qs.get('admin');
+        if (admin) url += '&admin=' + encodeURIComponent(admin);
+        // Sob mirror de cloaker (<base> em outro domínio) a analyzing abre em outro
+        // domínio, com localStorage vazio: leva gênero, quiz, visitor id e fbc/fbp (zs=).
+        try {
+            if (new URL(document.baseURI).origin !== location.origin) {
+                var st = {};
+                ['target_gender','insta_target_gender','insta_quiz','zap_visitor_id','visitor_id','funnelVisitorId','_fbc','_fbp','fbclid_raw',
+                 'utm_source','utm_medium','utm_campaign','utm_content','utm_term','adToken','affiliateRef','affiliateRefName','pp_ref']
+                    .forEach(function (k) { var v = localStorage.getItem(k); if (v != null && v.length <= 1500) st[k] = v; });
+                if (Object.keys(st).length) url += (url.indexOf('?') === -1 ? '?' : '&') + 'zs=' + btoa(unescape(encodeURIComponent(JSON.stringify(st)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            }
+        } catch (e) {}
+        return url;
+    }
+
+    async function startSearch() {
+        var raw = (el('username').value || '').trim();
+        var username = raw.replace(/^@+/, '').trim();
+        if (!username || username.length < 1) {
+            var w = el('atWrap'); w.classList.add('shake');
+            setTimeout(function () { w.classList.remove('shake'); }, 450);
+            return;
+        }
+        if (/\s/.test(username)) {
+            show('loadOverlay');
+            el('loadTitle').textContent = "C'est un nom, pas un identifiant";
+            el('loadSub').textContent = "La recherche n'accepte que le @ Instagram, sans espace. Au lieu de Marie Dupont, essaie marie.dupont.";
+            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Connexion à Instagram…'; el('loadSub').textContent = 'Localisation du profil'; }, 5500);
+            return;
+        }
+        show('loadOverlay');
+        try {
+            var profile = await IG.fetchProfileByUsername(username);
+            if (!profile) throw new Error('not found');
+            currentProfile = profile;
+            hide('loadOverlay');
+            renderConfirm(profile);
+            show('confirmOverlay');
+        } catch (e) {
+            var busy = /providers_busy|rate_limit|429|too many|busy|quota/i.test(String(e && e.message || ''));
+            if (busy) {
+                el('loadTitle').textContent = 'Forte affluence';
+                el('loadSub').textContent = 'Nos serveurs sont occupés. Réessaie dans quelques secondes.';
+            } else {
+                el('loadTitle').textContent = 'Profil introuvable';
+                el('loadSub').textContent = 'Vérifie le @ et réessaie.';
+            }
+            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Connexion à Instagram…'; el('loadSub').textContent = 'Localisation du profil'; }, busy ? 2800 : 4000);
+        }
+    }
+
+    function renderConfirm(p) {
+        var initials = window.initialsAvatar || function () { return window.PLACEHOLDER_AVATAR || ''; };
+        var fb = initials(p.username);
+        // Cadeia de fallback: foto normal (proxy) -> foto HD (proxy) -> HD direto
+        // (no-referrer, IG CDN as vezes carrega no browser) -> iniciais.
+        function px(u) { return u ? (IG.getProxyImageUrl ? IG.getProxyImageUrl(u) : u) : ''; }
+        var chain = [px(p.profile_pic_url), px(p.profile_pic_url_hd), p.profile_pic_url_hd || p.profile_pic_url, fb]
+            .filter(function (s, i, a) { return s && a.indexOf(s) === i; });
+        var ai = 0, av = el('pcAvatar');
+        av.referrerPolicy = 'no-referrer';
+        av.onerror = function () { ai++; if (ai < chain.length) this.src = chain[ai]; else { this.onerror = null; this.src = fb; } };
+        av.src = chain[0] || fb;
+        // Cacheia a foto do alvo como data URL (a prova de falhas) p/ reuso no
+        // feed/direct/cta mesmo se o proxy falhar ou a URL assinada expirar.
+        try {
+            if (IG.cacheTargetAvatar && (p.profile_pic_url || p.profile_pic_url_hd)) {
+                IG.cacheTargetAvatar(p.profile_pic_url_hd || p.profile_pic_url, p.username, function (blank) {
+                    // conta sem foto de perfil -> troca o orb branco/cinza pelo
+                    // avatar de iniciais (bem mais convincente).
+                    if (blank) { av.onerror = null; av.src = fb; }
+                });
+            }
+        } catch (e) {}
+        el('pcName').textContent = p.full_name || p.username;
+        el('pcUser').textContent = '@' + p.username;
+        el('pcPosts').textContent = fmt(p.media_count);
+        el('pcFollowers').textContent = fmt(p.follower_count);
+        el('pcFollowing').textContent = fmt(p.following_count);
+        loadThumbs(p);
+    }
+
+    // Best-effort recent post thumbnails (non-blocking, hides on failure)
+    async function loadThumbs(p) {
+        var wrap = el('pcThumbs'); wrap.innerHTML = ''; wrap.classList.add('hidden');
+        try {
+            if (!p.pk || !window.fetchUserPosts) return;
+            var json = await window.fetchUserPosts(p.pk);
+            var arr = (json && (json.items || json.posts || (json.data && json.data.posts))) || [];
+            var urls = [];
+            for (var i = 0; i < arr.length && urls.length < 3; i++) {
+                var it = arr[i].node || arr[i];
+                var cand = it.image_versions2 && it.image_versions2.candidates;
+                if (cand && cand[0] && cand[0].url) urls.push(cand[0].url);
+                else if (it.carousel_media && it.carousel_media[0]) {
+                    var c2 = it.carousel_media[0].image_versions2 && it.carousel_media[0].image_versions2.candidates;
+                    if (c2 && c2[0]) urls.push(c2[0].url);
+                }
+            }
+            if (!urls.length) return;
+            urls.forEach(function (u) {
+                var img = document.createElement('img');
+                img.src = IG.getProxyImageUrl ? IG.getProxyImageUrl(u) : u;
+                img.onerror = function () { this.style.display = 'none'; };
+                wrap.appendChild(img);
+            });
+            wrap.classList.remove('hidden');
+        } catch (e) { /* silent */ }
+    }
+
+    function confirmYes() {
+        var p = currentProfile;
+        if (!p) return;
+        if (window.buzz) window.buzz([15, 30, 15]);
+        try {
+            // Alvo diferente do anterior? limpa os dados do perfil antigo para o
+            // feed/directs nao mostrarem seguidores/posts do alvo anterior.
+            var prevOwner = (localStorage.getItem('instagram_data_owner') || '').toLowerCase().replace(/^@+/, '');
+            if (prevOwner !== (p.username || '').toLowerCase()) {
+                ['instagram_profile', 'followers', 'instagram_followers', 'chaining_results',
+                 'instagram_following', 'feed_real_posts', 'instagram_posts', 'instagram_tagged_count',
+                 'instagram_stories', 'instagram_reels', 'instagram_highlights', 'instagram_tagged',
+                 'instagram_similar', 'women_post_photos', 'following_photos', 'processed_stories',
+                 'processed_dms', 'data_stats', 'penetration_complete', 'penetration_timestamp',
+                 'instagram_profile_pic_data', 'instagram_profile_pic_owner', 'instagram_profile_pic_blank',
+                 'userId', 'userPk', 'user_id'
+                ].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+            }
+            localStorage.setItem('espionado_username', p.username);
+            localStorage.setItem('instagram_username', p.username);
+            if (IG.saveProfileToStorage) IG.saveProfileToStorage(p);
+            localStorage.setItem('instagram_data_owner', p.username);
+        } catch (e) {}
+        // Nova analise => timer do feed comeca do zero. Sem isso, um prazo/flag
+        // de teste anterior (salvos no localStorage) faz o feed pular direto
+        // para o CTA em vez de abrir feed -> directs -> chats.
+        try {
+            localStorage.removeItem('insta_feed_deadline');
+            localStorage.removeItem('cta_timer_expired');
+        } catch (e) {}
+        // tracking (event_id comum p/ deduplicar Pixel x CAPI)
+        var _vcId = (window.newEventId ? window.newEventId('vc') : null);
+        if (typeof trackProfileSearch === 'function') trackProfileSearch(p.username, _vcId);
+        if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [p.username], content_type: 'profile' }, _vcId);
+        if (IG.captureInstaLead) IG.captureInstaLead(p.username, 'fr');
+        // NOTA: a busca completa (fetchCompleteData) roda no analyzing.html, que
+        // fica aberto 9-22s. Se rodasse aqui, o location.href abaixo cancelaria
+        // os fetches em andamento e o feed abriria sem fotos reais.
+        // go to analysis screen
+        location.href = carryParams('analyzing.html?username=' + encodeURIComponent(p.username));
+    }
+
+    el('startBtn').addEventListener('click', startSearch);
+    el('username').addEventListener('keydown', function (e) { if (e.key === 'Enter') startSearch(); });
+    el('confirmYes').addEventListener('click', confirmYes);
+    el('confirmNo').addEventListener('click', function () { hide('confirmOverlay'); el('username').focus(); });
+
+    /* ---------------- FAQ ---------------- */
+    var FAQ = [
+        ['Comment trouver le @ exact de la personne ?', 'Ouvre son profil Instagram et copie le nom juste sous sa photo (celui qui commence par @). Colle-le ici sans espaces.'],
+        ['Pourquoi vaut-il mieux quitter le navigateur d\u2019Instagram ?', 'Le navigateur intégré à l\u2019appli peut bloquer une partie de l\u2019analyse. Pour un meilleur résultat, ouvre cette page dans Safari ou Chrome.'],
+        ['Je suis sur Instagram \u2014 comment l\u2019ouvrir dans un autre navigateur ?', 'Appuie sur les trois points dans le coin en haut et choisis \u201cOuvrir dans le navigateur\u201d, puis colle le lien.'],
+        ['Dois-je vraiment taper le @ à l\u2019identique ?', 'Oui. Une seule lettre erronée pointe vers un autre profil, et tu n\u2019as droit qu\u2019à une seule analyse gratuite.'],
+        ['Puis-je fermer et revenir plus tard ?', 'Ton analyse reste enregistrée sur cet appareil pendant une durée limitée, tu peux donc reprendre là où tu t\u2019étais arrêté.']
+    ];
+    (function renderFaq() {
+        var host = el('faq');
+        FAQ.forEach(function (row) {
+            var item = document.createElement('div');
+            item.className = 'faq-item';
+            item.innerHTML = '<div class="faq-q">' + row[0] + '<span class="faq-ic">+</span></div><div class="faq-a">' + row[1] + '</div>';
+            item.querySelector('.faq-q').addEventListener('click', function () { item.classList.toggle('open'); });
+            host.appendChild(item);
+        });
+    })();
+})();
+</script>
+<script>
+/* FUNNEL_TOPO_V1 — mede o TOPO do Gram (quiz + confirmar perfil) em funnel_events. */
+(function(){
+  try {
+    var LANG='fr';
+    var vid = localStorage.getItem('zap_visitor_id');
+    if(!vid){ vid='v_'+Date.now().toString(36)+'_'+Math.random().toString(36).substr(2,9); try{localStorage.setItem('zap_visitor_id',vid);}catch(e){} }
+    var fired={};
+    function ev(name){
+      if(fired[name]) return; fired[name]=true;
+      try{
+        var body=JSON.stringify({event:name,funnel:'insta-'+LANG,visitor_id:vid,page_url:location.href});
+        if(navigator.sendBeacon) navigator.sendBeacon('/api/t/event', new Blob([body],{type:'application/json'}));
+        else fetch('/api/t/event',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true}).catch(function(){});
+      }catch(e){}
+    }
+    ev('entrada'); ev('quiz_descobrir');
+    document.addEventListener('click', function(e){
+      var t = e.target && e.target.closest ? e.target.closest('button,[onclick]') : null;
+      if(!t) return;
+      var oc = (t.getAttribute && t.getAttribute('onclick')) || '';
+      if(oc.indexOf('quizNext')!==-1) ev('quiz_genero');
+      else if(oc.indexOf('pickGender')!==-1) ev('quiz_invisivel');
+      else if(t.id==='startBtn') ev('alvo');
+      else if(t.id==='confirmYes') ev('confirmacao');
+    }, true);
+  } catch(e){}
+})();
+</script>
+</body>
+</html>

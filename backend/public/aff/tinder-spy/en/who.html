@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Tinder Detect — Who are we looking for</title>
+<link rel="stylesheet" href="/aff/shared/tinder/css/tinder-theme.css?v=who2">
+<link rel="icon" href="/aff/shared/tinder/img/tinder-flame.svg">
+</head>
+<body data-pn>
+
+<div class="tinder-topbar">
+    <div class="tinder-logo"><img class="flame" src="/aff/shared/tinder/img/tinder-flame.svg" alt=""> Tinder<span class="hl">Detect</span></div>
+    <span class="tinder-live"><i class="dot-live"></i> <span id="tinderViewers">412</span> online</span>
+</div>
+
+<div class="wrap intake">
+    <div id="who">
+        <div class="intake-nav">
+            <button class="back" type="button" onclick="location.href=TinderCore.carry('index.html')">← Change</button>
+            <span class="meta">Step 2 of 4</span>
+        </div>
+        <div class="intake-bar" aria-hidden="true"><i class="done"></i><i class="on"></i><i></i><i></i></div>
+
+        <div class="intake-head">
+            <h1>Who are we looking for?</h1>
+            <p>Every Tinder card shows a name and an age. Type both — that’s how we tell <span class="pn-obj">them</span> apart.</p>
+        </div>
+
+        <div class="tcard-mini" aria-hidden="true">
+            <img class="flame-bg" src="/aff/shared/tinder/img/tinder-flame.svg" alt="">
+            <div class="shade"></div>
+            <div class="who">
+                <div class="nm">
+                    <span id="previewName" class="ph">Name</span><span id="previewAge" class="ag ph"></span>
+                </div>
+                <div class="hint">Tinder card</div>
+            </div>
+        </div>
+
+        <div class="card intake-form">
+            <div class="pair">
+                <div class="grow">
+                    <div class="field-label"><span class="pn-poss pn-cap">Their</span> full name</div>
+                    <div class="field">
+                        <input id="fullName" type="text" autocapitalize="words" autocomplete="off"
+                               spellcheck="false" placeholder="First and last name"
+                               maxlength="60" enterkeyhint="next">
+                    </div>
+                    <div id="nerr" class="tiny hl-danger" style="display:none;margin-top:7px">Enter first and last name.</div>
+                </div>
+                <div class="agecol">
+                    <div class="field-label">Age</div>
+                    <div class="field">
+                        <input id="age" type="tel" inputmode="numeric" autocomplete="off"
+                               placeholder="Age" maxlength="2" enterkeyhint="done">
+                    </div>
+                    <div id="aerr" class="tiny hl-danger" style="display:none;margin-top:7px">18–80</div>
+                </div>
+            </div>
+
+            <div class="intake-trust">🔒 <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
+
+            <button class="btn btn-primary btn-pulse" id="nextBtn" onclick="goSearch()">
+                Continue →
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="/aff/shared/tinder/js/tinder-core.js?v=faces1"></script>
+<script src="/aff/shared/tinder/js/tinder-widgets.js?v=order1"></script>
+<script>
+(function () {
+    var C = window.TinderCore;
+
+    if (C.gateIntake('who')) return;
+
+    C.track.init();
+    try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
+    C.applyPronouns();
+    C.track.step('who');
+    C.track.fire('ViewContent', { content_name: 'Name and Age', content_category: 'Funnel Step', value: 47, currency: 'USD' });
+
+    var nameEl = document.getElementById('fullName');
+    var ageEl = document.getElementById('age');
+    var prevName = document.getElementById('previewName');
+    var prevAge = document.getElementById('previewAge');
+
+    if (C.askedFullName()) nameEl.value = C.askedFullName();
+    if (C.askedAge()) ageEl.value = String(C.askedAge());
+
+    function cleanName(raw) {
+        return String(raw || '').trim().replace(/\s+/g, ' ');
+    }
+    function paintPreview() {
+        var first = cleanName(nameEl.value).split(' ')[0] || '';
+        var age = String(ageEl.value || '').replace(/\D/g, '');
+        prevName.textContent = first || 'Name';
+        prevName.classList.toggle('ph', !first);
+        prevAge.textContent = age ? (', ' + age) : '';
+        prevAge.classList.toggle('ph', !age);
+    }
+    paintPreview();
+
+    nameEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); ageEl.focus(); }
+    });
+    ageEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); goSearch(); }
+    });
+    nameEl.addEventListener('input', function () {
+        document.getElementById('nerr').style.display = 'none';
+        paintPreview();
+    });
+    ageEl.addEventListener('input', function () {
+        document.getElementById('aerr').style.display = 'none';
+        paintPreview();
+    });
+
+    function shake(el) {
+        if (!el) return;
+        el.classList.add('shake');
+        setTimeout(function () { el.classList.remove('shake'); }, 500);
+    }
+
+    window.goSearch = function () {
+        var name = cleanName(nameEl.value);
+        var age = parseInt(String(ageEl.value || '').replace(/\D/g, ''), 10);
+        var ok = true;
+
+        if (name.length < 3 || name.length > 60 || name.split(' ').length < 2
+            || !/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .'-]*$/.test(name)) {
+            document.getElementById('nerr').style.display = 'block';
+            shake(nameEl.closest('.field'));
+            ok = false;
+        } else { document.getElementById('nerr').style.display = 'none'; }
+
+        if (!(age >= 18 && age <= 80)) {
+            document.getElementById('aerr').style.display = 'block';
+            shake(ageEl.closest('.field'));
+            ok = false;
+        } else { document.getElementById('aerr').style.display = 'none'; }
+
+        if (!ok) return;
+
+        C.state.set('target_name', name);
+        C.state.set('target_age', age);
+        location.href = C.carry('search.html');
+    };
+
+    try { nameEl.focus(); } catch (e) {}
+})();
+</script>
+</body>
+</html>

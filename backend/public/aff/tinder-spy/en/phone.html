@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Tinder Detect — Find their Tinder</title>
+<link rel="stylesheet" href="/aff/shared/tinder/css/tinder-theme.css">
+<link rel="icon" href="/aff/shared/tinder/img/tinder-flame.svg">
+<style>
+    .phone-row { display: flex; gap: 10px; align-items: stretch; }
+    .ddi {
+        flex: 0 0 120px; min-height: 54px; appearance: none; -webkit-appearance: none;
+        color-scheme: dark;
+        background-color: var(--bg-soft);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a9aad' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 10px center;
+        border: 1.5px solid var(--line); border-radius: 14px;
+        color: #f4f4f7; -webkit-text-fill-color: #f4f4f7;
+        font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.2;
+        padding: 14px 28px 14px 12px; cursor: pointer;
+    }
+    .ddi option { background: #1d1d28; color: #f4f4f7; }
+    .ddi:focus { outline: none; border-color: var(--accent); }
+    .phone-row .field { flex: 1; min-width: 0; }
+
+    .shield-ring {
+        width: 120px; height: 120px; margin: 0 auto; border-radius: 50%;
+        display: grid; place-items: center; font-size: 40px;
+        background: radial-gradient(circle at 50% 40%, rgba(255,88,100,.18), var(--card-2));
+        border: 2px solid rgba(255,88,100,.4);
+    }
+    #avatarWrap .av-ring { width: 124px; height: 124px; }
+    #avatarWrap .av { width: 116px; height: 116px; }
+
+    .load-ov {
+        position: fixed; inset: 0; z-index: 80;
+        background: rgba(10, 10, 15, .96);
+        display: none; place-items: center; text-align: center;
+        padding: 28px 24px;
+    }
+    .load-ov.on { display: grid; }
+    .load-spin {
+        width: 52px; height: 52px; margin: 0 auto 18px;
+        border: 3.5px solid rgba(255, 88, 100, .22);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: sp .7s linear infinite;
+    }
+    .load-ov h2 { font-size: 20px; margin: 0 0 8px; }
+    .load-ov p { font-size: 15px; color: var(--muted); margin: 0; min-height: 22px; }
+</style>
+</head>
+<body data-pn>
+
+<div class="tinder-topbar">
+    <div class="tinder-logo"><img class="flame" src="/aff/shared/tinder/img/tinder-flame.svg" alt=""> Tinder<span class="hl">Detect</span></div>
+    <span class="tinder-live"><i class="dot-live"></i> <span id="tinderViewers">412</span> online</span>
+</div>
+
+<div class="wrap intake">
+
+    <div id="search">
+        <div class="intake-nav">
+            <button class="back" type="button" onclick="location.href=TinderCore.carry('search.html')">← Instagram</button>
+            <span class="meta">Step 4 of 4</span>
+        </div>
+        <div class="intake-bar" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i></div>
+
+        <div class="intake-head">
+            <div class="id-chip" id="idChip"></div>
+            <h1>Now <span class="pn-poss">their</span> WhatsApp</h1>
+            <p>The number confirms it&rsquo;s the same person.</p>
+        </div>
+
+        <div class="card intake-form">
+            <div class="field-label"><span class="pn-poss pn-cap">Their</span> WhatsApp number</div>
+            <div class="phone-row" id="phoneRow">
+                <select class="ddi" id="countryCode" aria-label="Country code">
+                    <option value="+1">🇺🇸 +1</option>
+                    <option value="+55">🇧🇷 +55</option>
+                    <option value="+44">🇬🇧 +44</option>
+                    <option value="+351">🇵🇹 +351</option>
+                    <option value="+34">🇪🇸 +34</option>
+                </select>
+                <div class="field">
+                    <input id="phone" type="tel" inputmode="numeric" autocomplete="off"
+                           placeholder="area code + number" maxlength="15" enterkeyhint="search">
+                </div>
+            </div>
+            <div id="perr" class="tiny hl-danger" style="display:none;margin-top:7px">Enter the area code and number — without the country code.</div>
+
+            <div class="intake-trust">🔒 <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
+
+            <button class="btn btn-primary btn-pulse" id="findBtn" onclick="findAccount()">
+                <span id="findLabel">🔍 Find <span class="pn-poss">their</span> Tinder</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="confirm" style="display:none">
+        <div class="center mb16">
+            <span class="chip chip-ok mb10" id="foundChip">✓ TINDER ACCOUNT FOUND</span>
+
+            <div id="avatarWrap" style="display:none;margin:8px auto 8px">
+                <div class="av-ring" style="margin:0 auto">
+                    <img id="avImg" class="av" alt="">
+                </div>
+            </div>
+            <div id="avShield" style="display:none;margin:8px auto 8px">
+                <div class="shield-ring"><img src="/aff/shared/tinder/img/tinder-flame.svg" alt="" style="width:42px;height:50px"></div>
+            </div>
+
+            <h2 id="cName" style="margin-bottom:4px">—</h2>
+            <div class="tiny" id="cMeta">—</div>
+        </div>
+
+        <p class="center" id="cAsk" style="font-size:17px;font-weight:800;margin:10px 0 6px;color:var(--text)">Is this <span class="pn-obj">them</span>?</p>
+        <p class="tiny center" id="cAskSub" style="margin:0 auto 16px;max-width:280px">This is your one free look. Confirm it&rsquo;s <span class="pn-obj">them</span>.</p>
+
+        <button class="btn btn-primary btn-pulse" id="cYes" onclick="runScan()">
+            ✓ Yes — open <span class="pn-poss">their</span> Tinder
+        </button>
+        <button class="btn btn-ghost mt10" onclick="backToSearch()">No, search again</button>
+        <div class="tiny center mt14">🔒 <span class="pn-pron pn-cap">They</span> <span class="pn-be">are</span> never notified. No login required.</div>
+
+        <div id="preScan" style="display:none">
+            <span id="preMatches"></span><span id="prePhotos"></span>
+            <div id="preStrip"></div>
+        </div>
+    </div>
+</div>
+
+<div class="load-ov" id="loadOv">
+    <div>
+        <div class="load-spin"></div>
+        <h2 id="loadTitle">Tracing their Tinder…</h2>
+        <p id="loadSub">Matching the profile photo</p>
+    </div>
+</div>
+
+<script src="/aff/shared/tinder/js/tinder-ddi.js"></script>
+<script src="/aff/shared/tinder/js/tinder-core.js?v=faces1"></script>
+<script src="/aff/shared/tinder/js/tinder-widgets.js?v=order1"></script>
+<script>
+(function () {
+    var C = window.TinderCore;
+
+    if (C.gateIntake('phone')) return;
+
+    var igSaved = String(C.state.get('ig', '') || '').replace(/^@+/, '');
+
+    C.track.init();
+    try { TinderWidgets.init({ toasts: false, viewers: true }); } catch (e) {}
+    C.applyPronouns();
+    var first = C.askedFirstName();
+    var age = C.askedAge();
+    if (first) {
+        var h1 = document.querySelector('.intake-head h1');
+        if (h1) h1.textContent = 'Now ' + first + "'s WhatsApp";
+    }
+    C.track.step('phone');
+    C.track.fire('ViewContent', { content_name: 'Phone Capture', content_category: 'Funnel - Lead Step', value: 47, currency: 'USD' });
+
+    var chipBits = [];
+    if (first) chipBits.push(age ? (first + ', ' + age) : first);
+    if (igSaved) chipBits.push('@' + igSaved.toLowerCase());
+    document.getElementById('idChip').textContent = chipBits.join(' · ');
+
+    var PH_EX = {
+        '+1': '555 123 4567', '+44': '7700 900123', '+55': '11 98765 4321',
+        '+351': '912 345 678', '+34': '612 345 678', '+33': '6 12 34 56 78',
+        '+49': '1512 3456789', '+39': '312 345 6789', '+52': '55 1234 5678',
+        '+54': '11 1234 5678', '+57': '301 234 5678'
+    };
+
+    var sel = document.getElementById('countryCode');
+    var ddis = window.TINDER_DDI || [];
+    if (ddis.length) {
+        sel.innerHTML = '';
+        ddis.forEach(function (d) {
+            var o = document.createElement('option');
+            o.value = d.v;
+            o.textContent = d.t;
+            sel.appendChild(o);
+        });
+    }
+
+    function setDdi(code) {
+        if (!code) return;
+        var want = code.charAt(0) === '+' ? code : '+' + code;
+        for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value === want) { sel.selectedIndex = i; break; }
+        }
+        document.getElementById('phone').placeholder = PH_EX[sel.value] || 'area code + number';
+    }
+    function setDdiFromIso(iso) {
+        if (C.applyDdiToSelect(sel, iso)) {
+            document.getElementById('phone').placeholder = PH_EX[sel.value] || 'area code + number';
+            return true;
+        }
+        return false;
+    }
+    function paintPlaceConfirm() {
+        var city = C.leadCity();
+        var dossier = C.dossier();
+        var meta = 'Active ' + dossier.lastActiveMin + ' min ago';
+        if (city) meta = city + ' · ' + meta;
+        var el = document.getElementById('cMeta');
+        if (el) el.textContent = meta;
+    }
+    sel.addEventListener('change', function () {
+        document.getElementById('phone').placeholder = PH_EX[sel.value] || 'area code + number';
+        C.state.set('ddi', sel.value);
+        C.state.set('ddi_user', true);
+    });
+
+    if (C.state.get('ddi_user') && C.state.get('ddi', '')) {
+        setDdi(C.state.get('ddi'));
+    } else {
+        var cachedCc = C.state.get('geo_cc', '');
+        if (cachedCc) setDdiFromIso(cachedCc);
+        C.api.geo(4).then(function (j) {
+            if (C.state.get('ddi_user')) return;
+            var iso = (j && j.geo && j.geo.country_code) || C.state.get('geo_cc', '');
+            if (iso && setDdiFromIso(iso)) C.state.set('ddi', sel.value);
+        }).catch(function () {});
+    }
+
+    function ddiDigits() { return sel.value.replace(/\D/g, ''); }
+
+    function localPart(raw) {
+        var phone = String(raw || '').replace(/\D/g, '');
+        if (phone.charAt(0) === '0' && phone.length > 8) phone = phone.slice(1);
+        var cc = ddiDigits();
+        if (cc.length >= 1 && phone.indexOf(cc) === 0 && phone.length > cc.length + 6) {
+            phone = phone.slice(cc.length);
+        }
+        return phone;
+    }
+
+    function fullPhone(local) {
+        return ddiDigits() + localPart(local);
+    }
+
+    function splitKnown(digits) {
+        var list = (window.TINDER_DDI || []).map(function (d) { return d.v.replace(/\D/g, ''); });
+        list.sort(function (a, b) { return b.length - a.length; });
+        var seen = {};
+        for (var i = 0; i < list.length; i++) {
+            var cc = list[i];
+            if (seen[cc]) continue;
+            seen[cc] = 1;
+            if (cc && digits.indexOf(cc) === 0 && digits.length > cc.length + 6) {
+                return { ddi: '+' + cc, local: digits.slice(cc.length) };
+            }
+        }
+        return { ddi: null, local: digits };
+    }
+
+    window.backToSearch = function () {
+        hideLoad();
+        document.getElementById('confirm').style.display = 'none';
+        document.getElementById('search').style.display = 'block';
+        window.scrollTo(0, 0);
+    };
+
+    var loadTick = null;
+    function showLoad() {
+        var pers = C.persona();
+        document.getElementById('loadTitle').textContent = 'Tracing ' + pers.poss + ' Tinder…';
+        var lines = [
+            'Matching the profile photo',
+            'Searching Tinder',
+            'Looking for a hidden account'
+        ];
+        var i = 0;
+        document.getElementById('loadSub').textContent = lines[0];
+        document.getElementById('loadOv').classList.add('on');
+        if (loadTick) clearInterval(loadTick);
+        loadTick = setInterval(function () {
+            i = (i + 1) % lines.length;
+            document.getElementById('loadSub').textContent = lines[i];
+        }, 900);
+    }
+    function hideLoad() {
+        if (loadTick) { clearInterval(loadTick); loadTick = null; }
+        document.getElementById('loadOv').classList.remove('on');
+    }
+
+    document.getElementById('phone').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); findAccount(); }
+    });
+    document.getElementById('phone').addEventListener('input', function () { document.getElementById('perr').style.display = 'none'; });
+
+    function shake(el) {
+        if (!el) return;
+        el.classList.add('shake');
+        setTimeout(function () { el.classList.remove('shake'); }, 500);
+    }
+
+    window.findAccount = function () {
+        var ig = C.state.get('ig', '');
+        var local = localPart(document.getElementById('phone').value);
+        var ph = fullPhone(local);
+
+        if (local.length < 8 || ph.length < 10 || ph.length > 15) {
+            document.getElementById('perr').style.display = 'block';
+            shake(document.getElementById('phoneRow'));
+            return;
+        }
+        document.getElementById('perr').style.display = 'none';
+
+        var btn = document.getElementById('findBtn');
+        btn.disabled = true;
+        showLoad();
+        var shownAt = Date.now();
+
+        C.state.set('phone', ph);
+        C.state.set('ddi', sel.value);
+        var leadExtra = { phone_number: ph };
+        if (ig) leadExtra.ig_handle = ig;
+        C.track.lead(leadExtra);
+        C.track.fire('Lead', {
+            content_name: 'Phone Number Submitted',
+            content_category: 'Tinder Monitoring',
+            value: 47,
+            currency: 'USD'
+        });
+
+        function finishOk(r) {
+            renderConfirm(r || { found: false }, ig);
+            document.getElementById('search').style.display = 'none';
+            document.getElementById('confirm').style.display = 'block';
+            hideLoad();
+            btn.disabled = false;
+            document.getElementById('findLabel').innerHTML = '🔍 Find ' + C.persona().poss + ' Tinder';
+            window.scrollTo(0, 0);
+        }
+        function finishFail() {
+            hideLoad();
+            btn.disabled = false;
+            document.getElementById('findLabel').innerHTML = '🔍 Find ' + C.persona().poss + ' Tinder';
+        }
+
+        C.api.resolve(ig, ph).then(function (r) {
+            var wait = Math.max(0, 1400 - (Date.now() - shownAt));
+            setTimeout(function () { finishOk(r); }, wait);
+        }).catch(function () {
+            var wait = Math.max(0, 1400 - (Date.now() - shownAt));
+            setTimeout(finishFail, wait);
+        });
+    };
+
+    function renderConfirm(r, ig) {
+        var dossier = C.dossier();
+        var name = C.shownName(r, ig);
+        var age = C.askedAge();
+        document.getElementById('cName').textContent = age ? (name + ', ' + age) : name;
+        document.getElementById('cMeta').textContent = 'Active ' + dossier.lastActiveMin + ' min ago';
+        paintPlaceConfirm();
+
+        var avWrap = document.getElementById('avatarWrap');
+        var avImg = document.getElementById('avImg');
+        var avShield = document.getElementById('avShield');
+        var cands = (r && r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates : (r && r.photo ? [r.photo] : []);
+        var chip = document.getElementById('foundChip');
+        function paintAsk(hidden) {
+            var p = C.persona();
+            var ask = document.getElementById('cAsk');
+            var sub = document.getElementById('cAskSub');
+            var yes = document.getElementById('cYes');
+            if (hidden) {
+                ask.textContent = 'No photo to confirm';
+                sub.textContent = 'The profile is hidden. That raises the suspicion. Open it anyway.';
+                yes.textContent = 'Open the hidden profile';
+            } else {
+                ask.textContent = 'Is this ' + p.obj + '?';
+                sub.textContent = 'This is your one free look. Confirm it\u2019s ' + p.obj + '.';
+                yes.textContent = '\u2713 Yes \u2014 open ' + p.poss + ' Tinder';
+            }
+        }
+        function markHidden() {
+            chip.className = 'chip chip-danger mb10';
+            chip.textContent = '● PROFILE HIDDEN · higher suspicion';
+            avImg.removeAttribute('src');
+            avWrap.style.display = 'none';
+            avShield.style.display = 'block';
+            paintAsk(true);
+        }
+        function markFound() {
+            chip.className = 'chip chip-ok mb10';
+            chip.textContent = '✓ TINDER ACCOUNT FOUND';
+            avWrap.style.display = 'block';
+            avShield.style.display = 'none';
+            paintAsk(false);
+        }
+        if (cands.length) {
+            avWrap.style.display = 'none';
+            avShield.style.display = 'block';
+            C.applyPhoto(avImg, cands, C.askedFirstName() || ig, function (ok) {
+                if (!ok) { markHidden(); return; }
+                markFound();
+            }, true);
+        } else {
+            markHidden();
+        }
+
+        document.getElementById('preMatches').textContent = dossier.matches;
+        document.getElementById('prePhotos').textContent = dossier.intimateMedia;
+    }
+
+    window.runScan = function () {
+        location.href = C.carry('analyzing.html?ig=' + encodeURIComponent(C.state.get('ig', '')));
+    };
+
+    var prePhone = C.qs('phone') || C.state.get('phone', '');
+    if (prePhone) {
+        var digits = String(prePhone).replace(/\D/g, '');
+        var split = splitKnown(digits);
+        if (split.ddi) { setDdi(split.ddi); C.state.set('ddi', sel.value); }
+        document.getElementById('phone').value = split.local;
+    }
+})();
+</script>
+</body>
+</html>

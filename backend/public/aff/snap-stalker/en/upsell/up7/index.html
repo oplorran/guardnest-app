@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Scan 5 more accounts — Snap Detect</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+    <link rel="stylesheet" href="/aff/shared/snap/css/snap-theme.css">
+    <link rel="stylesheet" href="../snap-upsell.css">
+</head>
+<body class="up-body">
+
+<div class="up-page" id="upPage">
+
+    <header class="snap-topbar">
+        <div class="snap-logo"><span class="ghost">👻</span> Snap <span class="hl">Detect</span></div>
+        <span class="chip chip-yellow">1 account scanned</span>
+    </header>
+
+    <div class="wrap">
+        <div class="up-head">
+            <span class="up-kicker">Last offer</span>
+            <h1>You scanned one side of the story.<span class="hl-danger">The other side is an account too.</span></h1>
+            <p>Your report shows who they talk to. Scanning the contact directly shows you the same
+                conversation from the other end — and who else is in it.</p>
+        </div>
+
+        <div class="up-finding">
+            <div class="up-finding-row">
+                <span class="ic">👻</span>
+                <span class="lb">Scanned so far</span>
+                <span class="vl" style="color:var(--ok)"><span data-target></span></span>
+            </div>
+            <div class="up-finding-row">
+                <span class="ic">🔥</span>
+                <span class="lb">Their top contact's own account</span>
+                <span class="vl">Not scanned</span>
+            </div>
+            <div class="up-finding-row">
+                <span class="ic">➕</span>
+                <span class="lb">Scans left on your plan</span>
+                <span class="vl">0</span>
+            </div>
+        </div>
+
+        <div class="up-includes">
+            <div class="up-includes-t">What the multi-account pack adds</div>
+            <div class="up-inc">
+                <span class="ic">5️⃣</span>
+                <div><b>Five more full scans</b><span>Any username you want, with the complete report each time.</span></div>
+            </div>
+            <div class="up-inc">
+                <span class="ic">🔄</span>
+                <div><b>Both sides of a conversation</b><span>Scan the contact too and see what they kept on their end.</span></div>
+            </div>
+            <div class="up-inc">
+                <span class="ic">🧭</span>
+                <div><b>Overlap detection</b><span>Flags when two scanned accounts were in the same place at the same hour.</span></div>
+            </div>
+            <div class="up-inc">
+                <span class="ic">⏱️</span>
+                <div><b>No expiry</b><span>Use them whenever you want — today or in six months.</span></div>
+            </div>
+        </div>
+
+        <div class="up-pending" id="upPending" style="display:none"></div>
+
+        <div class="up-price">
+            <span class="up-price-anchor" id="upPriceAnchor"></span>
+            <span class="up-price-now" id="upPriceNow"></span>
+            <span class="up-price-note">One-time · 5 scans, no expiry</span>
+        </div>
+
+        <button class="up-buy" id="upBuy">Yes — add 5 more scans</button>
+        <a class="up-decline" id="upDecline" href="../thankyou/">No thanks, take me to my report</a>
+
+        <div class="up-secure tiny">🔒 Final step · then your report opens</div>
+        <p class="tiny center mt20 mb24">Only scan accounts you own or are legally authorised to monitor.</p>
+    </div>
+</div>
+
+<script>
+window.SNAP_OFFER = { n: 7, next: '../thankyou/', price: 47, anchor: 141 };
+</script>
+<script src="../snap-upsell.js"></script>
+<script>SnapUpsell.init();</script>
+</body>
+</html>

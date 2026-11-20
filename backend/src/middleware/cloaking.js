@@ -214,6 +214,13 @@ function cloakHostOf(req) {
 }
 function cloakFunnelOf(pathname) {
     const p = String(pathname || '').toLowerCase();
+    // /aff — réplica dos funis sob prefixo único: o canal vem no 2º segmento.
+    if (p.startsWith('/aff/')) {
+        if (p.startsWith('/aff/whatsapp')) return 'whatsapp';
+        if (p.startsWith('/aff/insta')) return 'instagram';
+        if (p.startsWith('/aff/tinder') || p.startsWith('/aff/snap')) return 'instagram';
+        return 'outro';
+    }
     if (p.startsWith('/whatsapp')) return 'whatsapp';
     if (p.startsWith('/instagram') || p.startsWith('/insta') || p.startsWith('/vw') || p.startsWith('/report')) return 'instagram';
     if (p.startsWith('/cybershield')) return 'blog';
@@ -742,7 +749,9 @@ const FUNNEL_PREFIXES = [
     '/snap-en', '/tinder-en',
     '/credits-en', '/credits-es', '/credits-pt', '/credits-fr', '/credits-it', '/credits-de', '/credits/upsell',
     // tryfidelo.com — slugs organizadas (mesmos funis, rotas limpas)
-    '/whatsapp', '/instagram', '/fidelo'
+    '/whatsapp', '/instagram', '/fidelo',
+    // /aff — réplica de todos os funis e upsells sob prefixo único
+    '/aff'
 ];
 
 // Paths that should NEVER be cloaked (API, admin, webhooks, tracking).
@@ -762,7 +771,11 @@ const FUNNEL_PREFIXES = [
 // '/privacy' nunca cloaca: o Gmail e o Yahoo exigem link de privacidade que
 // funcione pra quem manda volume, e quem abre esse link é justamente o perfil que
 // o cloaker bloqueia (desktop, sem sinal de anúncio) — inclusive o filtro.
-const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/go/pp', '/go/ln', '/painel', '/tracking', '/tracking-3d', '/ao-vivo', '/ao-vivo-3d', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados', '/familyguard', '/cybershield', '/fidelo', '/privacy', '/contingencia-slug'];
+const SKIP_PREFIXES = ['/api/', '/admin', '/crm', '/t/', '/go/pp', '/go/ln', '/painel', '/tracking', '/tracking-3d', '/ao-vivo', '/ao-vivo-3d', '/insta-stalker/shared/', '/snap-stalker/shared/', '/tinder-spy/shared/', '/white', '/afiliados', '/familyguard', '/cybershield', '/fidelo', '/privacy', '/contingencia-slug',
+    // Réplica sob /aff: as páginas de funil continuam cloakadas, mas as pastas
+    // compartilhadas não (os .html de lá são termos/privacidade e precisam abrir
+    // para o revisor, igual ao motivo de '/privacy' acima).
+    '/aff/shared/', '/aff/js/', '/aff/whatsapp-profile-photos-women/'];
 
 // Path SUFFIXES that should never be cloaked even when inside a funnel prefix.
 // Cloaking is meant ONLY for the FRONT funnel (landing/quiz/chat/cta, e.g.
@@ -868,6 +881,11 @@ function createCloakingMiddleware() {
         // tryfidelo.com — slugs organizadas: /whatsapp/{lang}/, /instagram/{lang}/
         const cleanMatch = p.match(/^\/(whatsapp|instagram)\/(en|es|pt|fr|de|it)(?:\/|$)/);
         if (cleanMatch) return cleanMatch[2];
+
+        // /aff/{canal}/{idioma}/ — o idioma é o 2º segmento depois do canal e já
+        // vem como sigla, então não precisa das regras por nome de pasta abaixo.
+        const affMatch = p.match(/^\/aff\/(?:whatsapp|insta-stalker|tinder-spy|snap-stalker|credits)\/(en|es|pt|fr|de|it)(?:-iso)?(?:\/|$)/);
+        if (affMatch) return affMatch[1];
 
         // Spanish funnels
         if (p.startsWith('/espanhol') || p.startsWith('/es') || p.startsWith('/mtz-es') || p.startsWith('/insta-es')) {

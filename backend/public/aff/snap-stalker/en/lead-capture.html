@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Your report is ready — Snap Detect</title>
+<link rel="stylesheet" href="/aff/shared/snap/css/snap-theme.css">
+<style>
+    .ready-ico {
+        width: 72px; height: 72px; margin: 0 auto 14px;
+        background: rgba(34,214,123,.12); border: 1px solid rgba(34,214,123,.3);
+        border-radius: 22px; display: grid; place-items: center; font-size: 36px;
+    }
+    .sum { display: flex; align-items: center; gap: 9px; padding: 8px 0; font-size: 13.5px; }
+    .sum b { color: var(--danger); }
+    .lock-note {
+        display: flex; gap: 9px; align-items: flex-start;
+        background: var(--card-2); border-radius: 10px; padding: 11px; font-size: 12px;
+    }
+</style>
+</head>
+<body>
+
+<div class="urgency">⏳ Report held for <b data-snap-timer>10:00</b></div>
+
+<div class="snap-topbar">
+    <div class="snap-logo"><span class="ghost">👻</span> Snap<span class="hl">Detect</span></div>
+    <span class="chip chip-ok">● COMPLETE</span>
+</div>
+
+<div class="wrap" style="padding-top:24px;padding-bottom:40px">
+
+    <div class="bar mb6"><i style="width:90%"></i></div>
+    <div class="tiny mb16">Step 4 of 4 · 90% complete</div>
+
+    <div class="center">
+        <div class="ready-ico">✅</div>
+        <h1 style="font-size:25px">Your report is ready</h1>
+        <p style="max-width:360px;margin:0 auto 18px">
+            Where should we deliver the recovered data for
+            <b class="hl" id="tgt">@—</b>?
+        </p>
+    </div>
+
+    <div class="card card-flat">
+        <div class="tiny mb6" style="font-weight:800;letter-spacing:.06em">RECOVERED &amp; WAITING</div>
+        <div class="sum">🗑️ <span><b id="sDel">—</b> deleted snaps restored</span></div>
+        <div class="sum">💬 <span><b id="sChat">—</b> deleted messages recovered</span></div>
+        <div class="sum">📸 <span><b id="sMedia">—</b> photos &amp; videos recovered</span></div>
+        <div class="sum">📍 <span><b id="sLoc">—</b> Snap Map locations mapped</span></div>
+        <div class="sum">🔥 <span><b id="sStreak">—</b>-day streak contact identified</span></div>
+        <div class="sum">🔒 <span><b id="sVault">—</b> My Eyes Only files decrypted</span></div>
+        <div class="sum" id="sumMatch" style="display:none">🎯 <span>Cross-reference match with <b id="sumRival">@—</b> confirmed</span></div>
+    </div>
+
+    <div class="card">
+        <label class="tiny" style="font-weight:700;display:block;margin-bottom:7px">Your email</label>
+        <div class="field mb10">
+            <span class="at">✉️</span>
+            <input id="email" type="email" inputmode="email" autocapitalize="none"
+                   autocorrect="off" spellcheck="false" placeholder="you@email.com" enterkeyhint="go">
+        </div>
+        <label class="tiny" style="font-weight:700;display:block;margin-bottom:7px">WhatsApp</label>
+        <div style="display:flex;gap:8px" class="mb10">
+            <select id="ddi" aria-label="Country code" class="field" style="flex:0 0 108px;padding:0 10px"></select>
+            <div class="field" id="phoneField" style="flex:1">
+                <span class="at">📱</span>
+                <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Your WhatsApp number">
+            </div>
+        </div>
+        <div id="errPhone" class="tiny hl-danger mb10" style="display:none">Enter a valid WhatsApp number.</div>
+        <label class="tiny" style="font-weight:700;display:block;margin-bottom:7px">First name</label>
+        <div class="field mb14">
+            <span class="at">👤</span>
+            <input id="name" type="text" placeholder="Your first name" maxlength="40">
+        </div>
+        <div id="errName" class="tiny hl-danger mb10" style="display:none">Enter your name.</div>
+        <div id="err" class="tiny hl-danger mb10" style="display:none">Enter a valid email address.</div>
+
+        <button class="btn btn-primary btn-pulse" id="go" onclick="submitLead()">
+            <span id="goLabel">Open my report →</span>
+        </button>
+
+        <div class="lock-note mt14">
+            <span style="font-size:15px">🔒</span>
+            <div>We <b style="color:var(--text)">never</b> notify the account owner. Your email is only used
+            to deliver this report and is never shared.</div>
+        </div>
+    </div>
+
+    <div class="card card-flat center">
+        <div class="flex aic gap8" style="justify-content:center">
+            <span style="font-size:15px">👥</span>
+            <div class="tiny"><b style="color:var(--text)">31,400+</b> reports delivered · <b style="color:var(--text)">4.8/5</b> average rating</div>
+        </div>
+    </div>
+</div>
+
+<script src="/aff/shared/snap/js/snap-ddi.js"></script>
+<script src="/aff/shared/snap/js/snap-core.js"></script>
+<script src="/aff/shared/snap/js/snap-widgets.js"></script>
+<script>
+(function () {
+    var C = window.SnapCore;
+    var username = C.target();
+    if (!username) { location.replace('index.html'); return; }
+
+    var D = C.dossier();
+    C.track.init();
+    C.track.step('lead_capture');
+
+    document.getElementById('tgt').textContent = '@' + username;
+    document.getElementById('sDel').textContent = D.deletedSnaps;
+    document.getElementById('sChat').textContent = D.deletedChats;
+    document.getElementById('sLoc').textContent = D.locations;
+    document.getElementById('sStreak').textContent = D.topStreak;
+    document.getElementById('sVault').textContent = D.vaultItems;
+    document.getElementById('sMedia').textContent = (D.intimateMedia || Math.max(8, Math.round(D.deletedSnaps / 9)));
+
+    // Mostra o match do rival no resumo (se houver): reforça o motivo de abrir.
+    var cross = C.crossMatch();
+    if (cross) {
+        document.getElementById('sumRival').textContent = '@' + cross.handle;
+        document.getElementById('sumMatch').style.display = 'flex';
+    }
+
+    // Pré-preenche se o lead já passou por aqui.
+    var savedEmail = C.state.get('email', '');
+    if (savedEmail) document.getElementById('email').value = savedEmail;
+
+    (function fillDdi() {
+        var sel = document.getElementById('ddi');
+        if (!sel || !window.SNAP_DDI) return;
+        window.SNAP_DDI.forEach(function (x) { var o = document.createElement('option'); o.value = x.v; o.textContent = x.t; sel.appendChild(o); });
+    })();
+
+    document.getElementById('email').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); submitLead(); }
+    });
+
+    window.submitLead = function () {
+        var email = document.getElementById('email').value.trim();
+        var name = document.getElementById('name').value.trim();
+        var err = document.getElementById('err');
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+            err.style.display = 'block';
+            document.querySelectorAll('.field')[0].classList.add('shake');
+            setTimeout(function () { document.querySelectorAll('.field')[0].classList.remove('shake'); }, 500);
+            return;
+        }
+        err.style.display = 'none';
+
+        var ddi = (document.getElementById('ddi') || {}).value || '';
+        var phoneDigits = ((document.getElementById('phone') || {}).value || '').replace(/\D/g, '');
+        var errPhone = document.getElementById('errPhone');
+        var phoneField = document.getElementById('phoneField');
+        if (phoneDigits.length < 6) {
+            if (errPhone) errPhone.style.display = 'block';
+            if (phoneField) { phoneField.classList.add('shake', 'bad'); setTimeout(function () { phoneField.classList.remove('shake'); }, 500); }
+            return;
+        }
+        if (errPhone) errPhone.style.display = 'none';
+        if (phoneField) phoneField.classList.remove('bad');
+        var fullPhone = ddi + phoneDigits;
+
+        C.state.set('phone', fullPhone);
+        C.state.set('email', email);
+        if (name) C.state.set('name', name);
+        C.state.set('lead_captured', 1);
+
+        var btn = document.getElementById('go');
+        btn.disabled = true;
+        document.getElementById('goLabel').innerHTML = '<span class="spin"></span> Decrypting report…';
+
+        C.track.fire('Lead', { content_name: 'snap_report' }, { email: email, name: name });
+        C.track.lead({ email: email, name: name || null, phone: fullPhone });
+
+        // Pequena espera intencional: "descriptografando" reforça a percepção de
+        // processamento real e evita a sensação de redirect instantâneo/falso.
+        setTimeout(function () {
+            location.href = C.carry('cta.html?username=' + encodeURIComponent(username));
+        }, 1500);
+    };
+
+    SnapWidgets.init({
+        toasts: true, viewers: false,
+        urgency: { minutes: 10, onExpire: function () {} }
+    });
+})();
+</script>
+    <script src="/aff/shared/js/email-validate.js" defer></script>
+</body>
+</html>

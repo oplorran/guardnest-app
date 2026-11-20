@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#ffffff">
+    <title>Instagram-Nachrichten — Gram Späher</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='0.5' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/aff/shared/insta/css/spygram-theme.css?v=14">
+    <script src="js/pixel-loader.js?v=28"></script>
+    <script src="js/instagram-api.js?v=34"></script>
+    <script src="/aff/shared/insta/js/insta-people.js?v=30"></script>
+    <style>
+        body { background: #eef0f3; }
+        .dm { width: 100%; max-width: 480px; margin: 0 auto; background: #ffffff; min-height: 100vh; position: relative; padding-bottom: 148px; }
+        .dm-head {
+            position: sticky; top: 39px; z-index: 40;
+            display: flex; align-items: center; gap: 10px;
+            background: #ffffff; border-bottom: 1px solid #dbdbdb; padding: 9px 12px;
+        }
+        .dm-back { background: none; border: none; padding: 4px; cursor: pointer; display: grid; place-items: center; color: #14161a; }
+        .dm-av { position: relative; width: 40px; height: 40px; flex: none; }
+        .dm-av img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; filter: blur(5px); }
+        .dm-av .ring { position: absolute; inset: -2px; border-radius: 50%; padding: 2px; background: var(--grad-ig); -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%); }
+        .dm-av .on-dot { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: #12b76a; border: 2px solid #fff; }
+        .dm-meta { flex: 1; min-width: 0; }
+        .dm-name { font-weight: 700; font-size: 15px; color: #14161a; line-height: 1.2; }
+        .dm-status { font-size: 12px; color: #12b76a; font-weight: 600; }
+        .dm-ic { display: flex; gap: 16px; color: #14161a; }
+        .dm-ic svg { width: 24px; height: 24px; }
+        .dm-body { padding: 14px 12px 4px; }
+        .day-sep { text-align: center; font-size: 12px; color: #8e8e8e; font-weight: 600; margin: 16px 0 12px; }
+        .row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 4px; }
+        .row.me { justify-content: flex-end; }
+        .row .r-av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; filter: blur(4px); flex: none; }
+        .row .r-av.spacer { visibility: hidden; }
+        .bubble { max-width: 74%; padding: 9px 13px; border-radius: 20px; font-size: 14.5px; line-height: 1.35; word-wrap: break-word; position: relative; }
+        .row.them .bubble { background: #efefef; color: #14161a; border-bottom-left-radius: 6px; }
+        .row.me .bubble { background: linear-gradient(135deg, #4f5bd5 0%, #7c3aed 45%, #d6249f 100%); color: #fff; border-bottom-right-radius: 6px; }
+        .bubble .rx { position: absolute; bottom: -11px; font-size: 13px; background: #fff; border-radius: 999px; padding: 1px 3px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+        .row.them .bubble .rx { right: 6px; }
+        .row.me .bubble .rx { left: 6px; }
+        .locked { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .locked .blurred { filter: blur(6px); user-select: none; pointer-events: none; }
+        .lock-chip { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; background: rgba(20,22,26,.82); color: #fff; font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+        .audio { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+        .audio .play { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.9); color: #14161a; display: grid; place-items: center; font-size: 12px; flex: none; }
+        .row.them .audio .play { background: #14161a; color: #fff; }
+        .wave { display: flex; align-items: center; gap: 2px; height: 26px; flex: 1; }
+        .wave i { width: 3px; border-radius: 2px; background: currentColor; opacity: .6; display: block; }
+        .audio .dur { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .loc { width: 232px; border-radius: 16px; overflow: hidden; border: 1px solid #dbdbdb; }
+        .loc .map { height: 118px; position: relative; background: linear-gradient(115deg, rgba(79,91,213,.25), rgba(214,36,159,.22)), repeating-linear-gradient(0deg, #e9edf3 0 22px, #eef1f6 22px 24px), repeating-linear-gradient(90deg, #e9edf3 0 30px, #eef1f6 30px 32px); }
+        .loc .map .pin { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-60%); font-size: 30px; }
+        .loc .lbl { padding: 9px 12px; font-size: 13px; }
+        .loc .lbl b { display: block; font-weight: 800; }
+        .loc .lbl span { color: #8e8e8e; font-size: 12px; }
+        .shots { max-width: 78%; }
+        .evidence-grid.two { grid-template-columns: repeat(2, 1fr); }
+        .evidence .ph { position: absolute; inset: 0; background: linear-gradient(135deg, #dfe3ea, #c7ccd6); filter: blur(10px); transform: scale(1.15); }
+        .evidence.g1 .ph { background: linear-gradient(135deg, #ffd6e7, #d6c2ff); }
+        .evidence.g2 .ph { background: linear-gradient(135deg, #ffe0c2, #ffc2d1); }
+        .evidence.g3 .ph { background: linear-gradient(135deg, #c2e0ff, #d9c2ff); }
+        .unlock-card { margin: 20px 4px 8px; background: linear-gradient(135deg, #fff2f6, #f2ecff); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; text-align: center; }
+        .unlock-card h3 { margin: 0 0 4px; font-size: 17px; font-weight: 900; letter-spacing: -.01em; }
+        .unlock-card p { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+        .dm-input { display: flex; align-items: center; gap: 10px; border: 1px solid #dbdbdb; border-radius: 999px; margin: 10px 12px 0; padding: 9px 14px; color: #8e8e8e; font-size: 14px; }
+        .dm-input .cam { font-size: 18px; }
+        .modal .m-ic { width: 62px; height: 62px; border-radius: 18px; background: var(--danger-soft); color: var(--danger); display: grid; place-items: center; font-size: 30px; margin: 0 auto 14px; }
+        .modal h2 { text-align: center; font-size: 20px; font-weight: 900; margin: 0 0 6px; }
+        .modal p { text-align: center; color: var(--text-muted); font-size: 14px; margin: 0 0 18px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+<div class="dm">
+    <div class="urgency-bar">
+        <span>⚠️ Der Live-Zugriff endet in <span class="u-time" id="uTime">10:00</span></span>
+        <button class="u-btn" id="uBtn">FREISCHALTEN</button>
+    </div>
+    <div class="dm-head">
+        <button class="dm-back" id="backBtn" aria-label="Zurück">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M15.5 19L8.5 12L15.5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="dm-av"><span class="ring"></span><img id="avatar" alt=""><span class="on-dot"></span></div>
+        <div class="dm-meta">
+            <div class="dm-name" id="peerName">luk***** müller</div>
+            <div class="dm-status">Jetzt aktiv</div>
+        </div>
+        <div class="dm-ic">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.23 22.91c-4.9 0-9.28-3.63-11.48-5.83C4.49 14.83.73 10.29.92 5.23a3.29 3.29 0 0 1 .91-2.14 17 17 0 0 1 1.86-1.71 2.31 2.31 0 0 1 3 .17 13.28 13.28 0 0 1 3.66 5.33 2.55 2.55 0 0 1-.19 1.94l-.46.85a.46.46 0 0 0-.02.39 7.57 7.57 0 0 0 4.08 4.07.46.46 0 0 0 .39-.02l.85-.46a2.55 2.55 0 0 1 1.94-.19 13.28 13.28 0 0 1 5.33 3.66 2.31 2.31 0 0 1 .17 3 17.3 17.3 0 0 1-1.71 1.87 3.29 3.29 0 0 1-2.14.91z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="16" height="16" rx="3"/><path d="M18 9l3.5-2.8a1 1 0 0 1 1.5.9v7.8a1 1 0 0 1-1.5.9L18 15" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+    </div>
+    <div class="dm-body" id="thread"></div>
+    <div class="unlock-card">
+        <h3>🔓 Schalte das komplette Gespräch frei</h3>
+        <p>Adressen, Uhrzeiten, Sprachnachrichten und jede versteckte Nachricht, die sie hinter deinem Rücken geplant haben: alles bereit zum Enthüllen.</p>
+        <button class="btn btn-gradient glow" id="unlockCard">🔓 Schalte das komplette Gespräch frei</button>
+    </div>
+    <div class="dm-input"><span class="cam">📷</span><span>Nachricht…</span><span style="margin-left:auto;">🎤</span></div>
+</div>
+
+<a href="#" class="btn btn-ig float-cta" id="floatCta">Instagram öffnen →</a>
+
+<div class="overlay hidden" id="lockModal">
+    <div class="modal">
+        <div class="m-ic">🔒</div>
+        <h2>Gesperrter Inhalt</h2>
+        <p>Diese Nachricht, dieses Foto oder Audio ist gesperrt. Schalte den vollständigen Zugriff frei, um das ganze Gespräch zu sehen.</p>
+        <button class="btn btn-gradient" id="modalUnlock">🔓 Zum Ansehen freischalten</button>
+        <button class="btn btn-ghost" id="modalClose" style="margin-top:8px;">Jetzt nicht</button>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var IG = window.InstagramAPI || {};
+    var qs = new URLSearchParams(location.search);
+
+    try { if (localStorage.getItem('cta_timer_expired') === '1') { location.replace('cta.html'); return; } } catch (e) {}
+
+    /* ================= PAGE CONFIG (per chat) ================= */
+    var CHAT_INDEX = 2;
+    var FALLBACK = { full_name: 'Lukas Müller', username: 'lukas.mueller' };
+    var PEER_PICK = 1;
+
+    // Secret meetup planning
+    var MESSAGES = [
+        { t: 'sep', v: 'Montag, 14:07' },
+        { t: 'them', v: 'steht das von dieser Woche noch? 👀' },
+        { t: 'me', v: 'ja, aber diesmal müssen wir vorsichtig sein' },
+        { t: 'them', v: 'klar. die gleichen Regeln wie immer' },
+        { t: 'me', v: 'okay, was hast du im Kopf?' },
+        { t: 'them-blur', v: 'am Donnerstag. ich sage, dass ich lange im Büro geblieben bin' },
+        { t: 'location', who: 'them', title: 'Riverside Apartments', sub: 'Hat einen Standort geteilt \u00b7 gesperrt' },
+        { t: 'them-blur', v: 'das ist die Adresse, Klingel Whg. 4B. speicher sie nicht, merk sie dir nur' },
+        { t: 'me-blur', v: 'verstanden. ich parke zwei Straßen weiter unten wie letztes Mal, damit niemand was merkt' },
+        { t: 'audio', who: 'them', dur: '0:22' },
+        { t: 'them', v: 'hör dir das an, ich hab es auf meiner Seite schon gelöscht 🤫' },
+        { t: 'photos', who: 'me', n: 2, cls: ['g2','g3'] },
+        { t: 'me-blur', v: 'hier ist die Zimmerbestätigung, buch es unter einem anderen Namen' },
+        { t: 'sep', v: 'Gestern, 21:15' },
+        { t: 'them-blur', v: 'planänderung — besser wir treffen uns um 7, sie denken ich bin im Fitnessstudio' },
+        { t: 'me', v: 'du bist unglaublich 😅 okay, um 7 passt' },
+        { t: 'them-blur', v: 'lösch das ganze Gespräch nachdem du es gelesen hast, ich mein es ernst' },
+        { t: 'audio', who: 'me', dur: '0:09' },
+        { t: 'them', v: 'perfekt. wir sehen uns am Donnerstag 😏', rx: '🔥' }
+    ];
+    /* ========================================================= */
+
+    function el(id) { return document.getElementById(id); }
+    function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function carry(url) {
+        ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'].forEach(function (k) {
+            var v = qs.get(k); if (v) url += (url.indexOf('?') === -1 ? '?' : '&') + k + '=' + encodeURIComponent(v);
+        });
+        var admin = qs.get('admin'); if (admin) url += (url.indexOf('?') === -1 ? '?' : '&') + 'admin=' + encodeURIComponent(admin);
+        return url;
+    }
+    function readArr(key) { try { var a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function maskName(full) {
+        var name = (full || '').trim();
+        if (!name) return maskName(FALLBACK.full_name);
+        var parts = name.split(/\s+/);
+        var head = (parts[0] || '').substring(0, 3).toLowerCase() || 'xxx';
+        var last = parts.length > 1 ? parts[parts.length - 1].toLowerCase() : '';
+        return head + '*****' + (last ? ' ' + last : '');
+    }
+    (function initPeer() {
+        var peer = (window.InstaPeople && window.InstaPeople.getSuspect(PEER_PICK)) || null;
+        if (!peer) {
+            var pool = readArr('instagram_following');
+            // Seguidores nunca: se nao ha following, cai no FALLBACK ficticio.
+            peer = pool.length ? pool[PEER_PICK % pool.length] : FALLBACK;
+        }
+        el('peerName').textContent = maskName(peer.full_name || peer.username || FALLBACK.full_name);
+        el('peerName').classList.toggle('zs-fake-name', peer === FALLBACK || !!(window.InstaPeople && InstaPeople.isFake && InstaPeople.isFake(peer)));
+        var av = el('avatar');
+        var url = peer.profile_pic_url;
+        av.src = (url && IG.getProxyImageUrl) ? IG.getProxyImageUrl(url) : (window.PLACEHOLDER_AVATAR || '');
+        av.onerror = function () { this.onerror = null; this.src = window.PLACEHOLDER_AVATAR || ''; };
+        window.__peerAvatar = av.src;
+    })();
+    function waveform() { var h = ''; for (var i = 0; i < 34; i++) { h += '<i style="height:' + (5 + Math.floor(Math.random() * 20)) + 'px"></i>'; } return '<span class="wave">' + h + '</span>'; }
+    function render() {
+        var host = el('thread'); var out = ''; var avImg = window.__peerAvatar || '';
+        MESSAGES.forEach(function (m) {
+            if (m.t === 'sep') { out += '<div class="day-sep">' + esc(m.v) + '</div>'; return; }
+            var mine = (m.t === 'me' || m.t === 'me-blur' || (m.who === 'me'));
+            var rowCls = mine ? 'row me' : 'row them';
+            var avatar = mine ? '' : '<img class="r-av" src="' + avImg + '" alt="">';
+            var inner = '';
+            if (m.t === 'them' || m.t === 'me') {
+                inner = '<div class="bubble">' + esc(m.v) + (m.rx ? '<span class="rx">' + m.rx + '</span>' : '') + '</div>';
+            } else if (m.t === 'them-blur' || m.t === 'me-blur') {
+                inner = '<div class="bubble locked" data-lock><span class="blurred">' + esc(m.v) + '</span><span class="lock-chip">🔒 Zum Freischalten tippen</span></div>';
+            } else if (m.t === 'audio') {
+                inner = '<div class="bubble locked" data-lock><div class="audio blurred"><span class="play">▶</span>' + waveform() + '<span class="dur">' + m.dur + '</span></div><span class="lock-chip">🔒 Sprachnachricht</span></div>';
+            } else if (m.t === 'location') {
+                inner = '<div class="loc locked" data-lock><div class="map"><div class="pin blurred">📍</div></div><div class="lbl blurred"><b>' + esc(m.title) + '</b><span>' + esc(m.sub) + '</span></div><span class="lock-chip">📍 Geteilter Standort — gesperrt</span></div>';
+            } else if (m.t === 'photos') {
+                var cells = '';
+                for (var i = 0; i < m.n; i++) { var g = (m.cls && m.cls[i]) ? m.cls[i] : ''; cells += '<div class="evidence flagged ' + g + '" data-lock><div class="ph"></div><div class="lock">🔒</div></div>'; }
+                inner = '<div class="shots"><div class="evidence-grid' + (m.n === 2 ? ' two' : '') + '">' + cells + '</div></div>';
+            }
+            out += '<div class="' + rowCls + '">' + avatar + inner + '</div>';
+        });
+        host.innerHTML = out;
+        Array.prototype.forEach.call(host.querySelectorAll('[data-lock]'), function (node) { node.addEventListener('click', openModal); });
+    }
+    function openModal() { el('lockModal').classList.remove('hidden'); }
+    function closeModal() { el('lockModal').classList.add('hidden'); }
+    function goCta() {
+        var user = '';
+        try { user = localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || ''; } catch (e) {}
+        // IC "limpo": indo ver a oferta -> ViewContent (o IC real e so no botao de compra).
+        var _vcId = (window.newEventId ? window.newEventId('vc') : null);
+        try { if (typeof trackInstaEvent === 'function') trackInstaEvent('ViewContent', { content_type: 'chat', content_ids: [user || 'chat-' + CHAT_INDEX] }, _vcId); } catch (e) {}
+        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_type: 'chat', content_ids: [user || 'chat-' + CHAT_INDEX] }, _vcId); } catch (e) {}
+        location.href = carry('cta.html');
+    }
+    function startCountdown() {
+        var KEY = 'insta_feed_deadline'; var deadline;
+        try { deadline = parseInt(localStorage.getItem(KEY) || '0', 10); } catch (e) { deadline = 0; }
+        var now = Date.now();
+        if (!deadline || deadline < now) { deadline = now + 10 * 60 * 1000; try { localStorage.setItem(KEY, String(deadline)); } catch (e) {} }
+        var node = el('uTime');
+        function tick() {
+            var left = Math.max(0, deadline - Date.now());
+            if (left <= 0) { try { localStorage.setItem('cta_timer_expired', '1'); } catch (e) {} location.href = carry('cta.html'); return; }
+            var s = Math.floor(left / 1000);
+            node.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+        }
+        tick(); setInterval(tick, 1000);
+    }
+    render();
+    startCountdown();
+    el('backBtn').addEventListener('click', function () { try { localStorage.setItem('chat-' + CHAT_INDEX + '-read', 'true'); } catch (e) {} location.href = carry('direct.html'); });
+    el('uBtn').addEventListener('click', goCta);
+    el('unlockCard').addEventListener('click', goCta);
+    el('floatCta').addEventListener('click', function (e) { e.preventDefault(); goCta(); });
+    el('modalUnlock').addEventListener('click', goCta);
+    el('modalClose').addEventListener('click', closeModal);
+    el('lockModal').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
+})();
+</script>
+</body>
+</html>

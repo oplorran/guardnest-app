@@ -1553,6 +1553,60 @@ app.use('/tinder-spy/shared', express.static(path.join(tinderSpyPath, 'shared'),
     maxAge: '7d'
 }));
 
+// ═══════════════════════════════════════════════════════════════════════════
+// /aff — réplica de TODOS os funis e upsells sob um prefixo único
+// ═══════════════════════════════════════════════════════════════════════════
+//   /aff/{canal}/{idioma}/...   (canal: whatsapp, insta-stalker, tinder-spy,
+//                                snap-stalker, credits)   /aff/shared/... /aff/js/...
+//
+// A árvore é cópia física (gerada por backend/_scripts/replica-aff.js), não um
+// mount nas pastas originais. O motivo é a profundidade: as páginas navegam e
+// pedem asset por caminho RELATIVO (`phone.html`, `../imagens`, `../../shared`),
+// então o arquivo precisa estar na mesma profundidade de diretório da origem.
+// Com dois segmentos de prefixo, `../../shared` do arquivo em
+// `/aff/whatsapp/<idioma>/light/` cai em `/aff/shared/` — exatamente como cai em
+// `/shared` hoje.
+//
+// Os nomes de canal são os slugs que o próprio JS do funil procura
+// (`/insta-stalker`, `/tinder-spy`, `/snap-stalker`), e `live-presence` já tem
+// `/insta-stalker/<lang>` na lista de prefixos de rota.
+//
+// Registrado depois dos middlewares que leem o caminho original e antes de
+// qualquer captura. Assets compartilhados com cache longo, HTML sempre fresco.
+const affPath = path.join(__dirname, 'public', 'aff');
+if (fs.existsSync(affPath)) {
+    const AFF_CANAIS = {
+        whatsapp: ['en', 'es', 'pt', 'fr', 'it', 'de', 'es-iso', 'pt-iso'],
+        'insta-stalker': ['en', 'es', 'pt', 'fr', 'it', 'de', 'es-iso', 'pt-iso'],
+        'tinder-spy': ['en'],
+        'snap-stalker': ['en'],
+        credits: ['en', 'es', 'pt', 'fr', 'it', 'de'],
+    };
+    for (const [canal, langs] of Object.entries(AFF_CANAIS)) {
+        for (const lang of langs) {
+            const dir = path.join(affPath, canal, lang);
+            if (fs.existsSync(dir)) app.use(`/aff/${canal}/${lang}`, express.static(dir, staticOpts));
+        }
+    }
+    app.use('/aff/shared', express.static(path.join(affPath, 'shared'), { maxAge: '7d' }));
+    app.use('/aff/js', express.static(path.join(affPath, 'js'), { maxAge: '7d' }));
+    app.use('/aff/whatsapp-profile-photos-women',
+        express.static(path.join(affPath, 'whatsapp-profile-photos-women'), { maxAge: '7d' }));
+
+    // Fallback de assets por canal. Os JS do funil montam URL de imagem por
+    // string (`img.src = '../../imagens/x.jpg'`), que o navegador resolve contra
+    // a URL da PÁGINA, não do script — então `../../` escapa da pasta do idioma
+    // e cai em `/aff/<canal>/imagens`. Na origem isso era coberto pelo fallback
+    // por Referer (FUNNEL_LOCAL_ASSET_RE, logo abaixo); aqui o equivalente é
+    // servir essas pastas a partir do idioma padrão do canal.
+    for (const canal of Object.keys(AFF_CANAIS)) {
+        for (const pasta of ['imagens', 'images', 'js', 'css', 'fonts', 'svg', 'models']) {
+            const dir = path.join(affPath, canal, 'en', pasta);
+            if (fs.existsSync(dir)) app.use(`/aff/${canal}/${pasta}`, express.static(dir, { maxAge: '7d' }));
+        }
+    }
+}
+
 // Funnel-local assets (imagens/js/css) referenced by ROOT funnel pages via
 // "../imagens", "../js", "../css" resolve to "/imagens", "/js", "/css" — paths
 // that aren't mounted globally. On domains without a funnel keyword (e.g.
