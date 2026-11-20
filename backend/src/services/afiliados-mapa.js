@@ -168,12 +168,20 @@ async function criaTabelas() {
     await pool.query(`CREATE TABLE IF NOT EXISTS paggins_produtos (
         id             SERIAL PRIMARY KEY,
         nome           TEXT NOT NULL,
-        checkout_uuid  TEXT NOT NULL UNIQUE,
+        checkout_uuid  TEXT,
         funil          TEXT,
         ativo          BOOLEAN NOT NULL DEFAULT TRUE,
         criado_em      TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
     await pool.query(`ALTER TABLE paggins_produtos ADD COLUMN IF NOT EXISTS funil TEXT`);
+    // O UUID do checkout deixou de ser obrigatório: o link do afiliado sai da URL
+    // do funil. A identidade do produto passa a ser o NOME — o upsert em lote usa
+    // ON CONFLICT (nome), então o índice único precisa ser exatamente em "nome".
+    await pool.query(`ALTER TABLE paggins_produtos ALTER COLUMN checkout_uuid DROP NOT NULL`).catch(() => {});
+    await pool.query(`ALTER TABLE paggins_produtos
+                      DROP CONSTRAINT IF EXISTS paggins_produtos_checkout_uuid_key`).catch(() => {});
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS paggins_produtos_nome
+                      ON paggins_produtos (nome)`);
     // Associação afiliado ↔ produtos Paggins (muitos-para-muitos).
     await pool.query(`CREATE TABLE IF NOT EXISTS paggins_afiliado_produtos (
         codigo      TEXT NOT NULL,
@@ -481,7 +489,8 @@ async function confereDono(codigo, email) {
     const { rows } = await pool.queryRetry(`
         SELECT MAX(nome) nome,
                BOOL_OR(LOWER(email) = $2) confere,
-               BOOL_OR(email IS NOT NULL) tem_email
+               BOOL_OR(email IS NOT NULL) tem_email,
+               MAX(LOWER(email)) FILTER (WHERE email IS NOT NULL) email_dono
           FROM ${TABELA}
          WHERE grupo = (SELECT grupo FROM ${TABELA} WHERE codigo = $1)`,
     [codigo, email]);
@@ -489,23 +498,91 @@ async function confereDono(codigo, email) {
     if (!r || (!r.confere && !r.tem_email && r.nome === null)) return { estado: 'desconhecido' };
     if (r.confere) return { estado: 'ok', nome: r.nome };
     if (!r.tem_email) return { estado: 'sem_registro', nome: r.nome };
-    return { estado: 'nao_confere' };
+    return { estado: 'nao_confere', nome: r.nome, emailDono: r.email_dono || null };
+}
+
+// Paggins não usa a malha de irmãos do mapa: o afiliado recebe um código por
+// conta e o admin amarra os produtos a ele. Um código Paggins nasce com
+// front=TRUE e sem idioma/funil, então a busca por irmão devolvia zero linhas e
+// o painel caía no modo manual, montando link do funil antigo (/vw/?ref=) —
+// que nem leva o ?aff= que o checkout Paggins espera.
+//
+// Aqui cada produto atribuído vira uma entrada, com o próprio funil do produto
+// e o idioma lido do fim da URL. É o único lugar onde o painel Paggins acha os
+// links certos.
+const LANG_URL = /(?:^|\/)([a-z]{2}(?:-iso)?)\/?$/;
+// Nossos funis moram em /aff/... . Qualquer outro host é funil de fora: não tem
+// rede nem idioma no caminho, e o link precisa manter o domínio dele (trocar
+// por tryfidelo.com levava a um 404).
+function ehExterno(url) {
+    try {
+        const u = new URL(url);
+        return !/(^|\.)tryfidelo\.com$/i.test(u.hostname);
+    } catch { return false; }
+}
+async function entradasDeProdutos(codigo) {
+    const { rows } = await pool.queryRetry(`
+        SELECT p.funil url, p.nome
+          FROM paggins_afiliado_produtos ap
+          JOIN paggins_produtos p ON p.id = ap.produto_id
+         WHERE ap.codigo = $1 AND p.ativo AND p.funil IS NOT NULL
+         ORDER BY p.funil`, [codigo]);
+    return rows.map((r) => {
+        const url = String(r.url || '');
+        const externo = ehExterno(url);
+        const m = LANG_URL.exec(url.replace(/\/+$/, ''));
+        const canal = /tinder/i.test(url) ? 't' : /snap/i.test(url) ? 's'
+            : /whatsapp|zap|wpp/i.test(url) ? 'w' : 'i';
+        return {
+            c: codigo,
+            f: externo ? null : canal,
+            l: externo ? null : (m ? m[1] : 'en'),
+            sal: null,
+            salEm: null,
+            url,
+            externo,
+            dominio: externo ? new URL(url).hostname.replace(/^www\./, '') : null,
+            nome: r.nome || null,
+        };
+    });
 }
 
 async function resolve(codigoBruto, emailBruto, { plataforma } = {}) {
     const codigo = String(codigoBruto || '').trim().toUpperCase();
     if (!codigoValido(codigo)) return { ok: false, motivo: 'formato' };
+    // E-mail é opcional: o link pessoal traz o código, e o dono do código é
+    // quem define o que aparece. Sem e-mail, o par é completado pelo próprio
+    // cadastro — é o que faz "abrir o link do fulano" mostrar o fulano.
     const email = String(emailBruto || '').trim().toLowerCase();
-    if (!/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(email)) return { ok: false, motivo: 'email_invalido' };
-    if (afiliacaoRemovida(email)) return { ok: false, motivo: 'removido' };
+    const temMail = /^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(email);
+    if (email && !temMail) return { ok: false, motivo: 'email_invalido' };
+    if (temMail && afiliacaoRemovida(email)) return { ok: false, motivo: 'removido' };
     const platOk = (plataforma === 'perfectpay' || plataforma === 'paggins') ? plataforma : null;
     try {
         await atualiza();
         // O par é conferido ANTES de montar a lista. A lista é o que revela em
         // quais mercados o afiliado atua, e o código sozinho não serve de senha:
         // ele viaja no ?ref= de todo anúncio que ele publica.
-        const dono = await confereDono(codigo, email);
-        if (dono.estado === 'nao_confere') return { ok: false, motivo: 'nao_confere' };
+        const dono = temMail
+            ? await confereDono(codigo, email)
+            : await confereDono(codigo, null);
+        // E-mail que não é do dono do código: em vez de recusar, segue com o
+        // e-mail que o próprio código aponta e avisa a página. O link pessoal
+        // (?k=…&code=…&email=…) precisa abrir o dono do CÓDIGO — se o e-mail
+        // digitado/salvo for de outra pessoa, recusar fazia o painel parecer
+        // "cair no perfil anterior" e deixava a tela vazia.
+        if (dono.estado === 'nao_confere' && !dono.emailDono) return { ok: false, motivo: 'nao_confere' };
+        const trocouEmail = dono.estado === 'nao_confere' ? dono.emailDono : null;
+        // Paggins: os produtos atribuídos são a fonte. Só cai na malha de
+        // irmãos quando o código não tem produto nenhum (afiliado legado que
+        // ainda aponta pros funis antigos).
+        if (platOk === 'paggins') {
+            const meus = await entradasDeProdutos(codigo);
+            if (meus.length) {
+                return { ok: true, fonte: 'produtos', nome: dono.nome || null,
+                         emailDono: trocouEmail, entradas: meus };
+            }
+        }
         const platWhere = platOk ? `AND irmao.plataforma = $3` : '';
         const params = platOk
             ? [codigo, ORDEM_IDIOMA, platOk]
@@ -522,12 +599,14 @@ async function resolve(codigoBruto, emailBruto, { plataforma } = {}) {
                       COALESCE(ARRAY_POSITION($2::text[], irmao.idioma), 99)`,
         params);
         if (rows.length) {
-            return { ok: true, fonte: 'banco', nome: dono.nome || null, entradas: rows };
+            return { ok: true, fonte: 'banco', nome: dono.nome || null,
+                     emailDono: trocouEmail, entradas: rows };
         }
         // Reconhece o código mas não achou front dele: cai pro seed antes de
         // dizer "não reconheci", que é o erro que motivou este arquivo.
         const s = resolveDoSeed(codigo);
-        if (s) return { ok: true, fonte: 'seed', nome: dono.nome || null, entradas: s };
+        if (s) return { ok: true, fonte: 'seed', nome: dono.nome || null,
+                        emailDono: trocouEmail, entradas: s };
         return { ok: false, motivo: 'desconhecido' };
     } catch (e) {
         // Banco fora do ar. O seed não guarda e-mail — de propósito, porque vai

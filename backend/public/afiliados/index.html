@@ -2815,8 +2815,19 @@
     if ((code || mail) && window.history && history.replaceState){
       try { history.replaceState(null, "", window.location.pathname); } catch(e){}
     }
-    if (!code) code = (lsGet(MEM) || "").toUpperCase();
-    if (!mail) mail = lsGet(MEM_MAIL) || "";
+    var lembrete = (lsGet(MEM) || "").toUpperCase();
+    if (!code){
+      // Sem código no link: é a volta de quem já usou este aparelho.
+      code = lembrete;
+      if (!mail) mail = lsGet(MEM_MAIL) || "";
+    } else if (!mail && code === lembrete){
+      // Link só com o código, e é o MESMO de antes: o e-mail lembrado é dele.
+      mail = lsGet(MEM_MAIL) || "";
+    }
+    // Link com código DIFERENTE do lembrado e sem e-mail: não herda o e-mail
+    // antigo. Herdava, e o par misturado (código de um, e-mail de outro) era
+    // recusado com "esse e-mail não é o dono do código" — parecia que o link
+    // da outra pessoa caía sempre no afiliado anterior.
     if (/^PPA[0-9A-Z]{3,}$/.test(code) || /^[A-Z]{3,}(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,}$/.test(code)) $code.value = code;
     if (mail) $mail.value = mail;
     if ($code.value && $mail.value) generate();
