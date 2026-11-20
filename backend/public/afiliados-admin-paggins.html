@@ -562,7 +562,12 @@
               <textarea id="prodUuids" rows="6" spellcheck="false" placeholder="96b2acbc-083a-4871-9595-d5cb59303ae0&#10;6249a504-b77c-4884-8b55-bb4a31a77c16"></textarea></div>
           </div>
           <div><label>URL do funil (um por linha, mesma ordem)</label>
-            <textarea id="prodFunis" rows="6" spellcheck="false" placeholder="https://tryfidelo.com/ingles/&#10;https://tryfidelo.com/vw/"></textarea></div>
+            <textarea id="prodFunis" rows="6" spellcheck="false" placeholder="https://tryfidelo.com/ingles/&#10;https://tryfidelo.com/vw/"></textarea>
+            <div class="note" style="margin-top:4px;font-size:12px">Selecione da lista ou cole manualmente:</div>
+            <select id="selFunilLote" style="margin-top:4px;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg);max-width:100%">
+              <option value="">— Clique para adicionar URL de funil ao campo —</option>
+            </select>
+          </div>
         </div>
         <div class="note" style="margin-top:4px;font-size:12px">A URL do funil é a landing page que o visitante acessa. O código do afiliado (<code>?aff=</code>) é adicionado automaticamente.</div>
         <div class="acoes" style="margin-top:10px">
@@ -2030,22 +2035,72 @@
       });
   }
 
+  // Lista de funis disponíveis em produção
+  var FUNIS_DISPONIVEIS = [
+    { grupo: "Instagram", funis: [
+      { url: "https://tryfidelo.com/instagram/en/", label: "Instagram — English" },
+      { url: "https://tryfidelo.com/instagram/es/", label: "Instagram — Español" },
+      { url: "https://tryfidelo.com/instagram/pt/", label: "Instagram — Português" },
+      { url: "https://tryfidelo.com/instagram/fr/", label: "Instagram — Français" },
+      { url: "https://tryfidelo.com/instagram/it/", label: "Instagram — Italiano" },
+      { url: "https://tryfidelo.com/instagram/de/", label: "Instagram — Deutsch" }
+    ]},
+    { grupo: "WhatsApp", funis: [
+      { url: "https://tryfidelo.com/whatsapp/en/", label: "WhatsApp — English" },
+      { url: "https://tryfidelo.com/whatsapp/es/", label: "WhatsApp — Español" },
+      { url: "https://tryfidelo.com/whatsapp/pt/", label: "WhatsApp — Português" },
+      { url: "https://tryfidelo.com/whatsapp/fr/", label: "WhatsApp — Français" },
+      { url: "https://tryfidelo.com/whatsapp/it/", label: "WhatsApp — Italiano" },
+      { url: "https://tryfidelo.com/whatsapp/de/", label: "WhatsApp — Deutsch" }
+    ]},
+    { grupo: "Tinder", funis: [
+      { url: "https://tryfidelo.com/tinder-en/", label: "Tinder — English" }
+    ]},
+    { grupo: "Snapchat", funis: [
+      { url: "https://tryfidelo.com/snap-en/", label: "Snapchat — English" }
+    ]},
+    { grupo: "Outros", funis: [
+      { url: "https://tryfidelo.com/fidelo/", label: "Fidelo (marca limpa)" }
+    ]}
+  ];
+
+  function selectFunilHtml(idProd, valorAtual) {
+    var s = "<select data-sel-funil='" + idProd + "' style='font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg);max-width:100%'>";
+    s += "<option value=''>— Escolher funil —</option>";
+    FUNIS_DISPONIVEIS.forEach(function(g) {
+      s += "<optgroup label='" + esc(g.grupo) + "'>";
+      g.funis.forEach(function(f) {
+        var sel = (valorAtual && valorAtual === f.url) ? " selected" : "";
+        s += "<option value='" + esc(f.url) + "'" + sel + ">" + esc(f.label) + "</option>";
+      });
+      s += "</optgroup>";
+    });
+    var isCustom = valorAtual && !FUNIS_DISPONIVEIS.some(function(g){ return g.funis.some(function(f){ return f.url === valorAtual; }); });
+    s += "<option value='__custom__'" + (isCustom ? " selected" : "") + ">✏️ URL manual…</option>";
+    s += "</select>";
+    return s;
+  }
+
   function renderProdutos() {
     var el = $("listaProdutos"); if (!el) return;
     if (!_produtosCache.length) { el.innerHTML = "<div class='note'>Nenhum produto cadastrado.</div>"; return; }
     var html = "<table style='width:100%;border-collapse:collapse;font-size:13px'>" +
       "<tr style='border-bottom:1px solid var(--line);color:var(--muted)'>" +
       "<th style='text-align:left;padding:6px'>Nome</th>" +
-      "<th style='text-align:left;padding:6px'>URL do Funil</th>" +
+      "<th style='text-align:left;padding:6px'>Funil</th>" +
       "<th style='text-align:left;padding:6px'>Checkout UUID</th>" +
       "<th style='text-align:left;padding:6px'>Ativo</th>" +
       "<th style='padding:6px;width:40px'></th></tr>";
     _produtosCache.forEach(function(p) {
+      var isCustom = p.funil && !FUNIS_DISPONIVEIS.some(function(g){ return g.funis.some(function(f){ return f.url === p.funil; }); });
       html += "<tr style='border-bottom:1px solid var(--line)'>" +
         "<td style='padding:6px'>" + esc(p.nome) + "</td>" +
-        "<td style='padding:6px'><input type='text' value='" + esc(p.funil || "") + "' data-funil-prod='" + p.id + "' " +
-          "style='width:100%;min-width:180px;font-size:12px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg)' " +
-          "placeholder='https://tryfidelo.com/ingles/'></td>" +
+        "<td style='padding:6px'>" +
+          selectFunilHtml(p.id, p.funil) +
+          "<input type='text' value='" + esc(isCustom ? p.funil : "") + "' data-funil-manual='" + p.id + "' " +
+            "style='display:" + (isCustom ? "block" : "none") + ";width:100%;margin-top:4px;font-size:12px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg)' " +
+            "placeholder='https://meudominio.com/funil/'>" +
+        "</td>" +
         "<td style='padding:6px;font-family:monospace;font-size:12px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis'>" + esc(p.checkout_uuid) + "</td>" +
         "<td style='padding:6px'>" + (p.ativo ? "✅" : "❌") + "</td>" +
         "<td style='padding:6px'><button class='mini ic' data-del-prod='" + p.id + "' title='Remover'>🗑</button></td></tr>";
@@ -2053,19 +2108,25 @@
     html += "</table>";
     el.innerHTML = html;
 
-    // Edição inline da URL do funil
-    el.querySelectorAll("[data-funil-prod]").forEach(function(inp){
+    // Select de funil — muda ou mostra campo manual
+    el.querySelectorAll("[data-sel-funil]").forEach(function(sel){
+      sel.addEventListener("change", function(){
+        var id = sel.dataset.selFunil;
+        var manual = el.querySelector("[data-funil-manual='" + id + "']");
+        if (sel.value === "__custom__") {
+          manual.style.display = "block";
+          manual.focus();
+          return;
+        }
+        manual.style.display = "none";
+        salvaFunil(id, sel.value);
+      });
+    });
+
+    // Input manual — salva ao sair do campo
+    el.querySelectorAll("[data-funil-manual]").forEach(function(inp){
       inp.addEventListener("change", function(){
-        var id = inp.dataset.funilProd;
-        var funil = inp.value.trim();
-        fetch("/api/admin/afiliados/paggins/produtos/" + id, {
-          method: "PATCH", headers: headers(),
-          body: JSON.stringify({ funil: funil })
-        }).then(function(r){ return r.json(); }).then(function(d){
-          if (d.ok) { inp.style.borderColor = "var(--ok)"; setTimeout(function(){ inp.style.borderColor = "var(--line)"; }, 1500); }
-          else { inp.style.borderColor = "var(--bad)"; }
-          carregaProdutos();
-        });
+        salvaFunil(inp.dataset.funilManual, inp.value.trim());
       });
     });
 
@@ -2076,6 +2137,15 @@
           method: "DELETE", headers: headers()
         }).then(function(){ carregaProdutos(); });
       });
+    });
+  }
+
+  function salvaFunil(id, funil) {
+    fetch("/api/admin/afiliados/paggins/produtos/" + id, {
+      method: "PATCH", headers: headers(),
+      body: JSON.stringify({ funil: funil })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (d.ok) carregaProdutos();
     });
   }
 
@@ -2230,11 +2300,35 @@
     }
   });
 
+  // Popula o select de funis para cadastro em lote
+  function populaSelFunilLote() {
+    var sel = $("selFunilLote"); if (!sel) return;
+    sel.innerHTML = "<option value=''>— Clique para adicionar URL de funil ao campo —</option>";
+    FUNIS_DISPONIVEIS.forEach(function(g) {
+      var og = document.createElement("optgroup");
+      og.label = g.grupo;
+      g.funis.forEach(function(f) {
+        var o = document.createElement("option");
+        o.value = f.url; o.textContent = f.label;
+        og.appendChild(o);
+      });
+      sel.appendChild(og);
+    });
+    sel.addEventListener("change", function() {
+      if (!sel.value) return;
+      var ta = $("prodFunis");
+      var cur = ta.value.trim();
+      ta.value = cur ? cur + "\n" + sel.value : sel.value;
+      sel.selectedIndex = 0;
+    });
+  }
+
   // Carrega produtos ao iniciar (após login)
   var _telaAppOriginal = telaApp;
   telaApp = function() {
     _telaAppOriginal();
     carregaProdutos();
+    populaSelFunilLote();
   };
 
   if (token) telaApp(); else telaLogin();
