@@ -861,8 +861,9 @@
     if (t.length) el.open = true;
     box.appendChild(el);
     $("btnAbreManut").addEventListener("click", function(){
-      $("manut").open = true;
-      $("solta").scrollIntoView({ behavior: "smooth", block: "center" });
+      if ($("manut")) $("manut").open = true;
+      if ($("solta")) $("solta").scrollIntoView({ behavior: "smooth", block: "center" });
+      else if ($("secProdutos")) $("secProdutos").scrollIntoView({ behavior: "smooth", block: "center" });
     });
     var n = document.querySelectorAll("#secAlertas details.alerta").length;
     $("navAlertas").textContent = n ? "(" + n + ")" : "";
@@ -1784,164 +1785,154 @@
   function esc(s){ return String(s == null ? "" : s).replace(/[<>&"]/g, function(c){
     return ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]; }); }
 
-  function corpo(aplicar){
-    return JSON.stringify({
-      email: $("email").value, nome: $("nome").value,
-      texto: $("texto").value, aplicar: aplicar
-    });
-  }
-
-  function motivoEmTexto(d){
-    if (d.motivo === "nada_encontrado") return "Não achei nenhum código de afiliado nesse texto.";
-    if (d.motivo === "email_invalido") return "Esse e-mail não parece válido.";
-    if (d.motivo === "sem_dono") return "Preciso saber de quem são os códigos: " +
-      (d.detalhe || "") + ". Preencha o e-mail do afiliado, ou cole linhas que tenham o e-mail.";
-    return "Não deu: " + (d.motivo || "erro");
-  }
-
-  $("btnConferir").addEventListener("click", function(){
-    var b = $("btnConferir");
-    b.disabled = true; b.textContent = "Conferindo…";
-    mostra($("btnGravar"), false);
-    api("/api/admin/afiliados/importar", { method: "POST", body: corpo(false) })
-      .then(function(d){
-        b.disabled = false; b.textContent = "Conferir";
-        if (!d || !d.ok){ $("saida").innerHTML = aviso("mau", motivoEmTexto(d || {})); return; }
-        previa = d;
-        desenhaPrevia(d);
-        mostra($("btnGravar"), d.novos + d.enriquecidos > 0);
-        mostra($("btnLimpar"), true);
-      })
-      .catch(function(e){
-        b.disabled = false; b.textContent = "Conferir";
-        $("saida").innerHTML = aviso("mau", "Falhou: " + e.message);
-      });
-  });
-
-  $("btnGravar").addEventListener("click", function(){
-    var b = $("btnGravar");
-    b.disabled = true; b.textContent = "Gravando…";
-    api("/api/admin/afiliados/importar", { method: "POST", body: corpo(true) })
-      .then(function(d){
-        b.disabled = false; b.textContent = "Gravar";
-        if (!d || !d.ok){ $("saida").innerHTML = aviso("mau", motivoEmTexto(d || {})); return; }
-        $("saida").innerHTML = aviso("bom", "Gravado: " + d.gravados + " códigos (" +
-          d.novos + " novos, " + d.enriquecidos + " completados)." +
-          " O afiliado já pode colar qualquer um deles no painel.");
-        mostra(b, false);
-        carrega();
-      })
-      .catch(function(e){
-        b.disabled = false; b.textContent = "Gravar";
-        $("saida").innerHTML = aviso("mau", "Falhou: " + e.message);
-      });
-  });
-
-  $("btnLimpar").addEventListener("click", function(){
-    $("texto").value = ""; $("saida").innerHTML = "";
-    mostra($("btnGravar"), false); mostra($("btnLimpar"), false);
-  });
-
   function aviso(tipo, txt){ return '<div class="aviso ' + tipo + '">' + esc(txt) + "</div>"; }
 
-  // ─── upload do relatorio da PerfectPay ───────────────────────────────────
-  var arqB64 = null, previaArq = null;
-
-  function pegaArquivo(f){
-    if (!f) return;
-    if (f.size > 20 * 1024 * 1024){
-      $("saidaArq").innerHTML = aviso("mau", "Arquivo grande demais (" +
-        Math.round(f.size / 1048576) + " MB). O relatório de afiliados costuma ter menos de 1 MB.");
-      return;
+  // ─── Importação por colagem / upload (só existe no painel PerfectPay) ──
+  // No Paggins os botões de importação foram substituídos pelo sistema de
+  // produtos gerenciados. Os event listeners só se vinculam se os elementos
+  // existirem no DOM.
+  if ($("btnConferir")) {
+    function corpo(aplicar){
+      return JSON.stringify({
+        email: $("email").value, nome: $("nome").value,
+        texto: $("texto").value, aplicar: aplicar
+      });
     }
-    var fr = new FileReader();
-    fr.onload = function(){
-      // O FileReader devolve data URL; o servidor aceita com ou sem prefixo.
-      arqB64 = String(fr.result);
-      $("solta").classList.add("cheio");
-      $("solta").querySelector(".solta-txt").classList.add("hidden");
-      var n = $("arqNome");
-      n.classList.remove("hidden");
-      n.innerHTML = "<b>" + esc(f.name) + "</b> — " + Math.max(1, Math.round(f.size / 1024)) + " KB";
-      $("btnConferirArq").disabled = false;
+    function motivoEmTexto(d){
+      if (d.motivo === "nada_encontrado") return "Não achei nenhum código de afiliado nesse texto.";
+      if (d.motivo === "email_invalido") return "Esse e-mail não parece válido.";
+      if (d.motivo === "sem_dono") return "Preciso saber de quem são os códigos: " +
+        (d.detalhe || "") + ". Preencha o e-mail do afiliado, ou cole linhas que tenham o e-mail.";
+      return "Não deu: " + (d.motivo || "erro");
+    }
+    $("btnConferir").addEventListener("click", function(){
+      var b = $("btnConferir");
+      b.disabled = true; b.textContent = "Conferindo…";
+      mostra($("btnGravar"), false);
+      api("/api/admin/afiliados/importar", { method: "POST", body: corpo(false) })
+        .then(function(d){
+          b.disabled = false; b.textContent = "Conferir";
+          if (!d || !d.ok){ $("saida").innerHTML = aviso("mau", motivoEmTexto(d || {})); return; }
+          previa = d;
+          desenhaPrevia(d);
+          mostra($("btnGravar"), d.novos + d.enriquecidos > 0);
+          mostra($("btnLimpar"), true);
+        })
+        .catch(function(e){
+          b.disabled = false; b.textContent = "Conferir";
+          $("saida").innerHTML = aviso("mau", "Falhou: " + e.message);
+        });
+    });
+    $("btnGravar").addEventListener("click", function(){
+      var b = $("btnGravar");
+      b.disabled = true; b.textContent = "Gravando…";
+      api("/api/admin/afiliados/importar", { method: "POST", body: corpo(true) })
+        .then(function(d){
+          b.disabled = false; b.textContent = "Gravar";
+          if (!d || !d.ok){ $("saida").innerHTML = aviso("mau", motivoEmTexto(d || {})); return; }
+          $("saida").innerHTML = aviso("bom", "Gravado: " + d.gravados + " códigos (" +
+            d.novos + " novos, " + d.enriquecidos + " completados)." +
+            " O afiliado já pode colar qualquer um deles no painel.");
+          mostra(b, false);
+          carrega();
+        })
+        .catch(function(e){
+          b.disabled = false; b.textContent = "Gravar";
+          $("saida").innerHTML = aviso("mau", "Falhou: " + e.message);
+        });
+    });
+    $("btnLimpar").addEventListener("click", function(){
+      $("texto").value = ""; $("saida").innerHTML = "";
+      mostra($("btnGravar"), false); mostra($("btnLimpar"), false);
+    });
+  }
+
+  if ($("solta")) {
+    var arqB64 = null, previaArq = null;
+    function pegaArquivo(f){
+      if (!f) return;
+      if (f.size > 20 * 1024 * 1024){
+        $("saidaArq").innerHTML = aviso("mau", "Arquivo grande demais (" +
+          Math.round(f.size / 1048576) + " MB). O relatório de afiliados costuma ter menos de 1 MB.");
+        return;
+      }
+      var fr = new FileReader();
+      fr.onload = function(){
+        arqB64 = String(fr.result);
+        $("solta").classList.add("cheio");
+        $("solta").querySelector(".solta-txt").classList.add("hidden");
+        var n = $("arqNome");
+        n.classList.remove("hidden");
+        n.innerHTML = "<b>" + esc(f.name) + "</b> — " + Math.max(1, Math.round(f.size / 1024)) + " KB";
+        $("btnConferirArq").disabled = false;
+        $("saidaArq").innerHTML = "";
+        mostra($("btnGravarArq"), false);
+        mostra($("btnLimparArq"), true);
+      };
+      fr.onerror = function(){ $("saidaArq").innerHTML = aviso("mau", "Não consegui ler o arquivo."); };
+      fr.readAsDataURL(f);
+    }
+    function motivoArquivo(d){
+      var m = d && d.motivo;
+      if (m === "cabecalho_nao_encontrado") return "Não achei o cabeçalho nesse arquivo.";
+      if (m === "sem_coluna_email") return "O arquivo não tem coluna de e-mail do afiliado.";
+      if (m === "ilegivel") return "Não consegui abrir o arquivo (" + (d.detalhe || "formato") + "). Aceito .xlsx e .csv.";
+      if (m === "arquivo_vazio" || m === "sem_arquivo") return "O arquivo chegou vazio.";
+      if (m === "nada_encontrado") return "Li o arquivo mas não sobrou nenhuma linha usável.";
+      return "Não deu: " + (m || "erro");
+    }
+    function chamaArquivo(aplicar, botao, depois){
+      var rot = botao.textContent;
+      botao.disabled = true; botao.textContent = aplicar ? "Gravando…" : "Lendo…";
+      api("/api/admin/afiliados/importar-arquivo", {
+        method: "POST", body: JSON.stringify({ arquivo: arqB64, aplicar: aplicar })
+      }).then(function(d){
+        botao.disabled = false; botao.textContent = rot;
+        if (!d || !d.ok){ $("saidaArq").innerHTML = aviso("mau", motivoArquivo(d)); return; }
+        depois(d);
+      }).catch(function(e){
+        botao.disabled = false; botao.textContent = rot;
+        $("saidaArq").innerHTML = aviso("mau", "Falhou: " + e.message);
+      });
+    }
+    $("btnEscolher").addEventListener("click", function(){ $("arq").click(); });
+    $("arq").addEventListener("change", function(e){ pegaArquivo(e.target.files[0]); });
+    var alvo = $("solta");
+    ["dragenter", "dragover"].forEach(function(ev){
+      alvo.addEventListener(ev, function(e){ e.preventDefault(); alvo.classList.add("ativo"); });
+    });
+    ["dragleave", "drop"].forEach(function(ev){
+      alvo.addEventListener(ev, function(e){ e.preventDefault(); alvo.classList.remove("ativo"); });
+    });
+    alvo.addEventListener("drop", function(e){
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        pegaArquivo(e.dataTransfer.files[0]);
+      }
+    });
+    $("btnConferirArq").addEventListener("click", function(){
+      chamaArquivo(false, $("btnConferirArq"), function(d){
+        previaArq = d;
+        desenhaArquivo(d, false);
+        mostra($("btnGravarArq"), d.novos + d.enriquecidos > 0);
+      });
+    });
+    $("btnGravarArq").addEventListener("click", function(){
+      chamaArquivo(true, $("btnGravarArq"), function(d){
+        desenhaArquivo(d, true);
+        mostra($("btnGravarArq"), false);
+        carrega();
+      });
+    });
+    $("btnLimparArq").addEventListener("click", function(){
+      arqB64 = null; previaArq = null; $("arq").value = "";
+      $("solta").classList.remove("cheio");
+      $("solta").querySelector(".solta-txt").classList.remove("hidden");
+      mostra($("arqNome"), false);
+      $("btnConferirArq").disabled = true;
       $("saidaArq").innerHTML = "";
-      mostra($("btnGravarArq"), false);
-      mostra($("btnLimparArq"), true);
-    };
-    fr.onerror = function(){ $("saidaArq").innerHTML = aviso("mau", "Não consegui ler o arquivo."); };
-    fr.readAsDataURL(f);
-  }
-
-  $("btnEscolher").addEventListener("click", function(){ $("arq").click(); });
-  $("arq").addEventListener("change", function(e){ pegaArquivo(e.target.files[0]); });
-
-  var alvo = $("solta");
-  ["dragenter", "dragover"].forEach(function(ev){
-    alvo.addEventListener(ev, function(e){ e.preventDefault(); alvo.classList.add("ativo"); });
-  });
-  ["dragleave", "drop"].forEach(function(ev){
-    alvo.addEventListener(ev, function(e){ e.preventDefault(); alvo.classList.remove("ativo"); });
-  });
-  alvo.addEventListener("drop", function(e){
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-      pegaArquivo(e.dataTransfer.files[0]);
-    }
-  });
-
-  function motivoArquivo(d){
-    var m = d && d.motivo;
-    if (m === "cabecalho_nao_encontrado") return "Não achei o cabeçalho nesse arquivo. " +
-      "Preciso de uma coluna de código de afiliado e uma de produto — envie o relatório " +
-      "da PerfectPay sem editar.";
-    if (m === "sem_coluna_email") return "O arquivo não tem coluna de e-mail do afiliado, e sem " +
-      "ela eu não sei de quem é cada código.";
-    if (m === "ilegivel") return "Não consegui abrir o arquivo (" + (d.detalhe || "formato") +
-      "). Aceito .xlsx e .csv.";
-    if (m === "arquivo_vazio" || m === "sem_arquivo") return "O arquivo chegou vazio.";
-    if (m === "nada_encontrado") return "Li o arquivo mas não sobrou nenhuma linha usável.";
-    return "Não deu: " + (m || "erro");
-  }
-
-  function chamaArquivo(aplicar, botao, depois){
-    var rot = botao.textContent;
-    botao.disabled = true; botao.textContent = aplicar ? "Gravando…" : "Lendo…";
-    api("/api/admin/afiliados/importar-arquivo", {
-      method: "POST", body: JSON.stringify({ arquivo: arqB64, aplicar: aplicar })
-    }).then(function(d){
-      botao.disabled = false; botao.textContent = rot;
-      if (!d || !d.ok){ $("saidaArq").innerHTML = aviso("mau", motivoArquivo(d)); return; }
-      depois(d);
-    }).catch(function(e){
-      botao.disabled = false; botao.textContent = rot;
-      $("saidaArq").innerHTML = aviso("mau", "Falhou: " + e.message);
+      mostra($("btnGravarArq"), false); mostra($("btnLimparArq"), false);
     });
   }
-
-  $("btnConferirArq").addEventListener("click", function(){
-    chamaArquivo(false, $("btnConferirArq"), function(d){
-      previaArq = d;
-      desenhaArquivo(d, false);
-      mostra($("btnGravarArq"), d.novos + d.enriquecidos > 0);
-    });
-  });
-
-  $("btnGravarArq").addEventListener("click", function(){
-    chamaArquivo(true, $("btnGravarArq"), function(d){
-      desenhaArquivo(d, true);
-      mostra($("btnGravarArq"), false);
-      carrega();
-    });
-  });
-
-  $("btnLimparArq").addEventListener("click", function(){
-    arqB64 = null; previaArq = null; $("arq").value = "";
-    $("solta").classList.remove("cheio");
-    $("solta").querySelector(".solta-txt").classList.remove("hidden");
-    mostra($("arqNome"), false);
-    $("btnConferirArq").disabled = true;
-    $("saidaArq").innerHTML = "";
-    mostra($("btnGravarArq"), false); mostra($("btnLimparArq"), false);
-  });
 
   function desenhaArquivo(d, gravado){
     var a = d.arquivo || {};
@@ -2176,8 +2167,6 @@
     });
   }
 
-  function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
-
   function nomeCurtoFunil(url) {
     if (!url) return null;
     try { var u = new URL(url); var p = u.pathname.replace(/\/+$/, "").split("/").filter(Boolean); return p.length ? p.join(" / ") : u.hostname; }
@@ -2328,6 +2317,7 @@
   });
 
   // Popula o select de funis para cadastro em lote
+  var _selFunilLoteReady = false;
   function populaSelFunilLote() {
     var sel = $("selFunilLote"); if (!sel) return;
     sel.innerHTML = "<option value=''>— Clique para adicionar URL de funil ao campo —</option>";
@@ -2341,7 +2331,6 @@
       });
       sel.appendChild(og);
     });
-    // Funis personalizados
     var custom = funisPersonalizados();
     if (custom.length) {
       var og2 = document.createElement("optgroup");
@@ -2353,24 +2342,26 @@
       });
       sel.appendChild(og2);
     }
-    // Remove listener antigo recriando (simples: só roda no init e refresh)
-    var newSel = sel.cloneNode(true);
-    sel.parentNode.replaceChild(newSel, sel);
-    newSel.addEventListener("change", function() {
-      if (!newSel.value) return;
-      var ta = $("prodFunis");
-      var cur = ta.value.trim();
-      ta.value = cur ? cur + "\n" + newSel.value : newSel.value;
-      newSel.selectedIndex = 0;
-    });
+    if (!_selFunilLoteReady) {
+      _selFunilLoteReady = true;
+      sel.addEventListener("change", function() {
+        if (!sel.value) return;
+        var ta = $("prodFunis");
+        if (ta) {
+          var cur = ta.value.trim();
+          ta.value = cur ? cur + "\n" + sel.value : sel.value;
+        }
+        sel.selectedIndex = 0;
+      });
+    }
   }
 
   // Carrega produtos ao iniciar (após login)
   var _telaAppOriginal = telaApp;
   telaApp = function() {
     _telaAppOriginal();
-    carregaProdutos();
-    populaSelFunilLote();
+    try { carregaProdutos(); } catch(e) { console.error("[paggins] carregaProdutos:", e); }
+    try { populaSelFunilLote(); } catch(e) { console.error("[paggins] populaSelFunilLote:", e); }
   };
 
   if (token) telaApp(); else telaLogin();
