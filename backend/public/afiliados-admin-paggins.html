@@ -2031,6 +2031,7 @@
         if (d.ok) _produtosCache = d.produtos || [];
         renderProdutos();
         renderCheckboxes();
+        populaSelFunilLote();
         return _produtosCache;
       });
   }
@@ -2064,6 +2065,22 @@
     ]}
   ];
 
+  // Coleta URLs de funil que estão em produtos mas não na lista fixa
+  function funisConhecidos() {
+    var fixos = {};
+    FUNIS_DISPONIVEIS.forEach(function(g){ g.funis.forEach(function(f){ fixos[f.url] = true; }); });
+    return fixos;
+  }
+
+  function funisPersonalizados() {
+    var fixos = funisConhecidos();
+    var custom = {};
+    _produtosCache.forEach(function(p) {
+      if (p.funil && !fixos[p.funil] && !custom[p.funil]) custom[p.funil] = true;
+    });
+    return Object.keys(custom).sort();
+  }
+
   function selectFunilHtml(idProd, valorAtual) {
     var s = "<select data-sel-funil='" + idProd + "' style='font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg);max-width:100%'>";
     s += "<option value=''>— Escolher funil —</option>";
@@ -2075,7 +2092,17 @@
       });
       s += "</optgroup>";
     });
-    var isCustom = valorAtual && !FUNIS_DISPONIVEIS.some(function(g){ return g.funis.some(function(f){ return f.url === valorAtual; }); });
+    // Funis personalizados (URLs cadastradas que não estão na lista fixa)
+    var custom = funisPersonalizados();
+    if (custom.length) {
+      s += "<optgroup label='⭐ Personalizados'>";
+      custom.forEach(function(url) {
+        var sel = (valorAtual && valorAtual === url) ? " selected" : "";
+        s += "<option value='" + esc(url) + "'" + sel + ">" + esc(url) + "</option>";
+      });
+      s += "</optgroup>";
+    }
+    var isCustom = valorAtual && !funisConhecidos()[valorAtual] && custom.indexOf(valorAtual) === -1;
     s += "<option value='__custom__'" + (isCustom ? " selected" : "") + ">✏️ URL manual…</option>";
     s += "</select>";
     return s;
@@ -2314,12 +2341,27 @@
       });
       sel.appendChild(og);
     });
-    sel.addEventListener("change", function() {
-      if (!sel.value) return;
+    // Funis personalizados
+    var custom = funisPersonalizados();
+    if (custom.length) {
+      var og2 = document.createElement("optgroup");
+      og2.label = "⭐ Personalizados";
+      custom.forEach(function(url) {
+        var o = document.createElement("option");
+        o.value = url; o.textContent = url;
+        og2.appendChild(o);
+      });
+      sel.appendChild(og2);
+    }
+    // Remove listener antigo recriando (simples: só roda no init e refresh)
+    var newSel = sel.cloneNode(true);
+    sel.parentNode.replaceChild(newSel, sel);
+    newSel.addEventListener("change", function() {
+      if (!newSel.value) return;
       var ta = $("prodFunis");
       var cur = ta.value.trim();
-      ta.value = cur ? cur + "\n" + sel.value : sel.value;
-      sel.selectedIndex = 0;
+      ta.value = cur ? cur + "\n" + newSel.value : newSel.value;
+      newSel.selectedIndex = 0;
     });
   }
 
