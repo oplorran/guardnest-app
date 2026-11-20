@@ -219,11 +219,11 @@ async function pagginsProdutos(req, res) {
         const mail = (email || '').trim().toLowerCase();
         if (!cod || !mail) return res.json({ ok: false, motivo: 'par_incompleto' });
         const { rows } = await pool.query(
-            `SELECT p.id, p.nome, p.checkout_uuid
+            `SELECT p.id, p.nome, p.checkout_uuid, p.funil
                FROM paggins_afiliado_produtos ap
                JOIN paggins_produtos p ON p.id = ap.produto_id
               WHERE ap.codigo = $1 AND p.ativo
-              ORDER BY p.nome`, [cod]);
+              ORDER BY p.funil NULLS LAST, p.nome`, [cod]);
         res.json({ ok: true, codigo: cod, produtos: rows });
     } catch (e) {
         console.error('[afiliados] /api/paggins-produtos:', e.message);

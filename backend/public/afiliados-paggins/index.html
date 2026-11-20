@@ -1498,20 +1498,37 @@
     note.textContent = "Cada link abaixo já contém seu código de afiliado. Copie e divulgue.";
     wrap.appendChild(note);
 
+    // Agrupa por funil
+    var porFunil = {};
     PAGGINS_PRODUTOS.forEach(function(p) {
-      var link = "https://www.paggins.com/checkout/" + p.checkout_uuid + "?aff=" + encodeURIComponent(code);
-      var row = el("div","item");
-      row.style.cssText = "display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)";
-      var info = el("div"); info.style.flex = "1";
-      info.appendChild(el("div",null, p.nome));
-      var linkEl = el("div","note"); linkEl.style.cssText = "font-size:12px;word-break:break-all;margin-top:2px";
-      linkEl.textContent = link;
-      info.appendChild(linkEl);
-      row.appendChild(info);
-      var btn = el("button","btn sec mini","Copiar");
-      attachCopy(btn, link, "Copiar");
-      row.appendChild(btn);
-      wrap.appendChild(row);
+      var f = p.funil || "Outros";
+      if (!porFunil[f]) porFunil[f] = [];
+      porFunil[f].push(p);
+    });
+
+    var funilKeys = Object.keys(porFunil).sort(function(a,b){ return a === "Outros" ? 1 : b === "Outros" ? -1 : a.localeCompare(b); });
+    funilKeys.forEach(function(funil) {
+      // Título do funil (se houver mais de 1 grupo)
+      if (funilKeys.length > 1) {
+        var h = el("div"); h.style.cssText = "font-size:13px;font-weight:600;color:var(--muted);margin-top:16px;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em";
+        h.textContent = funil;
+        wrap.appendChild(h);
+      }
+      porFunil[funil].forEach(function(p) {
+        var link = "https://www.paggins.com/checkout/" + p.checkout_uuid + "?aff=" + encodeURIComponent(code);
+        var row = el("div","item");
+        row.style.cssText = "display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)";
+        var info = el("div"); info.style.flex = "1";
+        info.appendChild(el("div",null, p.nome));
+        var linkEl = el("div","note"); linkEl.style.cssText = "font-size:12px;word-break:break-all;margin-top:2px";
+        linkEl.textContent = link;
+        info.appendChild(linkEl);
+        row.appendChild(info);
+        var btn = el("button","btn sec mini","Copiar");
+        attachCopy(btn, link, "Copiar");
+        row.appendChild(btn);
+        wrap.appendChild(row);
+      });
     });
 
     // Botão copiar todos

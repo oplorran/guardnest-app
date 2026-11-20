@@ -548,16 +548,19 @@
     <summary style="cursor:pointer;color:var(--muted);font-size:14px">
       📦 Produtos Paggins — catálogo de checkouts</summary>
     <div style="margin-top:14px">
-      <div class="note">Gerencie os produtos da Paggins. Cada produto tem um nome e o UUID do checkout.</div>
+      <div class="note">Gerencie os produtos da Paggins. Cada produto tem um nome, o UUID do checkout e o funil para onde direciona.</div>
       <div id="listaProdutos" style="margin-top:12px"></div>
       <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
         <label>Adicionar produtos em lote</label>
-        <div class="row">
-          <div style="flex:1"><label>Nomes (um por linha)</label>
+        <div class="row" style="gap:8px">
+          <div style="flex:2"><label>Nomes (um por linha)</label>
             <textarea id="prodNomes" rows="6" spellcheck="false" placeholder="ZapSpy.ai || 2027&#10;Gram Detect || 2027"></textarea></div>
-          <div style="flex:1"><label>UUIDs do checkout (um por linha)</label>
+          <div style="flex:2"><label>UUIDs do checkout (um por linha)</label>
             <textarea id="prodUuids" rows="6" spellcheck="false" placeholder="96b2acbc-083a-4871-9595-d5cb59303ae0&#10;6249a504-b77c-4884-8b55-bb4a31a77c16"></textarea></div>
+          <div style="flex:1"><label>Funil (um por linha)</label>
+            <textarea id="prodFunis" rows="6" spellcheck="false" placeholder="whatsapp&#10;instagram"></textarea></div>
         </div>
+        <div class="note" style="margin-top:4px;font-size:12px">O funil indica de qual página/fluxo o visitante chega ao checkout. Texto livre — ex.: instagram, whatsapp, x, tinder.</div>
         <div class="acoes" style="margin-top:10px">
           <button class="btn ok" id="btnSalvarProd">Salvar produtos</button>
         </div>
@@ -2029,18 +2032,39 @@
     var html = "<table style='width:100%;border-collapse:collapse;font-size:13px'>" +
       "<tr style='border-bottom:1px solid var(--line);color:var(--muted)'>" +
       "<th style='text-align:left;padding:6px'>Nome</th>" +
+      "<th style='text-align:left;padding:6px'>Funil</th>" +
       "<th style='text-align:left;padding:6px'>Checkout UUID</th>" +
       "<th style='text-align:left;padding:6px'>Ativo</th>" +
       "<th style='padding:6px;width:40px'></th></tr>";
     _produtosCache.forEach(function(p) {
       html += "<tr style='border-bottom:1px solid var(--line)'>" +
         "<td style='padding:6px'>" + esc(p.nome) + "</td>" +
+        "<td style='padding:6px'><input type='text' value='" + esc(p.funil || "") + "' data-funil-prod='" + p.id + "' " +
+          "style='width:100px;font-size:12px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--fg)' " +
+          "placeholder='ex: instagram'></td>" +
         "<td style='padding:6px;font-family:monospace;font-size:12px;color:var(--muted)'>" + esc(p.checkout_uuid) + "</td>" +
         "<td style='padding:6px'>" + (p.ativo ? "✅" : "❌") + "</td>" +
         "<td style='padding:6px'><button class='mini ic' data-del-prod='" + p.id + "' title='Remover'>🗑</button></td></tr>";
     });
     html += "</table>";
     el.innerHTML = html;
+
+    // Edição inline do funil
+    el.querySelectorAll("[data-funil-prod]").forEach(function(inp){
+      inp.addEventListener("change", function(){
+        var id = inp.dataset.funilProd;
+        var funil = inp.value.trim();
+        fetch("/api/admin/afiliados/paggins/produtos/" + id, {
+          method: "PATCH", headers: headers(),
+          body: JSON.stringify({ funil: funil })
+        }).then(function(r){ return r.json(); }).then(function(d){
+          if (d.ok) { inp.style.borderColor = "var(--ok)"; setTimeout(function(){ inp.style.borderColor = "var(--line)"; }, 1500); }
+          else { inp.style.borderColor = "var(--bad)"; }
+          carregaProdutos();
+        });
+      });
+    });
+
     el.querySelectorAll("[data-del-prod]").forEach(function(btn){
       btn.addEventListener("click", function(){
         if (!confirm("Remover este produto?")) return;
@@ -2057,14 +2081,27 @@
     var el = $("cadProdutos"); if (!el) return;
     if (!_produtosCache.length) { el.innerHTML = "<div class='note'>Cadastre produtos primeiro na aba acima.</div>"; return; }
     el.innerHTML = "";
-    _produtosCache.filter(function(p){ return p.ativo; }).forEach(function(p) {
-      var lbl = document.createElement("label");
-      lbl.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0";
-      var cb = document.createElement("input");
-      cb.type = "checkbox"; cb.value = p.id; cb.dataset.prodId = p.id;
-      lbl.appendChild(cb);
-      lbl.appendChild(document.createTextNode(p.nome));
-      el.appendChild(lbl);
+    var ativos = _produtosCache.filter(function(p){ return p.ativo; });
+    var porFunil = {};
+    ativos.forEach(function(p) {
+      var f = p.funil || "(sem funil)";
+      if (!porFunil[f]) porFunil[f] = [];
+      porFunil[f].push(p);
+    });
+    Object.keys(porFunil).sort().forEach(function(funil) {
+      var titulo = document.createElement("div");
+      titulo.style.cssText = "font-size:12px;font-weight:600;color:var(--muted);margin-top:10px;margin-bottom:4px;text-transform:uppercase";
+      titulo.textContent = funil;
+      el.appendChild(titulo);
+      porFunil[funil].forEach(function(p) {
+        var lbl = document.createElement("label");
+        lbl.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0";
+        var cb = document.createElement("input");
+        cb.type = "checkbox"; cb.value = p.id; cb.dataset.prodId = p.id;
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode(p.nome));
+        el.appendChild(lbl);
+      });
     });
   }
 
@@ -2073,16 +2110,17 @@
     if (e.target.id === "btnSalvarProd") {
       var nomes = ($("prodNomes").value || "").split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
       var uuids = ($("prodUuids").value || "").split("\n").map(function(s){ return s.trim().toLowerCase(); }).filter(Boolean);
-      if (!nomes.length || !uuids.length) { $("saidaProd").textContent = "Preencha ambas as listas."; return; }
+      var funis = ($("prodFunis").value || "").split("\n").map(function(s){ return s.trim(); });
+      if (!nomes.length || !uuids.length) { $("saidaProd").textContent = "Preencha nomes e UUIDs."; return; }
       if (nomes.length !== uuids.length) { $("saidaProd").textContent = "As listas devem ter o mesmo número de linhas (" + nomes.length + " nomes vs " + uuids.length + " UUIDs)."; return; }
-      var produtos = nomes.map(function(n, i){ return { nome: n, checkout_uuid: uuids[i] }; });
+      var produtos = nomes.map(function(n, i){ return { nome: n, checkout_uuid: uuids[i], funil: funis[i] || "" }; });
       fetch("/api/admin/afiliados/paggins/produtos", {
         method: "POST", headers: headers(),
         body: JSON.stringify({ produtos: produtos })
       }).then(function(r){ return r.json(); }).then(function(d){
         if (d.ok) {
           $("saidaProd").innerHTML = "<span style='color:var(--ok)'>✅ " + d.inseridos + " novos, " + d.atualizados + " atualizados.</span>";
-          $("prodNomes").value = ""; $("prodUuids").value = "";
+          $("prodNomes").value = ""; $("prodUuids").value = ""; $("prodFunis").value = "";
           carregaProdutos();
         } else {
           $("saidaProd").textContent = "Erro: " + (d.motivo || "desconhecido");

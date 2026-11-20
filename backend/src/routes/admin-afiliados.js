@@ -742,8 +742,8 @@ router.post('/importar-arquivo', async (req, res) => {
 router.get('/paggins/produtos', authenticateToken, async (_req, res) => {
     try {
         const { rows } = await pool.query(
-            `SELECT id, nome, checkout_uuid, ativo, criado_em
-               FROM paggins_produtos ORDER BY nome`);
+            `SELECT id, nome, checkout_uuid, funil, ativo, criado_em
+               FROM paggins_produtos ORDER BY funil NULLS LAST, nome`);
         res.json({ ok: true, produtos: rows });
     } catch (e) {
         console.error('[admin-afiliados] GET /paggins/produtos:', e.message);
@@ -753,7 +753,7 @@ router.get('/paggins/produtos', authenticateToken, async (_req, res) => {
 
 /**
  * POST /paggins/produtos — upsert em lote.
- * Body: { produtos: [{ nome, checkout_uuid, ativo? }] }
+ * Body: { produtos: [{ nome, checkout_uuid, funil?, ativo? }] }
  */
 router.post('/paggins/produtos', authenticateToken, async (req, res) => {
     try {
@@ -767,17 +767,40 @@ router.post('/paggins/produtos', authenticateToken, async (req, res) => {
             const uuid = (p.checkout_uuid || '').trim().toLowerCase();
             if (!nome || !uuid) continue;
             const ativo = p.ativo !== false;
+            const funil = (p.funil || '').trim() || null;
             const r = await pool.query(
-                `INSERT INTO paggins_produtos (nome, checkout_uuid, ativo)
-                 VALUES ($1, $2, $3)
+                `INSERT INTO paggins_produtos (nome, checkout_uuid, funil, ativo)
+                 VALUES ($1, $2, $3, $4)
                  ON CONFLICT (checkout_uuid) DO UPDATE
-                    SET nome = EXCLUDED.nome, ativo = EXCLUDED.ativo
-                 RETURNING (xmax = 0) AS inserido`, [nome, uuid, ativo]);
+                    SET nome = EXCLUDED.nome, funil = EXCLUDED.funil, ativo = EXCLUDED.ativo
+                 RETURNING (xmax = 0) AS inserido`, [nome, uuid, funil, ativo]);
             if (r.rows[0]?.inserido) inseridos++; else atualizados++;
         }
         res.json({ ok: true, inseridos, atualizados });
     } catch (e) {
         console.error('[admin-afiliados] POST /paggins/produtos:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * PATCH /paggins/produtos/:id — atualiza um produto (funil, nome, ativo).
+ */
+router.patch('/paggins/produtos/:id', authenticateToken, async (req, res) => {
+    try {
+        const { funil, nome, ativo } = req.body || {};
+        const sets = [];
+        const vals = [];
+        let n = 1;
+        if (funil !== undefined) { sets.push(`funil = $${n++}`); vals.push((funil || '').trim() || null); }
+        if (nome !== undefined) { sets.push(`nome = $${n++}`); vals.push((nome || '').trim()); }
+        if (ativo !== undefined) { sets.push(`ativo = $${n++}`); vals.push(!!ativo); }
+        if (!sets.length) return res.json({ ok: false, motivo: 'nada_pra_atualizar' });
+        vals.push(req.params.id);
+        await pool.query(`UPDATE paggins_produtos SET ${sets.join(', ')} WHERE id = $${n}`, vals);
+        res.json({ ok: true });
+    } catch (e) {
+        console.error('[admin-afiliados] PATCH /paggins/produtos:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
     }
 });
@@ -875,11 +898,11 @@ router.get('/paggins/afiliado/:codigo/produtos', authenticateToken, async (req, 
     try {
         const cod = (req.params.codigo || '').toUpperCase();
         const { rows } = await pool.query(
-            `SELECT p.id, p.nome, p.checkout_uuid
+            `SELECT p.id, p.nome, p.checkout_uuid, p.funil
                FROM paggins_afiliado_produtos ap
                JOIN paggins_produtos p ON p.id = ap.produto_id
               WHERE ap.codigo = $1 AND p.ativo
-              ORDER BY p.nome`, [cod]);
+              ORDER BY p.funil NULLS LAST, p.nome`, [cod]);
         res.json({ ok: true, produtos: rows });
     } catch (e) {
         console.error('[admin-afiliados] GET /paggins/afiliado produtos:', e.message);

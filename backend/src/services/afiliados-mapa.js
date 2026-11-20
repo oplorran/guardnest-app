@@ -169,9 +169,11 @@ async function criaTabelas() {
         id             SERIAL PRIMARY KEY,
         nome           TEXT NOT NULL,
         checkout_uuid  TEXT NOT NULL UNIQUE,
+        funil          TEXT,
         ativo          BOOLEAN NOT NULL DEFAULT TRUE,
         criado_em      TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
+    await pool.query(`ALTER TABLE paggins_produtos ADD COLUMN IF NOT EXISTS funil TEXT`);
     // Associação afiliado ↔ produtos Paggins (muitos-para-muitos).
     await pool.query(`CREATE TABLE IF NOT EXISTS paggins_afiliado_produtos (
         codigo      TEXT NOT NULL,

@@ -15,7 +15,7 @@ Atualizado em 2026-11-20 — 3147 arquivos, 903.5 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-11-20 | [`2026-11-20-1e582efe`](./2026-11-20-1e582efe.md) | 45 | esse projeto tem varios funis, como o codigo de afliado entra no checkout do funil? |
+| 2026-11-20 | [`2026-11-20-1e582efe`](./2026-11-20-1e582efe.md) | 47 | esse projeto tem varios funis, como o codigo de afliado entra no checkout do funil? |
 | 2026-11-18 | [`2026-11-18-12a3e1ba-subagentes`](./2026-11-18-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-18 |
 | 2026-11-18 | [`2026-11-18-12a3e1ba`](./2026-11-18-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-17 | [`2026-11-17-12a3e1ba-subagentes`](./2026-11-17-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-17 |
