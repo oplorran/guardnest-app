@@ -543,67 +543,59 @@
       então anúncio no ar não quebra. O link do WhatsApp não tem caminho próprio por afiliado.</div>
   </div>
 
-  <!-- Recolhido de propósito: subir exportação e cadastrar na mão é manutenção
-       ocasional, e ocupava o topo da tela como se fosse o assunto principal. -->
-  <details class="card" id="manut">
+  <!-- ═══ Produtos Paggins ═══ -->
+  <details class="card" id="secProdutos">
     <summary style="cursor:pointer;color:var(--muted);font-size:14px">
-      Manutenção do mapa — cadastrar afiliados Paggins na mão, inventário</summary>
+      📦 Produtos Paggins — catálogo de checkouts</summary>
+    <div style="margin-top:14px">
+      <div class="note">Gerencie os produtos da Paggins. Cada produto tem um nome e o UUID do checkout.</div>
+      <div id="listaProdutos" style="margin-top:12px"></div>
+      <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
+        <label>Adicionar produtos em lote</label>
+        <div class="row">
+          <div style="flex:1"><label>Nomes (um por linha)</label>
+            <textarea id="prodNomes" rows="6" spellcheck="false" placeholder="ZapSpy.ai || 2027&#10;Gram Detect || 2027"></textarea></div>
+          <div style="flex:1"><label>UUIDs do checkout (um por linha)</label>
+            <textarea id="prodUuids" rows="6" spellcheck="false" placeholder="96b2acbc-083a-4871-9595-d5cb59303ae0&#10;6249a504-b77c-4884-8b55-bb4a31a77c16"></textarea></div>
+        </div>
+        <div class="acoes" style="margin-top:10px">
+          <button class="btn ok" id="btnSalvarProd">Salvar produtos</button>
+        </div>
+        <div id="saidaProd" class="note" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </details>
 
+  <!-- ═══ Cadastrar afiliado Paggins ═══ -->
+  <details class="card" id="manut" open>
+    <summary style="cursor:pointer;color:var(--muted);font-size:14px">
+      👤 Cadastrar afiliado Paggins</summary>
     <div class="nums" id="inventario" style="margin-top:18px"></div>
     <div class="note" id="cobertura"></div>
-
-    <div style="margin-top:20px">
-    <label>Envie o relatório de afiliados da Paggins</label>
-    <div id="solta" class="solta">
-      <input id="arq" type="file" accept=".xlsx,.csv,.xls,.txt" hidden>
-      <div class="solta-txt">
-        <b>Arraste o arquivo aqui</b> ou <button type="button" class="btn sec" id="btnEscolher">escolher arquivo</button>
-        <div class="note" style="margin-top:8px">O mesmo arquivo que você baixa da Paggins,
-          sem editar nada. Aceita <code>.xlsx</code> e <code>.csv</code>. Eu acho as colunas pelo
-          cabeçalho, e uso só as linhas com status <b>Ativo</b> e tipo <b>Afiliado</b>.</div>
+    <div style="margin-top:16px">
+      <div class="row">
+        <div>
+          <label for="cadNome">Nome do afiliado</label>
+          <input id="cadNome" type="text" placeholder="Ex.: Gustavo Silva" autocomplete="off">
+        </div>
+        <div>
+          <label for="cadEmail">E-mail <span style="color:var(--muted2)">(identidade dele)</span></label>
+          <input id="cadEmail" type="email" placeholder="afiliado@exemplo.com" autocomplete="off">
+        </div>
       </div>
-      <div id="arqNome" class="hidden"></div>
-    </div>
-
-    <div class="acoes">
-      <button class="btn sec" id="btnConferirArq" disabled>Conferir arquivo</button>
-      <button class="btn ok hidden" id="btnGravarArq">Gravar</button>
-      <button class="btn sec hidden" id="btnLimparArq">Limpar</button>
-    </div>
-    <div id="saidaArq"></div>
-    </div>
-
-    <div style="margin-top:26px;border-top:1px solid var(--line);padding-top:20px">
-    <label style="margin-bottom:12px">Ou cadastre um afiliado só, colando o código na mão</label>
-    <div class="row">
-      <div>
-        <label for="email">E-mail do afiliado <span style="color:var(--muted2)">(identidade dele)</span></label>
-        <input id="email" list="conhecidos" type="email" placeholder="afiliado@exemplo.com" autocomplete="off">
-        <datalist id="conhecidos"></datalist>
+      <div style="margin-top:12px">
+        <label for="cadCodigo">Código do afiliado</label>
+        <input id="cadCodigo" type="text" placeholder="Ex.: GUSTAV6BA2" autocomplete="off" style="max-width:300px">
       </div>
-      <div>
-        <label for="nome">Nome <span style="color:var(--muted2)">(opcional)</span></label>
-        <input id="nome" type="text" placeholder="Como aparece na Paggins" autocomplete="off">
+      <div style="margin-top:16px">
+        <label>Produtos que este afiliado promove:</label>
+        <div id="cadProdutos" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div>
+        <div class="note" style="margin-top:6px">Marque os produtos que devem aparecer no painel do afiliado.</div>
       </div>
-    </div>
-
-    <label for="texto">Cole a lista</label>
-    <textarea id="texto" spellcheck="false" placeholder="Pode colar de qualquer jeito — uma linha por código, tabela copiada, ou os links inteiros.
-
-Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
-  https://go.zappdetect.com/vw/abc123/?ref=VINICI8087    (link: acerto certo)
-  Gram Detect - VINICI8087                               (nome do produto: acerto)
-  WhatsApp Ingles VINICI8087                             (funil + idioma: acerto)
-  VINICI8087                                             (só o código: guardo, sem link)"></textarea>
-    <div class="note">Nada é gravado no "Conferir". Só o "Gravar" escreve, e depois de
-      você ver o que eu entendi.</div>
-
-    <div class="acoes">
-      <button class="btn sec" id="btnConferir">Conferir</button>
-      <button class="btn ok hidden" id="btnGravar">Gravar</button>
-      <button class="btn sec hidden" id="btnLimpar">Limpar</button>
-    </div>
-    <div id="saida"></div>
+      <div class="acoes" style="margin-top:14px">
+        <button class="btn ok" id="btnCadastrar">Cadastrar afiliado</button>
+      </div>
+      <div id="saidaCad" style="margin-top:8px"></div>
     </div>
   </details>
 </div>
@@ -1994,6 +1986,119 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     }
     $("saida").innerHTML = html;
   }
+
+  // ═══ Produtos Paggins ═══════════════════════════════════════════════
+  var _produtosCache = [];
+
+  function carregaProdutos() {
+    return fetch("/api/admin/afiliados/paggins/produtos", { headers: headers() })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d.ok) _produtosCache = d.produtos || [];
+        renderProdutos();
+        renderCheckboxes();
+        return _produtosCache;
+      });
+  }
+
+  function renderProdutos() {
+    var el = $("listaProdutos"); if (!el) return;
+    if (!_produtosCache.length) { el.innerHTML = "<div class='note'>Nenhum produto cadastrado.</div>"; return; }
+    var html = "<table style='width:100%;border-collapse:collapse;font-size:13px'>" +
+      "<tr style='border-bottom:1px solid var(--line);color:var(--muted)'>" +
+      "<th style='text-align:left;padding:6px'>Nome</th>" +
+      "<th style='text-align:left;padding:6px'>Checkout UUID</th>" +
+      "<th style='text-align:left;padding:6px'>Ativo</th>" +
+      "<th style='padding:6px;width:40px'></th></tr>";
+    _produtosCache.forEach(function(p) {
+      html += "<tr style='border-bottom:1px solid var(--line)'>" +
+        "<td style='padding:6px'>" + esc(p.nome) + "</td>" +
+        "<td style='padding:6px;font-family:monospace;font-size:12px;color:var(--muted)'>" + esc(p.checkout_uuid) + "</td>" +
+        "<td style='padding:6px'>" + (p.ativo ? "✅" : "❌") + "</td>" +
+        "<td style='padding:6px'><button class='mini ic' data-del-prod='" + p.id + "' title='Remover'>🗑</button></td></tr>";
+    });
+    html += "</table>";
+    el.innerHTML = html;
+    el.querySelectorAll("[data-del-prod]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (!confirm("Remover este produto?")) return;
+        fetch("/api/admin/afiliados/paggins/produtos/" + btn.dataset.delProd, {
+          method: "DELETE", headers: headers()
+        }).then(function(){ carregaProdutos(); });
+      });
+    });
+  }
+
+  function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+  function renderCheckboxes() {
+    var el = $("cadProdutos"); if (!el) return;
+    if (!_produtosCache.length) { el.innerHTML = "<div class='note'>Cadastre produtos primeiro na aba acima.</div>"; return; }
+    el.innerHTML = "";
+    _produtosCache.filter(function(p){ return p.ativo; }).forEach(function(p) {
+      var lbl = document.createElement("label");
+      lbl.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0";
+      var cb = document.createElement("input");
+      cb.type = "checkbox"; cb.value = p.id; cb.dataset.prodId = p.id;
+      lbl.appendChild(cb);
+      lbl.appendChild(document.createTextNode(p.nome));
+      el.appendChild(lbl);
+    });
+  }
+
+  // Salvar produtos em lote
+  document.addEventListener("click", function(e){
+    if (e.target.id === "btnSalvarProd") {
+      var nomes = ($("prodNomes").value || "").split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
+      var uuids = ($("prodUuids").value || "").split("\n").map(function(s){ return s.trim().toLowerCase(); }).filter(Boolean);
+      if (!nomes.length || !uuids.length) { $("saidaProd").textContent = "Preencha ambas as listas."; return; }
+      if (nomes.length !== uuids.length) { $("saidaProd").textContent = "As listas devem ter o mesmo número de linhas (" + nomes.length + " nomes vs " + uuids.length + " UUIDs)."; return; }
+      var produtos = nomes.map(function(n, i){ return { nome: n, checkout_uuid: uuids[i] }; });
+      fetch("/api/admin/afiliados/paggins/produtos", {
+        method: "POST", headers: headers(),
+        body: JSON.stringify({ produtos: produtos })
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.ok) {
+          $("saidaProd").innerHTML = "<span style='color:var(--ok)'>✅ " + d.inseridos + " novos, " + d.atualizados + " atualizados.</span>";
+          $("prodNomes").value = ""; $("prodUuids").value = "";
+          carregaProdutos();
+        } else {
+          $("saidaProd").textContent = "Erro: " + (d.motivo || "desconhecido");
+        }
+      });
+    }
+
+    // Cadastrar afiliado
+    if (e.target.id === "btnCadastrar") {
+      var nome = ($("cadNome").value || "").trim();
+      var email = ($("cadEmail").value || "").trim();
+      var codigo = ($("cadCodigo").value || "").trim().toUpperCase();
+      if (!email) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Preencha o e-mail.</span>"; return; }
+      if (!codigo) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Preencha o código.</span>"; return; }
+      var ids = [];
+      ($("cadProdutos").querySelectorAll("input:checked") || []).forEach(function(cb){ ids.push(Number(cb.value)); });
+      if (!ids.length) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Selecione pelo menos um produto.</span>"; return; }
+      fetch("/api/admin/afiliados/paggins/cadastrar", {
+        method: "POST", headers: headers(),
+        body: JSON.stringify({ nome: nome, email: email, codigo: codigo, produto_ids: ids })
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.ok) {
+          $("saidaCad").innerHTML = "<span style='color:var(--ok)'>✅ Afiliado <b>" + esc(codigo) + "</b> cadastrado com " + d.produtos + " produto(s).</span>";
+          $("cadNome").value = ""; $("cadEmail").value = ""; $("cadCodigo").value = "";
+          ($("cadProdutos").querySelectorAll("input:checked") || []).forEach(function(cb){ cb.checked = false; });
+        } else {
+          $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Erro: " + esc(d.motivo || "desconhecido") + "</span>";
+        }
+      });
+    }
+  });
+
+  // Carrega produtos ao iniciar (após login)
+  var _telaAppOriginal = telaApp;
+  telaApp = function() {
+    _telaAppOriginal();
+    carregaProdutos();
+  };
 
   if (token) telaApp(); else telaLogin();
 })();

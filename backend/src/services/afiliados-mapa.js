@@ -164,6 +164,21 @@ async function criaTabelas() {
         valor  JSONB NOT NULL,
         em     TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
+    // Produtos Paggins: catálogo gerenciado pelo admin.
+    await pool.query(`CREATE TABLE IF NOT EXISTS paggins_produtos (
+        id             SERIAL PRIMARY KEY,
+        nome           TEXT NOT NULL,
+        checkout_uuid  TEXT NOT NULL UNIQUE,
+        ativo          BOOLEAN NOT NULL DEFAULT TRUE,
+        criado_em      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    // Associação afiliado ↔ produtos Paggins (muitos-para-muitos).
+    await pool.query(`CREATE TABLE IF NOT EXISTS paggins_afiliado_produtos (
+        codigo      TEXT NOT NULL,
+        produto_id  INTEGER NOT NULL REFERENCES paggins_produtos(id) ON DELETE CASCADE,
+        criado_em   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (codigo, produto_id)
+    )`);
     _tabelaPronta = true;
 }
 

@@ -11,12 +11,21 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-11-20 — 3138 arquivos, 898.5 MB.
+Atualizado em 2026-11-20 — 3147 arquivos, 903.5 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-11-20 | [`2026-11-20-1e582efe`](./2026-11-20-1e582efe.md) | 40 | esse projeto tem varios funis, como o codigo de afliado entra no checkout do funil? |
+| 2026-11-20 | [`2026-11-20-1e582efe`](./2026-11-20-1e582efe.md) | 44 | esse projeto tem varios funis, como o codigo de afliado entra no checkout do funil? |
+| 2026-11-18 | [`2026-11-18-12a3e1ba-subagentes`](./2026-11-18-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-18 |
+| 2026-11-18 | [`2026-11-18-12a3e1ba`](./2026-11-18-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-17 | [`2026-11-17-12a3e1ba-subagentes`](./2026-11-17-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-17 |
+| 2026-11-17 | [`2026-11-17-12a3e1ba`](./2026-11-17-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-16 | [`2026-11-16-12a3e1ba-subagentes`](./2026-11-16-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-16 |
+| 2026-11-16 | [`2026-11-16-12a3e1ba`](./2026-11-16-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
+| 2026-11-15 | [`2026-11-15-12a3e1ba-subagentes`](./2026-11-15-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-15 |
+| 2026-11-15 | [`2026-11-15-12a3e1ba`](./2026-11-15-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-15 | [`2026-11-15-1e582efe`](./2026-11-15-1e582efe.md) | — | esse projeto tem varios funis, como o codigo de afliado entra no checkout do funil? |
+| 2026-11-15 | [`2026-11-15-caef0f05`](./2026-11-15-caef0f05.md) | — | Você está no repositório zapspy-funnel-backend em ~/Desktop/zapspy-funnel-backend. O ba... |
 | 2026-11-14 | [`2026-11-14-12a3e1ba`](./2026-11-14-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |
 | 2026-11-14 | [`2026-11-14-1e582efe`](./2026-11-14-1e582efe.md) | — | esse projeto tem varios funis, como o codigo de afliado entra no checkout do funil? |
 | 2026-11-13 | [`2026-11-13-12a3e1ba`](./2026-11-13-12a3e1ba.md) | — | preciso fazer algumas atualizações no  https://kidshield.online/ |

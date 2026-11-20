@@ -732,4 +732,129 @@ router.post('/importar-arquivo', async (req, res) => {
     }
 });
 
+// ═══════════════════════════════════════════════════════════════════════
+//  Produtos Paggins — catálogo + associação afiliado ↔ produtos
+// ═══════════════════════════════════════════════════════════════════════
+
+/**
+ * GET /paggins/produtos — lista todos os produtos Paggins.
+ */
+router.get('/paggins/produtos', authenticateToken, async (_req, res) => {
+    try {
+        const { rows } = await pool.query(
+            `SELECT id, nome, checkout_uuid, ativo, criado_em
+               FROM paggins_produtos ORDER BY nome`);
+        res.json({ ok: true, produtos: rows });
+    } catch (e) {
+        console.error('[admin-afiliados] GET /paggins/produtos:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * POST /paggins/produtos — upsert em lote.
+ * Body: { produtos: [{ nome, checkout_uuid, ativo? }] }
+ */
+router.post('/paggins/produtos', authenticateToken, async (req, res) => {
+    try {
+        const { produtos } = req.body || {};
+        if (!Array.isArray(produtos) || !produtos.length) {
+            return res.json({ ok: false, motivo: 'lista_vazia' });
+        }
+        let inseridos = 0, atualizados = 0;
+        for (const p of produtos) {
+            const nome = (p.nome || '').trim();
+            const uuid = (p.checkout_uuid || '').trim().toLowerCase();
+            if (!nome || !uuid) continue;
+            const ativo = p.ativo !== false;
+            const r = await pool.query(
+                `INSERT INTO paggins_produtos (nome, checkout_uuid, ativo)
+                 VALUES ($1, $2, $3)
+                 ON CONFLICT (checkout_uuid) DO UPDATE
+                    SET nome = EXCLUDED.nome, ativo = EXCLUDED.ativo
+                 RETURNING (xmax = 0) AS inserido`, [nome, uuid, ativo]);
+            if (r.rows[0]?.inserido) inseridos++; else atualizados++;
+        }
+        res.json({ ok: true, inseridos, atualizados });
+    } catch (e) {
+        console.error('[admin-afiliados] POST /paggins/produtos:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * DELETE /paggins/produtos/:id — remove um produto.
+ */
+router.delete('/paggins/produtos/:id', authenticateToken, async (req, res) => {
+    try {
+        await pool.query('DELETE FROM paggins_produtos WHERE id = $1', [req.params.id]);
+        res.json({ ok: true });
+    } catch (e) {
+        console.error('[admin-afiliados] DELETE /paggins/produtos:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * POST /paggins/cadastrar — cadastra afiliado com produtos selecionados.
+ * Body: { nome, email, codigo, produto_ids: [1,2,3] }
+ */
+router.post('/paggins/cadastrar', authenticateToken, async (req, res) => {
+    try {
+        const { nome, email, codigo, produto_ids } = req.body || {};
+        const cod = (codigo || '').trim().toUpperCase();
+        const mail = (email || '').trim().toLowerCase();
+        if (!cod) return res.json({ ok: false, motivo: 'sem_codigo' });
+        if (!mail || !/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(mail)) {
+            return res.json({ ok: false, motivo: 'email_invalido' });
+        }
+        const ids = Array.isArray(produto_ids) ? produto_ids.filter(Number.isFinite) : [];
+        if (!ids.length) return res.json({ ok: false, motivo: 'sem_produtos' });
+
+        // Garante o código na tabela de afiliados (plataforma=paggins)
+        const grupo = `e:${mail}`;
+        await pool.query(
+            `INSERT INTO afiliado_codigos (codigo, grupo, nome, email, front, plataforma, origem, visto_em)
+             VALUES ($1, $2, $3, $4, TRUE, 'paggins', 'admin', NOW())
+             ON CONFLICT (codigo) DO UPDATE
+                SET nome = COALESCE(EXCLUDED.nome, afiliado_codigos.nome),
+                    email = COALESCE(EXCLUDED.email, afiliado_codigos.email),
+                    plataforma = 'paggins',
+                    visto_em = NOW()`,
+            [cod, grupo, (nome || '').trim() || null, mail]);
+
+        // Limpa associações antigas e insere as novas
+        await pool.query('DELETE FROM paggins_afiliado_produtos WHERE codigo = $1', [cod]);
+        if (ids.length) {
+            const vals = ids.map((id, i) => `($1, $${i + 2})`).join(',');
+            await pool.query(
+                `INSERT INTO paggins_afiliado_produtos (codigo, produto_id) VALUES ${vals}
+                 ON CONFLICT DO NOTHING`, [cod, ...ids]);
+        }
+        res.json({ ok: true, codigo: cod, produtos: ids.length });
+    } catch (e) {
+        console.error('[admin-afiliados] POST /paggins/cadastrar:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * GET /paggins/afiliado/:codigo/produtos — produtos atribuídos a um afiliado.
+ */
+router.get('/paggins/afiliado/:codigo/produtos', authenticateToken, async (req, res) => {
+    try {
+        const cod = (req.params.codigo || '').toUpperCase();
+        const { rows } = await pool.query(
+            `SELECT p.id, p.nome, p.checkout_uuid
+               FROM paggins_afiliado_produtos ap
+               JOIN paggins_produtos p ON p.id = ap.produto_id
+              WHERE ap.codigo = $1 AND p.ativo
+              ORDER BY p.nome`, [cod]);
+        res.json({ ok: true, produtos: rows });
+    } catch (e) {
+        console.error('[admin-afiliados] GET /paggins/afiliado produtos:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
 module.exports = router;

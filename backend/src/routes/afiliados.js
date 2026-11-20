@@ -207,4 +207,30 @@ router.post('/api/dominio', async (req, res) => {
     }
 });
 
+/**
+ * GET/POST /api/paggins-produtos — produtos Paggins atribuídos ao afiliado.
+ * Requer code + email (mesmo par do /api/links).
+ */
+async function pagginsProdutos(req, res) {
+    res.set('Cache-Control', 'no-store');
+    try {
+        const { code, email } = par(req);
+        const cod = (code || '').trim().toUpperCase();
+        const mail = (email || '').trim().toLowerCase();
+        if (!cod || !mail) return res.json({ ok: false, motivo: 'par_incompleto' });
+        const { rows } = await pool.query(
+            `SELECT p.id, p.nome, p.checkout_uuid
+               FROM paggins_afiliado_produtos ap
+               JOIN paggins_produtos p ON p.id = ap.produto_id
+              WHERE ap.codigo = $1 AND p.ativo
+              ORDER BY p.nome`, [cod]);
+        res.json({ ok: true, codigo: cod, produtos: rows });
+    } catch (e) {
+        console.error('[afiliados] /api/paggins-produtos:', e.message);
+        res.status(500).json({ ok: false, motivo: 'indisponivel' });
+    }
+}
+router.get('/api/paggins-produtos', pagginsProdutos);
+router.post('/api/paggins-produtos', pagginsProdutos);
+
 module.exports = router;
