@@ -839,6 +839,36 @@ router.post('/paggins/cadastrar', authenticateToken, async (req, res) => {
 });
 
 /**
+ * PUT /paggins/afiliado/:codigo/produtos — atualiza produtos de afiliado existente.
+ * Body: { produto_ids: [1,2,3] }
+ */
+router.put('/paggins/afiliado/:codigo/produtos', authenticateToken, async (req, res) => {
+    try {
+        const cod = (req.params.codigo || '').toUpperCase();
+        if (!cod) return res.json({ ok: false, motivo: 'sem_codigo' });
+        const { produto_ids } = req.body || {};
+        const ids = Array.isArray(produto_ids) ? produto_ids.filter(Number.isFinite) : [];
+        if (!ids.length) return res.json({ ok: false, motivo: 'sem_produtos' });
+
+        // Verifica se o afiliado existe
+        const { rows: af } = await pool.query(
+            `SELECT codigo, nome, email FROM afiliado_codigos WHERE codigo = $1 AND plataforma = 'paggins' LIMIT 1`, [cod]);
+        if (!af.length) return res.json({ ok: false, motivo: 'afiliado_nao_encontrado' });
+
+        // Substitui associações
+        await pool.query('DELETE FROM paggins_afiliado_produtos WHERE codigo = $1', [cod]);
+        const vals = ids.map((id, i) => `($1, $${i + 2})`).join(',');
+        await pool.query(
+            `INSERT INTO paggins_afiliado_produtos (codigo, produto_id) VALUES ${vals}
+             ON CONFLICT DO NOTHING`, [cod, ...ids]);
+        res.json({ ok: true, codigo: cod, nome: af[0].nome, email: af[0].email, produtos: ids.length });
+    } catch (e) {
+        console.error('[admin-afiliados] PUT /paggins/afiliado produtos:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
  * GET /paggins/afiliado/:codigo/produtos — produtos atribuídos a um afiliado.
  */
 router.get('/paggins/afiliado/:codigo/produtos', authenticateToken, async (req, res) => {

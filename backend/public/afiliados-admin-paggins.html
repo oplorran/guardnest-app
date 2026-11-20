@@ -598,6 +598,28 @@
       <div id="saidaCad" style="margin-top:8px"></div>
     </div>
   </details>
+
+  <!-- ═══ Gerenciar produtos de afiliado existente ═══ -->
+  <details class="card" id="gerenciar">
+    <summary style="cursor:pointer;color:var(--muted);font-size:14px">
+      ✏️ Gerenciar produtos de afiliado existente</summary>
+    <div style="margin-top:16px">
+      <label for="gerCodigo">Código do afiliado</label>
+      <div class="row" style="align-items:flex-end;gap:8px">
+        <input id="gerCodigo" type="text" placeholder="Ex.: GUSTAV6BA2" autocomplete="off" style="max-width:300px">
+        <button class="btn" id="btnBuscarAfiliado" style="white-space:nowrap">Buscar</button>
+      </div>
+      <div id="gerInfo" style="margin-top:12px"></div>
+      <div id="gerProdutos" style="margin-top:12px;display:none">
+        <label>Produtos atribuídos (marque/desmarque):</label>
+        <div id="gerCheckboxes" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div>
+        <div class="acoes" style="margin-top:14px">
+          <button class="btn ok" id="btnSalvarProdutos">Salvar alterações</button>
+        </div>
+        <div id="saidaGer" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </details>
 </div>
 
 <script>
@@ -2088,6 +2110,72 @@
           ($("cadProdutos").querySelectorAll("input:checked") || []).forEach(function(cb){ cb.checked = false; });
         } else {
           $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Erro: " + esc(d.motivo || "desconhecido") + "</span>";
+        }
+      });
+    }
+
+    // Buscar afiliado existente para gerenciar produtos
+    if (e.target.id === "btnBuscarAfiliado") {
+      var cod = ($("gerCodigo").value || "").trim().toUpperCase();
+      if (!cod) { $("gerInfo").innerHTML = "<span style='color:var(--bad)'>Digite o código.</span>"; return; }
+      $("gerInfo").innerHTML = "<span style='color:var(--muted)'>Buscando…</span>";
+      $("gerProdutos").style.display = "none";
+
+      fetch("/api/admin/afiliados/paggins/afiliado/" + encodeURIComponent(cod) + "/produtos", { headers: headers() })
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          if (!d.ok) {
+            $("gerInfo").innerHTML = "<span style='color:var(--bad)'>Erro ao buscar: " + esc(d.motivo || "desconhecido") + "</span>";
+            return;
+          }
+          var atuais = {};
+          (d.produtos || []).forEach(function(p){ atuais[p.id] = true; });
+
+          var qtd = d.produtos.length;
+          $("gerInfo").innerHTML = qtd
+            ? "<span style='color:var(--ok)'>Código <b>" + esc(cod) + "</b> — " + qtd + " produto(s) atribuído(s).</span>"
+            : "<span style='color:var(--muted)'>Código <b>" + esc(cod) + "</b> — nenhum produto ainda. Marque abaixo e salve.</span>";
+
+          var box = $("gerCheckboxes");
+          box.innerHTML = "";
+          if (!_produtosCache || !_produtosCache.length) {
+            box.innerHTML = "<span class='note'>Nenhum produto cadastrado. Cadastre produtos na aba \"Produtos Paggins\" primeiro.</span>";
+            $("gerProdutos").style.display = "block";
+            return;
+          }
+          _produtosCache.forEach(function(p) {
+            var lbl = document.createElement("label");
+            lbl.style.cssText = "display:flex;align-items:center;gap:6px;cursor:pointer";
+            var cb = document.createElement("input");
+            cb.type = "checkbox"; cb.value = p.id;
+            if (atuais[p.id]) cb.checked = true;
+            lbl.appendChild(cb);
+            lbl.appendChild(document.createTextNode(p.nome));
+            box.appendChild(lbl);
+          });
+          $("gerProdutos").style.display = "block";
+          $("saidaGer").innerHTML = "";
+          $("gerProdutos").dataset.codigo = cod;
+        });
+    }
+
+    // Salvar alterações de produtos do afiliado existente
+    if (e.target.id === "btnSalvarProdutos") {
+      var codGer = ($("gerProdutos").dataset.codigo || "").trim().toUpperCase();
+      if (!codGer) { $("saidaGer").innerHTML = "<span style='color:var(--bad)'>Busque um afiliado primeiro.</span>"; return; }
+      var idsGer = [];
+      ($("gerCheckboxes").querySelectorAll("input:checked") || []).forEach(function(cb){ idsGer.push(Number(cb.value)); });
+      if (!idsGer.length) { $("saidaGer").innerHTML = "<span style='color:var(--bad)'>Selecione pelo menos um produto.</span>"; return; }
+
+      fetch("/api/admin/afiliados/paggins/afiliado/" + encodeURIComponent(codGer) + "/produtos", {
+        method: "PUT", headers: headers(),
+        body: JSON.stringify({ produto_ids: idsGer })
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.ok) {
+          $("saidaGer").innerHTML = "<span style='color:var(--ok)'>✅ Produtos de <b>" + esc(codGer) + "</b> atualizados (" + d.produtos + " produto(s)).</span>";
+        } else {
+          var msg = d.motivo === "afiliado_nao_encontrado" ? "Afiliado não encontrado. Cadastre primeiro na aba acima." : (d.motivo || "desconhecido");
+          $("saidaGer").innerHTML = "<span style='color:var(--bad)'>Erro: " + esc(msg) + "</span>";
         }
       });
     }
