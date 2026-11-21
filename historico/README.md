@@ -11,10 +11,12 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-11-20 — 3148 arquivos, 903.6 MB.
+Atualizado em 2026-11-21 — 3150 arquivos, 903.7 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
+| 2026-11-21 | [`2026-11-21-564a72f5`](./2026-11-21-564a72f5.md) | 9 | consegue fazer um backup do banco de dados? |
+| 2026-11-21 | [`2026-11-21-e082d92b`](./2026-11-21-e082d92b.md) | 4 | Browser Tab: New Web Service ・ Render Dashboard  termina de configurar para mim, as var... |
 | 2026-11-20 | [`2026-11-20-1e582efe`](./2026-11-20-1e582efe.md) | 53 | esse projeto tem varios funis, como o codigo de afliado entra no checkout do funil? |
 | 2026-11-20 | [`2026-11-20-70e07161`](./2026-11-20-70e07161.md) | 29 | Boa tarde |
 | 2026-11-18 | [`2026-11-18-12a3e1ba-subagentes`](./2026-11-18-12a3e1ba-subagentes.md) | — | Subagentes — 2026-11-18 |
