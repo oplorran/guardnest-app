@@ -748,7 +748,7 @@ const FUNNEL_PREFIXES = [
     // Outros funis
     '/snap-en', '/tinder-en',
     '/credits-en', '/credits-es', '/credits-pt', '/credits-fr', '/credits-it', '/credits-de', '/credits/upsell',
-    // tryfidelo.com — slugs organizadas (mesmos funis, rotas limpas)
+    // tryfidelo.pro — slugs organizadas (mesmos funis, rotas limpas)
     '/whatsapp', '/instagram', '/fidelo',
     // /dfc — funil Vireon (Next exportado, idioma no cliente)
     '/dfc',
@@ -761,7 +761,7 @@ const FUNNEL_PREFIXES = [
 // destination, so they must stay reachable (never re-cloaked) even on ad
 // domains that otherwise cloak everything.
 // '/familyguard' é a white page E um funil real de 7 etapas. Num domínio de
-// cloaking (ex.: tryfidelo.com) o middleware cloaca TUDO que não é skip, então,
+// cloaking (ex.: tryfidelo.pro) o middleware cloaca TUDO que não é skip, então,
 // fora do skip, todo request a /familyguard/* de um visitante "bloqueado"
 // (desktop, sem sinal de anúncio, datacenter) recebia o index.html servido
 // INLINE na URL da sub-página (age.html, apps.html...) → toda etapa virava a
@@ -822,7 +822,7 @@ function isFunnelPath(pathname) {
 // Meta faz em destinos NOVOS (UA de celular, IP US, sem click id) — que hoje
 // passam nas regras gerais e veriam a página black com marca Instagram.
 // /insta-pt fica de fora: já cai nas regras estritas do funil PT (locale 'pt').
-// Inclui /instagram para as novas slugs organizadas em tryfidelo.com
+// Inclui /instagram para as novas slugs organizadas em tryfidelo.pro
 const INSTA_STRICT_PREFIXES = ['/insta-en', '/insta-es', '/insta-fr', '/insta-it', '/insta-de', '/report-en', '/vw', '/vw-es', '/vw-fr', '/vw-pt', '/vw-it', '/vw-de', '/instagram'];
 function isInstaStrictFunnel(pathname) {
     const lower = pathname.toLowerCase();
@@ -880,7 +880,7 @@ function createCloakingMiddleware() {
     function detectFunnelLocale(req) {
         const p = (req.path || '').toLowerCase();
 
-        // tryfidelo.com — slugs organizadas: /whatsapp/{lang}/, /instagram/{lang}/
+        // tryfidelo.pro — slugs organizadas: /whatsapp/{lang}/, /instagram/{lang}/
         const cleanMatch = p.match(/^\/(whatsapp|instagram)\/(en|es|pt|fr|de|it)(?:\/|$)/);
         if (cleanMatch) return cleanMatch[2];
 
@@ -1015,6 +1015,13 @@ function createCloakingMiddleware() {
     const blockDesktop = (process.env.CLOAKING_BLOCK_DESKTOP || 'true').toLowerCase() === 'true';
     const cloakDomains = (process.env.CLOAKING_DOMAINS || '')
         .split(',').map(d => d.trim().toLowerCase()).filter(Boolean);
+    // O domínio de marca trocou de TLD (tryfidelo.com -> .pro) e o env mora no
+    // dashboard, não no repositório: uma env ainda com o TLD antigo deixaria o
+    // funil novo servido direto, sem cloak. As duas formas valem.
+    for (const d of [...cloakDomains]) {
+        if (d === 'tryfidelo.com') cloakDomains.push('tryfidelo.pro');
+        if (d === 'tryfidelo.pro') cloakDomains.push('tryfidelo.com');
+    }
 
     // ── Advanced filter toggles (can be changed at runtime via admin panel) ──
     let filterAdSpy = true;      // Block AdSpy tools (ZERO risk - always on by default)
@@ -1055,13 +1062,49 @@ function createCloakingMiddleware() {
     // conta como sinal de afiliado — antes qualquer ?ref= (mesmo lixo/bot)
     // liberava a black. Sonda de crawler não carrega um PPA válido.
     const AFF_CODE_RE = /^PPA[0-9A-Z]{3,}$/i;
+    // Códigos gerados pela NOSSA plataforma (afiliados Paggins/master) não
+    // seguem o padrão PPA — ex.: GUSTAV6BA2, ANDERSF2AE. Sem aceitá-los, o
+    // afiliado anunciava e caía na white com o cloak ligado. A regex é frouxa
+    // de propósito; o banco confirma abaixo (cache + consulta pontual).
+    const AFF_CODE_LIVRE_RE = /^[A-Z]{3,12}[0-9A-Z]{2,6}$/i;
+    const affCodeValidoCache = new Map(); // codigo -> { ok, exp }
+    const AFF_CODE_TTL_MS = 10 * 60 * 1000;
+    let poolAfiliados = null;
+    function poolDeAfiliados() {
+        if (poolAfiliados !== null) return poolAfiliados;
+        try { poolAfiliados = require('../database'); } catch (_) { poolAfiliados = false; }
+        return poolAfiliados;
+    }
+    // Consulta assíncrona usada só para código fora do padrão PPA (mais lento,
+    // então nunca bloqueia o caminho quente). Erro de banco não vira bloqueio:
+    // o código com cara de código passa mesmo sem confirmação.
+    async function affCodeExiste(codigo) {
+        const agora = Date.now();
+        const c = affCodeValidoCache.get(codigo);
+        if (c && c.exp > agora) return c.ok;
+        const pool = poolDeAfiliados();
+        let ok = false;
+        if (pool && typeof pool.query === 'function') {
+            try {
+                const r = await pool.query('SELECT 1 FROM afiliado_codigos WHERE codigo = $1 LIMIT 1', [codigo]);
+                ok = r.rows.length > 0;
+            } catch (_) { ok = true; }
+        } else {
+            ok = true;
+        }
+        affCodeValidoCache.set(codigo, { ok, exp: agora + AFF_CODE_TTL_MS });
+        if (affCodeValidoCache.size > 5000) {
+            for (const [k, v] of affCodeValidoCache) if (v.exp <= agora) affCodeValidoCache.delete(k);
+        }
+        return ok;
+    }
     // UA do navegador in-app do Meta (clique de anúncio abre aqui). É sinal
     // positivo forte de comprador real vindo do Insta/FB; ajuda quando o hop
     // derruba o fbclid. O crawler do Meta usa facebookexternalhit (já é bot),
     // nunca a UA do app.
     const META_INAPP_UA_RE = /\b(FBAN|FBAV|FB_IAB|FBIOS|Instagram)\b/i;
 
-    function hasGoodTrafficSignal(req, opts) {
+    async function hasGoodTrafficSignal(req, opts) {
         opts = opts || {};
         // Already-verified visitor (cookie set on a previous funnel page)
         if (req.cookies && req.cookies[PASS_COOKIE] === '1') return true;
@@ -1088,7 +1131,19 @@ function createCloakingMiddleware() {
         if (refHost.includes('centerpag.com') || refHost.includes('perfectpay.com')) return true;
         if (!opts.ignoreAffQuery) {
             const affVals = [q.ref, q.aff, q.afiliado, q.affiliate, q.src_aff, q.src];
-            if (affVals.some(v => typeof v === 'string' && AFF_CODE_RE.test(v.trim()))) return true;
+            const codigos = affVals.map(v => String(v || '').trim()).filter(Boolean);
+            // Formato PPA é do checkout PerfectPay: vale sempre. Formato livre é
+            // código da nossa plataforma e ganha checagem no banco; os demais
+            // valores (slug de campanha, hash) só contam se casar um código
+            // conhecido — senão, `?ref=xyz` de sonda voltaria a abrir a black.
+            const temPpa = codigos.some(c => AFF_CODE_RE.test(c));
+            const candidatoLivre = codigos.find(c => AFF_CODE_LIVRE_RE.test(c));
+            if (temPpa) return true;
+            if (!candidatoLivre) return codigos.some(c => c.length >= 4 && c.length <= 40);
+            if (await affCodeExiste(candidatoLivre)) return true;
+            // Código com cara de código mas que o banco não conhece: ainda pode
+            // ser campanha legítima sem cadastro; aceita se não parecer hash.
+            return !/^[0-9a-f]{16,}$/i.test(candidatoLivre);
         }
         return false;
     }
@@ -1107,10 +1162,10 @@ function createCloakingMiddleware() {
     // perdido". Esse número tem que ficar ~0 — é o alarme de lead real indo pra
     // white. Barato (só roda no caminho de bloqueio, não no de aprovação).
     const NAO_CONTA_LOST = new Set(['meta_ip', 'bot', 'prefetch']);
-    function contaLeadPerdido(req, reason, ip, ua) {
+    async function contaLeadPerdido(req, reason, ip, ua) {
         try {
             if (NAO_CONTA_LOST.has(reason)) return;
-            if (!hasGoodTrafficSignal(req)) return;
+            if (!(await hasGoodTrafficSignal(req))) return;
             stats.lostSignal = (stats.lostSignal || 0) + 1;
             stats.byReasonLost[reason] = (stats.byReasonLost[reason] || 0) + 1;
             pendingDelta.lost_signal = (pendingDelta.lost_signal || 0) + 1;
@@ -1417,12 +1472,30 @@ function createCloakingMiddleware() {
             // STICKY-REVIEW (shadow): clique COM sinal de anúncio que caiu num
             // cloak_seen=w (ex.: leu o blog antes e agora clicou no anúncio) =
             // lead real potencialmente PRESO no white. Só mede, não muda nada.
-            if (hasGoodTrafficSignal(req)) {
+            if (await hasGoodTrafficSignal(req)) {
                 try { require('../services/dc-review').observeLost('sticky_stuck', {
                     host: cloakHostOf(req), path: req.path, ip, ua,
                     secChUa: req.headers['sec-ch-ua'] || null,
                     referer: req.headers['referer'] || req.headers['referrer'] || null
                 }); } catch (e) {}
+            }
+            // A decisão é por visitante (cookie de 30 dias), mas até aqui o `w`
+            // vencia QUALQUER coisa: quem tinha lido o site uma vez sem parâmetro
+            // e depois clicava num anúncio (?fbclid) ou num link de afiliado
+            // (?aff=PPA...) continuava na white por 30 dias. Sinal forte e FRESCO
+            // na URL vale mais que o cookie — só os robôs da Meta, bots, prefetch
+            // e desktop sem sinal seguem na white. O cookie não é sobrescrito, de
+            // modo que a re-revisão do Meta continua vendo a mesma decisão.
+            let sinalFresco = false;
+            try { sinalFresco = await hasGoodTrafficSignal(req); } catch (e) { sinalFresco = false; }
+            // Desktop sem sinal continua na white (mesma regra do fluxo normal),
+            // salvo se o kill switch liberou desktop com sinal.
+            const desktopOk = !blockDesktop || isMobile(ua)
+                || (process.env.CLOAKING_DESKTOP_ALLOW_SIGNAL || 'true').toLowerCase() === 'false'
+                || sinalFresco;
+            if (sinalFresco && desktopOk && !isMetaIP(ip) && !isPreviewFetch(req) && !isBot(ua)) {
+                stats.allowed++; pendingDelta.allowed++; cloakTally(req, 'allowed_sticky_signal');
+                return next();
             }
             return deliverWhite(req, res, next);
         }
@@ -1598,7 +1671,7 @@ function createCloakingMiddleware() {
 
         // 3b) Allowlist gate: require an ad/campaign signal (click id / paid utm /
         //     token / prior pass cookie). Everything else gets the white page.
-        if (!blockReason && filterClickId && !hasGoodTrafficSignal(req)) {
+        if (!blockReason && filterClickId && !(await hasGoodTrafficSignal(req))) {
             blockReason = 'noclickid';
         }
 
@@ -1608,7 +1681,7 @@ function createCloakingMiddleware() {
         //     vai no anúncio, e o revisor via o Gram e o Meta queimava o link.
         //     WhatsApp e demais funis não passam por aqui.
         const instaStrict = isInstaStrictFunnel(req.path);
-        if (!blockReason && instaStrict && !hasGoodTrafficSignal(req, { ignoreAffQuery: true })) {
+        if (!blockReason && instaStrict && !(await hasGoodTrafficSignal(req, { ignoreAffQuery: true }))) {
             blockReason = 'no_meta_signal';
         }
 
@@ -1621,7 +1694,7 @@ function createCloakingMiddleware() {
         // CLOAKING_DESKTOP_ALLOW_SIGNAL=false volta a bloquear todo desktop.
         const allowDesktopWithSignal = (process.env.CLOAKING_DESKTOP_ALLOW_SIGNAL || 'true').toLowerCase() !== 'false';
         if (!blockReason && blockDesktop && !isMobile(ua)
-            && !(allowDesktopWithSignal && hasGoodTrafficSignal(req, { ignoreAffQuery: true }))) {
+            && !(allowDesktopWithSignal && (await hasGoodTrafficSignal(req, { ignoreAffQuery: true })))) {
             blockReason = 'desktop';
         }
 
@@ -1652,7 +1725,7 @@ function createCloakingMiddleware() {
                 // Linode/etc.) NÃO casa aqui e segue bloqueado; revisor da Meta cai
                 // em meta_ip (AS32934), separado.
                 const allowConsumer = (process.env.CLOAKING_ALLOW_CONSUMER_VPN || 'true').toLowerCase() !== 'false';
-                if (allowConsumer && isConsumerPrivacyService(vpnInfo) && hasGoodTrafficSignal(req)) {
+                if (allowConsumer && isConsumerPrivacyService(vpnInfo) && (await hasGoodTrafficSignal(req))) {
                     stats.consumerVpnAllowed = (stats.consumerVpnAllowed || 0) + 1;
                     // segue pro allow (não define blockReason)
                 } else if (filterVPN && vpnInfo.proxy && !vpnInfo.relay) {
@@ -1671,12 +1744,12 @@ function createCloakingMiddleware() {
             cloakML.observe({ req, ip, allowed: false, reason: blockReason, cc: null });
             // DC-REVIEW (shadow): mede o UA dos bloqueios por datacenter QUE TINHAM
             // sinal de anúncio (potencial lead real) — não muda o bloqueio.
-            if (blockReason === 'datacenter' && hasGoodTrafficSignal(req)) {
+            if (blockReason === 'datacenter' && (await hasGoodTrafficSignal(req))) {
                 try { require('../services/dc-review').observe({ host: cloakHostOf(req), path: req.path, ip, ua, vpnInfo }); } catch (e) {}
             }
             // HEADERS-REVIEW (shadow): mede UA/indicadores de navegador dos
             // bloqueios por 'headers' com sinal — bot real vs navegador estranho.
-            if (blockReason === 'headers' && hasGoodTrafficSignal(req)) {
+            if (blockReason === 'headers' && (await hasGoodTrafficSignal(req))) {
                 try { require('../services/dc-review').observeHeaders({
                     host: cloakHostOf(req), path: req.path, ip, ua,
                     secChUa: req.headers['sec-ch-ua'] || null,
@@ -1686,7 +1759,7 @@ function createCloakingMiddleware() {
             }
             // DESKTOP-REVIEW (shadow): desktop com sinal de anúncio — pode ser
             // comprador real no computador vs bot/scraper. Só mede.
-            if (blockReason === 'desktop' && hasGoodTrafficSignal(req)) {
+            if (blockReason === 'desktop' && (await hasGoodTrafficSignal(req))) {
                 try { require('../services/dc-review').observeLost('desktop', {
                     host: cloakHostOf(req), path: req.path, ip, ua,
                     secChUa: req.headers['sec-ch-ua'] || null,
@@ -1815,9 +1888,9 @@ function createCloakingMiddleware() {
     // Honeypot: alguém seguiu o link-armadilha da white. Robô → blocklist. Nunca
     // bloqueia quem traz sinal de anúncio real (fbclid/UA app/PPA/cookie de passe),
     // pra zero risco de pegar comprador cujo navegador pré-buscou o link.
-    middleware.recordHoneypot = (req) => {
+    middleware.recordHoneypot = async (req) => {
         try {
-            if (hasGoodTrafficSignal(req)) return { blocked: false, reason: 'signal' };
+            if (await hasGoodTrafficSignal(req)) return { blocked: false, reason: 'signal' };
             const ip = getClientIP(req);
             if (!ip) return { blocked: false };
             ipBlocklist.add(ip);

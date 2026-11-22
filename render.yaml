@@ -34,7 +34,7 @@ services:
       # CLOAKER DE WHITE — REATIVADO (06/11/2026). Serve a página branca
       # (/cybershield/) para crawler/revisor do Meta e tráfego sem clickid, e a
       # oferta para o tráfego de anúncio. Atua só nos hosts de CLOAKING_DOMAINS
-      # (dashboard do Render): go.zappdetect.com, tryfidelo.com, kidshield.online.
+      # (dashboard do Render): go.zappdetect.com, tryfidelo.pro, kidshield.online.
       # Desligar: trocar para "false". Mudança de env só vale após redeploy.
       - key: CLOAKING_ENABLED
         value: "true"

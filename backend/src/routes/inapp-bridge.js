@@ -21,7 +21,7 @@
  */
 
 // Domínios seguros: só redireciona pra esses (anti open-redirect).
-const SAFE_HOSTS = /^(?:[\w-]+\.)?(paggins\.com|kidshield\.online|guardnest\.online|oakandtruth\.com|tryfidelo\.com|go\.zappdetect\.com)$/i;
+const SAFE_HOSTS = /^(?:[\w-]+\.)?(paggins\.com|kidshield\.online|guardnest\.online|oakandtruth\.com|tryfidelo\.(?:com|pro)|go\.zappdetect\.com)$/i;
 
 function detect(ua) {
     ua = String(ua || '');

@@ -98,6 +98,11 @@ function sanitizeEventSourceUrl(url, language) {
             ? 'zapstalker.com'
             : process.env.CAPI_REAL_SOURCE_HOSTS)
             .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        // A env pode estar no TLD antigo (mora no painel, não no repo). O host
+        // novo tem que cair na mesma regra, senão a atribuição some justamente
+        // no domínio que os anúncios usam agora.
+        if (realHosts.includes('tryfidelo.com')) realHosts.push('tryfidelo.pro');
+        if (realHosts.includes('tryfidelo.pro')) realHosts.push('tryfidelo.com');
         const bareHost = host.replace(/^www\./, '');
         if (realHosts.includes(bareHost)) {
             // Reduz a um caminho NEUTRO (só funil+idioma, SEM query nem páginas
@@ -1084,7 +1089,7 @@ async function sendMissingCAPIPurchases() {
                 } else if (tinderProduct && TINDER_PIXELS.en && TINDER_PIXELS.en.id && TINDER_PIXELS.en.token) {
                     capiOptions.pixelIds = [TINDER_PIXELS.en.id];
                     capiOptions.accessToken = TINDER_PIXELS.en.token;
-                    eventSourceUrl = 'https://tryfidelo.com/tinder-en/';
+                    eventSourceUrl = 'https://tryfidelo.pro/tinder-en/';
                     console.log(`🔥 CAPI CATCH-UP: Tinder product -> ${TINDER_PIXELS.en.name} ${TINDER_PIXELS.en.id}`);
                 }
 

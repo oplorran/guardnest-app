@@ -642,8 +642,8 @@ const FRONT_DOMAINS = new Set([
     'go.zappdetect.com',
     // Fidelo — funil de marca limpa (domínio novo). Liberado pra chamar as
     // APIs pagas (/api/leads, /api/capi, etc.) sem precisar do painel.
-    'tryfidelo.com',
-    'www.tryfidelo.com',
+    'tryfidelo.pro',
+    'www.tryfidelo.pro',
     'localhost',
     '127.0.0.1',
 ]);
@@ -1135,7 +1135,7 @@ app.use('/mtz-es', express.static(path.join(funnelPath, 'mtz-es'), staticOpts));
 app.use('/fidelo', express.static(path.join(funnelPath, 'fidelo'), staticOpts));
 
 // ═══════════════════════════════════════════════════════════════════════════
-// tryfidelo.com — Funis com slugs organizadas
+// tryfidelo.pro — Funis com slugs organizadas
 // ═══════════════════════════════════════════════════════════════════════════
 // Estrutura limpa para evitar rejeições de criativos Meta:
 //   /whatsapp/{lang}/  → Funil WhatsApp Spy (versão light)
@@ -1143,7 +1143,7 @@ app.use('/fidelo', express.static(path.join(funnelPath, 'fidelo'), staticOpts));
 //   /                   → Fidelo (parceiro)
 //
 // Usa os mesmos arquivos dos funis existentes, só muda a rota.
-// Registradas ANTES das rotas gerais para ter prioridade no tryfidelo.com.
+// Registradas ANTES das rotas gerais para ter prioridade no tryfidelo.pro.
 // ═══════════════════════════════════════════════════════════════════════════
 
 // WhatsApp Spy — monta a pasta do idioma INTEIRA, espelhando a árvore original.

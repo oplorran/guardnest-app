@@ -45,7 +45,7 @@ echo "=================================================================="
 echo " REGRESSÃO CLOAKER  —  $(date '+%F %T')"
 echo "=================================================================="
 
-for D in tryfidelo.com oakandtruth.com zapstalker.com; do
+for D in tryfidelo.pro oakandtruth.com zapstalker.com; do
   echo
   echo "################  $D  ################"
   Q="z=$(date +%s%N)$RANDOM"
@@ -64,11 +64,11 @@ done
 
 echo
 echo "################  E-MAIL / REMARKETING (não deve virar white)  ################"
-hit "tryfidelo /ingles/remarketing/offer/" "https://tryfidelo.com/ingles/remarketing/offer/?z=$(date +%s%N)" "$UA_IPHONE" "$US_RES" ""
+hit "tryfidelo /ingles/remarketing/offer/" "https://tryfidelo.pro/ingles/remarketing/offer/?z=$(date +%s%N)" "$UA_IPHONE" "$US_RES" ""
 
 echo
 echo "################  AFILIADO (tryfidelo, ref=PPA, sem fbclid)  ################"
-hit "tryfidelo ?ref=PPA25JP6"          "https://tryfidelo.com/whatsapp/en/?ref=PPA25JP6&z=$(date +%s%N)" "$UA_IPHONE" "$US_RES" ""
+hit "tryfidelo ?ref=PPA25JP6"          "https://tryfidelo.pro/whatsapp/en/?ref=PPA25JP6&z=$(date +%s%N)" "$UA_IPHONE" "$US_RES" ""
 
 rm -f "$TMP"
 echo

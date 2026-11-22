@@ -3,7 +3,7 @@
 // Injeta canonical / hreflang / Open Graph / JSON-LD usando SEMPRE o host real
 // da requisição — nunca um domínio fixo. Isso evita o "tell" de página montada
 // (canonical/sitemap apontando para outro domínio) e deixa o blog coerente em
-// tryfidelo.com, oakandtruth.com, zapstalker.com e qualquer outro host.
+// tryfidelo.pro, oakandtruth.com, zapstalker.com e qualquer outro host.
 
 const fs = require('fs');
 const path = require('path');

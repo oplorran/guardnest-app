@@ -26,7 +26,7 @@ const SUFIXOS = new Set([
 ]);
 
 const RESERVADOS = new Set([
-    'tryfidelo.com', 'www.tryfidelo.com', 'localhost', 'onrender.com',
+    'tryfidelo.pro', 'www.tryfidelo.pro', 'tryfidelo.com', 'www.tryfidelo.com', 'localhost', 'onrender.com',
 ]);
 
 let _tabelaPronta = false;
@@ -63,7 +63,7 @@ function ehRaiz(host) {
 
 function reservado(host) {
     if (RESERVADOS.has(host)) return true;
-    if (host.endsWith('.onrender.com') || host.endsWith('.tryfidelo.com')) return true;
+    if (host.endsWith('.onrender.com') || host.endsWith('.tryfidelo.pro') || host.endsWith('.tryfidelo.com')) return true;
     return estaQueimado('https://' + host);
 }
 

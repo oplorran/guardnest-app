@@ -262,7 +262,7 @@ router.get('/api/admin/intel/capi-purchases', authenticateToken, requireSlugOrAd
 const FUNNEL_EPOCH = process.env.FUNNEL_TRACK_EPOCH || '2026-10-20T05:25:00Z';
 
 // SÓ contamos tráfego do domínio do PRODUTOR (zapstalker.com) — as campanhas do
-// Pablo no Meta Ads. Afiliados/outros (tryfidelo.com, go.zappdetect.com, etc.)
+// Pablo no Meta Ads. Afiliados/outros (tryfidelo.pro, go.zappdetect.com, etc.)
 // rodam o MESMO código do funil, então filtramos pelo host na page_url para o
 // painel bater com os números do Gerenciador de Anúncios. Override: FUNNEL_TRACK_HOST.
 const FUNNEL_HOST = (process.env.FUNNEL_TRACK_HOST || 'zapstalker.com').replace(/[^a-z0-9.\-]/gi, '');

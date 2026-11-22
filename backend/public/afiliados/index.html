@@ -724,7 +724,7 @@
    * está na Spamhaus DBL como phishing. */
   var ORIGIN = window.location.origin;
   var BASE_OK = false;       // o domínio já veio do backend
-  var BASE_PUBLICA = null;   // tryfidelo.com, o de todo mundo
+  var BASE_PUBLICA = null;   // tryfidelo.pro, o de todo mundo
   var BASE_PROPRIA = null;   // domínio próprio ativo escolhido agora, ou null
   var BASES_PROPRIAS = [];   // todos os domínios ativos desta conta
   var BASE_PESSOAL = false;  // /api/links já definiu a base desta conta
@@ -1065,7 +1065,7 @@
         BASE_PUBLICA = String(d.base).replace(/\/+$/, "");
         // /api/links pode já ter posto o domínio próprio desta conta. O
         // desempenho devolve sempre o domínio geral e, se passasse por cima,
-        // o aviso dizia que os links voltaram para tryfidelo.com.
+        // o aviso dizia que os links voltaram para tryfidelo.pro.
         if (BASE_PESSOAL) aplicaBase();
         else { ORIGIN = BASE_PUBLICA; BASE_OK = true; }
       }

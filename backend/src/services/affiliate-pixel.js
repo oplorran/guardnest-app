@@ -30,7 +30,7 @@ const LEGACY_IDS = {
 };
 
 // Hosts de afiliado (default tryfidelo + www). Overridável por env (CSV).
-const AFF_HOSTS = String(process.env.INSTA_AFFILIATE_HOSTS || 'tryfidelo.com,www.tryfidelo.com')
+const AFF_HOSTS = String(process.env.INSTA_AFFILIATE_HOSTS || 'tryfidelo.pro,www.tryfidelo.pro')
     .split(',').map(h => normHost(h)).filter(Boolean);
 
 function normHost(h) {
@@ -40,7 +40,10 @@ function normHost(h) {
 
 function isAffiliateHost(host) {
     const h = normHost(host);
-    return !!h && AFF_HOSTS.includes(h);
+    // Domínio de marca trocou de TLD; o afiliado antigo ainda aponta pro .com.
+    return !!h && (AFF_HOSTS.includes(h)
+        || AFF_HOSTS.includes(h.replace(/\.com$/, '.pro'))
+        || AFF_HOSTS.includes(h.replace(/\.pro$/, '.com')));
 }
 
 // { id, token } do pixel legado do idioma. token pode vir vazio (só navegador).

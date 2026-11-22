@@ -806,7 +806,7 @@
    * está na Spamhaus DBL como phishing. */
   var ORIGIN = window.location.origin;
   var BASE_OK = false;       // o domínio já veio do backend
-  var BASE_PUBLICA = null;   // tryfidelo.com, o de todo mundo
+  var BASE_PUBLICA = null;   // tryfidelo.pro, o de todo mundo
   var BASE_PROPRIA = null;   // domínio próprio ativo escolhido agora, ou null
   var BASES_PROPRIAS = [];   // todos os domínios ativos desta conta
   var BASE_PESSOAL = false;  // /api/links já definiu a base desta conta
@@ -818,7 +818,7 @@
 
   // Hosts de funil que são nossos e ficam fora do `/aff`: o caminho é servido
   // por este backend, então o host não pode ser reescrito para a base da conta
-  // (viraria tryfidelo.com/dfc/quiz, que não existe) e a prévia vai em iframe.
+  // (viraria tryfidelo.pro/dfc/quiz, que não existe) e a prévia vai em iframe.
   var HOSTS_PROPRIOS = /(^|\.)(cashclub\.lat|vireonprotocol\.pro)$/i;
 
   // Os fronts que existem, na ordem do seletor. Espelha FRONT_POR_PRODUTO do
@@ -854,9 +854,9 @@
     if (!url) return false;
     var h;
     try { h = new URL(url).hostname.toLowerCase(); } catch(e){ return false; }
-    if (/(^|\.)tryfidelo\.com$/.test(h)) return false;
+    if (/(^|\.)tryfidelo\.(com|pro)$/.test(h)) return false;
     // Funis servidos por nós em domínio próprio: o caminho é nosso, então o
-    // host é preservado (senão o link viraria tryfidelo.com/dfc/quiz, que não
+    // host é preservado (senão o link viraria tryfidelo.pro/dfc/quiz, que não
     // existe aqui) e a prévia carrega em iframe.
     if (HOSTS_PROPRIOS.test(h)) return false;
     var nossos = [BASE_PUBLICA, BASE_PROPRIA].concat(BASES_PROPRIAS).filter(Boolean);
@@ -875,7 +875,7 @@
       var host = hostDe(u);
       if (HOSTS_PROPRIOS.test(host)) {
         // Funil em domínio próprio nosso: o host já é o certo e a base da conta
-        // (tryfidelo.com) não serve esse caminho — reescrever dava página de
+        // (tryfidelo.pro) não serve esse caminho — reescrever dava página de
         // domínio parked em vez do funil.
       } else if (!ehFora(u) && BASE_OK && ORIGIN) {
         u = ORIGIN + u.replace(/^https?:\/\/[^/]+/, "");
@@ -1200,7 +1200,7 @@
         BASE_PUBLICA = String(d.base).replace(/\/+$/, "");
         // /api/links pode já ter posto o domínio próprio desta conta. O
         // desempenho devolve sempre o domínio geral e, se passasse por cima,
-        // o aviso dizia que os links voltaram para tryfidelo.com.
+        // o aviso dizia que os links voltaram para tryfidelo.pro.
         if (BASE_PESSOAL) aplicaBase();
         else { ORIGIN = BASE_PUBLICA; BASE_OK = true; }
       }

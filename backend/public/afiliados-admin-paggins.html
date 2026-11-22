@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -814,7 +814,7 @@
         <div><label for="prodNomeNovo">Nome do produto</label>
           <input id="prodNomeNovo" type="text" placeholder="Ex.: Gram Detect — 50% OFF" autocomplete="off"></div>
         <div><label for="prodFunilNovo">URL do funil</label>
-          <input id="prodFunilNovo" type="url" placeholder="https://tryfidelo.com/aff/..." autocomplete="off"></div>
+          <input id="prodFunilNovo" type="url" placeholder="https://tryfidelo.pro/aff/..." autocomplete="off"></div>
         <div style="flex:0 0 auto">
           <label>&nbsp;</label>
           <button class="btn ok" id="btnSalvarProd" style="white-space:nowrap">Cadastrar produto</button>
@@ -2365,7 +2365,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   // Estrutura em /aff: {canal}/{idioma}/. `-iso` é a variante isolada do mesmo
   // idioma (a página troca o título), então vai rotulada à parte para não
   // confundir com a versão normal.
-  var AFF_BASE = "https://tryfidelo.com/aff";
+  var AFF_BASE = "https://tryfidelo.pro/aff";
   var AFF_IDIOMAS = {
     en: "English", es: "Español", pt: "Português", fr: "Français", it: "Italiano", de: "Deutsch"
   };
@@ -2471,7 +2471,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   }
   // Hosts que são funis nossos: recebem caminho relativo e prévia em iframe.
   // O resto é site de fora (link absoluto, cartão com domínio).
-  var HOSTS_PROPRIOS = /(^|\.)(tryfidelo\.com|cashclub\.lat|vireonprotocol\.pro)$/i;
+  var HOSTS_PROPRIOS = /(^|\.)(tryfidelo\.(com|pro)|cashclub\.lat|vireonprotocol\.pro)$/i;
   function ehExterno(url){
     try { var u = new URL(url); return !!u.hostname && !HOSTS_PROPRIOS.test(u.hostname); }
     catch(e){ return false; }

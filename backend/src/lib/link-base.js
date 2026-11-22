@@ -20,7 +20,7 @@ const HOST_LEGADO = 'https://go.zappdetect.com';
 // consulta de 09/09 na DBL devolve 127.0.1.4 (phishing) pro domínio RAIZ
 // `zappdetect.com`, então `go.` e `app.` estão listados junto e cair nele por
 // ausência de env é bloquear o disparo inteiro em silêncio.
-const HOST_LIMPO = 'https://tryfidelo.com';
+const HOST_LIMPO = 'https://tryfidelo.pro';
 
 // O que não pode sair dentro de e-mail em nenhuma hipótese. Um default melhor
 // não bastava: `AVATAR_BASE_URL`, `PUBLIC_BASE_URL` e afins podem estar setadas
@@ -46,7 +46,11 @@ function estaQueimado(url) {
 /** Base sem barra no fim, pra concatenar caminho direto. */
 function baseLinks() {
     const v = String(process.env.TRACKING_BASE_URL || '').trim().replace(/\/+$/, '');
-    return (!v || estaQueimado(v)) ? HOST_LIMPO : v;
+    if (!v || estaQueimado(v)) return HOST_LIMPO;
+    // A base de e-mail mora no painel do Render e continuou no TLD antigo depois
+    // da troca tryfidelo.com -> .pro: o link gerado abria, mas fora do domínio de
+    // marca novo. Troca só o host, preservando esquema/porta/barra final.
+    return v.replace(/^https?:\/\/(www\.)?tryfidelo\.com(?=[/:]|$)/i, 'https://tryfidelo.pro');
 }
 
 /**

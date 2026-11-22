@@ -58,7 +58,7 @@ describe('decidePaidAccess', () => {
     it('libera same-origin mesmo sem Origin, que é o fetch do próprio funil', () => {
         const d = decidePaidAccess({
             secFetchSite: 'same-origin',
-            requestHost: 'tryfidelo.com',
+            requestHost: 'tryfidelo.pro',
             isAllowedHost: () => false
         });
         assert.equal(d.ok, true);
@@ -68,7 +68,7 @@ describe('decidePaidAccess', () => {
         const d = decidePaidAccess({
             ewCookie: 'ew_secret',
             workerSecret: 'ew_secret',
-            requestHost: 'tryfidelo.com',
+            requestHost: 'tryfidelo.pro',
             isAllowedHost: () => false
         });
         assert.equal(d.ok, true);

@@ -6,7 +6,7 @@
  * POR QUE ISSO EXISTE: as páginas dos funis pedem js/css/imagem por caminho
  * RELATIVO (`../js/x`, `../../shared/js/x`). Logo a PROFUNDIDADE da URL faz
  * parte do contrato: montar a mesma pasta em outra profundidade faz todo
- * relativo apontar pro lugar errado. Aconteceu em tryfidelo.com — `light/`
+ * relativo apontar pro lugar errado. Aconteceu em tryfidelo.pro — `light/`
  * montado em `/whatsapp/{lang}/` fez `../js/x` cair em `/whatsapp/js/x` e
  * nove scripts sumirem, entre eles funnel-config.js.
  *
@@ -19,7 +19,7 @@
  * Sai com código 1 se achar asset quebrado, pra poder virar check de CI.
  */
 
-const BASE = (process.argv[2] || 'https://tryfidelo.com').replace(/\/$/, '');
+const BASE = (process.argv[2] || 'https://tryfidelo.pro').replace(/\/$/, '');
 // Sem o token o cloaker devolve a white page (FamilyGuard) em vez do funil, e o
 // audit passaria auditando a pagina errada — verde enganoso. Exige explicito.
 const TOKEN = process.env.CLOAKING_BYPASS_TOKEN;
