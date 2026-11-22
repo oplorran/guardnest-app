@@ -754,11 +754,11 @@
     for (var i=0;i<src.length;i++){ h ^= src.charCodeAt(i); h = Math.imul(h,16777619) >>> 0; }
     return h.toString(36);
   }
-  function instaLink(lang, slug, code){ return ORIGIN + INSTA_PREFIX[lang] + "/" + slug + "/?ref=" + encodeURIComponent(code); }
+  function instaLink(lang, slug, code){ return ORIGIN + INSTA_PREFIX[lang] + "/" + slug + "/?ref=" + encodeURIComponent(code) + "&teste=1"; }
   // O funil do WhatsApp (zap) que roda é a versão LIGHT (/ingles/light/…), então
   // o link do afiliado precisa cair nela — não na raiz /ingles/ (variante antiga).
-  function waLink(lang, code){ return ORIGIN + WA_PREFIX[lang] + "/light/?ref=" + encodeURIComponent(code); }
-  function tinderLink(lang, code){ return ORIGIN + TINDER_PREFIX[lang] + "/?ref=" + encodeURIComponent(code); }
+  function waLink(lang, code){ return ORIGIN + WA_PREFIX[lang] + "/light/?ref=" + encodeURIComponent(code) + "&teste=1"; }
+  function tinderLink(lang, code){ return ORIGIN + TINDER_PREFIX[lang] + "/?ref=" + encodeURIComponent(code) + "&teste=1"; }
   function linkForEntry(e){
     if (e.f === "i") return instaLink(e.l, e.s || slugFromCode(e.c, e.l), e.c);
     if (e.f === "t") return tinderLink(e.l, e.c);

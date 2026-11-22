@@ -2464,6 +2464,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   function caminhoLocal(funil){
     try {
       var u = new URL(funil);
+      // teste=1: a prévia e o botão "Abrir" mostram o FUNIL, não a white page do
+      // cloaker. Sem isso o catálogo bombeava 40 iframes sem sinal de anúncio e
+      // todos exibiam a página genérica.
+      if (!/[?&]teste=/.test(u.search)) u.search += (u.search ? "&" : "?") + "teste=1";
       if (HOSTS_PROPRIOS.test(u.hostname)) return u.href;
       if (!ehExterno(funil)) return u.pathname + u.search;
       return u.href;
@@ -2559,7 +2563,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         // a prévia cai num cartão com o domínio e um "Abrir" — melhor que um
         // quadro branco que parecia erro de carregamento.
         var prev = it.funil
-          ? "<a class='cat-prev" + (externo ? " cat-externo" : "") + "' href='" + esc(it.funil) + "' target='_blank' rel='noopener' " +
+          ? "<a class='cat-prev" + (externo ? " cat-externo" : "") + "' href='" + esc(caminhoLocal(it.funil)) + "' target='_blank' rel='noopener' " +
               "title='Abrir a página em outra aba'>" +
               "<span class='cat-carrega'>prévia</span>" +
               (externo
