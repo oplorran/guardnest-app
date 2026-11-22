@@ -40,6 +40,9 @@ const MOBILE_RE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini
 const META_INAPP_RE = /\b(FBAN|FBAV|FB_IAB|FBIOS|Instagram)\b/i;
 const PAID_UTM_RE = /(fb|face|ig|insta|meta|google|gads|adwords|tiktok|tt|kwai|bing|cpc|ppc|paid|ads)/i;
 const CLICK_IDS = ["fbclid", "gclid", "ttclid", "twclid", "msclkid", "wbraid", "gbraid"];
+// Mesmos nomes que o front captura em `csc/lib/aff.ts`: quem chega por eles
+// veio de um afiliado e precisa ver o funil, não a white page.
+const AFF_PARAMS = ["aff", "afiliado", "afil", "ref", "src"];
 
 // Faixas IPv4 da Meta (AS32934): crawler/preview nunca é comprador.
 const META_CIDRS = [
@@ -86,6 +89,10 @@ const hasAdSignal = (req) => {
     const ua = req.headers["user-agent"] || "";
     if (META_INAPP_RE.test(ua)) return true;
     if (req.cookies && req.cookies.cloak_pass === "1") return true;
+    // Link de afiliado é tráfego pago por definição: bio, story e WhatsApp
+    // chegam só com `?aff=` e nenhum click-id. Sem esta linha o afiliado caía
+    // na white page (e o cookie `cloak_seen=w` prendia ele lá por 30 dias).
+    for (const k of AFF_PARAMS) if (req.query && req.query[k]) return true;
     for (const k of CLICK_IDS) if (req.query && req.query[k]) return true;
     const us = String((req.query && req.query.utm_source) || "").toLowerCase();
     return !!us && PAID_UTM_RE.test(us);

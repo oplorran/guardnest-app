@@ -816,6 +816,11 @@
   var MEM_BASE = "afl_base"; // legado: era uma chave só, misturava as contas
   var MEM_EXTRA = "afl_extra"; // produtos que ele acrescentou à mão, por e-mail
 
+  // Hosts de funil que são nossos e ficam fora do `/aff`: o caminho é servido
+  // por este backend, então o host não pode ser reescrito para a base da conta
+  // (viraria tryfidelo.com/dfc/quiz, que não existe) e a prévia vai em iframe.
+  var HOSTS_PROPRIOS = /(^|\.)(cashclub\.lat|vireonprotocol\.pro)$/i;
+
   // Os fronts que existem, na ordem do seletor. Espelha FRONT_POR_PRODUTO do
   // backend: o WhatsApp não tem português, então não entra.
   var CATALOGO = [];
@@ -850,6 +855,10 @@
     var h;
     try { h = new URL(url).hostname.toLowerCase(); } catch(e){ return false; }
     if (/(^|\.)tryfidelo\.com$/.test(h)) return false;
+    // Funis servidos por nós em domínio próprio: o caminho é nosso, então o
+    // host é preservado (senão o link viraria tryfidelo.com/dfc/quiz, que não
+    // existe aqui) e a prévia carrega em iframe.
+    if (HOSTS_PROPRIOS.test(h)) return false;
     var nossos = [BASE_PUBLICA, BASE_PROPRIA].concat(BASES_PROPRIAS).filter(Boolean);
     return !nossos.some(function(u){ return hostDe(u) === h; });
   }
@@ -863,7 +872,14 @@
       // Funil de fora guarda o PRÓPRIO domínio: reescrever para o nosso levava a
       // um caminho que não existe aqui. Só o nosso /aff é que troca de host
       // (para o domínio próprio ativo, quando a conta tem um).
-      if (!ehFora(u) && BASE_OK && ORIGIN) u = ORIGIN + u.replace(/^https?:\/\/[^/]+/, "");
+      var host = hostDe(u);
+      if (HOSTS_PROPRIOS.test(host)) {
+        // Funil em domínio próprio nosso: o host já é o certo e a base da conta
+        // (tryfidelo.com) não serve esse caminho — reescrever dava página de
+        // domínio parked em vez do funil.
+      } else if (!ehFora(u) && BASE_OK && ORIGIN) {
+        u = ORIGIN + u.replace(/^https?:\/\/[^/]+/, "");
+      }
       var sep = u.indexOf("?") === -1 ? "?" : "&";
       return u + sep + "aff=" + encodeURIComponent(e.c);
     }

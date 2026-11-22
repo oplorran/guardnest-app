@@ -514,9 +514,15 @@ const LANG_URL = /(?:^|\/)([a-z]{2}(?:-iso)?)\/?$/;
 // Nossos funis moram em /aff/... . Qualquer outro host é funil de fora: não tem
 // rede nem idioma no caminho, e o link precisa manter o domínio dele (trocar
 // por tryfidelo.com levava a um 404).
+//
+// `/csc` e `/dfc` são a exceção: são funis NOSSOS, mas servidos em domínio
+// próprio, fora do padrão /aff. Também precisam de "externo" (o link sai com o
+// host do produto) e o `externo` avisa o painel a não reescrever para a base.
+const HOSTS_FUNIL = /(^|\.)(cashclub\.lat|vireonprotocol\.pro)$/i;
 function ehExterno(url) {
     try {
         const u = new URL(url);
+        if (HOSTS_FUNIL.test(u.hostname)) return true;
         return !/(^|\.)tryfidelo\.com$/i.test(u.hostname);
     } catch { return false; }
 }

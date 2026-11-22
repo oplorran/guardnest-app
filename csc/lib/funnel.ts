@@ -1,3 +1,5 @@
+import { comAff } from "./aff";
+
 export type Answers = Record<string, string | number>;
 
 export type FunnelState = {
@@ -139,6 +141,9 @@ export function scoreOf(answers: Answers, target: number) {
 /**
  * Monta a URL de checkout. Aceita tanto o id legado do CenterPag quanto uma URL
  * absoluta (Paggins); a query de rastreio é anexada ao destino final.
+ *
+ * O código do afiliado entra aqui porque este é o único ponto por onde TODA saída
+ * de checkout passa: `ref` para CenterPag, `aff` para Paggins.
  */
 export function checkoutUrl(target: string, opts: { email?: string; upsell?: boolean } = {}) {
   const isAbsolute = /^https?:\/\//i.test(target);
@@ -146,13 +151,13 @@ export function checkoutUrl(target: string, opts: { email?: string; upsell?: boo
   const url = new URL(base);
   if (opts.upsell) url.searchParams.set("upsell", "true");
   if (opts.email) url.searchParams.set("email", opts.email);
-  return url.toString();
+  return comAff(url.toString());
 }
 
 /** Navega para fora do app sem mutar `window.location.href` (regra do React Compiler). */
 export function goExternal(url: string) {
   if (typeof window === "undefined") return;
-  window.location.assign(url);
+  window.location.assign(comAff(url));
 }
 
 export function money(v: number, currency = "USD") {

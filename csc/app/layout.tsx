@@ -58,6 +58,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Cloak fingerprint — detecta headless/automação no cliente e marca
             cookie pra white na próxima request. Inofensivo pra comprador real. */}
         <script src="/csc/cloak-fp.js" async />
+        {/* Guarda o ?aff= do afiliado antes de qualquer navegação interna. */}
+        <script src="/csc/aff-capture.js" />
       </head>
       <body className="min-h-full">
         {children}

@@ -21,6 +21,11 @@ const RASTREIO = [
   "ref",
   "src",
   "cid",
+  // Código de afiliado da Paggins. Sem ele aqui o checkout saía sem atribuição:
+  // a comissão ia pro produtor mesmo com o afiliado mandando o tráfego.
+  "aff",
+  "afiliado",
+  "afil",
 ] as const;
 
 /** `offerproductid` belongs to the checkout and must never be rewritten. */
@@ -81,28 +86,46 @@ export function useUtms() {
     return `${rota}${window.location.search}${window.location.hash}`;
   }, []);
 
-  /** External link (checkout) with the tracking parameters appended. */
-  const externo = useCallback((url: string) => {
-    if (typeof window === "undefined") return url;
-    let destino = url;
-    if (destino.endsWith("/")) destino = destino.slice(0, -1);
-    const todos = new URLSearchParams(window.location.search);
-    const guardado: Utms = { ...ler() };
-    todos.forEach((valor, chave) => {
-      guardado[chave] = valor;
-    });
-    if (!Object.keys(guardado).length) return destino;
-    try {
-      const alvo = new URL(destino);
-      for (const [chave, valor] of Object.entries(guardado)) {
-        if (chave === CHAVE_PRODUTO) continue;
-        if (!alvo.searchParams.has(chave)) alvo.searchParams.set(chave, valor);
-      }
-      return alvo.toString();
-    } catch {
-      return destino;
+/** Nome do parâmetro de afiliado que o host de DESTINO entende. */
+const SLA_AFILIADO = ["aff", "afiliado", "afil", "ref", "src"] as const;
+
+/**
+ * A Paggins só lê `aff`; a CenterPag e a PerfectPay só leem `ref`. Mandar o nome
+ * da origem (afiliado chegou por `?aff=`) para um checkout CenterPag é o mesmo
+ * que não mandar nada, então o nome é reescrito pelo host de destino.
+ */
+function aplicaAfiliado(alvo: URL, origem: { chave: string; valor: string }) {
+  if (SLA_AFILIADO.some((k) => alvo.searchParams.has(k))) return;
+  const paggins = /(^|\.)paggins\.com$/i.test(alvo.hostname);
+  alvo.searchParams.set(paggins ? "aff" : "ref", origem.valor);
+}
+
+/** External link (checkout) with the tracking parameters appended. */
+const externo = useCallback((url: string) => {
+  if (typeof window === "undefined") return url;
+  let destino = url;
+  if (destino.endsWith("/")) destino = destino.slice(0, -1);
+  const todos = new URLSearchParams(window.location.search);
+  const guardado: Utms = { ...ler() };
+  todos.forEach((valor, chave) => {
+    guardado[chave] = valor;
+  });
+  if (!Object.keys(guardado).length) return destino;
+  const afiliado = SLA_AFILIADO.map((k) => ({ chave: k, valor: guardado[k] }))
+    .find((p) => p.valor);
+  try {
+    const alvo = new URL(destino);
+    for (const [chave, valor] of Object.entries(guardado)) {
+      if (chave === CHAVE_PRODUTO) continue;
+      if (SLA_AFILIADO.includes(chave as (typeof SLA_AFILIADO)[number])) continue;
+      if (!alvo.searchParams.has(chave)) alvo.searchParams.set(chave, valor);
     }
-  }, []);
+    if (afiliado) aplicaAfiliado(alvo, afiliado);
+    return alvo.toString();
+  } catch {
+    return destino;
+  }
+}, []);
 
   return { utms, temUtm, interno, externo };
 }

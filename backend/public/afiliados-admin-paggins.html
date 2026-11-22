@@ -2458,16 +2458,22 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   // URL que o iframe da prévia deve carregar. Funil do /aff é nosso: usa o
   // caminho relativo. Funil fora da lista é outro site — aí o endereço tem de
   // ser absoluto, senão o iframe pede o caminho na nossa origem e recebe 404
-  // (era o que deixava a prévia de URL externa em branco).
+  // (era o que deixava a prévia de URL externa em branco). Funil nosso em
+  // domínio próprio (/csc, /dfc) também precisa de URL absoluta: o caminho só
+  // existe naquele host, não na origem do painel.
   function caminhoLocal(funil){
     try {
       var u = new URL(funil);
+      if (HOSTS_PROPRIOS.test(u.hostname)) return u.href;
       if (!ehExterno(funil)) return u.pathname + u.search;
       return u.href;
     } catch(e){ return funil; }
   }
+  // Hosts que são funis nossos: recebem caminho relativo e prévia em iframe.
+  // O resto é site de fora (link absoluto, cartão com domínio).
+  var HOSTS_PROPRIOS = /(^|\.)(tryfidelo\.com|cashclub\.lat|vireonprotocol\.pro)$/i;
   function ehExterno(url){
-    try { var u = new URL(url); return !!u.hostname && !/(^|\.)tryfidelo\.com$/i.test(u.hostname); }
+    try { var u = new URL(url); return !!u.hostname && !HOSTS_PROPRIOS.test(u.hostname); }
     catch(e){ return false; }
   }
   function dominioDe(url){
