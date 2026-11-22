@@ -149,6 +149,15 @@ module.exports = function cscCloak(req, res, next) {
     if (isAsset(req.path)) return next();
     if (req.method !== "GET" && req.method !== "HEAD") return next();
 
+    // Parâmetro de TESTE: ?teste=1 abre o funil direto, sem white page. Serve
+    // para conferir o link do catálogo (inclusive com ?aff=) sem depender de
+    // cookie, click-id, país, bot ou desktop — é bypass explícito, não sinal.
+    const teste = req.query && (req.query.teste || req.query.test);
+    if (teste !== undefined && teste !== "" && teste !== "0") {
+        res.set("Cache-Control", "no-store");
+        return next();
+    }
+
     const ua = req.headers["user-agent"] || "";
     const ip = clientIP(req);
 

@@ -1501,6 +1501,12 @@ function createCloakingMiddleware() {
         }
         if (sticky === 'ok') { stats.allowed++; pendingDelta.allowed++; cloakTally(req, 'allowed'); return next(); }
 
+        // Parâmetro de TESTE: ?teste=1 abre o funil direto, sem white page. Serve
+        // para conferir o link do catálogo (inclusive com ?aff=) sem depender de
+        // cookie, click-id, país, bot ou desktop — é bypass explícito, não sinal.
+        const chaveTeste = req.query && (req.query.teste || req.query.test);
+        if (chaveTeste !== undefined && chaveTeste !== '' && chaveTeste !== '0') return next();
+
         // Fingerprint de automação marcado pelo JS (white OU oferta): navegador
         // headless/emulador confirmado no cliente cai na white. Passa pelo
         // canário: se um clique real (com fbclid) foi parar aqui, vira alarme.

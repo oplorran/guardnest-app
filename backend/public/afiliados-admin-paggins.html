@@ -2636,11 +2636,12 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     return m ? m[1].toUpperCase().replace("-ISO", " (ISO)") : null;
   }
   // Funil + ?aff=CODIGO, do mesmo jeito que o painel do afiliado monta.
+  // teste=1 força o funil (sem white page) para conferir o link.
   function linkDoProduto(produto, codigo) {
     if (!produto.funil) return null;
     if (!codigo) return produto.funil;
     return produto.funil.replace(/#.*$/, "") +
-      (produto.funil.indexOf("?") === -1 ? "?" : "&") + "aff=" + encodeURIComponent(codigo);
+      (produto.funil.indexOf("?") === -1 ? "?" : "&") + "aff=" + encodeURIComponent(codigo) + "&teste=1";
   }
   function codigoDoAlvo(alvo) {
     if (alvo === "cad") return ($("cadCodigo").value || "").trim().toUpperCase();

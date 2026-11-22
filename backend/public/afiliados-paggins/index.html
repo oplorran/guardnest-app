@@ -881,7 +881,7 @@
         u = ORIGIN + u.replace(/^https?:\/\/[^/]+/, "");
       }
       var sep = u.indexOf("?") === -1 ? "?" : "&";
-      return u + sep + "aff=" + encodeURIComponent(e.c);
+      return u + sep + "aff=" + encodeURIComponent(e.c) + "&teste=1";
     }
     if (e.f === "i") return instaLink(e.l, e.s || slugFromCode(e.c, e.l), e.c);
     if (e.f === "t") return tinderLink(e.l, e.c);
@@ -1893,7 +1893,9 @@
       if (ehFora(url)) { /* mantém o domínio do site externo */ }
       else if (BASE_OK && ORIGIN) url = ORIGIN + url.replace(/^https?:\/\/[^/]+/, "");
       var sep = url.indexOf("?") === -1 ? "?" : "&";
-      return url + sep + "aff=" + encodeURIComponent(code);
+      // teste=1: o link do painel abre o funil direto, sem cair na white page,
+      // para o afiliado conferir o que está divulgando.
+      return url + sep + "aff=" + encodeURIComponent(code) + "&teste=1";
     }
     if (!produto.checkout_uuid) return null;
     return "https://www.paggins.com/checkout/" + produto.checkout_uuid + "?aff=" + encodeURIComponent(code);
