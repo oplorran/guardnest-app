@@ -1,4 +1,4 @@
-DB="postgresql://zapspy_user:MKFNojHDtdMXAu8UxsCMZjugdoDZypa9@dpg-da8u7u5g1s2s738jnrg0-a.virginia-postgres.render.com:5432/zapspy"
+DB="postgresql://guardnest_db_user:QBN9hbnrHeeZOcWhBu7RQPObZm8tARv4@dpg-dc12cujl550s73d6ebo0-a.virginia-postgres.render.com:5432/guardnest_db"
 # Marca o timestamp do deploy do widget v23 leve (b47cf251)
 DEPLOY="2026-11-11 16:18:00"
 for i in $(seq 1 8); do
