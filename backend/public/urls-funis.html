@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>URLs dos Funis — CÚPULA</title>
+<style>
+:root{
+  --bg:#06080d;--card:#0f1219;--card2:#151921;--border:#1a1f2a;--border2:#252b38;
+  --text:#e8ecf5;--muted:#8793ab;--muted2:#5b6578;
+  --green:#22c55e;--green-d:#16a34a;--blue:#3b82f6;--amber:#f59e0b;--purple:#a78bfa;
+  --ig:#e1306c;--wa:#25d366;--radius:14px;
+}
+html[data-theme="light"]{
+  --bg:#f3f4f6;--card:#fff;--card2:#f7f8fa;--border:#e5e7eb;--border2:#d1d5db;
+  --text:#111827;--muted:#6b7280;--muted2:#9ca3af;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 20px 80px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.sub{color:var(--muted);font-size:12.5px;margin-top:4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{border:1px solid var(--border2);background:var(--card2);color:var(--muted);border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:700}
+.chip b{color:var(--text)}
+.btn{border:1px solid var(--border2);background:var(--card2);color:var(--text);border-radius:10px;padding:8px 13px;font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--green);color:var(--green)}
+.btn.ghost{background:transparent}
+
+.note{background:linear-gradient(135deg,rgba(59,130,246,.10),rgba(59,130,246,.03));border:1px solid rgba(59,130,246,.35);border-radius:var(--radius);padding:14px 16px;margin-bottom:22px;font-size:13px;color:var(--text)}
+.note .t{font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);margin-bottom:6px}
+.note ul{margin:8px 0 0 18px;color:var(--muted)}
+.note li{margin-bottom:4px}
+.note b{color:var(--text)}
+
+section.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:20px}
+.chead{display:flex;align-items:center;gap:11px;margin-bottom:4px;flex-wrap:wrap}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+.dot.wa{background:var(--wa);box-shadow:0 0 12px var(--wa)}
+.dot.ig{background:var(--ig);box-shadow:0 0 12px var(--ig)}
+h2{font-size:15.5px;font-weight:800}
+.dom{font-size:12px;color:var(--muted);background:var(--card2);border:1px solid var(--border2);border-radius:999px;padding:2px 9px}
+.cdesc{color:var(--muted);font-size:12.5px;margin-bottom:14px}
+
+.grp{border-top:1px dashed var(--border2);padding-top:14px;margin-top:14px}
+.grp:first-of-type{border-top:none;padding-top:0;margin-top:0}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+.ghead .lab{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.tag{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;border-radius:999px;padding:2px 8px;border:1px solid var(--border2);color:var(--muted2)}
+.tag.aff{color:var(--purple);border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.10)}
+.tag.burn{color:var(--amber);border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.08)}
+
+.list{display:grid;gap:6px}
+.item{display:flex;align-items:center;gap:9px;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:7px 10px;transition:.15s}
+.item:hover{border-color:var(--border2)}
+.item code{flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .st{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;flex:none}
+.st.use{color:var(--green)}.st.res{color:var(--muted2)}
+.cp{border:none;background:transparent;color:var(--muted2);cursor:pointer;font-size:13px;padding:2px 4px;border-radius:6px;flex:none}
+.cp:hover{color:var(--green);background:rgba(34,197,94,.10)}
+.cp.ok{color:var(--green)}
+a.ext{color:var(--muted2);font-size:11.5px;text-decoration:none;flex:none}
+a.ext:hover{color:var(--green)}
+
+footer{margin-top:26px;color:var(--muted2);font-size:11.5px;text-align:center}
+@media(max-width:560px){.wrap{padding:16px 13px 60px}.item code{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>URLs dos funis</h1>
+      <div class="sub">Consulta rápida por canal, idioma e slug</div>
+      <div class="chips">
+        <span class="chip">WhatsApp <b id="c-wa">0</b></span>
+        <span class="chip">Instagram <b id="c-ig">0</b></span>
+        <span class="chip">/aff (afiliados) <b id="c-aff">0</b></span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn ghost" id="theme">Tema</button>
+      <button class="btn" id="csv">Baixar CSV</button>
+    </div>
+  </header>
+
+  <div class="note">
+    <div class="t">Como ler esta página</div>
+    <b>Fora do /aff</b> = links de produção (tráfego próprio, gestores, anúncios).
+    <br><b>Dentro do /aff</b> = réplica exclusiva para afiliados usarem.
+    <ul>
+      <li>Rotas <b>/aff</b> são árvore separada: o afiliado divulga e a comissão dele é rastreada pelo domínio.</li>
+      <li>Elas têm <b>pixel de afiliado</b> e checkout de afiliado, não o do produtor.</li>
+      <li><b>/aff não aceita slug</b> — o afiliado usa sempre o caminho por idioma.</li>
+      <li>Os <b>-iso</b> (es-iso / pt-iso) são a versão isolada, sem vazamento de pixel entre funis, e existem só dentro do /aff.</li>
+    </ul>
+  </div>
+
+  <div id="app"></div>
+
+  <footer>Página estática — renderizada do registro de slugs. Atualize o deploy ao gerar slug novo.</footer>
+</div>
+
+<script>
+const DATA = [
+  {
+    ch: 'whatsapp', name: 'WhatsApp', icon: 'wa', host: 'guardnest.pro',
+    desc: 'Funil de WhatsApp. Idioma por caminho; EN e ES têm slugs de contingência.',
+    plain: ['en','es','pt','fr','it','de'],
+    slugs: [
+      { lang: 'en', p: 'u', use: ['4194f79c','1473f414','c552ede6','52548438'],
+        res: ['64fe4ee1','df2b1fa0','ae6c044c','1544db3c','9d4df025','d4f45136','2f2ac82a'] },
+      { lang: 'es', p: 'ue', use: [], res: ['13c3e222','e2bedfba','e04943ee','60c330bf','4b850b39'] },
+    ],
+    aff: ['en','es','pt','fr','it','de','es-iso','pt-iso'],
+    affBase: '/aff/whatsapp/',
+  },
+  {
+    ch: 'instagram', name: 'Instagram', icon: 'ig', host: 'kidshield.pro',
+    desc: 'Funil de Instagram. EN é /us/ porque o Meta bloqueou a string /instagram/en. ES por caminho é /ue/.',
+    plain: ['us','es','pt','fr','it','de'],
+    slugs: [
+      { lang: 'en', p: 'u', use: ['5e0e3945','3a2c2f9b','17bb9f51','b48e1202','1c0f1326','6516082e','8eadc51b','4dd20323'],
+        res: ['34db2261','3fcf03d8','c0851885','c05729b5','4714827f','21cfb63b','d83fabf3','0537d478','ced835a3','822b7a3f','40cd26ce','5fb51217'] },
+      { lang: 'es', p: 'ue', use: [], res: ['869b79c6','a01faaa5','44116581','dfa04fa3','fdee1c69'] },
+    ],
+    aff: ['en','es','pt','fr','it','de','es-iso','pt-iso'],
+    affBase: '/aff/insta-stalker/',
+  },
+];
+
+const rows = [];
+const app = document.getElementById('app');
+
+function item(url, st) {
+  const d = document.createElement('div');
+  d.className = 'item';
+  d.innerHTML = `<code class="mono">${url}</code>` +
+    (st ? `<span class="st ${st === 'em uso' ? 'use' : 'res'}">${st}</span>` : '') +
+    `<a class="ext" href="${url}" target="_blank" rel="noopener">abrir</a>` +
+    `<button class="cp" title="copiar">copiar</button>`;
+  d.querySelector('.cp').onclick = (e) => copy(url, e.currentTarget);
+  return d;
+}
+
+function group(parent, label, tagText, urls, tagClass) {
+  const g = document.createElement('div');
+  g.className = 'grp';
+  g.innerHTML = `<div class="ghead"><span class="lab">${label}</span>${
+    tagText ? `<span class="tag ${tagClass || ''}">${tagText}</span>` : ''}</div>`;
+  const list = document.createElement('div');
+  list.className = 'list';
+  urls.forEach((u) => list.appendChild(item(u.url, u.st)));
+  g.appendChild(list);
+  parent.appendChild(g);
+}
+
+DATA.forEach((f) => {
+  const sec = document.createElement('section');
+  sec.className = 'card';
+  sec.innerHTML = `<div class="chead"><span class="dot ${f.icon}"></span>
+    <h2>${f.name}</h2><span class="dom mono">${f.host}</span></div>
+    <div class="cdesc">${f.desc}</div>`;
+  app.appendChild(sec);
+
+  // FORA DO /AFF
+  const plain = f.plain.map((l) => ({ url: `https://${f.host}/${f.ch === 'whatsapp' ? 'whatsapp' : 'instagram'}/${l}/` }));
+  group(sec, 'Fora do /aff — por idioma', 'produção', plain);
+  plain.forEach((u) => rows.push([f.name, 'fora do /aff', 'idioma', u.url, 'livre']));
+
+  f.slugs.forEach((s) => {
+    const mk = (arr, st) => arr.map((c) => ({ url: `https://${f.host}/${f.ch === 'whatsapp' ? 'whatsapp' : 'instagram'}/${s.p}/${c}/`, st, code: c }));
+    const use = mk(s.use, 'em uso');
+    const res = mk(s.res, 'reserva');
+    if (use.length) { group(sec, `Fora do /aff — slugs ${s.lang.toUpperCase()} (em uso)`, 'contingência', use); use.forEach(u => rows.push([f.name, 'fora do /aff', 'slug ' + s.lang, u.url, 'em uso'])); }
+    if (res.length) { group(sec, `Fora do /aff — slugs ${s.lang.toUpperCase()} (reserva)`, 'contingência', res, 'burn'); res.forEach(u => rows.push([f.name, 'fora do /aff', 'slug ' + s.lang, u.url, 'reserva'])); }
+  });
+
+  // DENTRO DO /AFF
+  const aff = f.aff.map((l) => ({ url: `https://${f.host}${f.affBase}${l}/` }));
+  group(sec, 'Dentro do /aff — por idioma (afiliados)', 'para afiliados', aff, 'aff');
+  aff.forEach((u) => rows.push([f.name, 'dentro do /aff', u.url.includes('-iso') ? 'idioma isolado' : 'idioma', u.url, 'afiliado']));
+});
+
+// contadores
+document.getElementById('c-wa').textContent = rows.filter(r => r[0] === 'WhatsApp').length;
+document.getElementById('c-ig').textContent = rows.filter(r => r[0] === 'Instagram').length;
+document.getElementById('c-aff').textContent = rows.filter(r => r[1] === 'dentro do /aff').length;
+
+function copy(txt, btn) {
+  const done = () => { btn.classList.add('ok'); btn.textContent = '✓'; setTimeout(() => { btn.classList.remove('ok'); btn.textContent = 'copiar'; }, 1100); };
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done).catch(() => fallback());
+  else fallback();
+  function fallback() {
+    const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t);
+    t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove();
+  }
+}
+
+document.getElementById('csv').onclick = () => {
+  const head = 'canal;grupo;tipo;url;status\n';
+  const body = rows.map((r) => r.join(';')).join('\n');
+  const url = URL.createObjectURL(new Blob([head + body], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'urls-funis.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+};
+
+document.getElementById('theme').onclick = () => {
+  const el = document.documentElement;
+  el.dataset.theme = el.dataset.theme === 'dark' ? 'light' : 'dark';
+};
+</script>
+</body>
+</html>
