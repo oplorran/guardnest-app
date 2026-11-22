@@ -1607,6 +1607,116 @@ if (fs.existsSync(affPath)) {
     }
 }
 
+// ── Funil Vireon (dfc) ────────────────────────────────────────────────
+// App Next.js exportado como HTML estático (build em dfc/, saída em
+// dfc/out) e servido como qualquer outro funil do repo. O idioma (EN/PT/ES)
+// é escolhido no cliente, então a URL é única. Os `_next/*` são hasheados e
+// ficam imutáveis; o HTML é sempre fresco.
+//
+// Rotas com id criado em runtime (convites, itens novos de conteúdo) não existem
+// no build: o export emite o sentinela `_` no lugar do id e o componente lê o id
+// real do pathname. O fallback abaixo só entra quando o arquivo pedido não
+// existe, trocando o último segmento (e o penúltimo, quando é de tipo) pelo `_`.
+const dfcPath = path.join(__dirname, '..', 'dfc', 'out');
+if (fs.existsSync(dfcPath)) {
+    app.use('/dfc/_next', express.static(path.join(dfcPath, '_next'), {
+        maxAge: '1y',
+        immutable: true,
+    }));
+    app.use('/dfc', (req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+        if (path.extname(req.path)) return next(); // asset: deixa o static cuidar
+        const segs = (req.path || '').split('/').filter(Boolean);
+        if (!segs.length || segs.length > 6) return next();
+        // Combinações de posições a trocar pelo `_`, da mais específica (só o
+        // último id) para a mais genérica (todos os segmentos viram `_`).
+        const combos = [];
+        for (let mask = 1; mask < 1 << segs.length; mask++) {
+            combos.push({ mask, size: mask.toString(2).split('1').length - 1 });
+        }
+        combos.sort((a, b) => a.size - b.size || b.mask - a.mask);
+        for (const { mask } of combos) {
+            const parts = segs.map((seg, i) => ((mask >> i) & 1 ? '_' : seg));
+            const file = path.join(dfcPath, ...parts, 'index.html');
+            if (fs.existsSync(file)) {
+                res.setHeader('Cache-Control', 'no-cache');
+                return res.sendFile(file);
+            }
+        }
+        return next();
+    });
+    app.use('/dfc', express.static(dfcPath, staticOpts));
+}
+
+// ── Funil Cash Club (csc) ─────────────────────────────────────────────
+// Next.js exportado como HTML estático (build em csc/, saída em
+// csc/out), servido como qualquer outro funil do repo. As rotas de API
+// viraram handlers Express em src/routes/csc.js; o cloaker (middleware.ts
+// do projeto original) virou src/middleware/csc-cloak.js. Ambos ficam
+// montados só sob /csc, sem interferir na pipeline do guard.
+//
+// Rotas com parâmetro criado em runtime (upsell por passo) não existem no build:
+// o export emite o sentinela `_` no lugar do segmento e o componente lê o valor
+// real do pathname. O fallback abaixo troca o último segmento pelo `_`.
+const cscRoutes = require('./src/routes/csc');
+const cscCloak = require('./src/middleware/csc-cloak');
+
+// Paggins precisa do corpo cru pra validar a assinatura HMAC — antes do json.
+app.post('/csc/api/paggins/webhook', express.raw({ type: '*/*', limit: '256kb' }), cscRoutes.pagginsWebhook);
+app.get('/csc/api/paggins/webhook', cscRoutes.pagginsInfo);
+
+const cscApiJson = express.json({ limit: '16kb' });
+app.post('/csc/api/lead', cscApiJson, cscRoutes.lead);
+app.get('/csc/api/lead', cscRoutes.leadStats);
+app.get('/csc/api/lead/list', cscRoutes.leadList);
+app.post('/csc/api/capi', cscApiJson, cscRoutes.capi);
+app.post('/csc/api/cloak/log', cscApiJson, cscRoutes.cloakLog);
+app.post('/csc/api/cloak/fp', cscApiJson, cscRoutes.cloakFp);
+app.get('/csc/api/cloak/stats', cscRoutes.cloakStats);
+app.post('/csc/api/cloak/reset', cscRoutes.cloakReset);
+app.post('/csc/api/tts', cscApiJson, cscRoutes.tts);
+
+const cscPath = path.join(__dirname, '..', 'csc', 'out');
+if (fs.existsSync(cscPath)) {
+    app.use('/csc/_next', express.static(path.join(cscPath, '_next'), {
+        maxAge: '1y',
+        immutable: true,
+    }));
+    app.use('/csc', cscCloak);
+    app.use('/csc', (req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+        if (path.extname(req.path)) return next(); // asset: deixa o static cuidar
+        // Rewrite da white page: a própria URL já foi trocada, não reinterpreta.
+        if (req._cloakWhite) { req._cloakWhite = false; return next(); }
+        const segs = (req.path || '').split('/').filter(Boolean);
+        if (!segs.length || segs.length > 4) return next();
+        const combos = [];
+        for (let mask = 1; mask < 1 << segs.length; mask++) {
+            combos.push({ mask, size: mask.toString(2).split('1').length - 1 });
+        }
+        combos.sort((a, b) => a.size - b.size || b.mask - a.mask);
+        for (const { mask } of combos) {
+            const parts = segs.map((seg, i) => ((mask >> i) & 1 ? '_' : seg));
+            const file = path.join(cscPath, ...parts, 'index.html');
+            if (fs.existsSync(file)) {
+                res.setHeader('Cache-Control', 'no-cache');
+                return res.sendFile(file);
+            }
+        }
+        return next();
+    });
+    app.use('/csc', express.static(cscPath, staticOpts));
+    // 404 do próprio funil: rotas que o export não gerou (ex.: /learn/about) caem
+    // no 404.html do build em vez do handler genérico do guard, preservando marca.
+    app.use('/csc', (req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+        const notFound = path.join(cscPath, '404.html');
+        if (!fs.existsSync(notFound)) return next();
+        res.status(404).setHeader('Cache-Control', 'no-cache');
+        return res.sendFile(notFound);
+    });
+}
+
 // Funnel-local assets (imagens/js/css) referenced by ROOT funnel pages via
 // "../imagens", "../js", "../css" resolve to "/imagens", "/js", "/css" — paths
 // that aren't mounted globally. On domains without a funnel keyword (e.g.

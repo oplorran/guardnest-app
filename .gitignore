@@ -23,6 +23,18 @@ Thumbs.db
 # Build outputs
 dist/
 build/
+.next/
+
+# Funil Vireon: node_modules do app local e o build do `next dev`
+dfc/node_modules/
+dfc/.next/
+# ATENÇÃO: dfc/out/ É versionado — o Render não builda o Next, ele serve
+# o export estático direto pelo backend.
+
+# Funil Cash Club: mesmo esquema — só o export vai pro repo
+csc/node_modules/
+csc/.next/
+# ATENÇÃO: csc/out/ É versionado, servido por express.static em /csc.
 
 # Temporary files
 *.tmp

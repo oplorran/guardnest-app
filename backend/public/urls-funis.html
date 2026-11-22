@@ -40,6 +40,8 @@ section.card{background:var(--card);border:1px solid var(--border);border-radius
 .dot{width:11px;height:11px;border-radius:50%;flex:none}
 .dot.wa{background:var(--wa);box-shadow:0 0 12px var(--wa)}
 .dot.ig{background:var(--ig);box-shadow:0 0 12px var(--ig)}
+.dot.cc{background:#a8ff16;box-shadow:0 0 12px #a8ff16}
+.dot.vr{background:var(--purple);box-shadow:0 0 12px var(--purple)}
 h2{font-size:15.5px;font-weight:800}
 .dom{font-size:12px;color:var(--muted);background:var(--card2);border:1px solid var(--border2);border-radius:999px;padding:2px 9px}
 .cdesc{color:var(--muted);font-size:12.5px;margin-bottom:14px}
@@ -78,6 +80,8 @@ footer{margin-top:26px;color:var(--muted2);font-size:11.5px;text-align:center}
         <span class="chip">WhatsApp <b id="c-wa">0</b></span>
         <span class="chip">Instagram <b id="c-ig">0</b></span>
         <span class="chip">/aff (afiliados) <b id="c-aff">0</b></span>
+        <span class="chip">Cash Club <b id="c-cc">0</b></span>
+        <span class="chip">Vireon <b id="c-vr">0</b></span>
       </div>
     </div>
     <div style="display:flex;gap:8px">
@@ -95,6 +99,7 @@ footer{margin-top:26px;color:var(--muted2);font-size:11.5px;text-align:center}
       <li>Elas têm <b>pixel de afiliado</b> e checkout de afiliado, não o do produtor.</li>
       <li><b>/aff não aceita slug</b> — o afiliado usa sempre o caminho por idioma.</li>
       <li>Os <b>-iso</b> (es-iso / pt-iso) são a versão isolada, sem vazamento de pixel entre funis, e existem só dentro do /aff.</li>
+      <li><b>Cash Club</b> e <b>Vireon</b> não usam idioma nem slug na URL: os caminhos são fixos. No Cash Club o cloak filtra a visita antes de servir a página.</li>
     </ul>
   </div>
 
@@ -128,6 +133,62 @@ const DATA = [
     ],
     aff: ['en','es','pt','fr','it','de','es-iso','pt-iso'],
     affBase: '/aff/insta-stalker/',
+  },
+  {
+    ch: 'cashclub', name: 'Cash Club', icon: 'cc', host: 'cashclub.lat',
+    desc: 'Funil de venda (/csc). Cloak ativo: bot, AdSpy, prefetch, IP da Meta, desktop sem sinal e país bloqueado recebem a white page (/csc/learn) na MESMA URL. Tráfego pago mobile (fbclid/UTM pago/in-app) vê o funil.',
+    fixed: [
+      { label: 'Landing / VSL (entrada de campanha)', tag: 'produção', tagClass: '', paths: [
+        { p: '/csc/pv11/' }, { p: '/csc/pv12/' }, { p: '/csc/pv13/' }, { p: '/csc/pv14/' },
+      ] },
+      { label: 'Etapas internas do funil', tag: 'após a landing', tagClass: '', paths: [
+        { p: '/csc/pv13/trading/' }, { p: '/csc/pv13/withdraw/' }, { p: '/csc/pv13/vsl/' },
+      ] },
+      { label: 'Checkout / up-sells', tag: 'checkout', tagClass: '', paths: [
+        { p: '/csc/pay/up1/' }, { p: '/csc/pay/up2/' }, { p: '/csc/pay/up3/' },
+      ] },
+      { label: 'White page (o que o bot vê)', tag: 'cloak', tagClass: 'burn', paths: [
+        { p: '/csc/learn/' }, { p: '/csc/learn/ai-basics/' }, { p: '/csc/learn/budget-50-30-20/' },
+        { p: '/csc/learn/emergency-fund/' }, { p: '/csc/learn/avoid-scams/' },
+        { p: '/csc/learn/compound-interest/' }, { p: '/csc/learn/credit-score/' },
+      ] },
+      { label: 'Área de membros', tag: 'pós-compra', tagClass: '', paths: [
+        { p: '/csc/app/login/' }, { p: '/csc/app/inicio/' },
+      ] },
+      { label: 'Bypass do cloak (revisar o funil de verdade)', tag: 'bypass', tagClass: 'aff', paths: [
+        { p: '/csc/pv13/?cb=SEU_TOKEN' },
+      ] },
+      { label: 'Admin', tag: 'interno', tagClass: '', paths: [
+        { p: '/csc/painel/' }, { p: '/csc/leads/' }, { p: '/csc/cloaker/' },
+      ] },
+    ],
+  },
+  {
+    ch: 'vireon', name: 'Vireon', icon: 'vr', host: 'vireonprotocol.pro',
+    desc: 'App de saúde masculina (/dfc). Entrada pela landing em /dfc/ e o quiz decide a trilha; dentro do app as rotas são /dfc/start/*. Idioma é escolhido no cliente (EN/PT/ES) — a URL é única, sem slug de idioma. Sem cloak.',
+    fixed: [
+      { label: 'Entrada', tag: 'produção', tagClass: '', paths: [
+        { p: '/dfc/' }, { p: '/dfc/quiz/' }, { p: '/dfc/offer/' },
+      ] },
+      { label: 'Checkout / up-sells', tag: 'checkout', tagClass: '', paths: [
+        { p: '/dfc/up1/' }, { p: '/dfc/up2/' }, { p: '/dfc/up3/' }, { p: '/dfc/thanks/' },
+      ] },
+      { label: 'App — trilha principal', tag: 'pós-compra', tagClass: '', paths: [
+        { p: '/dfc/start/' }, { p: '/dfc/start/trick/' }, { p: '/dfc/start/programs/' },
+        { p: '/dfc/start/progress/' }, { p: '/dfc/start/discover/' }, { p: '/dfc/start/profile/' },
+      ] },
+      { label: 'App — módulos (conteúdo dinâmico)', tag: 'id criado em runtime', tagClass: 'burn', paths: [
+        { p: '/dfc/start/trick/lessons/' }, { p: '/dfc/start/trick/secrets/' },
+        { p: '/dfc/start/trick/recipes/' }, { p: '/dfc/start/programs/&lt;slug&gt;/days/&lt;n&gt;/' },
+      ] },
+      { label: 'Login e convite', tag: 'acesso', tagClass: '', paths: [
+        { p: '/dfc/login/' }, { p: '/dfc/invite/&lt;id&gt;/' }, { p: '/dfc/backredirect/' },
+      ] },
+      { label: 'Admin de conteúdo', tag: 'interno', tagClass: '', paths: [
+        { p: '/dfc/admin/' }, { p: '/dfc/admin/content/' }, { p: '/dfc/admin/people/' },
+        { p: '/dfc/admin/invites/' }, { p: '/dfc/admin/settings/' },
+      ] },
+    ],
   },
 ];
 
@@ -165,6 +226,16 @@ DATA.forEach((f) => {
     <div class="cdesc">${f.desc}</div>`;
   app.appendChild(sec);
 
+  // Funil de caminho fixo (sem idioma/slug na URL)
+  if (f.fixed) {
+    f.fixed.forEach((g) => {
+      const urls = g.paths.map((x) => ({ url: `https://${f.host}${x.p}` }));
+      group(sec, g.label, g.tag, urls, g.tagClass);
+      urls.forEach((u) => rows.push([f.name, g.label, 'caminho fixo', u.url, g.tag]));
+    });
+    return;
+  }
+
   // FORA DO /AFF
   const plain = f.plain.map((l) => ({ url: `https://${f.host}/${f.ch === 'whatsapp' ? 'whatsapp' : 'instagram'}/${l}/` }));
   group(sec, 'Fora do /aff — por idioma', 'produção', plain);
@@ -188,6 +259,8 @@ DATA.forEach((f) => {
 document.getElementById('c-wa').textContent = rows.filter(r => r[0] === 'WhatsApp').length;
 document.getElementById('c-ig').textContent = rows.filter(r => r[0] === 'Instagram').length;
 document.getElementById('c-aff').textContent = rows.filter(r => r[1] === 'dentro do /aff').length;
+document.getElementById('c-cc').textContent = rows.filter(r => r[0] === 'Cash Club').length;
+document.getElementById('c-vr').textContent = rows.filter(r => r[0] === 'Vireon').length;
 
 function copy(txt, btn) {
   const done = () => { btn.classList.add('ok'); btn.textContent = '✓'; setTimeout(() => { btn.classList.remove('ok'); btn.textContent = 'copiar'; }, 1100); };

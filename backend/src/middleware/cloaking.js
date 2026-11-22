@@ -750,6 +750,8 @@ const FUNNEL_PREFIXES = [
     '/credits-en', '/credits-es', '/credits-pt', '/credits-fr', '/credits-it', '/credits-de', '/credits/upsell',
     // tryfidelo.com — slugs organizadas (mesmos funis, rotas limpas)
     '/whatsapp', '/instagram', '/fidelo',
+    // /dfc — funil Vireon (Next exportado, idioma no cliente)
+    '/dfc',
     // /aff — réplica de todos os funis e upsells sob prefixo único
     '/aff'
 ];
