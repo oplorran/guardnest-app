@@ -163,10 +163,8 @@ module.exports = function cscCloak(req, res, next) {
         if (req.cookies && req.cookies.cloak_bypass === BYPASS_TOKEN) return next();
     }
 
-    // Consistência por visitante: quem já decidiu continua na mesma trilha.
-    const sticky = (req.cookies && req.cookies.cloak_seen) || "";
-    if (sticky === "w") { req._cloakReason = "sticky"; return serveWhite(req, res, next); }
-    if (sticky === "ok") { logCloak(req, "allowed", "-"); return next(); }
+    // Sinal fresco na URL é medição nova e manda mais que a memória do cookie.
+    const sinal = hasAdSignal(req);
 
     let reason = "";
     if (isMetaIP(ip)) reason = "meta_ip";
@@ -174,8 +172,20 @@ module.exports = function cscCloak(req, res, next) {
     else if (BOT_RE.test(ua) || !ua) reason = "bot";
     else if (ADSPY_RE.test(ua)) reason = "adspy";
     else if (BLOCKED_COUNTRIES.length && BLOCKED_COUNTRIES.includes(countryOf(req))) reason = "country";
-    else if (REQUIRE_SIGNAL && !hasAdSignal(req)) reason = "no_signal";
-    else if (BLOCK_DESKTOP && !MOBILE_RE.test(ua) && !hasAdSignal(req)) reason = "desktop";
+    else if (sinal) {
+        // Tráfego com sinal: segue, mesmo que o cookie diga white. Sem isto o
+        // `w` gravado por uma visita anterior prendia a pessoa por 30 dias, e
+        // ela via a white até clicando num anúncio com fbclid.
+    } else {
+        // Sem sinal: aí sim vale o que já foi decidido pro visitante. O cookie
+        // nasce de uma visita qualquer, então só serve de fallback — nunca de
+        // veto — senão um acesso à home sem sinal fechava o funil pra sempre.
+        const sticky = (req.cookies && req.cookies.cloak_seen) || "";
+        if (sticky === "w") { req._cloakReason = "sticky"; return serveWhite(req, res, next); }
+        if (sticky === "ok") { logCloak(req, "allowed", "-"); return next(); }
+        if (REQUIRE_SIGNAL) reason = "no_signal";
+        else if (BLOCK_DESKTOP && !MOBILE_RE.test(ua)) reason = "desktop";
+    }
 
     if (reason) {
         req._cloakReason = reason;
