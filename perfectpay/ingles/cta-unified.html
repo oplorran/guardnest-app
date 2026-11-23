@@ -4191,7 +4191,12 @@ body.theme-light .ca-microcopy { color: #b45309; }
             })();
             const GATEWAY_FORCADO = GATEWAY_PRODUTOR && GATEWAY_PRODUTOR.gateway;
             const URL_FORCADA = (GATEWAY_PRODUTOR && GATEWAY_PRODUTOR.url) || '';
-            const PAGGINS_PADRAO = 'https://paggins.com/checkout/96b2acbc-083a-4871-9595-d5cb59303ae0';
+            // O produto do FRONT é escolhido pelo CAMINHO: /aff usa o novo, o
+            // funil do produtor fica no antigo (a troca não mexe no que converte).
+            const PAGGINS_AFF = 'https://paggins.com/checkout/96b2acbc-083a-4871-9595-d5cb59303ae0';
+            const PAGGINS_PADRAO = _traduz
+                ? PAGGINS_AFF
+                : 'https://paggins.com/checkout/d62ab072-3216-411d-b067-3cd3dd301078';
 
             // Plataforma do link deste idioma, para saber se o gateway pedido
             // pelo código é outro.

@@ -47,7 +47,10 @@ const FUNNELS = {
             ['oferta', 'CTA (oferta)'],
         ],
         checkout: {
-            front: ['6249a504-b77c-4884-8b55-bb4a31a77c16'],
+            // Dois produtos de front coexistem: /aff usa o novo (6249a504…) e o
+            // funil do produtor segue no antigo (9b224c54…). Sessões dos dois
+            // contam aqui.
+            front: ['6249a504-b77c-4884-8b55-bb4a31a77c16', '9b224c54-d64f-411a-930a-c607628d5de1'],
             recovery: ['a4618297-ea86-48a2-8a42-abc8a6729d19'],
         },
         upsells: [
@@ -69,7 +72,10 @@ const FUNNELS = {
             ['checkout_click', 'Clicou comprar'],
         ],
         checkout: {
-            front: ['96b2acbc-083a-4871-9595-d5cb59303ae0'],
+            // Dois produtos de front coexistem: /aff usa o novo (96b2acbc…) e o
+            // funil do produtor segue no antigo (d62ab072…). Sessões dos dois
+            // contam aqui.
+            front: ['96b2acbc-083a-4871-9595-d5cb59303ae0', 'd62ab072-3216-411d-b067-3cd3dd301078'],
             recovery: ['5fe0b9b8-98d9-4d76-94c6-44502419724c'],
         },
         upsells: [

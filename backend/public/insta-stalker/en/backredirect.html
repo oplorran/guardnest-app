@@ -184,7 +184,10 @@
 (function () {
     // ─── CONFIG ──────────────────────────────────────────────────────────
     var DISCOUNT_CHECKOUT = 'https://paggins.com/checkout/a4618297-ea86-48a2-8a42-abc8a6729d19'; // 50% OFF
-    var FRONT_CHECKOUT    = 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16';
+    // FRONT: /aff usa o produto novo; o funil do produtor fica no antigo.
+    var FRONT_CHECKOUT    = location.pathname.indexOf('/aff/') === 0
+        ? 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16'
+        : 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1';
     var PP_CHECKOUT_URL   = 'https://go.centerpag.com/PPU38CQEC2I?upsell=true'; // PerfectPay (afiliados PPA)
     var CHECKOUT_URL = DISCOUNT_CHECKOUT || FRONT_CHECKOUT;
 

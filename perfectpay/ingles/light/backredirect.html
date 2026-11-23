@@ -180,7 +180,10 @@
 (function () {
     // ─── CONFIG ──────────────────────────────────────────────────────────
     var DISCOUNT_CHECKOUT = 'https://paggins.com/checkout/5fe0b9b8-98d9-4d76-94c6-44502419724c'; // 50% OFF
-    var FRONT_CHECKOUT    = 'https://paggins.com/checkout/96b2acbc-083a-4871-9595-d5cb59303ae0';
+    // FRONT: /aff usa o produto novo; o funil do produtor fica no antigo.
+    var FRONT_CHECKOUT    = location.pathname.indexOf('/aff/') === 0
+        ? 'https://paggins.com/checkout/96b2acbc-083a-4871-9595-d5cb59303ae0'
+        : 'https://paggins.com/checkout/d62ab072-3216-411d-b067-3cd3dd301078';
     var PP_CHECKOUT_URL   = 'https://go.centerpag.com/PPU38CQ7KHI'; // PerfectPay (afiliados PPA)
     var CHECKOUT_URL = DISCOUNT_CHECKOUT || FRONT_CHECKOUT;
 
