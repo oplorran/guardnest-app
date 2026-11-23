@@ -40,9 +40,9 @@ const MAPA = {
 
     instagram: {
         en: {
-            front: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1' },
-            basic: { env: 'INSTA_CHECKOUT_URL_EN_BASIC', padrao: 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1' },
-            complete: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1' },
+            front: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16' },
+            basic: { env: 'INSTA_CHECKOUT_URL_EN_BASIC', padrao: 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16' },
+            complete: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16' },
         },
         es: {
             front: { env: 'INSTA_CHECKOUT_URL_ES_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQEEPO?upsell=true' },
@@ -147,7 +147,7 @@ function valorEmArquivo(rel, procura) {
  * checkout que a página abre de fato.
  */
 const SENTINELA_PAGGINS = 'PAGGINS';
-const PAGGINS_PADRAO = 'https://paggins.com/checkout/d62ab072-3216-411d-b067-3cd3dd301078';
+const PAGGINS_PADRAO = 'https://paggins.com/checkout/96b2acbc-083a-4871-9595-d5cb59303ae0';
 const HOST_PP = 'https://go.centerpag.com/';
 
 function normalizarWhatsApp(valor) {

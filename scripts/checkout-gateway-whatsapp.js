@@ -36,7 +36,7 @@ function bloco(idioma) {
             })();
             const GATEWAY_FORCADO = GATEWAY_PRODUTOR && GATEWAY_PRODUTOR.gateway;
             const URL_FORCADA = (GATEWAY_PRODUTOR && GATEWAY_PRODUTOR.url) || '';
-            const PAGGINS_PADRAO = 'https://paggins.com/checkout/d62ab072-3216-411d-b067-3cd3dd301078';
+            const PAGGINS_PADRAO = 'https://paggins.com/checkout/96b2acbc-083a-4871-9595-d5cb59303ae0';
 `;
 }
 
@@ -72,7 +72,7 @@ const VARIANTES = [
     {
         alvo: `            // Build checkout URL with user data
             let checkoutUrl = (currentCheckoutCode === 'PAGGINS')
-                ? 'https://paggins.com/checkout/d62ab072-3216-411d-b067-3cd3dd301078'
+                ? 'https://paggins.com/checkout/96b2acbc-083a-4871-9595-d5cb59303ae0'
                 : 'https://go.centerpag.com/' + currentCheckoutCode;`,
         novo: novoComSentinela,
     },

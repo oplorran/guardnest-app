@@ -2739,8 +2739,8 @@ router.get('/config', async (req, res) => {
         // English — front migrado para Paggins (produto unico $47). O botao da
         // cta.html usa data-plan="basic", entao basic e o que vale; complete
         // aponta pro mesmo link por seguranca (back-compat).
-        checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1',
-        checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1',
+        checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16',
+        checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16',
         // PerfectPay (afiliados PPA e escolha forçada no painel) — por idioma,
         // mesmo produto dos links PerfectPay acima. É a rota que o seletor do
         // painel usa quando o gateway do funil é 'perfectpay'.
@@ -2783,7 +2783,7 @@ router.get('/config', async (req, res) => {
         checkout_url_de_complete: process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
 
         // Back-compat single URL (older pages)
-        checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1',
+        checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16',
         checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
         checkout_url_fr: process.env.INSTA_CHECKOUT_URL_FR || process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
         checkout_url_pt: process.env.INSTA_CHECKOUT_URL_PT || process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true',

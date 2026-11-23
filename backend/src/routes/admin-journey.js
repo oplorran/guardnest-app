@@ -47,7 +47,7 @@ const FUNNELS = {
             ['oferta', 'CTA (oferta)'],
         ],
         checkout: {
-            front: ['9b224c54-d64f-411a-930a-c607628d5de1'],
+            front: ['6249a504-b77c-4884-8b55-bb4a31a77c16'],
             recovery: ['a4618297-ea86-48a2-8a42-abc8a6729d19'],
         },
         upsells: [
@@ -69,7 +69,7 @@ const FUNNELS = {
             ['checkout_click', 'Clicou comprar'],
         ],
         checkout: {
-            front: ['d62ab072-3216-411d-b067-3cd3dd301078'],
+            front: ['96b2acbc-083a-4871-9595-d5cb59303ae0'],
             recovery: ['5fe0b9b8-98d9-4d76-94c6-44502419724c'],
         },
         upsells: [
