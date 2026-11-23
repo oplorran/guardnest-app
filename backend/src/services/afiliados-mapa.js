@@ -31,6 +31,7 @@
 
 const pool = require('../database');
 const seed = require('../data/afiliados-seed.json');
+const plataformaDoProduto = require('./plataforma-do-produto');
 
 // Nome do produto na PerfectPay -> (funil, idioma). O nome do front já codifica
 // os dois ("Gram Espía" é Instagram em espanhol), e isso é mais confiável que
@@ -544,17 +545,32 @@ function ehExterno(url) {
 }
 async function entradasDeProdutos(codigo) {
     const { rows } = await pool.queryRetry(`
-        SELECT p.funil url, p.nome
+        SELECT p.funil url, p.nome, p.checkout_uuid "checkoutUuid", p.id
           FROM paggins_afiliado_produtos ap
           JOIN paggins_produtos p ON p.id = ap.produto_id
          WHERE ap.codigo = $1 AND p.ativo AND p.funil IS NOT NULL
          ORDER BY p.funil`, [codigo]);
+    // Código do afiliado NAQUELE produto, quando o checkout é PerfectPay. Lá o
+    // código é por produto: mandar o código único no ?aff= não credita, e o
+    // painel precisa saber disso para montar o link certo.
+    const grupos = await pool.queryRetry(
+        `SELECT DISTINCT grupo FROM ${TABELA} WHERE codigo = $1`, [codigo]);
+    const grupo = grupos.rows[0] ? grupos.rows[0].grupo : null;
+    const porProduto = {};
+    if (grupo) {
+        const { rows: pc } = await pool.queryRetry(
+            `SELECT produto_id, codigo FROM paggins_produto_codigo WHERE grupo = $1`, [grupo]);
+        for (const r of pc) porProduto[r.produto_id] = r.codigo;
+    }
     return rows.map((r) => {
         const url = String(r.url || '');
         const externo = ehExterno(url);
         const m = LANG_URL.exec(url.replace(/\/+$/, ''));
         const canal = /tinder/i.test(url) ? 't' : /snap/i.test(url) ? 's'
             : /whatsapp|zap|wpp/i.test(url) ? 'w' : 'i';
+        // A plataforma sai do MESMO helper que o resto do painel usa, nunca de
+        // palpite aqui: canal do funil + checkout_uuid.
+        const plataforma = plataformaDoProduto.plataforma({ funil: url, checkout_uuid: r.checkoutUuid });
         return {
             c: codigo,
             f: externo ? null : canal,
@@ -565,6 +581,8 @@ async function entradasDeProdutos(codigo) {
             externo,
             dominio: externo ? new URL(url).hostname.replace(/^www\./, '') : null,
             nome: r.nome || null,
+            plataforma,
+            codigoProduto: plataforma === 'perfectpay' ? (porProduto[r.id] || null) : null,
         };
     });
 }

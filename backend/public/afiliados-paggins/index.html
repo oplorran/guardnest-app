@@ -865,8 +865,9 @@
 
   function linkForEntry(e){
     // Entrada vinda dos produtos Paggins: a URL do funil já vem pronta do
-    // backend e é ela que leva ao checkout do produto certo. Só falta o ?aff=,
-    // que é o parâmetro que o checkout Paggins lê.
+    // backend e é ela que leva ao checkout do produto certo. Falta o parâmetro
+    // do checkout: ?aff= na Paggins, ?ref=&src= na PerfectPay. Pôr o parâmetro
+    // e o código da outra plataforma não credita ninguém.
     if (e.url){
       var u = String(e.url);
       // Funil de fora guarda o PRÓPRIO domínio: reescrever para o nosso levava a
@@ -879,6 +880,14 @@
         // domínio parked em vez do funil.
       } else if (!ehFora(u) && BASE_OK && ORIGIN) {
         u = ORIGIN + u.replace(/^https?:\/\/[^/]+/, "");
+      }
+      // PerfectPay credita por código DE PRODUTO. Sem esse código não há link:
+      // devolver a URL com ?aff= faria o afiliado anunciar algo que não paga.
+      if (e.plataforma === "perfectpay") {
+        if (!e.codigoProduto) return null;
+        var sepP = u.indexOf("?") === -1 ? "?" : "&";
+        var codP = encodeURIComponent(e.codigoProduto);
+        return u + sepP + "ref=" + codP + "&src=" + codP;
       }
       var sep = u.indexOf("?") === -1 ? "?" : "&";
       return u + sep + "aff=" + encodeURIComponent(e.c);
@@ -1558,8 +1567,18 @@
       item.appendChild(m);
     }
 
+    var link = linkForEntry(entry);
     var lb = el("div","linkbox");
-    var inp = el("input"); inp.type="text"; inp.readOnly=true; inp.value=linkForEntry(entry);
+    if (!link) {
+      // Produto PerfectPay sem o código DELE: mostrar a URL com ?aff= seria pior
+      // que avisar, porque o afiliado anunciaria um link que não credita.
+      lb.appendChild(el("div","note",
+        "Checkout PerfectPay: falta o código deste produto. Fale com o suporte."));
+      item.appendChild(lb);
+      item.appendChild(mais);
+      return item;
+    }
+    var inp = el("input"); inp.type="text"; inp.readOnly=true; inp.value=link;
     var _foraEntrada = foraDe(entry);
     inp.setAttribute("aria-label", "Link " + (prod || (_foraEntrada ? dominioDe(entry) : FUNNEL_LABEL[entry.f])) + (_foraEntrada ? "" : " " + LANG_LABEL[entry.l]));
     var btn = el("button","btn copybtn");
@@ -1738,12 +1757,16 @@
       (destaque ? " top" : "") + (entry.c === pasted ? " self" : ""));
 
     var prev = el("a", "cat-prev");
-    prev.href = url; prev.target = "_blank"; prev.rel = "noopener";
+    // Sem link o cartão continua na lista, mas o "a" sem href vira "#": tiro o
+    // atributo para não aparecer endereço falso na prévia.
+    if (url) { prev.href = url; prev.target = "_blank"; prev.rel = "noopener"; }
     prev.title = "Abrir a página em outra aba";
     prev.appendChild(el("span", "cat-carrega", "prévia"));
     if (_fora) prev.appendChild(el("span", "cat-externo-txt", dominioDe(entry) || ""));
     var ifr = document.createElement("iframe");
-    ifr.dataset.src = caminhoPrevia(entry); ifr.loading = "lazy"; ifr.scrolling = "no";
+    // Sem link não há o que pré-visualizar: o iframe apontaria para "null".
+    if (url) { ifr.dataset.src = caminhoPrevia(entry); ifr.loading = "lazy"; }
+    ifr.scrolling = "no";
     ifr.tabIndex = -1;
     ifr.title = "Prévia de " + (prod || dominioDe(entry) || "oferta");
     prev.appendChild(ifr);
@@ -1788,6 +1811,13 @@
     }
 
     var acoes = el("div", "cat-acoes");
+    if (!url) {
+      // PerfectPay exige o código do PRODUTO; sem ele não há link nem prévia.
+      corpo.appendChild(el("div", "note",
+        "Checkout PerfectPay: falta o código deste produto. Fale com o suporte."));
+      card.appendChild(corpo);
+      return card;
+    }
     var btn = el("button", "btn copybtn");
     btn.innerHTML = "<span data-rot>Copiar link</span>";
     attachCopy(btn, url, "Copiar link");
@@ -1910,7 +1940,10 @@
       }).join("&");
     }
     if (!produto.checkout_uuid) return null;
-    return "https://www.paggins.com/checkout/" + produto.checkout_uuid + "?aff=" + encodeURIComponent(code);
+    // Checkout direto sem funil: o parâmetro e o código seguem a plataforma.
+    var sepC = "?";
+    return "https://www.paggins.com/checkout/" + produto.checkout_uuid + sepC
+      + params.map(function(k){ return k + "=" + encodeURIComponent(cod); }).join("&");
   }
 
   function externo(url) { return ehFora(url); }
@@ -2133,8 +2166,10 @@
     attachCopy(todos, ord.map(function(e){
       var nomeProd = productForEntry(e) || (foraDe(e) ? (dominioDe(e) || "Site") : FUNNEL_LABEL[e.f]);
       var lingua = foraDe(e) ? "" : " (" + LANG_LABEL[e.l] + ")";
-      return nomeProd + lingua + ": " + linkForEntry(e);
-    }).join("\n"), "Copiar todos");
+      var lk = linkForEntry(e);
+      if (!lk) return null;
+      return nomeProd + lingua + ": " + lk;
+    }).filter(Boolean).join("\n"), "Copiar todos");
     bar.appendChild(todos);
     head.appendChild(bar);
 
@@ -3176,6 +3211,7 @@
             return { c:e.c, f:e.f, l:e.l, url:url, nome:e.nome || null,
                      externo:fora, dominio:e.dominio || (fora ? dominio(url) : null),
                      salEm:e.salEm || null,
+                     plataforma:e.plataforma || null, codigoProduto:e.codigoProduto || null,
                      s:(e.f === "i" ? slugFromCode(e.c, e.l, e.sal) : undefined) };
           });
           // Carrega produtos antes de renderizar: o bloco de divulgação é montado
