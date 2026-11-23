@@ -19,6 +19,9 @@ const poolLeitura = pool.leitura || pool;
 const mapa = require('../services/afiliados-mapa');
 const codigoDoGateway = require('../services/codigo-do-gateway');
 const plataformaDoProduto = require('../services/plataforma-do-produto');
+
+// Letra do funil na tabela `afiliado_codigos` (mesma do mapa e dos links).
+const LETRA_FUNIL = { whatsapp: 'w', instagram: 'i', tinder: 't', snapchat: 's' };
 const { leTabela } = require('../services/xlsx-simples');
 const { baseLinks } = require('../lib/link-base');
 const { ofertasAdmin, placarDoGrupo, campanhasRisco } = require('../services/afiliados-desempenho');
@@ -758,6 +761,106 @@ router.get('/paggins/produtos', authenticateToken, async (_req, res) => {
         res.json({ ok: true, produtos: rows });
     } catch (e) {
         console.error('[admin-afiliados] GET /paggins/produtos:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * GET /paggins/produto-codigos?email=... — código do afiliado por produto.
+ *
+ * A PerfectPay emite um código por produto; o painel precisa saber qual é o
+ * daquele produto para montar o link. Devolve `{ produto_id: codigo }` só dos
+ * produtos que têm código gravado para o grupo do e-mail.
+ *
+ * Quando ainda não há código gravado para o produto, `sugestao` traz o código
+ * do MESMO funil/idioma que o grupo já tem (é o que a PerfectPay devolveria de
+ * novo para aquele produto). Fica separado de `codigos` de propósito: sugestão
+ * não é cadastro, e o painel avisa em vez de fingir que está certo.
+ */
+router.get('/paggins/produto-codigos', authenticateToken, async (req, res) => {
+    try {
+        const mail = String(req.query.email || '').trim().toLowerCase();
+        if (!mail) return res.json({ ok: false, motivo: 'sem_email' });
+        const grupo = `e:${mail}`;
+        const { rows: gravados } = await pool.query(
+            `SELECT produto_id, codigo FROM paggins_produto_codigo WHERE grupo = $1`, [grupo]);
+        const codigos = {};
+        for (const r of gravados) codigos[r.produto_id] = r.codigo;
+
+        // Sugestão por funil/idioma do produto, restrita ao grupo.
+        const { rows: pendentes } = await pool.query(
+            `SELECT p.id, p.funil FROM paggins_produtos p
+              WHERE p.ativo AND p.funil IS NOT NULL AND p.id <> ALL($1::int[])`,
+            [Object.keys(codigos).map(Number)]);
+        const sugestao = {};
+        for (const p of pendentes) {
+            const alvo = plataformaDoProduto.canalDaUrl(p.funil);
+            if (!alvo) continue;
+            const letra = LETRA_FUNIL[alvo.canal];
+            const { rows } = await pool.query(
+                `SELECT codigo FROM afiliado_codigos
+                  WHERE grupo = $1 AND plataforma = 'perfectpay'
+                    AND COALESCE(funil, '') = $2 AND COALESCE(idioma, '') = $3
+                  ORDER BY front DESC, visto_em DESC NULLS LAST LIMIT 1`,
+                [grupo, letra || '', alvo.idioma]);
+            if (rows[0]) sugestao[p.id] = rows[0].codigo;
+        }
+        res.json({ ok: true, codigos, sugestao });
+    } catch (e) {
+        console.error('[admin-afiliados] GET /paggins/produto-codigos:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * PUT /paggins/produto-codigos — grava/limpa o código de um produto.
+ * Body: { email, produto_id, codigo } — `codigo` vazio apaga a linha.
+ */
+router.put('/paggins/produto-codigos', authenticateToken, async (req, res) => {
+    try {
+        const mail = String((req.body || {}).email || '').trim().toLowerCase();
+        const id = Number((req.body || {}).produto_id);
+        const codigo = String((req.body || {}).codigo || '').trim().toUpperCase();
+        if (!mail || !Number.isFinite(id)) return res.json({ ok: false, motivo: 'parametros' });
+        const grupo = `e:${mail}`;
+        if (!codigo) {
+            await pool.query('DELETE FROM paggins_produto_codigo WHERE grupo = $1 AND produto_id = $2', [grupo, id]);
+            return res.json({ ok: true, codigo: null });
+        }
+        // O código tem de ser da PerfectPay: produto Paggins usa o código único
+        // do afiliado e um PPA ali não seria lido pelo checkout.
+        if (!/^PPA[0-9A-Z]{3,}$/.test(codigo)) return res.json({ ok: false, motivo: 'codigo_perfectpay_invalido' });
+        // O código pode ser inédito: no cadastro o afiliado acabou de receber o
+        // PPA daquele produto e ainda não existe linha dele. Nesse caso o
+        // vínculo é criado aqui; se o código já pertence a OUTRO grupo, o PUT
+        // recusa, porque trocar o dono é a forma mais silenciosa de não pagar
+        // ninguém.
+        const { rows: dono } = await pool.query(
+            `SELECT grupo FROM afiliado_codigos WHERE codigo = $1 LIMIT 1`, [codigo]);
+        if (dono.length && dono[0].grupo !== grupo) {
+            return res.json({ ok: false, motivo: 'codigo_de_outro_afiliado' });
+        }
+        if (!dono.length) {
+            await pool.query(
+                `INSERT INTO afiliado_codigos (codigo, grupo, email, front, plataforma, origem, visto_em)
+                 VALUES ($1, $2, $3, TRUE, 'perfectpay', 'admin', NOW())
+                 ON CONFLICT (codigo) DO NOTHING`, [codigo, grupo, mail]);
+            codigoDoGateway.limpaCache();
+        }
+
+        await pool.query(
+            `INSERT INTO paggins_produto_codigo (grupo, produto_id, codigo) VALUES ($1, $2, $3)
+             ON CONFLICT (grupo, produto_id) DO UPDATE SET codigo = EXCLUDED.codigo, em = NOW()`,
+            [grupo, id, codigo]);
+        // O painel do afiliado consulta os produtos pelo código que ele digitar
+        // e ele pode digitar o PPA: o produto precisa estar atribuído ao PPA
+        // também, senão o link que ele acabou de cadastrar não aparece.
+        await pool.query(
+            `INSERT INTO paggins_afiliado_produtos (codigo, produto_id) VALUES ($1, $2)
+             ON CONFLICT DO NOTHING`, [codigo, id]);
+        res.json({ ok: true, codigo });
+    } catch (e) {
+        console.error('[admin-afiliados] PUT /paggins/produto-codigos:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
     }
 });

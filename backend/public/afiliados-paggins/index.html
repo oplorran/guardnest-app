@@ -881,7 +881,7 @@
         u = ORIGIN + u.replace(/^https?:\/\/[^/]+/, "");
       }
       var sep = u.indexOf("?") === -1 ? "?" : "&";
-      return u + sep + "aff=" + encodeURIComponent(e.c) + "&teste=1";
+      return u + sep + "aff=" + encodeURIComponent(e.c);
     }
     if (e.f === "i") return instaLink(e.l, e.s || slugFromCode(e.c, e.l), e.c);
     if (e.f === "t") return tinderLink(e.l, e.c);
@@ -1883,9 +1883,20 @@
   }
 
   function montaLinkFunil(produto, code) {
-    // O link sai da URL do funil com ?aff=CODIGO. O UUID do checkout deixou de
-    // ser obrigatório; quando existe e o produto não tem funil, ainda serve de
-    // fallback pro checkout direto. Sem nenhum dos dois, o produto não gera link.
+    // O link sai da URL do funil, com o parâmetro do checkout DELE: Paggins lê
+    // ?aff= e usa o código único do afiliado; PerfectPay lê ?ref=&src= e exige o
+    // código daquele PRODUTO (lá o código é por produto — um código de outro
+    // produto não paga). Produto PerfectPay sem código de produto não gera
+    // link: melhor avisar que mandar o afiliado anunciar algo que não credita.
+    //
+    // O UUID do checkout deixou de ser obrigatório; quando existe e o produto
+    // não tem funil, ainda serve de fallback pro checkout direto da Paggins.
+    if (!produto.plataforma) return null;
+    if (produto.plataforma === "perfectpay" && !produto.codigo_produto) return null;
+
+    var cod = produto.plataforma === "perfectpay" ? produto.codigo_produto : code;
+    var params = produto.plataforma === "perfectpay" ? ["ref", "src"] : ["aff"];
+
     if (produto.funil) {
       var url = produto.funil;
       // Funil de fora mantém o próprio domínio; o nosso é que pode trocar para
@@ -1893,9 +1904,10 @@
       if (ehFora(url)) { /* mantém o domínio do site externo */ }
       else if (BASE_OK && ORIGIN) url = ORIGIN + url.replace(/^https?:\/\/[^/]+/, "");
       var sep = url.indexOf("?") === -1 ? "?" : "&";
-      // teste=1: o link do painel abre o funil direto, sem cair na white page,
-      // para o afiliado conferir o que está divulgando.
-      return url + sep + "aff=" + encodeURIComponent(code) + "&teste=1";
+      // O link é o que o afiliado anuncia: sai na forma final, sem `teste=1`.
+      return url + sep + params.map(function(k){
+        return k + "=" + encodeURIComponent(cod);
+      }).join("&");
     }
     if (!produto.checkout_uuid) return null;
     return "https://www.paggins.com/checkout/" + produto.checkout_uuid + "?aff=" + encodeURIComponent(code);
@@ -1946,7 +1958,13 @@
         info.appendChild(tag);
       }
       var linkEl = el("div","note"); linkEl.style.cssText = "font-size:12px;word-break:break-all;margin-top:2px";
-      linkEl.textContent = link || "Sem funil cadastrado — ainda não gera link.";
+      // Produto PerfectPay não credita pelo código único do afiliado: lá o
+      // código é por produto. Sem o código deste, avisa em vez de mostrar link
+      // que a PerfectPay ignoraria.
+      linkEl.textContent = link
+        || (p.plataforma === "perfectpay"
+              ? "Checkout PerfectPay: falta o código deste produto. Fale com o suporte."
+              : "Sem funil cadastrado — ainda não gera link.");
       info.appendChild(linkEl);
       row.appendChild(info);
       if (link) {

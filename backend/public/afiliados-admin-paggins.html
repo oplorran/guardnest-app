@@ -249,6 +249,15 @@
   .pick-link{margin-top:2px;font-size:11.5px;color:var(--muted2);word-break:break-all;
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .pick-vazio{padding:22px 12px;text-align:center;font-size:13px;color:var(--muted2)}
+  /* Código do produto (PerfectPay): um por produto, ao contrário da Paggins.
+     A regra `.pick-prod input` é mais específica que a classe sozinha, então o
+     seletor repetido aqui é proposital: sem ele o input herda 16x16 do
+     checkbox e o campo fica invisível. */
+  .pick-cod{display:flex;align-items:center;gap:6px;margin-top:4px}
+  .pick-prod .pick-cod-inp{width:132px;height:auto;flex:0 1 auto;padding:4px 7px;font-size:11.5px;border-radius:8px;
+    border:1px solid var(--line);background:var(--field);color:var(--txt);margin:0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase}
+  .pick-cod-falta{font-size:10.5px;color:var(--warn-txt);white-space:nowrap}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;
     padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;background:var(--accent);
     color:var(--btn-txt);font-family:inherit;
@@ -917,20 +926,16 @@
       <div style="margin-top:12px">
         <label for="cadCodigo">Código do afiliado (Paggins)</label>
         <input id="cadCodigo" type="text" placeholder="Ex.: GUSTAV6BA2" autocomplete="off" style="max-width:300px">
-        <div class="note" style="margin-top:4px">O código entra no link final (<code>?aff=CÓDIGO</code>) de cada produto marcado.</div>
-      </div>
-      <div style="margin-top:12px">
-        <label for="cadCodigoPP">Código do afiliado (PerfectPay) <span style="color:var(--muted2)">(opcional)</span></label>
-        <input id="cadCodigoPP" type="text" placeholder="Ex.: PPAB7FVD" autocomplete="off" style="max-width:300px">
-        <div class="note" style="margin-top:4px">Com os dois códigos, o afiliado anuncia em qualquer funil: o link usa o
-          código da plataforma do checkout (<code>?aff=</code> na Paggins, <code>?ref=</code> na PerfectPay) e o par é
-          traduzido sozinho. Sem este, os funis da PerfectPay não creditam ninguém.</div>
+        <div class="note" style="margin-top:4px">Vale para todos os produtos com checkout Paggins, que usa um
+          código único por afiliado (<code>?aff=CÓDIGO</code>).</div>
       </div>
       <div style="margin-top:16px">
         <label for="cadProdBusca">Produtos que este afiliado promove:</label>
         <div class="pick" id="cadPick" data-alvo="cad"></div>
         <div class="note" style="margin-top:6px">Marque o que deve aparecer no painel dele.
-          O contador no topo mostra quantos estão marcados.</div>
+          O contador no topo mostra quantos estão marcados. Produto com checkout PerfectPay pede o código
+          <b>daquele produto</b>, porque lá o código é por produto — vem preenchido com o que o afiliado já tem
+          no funil e você pode corrigir.</div>
       </div>
       <div class="acoes" style="margin-top:14px">
         <button class="btn ok" id="btnCadastrar">Cadastrar afiliado</button>
@@ -2537,9 +2542,9 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   function caminhoLocal(funil){
     try {
       var u = new URL(funil);
-      // teste=1: a prévia e o botão "Abrir" mostram o FUNIL, não a white page do
-      // cloaker. Sem isso o catálogo bombeava 40 iframes sem sinal de anúncio e
-      // todos exibiam a página genérica.
+      // teste=1 SÓ aqui: a prévia e o botão "Abrir" do catálogo mostram o FUNIL,
+      // não a white page do cloaker. Sem isso o catálogo bombeava 40 iframes
+      // sem sinal de anúncio e todos exibiam a página genérica.
       if (!/[?&]teste=/.test(u.search)) u.search += (u.search ? "&" : "?") + "teste=1";
       if (HOSTS_PROPRIOS.test(u.hostname)) return u.href;
       if (!ehExterno(funil)) return u.pathname + u.search;
@@ -2714,55 +2719,38 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   }
   // Link do produto com o código do checkout DELE.
   //
-  // O parâmetro e o código seguem a plataforma do checkout do funil: Paggins
-  // recebe ?aff=, PerfectPay recebe ?ref=&src=. O afiliado pode ter os dois
-  // códigos; quando o dele é da outra plataforma, o servidor traduz pelo par que
-  // ele tem cadastrado. O cache vale só para este painel e é por código: o
-  // seletor redesenha a cada tecla.
-  var _tradCache = {};   // chave -> código traduzido (já resolvido)
-  var _tradPend = {};    // chave -> promise em voo
+  // Cada plataforma credita de um jeito: a Paggins usa UM código por afiliado e
+  // lê `?aff=`; a PerfectPay emite um código POR PRODUTO e lê `?ref=&src=`. Pôr
+  // o código Paggins num link PerfectPay não credita ninguém.
+  //
+  // Então, para produto PerfectPay, o código vem de `codigo_produto` (gravado
+  // por produto, por grupo) e, na falta dele, da sugestão do mesmo funil/idioma
+  // que o backend devolve. Produto PerfectPay sem nenhum dos dois fica sem link,
+  // em vez de sair com um código que o checkout ignora.
+  var _codProduto = {};   // produto_id -> código gravado
+  var _codSugestao = {};  // produto_id -> sugestão (mesmo funil/idioma)
 
   function paramLink(plataforma) {
     return plataforma === "paggins" ? ["aff"] : plataforma === "perfectpay" ? ["ref", "src"] : [];
   }
 
-  /** Plataforma do próprio código (`PPA...` = PerfectPay). */
-  function plataformaDoCodigo(codigo) {
-    return /^PPA/.test(codigo || "") ? "perfectpay" : "paggins";
-  }
-
-  /**
-   * Código que vai no link: o do afiliado quando já é da plataforma do checkout,
-   * senão o traduzido. Síncrono — sem cache ainda, devolve o cru e dispara a
-   * tradução; `aoChegar` é chamado uma única vez, quando ela resolve.
-   */
-  function codigoEfetivo(produto, codigo, aoChegar) {
-    if (!codigo || !produto.plataforma) return codigo;
-    if (plataformaDoCodigo(codigo) === produto.plataforma) return codigo;
-    var chave = produto.plataforma + "|" + codigo;
-    if (_tradCache[chave]) return _tradCache[chave];
-    if (!_tradPend[chave]) {
-      var q = "?destino=" + encodeURIComponent(produto.plataforma) + "&aff=" + encodeURIComponent(codigo);
-      _tradPend[chave] = fetch("/api/checkout/codigo" + q)
-        .then(function(r){ return r.json(); })
-        .then(function(d){
-          var trad = (d && d.codigo) || "";
-          if (trad) _tradCache[chave] = trad;
-          return trad;
-        })
-        .catch(function(){ return ""; })
-        .then(function(trad){
-          delete _tradPend[chave];
-          if (trad && trad.toUpperCase() !== codigo.toUpperCase() && aoChegar) aoChegar();
-          return trad;
-        });
+  /** Código que o link daquele produto recebe. */
+  function codigoParaProduto(produto, codigo) {
+    if (!produto || !produto.plataforma) return null;
+    if (produto.plataforma === "perfectpay") {
+      // O digitado manda: `_cod` é o que está no campo agora.
+      return produto._cod || _codProduto[produto.id] || _codSugestao[produto.id] || null;
     }
-    return codigo;
+    return codigo || null;
   }
 
   // Monta o link com o parâmetro da plataforma. Sem código (só prévia do funil)
   // devolve a URL limpa; checkout não identificado também: aí o código não é
   // anexado, porque o parâmetro certo é desconhecido.
+  //
+  // Sem `teste=1` de propósito: o link é o que o afiliado anuncia, então já sai
+  // na forma final. O `teste=1` (bypass do cloaker) fica só nas prévias do
+  // catálogo, que rodam em iframe e apareceriam na white page sem ele.
   function linkComCodigo(url, codigo, plataforma) {
     if (!codigo) return url;
     var params = paramLink(plataforma);
@@ -2771,13 +2759,32 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var sep = u.indexOf("?") === -1 ? "?" : "&";
     return u + sep + params.map(function(k){
       return k + "=" + encodeURIComponent(codigo);
-    }).join("&") + "&teste=1";
+    }).join("&");
   }
 
   function linkDoProduto(produto, codigo) {
     if (!produto.funil) return null;
+    if (produto.plataforma === "perfectpay" && !codigo) return null;
     return linkComCodigo(produto.funil, codigo, produto.plataforma);
   }
+
+  /**
+   * Carrega os códigos por produto do afiliado do e-mail do formulário.
+   * Silencioso: o seletor só perde a sugestão, nunca o cadastro.
+   */
+  function carregaCodigosProduto() {
+    var mail = (($("cadEmail") || {}).value || "").trim().toLowerCase();
+    _codProduto = {}; _codSugestao = {};
+    if (!mail) return Promise.resolve();
+    return fetch("/api/admin/afiliados/paggins/produto-codigos?email=" + encodeURIComponent(mail),
+      { headers: headers() })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d && d.ok) { _codProduto = d.codigos || {}; _codSugestao = d.sugestao || {}; }
+      })
+      .catch(function(){});
+  }
+
   function codigoDoAlvo(alvo) {
     if (alvo === "cad") return ($("cadCodigo").value || "").trim().toUpperCase();
     return ($("gerProdutos").dataset.codigo || "").trim().toUpperCase();
@@ -2802,18 +2809,6 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var buscaAtual = filtro != null ? filtro : ((box.querySelector(".pick-busca") || {}).value || "");
     var marcados = produtosMarcados(alvo);
     var codigo = codigoDoAlvo(alvo);
-
-    // Redesenho por tradução de código: agrupado num tique só, porque cada
-    // produto da outra plataforma pode chegar em momento diferente.
-    var _agenda = null;
-    function redesenha() {
-      if (_agenda) return;
-      _agenda = setTimeout(function() {
-        _agenda = null;
-        if (!document.contains(box) || !box.querySelector(".pick-lista")) return;
-        renderPick(alvo);
-      }, 30);
-    }
 
     if (!_produtosCache.length) {
       box.innerHTML = "<div class='pick-vazio'>Nenhum produto cadastrado ainda.<br>" +
@@ -2856,13 +2851,26 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         h += "<div class='pick-grupo'>" + (tag ? "<span class='tag " + tag + "'>" + rotulo + "</span>" : rotulo) + "</div>";
         porCanal[canal].forEach(function(p) {
           var idioma = idiomaDoFunil(p.funil);
-          var codProd = codigoEfetivo(p, codigo, redesenha);
+          var codProd = codigoParaProduto(p, codigo);
           var link = linkDoProduto(p, codProd);
           var selo = p.plataforma === "paggins"
             ? "<span class='ck-tag pg'>Paggins · ?aff=</span>"
             : p.plataforma === "perfectpay"
               ? "<span class='ck-tag pp'>PerfectPay · ?ref=&src=</span>"
               : "<span class='ck-tag outro'>checkout não identificado</span>";
+          // Produto PerfectPay precisa do código DELE. O campo é por produto e
+          // fica abaixo do link, já preenchido com o que o afiliado tem no
+          // funil/idioma (editável). Sem ele o produto não gera link.
+          var campo = p.plataforma !== "perfectpay" ? ""
+            : "<span class='pick-cod'>" +
+                "<input type='text' class='pick-cod-inp' data-cod-prod='" + p.id + "' " +
+                  "value=\"" + esc(p._cod || _codProduto[p.id] || (marcados[p.id] ? (_codSugestao[p.id] || "") : "")) + "\" " +
+                  "placeholder='código PP do produto' " +
+                  "autocomplete='off' spellcheck='false'>" +
+                "<span class='pick-cod-falta'>" +
+                  ((p._cod || _codProduto[p.id] || (marcados[p.id] && _codSugestao[p.id])) ? "obrigatório" : "sem código") +
+                "</span>" +
+              "</span>";
           h += "<label class='pick-prod" + (marcados[p.id] ? " on" : "") + "'>" +
             "<input type='checkbox' value='" + p.id + "' data-prod-id='" + p.id + "'" +
               (marcados[p.id] ? " checked" : "") + ">" +
@@ -2870,7 +2878,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
               (idioma ? " <span class='tag'>" + esc(idioma) + "</span>" : "") + " " + selo + "</span>" +
               (link
                 ? "<span class='pick-link'>" + esc(link) + "</span>"
-                : "<span class='pick-link'>⚠️ sem URL de funil — o link não será montado</span>") +
+                : "<span class='pick-link'>⚠️ " +
+                    (p.plataforma === "perfectpay" ? "sem o código deste produto o link não é montado"
+                      : "sem URL de funil — o link não será montado") + "</span>") +
+              campo +
             "</span></label>";
         });
       });
@@ -2885,6 +2896,49 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
   function renderCheckboxes(){ renderPick("cad"); }
 
+  /** E-mail do afiliado em edição: o do cadastro ou o do dono buscado. */
+  function emailDoAlvo() {
+    var ger = $("gerProdutos");
+    if (ger && ger.style.display !== "none" && ger.dataset.email) return ger.dataset.email;
+    return (($("cadEmail") || {}).value || "").trim().toLowerCase();
+  }
+
+  /** Grava o código do produto (PerfectPay) do afiliado do formulário. */
+  function gravaCodigoProduto(inp) {
+    var mail = emailDoAlvo();
+    var id = Number(inp.dataset.codProd);
+    var codigo = (inp.value || "").trim().toUpperCase();
+    if (!mail) {
+      $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Informe o e-mail do afiliado antes do código do produto.</span>";
+      return;
+    }
+    if (codigo && !/^PPA[0-9A-Z]{3,}$/.test(codigo)) {
+      $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Código de produto inválido: use o PPA… da PerfectPay naquele produto.</span>";
+      inp.focus();
+      return;
+    }
+    fetch("/api/admin/afiliados/paggins/produto-codigos", {
+      method: "PUT", headers: headers(),
+      body: JSON.stringify({ email: mail, produto_id: id, codigo: codigo })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (!d.ok) {
+        var motivo = d.motivo === "codigo_de_outro_afiliado"
+          ? "Esse código é de outro afiliado."
+          : (d.motivo === "codigo_perfectpay_invalido" ? "Formato de código PerfectPay inválido." : (d.motivo || "desconhecido"));
+        $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Erro no código do produto: " + esc(motivo) + "</span>";
+        return;
+      }
+      if (codigo) _codProduto[id] = codigo; else delete _codProduto[id];
+      var alvoSaida = emailDoAlvo() === ((($("cadEmail") || {}).value || "").trim().toLowerCase()) ? "saidaCad" : "saidaGer";
+      $(alvoSaida).innerHTML = codigo
+        ? "<span style='color:var(--ok)'>Código do produto salvo.</span>"
+        : "<span class='note'>Código do produto removido.</span>";
+      renderPick(alvoSaida === "saidaCad" ? "cad" : "ger");
+    }).catch(function(){
+      $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Não consegui salvar o código do produto.</span>";
+    });
+  }
+
   // Liga os eventos de um seletor (delegação: o conteúdo é recriado a cada render).
   function ligaPick(box) {
     if (!box || box.dataset.ligado) return;
@@ -2892,17 +2946,54 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     // `_gerMarcados` é a fonte da verdade no gerenciamento: os checkboxes são
     // recriados a cada busca, então marcado-escondido precisa viver fora do DOM.
     function sincroniza(cb) {
+      // A sugestão do funil/idioma é ADOTADA ao marcar, em vez de ficar só como
+      // dica: assim marcar já basta para o produto ter código, e o campo segue
+      // editável por cima. Grava no objeto do produto porque o redesenho que
+      // vem logo depois recria o input e o valor digitado se perderia.
+      var p = _produtosCache.find(function(x){ return String(x.id) === cb.value; });
+      if (cb.checked && !cb._pulado) {
+        var atual = p ? (p._cod || _codProduto[p.id] || _codSugestao[p.id] || "") : "";
+        if (!atual && _codSugestao[cb.value]) {
+          if (p) p._cod = _codSugestao[cb.value];
+          var inpTmp = box.querySelector("input[data-cod-prod='" + cb.value + "']");
+          if (inpTmp) inpTmp.value = _codSugestao[cb.value];
+        }
+      }
+      if (!cb.checked && p) p._cod = "";
       if (box.dataset.alvo !== "ger" || !_gerMarcados) return;
       if (cb.checked) _gerMarcados[cb.value] = true;
       else delete _gerMarcados[cb.value];
     }
     box.addEventListener("input", function(e) {
-      if (e.target.dataset.pickBusca) renderPick(e.target.dataset.pickBusca, e.target.value);
+      if (e.target.dataset.pickBusca) { renderPick(e.target.dataset.pickBusca, e.target.value); return; }
+      // Digitação no código do produto: guarda no objeto do produto para o
+      // redesenho (busca, marcar/desmarcar) não apagar o que foi digitado, e
+      // atualiza o link na hora — sem redesenhar, senão o input perde o foco.
+      if (e.target.dataset.codProd) {
+        var cp = _produtosCache.find(function(x){ return String(x.id) === e.target.dataset.codProd; });
+        var digitado = (e.target.value || "").trim().toUpperCase();
+        if (e.target.value !== digitado) e.target.value = digitado;
+        if (cp) cp._cod = digitado;
+        var linha = e.target.closest(".pick-prod");
+        var alvoLink = linha && linha.querySelector(".pick-link");
+        if (alvoLink && cp) {
+          var novoLink = linkDoProduto(cp, digitado);
+          alvoLink.textContent = novoLink || "⚠️ sem o código deste produto o link não é montado";
+        }
+        var selo = linha && linha.querySelector(".pick-cod-falta");
+        if (selo) selo.textContent = digitado ? "obrigatório" : "sem código";
+      }
     });
     box.addEventListener("change", function(e) {
+      // Código do produto (PerfectPay): grava no blur/Enter e o link é refeito
+      // no redesenho. Enter sai do campo para não submeter nada por engano.
+      if (e.target.dataset.codProd) { gravaCodigoProduto(e.target); return; }
       if (e.target.type !== "checkbox") return;
       sincroniza(e.target);
       renderPick(box.dataset.alvo);
+    });
+    box.addEventListener("keydown", function(e) {
+      if (e.target.dataset.codProd && e.key === "Enter") { e.preventDefault(); e.target.blur(); }
     });
     box.addEventListener("click", function(e) {
       var t = e.target;
@@ -3071,22 +3162,59 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       var nome = ($("cadNome").value || "").trim();
       var email = ($("cadEmail").value || "").trim();
       var codigo = ($("cadCodigo").value || "").trim().toUpperCase();
-      var codigoPP = ($("cadCodigoPP").value || "").trim().toUpperCase();
       if (!email) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Preencha o e-mail.</span>"; return; }
       if (!codigo) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Preencha o código Paggins.</span>"; return; }
-      if (codigoPP && codigoPP === codigo) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Os dois códigos estão iguais.</span>"; return; }
       var ids = [];
       ($("cadPick").querySelectorAll("input:checked") || []).forEach(function(cb){ ids.push(Number(cb.value)); });
       if (!ids.length) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Selecione pelo menos um produto.</span>"; return; }
+
+      // Código POR PRODUTO nos que são PerfectPay. O campo já vem preenchido com
+      // a sugestão, então na prática é só conferir; vazio bloqueia o cadastro,
+      // porque o produto sairia sem link.
+      var pares = [];
+      var faltando = [];
+      ids.forEach(function(id) {
+        var inp = $("cadPick").querySelector("input[data-cod-prod='" + id + "']");
+        if (!inp) return;
+        var c = (inp.value || "").trim().toUpperCase();
+        if (!c) { faltando.push(inp); return; }
+        if (!/^PPA[0-9A-Z]{3,}$/.test(c)) { faltando.push(inp); return; }
+        pares.push([id, c]);
+      });
+      if (faltando.length) {
+        $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Falta o código de " + faltando.length +
+          " produto(s) PerfectPay — cada produto tem o próprio PPA.</span>";
+        faltando[0].focus();
+        return;
+      }
+
       fetch("/api/admin/afiliados/paggins/cadastrar", {
         method: "POST", headers: headers(),
-        body: JSON.stringify({ nome: nome, email: email, codigo: codigo, codigo_outro: codigoPP, produto_ids: ids })
+        body: JSON.stringify({ nome: nome, email: email, codigo: codigo, produto_ids: ids })
       }).then(function(r){ return r.json(); }).then(function(d){
         if (d.ok) {
-          $("saidaCad").innerHTML = "<span style='color:var(--ok)'>✅ Afiliado <b>" + esc(codigo) + "</b>" +
-            (d.codigo_outro ? " + <b>" + esc(d.codigo_outro) + "</b> (PerfectPay)" : "") +
-            " cadastrado com " + d.produtos + " produto(s).</span>";
-          $("cadNome").value = ""; $("cadEmail").value = ""; $("cadCodigo").value = ""; $("cadCodigoPP").value = "";
+          // Códigos por produto: só agora dá para gravar, porque o grupo do
+          // e-mail acabou de existir. Falha aqui não desfaz o cadastro — o
+          // painel avisa e o campo continua editável.
+          var grava = pares.length
+            ? Promise.all(pares.map(function(par){
+                return fetch("/api/admin/afiliados/paggins/produto-codigos", {
+                  method: "PUT", headers: headers(),
+                  body: JSON.stringify({ email: email, produto_id: par[0], codigo: par[1] })
+                }).then(function(r){ return r.json(); }).then(function(x){ return x.ok ? null : par[1]; })
+                  .catch(function(){ return par[1]; });
+              })).then(function(recusados){ return recusados.filter(Boolean); })
+            : Promise.resolve([]);
+          grava.then(function(recusados){
+            $("saidaCad").innerHTML = "<span style='color:var(--ok)'>✅ Afiliado <b>" + esc(codigo) + "</b>" +
+              " cadastrado com " + d.produtos + " produto(s).</span>" +
+              (recusados.length
+                ? "<br><span style='color:var(--bad)'>Código de produto recusado em " +
+                  recusados.length + " item(ns): precisa ser um PPA… do próprio afiliado.</span>"
+                : "");
+          });
+          $("cadNome").value = ""; $("cadEmail").value = ""; $("cadCodigo").value = "";
+          _codProduto = {}; _codSugestao = {};
           renderPick("cad");
         } else {
           var motivos = {
@@ -3132,6 +3260,22 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
             ((d.codigos || []).length < 2 ? "<br><span class='note' style='color:var(--warn-txt)'>Só um código: falta o da outra plataforma.</span>" : "");
 
           $("gerProdutos").dataset.codigo = cod;
+          $("gerProdutos").dataset.email = (d.email || "").trim().toLowerCase();
+          // Códigos por produto: o e-mail do dono vem da busca (é dele o grupo).
+          (function(){
+            var mail = (d.email || "").trim().toLowerCase();
+            _codProduto = {}; _codSugestao = {};
+            if (!mail) return;
+            fetch("/api/admin/afiliados/paggins/produto-codigos?email=" + encodeURIComponent(mail),
+              { headers: headers() })
+              .then(function(r){ return r.json(); })
+              .then(function(cd){
+                if (!cd || !cd.ok) return;
+                _codProduto = cd.codigos || {}; _codSugestao = cd.sugestao || {};
+                if (($("gerProdutos").dataset.codigo || "") === cod) renderPick("ger");
+              })
+              .catch(function(){});
+          })();
           _gerMarcados = atuais;
           $("gerProdutos").style.display = "block";
           $("saidaGer").innerHTML = "";
@@ -3148,12 +3292,45 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       Object.keys(marcadosGer).forEach(function(id){ idsGer.push(Number(id)); });
       if (!idsGer.length) { $("saidaGer").innerHTML = "<span style='color:var(--bad)'>Selecione pelo menos um produto.</span>"; return; }
 
+      // Mesma regra do cadastro: produto PerfectPay marcado exige o código dele.
+      var paresGer = [];
+      var faltaGer = [];
+      idsGer.forEach(function(id) {
+        var inp = $("gerPick").querySelector("input[data-cod-prod='" + id + "']");
+        if (!inp) return;
+        var c = (inp.value || "").trim().toUpperCase();
+        if (!/^PPA[0-9A-Z]{3,}$/.test(c)) { faltaGer.push(inp); return; }
+        paresGer.push([id, c]);
+      });
+      if (faltaGer.length) {
+        $("saidaGer").innerHTML = "<span style='color:var(--bad)'>Falta o código de " + faltaGer.length +
+          " produto(s) PerfectPay — cada produto tem o próprio PPA.</span>";
+        faltaGer[0].focus();
+        return;
+      }
+
       fetch("/api/admin/afiliados/paggins/afiliado/" + encodeURIComponent(codGer) + "/produtos", {
         method: "PUT", headers: headers(),
         body: JSON.stringify({ produto_ids: idsGer })
       }).then(function(r){ return r.json(); }).then(function(d){
         if (d.ok) {
-          $("saidaGer").innerHTML = "<span style='color:var(--ok)'>✅ Produtos de <b>" + esc(codGer) + "</b> atualizados (" + d.produtos + " produto(s)).</span>";
+          var mailGer = emailDoAlvo();
+          var gravaGer = (mailGer && paresGer.length)
+            ? Promise.all(paresGer.map(function(par){
+                return fetch("/api/admin/afiliados/paggins/produto-codigos", {
+                  method: "PUT", headers: headers(),
+                  body: JSON.stringify({ email: mailGer, produto_id: par[0], codigo: par[1] })
+                }).then(function(r){ return r.json(); }).then(function(x){ return x.ok ? null : par[1]; })
+                  .catch(function(){ return par[1]; });
+              })).then(function(recusados){ return recusados.filter(Boolean); })
+            : Promise.resolve([]);
+          gravaGer.then(function(recusados){
+            $("saidaGer").innerHTML = "<span style='color:var(--ok)'>✅ Produtos de <b>" + esc(codGer) + "</b> atualizados (" + d.produtos + " produto(s)).</span>" +
+              (recusados.length
+                ? "<br><span style='color:var(--bad)'>Código de produto recusado em " + recusados.length +
+                  " item(ns): precisa ser um PPA… do próprio afiliado.</span>"
+                : "");
+          });
           _gerMarcados = {};
           idsGer.forEach(function(id){ _gerMarcados[id] = true; });
           renderPick("ger");
@@ -3278,6 +3455,15 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   $("cadCodigo").addEventListener("input", function() {
     clearTimeout(_cadCodigoTimer);
     _cadCodigoTimer = setTimeout(function(){ renderPick("cad"); }, 200);
+  });
+
+  // O e-mail define de quem são os códigos por produto (PerfectPay).
+  var _cadEmailTimer = null;
+  $("cadEmail").addEventListener("input", function() {
+    clearTimeout(_cadEmailTimer);
+    _cadEmailTimer = setTimeout(function(){
+      carregaCodigosProduto().then(function(){ renderPick("cad"); });
+    }, 400);
   });
 
   if (token) telaApp(); else telaLogin();

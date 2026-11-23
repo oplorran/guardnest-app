@@ -49,3 +49,16 @@ test('produto: parâmetros seguem a plataforma, nunca um fixo', () => {
 test('produto: URL com query não confunde a leitura do canal', () => {
     assert.equal(alvo.plataforma({ funil: url('/aff/tinder-spy/en?upsell=true') }), 'perfectpay');
 });
+
+test('produto: canal e idioma saem da URL para achar o código do produto', () => {
+    assert.deepEqual(alvo.canalDaUrl(url('/aff/insta-stalker/pt')), { canal: 'instagram', idioma: 'pt' });
+    assert.deepEqual(alvo.canalDaUrl('https://vireon.app/dfc'), { canal: 'vireon', idioma: 'en' });
+    assert.equal(alvo.canalDaUrl('https://tryfidelo.pro/sem-padrao'), null);
+});
+
+test('produto: Paggins recebe um parâmetro e PerfectPay dois', () => {
+    // Paggins tem UM código para todos os produtos; PerfectPay tem um POR
+    // produto, então precisa de ref+src. Trocar isso descredita a venda.
+    assert.equal(alvo.parametros({ funil: url('/aff/insta-stalker/en') }).length, 1);
+    assert.equal(alvo.parametros({ funil: url('/aff/insta-stalker/pt') }).length, 2);
+});

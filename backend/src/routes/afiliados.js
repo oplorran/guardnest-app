@@ -16,6 +16,7 @@ const { desempenho, placar, vendasCsv } = require('../services/afiliados-desempe
 const { baseLinks } = require('../lib/link-base');
 const { usdBrl } = require('../services/cotacao');
 const dominio = require('../services/afiliado-dominio');
+const plataformaDoProduto = require('../services/plataforma-do-produto');
 const pool = require('../database');
 
 // Token de anúncio (UPSELL_AD_TOKEN), num lugar só: vai nos parâmetros de URL do
@@ -209,8 +210,12 @@ router.post('/api/dominio', async (req, res) => {
 });
 
 /**
- * GET/POST /api/paggins-produtos — produtos Paggins atribuídos ao afiliado.
+ * GET/POST /api/paggins-produtos — produtos atribuídos ao afiliado.
  * Requer code + email (mesmo par do /api/links).
+ *
+ * Cada produto sai com `plataforma` e, quando o checkout é PerfectPay, com
+ * `codigo_produto`: lá o código do afiliado é POR PRODUTO, e um código único
+ * não credita. `parametro` diz o que o link recebe (`aff` ou `ref+src`).
  */
 async function pagginsProdutos(req, res) {
     res.set('Cache-Control', 'no-store');
@@ -225,6 +230,15 @@ async function pagginsProdutos(req, res) {
                JOIN paggins_produtos p ON p.id = ap.produto_id
               WHERE ap.codigo = $1 AND p.ativo
               ORDER BY p.funil NULLS LAST, p.nome`, [cod]);
+        const { rows: pc } = await pool.query(
+            `SELECT produto_id, codigo FROM paggins_produto_codigo WHERE grupo = $1`, [`e:${mail}`]);
+        const porProduto = {};
+        for (const r of pc) porProduto[r.produto_id] = r.codigo;
+        for (const r of rows) {
+            r.plataforma = plataformaDoProduto.plataforma(r);
+            r.parametro = plataformaDoProduto.parametros(r).join('+');
+            r.codigo_produto = porProduto[r.id] || null;
+        }
         res.json({ ok: true, codigo: cod, produtos: rows });
     } catch (e) {
         console.error('[afiliados] /api/paggins-produtos:', e.message);

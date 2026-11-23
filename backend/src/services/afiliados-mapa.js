@@ -189,6 +189,22 @@ async function criaTabelas() {
         criado_em   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         PRIMARY KEY (codigo, produto_id)
     )`);
+    // Código do afiliado NAQUELE produto, na PerfectPay.
+    //
+    // A Paggins usa um código para todos os produtos; a PerfectPay emite um
+    // código por produto e o checkout dela só credita o daquele produto. Sem
+    // esta tabela o painel montava todo link com o código único e o produto
+    // PerfectPay saía com ?aff= (que a PerfectPay nem lê).
+    //
+    // A chave é (grupo, produto), não o código: o afiliado tem dezenas de
+    // códigos PerfectPay e o mesmo par código-produto vale para todos eles.
+    await pool.query(`CREATE TABLE IF NOT EXISTS paggins_produto_codigo (
+        grupo      TEXT NOT NULL,
+        produto_id INTEGER NOT NULL REFERENCES paggins_produtos(id) ON DELETE CASCADE,
+        codigo     TEXT NOT NULL,
+        em         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (grupo, produto_id)
+    )`);
     _tabelaPronta = true;
 }
 
