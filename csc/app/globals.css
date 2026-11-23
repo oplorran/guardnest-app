@@ -1159,7 +1159,7 @@ body {
 }
 
 
-/* ================= perfil e configurações (/app/perfil) ================= */
+/* ================= perfil e configuraÃ§Ãµes (/app/perfil) ================= */
 
 .mf-wrap {
   background:
@@ -1167,7 +1167,7 @@ body {
     radial-gradient(ellipse 60% 30% at 88% 18%, rgba(255, 185, 0, 0.05), transparent 72%);
 }
 
-/* cabeçalho de identidade */
+/* cabeÃ§alho de identidade */
 .mf-id {
   display: flex;
   align-items: center;
@@ -1191,7 +1191,7 @@ body {
   box-shadow: 0 0 0 1px rgba(168, 255, 22, 0.4), 0 10px 26px -10px rgba(168, 255, 22, 0.8);
 }
 
-/* linha clicável (ranking, app) */
+/* linha clicÃ¡vel (ranking, app) */
 .mf-row {
   display: flex;
   align-items: center;
@@ -1321,7 +1321,7 @@ body {
   filter: brightness(0.96);
 }
 
-/* toggle de notificações */
+/* toggle de notificaÃ§Ãµes */
 .mf-switch {
   position: relative;
   flex-shrink: 0;
@@ -1353,7 +1353,7 @@ body {
   transform: translateX(18px);
 }
 
-/* botões do rodapé */
+/* botÃµes do rodapÃ© */
 .mf-actions {
   display: flex;
   gap: 10px;
