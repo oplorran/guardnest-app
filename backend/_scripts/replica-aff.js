@@ -79,6 +79,17 @@ const Shares = {
 
 const JS_EXTRA = ['backend/public/js/upsell-rescue.js'];
 
+// Entrada que mora numa subpasta e é a versão que o servidor serve.
+//
+// O funil de WhatsApp ganhou a V2 em `light/phone.html` (gênero primeiro,
+// número depois) e a cópia na RAIZ da pasta do idioma ficou congelada na V1.
+// `/whatsapp/<lang>/` não sofre com isso porque a rota dedicada lê a light/
+// explicitamente; o `/aff` monta a pasta inteira e servia a V1 pelo
+// `index.html` → `phone.html`. Aqui a escolha do servidor é reproduzida na
+// árvore copiada, com o caminho relativo reescrito para o novo nível.
+const ENTRADA_SUBSTITUIDA = { whatsapp: { en: 'light/phone.html' } };
+
+
 const TEXTO = new Set(['.html', '.htm', '.js', '.css', '.json', '.svg', '.txt', '.xml', '.webmanifest']);
 
 // Uma passada só, alternância da esquerda para a direita: os `*-shared` casam
@@ -114,13 +125,25 @@ function ajustaRelativas(texto, canal, lang, subDir) {
  * Todas as reescritas, na ordem que evita substituição dupla: primeiro o que
  * escapa para `shared`, depois os demais escapes, só então as refs que já eram
  * absolutas na raiz.
+ *
+ * `nivelExtra` é quantos níveis a página SUBIU ao ser promovida para a raiz do
+ * idioma: `../js/x` passa a ser `js/x`. Precisa rodar antes do ajuste genérico,
+ * que trata só o escape que dá a volta.
  */
-function reescreve(texto, canal, lang, subDir) {
+function reescreve(texto, canal, lang, subDir, nivelExtra) {
     // `../shared` e `../../shared` subiam até a raiz servida. Vira absoluto
     // ANTES do ajuste genérico, senão o escape apontaria para `<idioma>/shared`.
     let out = texto.replace(/(?:\.\.\/)+shared\//g, '/aff/shared/');
     // Fotos de avatar: mesma ideia, pasta irmã na origem.
     out = out.replace(/(?:\.\.\/)+whatsapp-profile-photos-women\//g, '/aff/whatsapp-profile-photos-women/');
+    if (nivelExtra) {
+        const sobe = new RegExp(`^(?:\\.\\.\\/){${nivelExtra}}`);
+        // Só os `../` que abrem um valor (depois de quote/parêntese) ou uma
+        // linha: dentro do texto corrido um `../` solto não é caminho.
+        const encurta = (esc) => esc.replace(sobe, '');
+        out = out.replace(/(?<=["'(])(?:\.\.\/)+/g, encurta)
+                 .replace(/^(?:\.\.\/)+/gm, encurta);
+    }
     out = ajustaRelativas(out, canal, lang, subDir);
     out = out.replace(RE_ABSOLUTOS, trocaAbsoluta);
     // `/en/js/x` e `/pt/js/x` (upsell do Insta/Tinder/Snap) apontavam para a
@@ -176,6 +199,24 @@ function main() {
                 continue;
             }
             copia(origem, path.join(DESTINO, canal, idioma), canal, idioma, '');
+
+            // Promove a entrada de subpasta para a raiz do idioma: é o que o
+            // servidor serve, e deixá-la só no lugar original faria `/aff`
+            // continuar caindo no `phone.html` velho da raiz.
+            const rel = (ENTRADA_SUBSTITUIDA[canal] || {})[idioma];
+            if (rel) {
+                const fonte = path.join(origem, rel);
+                if (!fs.existsSync(fonte)) {
+                    console.warn(`! entrada ausente, mantida a raiz: ${cfg.base}/${pasta}/${rel}`);
+                } else {
+                    const nivel = rel.split('/').length - 1;
+                    const destino = path.join(DESTINO, canal, idioma, 'phone.html');
+                    const bruto = fs.readFileSync(fonte, 'utf8');
+                    fs.writeFileSync(destino, reescreve(bruto, canal, idioma, '', nivel));
+                    totalReescritos++;
+                    console.log(`· entrada promovida: ${cfg.base}/${pasta}/${rel} → ${canal}/${idioma}/phone.html`);
+                }
+            }
         }
         console.log(`✓ ${canal}: ${Object.keys(cfg.langs).length} idioma(s)`);
     }
