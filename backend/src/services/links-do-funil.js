@@ -34,8 +34,25 @@ const PADRAO = {
 /** O EN de WhatsApp/Instagram tem produto PerfectPay paralelo para afiliado PPA. */
 const TEM_AS_DUAS = { whatsapp: { en: true }, instagram: { en: true } };
 
+// Os fronts falam o idioma por extenso e em português (`idioma=ingles`,
+// `idioma=espanhol`), enquanto o banco e o seed usam a sigla (`en`, `es`). Sem
+// este dicionário `ingles` não casava com `en`, o idioma caía no coringa do
+// funil (PerfectPay) e o código Paggins era traduzido para PPA e mandado para
+// um checkout morto. Aceita as duas formas: extenso e sigla.
+const IDIOMA_CURTO = {
+    ingles: 'en', english: 'en', en: 'en',
+    espanhol: 'es', spanish: 'es', es: 'es',
+    portugues: 'pt', portuguese: 'pt', pt: 'pt',
+    frances: 'fr', french: 'fr', fr: 'fr',
+    italiano: 'it', italian: 'it', it: 'it',
+    alemao: 'de', german: 'de', de: 'de',
+};
+
+/** Sigla do idioma, ou '' quando não reconhece. O sufixo `-iso` é descartado
+ *  (as tabelas de plataforma são por idioma, não por variante de sotaque). */
 function curto(v) {
-    return String(v || '').trim().toLowerCase().replace(/-.*$/, '');
+    const bruto = String(v || '').trim().toLowerCase().replace(/-.*$/, '');
+    return IDIOMA_CURTO[bruto] || '';
 }
 
 /** Plataforma do link que o idioma abre sozinho. '' = funil desconhecido. */

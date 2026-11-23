@@ -38,7 +38,10 @@ function canalDaUrl(url) {
     }
 
     // Réplica do /aff: /aff/<canal>/<idioma>/...
-    const m = /\/aff\/([^/]+)\/([a-z]{2}(?:-iso)?)(?:\/|$)/.exec(caminho);
+    // O idioma vem por sigla na URL, mas aceita o nome por extenso também — o
+    // `links-do-funil` normaliza os dois. Por isso o grupo não é limitado a 2
+    // letras: `/aff/whatsapp/ingles/` tem de valer o mesmo que `.../en/`.
+    const m = /\/aff\/([^/]+)\/([a-z]{2,12}(?:-iso)?)(?:\/|$)/.exec(caminho);
     if (m) {
         const canal = m[1] === 'insta-stalker' ? 'instagram'
             : m[1] === 'tinder-spy' ? 'tinder'

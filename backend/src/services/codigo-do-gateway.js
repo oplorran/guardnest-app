@@ -41,6 +41,22 @@ const RE_PG = /^[A-Z]{3,}(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,}$/;
 // Letra que a tabela usa para o funil (é a mesma dos links e do seed).
 const LETRA_FUNIL = { whatsapp: 'w', instagram: 'i', tinder: 't', snapchat: 's' };
 
+// A coluna `idioma` é sigla (`en`, `es`) e os fronts mandam o nome por extenso
+// (`ingles`, `espanhol`). Sem normalizar, o desempate por idioma nunca casava e
+// o irmão escolhido podia ser o de outro idioma.
+const IDIOMA_SIGLA = {
+    ingles: 'en', english: 'en', en: 'en',
+    espanhol: 'es', spanish: 'es', es: 'es',
+    portugues: 'pt', portuguese: 'pt', pt: 'pt',
+    frances: 'fr', french: 'fr', fr: 'fr',
+    italiano: 'it', italian: 'it', it: 'it',
+    alemao: 'de', german: 'de', de: 'de',
+};
+function idiomaSigla(v) {
+    const base = String(v || '').trim().toLowerCase().replace(/-.*$/, '');
+    return IDIOMA_SIGLA[base] || '';
+}
+
 // Positivo e negativo, para não ir ao banco a cada clique do mesmo código.
 const CACHE_MS = 5 * 60 * 1000;
 const cache = new Map();
@@ -85,7 +101,7 @@ async function traduzir(codigoBruto, destino, ctx = {}) {
     if (!origem || origem === alvo) return codigo;
 
     const letra = LETRA_FUNIL[String(ctx.funil || '').toLowerCase()] || '';
-    const idioma = String(ctx.idioma || '').trim();
+    const idioma = idiomaSigla(ctx.idioma);
 
     const chave = [codigo, alvo, letra, idioma].join('|');
     const emCache = daCache(chave);
