@@ -2647,9 +2647,30 @@ router.post('/step', async (req, res) => {
  * product. Falls back to the legacy single URL, then a placeholder, so the
  * front-end degrades gracefully until the real products are created.
  */
-router.get('/config', (req, res) => {
+router.get('/config', async (req, res) => {
     const legacyEn = process.env.INSTA_CHECKOUT_URL_EN;
     const legacyEs = process.env.INSTA_CHECKOUT_URL_ES;
+
+    // Situação do checkout por idioma, já considerando a plataforma do código
+    // do afiliado: quando o idioma tem o gateway da plataforma dele, o código
+    // vai cru; quando só tem o outro, o código vai traduzido.
+    const resolver = (idioma) => {
+        const svc = require('../services/checkout-por-funil');
+        return svc.resolver('instagram', idioma, req.query.aff);
+    };
+
+    const gatewayDoFunil = (idioma) => {
+        try {
+            return require('../services/checkout-por-funil').gatewayPara('instagram', idioma, req.query.aff).gateway;
+        } catch (_e) { return ''; }
+    };
+
+    // URL cadastrada no painel para o plano (vence as do código quando existe).
+    const gwUrlDoFunil = (idioma, slot) => {
+        try {
+            return require('../services/checkout-por-funil').urlDe('instagram', idioma, gatewayDoFunil(idioma), slot);
+        } catch (_e) { return ''; }
+    };
 
     // País do visitante pelo IP (grátis): header do Cloudflare primeiro, depois
     // geoip-lite offline. Usado p/ pré-selecionar o DDI no WhatsApp do lead gate.
@@ -2664,6 +2685,12 @@ router.get('/config', (req, res) => {
         }
     } catch (_e) {}
 
+    // Gateway e código de afiliado por idioma, resolvidos uma vez só (o
+    // checkout.js lê `gateway_<lang>` e `aff_<lang>`).
+    const idio = ['en', 'es', 'pt', 'fr', 'it', 'de'];
+    const situacao = {};
+    for (const l of idio) situacao[l] = await resolver(l);
+
     const cfg = {
         geo_country: geoCC || null,
         // Pixel: ES reaproveita o mesmo pixel do EN (GRAM SPY) quando um pixel ES
@@ -2675,14 +2702,60 @@ router.get('/config', (req, res) => {
         pixel_id_de: process.env.INSTA_PIXEL_ID_DE || process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_DE',
         pixel_id_en: process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_EN',
 
+        // Gateway do funil/idioma ('' = default do build). Já ajustado à
+        // plataforma do código do afiliado: se ele é Paggins, o idioma sai por
+        // Paggins, mesmo que o painel tenha escolhido PerfectPay.
+        gateway_en: situacao.en.gateway,
+        gateway_es: situacao.es.gateway,
+        gateway_pt: situacao.pt.gateway,
+        gateway_fr: situacao.fr.gateway,
+        gateway_it: situacao.it.gateway,
+        gateway_de: situacao.de.gateway,
+
+        // URL do painel para o plano (`gw_url_<lang>_<plano>`). O checkout.js só
+        // usa quando o gateway do idioma foi forçado ali.
+        gw_url_en_basic: gwUrlDoFunil('en', 'basic'),
+        gw_url_en_complete: gwUrlDoFunil('en', 'complete'),
+        gw_url_es_basic: gwUrlDoFunil('es', 'basic'),
+        gw_url_es_complete: gwUrlDoFunil('es', 'complete'),
+        gw_url_pt_basic: gwUrlDoFunil('pt', 'basic'),
+        gw_url_pt_complete: gwUrlDoFunil('pt', 'complete'),
+        gw_url_fr_basic: gwUrlDoFunil('fr', 'basic'),
+        gw_url_fr_complete: gwUrlDoFunil('fr', 'complete'),
+        gw_url_it_basic: gwUrlDoFunil('it', 'basic'),
+        gw_url_it_complete: gwUrlDoFunil('it', 'complete'),
+        gw_url_de_basic: gwUrlDoFunil('de', 'basic'),
+        gw_url_de_complete: gwUrlDoFunil('de', 'complete'),
+
+        // Afiliado por idioma: o código da jornada, cru quando o idioma tem o
+        // gateway da plataforma dele, traduzido quando não tem. '' = usa o
+        // código da sessão como antes.
+        aff_en: situacao.en.aff,
+        aff_es: situacao.es.aff,
+        aff_pt: situacao.pt.aff,
+        aff_fr: situacao.fr.aff,
+        aff_it: situacao.it.aff,
+        aff_de: situacao.de.aff,
         // English — front migrado para Paggins (produto unico $47). O botao da
         // cta.html usa data-plan="basic", entao basic e o que vale; complete
         // aponta pro mesmo link por seguranca (back-compat).
         checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1',
         checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1',
-        // PerfectPay (afiliados PPA) — roteamento por plataforma
+        // PerfectPay (afiliados PPA e escolha forçada no painel) — por idioma,
+        // mesmo produto dos links PerfectPay acima. É a rota que o seletor do
+        // painel usa quando o gateway do funil é 'perfectpay'.
         pp_checkout_url_en_basic: 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
         pp_checkout_url_en_complete: 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
+        pp_checkout_url_es_basic: 'https://go.centerpag.com/PPU38CQEEPN?upsell=true',
+        pp_checkout_url_es_complete: 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
+        pp_checkout_url_fr_basic: 'https://go.centerpag.com/PPU38CQEF7J?upsell=true',
+        pp_checkout_url_fr_complete: 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
+        pp_checkout_url_pt_basic: 'https://go.perfectpay.com.br/PPU38CQEIUL?upsell=true',
+        pp_checkout_url_pt_complete: 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true',
+        pp_checkout_url_it_basic: 'https://go.centerpag.com/PPU38CQEINQ?upsell=true',
+        pp_checkout_url_it_complete: 'https://go.centerpag.com/PPU38CQEINR?upsell=true',
+        pp_checkout_url_de_basic: 'https://go.centerpag.com/PPU38CQEIOE?upsell=true',
+        pp_checkout_url_de_complete: 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
 
         // Spanish — produtos ES dedicados (Gram Espia): Basic PPU38CQEEPN / Complete PPU38CQEEPO.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7.

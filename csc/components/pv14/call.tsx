@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BACK_CHECKOUT_FULL, VSL_PRICE, checkoutUrl, money, readState, writeState } from "@/lib/funnel";
+import { BACK_CHECKOUT_FULL, FRONT_CHECKOUT_PP, VSL_PRICE, checkoutUrl, gatewayDoFunil, money, readState, writeState } from "@/lib/funnel";
 import { track, trackingParams } from "@/lib/track";
 import { fireEvent } from "@/lib/meta-pixel";
 import { savedEmail } from "@/components/email-gate";
@@ -241,12 +241,14 @@ export function Pv14Call({ fallback }: { fallback: number }) {
     setPhase("call");
   };
 
-  const toCheckout = () => {
+  const toCheckout = async () => {
     if (busy) return;
     setBusy(true);
     track("pv14_activate", { balance: amount, ...trackingParams() });
     fireEvent("InitiateCheckout", { value: VSL_PRICE, currency: "USD", content_name: "CashClub Front" });
-    router.push(`/hotwt/up1?to=${encodeURIComponent(checkoutUrl(BACK_CHECKOUT_FULL, { email: savedEmail() }))}`);
+    const gw = await gatewayDoFunil();
+    const alvo = gw.gateway === "perfectpay" && !gw.gatewayUrl ? FRONT_CHECKOUT_PP : BACK_CHECKOUT_FULL;
+    router.push(`/hotwt/up1?to=${encodeURIComponent(checkoutUrl(alvo, { email: savedEmail(), ...gw }))}`);
   };
 
   if (phase === "handshake") {

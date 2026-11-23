@@ -28,6 +28,7 @@ export default function Up2Page() {
       selection={{ title: "🔥|Yes, Add the Actor's Manual", detail: "Elite techniques · Instant Access" }}
       price={PRICES.up2.charged}
       buyHref={CHECKOUT.up2}
+      slot="up2"
       buyText="🔥 YES! MAKE HER EXPLODE TONIGHT →"
       guarantee="⏳ This offer does not appear on any other page"
       declineTo={ROUTES.up3}

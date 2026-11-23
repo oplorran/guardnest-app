@@ -17,6 +17,8 @@ const pool = require('../database');
 // são varreduras pesadas que não podem disputar vaga com os crons de blast.
 const poolLeitura = pool.leitura || pool;
 const mapa = require('../services/afiliados-mapa');
+const codigoDoGateway = require('../services/codigo-do-gateway');
+const plataformaDoProduto = require('../services/plataforma-do-produto');
 const { leTabela } = require('../services/xlsx-simples');
 const { baseLinks } = require('../lib/link-base');
 const { ofertasAdmin, placarDoGrupo, campanhasRisco } = require('../services/afiliados-desempenho');
@@ -747,6 +749,12 @@ router.get('/paggins/produtos', authenticateToken, async (_req, res) => {
         const { rows } = await pool.query(
             `SELECT id, nome, checkout_uuid, funil, ativo, criado_em
                FROM paggins_produtos ORDER BY funil NULLS LAST, nome`);
+        // `plataforma`/`parametro` saem calculados: o painel monta o link com o
+        // parâmetro do CHECKOUT do funil, não com um fixo do painel.
+        for (const r of rows) {
+            r.plataforma = plataformaDoProduto.plataforma(r);
+            r.parametro = plataformaDoProduto.parametros(r).join('+');
+        }
         res.json({ ok: true, produtos: rows });
     } catch (e) {
         console.error('[admin-afiliados] GET /paggins/produtos:', e.message);
@@ -829,42 +837,107 @@ router.delete('/paggins/produtos/:id', authenticateToken, async (req, res) => {
 });
 
 /**
+ * GET /checkout/gateways — processador de pagamento escolhido por funil.
+ *
+ * Responde o mapa inteiro (todas as combinações) para o painel desenhar os
+ * seletores de uma vez, mais o valor efetivo por funil.
+ */
+router.get('/checkout/gateways', authenticateToken, async (_req, res) => {
+    try {
+        const gateways = require('../services/checkout-por-funil');
+        const opcoes = gateways.opcoes();
+        res.json({ ok: true, opcoes: opcoes, idiomas: opcoes.idiomas, funis: gateways.listar() });
+    } catch (e) {
+        console.error('[admin-afiliados] GET /checkout/gateways:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
+ * POST /checkout/gateways — grava a escolha de processador.
+ * Body: { escolhas: { '<funil>:<idioma>': 'perfectpay'|'paggins'|'' } }
+ * Valor vazio devolve o funil/idioma ao default dele.
+ */
+router.post('/checkout/gateways', authenticateToken, async (req, res) => {
+    try {
+        const gateways = require('../services/checkout-por-funil');
+        const funis = await gateways.salvar((req.body || {}).escolhas);
+        res.json({ ok: true, funis });
+    } catch (e) {
+        console.error('[admin-afiliados] POST /checkout/gateways:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
  * POST /paggins/cadastrar — cadastra afiliado com produtos selecionados.
- * Body: { nome, email, codigo, produto_ids: [1,2,3] }
+ * Body: { nome, email, codigo, codigo_outro, produto_ids: [1,2,3] }
+ *
+ * O programa é multi checkout: o mesmo afiliado pode ter um código de cada
+ * plataforma. Os dois entram no MESMO grupo `e:<email>` — é esse grupo que a
+ * tradução do checkout (codigo-do-gateway) usa para achar o irmão quando o
+ * funil aberto é da outra plataforma. Sem o irmão, o link do funil da outra
+ * plataforma não credita ninguém.
+ *
+ * `codigo_outro` é o código da PerfectPay (PPA…), opcional. `codigo` é o da
+ * Paggins e é obrigatório porque é ele que o painel do afiliado lista.
  */
 router.post('/paggins/cadastrar', authenticateToken, async (req, res) => {
     try {
-        const { nome, email, codigo, produto_ids } = req.body || {};
+        const { nome, email, codigo, codigo_outro, produto_ids } = req.body || {};
         const cod = (codigo || '').trim().toUpperCase();
+        const outro = (codigo_outro || '').trim().toUpperCase();
         const mail = (email || '').trim().toLowerCase();
         if (!cod) return res.json({ ok: false, motivo: 'sem_codigo' });
         if (!mail || !/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(mail)) {
             return res.json({ ok: false, motivo: 'email_invalido' });
         }
+        // Formato diz a plataforma: trocar os dois de plataforma gravaria o par
+        // ao contrário e o checkout procuraria irmão no lado errado.
+        if (!/^[A-Z]{3,}(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,}$/.test(cod)) {
+            return res.json({ ok: false, motivo: 'codigo_paggins_invalido' });
+        }
+        if (outro && !/^PPA[0-9A-Z]{3,}$/.test(outro)) {
+            return res.json({ ok: false, motivo: 'codigo_perfectpay_invalido' });
+        }
+        if (outro === cod) return res.json({ ok: false, motivo: 'codigos_iguais' });
         const ids = Array.isArray(produto_ids) ? produto_ids.filter(Number.isFinite) : [];
         if (!ids.length) return res.json({ ok: false, motivo: 'sem_produtos' });
 
-        // Garante o código na tabela de afiliados (plataforma=paggins)
+        // Os dois códigos no mesmo grupo. O upsert não sobrescreve dono já
+        // gravado por outro caminho, mas o grupo é reafirmado: é o vínculo.
         const grupo = `e:${mail}`;
-        await pool.query(
-            `INSERT INTO afiliado_codigos (codigo, grupo, nome, email, front, plataforma, origem, visto_em)
-             VALUES ($1, $2, $3, $4, TRUE, 'paggins', 'admin', NOW())
-             ON CONFLICT (codigo) DO UPDATE
-                SET nome = COALESCE(EXCLUDED.nome, afiliado_codigos.nome),
-                    email = COALESCE(EXCLUDED.email, afiliado_codigos.email),
-                    plataforma = 'paggins',
-                    visto_em = NOW()`,
-            [cod, grupo, (nome || '').trim() || null, mail]);
+        const pares = [[cod, 'paggins']];
+        if (outro) pares.push([outro, 'perfectpay']);
+        for (const [c, plat] of pares) {
+            await pool.query(
+                `INSERT INTO afiliado_codigos (codigo, grupo, nome, email, front, plataforma, origem, visto_em)
+                 VALUES ($1, $2, $3, $4, TRUE, $5, 'admin', NOW())
+                 ON CONFLICT (codigo) DO UPDATE
+                    SET grupo = EXCLUDED.grupo,
+                        nome = COALESCE(EXCLUDED.nome, afiliado_codigos.nome),
+                        email = COALESCE(EXCLUDED.email, afiliado_codigos.email),
+                        plataforma = EXCLUDED.plataforma,
+                        visto_em = NOW()`,
+                [c, grupo, (nome || '').trim() || null, mail, plat]);
+        }
+        // O par de códigos acabou de nascer/mudar: o checkout cacheia a
+        // tradução por código+gateway, então precisa reler.
+        codigoDoGateway.limpaCache();
 
-        // Limpa associações antigas e insere as novas
-        await pool.query('DELETE FROM paggins_afiliado_produtos WHERE codigo = $1', [cod]);
-        if (ids.length) {
-            const vals = ids.map((id, i) => `($1, $${i + 2})`).join(',');
+        // Produtos vão nos DOIS códigos: o painel do afiliado consulta pelo
+        // código que ele digitar, e pode ser o PPA.
+        const codigos = pares.map(([c]) => c);
+        await pool.query('DELETE FROM paggins_afiliado_produtos WHERE codigo = ANY($1)', [codigos]);
+        // Um INSERT por código, com placeholders posicionais ($1 = código,
+        // $2.. = produtos), em vez de despejar 2×N valores num VALUES só.
+        for (const c of codigos) {
+            const vals = ids.map((_, i) => `($1, $${i + 2})`).join(',');
             await pool.query(
                 `INSERT INTO paggins_afiliado_produtos (codigo, produto_id) VALUES ${vals}
-                 ON CONFLICT DO NOTHING`, [cod, ...ids]);
+                 ON CONFLICT DO NOTHING`, [c, ...ids]);
         }
-        res.json({ ok: true, codigo: cod, produtos: ids.length });
+        res.json({ ok: true, codigo: cod, codigo_outro: outro || null, produtos: ids.length });
     } catch (e) {
         console.error('[admin-afiliados] POST /paggins/cadastrar:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
@@ -874,6 +947,11 @@ router.post('/paggins/cadastrar', authenticateToken, async (req, res) => {
 /**
  * PUT /paggins/afiliado/:codigo/produtos — atualiza produtos de afiliado existente.
  * Body: { produto_ids: [1,2,3] }
+ *
+ * Aceita o código de QUALQUER plataforma e aplica ao grupo inteiro: marcar um
+ * produto no PPA tem que valer também no código Paggins do mesmo afiliado, e
+ * vice-versa. Sem isso o painel do afiliado mostrava o produto por um código e
+ * não pelo outro.
  */
 router.put('/paggins/afiliado/:codigo/produtos', authenticateToken, async (req, res) => {
     try {
@@ -883,18 +961,27 @@ router.put('/paggins/afiliado/:codigo/produtos', authenticateToken, async (req, 
         const ids = Array.isArray(produto_ids) ? produto_ids.filter(Number.isFinite) : [];
         if (!ids.length) return res.json({ ok: false, motivo: 'sem_produtos' });
 
-        // Verifica se o afiliado existe
+        // O grupo é o que identifica o afiliado nas duas plataformas.
         const { rows: af } = await pool.query(
-            `SELECT codigo, nome, email FROM afiliado_codigos WHERE codigo = $1 AND plataforma = 'paggins' LIMIT 1`, [cod]);
+            `SELECT alvo.grupo, MAX(alvo.nome) nome, MAX(alvo.email) email,
+                    ARRAY_AGG(irmao.codigo) FILTER (WHERE irmao.front) codigos
+               FROM afiliado_codigos alvo
+               JOIN afiliado_codigos irmao ON irmao.grupo = alvo.grupo
+              WHERE alvo.codigo = $1
+              GROUP BY alvo.grupo LIMIT 1`, [cod]);
         if (!af.length) return res.json({ ok: false, motivo: 'afiliado_nao_encontrado' });
+        const codigos = (af[0].codigos || []).concat(cod);
+        const unicos = [...new Set(codigos)];
 
-        // Substitui associações
-        await pool.query('DELETE FROM paggins_afiliado_produtos WHERE codigo = $1', [cod]);
-        const vals = ids.map((id, i) => `($1, $${i + 2})`).join(',');
-        await pool.query(
-            `INSERT INTO paggins_afiliado_produtos (codigo, produto_id) VALUES ${vals}
-             ON CONFLICT DO NOTHING`, [cod, ...ids]);
-        res.json({ ok: true, codigo: cod, nome: af[0].nome, email: af[0].email, produtos: ids.length });
+        // Substitui associações no grupo todo.
+        await pool.query('DELETE FROM paggins_afiliado_produtos WHERE codigo = ANY($1)', [unicos]);
+        for (const c of unicos) {
+            const vals = ids.map((_, i) => `($1, $${i + 2})`).join(',');
+            await pool.query(
+                `INSERT INTO paggins_afiliado_produtos (codigo, produto_id) VALUES ${vals}
+                 ON CONFLICT DO NOTHING`, [c, ...ids]);
+        }
+        res.json({ ok: true, codigo: cod, codigos: unicos, nome: af[0].nome, email: af[0].email, produtos: ids.length });
     } catch (e) {
         console.error('[admin-afiliados] PUT /paggins/afiliado produtos:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
@@ -903,17 +990,32 @@ router.put('/paggins/afiliado/:codigo/produtos', authenticateToken, async (req, 
 
 /**
  * GET /paggins/afiliado/:codigo/produtos — produtos atribuídos a um afiliado.
+ * Aceita qualquer plataforma e responde com os códigos do grupo, para o painel
+ * conseguir mostrar os dois códigos da mesma pessoa.
  */
 router.get('/paggins/afiliado/:codigo/produtos', authenticateToken, async (req, res) => {
     try {
         const cod = (req.params.codigo || '').toUpperCase();
+        const { rows: dono } = await pool.query(
+            `SELECT alvo.grupo, MAX(alvo.nome) nome, MAX(alvo.email) email,
+                    ARRAY_AGG(irmao.codigo ORDER BY irmao.plataforma) FILTER (WHERE irmao.front) codigos,
+                    ARRAY_AGG(irmao.plataforma ORDER BY irmao.plataforma) FILTER (WHERE irmao.front) plataformas
+               FROM afiliado_codigos alvo
+               JOIN afiliado_codigos irmao ON irmao.grupo = alvo.grupo
+              WHERE alvo.codigo = $1
+              GROUP BY alvo.grupo LIMIT 1`, [cod]);
+        if (!dono.length) return res.json({ ok: false, motivo: 'afiliado_nao_encontrado' });
+        const codigos = dono[0].codigos || [cod];
         const { rows } = await pool.query(
-            `SELECT p.id, p.nome, p.checkout_uuid, p.funil
+            `SELECT DISTINCT p.id, p.nome, p.checkout_uuid, p.funil
                FROM paggins_afiliado_produtos ap
                JOIN paggins_produtos p ON p.id = ap.produto_id
-              WHERE ap.codigo = $1 AND p.ativo
-              ORDER BY p.funil NULLS LAST, p.nome`, [cod]);
-        res.json({ ok: true, produtos: rows });
+              WHERE ap.codigo = ANY($1) AND p.ativo
+              ORDER BY p.funil NULLS LAST, p.nome`, [codigos]);
+        res.json({
+            ok: true, produtos: rows, nome: dono[0].nome, email: dono[0].email,
+            codigos: codigos, plataformas: dono[0].plataformas || [],
+        });
     } catch (e) {
         console.error('[admin-afiliados] GET /paggins/afiliado produtos:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });

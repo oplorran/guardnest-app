@@ -498,25 +498,50 @@ router.get('/geo-locations', async (req, res) => {
 // ══════════════════════════════════════════════════════════════
 // GET /api/snap/config — pixel + checkout + preços (público, sem token)
 // ══════════════════════════════════════════════════════════════
-router.get('/config', (req, res) => {
+router.get('/config', async (req, res) => {
     // Sem fallback de propósito: apontar para o checkout de OUTRO produto (ex.:
     // Gram Detect) tornaria o funil "testável", mas qualquer venda entregaria o
     // produto errado. Vazio => o CTA mostra estado "checkout não configurado".
     // Basta criar os produtos e setar SNAP_CHECKOUT_URL_EN_BASIC/COMPLETE.
+    let basic = process.env.SNAP_CHECKOUT_URL_EN_BASIC || '';
+    let complete = process.env.SNAP_CHECKOUT_URL_EN_COMPLETE || '';
+    // Escolha do painel admin. A URL cadastrada ali vence a env; sem escolha,
+    // segue o comportamento antigo (PerfectPay, ou o que a env tiver).
+    let gateway = '';
+    try {
+        const svc = require('../services/checkout-por-funil');
+        gateway = svc.gatewayPara('snapchat', 'en', req.query.aff).gateway;
+        basic = svc.urlDe('snapchat', 'en', gateway, 'basic') || basic;
+        complete = svc.urlDe('snapchat', 'en', gateway, 'complete') || complete;
+        if (gateway) res.set('Cache-Control', 'no-store');
+    } catch (_e) { gateway = ''; }
+
+    // Código da jornada resolvido: cru quando o gateway é o da plataforma dele,
+    // traduzido quando o funil só oferece o outro. '' = usa o da sessão.
+    let aff = '';
+    if (req.query.aff) {
+        try {
+            aff = (await require('../services/checkout-por-funil')
+                .resolver('snapchat', 'en', String(req.query.aff))).aff;
+        } catch (_e) { aff = ''; }
+    }
+
     res.json({
         // Pixel: usa o dedicado quando existir; senão reaproveita o do funil
         // Instagram para o tracking já funcionar no dia 1.
         pixel_id_en: process.env.SNAP_PIXEL_ID_EN || process.env.INSTA_PIXEL_ID_EN || (INSTA_PIXELS.en || {}).id || 'YOUR_PIXEL_ID_EN',
 
-        checkout_url_en_basic: process.env.SNAP_CHECKOUT_URL_EN_BASIC || '',
-        checkout_url_en_complete: process.env.SNAP_CHECKOUT_URL_EN_COMPLETE || '',
-        checkout_url_en: process.env.SNAP_CHECKOUT_URL_EN_COMPLETE || '',
+        checkout_url_en_basic: basic,
+        checkout_url_en_complete: complete,
+        checkout_url_en: complete,
+        gateway_en: gateway,
+        aff_en: aff,
 
         price_basic: parseFloat(process.env.SNAP_PRICE_BASIC || '37'),
         price_complete: parseFloat(process.env.SNAP_PRICE_COMPLETE || '67'),
         currency: process.env.SNAP_CURRENCY || 'USD',
 
-        checkout_configured: !!process.env.SNAP_CHECKOUT_URL_EN_COMPLETE,
+        checkout_configured: !!complete,
         capi_enabled: (process.env.SNAP_CAPI_ENABLED || 'true') !== 'false',
 
         // Upsells 1..7 (1-click PerfectPay). Vêm daqui em vez de hardcoded no

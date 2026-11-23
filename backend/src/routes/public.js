@@ -572,6 +572,17 @@ router.post('/api/cs/hit', async (req, res) => {
     } catch (_) { /* best-effort */ }
 });
 
+/**
+ * GET /api/checkout/gateway?funil=&idioma=
+ *
+ * Qual processador o funil usa no idioma, e a URL dele quando cadastrada no
+ * painel. Público: o checkout roda para visitante anônimo.
+ *
+ * Devolve `gateway: ""` quando o funil segue o próprio default — aí a página
+ * mantém o comportamento que já tinha.
+ */
+router.get('/api/checkout/gateway', require('./checkout-gateway-publico').handler);
+
 router.get('/api/health', (req, res) => {
     res.json({
         status: 'ok',

@@ -993,6 +993,13 @@ function afiliadosGate(req, res, next) {
   </script>
 </body></html>`);
 }
+// Marca (logo/fundo) servida ANTES do portão. O painel /afiliados-admin-paggins é
+// público e loga por e-mail/senha, que não cria o cookie do portão — presas atrás
+// dele, a logo e o fundo voltavam 401 e o menu subia sem marca. Imagem de marca
+// não é segredo, então fica fora. Tem que vir antes dos gates e não usa /afiliados
+// puro: /afiliados/assets/x.png nunca colide com a página nem com /afiliados/api.
+app.use('/afiliados/assets', express.static('public/afiliados/assets', { maxAge: '7d' }));
+
 // Antes do portão: trava chute de senha. Só conta resposta >= 400, e quem já tem
 // cookie válido é isentado, então ninguém é bloqueado por usar o painel.
 app.use('/afiliados', require('./src/middleware').criaAfiliadosGateLimiter(afiliadosTemCookie));
@@ -1086,6 +1093,11 @@ app.use(cloakFpInject);
 // Kill switch: LIVE_PRESENCE_INJECT=false.
 const { liveInject } = require('./src/middleware/live-inject');
 app.use(liveInject);
+
+// Pixel do domínio próprio do afiliado nos funis Next exportados (/csc e /dfc),
+// que são servidos mais abaixo pelos mounts próprios e não passam pelo
+// gestorCheckout. Sem pixel cadastrado no domínio, não altera nada.
+const { pixelDoDominio } = require('./src/middleware/pixel-do-dominio');
 
 // Admin panel served from backend/public/
 app.use(express.static('public'));
@@ -1623,6 +1635,10 @@ if (fs.existsSync(dfcPath)) {
         maxAge: '1y',
         immutable: true,
     }));
+    // Pixel do domínio do afiliado (o build do /dfc não tem pixel hardcoded, mas
+    // o componente MetaPixel injeta um — este middleware só age quando o HTML
+    // ainda não tem `fbq('init')`).
+    app.use('/dfc', pixelDoDominio(['/dfc']));
     app.use('/dfc', (req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
         if (path.extname(req.path)) return next(); // asset: deixa o static cuidar
@@ -1660,6 +1676,31 @@ if (fs.existsSync(dfcPath)) {
 // real do pathname. O fallback abaixo troca o último segmento pelo `_`.
 const cscRoutes = require('./src/routes/csc');
 const cscCloak = require('./src/middleware/csc-cloak');
+const checkoutGatewayPublico = require('./src/routes/checkout-gateway-publico');
+const checkoutCodigoRoutes = require('./src/routes/checkout-codigo');
+const checkoutMapaRoutes = require('./src/routes/checkout-mapa');
+
+// Código do afiliado resolvido para a plataforma do checkout de destino. O front
+// manda o código e a plataforma do link (`destino`), e recebe o código que
+// aquele checkout aceita — cru ou traduzido. `paggins` → `?aff=`, `PerfectPay`
+// → `?ref=&src=`.
+app.use(checkoutCodigoRoutes);
+
+// Inventário só de leitura de qual checkout cada funil/produto usa (painel).
+app.use(checkoutMapaRoutes);
+
+// Resolução do gateway de checkout para os funis Next exportados: a página roda
+// sob o próprio prefixo, então a API é servida ali também.
+app.get('/csc/api/checkout/gateway', checkoutGatewayPublico.handler);
+app.get('/dfc/api/checkout/gateway', checkoutGatewayPublico.handler);
+app.get('/csc/api/checkout/codigo', (req, res, next) => {
+    req.url = '/api/checkout/codigo' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '');
+    checkoutCodigoRoutes(req, res, next);
+});
+app.get('/dfc/api/checkout/codigo', (req, res, next) => {
+    req.url = '/api/checkout/codigo' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '');
+    checkoutCodigoRoutes(req, res, next);
+});
 
 // Paggins precisa do corpo cru pra validar a assinatura HMAC — antes do json.
 app.post('/csc/api/paggins/webhook', express.raw({ type: '*/*', limit: '256kb' }), cscRoutes.pagginsWebhook);
@@ -1683,6 +1724,10 @@ if (fs.existsSync(cscPath)) {
         immutable: true,
     }));
     app.use('/csc', cscCloak);
+    // Pixel do domínio do afiliado, caindo no FB_PIXEL_ID (padrão do funil) quando
+    // o domínio não tem um. O build do /csc não traz pixel nenhum, então aqui é
+    // onde ele entra: antes do static, depois do cloak.
+    app.use('/csc', pixelDoDominio(['/csc'], 'FB_PIXEL_ID'));
     app.use('/csc', (req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
         if (path.extname(req.path)) return next(); // asset: deixa o static cuidar

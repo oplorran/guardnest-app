@@ -105,9 +105,32 @@ function ppUrl(urlEnv, codeEnv, fallbackCode) {
     return withUpsell(`${PP_CHECKOUT_HOST}/${code}`);
 }
 
-router.get('/config', (req, res) => {
-    const basic = ppUrl('TINDER_CHECKOUT_URL_EN_BASIC', 'TINDER_PPU_EN_BASIC', TINDER_CHECKOUT_CODES.basic);
-    const complete = ppUrl('TINDER_CHECKOUT_URL_EN_COMPLETE', 'TINDER_PPU_EN_COMPLETE', TINDER_CHECKOUT_CODES.complete);
+router.get('/config', async (req, res) => {
+    let basic = ppUrl('TINDER_CHECKOUT_URL_EN_BASIC', 'TINDER_PPU_EN_BASIC', TINDER_CHECKOUT_CODES.basic);
+    let complete = ppUrl('TINDER_CHECKOUT_URL_EN_COMPLETE', 'TINDER_PPU_EN_COMPLETE', TINDER_CHECKOUT_CODES.complete);
+
+    // Escolha do painel admin para o funil/idioma. `gw_url_*` é a URL cadastrada
+    // ali para o plano e vence a do código; `gateway` vem ajustado à plataforma
+    // do código do afiliado (código Paggins não credita na PerfectPay).
+    let gateway = '';
+    try {
+        const svc = require('../services/checkout-por-funil');
+        gateway = svc.gatewayPara('tinder', 'en', req.query.aff).gateway;
+        basic = svc.urlDe('tinder', 'en', gateway, 'basic') || basic;
+        complete = svc.urlDe('tinder', 'en', gateway, 'complete') || complete;
+        if (gateway) res.set('Cache-Control', 'no-store');
+    } catch (_e) { gateway = ''; }
+
+    // Código da jornada resolvido: cru quando o gateway é o da plataforma dele,
+    // traduzido quando o funil só oferece o outro. '' = usa o da sessão.
+    let aff = '';
+    if (req.query.aff) {
+        try {
+            aff = (await require('../services/checkout-por-funil')
+                .resolver('tinder', 'en', String(req.query.aff))).aff;
+        } catch (_e) { aff = ''; }
+    }
+
     let pixelId = (TINDER_PIXELS.en && TINDER_PIXELS.en.id) || 'YOUR_PIXEL_ID_EN';
     try {
         const ap = require('../services/afiliado-dominio').pixelPara(req.hostname);
@@ -123,6 +146,11 @@ router.get('/config', (req, res) => {
         checkout_url_en_basic: basic,
         checkout_url_en_complete: complete,
         checkout_url_en: complete,
+        // Gateway do painel ('' = default do funil: PerfectPay). O cta.html usa
+        // isto para decidir em qual parâmetro o afiliado viaja.
+        gateway_en: gateway,
+        // Afiliado já traduzido para esse gateway ('' = usa o da sessão).
+        aff_en: aff,
 
         price_basic: parseFloat(process.env.TINDER_PRICE_BASIC || '37'),
         price_complete: parseFloat(process.env.TINDER_PRICE_COMPLETE || '67'),

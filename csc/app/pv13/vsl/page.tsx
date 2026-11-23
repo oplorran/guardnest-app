@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,7 +7,7 @@ import type { Scene } from "@/lib/voice";
 import { useVoice } from "@/lib/useVoice";
 import { cleanName, prefetchName } from "@/lib/name";
 import { useRingtone } from "@/lib/useRingtone";
-import { BACK_CHECKOUT_FULL, VSL_PRICE, checkoutUrl, money, readState, scoreOf, tierFor, writeState } from "@/lib/funnel";
+import { BACK_CHECKOUT_FULL, VSL_PRICE, checkoutUrl, gatewayDoFunil, money, readState, scoreOf, tierFor, writeState } from "@/lib/funnel";
 import { track, trackingParams } from "@/lib/track";
 import { fireEvent } from "@/lib/meta-pixel";
 import { savedEmail } from "@/components/email-gate";
@@ -234,7 +234,7 @@ export default function VslPage() {
     setStep((s) => s + 1);
   };
 
-  const toCheckout = () => {
+  const toCheckout = async () => {
     const score = scoreOf(answers, target);
     const tier = tierFor(score);
     writeState({ answers, score, tier, target });
@@ -242,7 +242,7 @@ export default function VslPage() {
     fireEvent("InitiateCheckout", { value: VSL_PRICE, currency: "USD", content_name: "CashClub Front" });
     stop();
     // o preço anunciado na chamada é fixo (US$ 29,90), igual ao original ao vivo
-    const to = checkoutUrl(BACK_CHECKOUT_FULL, { email: savedEmail() });
+    const to = checkoutUrl(BACK_CHECKOUT_FULL, { email: savedEmail(), ...(await gatewayDoFunil()) });
     router.push(`/hotwt/up1?to=${encodeURIComponent(to)}`);
   };
 

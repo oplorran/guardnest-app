@@ -357,7 +357,30 @@
     var api = {
         config: function () {
             if (api._cfg) return Promise.resolve(api._cfg);
-            return fetch(API + '/config').then(function (r) { return r.json(); })
+            // `aff` vai junto: o backend devolve `aff_en` já traduzido para o
+            // gateway escolhido. Código Paggins não existe na PerfectPay e
+            // vice-versa, então o cta precisa do código certo para o destino.
+            // O `aff` só vai no /aff: é o único lugar de tráfego de afiliado, e é
+            // o servidor que traduz o código. Fora do /aff o config devolve o
+            // gateway do painel e o checkout do produtor fica como era.
+            var qs = '';
+            try {
+                var p = new URLSearchParams(w.location.search);
+                if (String(w.location.pathname || '').indexOf('/aff/') === 0) {
+                    var k = ['aff', 'afiliado', 'afil', 'ref', 'src'];
+                    for (var i = 0; i < k.length; i++) {
+                        if (p.get(k[i])) { qs = '?aff=' + encodeURIComponent(p.get(k[i])); break; }
+                    }
+                }
+                if (!qs && String(w.location.pathname || '').indexOf('/aff/') === 0) {
+                    var s = w.sessionStorage.getItem('aff_ref_session');
+                    if (s) {
+                        var j = JSON.parse(s);
+                        if (j && j.value) qs = '?aff=' + encodeURIComponent(j.value);
+                    }
+                }
+            } catch (e) {}
+            return fetch(API + '/config' + qs).then(function (r) { return r.json(); })
                 .then(function (j) { api._cfg = j; return j; })
                 .catch(function () { return {}; });
         },

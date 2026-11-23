@@ -38,6 +38,7 @@ export default function Up1Page() {
       selection={{ title: "🩺|Yes, Activate 7-Day Accelerator", detail: "Verified Results · Doubled Power" }}
       price={PRICES.up1.charged}
       buyHref={CHECKOUT.up1}
+      slot="up1"
       buyText="🔥 YES! ACTIVATE MY ACCELERATOR →"
       guarantee="✅ Dr. Jaramillo's Results Guarantee"
       declineTo={ROUTES.up2}

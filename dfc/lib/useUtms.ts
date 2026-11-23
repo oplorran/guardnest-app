@@ -93,15 +93,26 @@ const SLA_AFILIADO = ["aff", "afiliado", "afil", "ref", "src"] as const;
  * A Paggins só lê `aff`; a CenterPag e a PerfectPay só leem `ref`. Mandar o nome
  * da origem (afiliado chegou por `?aff=`) para um checkout CenterPag é o mesmo
  * que não mandar nada, então o nome é reescrito pelo host de destino.
+ *
+ * `traduzido` é o código já convertido para a plataforma do destino pelo
+ * servidor. Vale mais que o da URL: código da Paggins não existe na PerfectPay,
+ * então mandar o original pra CenterPag não credita ninguém.
  */
-function aplicaAfiliado(alvo: URL, origem: { chave: string; valor: string }) {
+function aplicaAfiliado(alvo: URL, origem: { chave: string; valor: string }, traduzido?: string) {
   if (SLA_AFILIADO.some((k) => alvo.searchParams.has(k))) return;
-  const paggins = /(^|\.)paggins\.com$/i.test(alvo.hostname);
-  alvo.searchParams.set(paggins ? "aff" : "ref", origem.valor);
+  if (/(^|\.)paggins\.com$/i.test(alvo.hostname)) {
+    alvo.searchParams.set("aff", traduzido || origem.valor);
+  } else {
+    const codigo = traduzido || origem.valor;
+    // `src` é o slot de atribuição da PerfectPay: um valor antigo ali divide a
+    // atribuição. Vai o mesmo código do `ref`.
+    alvo.searchParams.set("ref", codigo);
+    alvo.searchParams.set("src", codigo);
+  }
 }
 
 /** External link (checkout) with the tracking parameters appended. */
-const externo = useCallback((url: string) => {
+const externo = useCallback((url: string, affTraduzido?: string) => {
   if (typeof window === "undefined") return url;
   let destino = url;
   if (destino.endsWith("/")) destino = destino.slice(0, -1);
@@ -120,7 +131,7 @@ const externo = useCallback((url: string) => {
       if (SLA_AFILIADO.includes(chave as (typeof SLA_AFILIADO)[number])) continue;
       if (!alvo.searchParams.has(chave)) alvo.searchParams.set(chave, valor);
     }
-    if (afiliado) aplicaAfiliado(alvo, afiliado);
+    if (afiliado) aplicaAfiliado(alvo, afiliado, affTraduzido);
     return alvo.toString();
   } catch {
     return destino;

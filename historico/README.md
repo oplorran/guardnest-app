@@ -11,14 +11,15 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-11-22 — 3154 arquivos, 903.8 MB.
+Atualizado em 2026-11-23 — 3155 arquivos, 903.9 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
+| 2026-11-23 | [`2026-11-23-39d1652f`](./2026-11-23-39d1652f.md) | 52 | consegue acessar C:\Users\herme\nextjs\disfunc? |
 | 2026-11-22 | [`2026-11-22-68667340`](./2026-11-22-68667340.md) | 1 | voce consegue listar os dominios que era usando em produção ? |
 | 2026-11-22 | [`2026-11-22-b9168d48`](./2026-11-22-b9168d48.md) | 4 | o site C:\Users\herme\cupula\zapspy-app usava o mesmo banco de dados que esse aqui na c... |
 | 2026-11-22 | [`2026-11-22-e082d92b`](./2026-11-22-e082d92b.md) | 16 | Browser Tab: New Web Service ・ Render Dashboard  termina de configurar para mim, as var... |
-| 2026-11-22 | [`2026-11-22-39d1652f`](./2026-11-22-39d1652f.md) | 16 | consegue acessar C:\Users\herme\nextjs\disfunc? |
+| 2026-11-22 | [`2026-11-22-39d1652f`](./2026-11-22-39d1652f.md) | — | consegue acessar C:\Users\herme\nextjs\disfunc? |
 | 2026-11-21 | [`2026-11-21-564a72f5`](./2026-11-21-564a72f5.md) | 9 | consegue fazer um backup do banco de dados? |
 | 2026-11-21 | [`2026-11-21-e082d92b`](./2026-11-21-e082d92b.md) | — | Browser Tab: New Web Service ・ Render Dashboard  termina de configurar para mim, as var... |
 | 2026-11-20 | [`2026-11-20-1e582efe`](./2026-11-20-1e582efe.md) | 53 | esse projeto tem varios funis, como o codigo de afliado entra no checkout do funil? |

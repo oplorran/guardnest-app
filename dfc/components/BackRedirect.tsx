@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CHECKOUT, PRICES, ROUTES } from "@/lib/config";
 import { usd } from "@/lib/formato";
 import { withBase } from "@/lib/base-path";
+import { comGateway, gatewayDoFunil } from "@/lib/gateway";
 
 const CHAVE_EXPIRA = "vireon_back_expires";
 const DEZ_MINUTOS = 10 * 60 * 1000;
@@ -26,7 +27,16 @@ function comParametros(url: string): string {
 export function BackRedirect() {
   const router = useRouter();
   const [segundos, setSegundos] = useState(600);
-  const checkout = useRef(comParametros(CHECKOUT.discount));
+  const [checkout, setCheckout] = useState(() => comParametros(CHECKOUT.discount));
+
+  // Processador escolhido no painel (slot `discount`); sem escolha, o do build.
+  useEffect(() => {
+    let vivo = true;
+    gatewayDoFunil("discount").then((escolha) => {
+      if (vivo) setCheckout(comParametros(comGateway(CHECKOUT.discount, escolha)));
+    });
+    return () => { vivo = false; };
+  }, []);
 
   /** 10-minute countdown shared through sessionStorage. */
   useEffect(() => {
@@ -115,7 +125,7 @@ export function BackRedirect() {
             ⏱ Offer expires in: <span className="br-t">{minutos}</span> : <span className="br-t">{resto}</span>
           </div>
 
-          <a className="br-cta" id="claim" href={checkout.current}>
+          <a className="br-cta" id="claim" href={checkout}>
             Yes! Claim the Complete Plan for {usd(11.9)}
           </a>
           <button className="br-skip" type="button" onClick={pular}>

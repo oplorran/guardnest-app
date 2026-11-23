@@ -43,7 +43,22 @@
         return {
             email: qs('email') || qs('e') || ls('snap_email', '') || ls('userEmail', ''),
             vid: qs('vid') || qs('visitorId') || ls('snap_visitor_id', ''),
+            // Código do afiliado da jornada. O upsell é outra cobrança no mesmo
+            // checkout: sem propagar, a comissão morre no front.
+            aff: qs('aff') || qs('afiliado') || qs('afil') || qs('ref') || qs('src') || affDaSessao(),
         };
+    }
+
+    /** Código do afiliado guardado pela página do funil (mesma aba). */
+    function affDaSessao() {
+        try {
+            var raw = w.sessionStorage.getItem('aff_ref_session');
+            if (raw) {
+                var p = JSON.parse(raw);
+                if (p && p.value) return p.value;
+            }
+        } catch (e) {}
+        return ls('affiliateRef', '') || '';
     }
 
     function withParams(url, extra) {
@@ -200,6 +215,8 @@
         // Decline sempre segue para a próxima etapa do funil. Nunca aponta para
         // o link de cobrança: "no thanks" não pode gerar venda.
         var nextHref = withParams(offer.next, { email: id.email, vid: id.vid, username: qs('username') || '' });
+        // O código sobrevive ao "não obrigado" até a próxima etapa.
+        if (id.aff) nextHref = withParams(nextHref, { aff: id.aff });
         decline.setAttribute('href', nextHref);
         decline.addEventListener('click', function () {
             trackEvent('snap_upsell_' + offer.n + '_declined');
@@ -216,6 +233,17 @@
         }
 
         var buyHref = withParams(meta.url, { email: id.email, vid: id.vid });
+        // Atribuição: `aff` na Paggins; `ref`+`src` na PerfectPay.
+        if (id.aff) {
+            try {
+                var host = new URL(meta.url).hostname;
+                if (/paggins\.com$/i.test(host)) {
+                    buyHref = withParams(buyHref, { aff: id.aff });
+                } else if (/(centerpag\.com|perfectpay\.com\.br)$/i.test(host)) {
+                    buyHref = withParams(buyHref, { ref: id.aff, src: id.aff });
+                }
+            } catch (e) {}
+        }
         buy.addEventListener('click', function () {
             buy.disabled = true;
             buy.textContent = 'Adding to your account…';

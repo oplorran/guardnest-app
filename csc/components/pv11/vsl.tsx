@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AiMaker } from "@/components/brands";
 import { OFFER_RATIO, VslCta, VturbPlayer } from "@/components/vturb-player";
-import { BACK_CHECKOUT_FULL, VSL_PRICE, checkoutUrl, money, readState } from "@/lib/funnel";
+import { BACK_CHECKOUT_FULL, FRONT_CHECKOUT_PP, VSL_PRICE, checkoutUrl, gatewayDoFunil, money, readState } from "@/lib/funnel";
 import { fireEvent } from "@/lib/meta-pixel";
 import { savedEmail } from "@/components/email-gate";
 import { track, trackingParams } from "@/lib/track";
@@ -134,7 +134,7 @@ export function Pv11Vsl({ fallback, expires = 27 * 60 + 40, next, event, ctaAt }
     track(`${event}_vsl_finish`, { balance, ...trackingParams() });
   };
 
-  const activate = useCallback(() => {
+  const activate = useCallback(async () => {
     track(`${event}_vsl_activate`, { balance, ...trackingParams() });
     // Meta CAPI + pixel: InitiateCheckout no clique que leva ao Paggins
     fireEvent("InitiateCheckout", {
@@ -142,7 +142,9 @@ export function Pv11Vsl({ fallback, expires = 27 * 60 + 40, next, event, ctaAt }
       currency: "USD",
       content_name: "CashClub Front",
     });
-    router.push(`${next}?to=${encodeURIComponent(checkoutUrl(BACK_CHECKOUT_FULL, { email: savedEmail() }))}`);
+    const gw = await gatewayDoFunil();
+    const alvo = gw.gateway === "perfectpay" && !gw.gatewayUrl ? FRONT_CHECKOUT_PP : BACK_CHECKOUT_FULL;
+    router.push(`${next}?to=${encodeURIComponent(checkoutUrl(alvo, { email: savedEmail(), ...gw }))}`);
   }, [balance, router, next, event]);
 
   return (

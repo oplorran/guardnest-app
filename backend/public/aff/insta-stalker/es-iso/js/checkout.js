@@ -25,11 +25,31 @@
             .catch(function () {});
     } catch (e) {}
 
+    // Só o /aff replica os funis (backend/public/aff/...). É lá que mora o
+    // tráfego de afiliado, cujo código pode ser de outra plataforma e precisa
+    // ser traduzido. Fora do /aff o funil é o do produtor: o código vai cru e
+    // o gateway é o do painel, como sempre foi.
+    function _urlAfiliado() {
+        return String(location.pathname || '').indexOf('/aff/') === 0;
+    }
+
     var _cfgPromise = null;
     function loadConfig() {
         if (_cfg) return Promise.resolve(_cfg);
         if (_cfgPromise) return _cfgPromise;           // dedup: cliques simultâneos compartilham 1 fetch
-        _cfgPromise = fetch(API_BASE + '/config')
+        var _q = '';
+        if (_urlAfiliado()) {
+            try {
+                var _p = new URLSearchParams(location.search);
+                var _ks = ['aff', 'afiliado', 'afil', 'ref', 'src'];
+                for (var _i = 0; _i < _ks.length; _i++) { if (_p.get(_ks[_i])) { _q = '?aff=' + encodeURIComponent(_p.get(_ks[_i])); break; } }
+                if (!_q) {
+                    var _r = sessionStorage.getItem('aff_ref_session');
+                    if (_r) { var _j = JSON.parse(_r); if (_j && _j.value) _q = '?aff=' + encodeURIComponent(_j.value); }
+                }
+            } catch (e) {}
+        }
+        _cfgPromise = fetch(API_BASE + '/config' + _q)
             .then(function (r) { return r.json(); })
             .then(function (c) { _cfg = c || {}; _cfgPromise = null; return _cfg; })
             .catch(function (e) {
@@ -40,19 +60,74 @@
         return _cfgPromise;
     }
 
+    /**
+     * Link do plano. Quem manda é o LINK, não o painel: o checkout é o que o
+     * código/URL define, e a plataforma dele (host) decide o parâmetro e a
+     * tradução do código do afiliado.
+     *
+     * Só quando o idioma NÃO tem link da plataforma do código do afiliado é que
+     * o gateway cai para a outra plataforma — porque aí o código dele não
+     * creditaria de jeito nenhum. É o único caso em que o link é trocado.
+     */
     function urlForPlan(config, plan) {
-        if (plan === 'basic') {
-            return config.checkout_url_en_basic || config.checkout_url_en;
+        var sufixo = plan === 'basic' ? '_basic' : '_complete';
+        var _codigo = _codigoDaJornada();
+        var _plat = _plataformaDoCodigo(_codigo);
+        var _urlPadrao = config['checkout_url_' + LANGUAGE + sufixo] || config['checkout_url_' + LANGUAGE] || config['checkout_url_en' + sufixo] || config.checkout_url_en;
+        // Só no /aff o código do afiliado pode trocar o gateway (fora dele o
+        // funil é do produtor e o checkout tem de ser o que já era).
+        if (_urlAfiliado() && _plat) {
+            var _outro = _plat === 'paggins' ? 'pp_checkout_url_' : 'checkout_url_';
+            var _urlPlat = config[_outro + LANGUAGE + sufixo] || config[_outro + LANGUAGE];
+            var _padraoEhDaPlataforma = _plataformaDoLink(_urlPadrao) === _plat;
+            if (!_padraoEhDaPlataforma && _urlPlat) return _urlPlat;
         }
-        return config.checkout_url_en_complete || config.checkout_url_en;
+        return _urlPadrao;
     }
+
+    /** Plataforma do host de um link. '' = não é checkout de processador. */
+    function _plataformaDoLink(url) {
+        try {
+            var h = new URL(url, location.origin).hostname;
+            if (/(^|\.)(paggins\.com|api\.paggins\.com)$/i.test(h)) return 'paggins';
+            if (/(^|\.)(centerpag\.com|perfectpay\.com\.br)$/i.test(h)) return 'perfectpay';
+        } catch (e) {}
+        return '';
+    }
+
+    /** Plataforma dona do formato do código do afiliado. '' = não identifica. */
+    function _plataformaDoCodigo(codigo) {
+        var c = String(codigo || '').trim().toUpperCase();
+        if (/^PPA[0-9A-Z]{3,}$/.test(c)) return 'perfectpay';
+        if (/^[A-Z]{3,}(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,}$/.test(c)) return 'paggins';
+        return '';
+    }
+
+    /** Código do afiliado da jornada, se houver. */
+    function _codigoDaJornada() {
+        try {
+            if (typeof window.zsAffiliateRef === 'function') {
+                var r = window.zsAffiliateRef();
+                if (r && r.value) return r.value;
+            }
+        } catch (e) {}
+        try {
+            var p = new URLSearchParams(location.search);
+            var ks = ['aff', 'afiliado', 'afil', 'ref', 'src'];
+            for (var i = 0; i < ks.length; i++) { if (p.get(ks[i])) return p.get(ks[i]); }
+            var s = sessionStorage.getItem('aff_ref_session');
+            if (s) { var j = JSON.parse(s); if (j && j.value) return j.value; }
+        } catch (e) {}
+        return '';
+    }
+
     function priceForPlan(config, plan) {
         return plan === 'basic'
             ? parseFloat(config.price_basic || 37)
             : parseFloat(config.price_complete || 67);
     }
 
-    function buildUrl(baseUrl, username, plan) {
+    function buildUrl(baseUrl, username, plan, config) {
         if (!baseUrl || baseUrl.indexOf('YOUR_') !== -1) {
             console.error('❌ Insta checkout URL not configured. Set INSTA_CHECKOUT_URL_EN_' + plan.toUpperCase() + '.');
             return null;
@@ -111,52 +186,27 @@
             url.searchParams.set('zs_fbp', fbp);
         }
 
-        // Afiliado (PerfectPay / Paggins): sem isto a comissão NÃO é atribuída
-        // quando o afiliado anuncia direto pro nosso domínio.
-        // PerfectPay/Centerpag: ?ref=CODE&src=CODE | Paggins: ?aff=CODE
+        // Código do afiliado. Quem decide o parâmetro é o HOST do link final:
+        // Paggins lê `aff`, PerfectPay lê `ref`+`src`. Código de plataforma
+        // diferente da do host é traduzido pelo servidor — no /aff o config já
+        // traz o código traduzido para o gateway do link (`aff_<idioma>`).
         try {
-            var aff = (typeof window.zsAffiliateRef === 'function') ? window.zsAffiliateRef() : null;
-            if (aff && aff.value) {
-                var _isPaggins = url.hostname.indexOf('paggins.com') !== -1;
-                if (_isPaggins) {
-                    if (!url.searchParams.has('aff')) url.searchParams.set('aff', aff.value);
+            var _codigo = (_urlAfiliado() && config && config['aff_' + LANGUAGE]) || _codigoDaJornada();
+            if (_codigo) {
+                if (_plataformaDoLink(url.toString()) === 'paggins') {
+                    if (!url.searchParams.has('aff')) url.searchParams.set('aff', _codigo);
                 } else {
-                    if (!url.searchParams.has(aff.paramName)) url.searchParams.set(aff.paramName, aff.value);
-                    url.searchParams.set('src', aff.value);
+                    // `src` é o slot de atribuição da PerfectPay: um valor velho
+                    // ali divide a atribuição. Sobrescreve ref e src.
+                    var _src = url.searchParams.get('src') || '';
+                    if (!(/^PPA[0-9A-Z]{3,}$/i.test(_src)) || !url.searchParams.get('ref')) {
+                        url.searchParams.set('ref', _codigo);
+                        url.searchParams.set('src', _codigo);
+                    }
                 }
             }
         } catch (e) { /* nunca bloquear o checkout por causa do ref */ }
 
-        // Tráfego de E-MAIL (recovery): o funil vende produto COM afiliação, e o
-        // cookie de afiliado roubava a venda que veio do NOSSO e-mail. Aqui, só
-        // quando o tráfego é de e-mail (utm_medium=email / src=ac_blast_insta*),
-        // trocamos o produto pelo sem-afiliado e ligamos upsell=true (1-clique +
-        // página black no upsell). Anúncio (utm_medium=cpc/paid) NUNCA entra.
-        // Mapa vem do /api/insta/checkout-config (env-driven); fallback embutido.
-        try {
-            var _um = (cur.get('utm_medium') || localStorage.getItem('utm_medium') || localStorage.getItem('insta_utm_medium') || '').toLowerCase();
-            var _us = (cur.get('utm_source') || localStorage.getItem('utm_source') || '').toLowerCase();
-            var _src = (cur.get('src') || localStorage.getItem('src') || '').toLowerCase();
-            var _isEmail = _um === 'email' || _us.indexOf('email') === 0 || _src.indexOf('ac_blast_insta') === 0;
-            if (_isEmail) {
-                var _map = (window.INSTA_CK && window.INSTA_CK.map) || { 'PPU38CQEC2I': 'PPU38CQG11Q', 'PPU38CQEC32': 'PPU38CQG11O', 'PPU38CQEEPN': 'PPU38CQG11U', 'PPU38CQEEPO': 'PPU38CQG11T' };
-                var _code = (url.pathname.replace(/^\/+/, '')).toUpperCase();
-                var _neu = _map[_code];
-                if (_neu) {
-                    url.pathname = '/' + _neu;
-                    url.searchParams.set('upsell', 'true');
-                }
-                // e-mail NÃO é venda de afiliado: a PerfectPay atribui comissão pelo
-                // slot src/ref. Se sobrar um desses (cookie/anúncio de afiliado que
-                // trouxe o lead lá atrás), a venda do NOSSO e-mail vaza pro afiliado.
-                // Zera todos os slots de afiliação aqui — vale mesmo com o produto
-                // já marcado sem-afiliação no PerfectPay.
-                ['ref', 'src', 'aff', 'afiliado', 'afil'].forEach(function (k) { url.searchParams.delete(k); });
-            }
-        } catch (e) { /* nunca bloquear o checkout */ }
-
-        // UTMify lê o pipe cru (nome|id). searchParams troca | por %7C e a venda
-        // cai como "UTM inválida".
         return url.toString().replace(/%7C/gi, '|');
     }
 
@@ -194,7 +244,7 @@
                 sendCAPIEvent('InitiateCheckout', cart, icEventId);
             }
 
-            var target = buildUrl(urlForPlan(config, plan), username, plan);
+            var target = buildUrl(urlForPlan(config, plan), username, plan, config);
             if (target) {
                 localStorage.setItem('checkout_started_at', Date.now().toString());
                 localStorage.setItem('checkout_plan', plan);

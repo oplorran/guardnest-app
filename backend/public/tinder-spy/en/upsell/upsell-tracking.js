@@ -318,6 +318,23 @@ const UpsellTracker = {
             return url + (url.indexOf('?') === -1 ? '?' : '&') + key + '=' + encodeURIComponent(val);
         }
 
+        // Código do afiliado da jornada: o upsell 1-clique é outra cobrança no
+        // MESMO checkout, e o código tem que ir junto — senão a comissão morre
+        // no front e o upsell entra como tráfego do produtor. Lé de
+        // sessionStorage (mesma aba) e, se for /aff, aceita o código já
+        // traduzido que o config devolveu.
+        const codigoAff = (function () {
+            try {
+                const p = new URLSearchParams(window.location.search);
+                for (const k of ['aff', 'afiliado', 'afil', 'ref', 'src']) {
+                    if (p.get(k)) return p.get(k);
+                }
+                const s = sessionStorage.getItem('aff_ref_session');
+                if (s) { const j = JSON.parse(s); if (j && j.value) return j.value; }
+                return localStorage.getItem('aff_ref_session') || localStorage.getItem('affiliateRef') || '';
+            } catch (e) { return ''; }
+        })();
+
         // Buy buttons → PerfectPay checkout. Append so PerfectPay forwards to the
         // next page's URL. Order-safe: runs before the inline __pb() copies buyHref
         // onto the decline links, so that copy inherits the identity too.
@@ -347,6 +364,17 @@ const UpsellTracker = {
                 var atk = localStorage.getItem('adToken');
                 if (atk) url = withParam(url, 'atk', atk);
             } catch (e) {}
+            // Atribuição do upsell: `aff` na Paggins; `ref`+`src` na PerfectPay.
+            if (codigoAff && !/[?&](aff|ref|src)=/.test(url)) {
+                try {
+                    const host = new URL(url).hostname;
+                    if (/paggins\.com$/i.test(host)) {
+                        url = withParam(url, 'aff', codigoAff);
+                    } else if (/(centerpag\.com|perfectpay\.com\.br)$/i.test(host)) {
+                        url = withParam(withParam(url, 'ref', codigoAff), 'src', codigoAff);
+                    }
+                } catch (e) {}
+            }
             return url;
         }
 
@@ -360,6 +388,8 @@ const UpsellTracker = {
         document.querySelectorAll('.decline-link, a[href*="/up2/"], a[href*="/up3/"], a[href*="/up4/"], a[href*="/up5/"], a[href*="/up6/"], a[href*="/up7/"]').forEach(function(a) {
             if (!a.href || a.href.indexOf('centerpag.com') !== -1) return;
             a.href = withParam(withParam(a.href, 'email', email), 'vid', vid);
+            // O código precisa sobreviver ao "não obrigado" até a próxima página.
+            if (codigoAff) a.href = withParam(a.href, 'aff', codigoAff);
         });
     },
     

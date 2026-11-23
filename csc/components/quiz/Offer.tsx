@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BENEFITS, FAQ, FOR_YOU, INCLUDED, includedTotal, TESTIMONIALS } from "@/lib/quiz";
-import { CHECKOUTS, TIER_DOWN, TIER_PRICE, checkoutUrl, goExternal } from "@/lib/funnel";
+import { CHECKOUTS, FRONT_CHECKOUT_PP, TIER_DOWN, TIER_PRICE, checkoutUrl, gatewayDoFunil, goExternal } from "@/lib/funnel";
 import type { PriceTier } from "@/lib/funnel";
 import { track, trackingParams } from "@/lib/track";
 import { Cta } from "../ui/Button";
@@ -22,9 +22,12 @@ export function Offer({
   const price = down ? TIER_DOWN[tier] : TIER_PRICE[tier];
   const anchor = includedTotal(TIER_PRICE[tier]);
 
-  const go = () => {
+  const go = async () => {
     track("checkout_click", { tier, down, price, ...trackingParams() });
-    goExternal(checkoutUrl(down ? CHECKOUTS[tier].down : CHECKOUTS[tier].full));
+    const gw = await gatewayDoFunil();
+    // Painel forçou PerfectPay sem URL cadastrada: usa o produto CenterPag.
+    const alvo = gw.gateway === "perfectpay" && !gw.gatewayUrl ? FRONT_CHECKOUT_PP : CHECKOUTS[tier][down ? "down" : "full"];
+    goExternal(checkoutUrl(alvo, gw));
   };
 
   return (

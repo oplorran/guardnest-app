@@ -1,0 +1,278 @@
+⚠️ CAPI: usando token HARDCODED (env ausente) para: FB_PIXEL_TOKEN_EN, FB_PIXEL_TOKEN_ES, FB_PIXEL_TOKEN_PT, FB_PIXEL_TOKEN_FR, FB_PIXEL_TOKEN_IT, FB_PIXEL_TOKEN_DE, TINDER_PIXEL_TOKEN_EN. Rotacione no Meta e configure a env no Railway.
+[checkout-resolver] erro: Query read timeout
+❌ Database init error: Query read timeout
+❌ Database init error (attempt 1/3): Query read timeout
+❌ Database init error: Query read timeout
+❌ Database init error (attempt 2/3): Query read timeout
+❌ Database init error: Query read timeout
+❌ Database init error (attempt 3/3): Query read timeout
+❌ Database init failed after all retries. Server will continue but some features may not work.
+⚠️ cloak token sync: Render HTTP 401: Unauthorized
+❌ CAPI [Custom Pixel 1419946402834818] ViewContent: HTTP 400 - code=100 subcode=33 - Unsupported post request. Object with ID '1419946402834818' does not exist, cannot be loaded due to missing permissions, or does not support this operation. Please read the Graph API documentation at https://developers.facebook.com/docs/graph-api
+❌ CAPI [Insta PT] ViewContent: failed [
+  {
+    pixel: '1419946402834818',
+    success: false,
+    error: { error: [Object] },
+    httpStatus: 400
+  }
+]
+❌ CAPI [Custom Pixel 1419946402834818] PageView: HTTP 400 - code=100 subcode=33 - Unsupported post request. Object with ID '1419946402834818' does not exist, cannot be loaded due to missing permissions, or does not support this operation. Please read the Graph API documentation at https://developers.facebook.com/docs/graph-api
+❌ CAPI [Insta PT] PageView: failed [
+  {
+    pixel: '1419946402834818',
+    success: false,
+    error: { error: [Object] },
+    httpStatus: 400
+  }
+]
+❌ CAPI [Custom Pixel 1419946402834818] PageView: HTTP 400 - code=100 subcode=33 - Unsupported post request. Object with ID '1419946402834818' does not exist, cannot be loaded due to missing permissions, or does not support this operation. Please read the Graph API documentation at https://developers.facebook.com/docs/graph-api
+❌ CAPI [Insta PT] PageView: failed [
+  {
+    pixel: '1419946402834818',
+    success: false,
+    error: { error: [Object] },
+    httpStatus: 400
+  }
+]
+❌ CAPI [Custom Pixel 1419946402834818] ViewContent: HTTP 400 - code=100 subcode=33 - Unsupported post request. Object with ID '1419946402834818' does not exist, cannot be loaded due to missing permissions, or does not support this operation. Please read the Graph API documentation at https://developers.facebook.com/docs/graph-api
+❌ CAPI [Insta PT] ViewContent: failed [
+  {
+    pixel: '1419946402834818',
+    success: false,
+    error: { error: [Object] },
+    httpStatus: 400
+  }
+]
+CAPI CATCH-UP: Error saving skip log for PP_PPCPMTB5HNJ2I0ELQH: there is no unique or exclusion constraint matching the ON CONFLICT specification
+[utmify] refresh error: dashboards.find is not a function
+⚠️ Teto de blast divergente: app_settings.blast_daily_max=60000 (VALE ESTE) vs env BLAST_DAILY_MAX=12000. Se a linha do app_settings for apagada, o teto vira 12000 de uma hora pra outra e parece queda de entregabilidade.
+[insta-recovery-auto] error: Query read timeout
+[blast-v4-auto] en: Query read timeout
+[blast-v4-auto] es: Query read timeout
+[blast_cross_zap_v1-auto] en: Query read timeout
+[email6-daily] driver error: relation "blast_assets_v3_full" does not exist
+[blast_cross_gram_v1-auto] en: Query read timeout
+[blast_clickers_v1-auto] en: Query read timeout
+[blast_clickers_v1-auto] es: Query read timeout
+[blast-v4-auto] en: Query read timeout
+[blast_openers_v1-auto] en: Query read timeout
+[blast_cross_zap_v1-auto] en: Query read timeout
+[blast_clickers_v1-auto] en: Query read timeout
+[blast_cross_gram_v1-auto] en: Query read timeout
+[insta-recovery-auto] error: Query read timeout
+[blast_base] cota atômica falhou, caindo pra contagem do log: Query read timeout
+[blast_base] cota atômica falhou, caindo pra contagem do log: Query read timeout
+[hygiene] pickUnvalidated erro: Query read timeout
+[blast-app-fup] error: Query read timeout
+[utmify] refresh error: dashboards.find is not a function
+[blast-v4-auto] es: Query read timeout
+[blast_openers_v1-auto] es: Query read timeout
+[blast_clickers_v1-auto] es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/en: Query read timeout
+[blast_clickers_2-auto] en: Query read timeout
+[blast_base_v1-auto] en: Query read timeout
+[blast_base_v1-auto] en: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/es: Query read timeout
+[blast_clickers_2-auto] es: Query read timeout
+[blast_base] cota atômica falhou, caindo pra contagem do log: Query read timeout
+[blast_base] cota atômica falhou, caindo pra contagem do log: Query read timeout
+[blast_clickers_3-auto] en: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/fr: Query read timeout
+[blast_base_v1-auto] es: Query read timeout
+[blast_base_v1-auto] es: Query read timeout
+[blast_clickers_3-auto] es: Query read timeout
+[blast_base] cota atômica falhou, caindo pra contagem do log: Query read timeout
+[blast_base] cota atômica falhou, caindo pra contagem do log: Query read timeout
+[blast_base_v2_2-auto] en: Query read timeout
+[admin-afiliados] /ofertas: Query read timeout
+[blast_base_v2_2-auto] es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/de: Query read timeout
+[blast_base_v1_sb-auto] en: Query read timeout
+[blast_base_v1_sb-auto] en: Query read timeout
+[blast_base] cota atômica falhou, caindo pra contagem do log: Query read timeout
+[blast_base] cota atômica falhou, caindo pra contagem do log: Query read timeout
+[blast_base_v2_3-auto] en: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/it: Query read timeout
+[blast_base_v2_3-auto] es: Query read timeout
+[blast_base_v1_sb-auto] es: Query read timeout
+[blast_base_v1_sb-auto] es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/pt: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/en: Query read timeout
+[blast-v4-auto] en: Query read timeout
+[blast_cross_zap_v1-auto] en: Query read timeout
+[blast_openers_v1-auto] en: Query read timeout
+[blast_cross_gram_v1-auto] en: Query read timeout
+[blast_clickers_2-auto] en: Query read timeout
+[blast_clickers_v1-auto] en: Query read timeout
+[blast_base] cota atômica falhou, caindo pra contagem do log: Query read timeout
+[insta-recovery-auto] error: Query read timeout
+[hygiene] pickUnvalidated erro: Query read timeout
+[blast-app-fup] error: Query read timeout
+[blast-app-auto] error: Query read timeout
+[log-retention] capi_event_logs: Query read timeout
+[blast-v4-auto] es: Query read timeout
+[blast_openers_v1-auto] es: Query read timeout
+[blast_clickers_2-auto] es: Query read timeout
+[blast_clickers_v1-auto] es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/es: Query read timeout
+[blast_base_v1-auto] en: Query read timeout
+[blast_clickers_3-auto] en: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/fr: Query read timeout
+[blast_base_v2_2-auto] en: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/de: Query read timeout
+[blast_base_v2_2-auto] es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/it: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/pt: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/en: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/fr: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/de: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/it: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/pt: Query read timeout
+[hygiene] pickUnvalidated erro: Query read timeout
+[blast-app-auto] error: Query read timeout
+[blast_openers_v1-auto] en: Query read timeout
+[blast_clickers_v1-auto] en: Query read timeout
+[blast-v4-auto] en: Query read timeout
+[blast_cross_zap_v1-auto] en: Query read timeout
+[blast_cross_gram_v1-auto] en: Query read timeout
+[insta-recovery-auto] error: Query read timeout
+[blast-app-fup] error: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error funnel_abandon/en: Query read timeout
+[blast_openers_v1-auto] es: Query read timeout
+[blast_clickers_v1-auto] es: Query read timeout
+[blast-v4-auto] es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error funnel_abandon/es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error funnel_abandon/fr: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error funnel_abandon/de: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error funnel_abandon/it: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error funnel_abandon/pt: Query read timeout
+[hygiene] pickUnvalidated erro: Query read timeout
+[blast-guard] leitura do teto falhou (Query read timeout) — liberando lote
+[blast-guard] leitura do teto falhou (Query read timeout) — liberando lote
+[blast-app-auto] error: Query read timeout
+[blast_clickers_2-auto] en: Query read timeout
+[insta-recovery-auto] error: Query read timeout
+[blast_openers_v1-auto] en: Query read timeout
+[blast_cross_zap_v1-auto] en: Query read timeout
+[blast_clickers_v1-auto] en: Query read timeout
+[blast_cross_gram_v1-auto] en: Query read timeout
+[blast-v4-auto] en: Query read timeout
+[blast_openers_v1-auto] es: Query read timeout
+[blast_clickers_v1-auto] es: Query read timeout
+[blast-v4-auto] es: Query read timeout
+[blast_clickers_3-auto] en: Query read timeout
+[blast_base_v2_2-auto] en: Query read timeout
+[hygiene] pickUnvalidated erro: Query read timeout
+[blast-v4-auto] en: Query read timeout
+[blast_cross_gram_v1-auto] en: Query read timeout
+[blast_cross_zap_v1-auto] en: Query read timeout
+[blast_clickers_v1-auto] en: Query read timeout
+[blast_openers_v1-auto] en: Query read timeout
+[insta-recovery-auto] error: Query read timeout
+[blast-v4-auto] es: Query read timeout
+[blast_clickers_v1-auto] es: Query read timeout
+[blast_openers_v1-auto] es: Query read timeout
+[blast-app-fup] error: Query read timeout
+CAPI CATCH-UP: Error saving skip log for PP_PPCPMTB5HNJ2I0ELQH: there is no unique or exclusion constraint matching the ON CONFLICT specification
+[blast-guard] leitura do teto falhou (Query read timeout) — liberando lote
+[blast-guard] leitura do teto falhou (Query read timeout) — liberando lote
+[ativacao] consulta falhou: Query read timeout
+[hygiene] pickUnvalidated erro: Query read timeout
+[blast-app-auto] error: Query read timeout
+Error in cleanup: Error: Query read timeout
+    at C:\Users\herme\cupula\guardnest-app\backend\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BoundPool.queryWithRetry [as queryRetry] (C:\Users\herme\cupula\guardnest-app\backend\src\database.js:71:20)
+    at async Object.cleanupCompletedContacts (C:\Users\herme\cupula\guardnest-app\backend\src\services\email-dispatch.js:1483:19)
+    at async Timeout._onTimeout (C:\Users\herme\cupula\guardnest-app\backend\server.js:2112:28)
+[blast_openers_v1-auto] en: Query read timeout
+[blast_clickers_v1-auto] en: Query read timeout
+[blast-v4-auto] en: Query read timeout
+[blast_cross_zap_v1-auto] en: Query read timeout
+[blast_cross_gram_v1-auto] en: Query read timeout
+[blast_clickers_2-auto] en: Query read timeout
+[insta-recovery-auto] error: Query read timeout
+❌ CAPI CATCH-UP error: Query read timeout
+[blast-app-fup] error: Query read timeout
+[blast_openers_v1-auto] es: Query read timeout
+[blast_clickers_v1-auto] es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/en: Query read timeout
+[blast-v4-auto] es: Query read timeout
+[blast_clickers_3-auto] en: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/es: Query read timeout
+[blast_base_v2_2-auto] en: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/fr: Query read timeout
+[blast_base_v2_2-auto] es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/de: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/it: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error checkout_abandon/pt: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/en: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/fr: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/de: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/it: Query read timeout
+[hygiene] pickUnvalidated erro: Query read timeout
+[blast-v4-auto] en: Query read timeout
+[blast-app-auto] error: Query read timeout
+[blast_cross_zap_v1-auto] en: Query read timeout
+[blast_openers_v1-auto] en: Query read timeout
+[blast_clickers_v1-auto] en: Query read timeout
+[blast_cross_gram_v1-auto] en: Query read timeout
+[insta-recovery-auto] error: Query read timeout
+[blast-app-fup] error: Query read timeout
+[blast-v4-auto] es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error sale_cancelled/pt: Query read timeout
+[blast_openers_v1-auto] es: Query read timeout
+[blast_clickers_v1-auto] es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/en: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/es: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/fr: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/de: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/it: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error price_abandon/pt: Query read timeout
+Error getting lead counts: Query read timeout
+📧 Auto-dispatch error funnel_abandon/en: Query read timeout

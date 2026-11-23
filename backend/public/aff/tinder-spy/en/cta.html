@@ -833,8 +833,9 @@
             return;
         }
         // Paggins lê o afiliado em 'aff'; PerfectPay em ref/src. Decide pelo host
-        // do checkout configurado, não pelo que veio na URL.
-        var isPaggins = base.indexOf('paggins.com') !== -1;
+        // do checkout configurado (ou pela escolha do painel), não pelo que veio
+        // na URL.
+        var isPaggins = (cfg && cfg.gateway_en === 'paggins') || base.indexOf('paggins.com') !== -1;
 
         var offerName = plan === 'basic' ? 'Tinder Detect Basic' : 'Tinder Detect Complete';
         var offer = {
@@ -862,13 +863,22 @@
         // Afiliado: o código dele vai no src, que é o slot que a PerfectPay usa
         // pra atribuir a comissão, e também no ref. Sem afiliado na jornada, o
         // src segue sendo o do produtor.
+        //
+        // Código do afiliado. O parâmetro é decidido pelo HOST do link final
+        // (Paggins lê `aff`, PerfectPay lê `ref`+`src`), nunca pelo gateway do
+        // painel nem pelo parâmetro que veio na URL. `src` da PerfectPay é o
+        // slot de atribuição dela: recebe o mesmo código do `ref`, senão um slug
+        // antigo divide a atribuição. `aff_en` (servidor) vem traduzido e vence
+        // o código da sessão; só existe no /aff.
         var aff = C.affRef ? C.affRef() : null;
-        if (aff) {
-            if (isPaggins) {
-                u.searchParams.set('aff', aff.value);
+        var _traduz = String(location.pathname || '').indexOf('/aff/') === 0;
+        var _codigo = (_traduz && cfg && cfg.aff_en) || (aff && aff.value) || '';
+        if (_codigo) {
+            if (u.hostname.indexOf('paggins.com') !== -1) {
+                if (!u.searchParams.has('aff')) u.searchParams.set('aff', _codigo);
             } else {
-                u.searchParams.set('ref', aff.value);
-                u.searchParams.set('src', aff.value);
+                u.searchParams.set('ref', _codigo);
+                u.searchParams.set('src', _codigo);
             }
         } else if (!isPaggins) {
             u.searchParams.set('src', 'tinderdetect');

@@ -575,15 +575,22 @@
                 var raw = sessionStorage.getItem('aff_ref_session');
                 if (raw) { var p = JSON.parse(raw); if (p && p.value) aff = p; }
             }
-            if (aff && aff.value) {
+            if ((cfg && cfg.aff_en) || (aff && aff.value)) {
+                // Código já traduzido pelo backend para o gateway vence o da
+                // sessão: código Paggins não existe na PerfectPay e vice-versa.
+                // O parâmetro é decidido pelo HOST do link, não pelo `gateway_en`.
+                var _traduz = String(location.pathname || '').indexOf('/aff/') === 0;
+                // `aff_en` (traduzido no servidor) só existe no /aff; fora dele
+                // o código da sessão vai cru, como era antes.
+                var _codigo = (_traduz && cfg && cfg.aff_en) || aff.value;
                 if (u.hostname.indexOf('paggins.com') !== -1) {
-                    if (!u.searchParams.has('aff')) u.searchParams.set('aff', aff.value);
+                    if (!u.searchParams.has('aff')) u.searchParams.set('aff', _codigo);
                 } else {
                     // PerfectPay: comissão vem no ref/src. Sobrescreve o src
                     // padrão (snapdetect) de propósito — com afiliado na jornada
                     // o src precisa ser o cupom dele.
-                    u.searchParams.set('ref', aff.value);
-                    u.searchParams.set('src', aff.value);
+                    u.searchParams.set('ref', _codigo);
+                    u.searchParams.set('src', _codigo);
                 }
             }
         } catch (e) { /* nunca bloquear o checkout por causa do ref */ }

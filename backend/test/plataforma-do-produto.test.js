@@ -1,0 +1,51 @@
+'use strict';
+
+/**
+ * plataforma-do-produto: a plataforma do checkout tem de sair do FUNIL do
+ * produto, porque é ela que decide o parâmetro e o código do link.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert');
+const alvo = require('../src/services/plataforma-do-produto');
+
+const url = (caminho) => 'https://guardnest.com.br' + caminho;
+
+test('produto: EN de Instagram e WhatsApp é Paggins', () => {
+    assert.equal(alvo.plataforma({ funil: url('/aff/insta-stalker/en') }), 'paggins');
+    assert.equal(alvo.plataforma({ funil: url('/aff/whatsapp/en') }), 'paggins');
+});
+
+test('produto: outros idiomas de Instagram e WhatsApp são PerfectPay', () => {
+    assert.equal(alvo.plataforma({ funil: url('/aff/insta-stalker/pt') }), 'perfectpay');
+    assert.equal(alvo.plataforma({ funil: url('/aff/whatsapp/es-iso') }), 'perfectpay');
+});
+
+test('produto: Tinder, Snapchat e Vireon são PerfectPay', () => {
+    assert.equal(alvo.plataforma({ funil: url('/aff/tinder-spy/en') }), 'perfectpay');
+    assert.equal(alvo.plataforma({ funil: url('/aff/snap-stalker/fr') }), 'perfectpay');
+    assert.equal(alvo.plataforma({ funil: 'https://vireon.app/dfc' }), 'perfectpay');
+});
+
+test('produto: Cash Club é Paggins', () => {
+    assert.equal(alvo.plataforma({ funil: 'https://cashclub.app/csc' }), 'paggins');
+});
+
+test('produto: checkout_uuid em formato UUID é Paggins, mesmo sem funil', () => {
+    assert.equal(alvo.plataforma({ funil: '', checkout_uuid: '9b224c54-d64f-411a-930a-c607628d5de1' }), 'paggins');
+});
+
+test('produto: funil fora do padrão não identifica checkout', () => {
+    assert.equal(alvo.plataforma({ funil: 'https://tryfidelo.pro/qualquer-coisa' }), '');
+    assert.equal(alvo.plataforma({}), '');
+});
+
+test('produto: parâmetros seguem a plataforma, nunca um fixo', () => {
+    assert.deepEqual(alvo.parametros({ funil: url('/aff/insta-stalker/en') }), ['aff']);
+    assert.deepEqual(alvo.parametros({ funil: url('/aff/insta-stalker/pt') }), ['ref', 'src']);
+    assert.deepEqual(alvo.parametros({ funil: 'https://x.com/fora' }), []);
+});
+
+test('produto: URL com query não confunde a leitura do canal', () => {
+    assert.equal(alvo.plataforma({ funil: url('/aff/tinder-spy/en?upsell=true') }), 'perfectpay');
+});

@@ -389,7 +389,7 @@
     transition:grid-template-columns .42s cubic-bezier(.22,1,.36,1)}
   .side{position:sticky;top:0;height:100vh;overflow:hidden;padding:28px 16px 20px;
     border-right:1px solid #1A314B;color:#E6F3FB;display:flex;flex-direction:column;
-    background:#0d1e37 url("/afiliados/meu-fundo.png") center top / cover no-repeat}
+    background:#0d1e37 url("/afiliados/assets/meu-fundo.png") center top / cover no-repeat}
   .side .nm{color:#fff}
   .side .tag{color:#94A3B8}
   .side-toggle{margin-left:auto;flex:0 0 auto;width:32px;height:32px;border-radius:10px;
@@ -487,7 +487,7 @@
     .app.menu-aberto .side-toggle .ico-burger{opacity:0;transform:rotate(90deg) scale(.7)}
     .app.menu-aberto .side-toggle .ico-fechar{opacity:1;transform:none}
     .drawer{display:flex;flex-direction:column;position:fixed;top:var(--barra,64px);left:0;right:0;bottom:0;
-      z-index:30;background:#0D1E37 url("/afiliados/meu-fundo.png") center top / cover no-repeat;padding:8px 14px 20px;overflow:auto;
+      z-index:30;background:#0D1E37 url("/afiliados/assets/meu-fundo.png") center top / cover no-repeat;padding:8px 14px 20px;overflow:auto;
       transform:translateY(-100%);opacity:0;visibility:hidden;pointer-events:none;
       transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .32s ease,visibility 0s linear .42s}
     .app.menu-aberto .drawer{transform:none;opacity:1;visibility:visible;pointer-events:auto;
@@ -511,7 +511,7 @@
     .busca kbd{display:none}
   }
   .menu button.hidden,.abas button.hidden{display:none !important}
-  [data-tema="claro"] .drawer{background:#0D1E37 url("/afiliados/meu-fundo.png") center top / cover no-repeat}
+  [data-tema="claro"] .drawer{background:#0D1E37 url("/afiliados/assets/meu-fundo.png") center top / cover no-repeat}
   @media (prefers-reduced-motion:reduce){
     .app,.drawer,.side .brand,.brand-txt,.menu button > span:not(.ico),.side-cta,.side-cta button,
     .side-toggle .ico-recolher,.side-toggle .ico-burger,.side-toggle .ico-fechar{transition:none}
@@ -523,9 +523,9 @@
 <script>try{ if(localStorage.getItem("afl_side")==="fechado") document.getElementById("app").classList.add("side-fechado"); }catch(e){}</script>
 <aside class="side">
   <div class="brand">
-    <img class="brand-ico" src="/afiliados/logo.png" alt="ZappDetect">
+    <img class="brand-ico" src="/afiliados/assets/logo.png" alt="ZappDetect">
     <div class="brand-txt">
-      <img class="brand-lockup" src="/afiliados/logo+nome.png" alt="ZappDetect">
+      <img class="brand-lockup" src="/afiliados/assets/logo+nome.png" alt="ZappDetect">
       <div class="tag">Programa de Afiliados</div>
     </div>
     <button class="side-toggle" id="sideToggle" type="button" aria-label="Recolher menu" aria-expanded="true" aria-controls="menu" title="Recolher menu">

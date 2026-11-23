@@ -6,6 +6,7 @@ import { CHECKOUT, PRICES, ROUTES } from "@/lib/config";
 import { planFromHref, trackCheckout } from "@/lib/pixel";
 import { useUtms } from "@/lib/useUtms";
 import { usd } from "@/lib/formato";
+import { comGateway, gatewayDoFunil } from "@/lib/gateway";
 
 const BENEFITS = [
   { icon: "📏", label: "+5 to 7 cm" },
@@ -18,7 +19,15 @@ export default function Up3Page() {
   const { temUtm, externo } = useUtms();
   const hasUtm = temUtm;
   const acceptRef = useRef<HTMLAnchorElement | null>(null);
-  const href = externo(CHECKOUT.up3);
+  // Link do processador escolhido no painel (slot up3); sem escolha, o do build.
+  const [href, setHref] = useState(() => externo(CHECKOUT.up3));
+  useEffect(() => {
+    let vivo = true;
+    gatewayDoFunil("up3").then((escolha) => {
+      if (vivo) setHref(externo(comGateway(CHECKOUT.up3, escolha)));
+    });
+    return () => { vivo = false; };
+  }, [externo]);
 
   const [size, setSize] = useState(14);
   const [running, setRunning] = useState(false);
@@ -49,7 +58,7 @@ export default function Up3Page() {
 
   function decline() {
     if (hasUtm) {
-      const plan = planFromHref(CHECKOUT.up3);
+      const plan = planFromHref(href);
       if (plan) trackCheckout(plan.name, plan.value);
       window.location.href = href;
     } else router.push(`${ROUTES.thanks}${window.location.search}${window.location.hash}`);

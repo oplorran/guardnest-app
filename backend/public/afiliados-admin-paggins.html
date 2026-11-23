@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Afiliados Paggins — admin</title>
+<title>Afiliados Multi checkout — admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -103,7 +103,7 @@
   .wrap{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh;align-items:start}
   .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;overflow:hidden;
     padding:28px 16px 20px;border-right:1px solid #1A314B;color:#E6F3FB;
-    background:#0d1e37 url("/afiliados/meu-fundo.png") center top / cover no-repeat}
+    background:#0d1e37 url("/afiliados/assets/meu-fundo.png") center top / cover no-repeat}
   .main{min-width:0;padding:28px 40px 48px}
   h1{font-size:32px;margin:0 0 8px;letter-spacing:-.6px;font-weight:700;line-height:1.15}
   .sub{color:var(--muted);font-size:15px;margin:0 0 24px;line-height:1.55}
@@ -195,6 +195,32 @@
   .cat-off{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;
     background:var(--neutro-bg);color:var(--neutro-txt);border:1px solid var(--neutro-line)}
   .cat-url-edit{margin-top:2px}
+  /* ═══ Tabela de leitura: onde vai o código do afiliado ═══
+     Uma linha por funil/idioma/produto. A etiqueta de plataforma é o dado que
+     importa (define aff vs ref+src), então tem cor própria e é lida de longe. */
+  .ck-rolo{overflow-x:auto}
+  .ck-tab{width:100%;border-collapse:collapse;font-size:13px}
+  .ck-tab th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.04em;
+    text-transform:uppercase;color:var(--muted2);padding:8px 10px;
+    border-bottom:1px solid var(--line);white-space:nowrap}
+  .ck-tab td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  .ck-tab tr:last-child td{border-bottom:0}
+  .ck-tab tbody tr:hover{background:var(--panel2)}
+  .ck-tab tr.ck-grupo td{background:var(--panel2);font-weight:700;font-size:12px;
+    letter-spacing:.05em;text-transform:uppercase;color:var(--muted2);padding:7px 10px}
+  .ck-prod{font-weight:600;white-space:nowrap}
+  .ck-link{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+    word-break:break-all;color:var(--muted2);max-width:430px;display:block}
+  .ck-tag{font:inherit;font-size:11px;font-weight:700;letter-spacing:.03em;padding:2px 8px;
+    border-radius:999px;white-space:nowrap;border:1px solid transparent}
+  .ck-tag.pg{background:#7c3aed1f;color:#a78bfa;border-color:#7c3aed55}
+  .ck-tag.pp{background:#0891b21f;color:#22d3ee;border-color:#0891b255}
+  .ck-tag.outro{background:#f59e0b1f;color:#fbbf24;border-color:#f59e0b55}
+  .ck-par{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;white-space:nowrap}
+  .ck-par.pg{color:#a78bfa}
+  .ck-par.pp{color:#22d3ee}
+  .ck-par.outro{color:#fbbf24}
+  .ck-vazio{color:#fbbf24;font-style:italic}
   /* ═══ Seletor de produtos do afiliado ═══
      Era uma pilha de checkbox cru, agrupada pelo caminho técnico
      ("aff / insta-stalker / en") que o admin tinha que decodificar, sem busca
@@ -241,7 +267,7 @@
      cima — nos dois temas. */
   #loginBox{max-width:400px;margin:64px auto;padding:0;overflow:hidden}
   #loginBox .login-marca{display:flex;align-items:center;gap:11px;padding:26px 28px;
-    background:#0D1E37 url("/afiliados/meu-fundo.png") center top / cover no-repeat;
+    background:#0D1E37 url("/afiliados/assets/meu-fundo.png") center top / cover no-repeat;
     border-bottom:1px solid #223651}
   #loginBox .login-marca img{display:block;height:44px;width:auto}
   #loginBox .login-corpo{padding:24px 28px 28px}
@@ -558,7 +584,7 @@
 
 <div id="loginBox" class="card hidden">
   <div class="login-marca">
-    <img src="/afiliados/logo+nome.png" alt="ZappDetect">
+    <img src="/afiliados/assets/logo+nome.png" alt="ZappDetect">
   </div>
   <div class="login-corpo">
   <h1 style="font-size:22px">Acesso admin</h1>
@@ -575,7 +601,7 @@
 <div class="wrap hidden" id="app">
   <aside class="side">
     <div class="brand">
-      <img class="brand-lockup" src="/afiliados/logo+nome.png" alt="ZappDetect">
+      <img class="brand-lockup" src="/afiliados/assets/logo+nome.png" alt="ZappDetect">
       <div class="brand-txt">
         <div class="tag">Admin do programa de afiliados</div>
       </div>
@@ -603,6 +629,9 @@
       <button type="button" role="tab" data-aba="produtos" aria-selected="false" aria-controls="tab-produtos" id="btnAbaProdutos">
         <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span>
         Produtos</button>
+      <button type="button" role="tab" data-aba="codigo" aria-selected="false" aria-controls="tab-codigo" id="btnAbaCodigo">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg></span>
+        Checkout</button>
       <button type="button" role="tab" data-aba="ferramentas" aria-selected="false" aria-controls="tab-ferramentas" id="btnAbaFerramentas">
         <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 1 5.4 5.2L10 20.6a2.3 2.3 0 0 1-3.2-3.2L16.9 7.3"/><path d="M14.5 5.5 17 3"/></svg></span>
         Ferramentas</button>
@@ -615,8 +644,8 @@
 
   <div class="main">
 
-  <h1>Afiliados <span style="color:var(--accent-txt);font-size:0.65em;vertical-align:middle;">PAGGINS</span></h1>
-  <p class="sub">Afiliados da plataforma Paggins — separados do painel PerfectPay.</p>
+  <h1>Afiliados <span style="color:var(--accent-txt);font-size:0.65em;vertical-align:middle;">MULTI CHECKOUT</span></h1>
+  <p class="sub">Programa de afiliados com checkout Paggins e PerfectPay — o link já sai com o código da plataforma do funil.</p>
 
     <section class="painel on" role="tabpanel" id="tab-visao" aria-labelledby="btnAbaVisao">
     <h2>Visão geral</h2>
@@ -783,16 +812,17 @@
   <section class="painel" role="tabpanel" id="tab-produtos" aria-labelledby="btnAbaProdutos">
   <h2>Produtos</h2>
 
-  <!-- ═══ Produtos Paggins ═══
+  <!-- ═══ Produtos do programa ═══
        `open` fixo: a aba já é só de produtos, então esconder o conteúdo atrás de
        um clique só somava um passo. -->
   <div class="card" id="secProdutos">
     <div class="cat-topo">
       <div>
         <label style="margin:0;font-size:15px;color:var(--txt);font-weight:600">Catálogo de checkouts</label>
-        <div class="note" style="margin-top:4px">Cada cartão é a página real do funil. O link do afiliado sai do
-          que estiver marcado como <b>cadastrado</b>, no formato <code>URL do funil + ?aff=CODIGO</code> —
-          o checkout é resolvido dentro do próprio funil.</div>
+        <div class="note" style="margin-top:4px">Cada cartão é a página real do funil. O link do afiliado usa o
+          <b>código e o parâmetro do checkout daquele funil</b>: <code>?aff=</code> se o checkout é
+          Paggins, <code>?ref=&src=</code> se é PerfectPay. O código sai traduzido quando o afiliado não
+          tem o da plataforma do funil.</div>
       </div>
       <div class="cat-conta" id="catConta"></div>
     </div>
@@ -828,13 +858,49 @@
 
   </section>
 
+  <!-- ═══ Onde vai o código do afiliado ═══
+       Inventário SÓ DE LEITURA: para cada funil, idioma e produto (front e
+       upsells, inclusive Cash Club e Vireon), mostra o checkout que ele abre e o
+       parâmetro que aquele checkout aceita. Nada cadastra aqui — o link vem do
+       código, e o parâmetro é derivado do host: paggins.com leva `?aff=CODE`,
+       centerpag/perfectpay leva `?ref=CODE&src=CODE`. -->
+  <section class="painel" role="tabpanel" id="tab-codigo" aria-labelledby="btnAbaCodigo">
+  <h2>Onde vai o código do afiliado</h2>
+
+  <div class="card">
+    <p class="note" style="margin:0 0 12px">
+      Lista de leitura do que está no código. Não se cadastra nada aqui: o link de cada
+      funil/produto fica no próprio HTML/rota, e o parâmetro é decidido pelo
+      <b>host do checkout</b> — <b>paggins.com</b> recebe <code>?aff=CODIGO</code>;
+      <b>centerpag / perfectpay</b> recebem <code>?ref=CODIGO&amp;src=CODIGO</code>.
+      Se um link aparecer como <b>outro</b>, o código do afiliado não é anexado nele.
+      Para trocar um checkout, mexa no código.
+    </p>
+    <div class="row" style="align-items:flex-end">
+      <div>
+        <label for="ckBusca">Filtrar</label>
+        <input id="ckBusca" placeholder="funil, idioma, produto ou link" autocomplete="off">
+      </div>
+      <div style="flex:0 0 auto">
+        <label>&nbsp;</label>
+        <button class="btn" id="btnCkRecarregar" type="button" style="white-space:nowrap">Recarregar</button>
+      </div>
+    </div>
+    <div id="ckResumo" class="note" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <div id="ckTabela"></div>
+  </div>
+  </section>
+
   <section class="painel" role="tabpanel" id="tab-afiliados" aria-labelledby="btnAbaAfiliados">
   <h2>Afiliados</h2>
 
-  <!-- ═══ Cadastrar afiliado Paggins ═══ -->
+  <!-- ═══ Cadastrar afiliado Multi checkout ═══ -->
   <details class="card" id="manut" open>
     <summary style="cursor:pointer;color:var(--muted);font-size:14px">
-      👤 Cadastrar afiliado Paggins</summary>
+      👤 Cadastrar afiliado</summary>
     <div class="nums" id="inventario" style="margin-top:18px"></div>
     <div class="note" id="cobertura"></div>
     <div style="margin-top:16px">
@@ -849,9 +915,16 @@
         </div>
       </div>
       <div style="margin-top:12px">
-        <label for="cadCodigo">Código do afiliado</label>
+        <label for="cadCodigo">Código do afiliado (Paggins)</label>
         <input id="cadCodigo" type="text" placeholder="Ex.: GUSTAV6BA2" autocomplete="off" style="max-width:300px">
         <div class="note" style="margin-top:4px">O código entra no link final (<code>?aff=CÓDIGO</code>) de cada produto marcado.</div>
+      </div>
+      <div style="margin-top:12px">
+        <label for="cadCodigoPP">Código do afiliado (PerfectPay) <span style="color:var(--muted2)">(opcional)</span></label>
+        <input id="cadCodigoPP" type="text" placeholder="Ex.: PPAB7FVD" autocomplete="off" style="max-width:300px">
+        <div class="note" style="margin-top:4px">Com os dois códigos, o afiliado anuncia em qualquer funil: o link usa o
+          código da plataforma do checkout (<code>?aff=</code> na Paggins, <code>?ref=</code> na PerfectPay) e o par é
+          traduzido sozinho. Sem este, os funis da PerfectPay não creditam ninguém.</div>
       </div>
       <div style="margin-top:16px">
         <label for="cadProdBusca">Produtos que este afiliado promove:</label>
@@ -873,7 +946,7 @@
     <div style="margin-top:16px">
       <label for="gerCodigo">Código do afiliado</label>
       <div class="row" style="align-items:flex-end;gap:8px">
-        <input id="gerCodigo" type="text" placeholder="Ex.: GUSTAV6BA2" autocomplete="off" style="max-width:300px">
+        <input id="gerCodigo" type="text" placeholder="Ex.: GUSTAV6BA2 ou PPAB7FVD" autocomplete="off" style="max-width:300px">
         <button class="btn" id="btnBuscarAfiliado" style="white-space:nowrap">Buscar</button>
       </div>
       <div id="gerInfo" style="margin-top:12px"></div>
@@ -964,8 +1037,9 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
   function headers(){ return { Authorization: "Bearer " + token, "Content-Type": "application/json" }; }
 
-  // Painel Paggins: toda chamada GET recebe ?plataforma=paggins, e POST
-  // recebe plataforma: 'paggins' no body.
+  // Multi checkout: o painel fala as duas plataformas (Paggins e PerfectPay).
+  // O GET segue filtrado por plataforma para não misturar as listas de código,
+  // e o POST leva plataforma: 'paggins' como padrão no body.
   var PLATAFORMA = 'paggins';
   function api(path, opts){
     // GET: injeta plataforma na query string
@@ -2117,10 +2191,9 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
   function aviso(tipo, txt){ return '<div class="aviso ' + tipo + '">' + esc(txt) + "</div>"; }
 
-  // ─── Importação por colagem / upload (só existe no painel PerfectPay) ──
-  // No Paggins os botões de importação foram substituídos pelo sistema de
-  // produtos gerenciados. Os event listeners só se vinculam se os elementos
-  // existirem no DOM.
+  // ─── Importação por colagem / upload ──
+  // O painel é multi checkout: serve Paggins e PerfectPay. Cada gravação leva a
+  // plataforma escolhida, porque o formato do código já diz de quem ele é.
   if ($("btnConferir")) {
     function corpo(aplicar){
       return JSON.stringify({
@@ -2342,7 +2415,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     $("saida").innerHTML = html;
   }
 
-  // ═══ Produtos Paggins ═══════════════════════════════════════════════
+  // ═══ Produtos do programa ═══════════════════════════════════════════
   var _produtosCache = [];
   var _gerMarcados = null; // produtos já atribuídos ao afiliado em edição
 
@@ -2639,13 +2712,71 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var m = /\/aff\/[^\/]+\/([a-z]{2}(?:-iso)?)\//.exec(url || "");
     return m ? m[1].toUpperCase().replace("-ISO", " (ISO)") : null;
   }
-  // Funil + ?aff=CODIGO, do mesmo jeito que o painel do afiliado monta.
-  // teste=1 força o funil (sem white page) para conferir o link.
+  // Link do produto com o código do checkout DELE.
+  //
+  // O parâmetro e o código seguem a plataforma do checkout do funil: Paggins
+  // recebe ?aff=, PerfectPay recebe ?ref=&src=. O afiliado pode ter os dois
+  // códigos; quando o dele é da outra plataforma, o servidor traduz pelo par que
+  // ele tem cadastrado. O cache vale só para este painel e é por código: o
+  // seletor redesenha a cada tecla.
+  var _tradCache = {};   // chave -> código traduzido (já resolvido)
+  var _tradPend = {};    // chave -> promise em voo
+
+  function paramLink(plataforma) {
+    return plataforma === "paggins" ? ["aff"] : plataforma === "perfectpay" ? ["ref", "src"] : [];
+  }
+
+  /** Plataforma do próprio código (`PPA...` = PerfectPay). */
+  function plataformaDoCodigo(codigo) {
+    return /^PPA/.test(codigo || "") ? "perfectpay" : "paggins";
+  }
+
+  /**
+   * Código que vai no link: o do afiliado quando já é da plataforma do checkout,
+   * senão o traduzido. Síncrono — sem cache ainda, devolve o cru e dispara a
+   * tradução; `aoChegar` é chamado uma única vez, quando ela resolve.
+   */
+  function codigoEfetivo(produto, codigo, aoChegar) {
+    if (!codigo || !produto.plataforma) return codigo;
+    if (plataformaDoCodigo(codigo) === produto.plataforma) return codigo;
+    var chave = produto.plataforma + "|" + codigo;
+    if (_tradCache[chave]) return _tradCache[chave];
+    if (!_tradPend[chave]) {
+      var q = "?destino=" + encodeURIComponent(produto.plataforma) + "&aff=" + encodeURIComponent(codigo);
+      _tradPend[chave] = fetch("/api/checkout/codigo" + q)
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          var trad = (d && d.codigo) || "";
+          if (trad) _tradCache[chave] = trad;
+          return trad;
+        })
+        .catch(function(){ return ""; })
+        .then(function(trad){
+          delete _tradPend[chave];
+          if (trad && trad.toUpperCase() !== codigo.toUpperCase() && aoChegar) aoChegar();
+          return trad;
+        });
+    }
+    return codigo;
+  }
+
+  // Monta o link com o parâmetro da plataforma. Sem código (só prévia do funil)
+  // devolve a URL limpa; checkout não identificado também: aí o código não é
+  // anexado, porque o parâmetro certo é desconhecido.
+  function linkComCodigo(url, codigo, plataforma) {
+    if (!codigo) return url;
+    var params = paramLink(plataforma);
+    if (!params.length) return url;
+    var u = url.replace(/#.*$/, "");
+    var sep = u.indexOf("?") === -1 ? "?" : "&";
+    return u + sep + params.map(function(k){
+      return k + "=" + encodeURIComponent(codigo);
+    }).join("&") + "&teste=1";
+  }
+
   function linkDoProduto(produto, codigo) {
     if (!produto.funil) return null;
-    if (!codigo) return produto.funil;
-    return produto.funil.replace(/#.*$/, "") +
-      (produto.funil.indexOf("?") === -1 ? "?" : "&") + "aff=" + encodeURIComponent(codigo) + "&teste=1";
+    return linkComCodigo(produto.funil, codigo, produto.plataforma);
   }
   function codigoDoAlvo(alvo) {
     if (alvo === "cad") return ($("cadCodigo").value || "").trim().toUpperCase();
@@ -2671,6 +2802,18 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var buscaAtual = filtro != null ? filtro : ((box.querySelector(".pick-busca") || {}).value || "");
     var marcados = produtosMarcados(alvo);
     var codigo = codigoDoAlvo(alvo);
+
+    // Redesenho por tradução de código: agrupado num tique só, porque cada
+    // produto da outra plataforma pode chegar em momento diferente.
+    var _agenda = null;
+    function redesenha() {
+      if (_agenda) return;
+      _agenda = setTimeout(function() {
+        _agenda = null;
+        if (!document.contains(box) || !box.querySelector(".pick-lista")) return;
+        renderPick(alvo);
+      }, 30);
+    }
 
     if (!_produtosCache.length) {
       box.innerHTML = "<div class='pick-vazio'>Nenhum produto cadastrado ainda.<br>" +
@@ -2713,12 +2856,18 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         h += "<div class='pick-grupo'>" + (tag ? "<span class='tag " + tag + "'>" + rotulo + "</span>" : rotulo) + "</div>";
         porCanal[canal].forEach(function(p) {
           var idioma = idiomaDoFunil(p.funil);
-          var link = linkDoProduto(p, codigo);
+          var codProd = codigoEfetivo(p, codigo, redesenha);
+          var link = linkDoProduto(p, codProd);
+          var selo = p.plataforma === "paggins"
+            ? "<span class='ck-tag pg'>Paggins · ?aff=</span>"
+            : p.plataforma === "perfectpay"
+              ? "<span class='ck-tag pp'>PerfectPay · ?ref=&src=</span>"
+              : "<span class='ck-tag outro'>checkout não identificado</span>";
           h += "<label class='pick-prod" + (marcados[p.id] ? " on" : "") + "'>" +
             "<input type='checkbox' value='" + p.id + "' data-prod-id='" + p.id + "'" +
               (marcados[p.id] ? " checked" : "") + ">" +
             "<span class='pick-txt'><span class='pick-nome'>" + esc(p.nome) +
-              (idioma ? " <span class='tag'>" + esc(idioma) + "</span>" : "") + "</span>" +
+              (idioma ? " <span class='tag'>" + esc(idioma) + "</span>" : "") + " " + selo + "</span>" +
               (link
                 ? "<span class='pick-link'>" + esc(link) + "</span>"
                 : "<span class='pick-link'>⚠️ sem URL de funil — o link não será montado</span>") +
@@ -2922,21 +3071,30 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       var nome = ($("cadNome").value || "").trim();
       var email = ($("cadEmail").value || "").trim();
       var codigo = ($("cadCodigo").value || "").trim().toUpperCase();
+      var codigoPP = ($("cadCodigoPP").value || "").trim().toUpperCase();
       if (!email) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Preencha o e-mail.</span>"; return; }
-      if (!codigo) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Preencha o código.</span>"; return; }
+      if (!codigo) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Preencha o código Paggins.</span>"; return; }
+      if (codigoPP && codigoPP === codigo) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Os dois códigos estão iguais.</span>"; return; }
       var ids = [];
       ($("cadPick").querySelectorAll("input:checked") || []).forEach(function(cb){ ids.push(Number(cb.value)); });
       if (!ids.length) { $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Selecione pelo menos um produto.</span>"; return; }
       fetch("/api/admin/afiliados/paggins/cadastrar", {
         method: "POST", headers: headers(),
-        body: JSON.stringify({ nome: nome, email: email, codigo: codigo, produto_ids: ids })
+        body: JSON.stringify({ nome: nome, email: email, codigo: codigo, codigo_outro: codigoPP, produto_ids: ids })
       }).then(function(r){ return r.json(); }).then(function(d){
         if (d.ok) {
-          $("saidaCad").innerHTML = "<span style='color:var(--ok)'>✅ Afiliado <b>" + esc(codigo) + "</b> cadastrado com " + d.produtos + " produto(s).</span>";
-          $("cadNome").value = ""; $("cadEmail").value = ""; $("cadCodigo").value = "";
+          $("saidaCad").innerHTML = "<span style='color:var(--ok)'>✅ Afiliado <b>" + esc(codigo) + "</b>" +
+            (d.codigo_outro ? " + <b>" + esc(d.codigo_outro) + "</b> (PerfectPay)" : "") +
+            " cadastrado com " + d.produtos + " produto(s).</span>";
+          $("cadNome").value = ""; $("cadEmail").value = ""; $("cadCodigo").value = ""; $("cadCodigoPP").value = "";
           renderPick("cad");
         } else {
-          $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Erro: " + esc(d.motivo || "desconhecido") + "</span>";
+          var motivos = {
+            codigo_paggins_invalido: "Código Paggins em formato inválido (letras + dígito, ex.: GUSTAV6BA2).",
+            codigo_perfectpay_invalido: "Código PerfectPay em formato inválido (PPA + alfanuméricos).",
+            codigos_iguais: "Os dois códigos estão iguais."
+          };
+          $("saidaCad").innerHTML = "<span style='color:var(--bad)'>Erro: " + esc(motivos[d.motivo] || d.motivo || "desconhecido") + "</span>";
         }
       });
     }
@@ -2959,10 +3117,19 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
           var atuais = {};
           (d.produtos || []).forEach(function(p){ atuais[p.id] = true; });
 
+          // Mostra os dois códigos do afiliado: é o par que faz a atribuição
+          // funcionar nos funis das duas plataformas.
+          var pares = (d.codigos || [cod]).map(function(c){
+            var plat = /^PPA/.test(c) ? "PerfectPay" : "Paggins";
+            return "<code>" + esc(c) + "</code> <span class='note'>(" + plat + ")</span>";
+          }).join(" · ");
           var qtd = d.produtos.length;
-          $("gerInfo").innerHTML = qtd
-            ? "<span style='color:var(--ok)'>Código <b>" + esc(cod) + "</b> — " + qtd + " produto(s) atribuído(s).</span>"
-            : "<span style='color:var(--muted)'>Código <b>" + esc(cod) + "</b> — nenhum produto ainda. Marque abaixo e salve.</span>";
+          $("gerInfo").innerHTML = (qtd
+            ? "<span style='color:var(--ok)'>" + qtd + " produto(s) atribuído(s).</span>"
+            : "<span style='color:var(--muted)'>Nenhum produto ainda. Marque abaixo e salve.</span>")
+            + "<br><span class='note'>" + (d.nome ? esc(d.nome) + " — " : "")
+            + (d.email ? esc(d.email) + "<br>" : "") + "Códigos: " + pares + "</span>" +
+            ((d.codigos || []).length < 2 ? "<br><span class='note' style='color:var(--warn-txt)'>Só um código: falta o da outra plataforma.</span>" : "");
 
           $("gerProdutos").dataset.codigo = cod;
           _gerMarcados = atuais;
@@ -2999,10 +3166,111 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   });
 
   // Carrega produtos ao iniciar (após login)
+  /* ------------------------------------------- checkout por funil (processador) */
+  // Escolha do processador por funil/idioma + URL de cada produto. A escolha fica
+  // em `app_settings` e é lida pelo funil a cada clique, então salvar aqui vale
+  // na hora para o visitante — sem rebuild.
+  // ═══ Onde vai o código do afiliado (só leitura) ═══
+  // A tabela vem do backend, que lê os links do próprio código. Nada é salvo
+  // aqui: mexeu no link? a tabela mostra na próxima carga.
+  var CK_LINHAS = null;
+
+  var CK_ROTULO_FUNIL = {
+    whatsapp: "WhatsApp Detective", instagram: "Instagram Stalker",
+    tinder: "Tinder Spy", snapchat: "Snapchat Stalker",
+    cashclub: "Cash Club", vireon: "Vireon Protocol"
+  };
+  var CK_ROTULO_PRODUTO = {
+    front: "venda (front)", basic: "básico", complete: "completo", essential: "essencial",
+    discount: "desconto", vip: "VIP", up1: "upsell 1", up2: "upsell 2", up3: "upsell 3",
+    up4: "upsell 4", up5: "upsell 5", up6: "upsell 6", up7: "upsell 7"
+  };
+  var CK_ROTULO_PLATAFORMA = { paggins: "Paggins", perfectpay: "PerfectPay/Centerpag", outro: "outro" };
+
+  function ckRotulo(mapa, chave) {
+    return mapa[chave] || chave;
+  }
+
+  /** Explica em uma frase o que acontece com o código naquele link. */
+  function ckExplica(linha) {
+    if (!linha.link) return "Sem link configurado: o CTA de checkout não abre.";
+    if (linha.plataforma === "outro") return "Host fora das processadoras: o código não é anexado.";
+    if (linha.plataforma === "paggins") return "Recebe o código como ?aff=…";
+    return "Recebe o código como ?ref=…&src=…";
+  }
+
+  function ckLinha(linha) {
+    var tag = "<span class='ck-tag " + (linha.plataforma === "paggins" ? "pg" : linha.plataforma === "perfectpay" ? "pp" : "outro") + "'>" +
+      esc(ckRotulo(CK_ROTULO_PLATAFORMA, linha.plataforma)) + "</span>";
+    var par = linha.parametro === "-"
+      ? "<span class='ck-par outro'>—</span>"
+      : "<span class='ck-par " + (linha.parametro === "aff" ? "pg" : "pp") + "'>?" +
+        esc(linha.parametro === "aff" ? "aff=CODIGO" : "ref=CODIGO&src=CODIGO") + "</span>";
+    var link = linha.link
+      ? "<a class='ck-link' href='" + esc(linha.link) + "' target='_blank' rel='noopener noreferrer'>" + esc(linha.link) + "</a>"
+      : "<span class='ck-vazio'>— sem link —</span>";
+    return "<tr><td class='ck-prod'>" + esc(ckRotulo(CK_ROTULO_PRODUTO, linha.produto)) + "</td>" +
+      "<td>" + tag + "</td><td>" + par + "</td>" +
+      "<td>" + link + "<div class='note' style='margin-top:3px'>" + esc(ckExplica(linha)) + "</div></td></tr>";
+  }
+
+  function ckPinta() {
+    var el = $("ckTabela"); if (!el) return;
+    if (!CK_LINHAS) { el.innerHTML = "<div class='note'>Carregando…</div>"; return; }
+    var busca = ($("ckBusca").value || "").trim().toLowerCase();
+    var visiveis = CK_LINHAS.filter(function(l) {
+      if (!busca) return true;
+      return [l.funil, l.idioma, l.produto, l.link, l.plataforma, l.origem].join(" ").toLowerCase().indexOf(busca) !== -1;
+    });
+    if (!visiveis.length) { el.innerHTML = "<div class='note'>Nada encontrado para o filtro.</div>"; return; }
+    var html = [];
+    var funilAtual = null;
+    visiveis.forEach(function(l) {
+      if (l.funil !== funilAtual) {
+        funilAtual = l.funil;
+        html.push("<tr class='ck-grupo'><td colspan='4'>" + esc(ckRotulo(CK_ROTULO_FUNIL, l.funil)) + "</td></tr>");
+      }
+      html.push(ckLinha(l));
+    });
+    el.innerHTML = "<div class='ck-rolo'><table class='ck-tab'><thead><tr>" +
+      "<th>Produto</th><th>Plataforma</th><th>Parâmetro do código</th><th>Checkout</th>" +
+      "</tr></thead><tbody>" + html.join("") + "</tbody></table></div>";
+  }
+
+  function ckCarrega() {
+    if (!$("ckTabela")) return;
+    $("ckTabela").innerHTML = "<div class='note'>Carregando…</div>";
+    api("/api/admin/checkout-mapa").then(function(d) {
+      if (!d || !d.ok) { $("ckTabela").innerHTML = "<div class='note'>Erro ao carregar: " + esc(d && d.erro || "desconhecido") + "</div>"; return; }
+      CK_LINHAS = d.linhas || [];
+      var r = d.resumo || {};
+      var partes = [];
+      if (r.paggins) partes.push(r.paggins + " em checkout Paggins (aff)");
+      if (r.perfectpay) partes.push(r.perfectpay + " em PerfectPay (ref+src)");
+      if (r.outro) partes.push(r.outro + " sem código");
+      $("ckResumo").innerHTML = d.total + " checkouts mapeados: " + esc(partes.join(" · ")) +
+        (d.semLink ? " · <b style='color:#fbbf24'>" + d.semLink + " sem link configurado</b>" : "");
+      ckPinta();
+    }).catch(function(e) {
+      $("ckTabela").innerHTML = "<div class='note'>Erro ao carregar: " + esc(e.message) + "</div>";
+    });
+  }
+
+  if ($("btnCkRecarregar")) $("btnCkRecarregar").addEventListener("click", ckCarrega);
+  if ($("ckBusca")) $("ckBusca").addEventListener("input", ckPinta);
+
+  // Carrega também ao abrir a aba, sem depender do login ter terminado depois
+  // do carregamento da página (e sem repetir se a tabela já estiver preenchida).
+  document.addEventListener("click", function(e) {
+    var b = e.target.closest && e.target.closest('[data-aba="codigo"]');
+    if (b && CK_LINHAS === null) ckCarrega();
+  });
+
   var _telaAppOriginal = telaApp;
   telaApp = function() {
     _telaAppOriginal();
     try { carregaProdutos(); } catch(e) { console.error("[paggins] carregaProdutos:", e); }
+    try { ckCarrega(); } catch(e) { console.error("[paggins] ckCarrega:", e); }
   };
 
   // O código digitado entra no link exibido em cada produto.

@@ -357,6 +357,16 @@ async function certificadoPermitido(domain) {
     return rows.length > 0;
 }
 
+let _sincronizando = null;
+async function aquecer() {
+    if (_sincronizando) return _sincronizando;
+    _sincronizando = garanteTabela()
+        .then(sincroniza)
+        .catch(() => {})
+        .finally(() => { _sincronizando = null; });
+    return _sincronizando;
+}
+
 // Outra instância pode ter ativado o domínio. O domainGuard lê este conjunto
 // de forma síncrona, então ele se atualiza sozinho a cada meio minuto.
 garanteTabela().catch(() => {});
@@ -373,6 +383,7 @@ module.exports = {
     gravarPixel,
     pixelPara,
     aplicarNoCapi,
+    aquecer,
     verificar,
     remover,
     baseDe,

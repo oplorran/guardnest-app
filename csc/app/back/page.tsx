@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CHECKOUTS, TIER_DOWN, TIER_PRICE, checkoutUrl, goExternal, readState } from "@/lib/funnel";
+import { CHECKOUTS, FRONT_CHECKOUT_PP, TIER_DOWN, TIER_PRICE, checkoutUrl, gatewayDoFunil, goExternal, readState } from "@/lib/funnel";
 import type { PriceTier } from "@/lib/funnel";
 import { track, trackingParams } from "@/lib/track";
 
@@ -14,9 +14,11 @@ export default function Back() {
 
   const price = down ? TIER_DOWN[tier] : TIER_PRICE[tier];
 
-  const go = () => {
+  const go = async () => {
     track("back_checkout_click", { tier, down, price, ...trackingParams() });
-    goExternal(checkoutUrl(down ? CHECKOUTS[tier].down : CHECKOUTS[tier].full, { upsell: true }));
+    const gw = await gatewayDoFunil();
+    const alvo = gw.gateway === "perfectpay" && !gw.gatewayUrl ? FRONT_CHECKOUT_PP : (down ? CHECKOUTS[tier].down : CHECKOUTS[tier].full);
+    goExternal(checkoutUrl(alvo, { upsell: true, ...gw }));
   };
 
   return (

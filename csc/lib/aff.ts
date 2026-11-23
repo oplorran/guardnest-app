@@ -87,9 +87,12 @@ function aceitaCodigo(url: string): boolean {
  * Devolve a URL com o código do afiliado da sessão, sem sobrescrever código que
  * já esteja nela (o `acceptUrl`/`declineUrl` injetado pela Paggins já vem com o
  * dele, e usar dois é pior que usar um).
+ *
+ * `traduzido` é o código já convertido para a plataforma do destino. Vale mais
+ * que o da sessão: código da Paggins não existe na PerfectPay.
  */
-export function comAff(url: string): string {
-  const codigo = affAtual();
+export function comAff(url: string, traduzido?: string): string {
+  const codigo = traduzido || affAtual();
   if (!codigo || !aceitaCodigo(url)) return url;
 
   try {
@@ -97,7 +100,14 @@ export function comAff(url: string): string {
     for (const p of PARAMS) {
       if (u.searchParams.has(p)) return u.toString();
     }
-    u.searchParams.set(HOSTS_PAGGINS.some((d) => (hostDe(url) || "").endsWith(d)) ? "aff" : "ref", codigo);
+    if (HOSTS_PAGGINS.some((d) => (hostDe(url) || "").endsWith(d))) {
+      u.searchParams.set("aff", codigo);
+    } else {
+      // `src` é o slot de atribuição da PerfectPay: um valor antigo ali divide
+      // a atribuição. Vai o mesmo código do `ref`.
+      u.searchParams.set("ref", codigo);
+      u.searchParams.set("src", codigo);
+    }
     return u.toString();
   } catch {
     return url;

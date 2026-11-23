@@ -1,0 +1,41 @@
+---
+description: Fluxo obrigatório de resposta antes de mexer em arquivo
+globs:
+alwaysApply: true
+---
+
+# Responda primeiro, edite depois
+
+## Regra
+
+Toda tarefa segue esta ordem:
+
+1. **Responder a pergunta direto.** Se o pedido é de conferência ("mudou o quê?",
+   "onde fica?", "por quê?"), a resposta vem antes de qualquer edição. Uma frase,
+   se bastar uma frase.
+2. **Plano em até 3 linhas**, só se houver trabalho de edição: o que vou mudar,
+   em quais arquivos, quantos.
+3. **Esperar o ok** antes de alterar arquivo, salvo quando o usuário já mandou
+   executar ("faça", "corrige", "aplica").
+4. **Executar**, e no fim listar o que mudou em arquivo por arquivo.
+5. **Não expandir escopo** sem avisar. Achou bug fora do pedido? Mencione e
+   pergunte, em vez de corrigir por conta própria.
+
+## Escopo
+
+- Pedido de conferência não autoriza implementação.
+- Uma pergunta ganha uma resposta; não um levantamento, não um servidor de teste,
+  não uma rodada de testes — a menos que o usuário peça ou que a mudança exija.
+
+## Método de edição
+
+- Prefira **um script Node** a regex em PowerShell. Regex em HTML grande quebra
+  silenciosamente (quebra de linha CRLF, comentário `//` colapsado, encoding).
+- Sempre validar a sintaxe do `<script>`/arquivo depois de editar HTML ou JS.
+- Em lote, contar antes as ocorrências do trecho-alvo e confirmar o número no fim.
+
+## Contexto deste repo
+
+- `backend/public/aff/` é **cópia física** gerada por `backend/_scripts/replica-aff.js`.
+  Toda edição no caminho direto exige rodar esse script, senão o `/aff` fica
+  defasado em silêncio. Gere e valide antes de dizer que terminou.

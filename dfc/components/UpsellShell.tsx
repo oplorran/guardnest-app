@@ -6,6 +6,7 @@ import { useUtms } from "@/lib/useUtms";
 import { planFromHref, trackCheckout } from "@/lib/pixel";
 import { usd } from "@/lib/formato";
 import { withBase } from "@/lib/base-path";
+import { comGateway, gatewayDoFunil } from "@/lib/gateway";
 
 type Pillar = { icon: string; title: string };
 
@@ -25,6 +26,8 @@ type Props = {
   selection: { title: string; detail: string };
   price: number;
   buyHref: string;
+  /** Slot do produto no painel admin (up1, up2, up3). */
+  slot: string;
   buyText: string;
   guarantee: string;
   declineText: string;
@@ -67,6 +70,7 @@ export function UpsellShell(props: Props) {
     selection,
     price,
     buyHref,
+    slot,
     buyText,
     guarantee,
     declineText,
@@ -77,23 +81,33 @@ export function UpsellShell(props: Props) {
   const router = useRouter();
   const { temUtm: hasUtm, externo } = useUtms();
   const acceptRef = useRef<HTMLButtonElement | null>(null);
+  // Link do processador escolhido no painel, quando houver; sem escolha fica o do
+  // build. Os slots batem com os nomes no admin (up1, up2, up3).
+  const [href, setHref] = useState(buyHref);
+  useEffect(() => {
+    let vivo = true;
+    gatewayDoFunil(slot).then((escolha) => {
+      if (vivo) setHref(comGateway(buyHref, escolha));
+    });
+    return () => { vivo = false; };
+  }, [buyHref, slot]);
 
   /** Buttons navigate via JS, so the click delegation cannot see the href. */
   function register() {
-    const plan = planFromHref(buyHref);
+    const plan = planFromHref(href);
     if (plan) trackCheckout(plan.name, plan.value);
   }
 
   /** With UTMs everything goes to checkout; without them we walk the funnel. */
   function accept() {
     register();
-    window.location.href = externo(buyHref);
+    window.location.href = externo(href);
   }
 
   function decline() {
     if (hasUtm) {
       register();
-      window.location.href = externo(buyHref);
+      window.location.href = externo(href);
     } else router.push(declineTo);
   }
 
@@ -160,7 +174,7 @@ export function UpsellShell(props: Props) {
             {intro}
           </p>
 
-          {verification && <Verification gate={verification} hasUtm={hasUtm} href={externo(buyHref)} />}
+          {verification && <Verification gate={verification} hasUtm={hasUtm} href={externo(href)} />}
 
           {preview && <Preview label={preview.label} items={preview.items} />}
 

@@ -1,4 +1,4 @@
-import { comAff } from "./aff";
+import { affAtual, comAff } from "./aff";
 
 export type Answers = Record<string, string | number>;
 
@@ -62,9 +62,54 @@ export function oneClickDecline(fallbackDecline: string): string {
   catch { return fallbackDecline; }
 }
 
+/**
+ * Plataforma dona do HOST do link. É ela que decide o parâmetro do afiliado:
+ * Paggins lê `aff`, PerfectPay lê `ref`/`src`. '' = link interno.
+ */
+function plataformaDoLink(url: string): "paggins" | "perfectpay" | "" {
+  try {
+    const h = new URL(url, window.location.origin).hostname.replace(/^www\./, "");
+    if (/(^|\.)(paggins\.com|api\.paggins\.com)$/i.test(h)) return "paggins";
+    if (/(^|\.)(centerpag\.com|perfectpay\.com\.br)$/i.test(h)) return "perfectpay";
+  } catch {
+    /* link inválido */
+  }
+  return "";
+}
+
+/** Plataforma dona do formato do código. '' = não identifica plataforma. */
+function plataformaDoCodigo(codigo: string): "paggins" | "perfectpay" | "" {
+  const c = String(codigo || "").trim().toUpperCase();
+  if (/^PPA[0-9A-Z]{3,}$/.test(c)) return "perfectpay";
+  if (/^[A-Z]{3,}(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,}$/.test(c)) return "paggins";
+  return "";
+}
+
+/**
+ * Código do afiliado traduzido para a plataforma do destino. Devolve o próprio
+ * código quando já é da plataforma do link (sem rede) e o código cru quando a
+ * tradução falha — atribuição não pode travar o clique.
+ */
+export async function codigoParaDestino(url: string): Promise<string> {
+  const dono = plataformaDoLink(url);
+  const codigo = affAtual() || "";
+  if (!dono || !codigo || plataformaDoCodigo(codigo) === dono) return codigo;
+  try {
+    const base = (process.env.NEXT_PUBLIC_BASE_PATH || "/csc").replace(/\/$/, "");
+    const r = await fetch(`${base}/api/checkout/codigo?destino=${dono}&aff=${encodeURIComponent(codigo)}`);
+    const d = (await r.json()) as { codigo?: string };
+    return (d && d.codigo) || codigo;
+  } catch {
+    return codigo;
+  }
+}
+
 /** Saída da chamada: o preço anunciado na VSL é fixo (US$ 29,90), como no original. */
 export const BACK_CHECKOUT_FULL = FRONT_CHECKOUT;
 export const BACK_CHECKOUT_DOWN = FRONT_CHECKOUT;
+
+/** Produto PerfectPay do front do Cash Club (usado quando o painel força PerfectPay). */
+export const FRONT_CHECKOUT_PP = "PPU38CQ7KHI";
 export const VSL_PRICE = 29.9;
 
 /** Tripwire do artigo `/wt` (US$ 1) — usa o mesmo front-end. */
@@ -139,25 +184,79 @@ export function scoreOf(answers: Answers, target: number) {
 }
 
 /**
+ * Gateway de checkout escolhido no painel admin para o funil, por idioma.
+ * `/api/checkout/gateway` fica no backend, então a página usada num domínio
+ * próprio de afiliado continua acertando o host da API.
+ *
+ * Devolve `{ gateway, url, aff }`; `gateway` vazio = funil segue o default do
+ * build, que hoje é sempre Paggins neste funil. `aff` é o código já traduzido
+ * para a plataforma do gateway: o código do afiliado Paggins não existe na
+ * PerfectPay, e vice-versa.
+ */
+export async function gatewayDoFunil(
+  idioma = "en"
+): Promise<{ gateway: string; gatewayUrl: string; aff: string }> {
+  try {
+    const base = (process.env.NEXT_PUBLIC_BASE_PATH || "/csc").replace(/\/$/, "");
+    const q = new URLSearchParams({ funil: "cashclub", idioma });
+    const aff = affAtual();
+    if (aff) q.set("aff", aff);
+    const r = await fetch(`${base}/api/checkout/gateway?${q.toString()}`);
+    const d = (await r.json()) as { ok?: boolean; gateway?: string; url?: string; aff?: string };
+    if (!d || !d.ok) return { gateway: "", gatewayUrl: "", aff: "" };
+    return { gateway: String(d.gateway || ""), gatewayUrl: String(d.url || ""), aff: String(d.aff || "") };
+  } catch {
+    return { gateway: "", gatewayUrl: "", aff: "" };
+  }
+}
+
+/**
  * Monta a URL de checkout. Aceita tanto o id legado do CenterPag quanto uma URL
  * absoluta (Paggins); a query de rastreio é anexada ao destino final.
  *
  * O código do afiliado entra aqui porque este é o único ponto por onde TODA saída
  * de checkout passa: `ref` para CenterPag, `aff` para Paggins.
+ *
+ * O checkout não é mais escolhido no painel: o alvo é o link do código. O
+ * código do afiliado entra aqui porque este é o único ponto por onde TODA saída
+ * de checkout passa, e vai no parâmetro do HOST: `aff` para Paggins, `ref`+`src`
+ * para CenterPag.
+ *
+ * `aff` é o código já traduzido pela API para a plataforma do link de destino.
+ * Com ele, o código da sessão é substituído: mandar um código Paggins como
+ * `ref` para a CenterPag não credita ninguém, porque são contas separadas.
  */
-export function checkoutUrl(target: string, opts: { email?: string; upsell?: boolean } = {}) {
-  const isAbsolute = /^https?:\/\//i.test(target);
-  const base = isAbsolute ? target : `https://go.centerpag.com/${target}`;
+export function checkoutUrl(
+  target: string,
+  opts: {
+    email?: string;
+    upsell?: boolean;
+    aff?: string;
+  } = {}
+) {
+  const alvo = target;
+  const isAbsolute = /^https?:\/\//i.test(alvo);
+  const base = isAbsolute ? alvo : `https://go.centerpag.com/${alvo}`;
   const url = new URL(base);
   if (opts.upsell) url.searchParams.set("upsell", "true");
   if (opts.email) url.searchParams.set("email", opts.email);
-  return comAff(url.toString());
+  return comAff(url.toString(), opts.aff);
 }
 
-/** Navega para fora do app sem mutar `window.location.href` (regra do React Compiler). */
-export function goExternal(url: string) {
+/**
+ * Navega para fora do app sem mutar `window.location.href` (regra do React
+ * Compiler).
+ *
+ * O código do afiliado é traduzido para a plataforma do DESTINO antes de sair:
+ * mandar um código Paggins como `ref` para a CenterPag não credita ninguém.
+ * Se a tradução demorar, sai com o código da sessão — atribuição nunca trava.
+ */
+export async function goExternal(url: string) {
   if (typeof window === "undefined") return;
-  window.location.assign(comAff(url));
+  const dono = plataformaDoLink(url);
+  if (!dono) { window.location.assign(url); return; }
+  const codigo = await codigoParaDestino(url);
+  window.location.assign(comAff(url, codigo));
 }
 
 export function money(v: number, currency = "USD") {

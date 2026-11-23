@@ -3,6 +3,7 @@ import { Inter, Sora } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n";
 import { MetaPixel } from "@/components/MetaPixel";
+import { GatewayLinks } from "@/components/GatewayLinks";
 import { TitleSync } from "@/components/TitleSync";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans antialiased">
         <LanguageProvider>
           <MetaPixel />
+          <GatewayLinks />
           <TitleSync />
           {children}
         </LanguageProvider>

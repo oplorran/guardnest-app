@@ -96,6 +96,16 @@ const TrackingUtils = {
     },
 
     getAffiliateRef: function() {
+        // A sessão é a jornada ATUAL e vence. O localStorage é só memória de
+        // outra aba/domínio: usado primeiro, o código de uma visita anterior
+        // sobrescrevia o link novo que a pessoa acabou de clicar.
+        try {
+            var raw = sessionStorage.getItem('aff_ref_session');
+            if (raw) {
+                var p = JSON.parse(raw);
+                if (p && p.value) return { value: p.value, paramName: p.paramName || 'ref' };
+            }
+        } catch (e) {}
         return {
             value: localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref') || null,
             paramName: localStorage.getItem('affiliateRefName') || 'ref'

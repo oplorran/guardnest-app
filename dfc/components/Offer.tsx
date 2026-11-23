@@ -441,7 +441,7 @@ export function Offer() {
             </div>
 
             <div className="mt-6">
-              <a href={externo(CHECKOUT.complete)} className={`${buyClass} border border-[#dce0e5] bg-white text-[#1f252e]`}>
+              <a href={externo(CHECKOUT.complete)} data-checkout-slot="complete" className={`${buyClass} border border-[#dce0e5] bg-white text-[#1f252e]`}>
                 Get Complete + 8 Bonuses →
               </a>
             </div>
@@ -481,7 +481,7 @@ export function Offer() {
             </ul>
 
             <div className="mt-6">
-              <a href={externo(CHECKOUT.essential)} className={`${buyClass} bg-[#153324] text-white shadow-lg`}>
+              <a href={externo(CHECKOUT.essential)} data-checkout-slot="essential" className={`${buyClass} bg-[#153324] text-white shadow-lg`}>
                 Get Essential Access →
               </a>
             </div>
@@ -692,12 +692,14 @@ export function Offer() {
           <div className="mt-7 grid gap-3 sm:grid-cols-2">
             <a
               href={externo(CHECKOUT.complete)}
+              data-checkout-slot="complete"
               className={`${buyClass} border border-[#dce0e5] bg-white text-[#1f252e]`}
             >
               Complete · {usd(PRICES.complete.charged)} →
             </a>
             <a
               href={externo(CHECKOUT.essential)}
+              data-checkout-slot="essential"
               className={`${buyClass} border border-[#dce0e5] bg-white text-[#1f252e]`}
             >
               Essential · {usd(PRICES.essential.charged)} →

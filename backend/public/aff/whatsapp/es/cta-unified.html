@@ -4118,7 +4118,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 if (T && T.track) T.track(ev, extra || {});
             } catch(_){}
         }
-        function proceedToCheckout() {
+        async function proceedToCheckout() {
             if (checkoutLocked) return;
             checkoutLocked = true;
             setTimeout(function() { checkoutLocked = false; }, 6000);
@@ -4145,8 +4145,66 @@ body.theme-light .ca-microcopy { color: #b45309; }
             // Track checkout click in funnel
             _spyTrack('checkout_click', { value: currentValue });
             
-            // Build checkout URL with user data
-            let checkoutUrl = 'https://go.centerpag.com/' + currentCheckoutCode;
+            // ── Gateway pelo painel admin ─────────────────────────────────────────
+            // A escolha é do produtor, por funil/idioma, e vence o default. Sem
+            // escolha salva (ou backend fora), mantém o comportamento antigo.
+            //
+            // A TRADUÇÃO do código é só do /aff. Fora do /aff o funil é o do
+            // produtor e o checkout dele tem de continuar exatamente o que era
+            // (o código dele vai cru, como sempre foi); a tradução só entra sob
+            // /aff, onde o código pode ser de outra plataforma.
+            const _affAtual = (function () {
+                try {
+                    var p = new URLSearchParams(location.search);
+                    var k = ['aff', 'afiliado', 'afil', 'ref', 'src'];
+                    for (var i = 0; i < k.length; i++) { if (p.get(k[i])) return p.get(k[i]); }
+                    var ss = sessionStorage.getItem('aff_ref_session');
+                    if (ss) return (JSON.parse(ss) || {}).value || '';
+                } catch (e) {}
+                return '';
+            })();
+            const _traduz = location.pathname.indexOf('/aff/') === 0;
+            const GATEWAY_PRODUTOR = await (async function () {
+                try {
+                    const api = window.ZAPSPY_API_URL || location.origin;
+                    // `aff` vai junto só no /aff: lá o servidor devolve o código
+                    // traduzido para a plataforma do gateway.
+                    const r = await fetch(api + '/api/checkout/gateway?funil=whatsapp&idioma=espanhol'
+                        + (_traduz && _affAtual ? '&aff=' + encodeURIComponent(_affAtual) : ''));
+                    const d = await r.json();
+                    return d && d.ok ? d : null;
+                } catch (e) { return null; }
+            })();
+            const GATEWAY_FORCADO = GATEWAY_PRODUTOR && GATEWAY_PRODUTOR.gateway;
+            const URL_FORCADA = (GATEWAY_PRODUTOR && GATEWAY_PRODUTOR.url) || '';
+            const PAGGINS_PADRAO = 'https://paggins.com/checkout/d62ab072-3216-411d-b067-3cd3dd301078';
+
+            // Plataforma do link deste idioma, para saber se o gateway pedido
+            // pelo código é outro.
+            const PLATAFORMA_DO_LINK = currentCheckoutCode === 'PAGGINS' ? 'paggins' : 'perfectpay';
+
+            // Build checkout URL with user data.
+            //
+            // O LINK é o do código: o produto gravado no funil (ou a sentinela
+            // PAGGINS, que resolve para o link Paggins padrão). O painel não
+            // escolhe mais checkout; ele só aponta a plataforma quando o
+            // código do afiliado é da outra (afiliado PPA neste idioma EN, que
+            // é Paggins) e o produto dela existe aqui.
+            //
+            // O host do link final decide o parâmetro do afiliado: Paggins lê
+            // `aff`, PerfectPay lê `ref`+`src`.
+            let checkoutUrl;
+            if (currentCheckoutCode === 'PAGGINS') {
+                checkoutUrl = PAGGINS_PADRAO;
+            } else {
+                checkoutUrl = 'https://go.centerpag.com/' + currentCheckoutCode;
+            }
+            // Só o afiliado manda aqui: o funil direto do produtor é intocável.
+            if (_traduz && GATEWAY_FORCADO && GATEWAY_FORCADO !== PLATAFORMA_DO_LINK) {
+                checkoutUrl = GATEWAY_FORCADO === 'paggins'
+                    ? PAGGINS_PADRAO
+                    : 'https://go.centerpag.com/' + (window.ppCheckoutCode || currentCheckoutCode);
+            }
             
             // UTMs reais only — never invent utm_source=Whats Spy (pollutes Utmify + CAPI gate)
             const utm_source = localStorage.getItem('utm_source');
@@ -4192,22 +4250,28 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
             // Forward affiliate ref (captured from landing URL) so commission is attributed
             // PerfectPay/Centerpag: ?ref=CODE&src=CODE | Paggins: ?aff=CODE
+            // GATEWAY_PRODUTOR.aff é o código já resolvido para o gateway pelo
+            // servidor: código Paggins não existe na PerfectPay e vice-versa, e o
+            // gateway segue a plataforma do código, então ele vai cru — ou
+            // traduzido quando o funil só tem o outro checkout.
             try {
-                var _aff = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAffiliateRef) ? TrackingUtils.getAffiliateRef() : { value: (localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref')), paramName: localStorage.getItem('affiliateRefName') || 'ref' };
-                if (_aff && _aff.value) {
-                    var _isPaggins = checkoutUrl.indexOf('paggins.com') !== -1;
+                // `aff` da sessão (a jornada atual vence o localStorage, ver
+                // TrackingUtils). O código traduzido do servidor, quando vem,
+                // vence tudo: só existe no /aff.
+                var _isPaggins = checkoutUrl.indexOf('paggins.com') !== -1;
+                var _aff = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAffiliateRef) ? TrackingUtils.getAffiliateRef() : null;
+                var _codigo = (GATEWAY_PRODUTOR && GATEWAY_PRODUTOR.aff) || (_aff && _aff.value) || '';
+                if (_codigo) {
                     if (_isPaggins) {
                         if (checkoutUrl.indexOf('&aff=') === -1 && checkoutUrl.indexOf('?aff=') === -1) {
-                            checkoutUrl += '&aff=' + encodeURIComponent(_aff.value);
+                            checkoutUrl += '&aff=' + encodeURIComponent(_codigo);
                         }
                     } else {
-                        var _affName = _aff.paramName || 'ref';
-                        if (checkoutUrl.indexOf('&' + _affName + '=') === -1 && checkoutUrl.indexOf('?' + _affName + '=') === -1) {
-                            checkoutUrl += '&' + _affName + '=' + encodeURIComponent(_aff.value);
-                        }
-                        if (_affName !== 'src' && checkoutUrl.indexOf('&src=') === -1 && checkoutUrl.indexOf('?src=') === -1) {
-                            checkoutUrl += '&src=' + encodeURIComponent(_aff.value);
-                        }
+                        // PerfectPay: `src` é o slot de atribuição dela. Um slug
+                        // velho (ex.: "cta_male") ali divide a atribuição, então
+                        // ref e src recebem o mesmo código.
+                        checkoutUrl += '&ref=' + encodeURIComponent(_codigo);
+                        checkoutUrl += '&src=' + encodeURIComponent(_codigo);
                     }
                 }
             } catch(e) {}

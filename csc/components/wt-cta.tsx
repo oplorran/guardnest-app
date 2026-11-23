@@ -1,12 +1,14 @@
 "use client";
 
-import { WT_CHECKOUT, checkoutUrl, goExternal } from "@/lib/funnel";
+import { WT_CHECKOUT, checkoutUrl, gatewayDoFunil, goExternal } from "@/lib/funnel";
 import { track, trackingParams } from "@/lib/track";
 
 export function WtCta() {
-  const go = () => {
+  const go = async () => {
     track("wt_tripwire_click", trackingParams());
-    goExternal(checkoutUrl(WT_CHECKOUT));
+    // Passa pelo gateway do painel: sem isso este CTA ficava preso no link do
+    // build e sem tradução do código de afiliado.
+    goExternal(checkoutUrl(WT_CHECKOUT, await gatewayDoFunil()));
   };
 
   return (
