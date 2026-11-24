@@ -11,11 +11,17 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-11-23 — 3155 arquivos, 904.0 MB.
+Atualizado em 2026-11-24 — 3161 arquivos, 904.5 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-11-23 | [`2026-11-23-39d1652f`](./2026-11-23-39d1652f.md) | 81 | consegue acessar C:\Users\herme\nextjs\disfunc? |
+| 2026-11-24 | [`2026-11-24-39d1652f`](./2026-11-24-39d1652f.md) | 98 | consegue acessar C:\Users\herme\nextjs\disfunc? |
+| 2026-11-24 | [`2026-11-24-69b0b0e8`](./2026-11-24-69b0b0e8.md) | 46 | lista para mim os funis presentes nesse projeto |
+| 2026-11-24 | [`2026-11-24-8347eeac`](./2026-11-24-8347eeac.md) | 27 | veirifca para mim se o disparo da resend do email do entegavel esta sendo feito |
+| 2026-11-23 | [`2026-11-23-50f874d7`](./2026-11-23-50f874d7.md) | 4 | em /afiliados-paggins tem um serviço onde o o afliado coloca um dominio personalizado, ... |
+| 2026-11-23 | [`2026-11-23-3af7fed4`](./2026-11-23-3af7fed4.md) | 2 | Browser Tab: DigitalOcean  essa plataforma comporta esse projeto? |
+| 2026-11-23 | [`2026-11-23-6efa3a10`](./2026-11-23-6efa3a10.md) | 12 | no meu funil /aff/insta-stalker/en/ diz que a cobrança é unica ou assinatura? |
+| 2026-11-23 | [`2026-11-23-39d1652f`](./2026-11-23-39d1652f.md) | — | consegue acessar C:\Users\herme\nextjs\disfunc? |
 | 2026-11-22 | [`2026-11-22-68667340`](./2026-11-22-68667340.md) | 1 | voce consegue listar os dominios que era usando em produção ? |
 | 2026-11-22 | [`2026-11-22-b9168d48`](./2026-11-22-b9168d48.md) | 4 | o site C:\Users\herme\cupula\zapspy-app usava o mesmo banco de dados que esse aqui na c... |
 | 2026-11-22 | [`2026-11-22-e082d92b`](./2026-11-22-e082d92b.md) | 16 | Browser Tab: New Web Service ・ Render Dashboard  termina de configurar para mim, as var... |
@@ -62,9 +68,9 @@ Atualizado em 2026-11-23 — 3155 arquivos, 904.0 MB.
 | 2026-11-03 | [`2026-11-03-09fddcc1-subagentes`](./2026-11-03-09fddcc1-subagentes.md) | — | Subagentes — 2026-11-03 |
 | 2026-11-03 | [`2026-11-03-09fddcc1`](./2026-11-03-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
 | 2026-11-03 | [`2026-11-03-7bfa3b4d`](./2026-11-03-7bfa3b4d.md) | — | preciso fazer uma engenharia reserva de um funil |
-| 2026-11-02 | [`2026-11-02-69b0b0e8`](./2026-11-02-69b0b0e8.md) | 32 | lista para mim os funis presentes nesse projeto |
 | 2026-11-02 | [`2026-11-02-09fddcc1-subagentes`](./2026-11-02-09fddcc1-subagentes.md) | — | Subagentes — 2026-11-02 |
 | 2026-11-02 | [`2026-11-02-09fddcc1`](./2026-11-02-09fddcc1.md) | — | agora estou pensando em fazer essa mesma que fizemos no kidshield, fizemos de um domini... |
+| 2026-11-02 | [`2026-11-02-69b0b0e8`](./2026-11-02-69b0b0e8.md) | — | lista para mim os funis presentes nesse projeto |
 | 2026-11-01 | [`2026-11-01-0ca1b50e`](./2026-11-01-0ca1b50e.md) | — | estou querendo continuar esses projetos pelo meu windows |
 | 2026-11-01 | [`2026-11-01-69b0b0e8`](./2026-11-01-69b0b0e8.md) | — | lista para mim os funis presentes nesse projeto |
 | 2026-10-31 | [`2026-10-31-131eee38`](./2026-10-31-131eee38.md) | — | o servidor desse projeto esta rodando? |
