@@ -46,10 +46,14 @@
     };
     let BROWSER_PIXEL_ID = BROWSER_PIXELS[LANGUAGE] || BROWSER_PIXELS.en;
 
-    // Só estes 3 eventos saem pro Meta (browser ou CAPI). ViewContent/Lead/
-    // AddToCart/CompleteRegistration viram no-op: não decidem nada na otimização
-    // e cada um era mais um payload descrevendo a página black.
-    const ALLOWED_EVENTS = { PageView: 1, InitiateCheckout: 1, Purchase: 1 };
+    // Eventos que saem pro Meta (browser ou CAPI). Lead e CompleteRegistration
+    // voltaram: o funil EN chama os dois (analyzing/lead-capture) e sem eles o
+    // topo marcava e o lead sumia. ViewContent e AddToCart entram junto — o
+    // `trackProfileSearch` e o `backredirect` já os disparam.
+    const ALLOWED_EVENTS = {
+        PageView: 1, ViewContent: 1, Lead: 1, CompleteRegistration: 1,
+        AddToCart: 1, InitiateCheckout: 1, Purchase: 1
+    };
 
     // Página black = qualquer etapa depois da landing. Nelas o fbevents.js NÃO
     // carrega (CAPI-only). Sob mirror TWR o pathname é o hash da campanha, então
