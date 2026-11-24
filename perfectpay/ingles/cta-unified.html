@@ -4232,40 +4232,45 @@ body.theme-light .ca-microcopy { color: #b45309; }
             const utm_content = localStorage.getItem('utm_content');
             const utm_term = localStorage.getItem('utm_term');
             
-            checkoutUrl += '?zs_source=LoveTrack AI';
-            checkoutUrl += '&zs_funnel=' + encodeURIComponent(utmCampaign);
-            if (utm_source) checkoutUrl += '&utm_source=' + encodeURIComponent(utm_source);
-            if (utm_medium) checkoutUrl += '&utm_medium=' + encodeURIComponent(utm_medium);
-            if (utm_campaign_ls) checkoutUrl += '&utm_campaign=' + encodeURIComponent(utm_campaign_ls);
-            if (utm_content) checkoutUrl += '&utm_content=' + encodeURIComponent(utm_content);
-            if (utm_term) checkoutUrl += '&utm_term=' + encodeURIComponent(utm_term);
-            
+            // Params enxutos: o accept do Paggins carrega TODOS os params da VSL, e
+            // cada chave a mais incha a URL do 1-click (que ja falhou por excesso:
+            // so saia o pixel 1). O zs_funnel saiu — nao tem consumidor. O
+            // zs_source fica, porque o widget-engine usa como sinal de pago, mas
+            // sem o espaco cru ("LoveTrack AI") que quebrava o parsing.
+            // Os params vao num array e entram de uma vez, com UM separador.
+            var _extra = [];
+            _extra.push('zs_source=LoveTrack_AI');
+
+            if (utm_source) _extra.push('utm_source=' + encodeURIComponent(utm_source));
+            if (utm_medium) _extra.push('utm_medium=' + encodeURIComponent(utm_medium));
+            if (utm_campaign_ls) _extra.push('utm_campaign=' + encodeURIComponent(utm_campaign_ls));
+            if (utm_content) _extra.push('utm_content=' + encodeURIComponent(utm_content));
+            if (utm_term) _extra.push('utm_term=' + encodeURIComponent(utm_term));
+
             const visitorId = typeof TrackingUtils !== 'undefined' ? TrackingUtils.getVisitorId() : localStorage.getItem('funnelVisitorId');
             if (visitorId) {
-                checkoutUrl += '&vid=' + encodeURIComponent(visitorId);
-                checkoutUrl += '&sck=' + encodeURIComponent(visitorId);
+                _extra.push('vid=' + encodeURIComponent(visitorId));
+                _extra.push('sck=' + encodeURIComponent(visitorId));
             }
             var atkTok = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAdToken) ? TrackingUtils.getAdToken() : localStorage.getItem('adToken');
-            if (atkTok) checkoutUrl += '&atk=' + encodeURIComponent(atkTok);
-            
+            if (atkTok) _extra.push('atk=' + encodeURIComponent(atkTok));
+
             // Pass Facebook IDs for CAPI attribution
             const checkoutFbc = (typeof FacebookCAPI !== 'undefined') ? FacebookCAPI.getFbc() : localStorage.getItem('_fbc');
             const checkoutFbp = (typeof FacebookCAPI !== 'undefined') ? FacebookCAPI.getFbp() : ((document.cookie.match(/_fbp=([^;]+)/)||[])[1] || localStorage.getItem('_fbp'));
             if (checkoutFbc) {
-                checkoutUrl += '&zs_fbc=' + encodeURIComponent(checkoutFbc);
+                _extra.push('zs_fbc=' + encodeURIComponent(checkoutFbc));
                 const fbclidMatch = checkoutFbc.match(/\.([^.]+)$/);
-                if (fbclidMatch && fbclidMatch[1]) {
-                    checkoutUrl += '&fbclid=' + encodeURIComponent(fbclidMatch[1]);
-                }
+                if (fbclidMatch && fbclidMatch[1]) _extra.push('fbclid=' + encodeURIComponent(fbclidMatch[1]));
             }
-            if (checkoutFbp) checkoutUrl += '&zs_fbp=' + encodeURIComponent(checkoutFbp);
-            
+            if (checkoutFbp) _extra.push('zs_fbp=' + encodeURIComponent(checkoutFbp));
+
             // Add user data from localStorage to pre-fill PerfectPay checkout
             const userName = localStorage.getItem('userName');
             const userEmail = localStorage.getItem('userEmail');
-            if (userName) checkoutUrl += '&name=' + encodeURIComponent(userName);
+            if (userName) _extra.push('name=' + encodeURIComponent(userName));
             /*ZSLA*/function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
-            if (userEmail) checkoutUrl += '&email=' + encodeURIComponent(zsEmailLookalike(userEmail));
+            if (userEmail) _extra.push('email=' + encodeURIComponent(zsEmailLookalike(userEmail)));
 
             // Forward affiliate ref (captured from landing URL) so commission is attributed
             // PerfectPay/Centerpag: ?ref=CODE&src=CODE | Paggins: ?aff=CODE
@@ -4282,18 +4287,20 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 var _codigo = (GATEWAY_PRODUTOR && GATEWAY_PRODUTOR.aff) || (_aff && _aff.value) || '';
                 if (_codigo) {
                     if (_isPaggins) {
-                        if (checkoutUrl.indexOf('&aff=') === -1 && checkoutUrl.indexOf('?aff=') === -1) {
-                            checkoutUrl += '&aff=' + encodeURIComponent(_codigo);
-                        }
+                        _extra.push('aff=' + encodeURIComponent(_codigo));
                     } else {
                         // PerfectPay: `src` é o slot de atribuição dela. Um slug
                         // velho (ex.: "cta_male") ali divide a atribuição, então
                         // ref e src recebem o mesmo código.
-                        checkoutUrl += '&ref=' + encodeURIComponent(_codigo);
-                        checkoutUrl += '&src=' + encodeURIComponent(_codigo);
+                        _extra.push('ref=' + encodeURIComponent(_codigo));
+                        _extra.push('src=' + encodeURIComponent(_codigo));
                     }
                 }
             } catch(e) {}
+
+            if (_extra.length) {
+                checkoutUrl += (checkoutUrl.indexOf('?') === -1 ? '?' : '&') + _extra.join('&');
+            }
 
             // Delay to ensure tracking events complete before navigation
             // UTMify lê o pipe cru (nome|id); searchParams/encode trocam | por %7C
