@@ -125,19 +125,29 @@ function adminKey() {
 
 /* ── Meta CAPI ─────────────────────────────────────────────────────────── */
 
-function metaPixels() {
+// req opcional: o pixel do DOMÍNIO (afiliado_dominio) entra na frente dos da
+// env. O /csc não passa pelo gestorCheckout, então sem isso o Lead/Purchase
+// sairia no pixel padrão do processo, e não no do domínio que serviu a página.
+function metaPixels(req) {
     const out = [];
+    try {
+        const host = String((req && (req.headers["x-forwarded-host"] || req.hostname)) || "")
+            .split(",")[0].trim();
+        const dom = require("../services/afiliado-dominio").pixelPara(host);
+        if (dom && dom.id && dom.token) out.push({ pixel: dom.id, token: dom.token });
+    } catch (_e) { /* fail-open */ }
     if (process.env.FB_PIXEL_ID && process.env.FB_CAPI_TOKEN) {
         out.push({ pixel: process.env.FB_PIXEL_ID, token: process.env.FB_CAPI_TOKEN });
     }
     if (process.env.FB_PIXEL_ID_2 && process.env.FB_CAPI_TOKEN_2) {
         out.push({ pixel: process.env.FB_PIXEL_ID_2, token: process.env.FB_CAPI_TOKEN_2 });
     }
-    return out;
+    // Dedupe por pixel: entrada repetida (domínio igual à env) manda uma vez só.
+    return out.filter((p, i) => out.findIndex((q) => q.pixel === p.pixel) === i);
 }
 
-async function sendCapi(event) {
-    const pixels = metaPixels();
+async function sendCapi(event, pixelsIn) {
+    const pixels = pixelsIn || metaPixels();
     if (!pixels.length) return { ok: false, sent: 0, total: 0 };
     const payload = { data: [event] };
     if (process.env.FB_TEST_EVENT_CODE) payload.test_event_code = process.env.FB_TEST_EVENT_CODE;
@@ -246,7 +256,8 @@ exports.lead = async (req, res) => {
         console.error("[csc/lead] db error (non-blocking):", e.message);
     }
 
-    if (metaPixels().length) {
+    const pixelsLead = metaPixels(req);
+    if (pixelsLead.length) {
         try {
             const user_data = { client_ip_address: ip || undefined, client_user_agent: ua || undefined };
             const em = sha256(email);
@@ -262,7 +273,7 @@ exports.lead = async (req, res) => {
                 event_id: b.event_id || `lead_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
                 event_source_url: b.page_url || req.headers["referer"] || undefined,
                 user_data,
-            }).catch(() => {});
+            }, pixelsLead).catch(() => {});
         } catch (_) { /* não bloqueia */ }
     }
     res.json({ ok: true });
@@ -307,7 +318,8 @@ exports.leadList = async (req, res) => {
 };
 
 exports.capi = async (req, res) => {
-    if (!metaPixels().length) return res.json({ ok: false, error: "capi_not_configured" });
+    const pixels = metaPixels(req);
+    if (!pixels.length) return res.json({ ok: false, error: "capi_not_configured" });
     const b = req.body || {};
     const user_data = {
         client_ip_address: clientIp(req),
@@ -346,7 +358,7 @@ exports.capi = async (req, res) => {
     if (Object.keys(custom_data).length) event.custom_data = custom_data;
 
     try {
-        const r = await sendCapi(event);
+        const r = await sendCapi(event, pixels);
         res.json({ ok: r.ok, sent: r.sent, total: r.total });
     } catch (e) {
         res.json({ ok: false, error: e.message });
@@ -474,7 +486,13 @@ exports.pagginsWebhook = async (req, res) => {
     if (!/approv|paid|pago|completed|complete|confirmed|succeeded|success|aprovad/.test(status)) {
         return res.json({ ok: true, skipped: "not_approved" });
     }
-    if (!metaPixels().length) return res.json({ ok: false, error: "capi_not_configured" });
+    // Webhook é server-to-server: o host do funil vem no payload/referer.
+    const hostCompra = (() => {
+        const bruto = deepFind(payload, /^(page_?url|event_?source_?url|url|checkout_?url)$/i) || req.headers["referer"] || "";
+        try { return new URL(String(bruto)).hostname; } catch (_e) { return ""; }
+    })();
+    const pixelsCompra = metaPixels({ hostname: hostCompra || undefined, headers: {} });
+    if (!pixelsCompra.length) return res.json({ ok: false, error: "capi_not_configured" });
 
     const data = payload.data || payload;
     const email = String(deepFind(data, /^(email|e_?mail|customer_?email|buyer_?email)$/i) ?? "");
@@ -548,7 +566,7 @@ exports.pagginsWebhook = async (req, res) => {
             event_id: txId ? `pg_${txId}` : undefined,
             user_data,
             custom_data,
-        });
+        }, pixelsCompra);
         console.log(`[csc/paggins] Purchase ${email || txId} ${currency} ${value ?? "?"} sig=${sig} -> pixels ${r.sent}/${r.total}`);
         res.json({ ok: r.ok, sent: { email: !!email, value, currency, pixels: `${r.sent}/${r.total}` } });
     } catch (e) {
