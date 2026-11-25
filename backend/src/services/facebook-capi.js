@@ -1093,14 +1093,46 @@ async function sendMissingCAPIPurchases() {
                     console.log(`🔥 CAPI CATCH-UP: Tinder product -> ${TINDER_PIXELS.en.name} ${TINDER_PIXELS.en.id}`);
                 }
 
-                // Pixel próprio do DOMÍNIO de origem (gestor com pixel, ex.: zapstalker).
-                // Mesma lógica do postback: resolve o host via visitor_id ->
-                // funnel_events.page_url e, se o host tem pixel próprio, o Purchase vai
-                // pra ele. Sem isto, uma venda pega pelo CATCH-UP (e não pelo postback)
-                // iria pro pixel GLOBAL — quebrando o roteamento por domínio.
+                // ── ATALHO: código do afiliado → pixel direto ──────────────
+                // Mais simples e confiável que a cadeia visitor_id → funnel_events.
+                // O webhook (Paggins/PerfectPay) traz commission[].affiliation_code,
+                // que aponta para afiliado_codigos.grupo (email) e de lá para
+                // afiliado_dominio (host + pixel + token). Se resolve, pula tudo.
                 let domainPixelResolved = false;
                 try {
-                    if (rawVid) {
+                    const rd = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
+                    const commission = (rd && Array.isArray(rd.commission)) ? rd.commission : [];
+                    const affCode = (commission.find(c => c.affiliation_type_enum_key === 'affiliate') || {}).affiliation_code
+                        || (rd && rd._paggins && rd._paggins.data && rd._paggins.data.affiliateCode)
+                        || null;
+                    if (affCode) {
+                        const affRow = await pool.query(
+                            `SELECT ad.host, ad.pixel_id, ad.pixel_token
+                               FROM afiliado_codigos ac
+                               JOIN afiliado_dominio ad ON ad.email = REPLACE(ac.grupo, 'e:', '')
+                              WHERE ac.codigo = $1
+                                AND ad.pixel_id IS NOT NULL AND ad.pixel_id <> ''
+                                AND ad.pixel_token IS NOT NULL AND ad.pixel_token <> ''
+                              LIMIT 1`,
+                            [String(affCode).trim().toUpperCase()]
+                        ).catch(() => ({ rows: [] }));
+                        if (affRow.rows.length) {
+                            const aff = affRow.rows[0];
+                            capiOptions.pixelIds = [aff.pixel_id];
+                            capiOptions.accessToken = aff.pixel_token;
+                            capiOptions.pixelName = 'pixel do afiliado';
+                            eventSourceUrl = `https://${aff.host}/`;
+                            domainPixelResolved = true;
+                            console.log(`📸 CAPI CATCH-UP: Afiliado ${affCode} -> ${aff.host} -> pixel ${aff.pixel_id}`);
+                        }
+                    }
+                } catch (_affErr) { /* fail-open */ }
+
+                // Pixel próprio do DOMÍNIO de origem (gestor com pixel, ex.: zapstalker).
+                // Fallback: resolve o host via visitor_id -> funnel_events.page_url
+                // quando o atalho por código de afiliado não resolveu.
+                try {
+                    if (!domainPixelResolved && rawVid) {
                         const gd = require('./gestor-domains');
                         const evd = await pool.query(
                             `SELECT page_url FROM funnel_events
