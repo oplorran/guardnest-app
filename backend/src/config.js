@@ -59,9 +59,9 @@ const FB_API_VERSION = 'v21.0';
 // to the real "GRAM SPY - 2026" pixel so it works without extra env setup.
 const INSTA_PIXELS = {
     en: {
-        id: process.env.INSTA_PIXEL_ID_EN || '1419946402834818',
-        token: process.env.INSTA_PIXEL_TOKEN_EN || 'EAAnE56rEB84BS7XksE6eNJx9vdwicT3KZBu3gk2tfJcJniOx9YUvwzN7kz7V4nxXtgjcFfvcVgODoW06SgPbbVkp0GOjpDdXZBy790ZCsYkbSwdvAWsM8ZC1p57ZAxIzNZCy01I0DEiMSO0vGNKvvvyedTfaCQ6sqvntNGVBlVc4KVmVsRUoxl3jcTv67oL6a7UgZDZD',
-        name: 'GRAM SPY - 2026'
+        id: process.env.INSTA_PIXEL_ID_EN || '1134490595915371',
+        token: process.env.INSTA_PIXEL_TOKEN_EN || 'EAAP0prhcqykBTHS1ZAaTYXMt4GB0MJlpdvZCEFjYfJtzGw4kHl03BlWB3X6fGfTPjvZCe8tTePhCgZA0rfo1chSQQKSsE6tbyjYHKVltW6Kv4RPIJZBnptZAO5EdFV6dbjEE4MiDk5NzNEWdcUWK0KiVMDsDOFo3jHwFMuAGvWwDXGqtlLnDZAfEatEp9GoEcPxTQZDZD',
+        name: 'PIXEL PABLO ZAP E INSTA 2027'
     },
     es: {
         id: process.env.INSTA_PIXEL_ID_ES || '534495082571779',

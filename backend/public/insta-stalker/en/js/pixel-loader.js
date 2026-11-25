@@ -37,7 +37,7 @@
     // O CAPI usa os mesmos IDs no backend (INSTA_PIXEL_ID_<LANG> no Render),
     // então browser e servidor batem no MESMO pixel e deduplicam por eventID.
     const BROWSER_PIXELS = {
-        en: '1821511809067813',
+        en: '1134490595915371',
         es: '1821511809067813',
         pt: '1821511809067813',
         fr: '1821511809067813',
