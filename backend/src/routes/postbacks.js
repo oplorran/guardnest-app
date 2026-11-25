@@ -3265,15 +3265,31 @@ async function pagginsWebhookHandler(req, res) {
         } catch (_e) { /* fail-open: processa */ }
     }
 
-    // Normaliza e REUSA o handler da PerfectPay (transação, conversão insta,
-    // CAPI, entrega por e-mail, etc.). O handler responde.
-    try {
-        req.body = mapPagginsToPerfectPay(payload);
-        return perfectpayWebhookHandler(req, res);
-    } catch (e) {
-        console.error('Paggins→PP adapter error:', e.message);
-        return res.status(200).json({ received: true, error: e.message, sig: sig.status });
-    }
+    // Responde 200 IMEDIATAMENTE para a Paggins não dar timeout (limite 10s).
+    // O processamento pesado (DB, CAPI, entrega) roda em background.
+    res.status(200).json({ received: true, sig: sig.status });
+
+    // Background: normaliza e reusa o handler da PerfectPay.
+    // Cria um res fake que não tenta escrever na conexão já fechada.
+    const fakeRes = {
+        _headerSent: true,
+        statusCode: 200,
+        status() { return fakeRes; },
+        json() { return fakeRes; },
+        send() { return fakeRes; },
+        end() { return fakeRes; },
+        setHeader() { return fakeRes; },
+        getHeader() { return null; },
+        writeHead() { return fakeRes; },
+    };
+    setImmediate(async () => {
+        try {
+            req.body = mapPagginsToPerfectPay(payload);
+            await perfectpayWebhookHandler(req, fakeRes);
+        } catch (e) {
+            console.error('Paggins→PP background error:', e.message);
+        }
+    });
 }
 
 // Admin: Debug Paggins webhooks (ver payload real capturado na venda de teste)
