@@ -150,7 +150,7 @@ router.get('/painel', async (req, res) => {
                   CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
                   JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
                  WHERE t.status IN ('approved', 'refunded', 'chargeback')
-                   AND (x->>'affiliation_type_enum') = '5'
+                   AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
                    AND t.created_at > NOW() - INTERVAL '180 days'
                    AND t.value ~ '^[0-9.]+$'),
             porGrupo AS (
@@ -310,7 +310,7 @@ router.get('/diario', async (req, res) => {
                 SELECT (t.created_at AT TIME ZONE '${TZ}') AS l,
                        (SELECT SUM((x->>'commission_amount')::numeric)
                           FROM jsonb_array_elements(COALESCE(t.raw_data::jsonb -> 'commission', '[]'::jsonb)) x
-                         WHERE x->>'affiliation_type_enum' = '5') AS c
+                         WHERE x->>'affiliation_type_enum' = '5' OR x->>'affiliation_type_enum_key' = 'affiliate') AS c
                   FROM transactions t
                  WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '31 days')
             SELECT to_char(l::date, 'YYYY-MM-DD') AS dia, l::time <= (NOW() AT TIME ZONE '${TZ}')::time AS ate_agora,
@@ -364,7 +364,7 @@ router.get('/cruzados', async (req, res) => {
                   CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
                   JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
                  WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '30 days'
-                   AND (x->>'affiliation_type_enum') = '5' AND m.front
+                   AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate') AND m.front
                    AND COALESCE(t.email, '') <> ''
                  GROUP BY 1, 2),
             c AS (SELECT em FROM f GROUP BY em HAVING COUNT(*) > 1)
@@ -419,7 +419,7 @@ router.get('/metas', async (req, res) => {
               CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
               JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
              WHERE t.status = 'approved' AND t.created_at >= ${MES_BR}
-               AND (x->>'affiliation_type_enum') = '5'
+               AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
                AND m.grupo NOT IN (SELECT grupo FROM afiliado_codigos WHERE LOWER(email) = ANY($1::text[]))
              GROUP BY 1 ORDER BY c DESC`,
         [[...mapa.REMOVIDOS]]);
@@ -602,7 +602,7 @@ router.get('/semanal', async (req, res) => {
                   FROM transactions t
                   CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
                   JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
-                 WHERE t.status = 'approved' AND (x->>'affiliation_type_enum') = '5'
+                 WHERE t.status = 'approved' AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
                    -- Os removidos ficam: é histórico real, e a saída deles
                    -- tem que aparecer na série como a queda que foi.
                    AND t.created_at > NOW() - INTERVAL '365 days'),
@@ -644,7 +644,7 @@ router.get('/origem', async (req, res) => {
             WITH t AS (
                 SELECT t.value::numeric AS valor, t.raw_data::jsonb AS rd,
                        (SELECT x FROM jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
-                         WHERE x->>'affiliation_type_enum' = '5' LIMIT 1) AS af
+                         WHERE x->>'affiliation_type_enum' = '5' OR x->>'affiliation_type_enum_key' = 'affiliate' LIMIT 1) AS af
                   FROM transactions t
                  WHERE t.status = 'approved' AND t.value ~ '^[0-9.]+$'
                    AND t.created_at >= (date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo')

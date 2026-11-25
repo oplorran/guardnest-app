@@ -3075,6 +3075,7 @@ function mapPagginsToPerfectPay(payload) {
         // usa e que o afiliados-mapa.js lê para aprender códigos novos.
         commission: d.affiliateCode ? [{
             affiliation_code: d.affiliateCode,
+            affiliation_type_enum: '5',
             affiliation_type_enum_key: 'affiliate',
             name: null,
             email: null,

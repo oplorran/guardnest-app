@@ -68,7 +68,7 @@ async function linhasFront() {
                    jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
              WHERE t.status IN ('approved', 'refunded', 'chargeback')
                AND t.created_at > NOW() - INTERVAL '30 days'
-               AND (x->>'affiliation_type_enum') = '5'
+               AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
                AND (x->>'affiliation_code') IS NOT NULL
                AND t.value ~ '^[0-9.]+$')
         SELECT m.funil, m.idioma, m.front, m.grupo,
@@ -107,7 +107,7 @@ async function upsellPorFront() {
               JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
              WHERE t.status = 'approved'
                AND t.created_at > NOW() - INTERVAL '30 days'
-               AND (x->>'affiliation_type_enum') = '5'
+               AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
                AND t.value ~ '^[0-9.]+$'
                AND COALESCE(t.email, '') <> ''
                AND ${FORA}),
@@ -159,7 +159,7 @@ async function visitas() {
               JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
               JOIN inicio i ON i.funil = m.funil
              WHERE t.status = 'approved' AND t.created_at >= i.ini
-               AND (x->>'affiliation_type_enum') = '5' AND m.front AND ${FORA}
+               AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate') AND m.front AND ${FORA}
              GROUP BY 1, 2, 3)
         SELECT COALESCE(v.grupo, s.grupo) AS grupo, COALESCE(v.funil, s.funil) AS funil,
                COALESCE(v.idioma, s.idioma) AS idioma,
@@ -179,7 +179,7 @@ async function paises() {
           CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
           JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
          WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '30 days'
-           AND (x->>'affiliation_type_enum') = '5' AND m.front
+           AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate') AND m.front
            AND m.funil IS NOT NULL AND m.idioma IS NOT NULL
            AND COALESCE(t.raw_data::jsonb -> 'customer' ->> 'country', '') <> ''
            AND ${FORA}
@@ -200,7 +200,7 @@ async function horas() {
           CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
           JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
          WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '30 days'
-           AND (x->>'affiliation_type_enum') = '5' AND m.front AND ${FORA}
+           AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate') AND m.front AND ${FORA}
          GROUP BY 1, 2`, [[...REMOVIDOS]]);
     const dia = [0, 0, 0, 0, 0, 0, 0];
     const hora = new Array(24).fill(0);
@@ -482,7 +482,7 @@ async function consultaPlacar() {
               JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
              WHERE t.status IN ('approved', 'refunded', 'chargeback')
                AND t.created_at > NOW() - INTERVAL '30 days'
-               AND (x->>'affiliation_type_enum') = '5'
+               AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
                AND t.value ~ '^[0-9.]+$'
                AND ${FORA})
         SELECT grupo, funil, idioma, front, status, dia, ult7, campanha, anuncio,
@@ -740,7 +740,7 @@ async function ritmoDoGrupo(grupo) {
               CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
               JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
              WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '50 hours'
-               AND (x->>'affiliation_type_enum') = '5' AND m.grupo = $1),
+               AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate') AND m.grupo = $1),
         agora AS (SELECT (NOW() AT TIME ZONE '${TZ}')::date AS d, (NOW() AT TIME ZONE '${TZ}')::time AS h)
         SELECT COUNT(*) FILTER (WHERE s.dia = a.d)::int AS vh,
                COALESCE(SUM(s.c) FILTER (WHERE s.dia = a.d), 0)::float8 AS ch,
@@ -768,7 +768,7 @@ async function metaDoGrupo(grupo) {
           FROM transactions t
           CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
           JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
-         WHERE t.status = 'approved' AND (x->>'affiliation_type_enum') = '5' AND m.grupo = $1
+         WHERE t.status = 'approved' AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate') AND m.grupo = $1
            AND t.created_at >= (date_trunc('month', NOW() AT TIME ZONE '${TZ}') AT TIME ZONE '${TZ}')`, [grupo]);
     return { c: r2(rows[0] ? rows[0].c : 0), faixas: cfg.faixas };
 }
@@ -840,7 +840,7 @@ async function vendasCsv({ codigo, email }) {
           CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
           JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
          WHERE m.grupo = $1 AND t.status IN ('approved', 'refunded', 'chargeback')
-           AND (x->>'affiliation_type_enum') = '5'
+           AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
            AND t.created_at > NOW() - INTERVAL '90 days'
          ORDER BY t.created_at DESC`, [dono[0].grupo]);
 
