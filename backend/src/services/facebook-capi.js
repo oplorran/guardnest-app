@@ -1132,8 +1132,22 @@ async function sendMissingCAPIPurchases() {
                             capiOptions.accessToken = aff.pixel_token;
                             capiOptions.pixelName = 'pixel do afiliado';
                             eventSourceUrl = `https://${aff.host}/`;
+                            // Enriquecer com a page_url real do funil (se disponível)
+                            // para melhor atribuição no Meta (URL completa > raiz).
+                            if (rawVid) {
+                                try {
+                                    const feRow = await pool.query(
+                                        `SELECT page_url FROM funnel_events
+                                          WHERE visitor_id = $1 AND page_url ILIKE $2
+                                            AND page_url NOT ILIKE '%/upsell/%'
+                                          ORDER BY created_at ASC LIMIT 1`,
+                                        [rawVid, `%${aff.host}%`]
+                                    ).catch(() => ({ rows: [] }));
+                                    if (feRow.rows.length) eventSourceUrl = feRow.rows[0].page_url;
+                                } catch (_fe) { /* fail-open: mantém https://{host}/ */ }
+                            }
                             domainPixelResolved = true;
-                            console.log(`📸 CAPI CATCH-UP: Afiliado ${affCode} -> ${aff.host} -> pixel ${aff.pixel_id}`);
+                            console.log(`📸 CAPI CATCH-UP: Afiliado ${affCode} -> ${aff.host} -> pixel ${aff.pixel_id} | url: ${eventSourceUrl}`);
                         }
                     }
                 } catch (_affErr) { /* fail-open */ }
