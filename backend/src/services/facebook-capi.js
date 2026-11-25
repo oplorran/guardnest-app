@@ -123,6 +123,16 @@ function sanitizeEventSourceUrl(url, language) {
             return fallback;
         }
 
+        // Domínio próprio de afiliado (afiliado_dominio) → retorna https://{host}/
+        // Mesmo tratamento dos realHosts: caminho neutro (raiz), sem query.
+        // O pixel CAPI já foi direcionado pro afiliado; a event_source_url
+        // precisa casar com o domínio que o navegador do comprador visitou.
+        try {
+            if (require('./afiliado-dominio').permiteHost(bareHost)) {
+                return 'https://' + bareHost + '/';
+            }
+        } catch (_) { /* fail-open */ }
+
         const allowed = host.endsWith('zappdetect.com')
             || host.endsWith('centerpag.com')
             || host.endsWith('perfectpay.com.br');
