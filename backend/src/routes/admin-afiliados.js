@@ -1125,4 +1125,102 @@ router.get('/paggins/afiliado/:codigo/produtos', authenticateToken, async (req, 
     }
 });
 
+// ═══════════════════════════════════════════════════════════════════════════
+// CAPI Purchase logs — comprovação de disparos com tag de afiliado
+// ═══════════════════════════════════════════════════════════════════════════
+router.get('/capi-logs', async (req, res) => {
+    try {
+        const dias = Math.min(parseInt(req.query.dias) || 7, 90);
+        const r = await poolLeitura.query(`
+            SELECT
+                c.transaction_id,
+                c.email,
+                c.product,
+                c.value,
+                c.currency,
+                c.pixel_id,
+                c.pixel_name,
+                c.capi_success,
+                c.fb_events_received,
+                c.match_method,
+                c.event_source_url,
+                c.funnel_language,
+                c.funnel_source,
+                c.has_fbc,
+                c.has_fbp,
+                c.has_ip,
+                c.has_user_agent,
+                c.has_phone,
+                c.has_external_id,
+                c.lead_found,
+                c.created_at AS capi_sent_at,
+                t.created_at AS sale_at,
+                t.visitor_id,
+                t.status AS tx_status,
+                t.phone
+            FROM capi_purchase_logs c
+            LEFT JOIN transactions t ON c.transaction_id = t.transaction_id
+            WHERE c.created_at >= NOW() - INTERVAL '1 day' * $1
+            ORDER BY c.created_at DESC
+        `, [dias]);
+
+        // Domínios de afiliados
+        const affRows = await poolLeitura.query(
+            `SELECT host, pixel_id, email FROM afiliado_dominio WHERE status = 'ativo'`
+        ).catch(() => ({ rows: [] }));
+        const affMap = {};
+        affRows.rows.forEach(a => { affMap[a.host] = { pixel: a.pixel_id, email: a.email }; });
+
+        const logs = r.rows.map(row => {
+            let host = null;
+            try { host = new URL(row.event_source_url).hostname; } catch (_) {}
+            const aff = host && affMap[host] ? affMap[host] : null;
+            return {
+                transaction_id: row.transaction_id,
+                email: row.email,
+                product: row.product,
+                value: row.value,
+                currency: row.currency,
+                pixel_id: row.pixel_id,
+                pixel_name: row.pixel_name,
+                capi_success: row.capi_success,
+                fb_events_received: row.fb_events_received,
+                match_method: row.match_method,
+                event_source_url: row.event_source_url,
+                origin_host: host,
+                is_affiliate: !!aff,
+                affiliate_email: aff ? aff.email : null,
+                funnel_language: row.funnel_language,
+                funnel_source: row.funnel_source,
+                has_fbc: row.has_fbc,
+                has_fbp: row.has_fbp,
+                has_ip: row.has_ip,
+                has_user_agent: row.has_user_agent,
+                has_phone: row.has_phone,
+                has_external_id: row.has_external_id,
+                lead_found: row.lead_found,
+                phone: row.phone,
+                sale_at: row.sale_at,
+                capi_sent_at: row.capi_sent_at,
+            };
+        });
+
+        const sent = logs.filter(l => l.capi_success === true).length;
+        const failed = logs.filter(l => l.capi_success === false && !l.match_method?.startsWith('skipped')).length;
+        const skipped = logs.filter(l => l.match_method?.startsWith('skipped')).length;
+        const affCount = logs.filter(l => l.is_affiliate && l.capi_success).length;
+        const totalUSD = logs.filter(l => l.capi_success).reduce((s, l) => s + (parseFloat(l.value) || 0), 0);
+
+        res.json({
+            ok: true,
+            dias,
+            resumo: { total: logs.length, sent, failed, skipped, affiliate: affCount, direct: sent - affCount, totalUSD: Math.round(totalUSD * 100) / 100 },
+            logs,
+        });
+    } catch (e) {
+        console.error('[admin-afiliados] /capi-logs:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
 module.exports = router;

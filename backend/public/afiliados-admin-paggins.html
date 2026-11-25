@@ -644,6 +644,9 @@
       <button type="button" role="tab" data-aba="ferramentas" aria-selected="false" aria-controls="tab-ferramentas" id="btnAbaFerramentas">
         <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 1 5.4 5.2L10 20.6a2.3 2.3 0 0 1-3.2-3.2L16.9 7.3"/><path d="M14.5 5.5 17 3"/></svg></span>
         Ferramentas</button>
+      <button type="button" role="tab" data-aba="capi" aria-selected="false" aria-controls="tab-capi" id="btnAbaCapi">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></span>
+        CAPI</button>
     </nav>
     <div class="acoes-topo">
       <button class="tema" id="btnTema" type="button" aria-label="Alternar tema claro e escuro"></button>
@@ -1025,6 +1028,65 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     </div>
   </details>
 
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       ABA CAPI — comprovação de disparos Purchase com tag afiliado/direto
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <section class="painel" role="tabpanel" id="tab-capi" aria-labelledby="btnAbaCapi">
+  <h2>CAPI Purchase — Comprovação</h2>
+
+  <div class="card">
+    <div class="topo" style="margin-bottom:12px">
+      <label>Período</label>
+      <div class="filtros" id="capiFiltro">
+        <button data-d="1">Hoje</button><button data-d="7" class="on">7 dias</button><button data-d="30">30 dias</button>
+      </div>
+    </div>
+
+    <!-- Resumo -->
+    <div class="nums" id="capiResumo" style="margin-bottom:16px">
+      <span class="chip"><span class="muted">Carregando…</span></span>
+    </div>
+
+    <!-- Filtro de status -->
+    <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sec on" data-cf="todos" style="font-size:12px;padding:5px 12px">Todos</button>
+      <button class="btn sec" data-cf="enviados" style="font-size:12px;padding:5px 12px">✅ Enviados</button>
+      <button class="btn sec" data-cf="falhas" style="font-size:12px;padding:5px 12px">❌ Falhas</button>
+      <button class="btn sec" data-cf="pulados" style="font-size:12px;padding:5px 12px">⏭️ Pulados</button>
+      <button class="btn sec" data-cf="afiliado" style="font-size:12px;padding:5px 12px">🏷️ Afiliado</button>
+    </div>
+
+    <!-- Tabela -->
+    <div style="overflow-x:auto">
+      <table id="capiTabela" style="font-size:12.5px">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Data venda</th>
+            <th>Transação</th>
+            <th>E-mail</th>
+            <th>Produto</th>
+            <th>Valor</th>
+            <th>Status CAPI</th>
+            <th>events_received</th>
+            <th>Pixel</th>
+            <th>Origem</th>
+            <th>Tag</th>
+            <th>fbc</th>
+            <th>fbp</th>
+            <th>IP</th>
+            <th>Match</th>
+          </tr>
+        </thead>
+        <tbody id="capiBody"></tbody>
+      </table>
+    </div>
+    <div id="capiVazio" class="hidden" style="text-align:center;padding:32px;color:var(--muted)">
+      Nenhum registro CAPI no período selecionado.
+    </div>
+  </div>
   </section>
 
   </div><!-- /main -->
@@ -3564,6 +3626,138 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     pinta();
   });
   pinta();
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CAPI Purchase — comprovação de disparos
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function(){
+  "use strict";
+  var CHAVE = "afl_admin_token";
+  var CAPI_DATA = null;
+  var CAPI_DIAS = 7;
+  var CAPI_FILTRO = "todos";
+
+  function $(id){ return document.getElementById(id); }
+  function hd(){ return { Authorization: "Bearer " + localStorage.getItem(CHAVE), "Content-Type": "application/json" }; }
+
+  function fmt(d){
+    if (!d) return "-";
+    var dt = new Date(d);
+    var dd = String(dt.getDate()).padStart(2,"0");
+    var mm = String(dt.getMonth()+1).padStart(2,"0");
+    var hh = String(dt.getHours()).padStart(2,"0");
+    var mi = String(dt.getMinutes()).padStart(2,"0");
+    return dd+"/"+mm+" "+hh+":"+mi;
+  }
+  function esc(s){ var d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+  function statusHTML(row){
+    if (row.capi_success) return '<span style="color:var(--ok)">✅ Enviado</span>';
+    if (row.match_method && row.match_method.indexOf("skipped")===0){
+      var r = row.match_method.replace("skipped_","");
+      return '<span style="color:var(--muted)">⏭️ '+esc(r)+'</span>';
+    }
+    return '<span style="color:var(--bad)">❌ Falhou</span>';
+  }
+  function tagHTML(row){
+    if (row.is_affiliate) return '<span style="background:var(--insta-bg);color:var(--insta-txt);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600">🏷️ AFILIADO<br><span style="font-weight:400;font-size:10px">'+ esc(row.affiliate_email||row.origin_host) +'</span></span>';
+    return '<span style="background:var(--info-bg);color:var(--info-txt);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600">🔵 DIRETO</span>';
+  }
+  function dot(v){ return v ? '<span style="color:var(--ok)">●</span>' : '<span style="color:var(--muted)">○</span>'; }
+
+  function pintaResumo(r){
+    var h = '<div style="display:flex;gap:16px;flex-wrap:wrap">';
+    h += '<span class="chip"><span class="muted">Total</span><b>'+r.total+'</b></span>';
+    h += '<span class="chip"><span style="color:var(--ok)">✅ Enviados</span><b>'+r.sent+'</b></span>';
+    h += '<span class="chip"><span style="color:var(--bad)">❌ Falhas</span><b>'+r.failed+'</b></span>';
+    h += '<span class="chip"><span class="muted">⏭️ Pulados</span><b>'+r.skipped+'</b></span>';
+    h += '<span class="chip"><span style="color:var(--insta-txt)">🏷️ Afiliado</span><b>'+r.affiliate+'</b></span>';
+    h += '<span class="chip"><span style="color:var(--info-txt)">🔵 Direto</span><b>'+r.direct+'</b></span>';
+    h += '<span class="chip"><span class="muted">💰 Total</span><b>USD '+r.totalUSD.toLocaleString("en",{minimumFractionDigits:2})+'</b></span>';
+    h += '</div>';
+    $("capiResumo").innerHTML = h;
+  }
+
+  function pintaTabela(logs){
+    var filtered = logs;
+    if (CAPI_FILTRO === "enviados") filtered = logs.filter(function(l){ return l.capi_success; });
+    else if (CAPI_FILTRO === "falhas") filtered = logs.filter(function(l){ return !l.capi_success && !(l.match_method||"").startsWith("skipped"); });
+    else if (CAPI_FILTRO === "pulados") filtered = logs.filter(function(l){ return (l.match_method||"").startsWith("skipped"); });
+    else if (CAPI_FILTRO === "afiliado") filtered = logs.filter(function(l){ return l.is_affiliate; });
+
+    var tb = $("capiBody");
+    if (!filtered.length){ tb.innerHTML=""; $("capiVazio").classList.remove("hidden"); return; }
+    $("capiVazio").classList.add("hidden");
+
+    var h = "";
+    filtered.forEach(function(row, i){
+      h += "<tr>";
+      h += "<td>"+(i+1)+"</td>";
+      h += "<td>"+fmt(row.sale_at)+"</td>";
+      h += "<td style='font-family:monospace;font-size:11px'>"+esc(row.transaction_id||"-")+"</td>";
+      h += "<td>"+esc(row.email||"-")+"</td>";
+      h += "<td>"+esc((row.product||"-").substring(0,30))+"</td>";
+      h += "<td style='text-align:right;white-space:nowrap'>"+(row.value ? (row.currency||"USD")+" "+row.value : "-")+"</td>";
+      h += "<td>"+statusHTML(row)+"</td>";
+      h += "<td style='text-align:center'>"+(row.fb_events_received||0)+"</td>";
+      h += "<td style='font-size:10px;max-width:120px;overflow:hidden;text-overflow:ellipsis' title='"+ esc(row.pixel_name||"") +"'>"+ esc(row.pixel_id||"-")+"</td>";
+      h += "<td style='font-size:11px' title='"+esc(row.event_source_url||"")+"'>"+esc(row.origin_host||"-")+"</td>";
+      h += "<td>"+tagHTML(row)+"</td>";
+      h += "<td style='text-align:center'>"+dot(row.has_fbc)+"</td>";
+      h += "<td style='text-align:center'>"+dot(row.has_fbp)+"</td>";
+      h += "<td style='text-align:center'>"+dot(row.has_ip)+"</td>";
+      h += "<td style='font-size:11px'>"+esc(row.match_method||"-")+"</td>";
+      h += "</tr>";
+    });
+    tb.innerHTML = h;
+  }
+
+  function carregaCAPI(){
+    $("capiResumo").innerHTML = '<span class="chip"><span class="muted">Carregando…</span></span>';
+    fetch("/api/admin/afiliados/capi-logs?dias="+CAPI_DIAS, { headers: hd() })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (!d || !d.ok){ $("capiResumo").innerHTML = '<span class="chip"><span style="color:var(--bad)">Erro: '+(d&&d.motivo||"desconhecido")+'</span></span>'; return; }
+        CAPI_DATA = d;
+        pintaResumo(d.resumo);
+        pintaTabela(d.logs);
+      })
+      .catch(function(e){ $("capiResumo").innerHTML = '<span style="color:var(--bad)">Erro de rede</span>'; });
+  }
+
+  // Filtro de período
+  var capiF = $("capiFiltro");
+  if (capiF) capiF.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-d]");
+    if (!b) return;
+    CAPI_DIAS = Number(b.getAttribute("data-d"));
+    capiF.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on");
+    carregaCAPI();
+  });
+
+  // Filtro de status
+  document.querySelectorAll("[data-cf]").forEach(function(b){
+    b.addEventListener("click", function(){
+      CAPI_FILTRO = b.getAttribute("data-cf");
+      document.querySelectorAll("[data-cf]").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      if (CAPI_DATA) pintaTabela(CAPI_DATA.logs);
+    });
+  });
+
+  // Carrega quando a aba é ativada pela primeira vez
+  var capiLoaded = false;
+  var obs = new MutationObserver(function(){
+    var sec = $("tab-capi");
+    if (sec && sec.classList.contains("on") && !capiLoaded){
+      capiLoaded = false; // sempre recarrega ao entrar na aba
+      carregaCAPI();
+    }
+  });
+  var sec = $("tab-capi");
+  if (sec) obs.observe(sec, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
 </body>
