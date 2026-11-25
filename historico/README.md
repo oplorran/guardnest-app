@@ -11,14 +11,19 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-11-24 — 3162 arquivos, 904.6 MB.
+Atualizado em 2026-11-25 — 3167 arquivos, 904.9 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
+| 2026-11-25 | [`2026-11-25-8347eeac`](./2026-11-25-8347eeac.md) | 29 | veirifca para mim se o disparo da resend do email do entegavel esta sendo feito |
+| 2026-11-25 | [`2026-11-25-b7e9144c`](./2026-11-25-b7e9144c.md) | 5 | usando a api da paggins e da resend, cruze as vendas e emails disparados |
+| 2026-11-25 | [`2026-11-25-4d2cd281`](./2026-11-25-4d2cd281.md) | 35 | cruza para mim os dados de venda de ontem e hoje com os emails disparados pela resende ... |
+| 2026-11-25 | [`2026-11-25-04fd3701`](./2026-11-25-04fd3701.md) | 20 | o meu /afiliados-admin-paggins.html não ta marcando nenhuma venda mesmo tendo saido vendas |
+| 2026-11-25 | [`2026-11-25-39c7dc23`](./2026-11-25-39c7dc23.md) | 24 | me fala quais ajustes foram feitos hoje |
 | 2026-11-24 | [`2026-11-24-39d1652f`](./2026-11-24-39d1652f.md) | 98 | consegue acessar C:\Users\herme\nextjs\disfunc? |
 | 2026-11-24 | [`2026-11-24-69b0b0e8`](./2026-11-24-69b0b0e8.md) | 46 | lista para mim os funis presentes nesse projeto |
-| 2026-11-24 | [`2026-11-24-8347eeac`](./2026-11-24-8347eeac.md) | 28 | veirifca para mim se o disparo da resend do email do entegavel esta sendo feito |
-| 2026-11-24 | [`2026-11-24-841a104b`](./2026-11-24-841a104b.md) | 15 | analisa o funcionamento dos upsell de WhatsApp e Instagram |
+| 2026-11-24 | [`2026-11-24-841a104b`](./2026-11-24-841a104b.md) | 16 | analisa o funcionamento dos upsell de WhatsApp e Instagram |
+| 2026-11-24 | [`2026-11-24-8347eeac`](./2026-11-24-8347eeac.md) | — | veirifca para mim se o disparo da resend do email do entegavel esta sendo feito |
 | 2026-11-23 | [`2026-11-23-50f874d7`](./2026-11-23-50f874d7.md) | 4 | em /afiliados-paggins tem um serviço onde o o afliado coloca um dominio personalizado, ... |
 | 2026-11-23 | [`2026-11-23-3af7fed4`](./2026-11-23-3af7fed4.md) | 2 | Browser Tab: DigitalOcean  essa plataforma comporta esse projeto? |
 | 2026-11-23 | [`2026-11-23-6efa3a10`](./2026-11-23-6efa3a10.md) | 12 | no meu funil /aff/insta-stalker/en/ diz que a cobrança é unica ou assinatura? |
