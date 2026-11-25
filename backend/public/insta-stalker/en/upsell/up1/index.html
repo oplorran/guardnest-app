@@ -236,6 +236,7 @@
         function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
         function ss(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
         var STEP = 'up1', NEXT = 'https://api.paggins.com/offers/95e1440a-e130-4a64-a0b1-173cab0e0d92/decline';
+        var LOCAL_NEXT = '../up2/';
 
         // Tráfego pago (utm_source ou src em qualquer lugar da jornada) → sem
         // botão de recusa: a página vira etapa de ativação, só "Continue".
@@ -277,11 +278,26 @@
             // só repassava no fallback; na URL injetada ia cru → o Paggins perdia o
             // contexto e não reinjetava no up2+ (só 22% chegavam com acceptUrl).
             if (yes) { if (au) yes.setAttribute('href', au); appendParams(yes); }
-            if (no)  { if (du) no.setAttribute('href', du);  appendParams(no); }
+            if (no) {
+                if (du) no.setAttribute('href', du);
+                else no.setAttribute('href', LOCAL_NEXT);
+                appendParams(no);
+            }
         }
         wireCtas();
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireCtas);
         setTimeout(wireCtas, 1800);
+
+        // Paid traffic sem declineUrl: mostra "skip" após 12s p/ não prender.
+        try {
+            var _du0 = new URLSearchParams(location.search).get('declineUrl');
+            if (!_du0 && document.documentElement.classList.contains('paid')) {
+                setTimeout(function () {
+                    var sk = document.getElementById('declineCta');
+                    if (sk) { sk.style.display = 'block'; sk.textContent = 'Skip this step \u2192'; }
+                }, 12000);
+            }
+        } catch (e) {}
 
         // Loading overlay ao clicar no botão de aceitar
         var cta = document.getElementById('mainCta');

@@ -375,15 +375,16 @@ const UpsellTracker = {
             return url;
         }
 
-        document.querySelectorAll('a[href*="centerpag.com"], .btn-primary.btn-mega, .btn-mega').forEach(function(a) {
-            if (!a.href || a.href.indexOf('centerpag.com') === -1) return;
+        document.querySelectorAll('a[href*="centerpag.com"], a[href*="paggins.com"], .btn-primary.btn-mega, .btn-mega, #mainCta').forEach(function(a) {
+            if (!a.href) return;
+            if (a.href.indexOf('centerpag.com') === -1 && a.href.indexOf('paggins.com') === -1) return;
             a.href = appendTracking(a.href);
         });
 
         // Skip/decline links point to same-domain ../upN/ pages. Carry identity
         // forward there too, so a "no thanks" hop keeps the buyer identified.
-        document.querySelectorAll('.decline-link, a[href*="/up2/"], a[href*="/up3/"], a[href*="/up4/"], a[href*="/up5/"], a[href*="/up6/"], a[href*="/up7/"]').forEach(function(a) {
-            if (!a.href || a.href.indexOf('centerpag.com') !== -1) return;
+        document.querySelectorAll('.decline-link, .decline, #declineCta, a[href*="/up2/"], a[href*="/up3/"], a[href*="/up4/"], a[href*="/up5/"], a[href*="/up6/"], a[href*="/up7/"], a[href*="/thankyou/"]').forEach(function(a) {
+            if (!a.href || a.href.indexOf('centerpag.com') !== -1 || a.href.indexOf('paggins.com') !== -1) return;
             a.href = withParam(withParam(a.href, 'email', email), 'vid', vid);
             // O código sobrevive ao "não obrigado" até a próxima etapa.
             if (codigoAff) a.href = withParam(a.href, 'aff', codigoAff);
@@ -394,21 +395,19 @@ const UpsellTracker = {
     setupListeners: function() {
         const self = this;
         
-        // Track buy button clicks (PerfectPay upsell)
-        document.querySelectorAll('a[href*="centerpag.com"], .btn-primary.btn-mega').forEach(btn => {
+        // Track buy button clicks (Paggins / PerfectPay upsell)
+        document.querySelectorAll('a[href*="centerpag.com"], a[href*="paggins.com/offers"], .btn-primary.btn-mega, #mainCta').forEach(btn => {
             btn.addEventListener('click', () => {
                 this.trackAccept();
             });
         });
         
         // Track decline link clicks
-        document.querySelectorAll('.decline-link, a[href*="up2"], a[href*="up3"], a[href*="up4"], a[href*="up5"], a[href*="up6"], a[href*="up7"], a[href*="thankyou"]').forEach(link => {
-            // Only track if it's a decline action (not a buy button)
-            if (!link.href.includes('centerpag.com') && !link.classList.contains('btn-mega')) {
-                link.addEventListener('click', () => {
-                    this.trackDecline();
-                });
-            }
+        document.querySelectorAll('.decline-link, .decline, #declineCta').forEach(link => {
+            if (link.id === 'mainCta') return;
+            link.addEventListener('click', () => {
+                this.trackDecline();
+            });
         });
     },
     

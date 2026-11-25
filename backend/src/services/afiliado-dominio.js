@@ -20,6 +20,13 @@ const { estaQueimado } = require('../lib/link-base');
 const PROXY_IP = process.env.AFILIADO_PROXY_IP || '137.184.104.63';
 const LIMITE = 10;
 
+// Domínios do sistema (cloaking, webhooks, etc.) que o proxy pode servir
+// mesmo sendo subdomínios (ehRaiz retorna false pra eles). Vem de CLOAKING_DOMAINS.
+const SYSTEM_DOMAINS = new Set(
+    String(process.env.CLOAKING_DOMAINS || '')
+        .split(',').map(h => h.trim().toLowerCase()).filter(Boolean)
+);
+
 // Sufixos de dois níveis em que o domínio raiz tem três rótulos (exemplo.com.br).
 const SUFIXOS = new Set([
     'com.br', 'net.br', 'org.br', 'co.uk', 'com.au', 'co.nz', 'com.mx', 'com.ar', 'com.co',
@@ -347,6 +354,9 @@ async function baseDe(email) {
 
 async function certificadoPermitido(domain) {
     const host = normHost(domain);
+    // Domínios do sistema (go.zappdetect.com, etc.) — sempre permitidos.
+    // São subdomínios que ehRaiz rejeita mas o proxy precisa servir.
+    if (SYSTEM_DOMAINS.has(host)) return true;
     if (!ehRaiz(host)) return false;
     await garanteTabela();
     const { rows } = await pool.query(
