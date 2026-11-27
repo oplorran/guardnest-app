@@ -28,44 +28,176 @@ declare global {
 export const PIXEL_CURRENCY = "USD";
 
 /**
- * Returns `window.fbq`, creating the same stub the official snippet uses so
- * events fired before the script arrives are queued instead of dropped.
+ * O snippet oficial desiste se `window.fbq` já existe. Por isso este helper
+ * não instala um stub: espera o script e reenvia.
  */
-function fbq(): FbqFn | null {
-  if (typeof window === "undefined") return null;
-  const target = window as FbWindow;
-  if (!target.fbq) {
-    const stub = ((...args: unknown[]) => {
-      stub.queue = stub.queue ?? [];
-      stub.queue.push(args);
-    }) as FbqFn;
-    stub.queue = [];
-    stub.push = stub;
-    stub.loaded = true;
-    stub.version = "2.0";
-    target.fbq = stub;
-    target._fbq = stub;
+function callFbq(args: unknown[], tries = 0) {
+  if (typeof window === "undefined") return;
+  const fn = (window as FbWindow).fbq;
+  if (fn) {
+    fn(...args);
+    return;
   }
-  return target.fbq;
+  if (tries < 20) window.setTimeout(() => callFbq(args, tries + 1), 150);
 }
 
 type Params = Record<string, unknown>;
 
-export function pageview() {
-  fbq()?.("track", "PageView");
+const STANDARD = new Set([
+  "PageView",
+  "ViewContent",
+  "Search",
+  "AddToCart",
+  "AddToWishlist",
+  "InitiateCheckout",
+  "AddPaymentInfo",
+  "Purchase",
+  "Lead",
+  "CompleteRegistration",
+  "Contact",
+  "CustomizeProduct",
+  "Donate",
+  "FindLocation",
+  "Schedule",
+  "StartTrial",
+  "SubmitApplication",
+  "Subscribe",
+]);
+
+const MAIN_PLAN_KEY = "vireon.fb.main";
+
+function eventId(event: string) {
+  return `${event}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function track(event: string, params?: Params) {
-  fbq()?.("track", event, params);
+function cookie(name: string) {
+  const row = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`));
+  return row ? decodeURIComponent(row.slice(name.length + 1)) : "";
 }
 
-/** Fires `InitiateCheckout` for the plan behind a checkout button. */
+function visitorId() {
+  const key = "vireonVisitorId";
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id = `v_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
+
+/** Click id do anúncio. O mesmo valor vai no pixel e no CAPI. */
+function fbc() {
+  const fbclid = new URLSearchParams(window.location.search).get("fbclid");
+  const existing = cookie("_fbc") || localStorage.getItem("_fbc") || "";
+  if (existing && (!fbclid || existing.includes(fbclid))) return existing;
+  if (!fbclid) return existing || null;
+  const value = `fb.1.${Date.now()}.${fbclid}`;
+  try {
+    localStorage.setItem("_fbc", value);
+  } catch {
+    /* private mode */
+  }
+  return value;
+}
+
+function fbp() {
+  const value = cookie("_fbp");
+  if (value) {
+    try {
+      localStorage.setItem("_fbp", value);
+    } catch {
+      /* private mode */
+    }
+    return value;
+  }
+  return localStorage.getItem("_fbp");
+}
+
+/** Guarda o primeiro plano clicado: é o valor da compra principal na /thanks. */
+function rememberPlan(name: string, value: number) {
+  try {
+    if (!sessionStorage.getItem(MAIN_PLAN_KEY)) {
+      sessionStorage.setItem(MAIN_PLAN_KEY, JSON.stringify({ name, value }));
+    }
+  } catch {
+    /* private mode */
+  }
+}
+
+function readPlan(): { name: string; value: number } | null {
+  try {
+    const raw = sessionStorage.getItem(MAIN_PLAN_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { name?: string; value?: number };
+    if (typeof parsed.value !== "number") return null;
+    return { name: parsed.name || "Vireon Protocol", value: parsed.value };
+  } catch {
+    return null;
+  }
+}
+
+/** Mesmo evento no pixel do navegador e no CAPI, com o mesmo event_id. */
+function sendCapi(event: string, id: string, params?: Params) {
+  try {
+  const body: Record<string, unknown> = {
+    eventName: event,
+    eventId: id,
+    externalId: visitorId(),
+    fbc: fbc(),
+    fbp: fbp(),
+    eventSourceUrl: window.location.href,
+    funnelLanguage: "en",
+    funnel: "vireon",
+    currency: PIXEL_CURRENCY,
+    contentType: "product",
+  };
+  if (params?.value !== undefined) body.value = params.value;
+  if (params?.content_name) body.contentName = params.content_name;
+  if (params?.content_category) body.contentCategory = params.content_category;
+  if (params?.content_ids) body.contentIds = params.content_ids;
+  fetch("/api/capi/event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    keepalive: true,
+  }).catch(() => {});
+  } catch {
+    /* storage bloqueado — o pixel do navegador já foi disparado */
+  }
+}
+
+export function track(event: string, params?: Params, onceKey?: string) {
+  if (typeof window !== "undefined" && onceKey) {
+    try {
+      if (window.sessionStorage.getItem(onceKey)) return;
+      window.sessionStorage.setItem(onceKey, "1");
+    } catch {
+      /* private mode — segue e marca mesmo assim */
+    }
+  }
+  const id = eventId(event);
+  callFbq([STANDARD.has(event) ? "track" : "trackCustom", event, params || {}, { eventID: id }]);
+  if (typeof window !== "undefined") sendCapi(event, id, params);
+}
+
+export function pageview(contentName?: string) {
+  track("PageView", contentName ? { content_name: contentName } : undefined);
+}
+
+/** Carrinho + início do checkout. Os dois disparam no clique do plano. */
 export function trackCheckout(contentName: string, value: number) {
-  track("InitiateCheckout", {
+  rememberPlan(contentName, value);
+  const params = {
     content_name: contentName,
+    content_type: "product",
     currency: PIXEL_CURRENCY,
     value,
-  });
+  };
+  track("AddToCart", params);
+  track("InitiateCheckout", params);
 }
 
 type Plan = { href: string; name: string; value: number };
@@ -88,22 +220,20 @@ export function planFromHref(href: string): Plan | undefined {
 }
 
 /**
- * Fires `Purchase` once per session: `/thanks` is a plain page that can be
- * reloaded, and a reload is not a new sale.
+ * Compra na /thanks, uma vez por sessão. O valor é o do primeiro plano
+ * clicado. A venda aprovada no webhook repete o Purchase no mesmo pixel,
+ * com o valor cobrado de cada produto.
  */
 export function trackPurchase(value?: number) {
-  if (typeof window !== "undefined") {
-    try {
-      const key = "vireon.fb.purchase";
-      if (window.sessionStorage.getItem(key)) return;
-      window.sessionStorage.setItem(key, "1");
-    } catch {
-      /* private mode — fall through and track anyway */
-    }
-  }
-  track("Purchase", {
-    content_name: "Vireon Protocol",
-    currency: PIXEL_CURRENCY,
-    value: value ?? 0,
-  });
+  const plan = readPlan();
+  track(
+    "Purchase",
+    {
+      content_name: plan?.name || "Vireon Protocol",
+      content_type: "product",
+      currency: PIXEL_CURRENCY,
+      value: value ?? plan?.value ?? 0,
+    },
+    "vireon.fb.purchase",
+  );
 }

@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../database');
 const { authenticateToken, requireAdmin, invalidateCache } = require('../middleware');
-const { sendToFacebookCAPI, hashData, normalizePhone, normalizeGender, genderFromTarget, enrichLeadFromInsta, fillGeoFromIP, sendMissingCAPIPurchases, pixelNameForId } = require('../services/facebook-capi');
+const { sendToFacebookCAPI, hashData, normalizePhone, normalizeGender, genderFromTarget, enrichLeadFromInsta, fillGeoFromIP, sendMissingCAPIPurchases, pixelNameForId, applyVireonCapiPixel } = require('../services/facebook-capi');
 
 // Nome mais completo (mais palavras) entre checkout e lead — maximiza o sobrenome.
 function fullerNamePP(a, b) {
@@ -1218,6 +1218,13 @@ router.all('/api/postback/monetizze', async (req, res) => {
                     }
                 }
             } catch (_e2) { /* fail-open */ }
+
+            if (applyVireonCapiPixel(capiOptions, productName, productCode, body)) {
+                if (!/\/dfc(\/|$)/i.test(eventSourceUrl) && !/vireon/i.test(eventSourceUrl)) {
+                    eventSourceUrl = 'https://vireonprotocol.pro/dfc/';
+                }
+                console.log(`📸 Vireon -> CAPI no pixel do /dfc`);
+            }
             
             // Status 7 and 1: InitiateCheckout is already sent by the frontend (Browser Pixel + CAPI)
             // with proper event_id deduplication. Sending it again here from the postback would create
@@ -2627,6 +2634,13 @@ async function perfectpayWebhookHandler(req, res) {
                     }
                 }
             } catch (_e2) { /* fail-open */ }
+
+            if (applyVireonCapiPixel(capiOptions, productName, productCode, body)) {
+                if (!/\/dfc(\/|$)/i.test(eventSourceUrl) && !/vireon/i.test(eventSourceUrl)) {
+                    eventSourceUrl = 'https://vireonprotocol.pro/dfc/';
+                }
+                console.log(`📸 Vireon -> CAPI no pixel do /dfc`);
+            }
             
             // Status 12 and 1: InitiateCheckout already sent by frontend (Browser Pixel + CAPI)
             // Sending again here would create DUPLICATE events in Ads Manager

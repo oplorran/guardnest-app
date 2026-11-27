@@ -80,6 +80,14 @@ const TINDER_PIXELS = {
     }
 };
 
+// Pixel do funil Vireon (/dfc). O token fica no servidor: o browser só manda
+// funnel=vireon e o CAPI resolve id+token aqui.
+const VIREON_PIXEL = {
+    id: process.env.VIREON_FB_PIXEL_ID || '1409241008943823',
+    token: process.env.VIREON_FB_PIXEL_TOKEN || 'EAAP0prhcqykBTIXKf9TMXv4MV57XTHs1OdEpM3l1Ua5QFXz3e0bWiPZAEFD1YXZAr8IGuAlitZBB92WT2QZAGRdmGvov2IFrzY1keBjI2WteS32PUPadOQoEQZCnZAskBDHZBtLezPy2gtpxsPFfXRyWUcyZBXFZAG4kjnZBSWPZAnNFNynZCZBkEC2P2V39l8muY4uys6wZDZD',
+    name: 'VIREON'
+};
+
 const ALLOWED_ORIGINS = [
     'https://zappdetect.com',
     'https://www.zappdetect.com',
@@ -156,7 +164,8 @@ const VALID_PRODUCT_CODES = [
         'FB_PIXEL_TOKEN_EN', 'FB_PIXEL_TOKEN_ES', 'FB_PIXEL_TOKEN_PT',
         'FB_PIXEL_TOKEN_FR', 'FB_PIXEL_TOKEN_IT', 'FB_PIXEL_TOKEN_DE',
         'INSTA_PIXEL_TOKEN_EN',
-        'TINDER_PIXEL_TOKEN_EN'
+        'TINDER_PIXEL_TOKEN_EN',
+        'VIREON_FB_PIXEL_TOKEN'
     ];
     const missing = envs.filter(k => !process.env[k]);
     if (missing.length) {
@@ -168,6 +177,7 @@ module.exports = {
     FB_PIXELS_BY_LANGUAGE,
     INSTA_PIXELS,
     TINDER_PIXELS,
+    VIREON_PIXEL,
     FB_PIXELS,
     FB_API_VERSION,
     ALLOWED_ORIGINS,

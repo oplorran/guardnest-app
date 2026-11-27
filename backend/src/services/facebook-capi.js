@@ -6,7 +6,7 @@
 
 const crypto = require('crypto');
 const pool = require('../database');
-const { FB_PIXELS_BY_LANGUAGE, FB_API_VERSION, INSTA_PIXELS, TINDER_PIXELS } = require('../config');
+const { FB_PIXELS_BY_LANGUAGE, FB_API_VERSION, INSTA_PIXELS, TINDER_PIXELS, VIREON_PIXEL } = require('../config');
 const { isCreditProduct } = require('../lib/credit-product');
 const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
 const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
@@ -34,6 +34,45 @@ function isInstaProduct(productName, productCode) {
 
 const TINDER_PRODUCT_CODES = String(process.env.TINDER_PRODUCT_CODES || '')
     .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+const VIREON_PLAN_CODES = new Set([
+    'PPU38CQHQEA', 'PPU38CQHQEG', 'PPU38CQHH9E',
+    'PPU38CQHQE6', 'PPU38CQHQE4', 'PPU38CQHQEL',
+]);
+
+function vireonCodes(productCode, raw) {
+    const codes = [];
+    if (productCode) codes.push(String(productCode).toUpperCase());
+    try {
+        const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (data) {
+            for (const code of [data.produto && data.produto.codigo, data.product && data.product.code, data.plan && data.plan.code, data.code]) {
+                if (code) codes.push(String(code).toUpperCase());
+            }
+        }
+    } catch (e) { /* raw inválido */ }
+    const extra = String(process.env.VIREON_PRODUCT_CODES || '')
+        .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+    return { codes, extra };
+}
+
+function isVireonProduct(productName, productCode, raw) {
+    const name = String(productName || '').toLowerCase();
+    if (name.includes('vireon')) return true;
+    const { codes, extra } = vireonCodes(productCode, raw);
+    return codes.some((code) => VIREON_PLAN_CODES.has(code) || extra.includes(code));
+}
+
+/** Força o Purchase/Refund do Vireon no pixel do /dfc. Devolve true se aplicou. */
+function applyVireonCapiPixel(capiOptions, productName, productCode, raw) {
+    if (!isVireonProduct(productName, productCode, raw)) return false;
+    if (!VIREON_PIXEL || !VIREON_PIXEL.id || !VIREON_PIXEL.token) return false;
+    capiOptions.pixelIds = [VIREON_PIXEL.id];
+    capiOptions.accessToken = VIREON_PIXEL.token;
+    capiOptions.pixelName = VIREON_PIXEL.name;
+    capiOptions.extraPixels = [];
+    return true;
+}
+
 function isTinderProduct(productName, productCode) {
     if (isCreditProduct(productName, productCode)) return false;
     const name = (productName || '').toLowerCase();
@@ -69,6 +108,7 @@ function pixelNameForId(id) {
         try { Object.values(FB_PIXELS_BY_LANGUAGE).forEach(arr => (arr || []).forEach(px => { if (px && px.id) _pixelNameById[String(px.id)] = px.name || null; })); } catch (e) {}
         try { Object.values(INSTA_PIXELS).forEach(px => { if (px && px.id && px.name) _pixelNameById[String(px.id)] = px.name; }); } catch (e) {}
         try { Object.values(TINDER_PIXELS).forEach(px => { if (px && px.id && px.name) _pixelNameById[String(px.id)] = px.name; }); } catch (e) {}
+        try { if (VIREON_PIXEL && VIREON_PIXEL.id && VIREON_PIXEL.name) _pixelNameById[String(VIREON_PIXEL.id)] = VIREON_PIXEL.name; } catch (e) {}
     }
     return _pixelNameById[String(id)] || null;
 }
@@ -104,6 +144,11 @@ function sanitizeEventSourceUrl(url, language) {
         if (realHosts.includes('tryfidelo.com')) realHosts.push('tryfidelo.pro');
         if (realHosts.includes('tryfidelo.pro')) realHosts.push('tryfidelo.com');
         const bareHost = host.replace(/^www\./, '');
+        // Funil Vireon: o anúncio pousa em /dfc. O CAPI precisa do mesmo host
+        // e de um caminho neutro, senão a compra cai no go.zappdetect.
+        if (bareHost.includes('vireon') || /\/dfc(\/|$)/i.test(parsed.pathname)) {
+            return 'https://' + bareHost + '/dfc/';
+        }
         if (realHosts.includes(bareHost)) {
             // Reduz a um caminho NEUTRO (só funil+idioma, SEM query nem páginas
             // internas) e só reporta o domínio real se for uma ENTRADA de funil
@@ -1259,6 +1304,13 @@ async function sendMissingCAPIPurchases() {
                         }
                     }
                 } catch (_e3) { /* fail-open */ }
+
+                if (applyVireonCapiPixel(capiOptions, productName, productCode, tx.raw_data)) {
+                    if (!/\/dfc(\/|$)/i.test(eventSourceUrl) && !/vireon/i.test(eventSourceUrl)) {
+                        eventSourceUrl = 'https://vireonprotocol.pro/dfc/';
+                    }
+                    console.log(`📸 CAPI CATCH-UP: Vireon -> pixel ${VIREON_PIXEL.id}`);
+                }
                 
                 // Funis BR (pixel dedicado BR, ex.: instatrack/zaptrack): reportar o
                 // Purchase em BRL com o valor REAL em reais — sem a conversão ×0.18 pra
@@ -1562,5 +1614,7 @@ module.exports = {
     backfillTransactionFbcFbp,
     enrichUserDataFromLead,
     sanitizeEventSourceUrl,
-    pixelNameForId
+    pixelNameForId,
+    applyVireonCapiPixel,
+    isVireonProduct
 };

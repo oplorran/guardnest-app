@@ -8,6 +8,7 @@ import { DoctorBadge, Stars } from "@/components/Identidade";
 import { ROUTES, VSL } from "@/lib/config";
 import { useUtms } from "@/lib/useUtms";
 import { withBase } from "@/lib/base-path";
+import { track } from "@/lib/pixel";
 
 /**
  * Original step order (e1–e23):
@@ -186,6 +187,11 @@ export function Quiz() {
     } catch {
       /* private mode */
     }
+    track(
+      "CompleteRegistration",
+      { content_name: "Vireon Quiz", status: "completed", currency: "USD" },
+      "vireon.fb.quiz",
+    );
     router.push(interno(ROUTES.offer));
   }, [save, router, interno]);
 

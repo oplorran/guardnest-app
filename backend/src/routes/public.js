@@ -3,7 +3,7 @@ const util = require('util');
 const router = express.Router();
 const pool = require('../database');
 const funnelRegistry = require('../lib/funnel-registry');
-const { INSTA_PIXELS, TINDER_PIXELS } = require('../config');
+const { INSTA_PIXELS, TINDER_PIXELS, VIREON_PIXEL } = require('../config');
 const { authenticateToken, requireAdmin, leadLimiter, apiLimiter, waCheckLimiter, invalidateCache } = require('../middleware');
 const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransactionFbcFbp, enrichUserDataFromLead, fillGeoFromIP } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
@@ -1664,6 +1664,17 @@ const capiHandler = async (req, res) => {
                 if (pxp && pxp.id && pxp.token) { options.pixelIds = [pxp.id]; options.accessToken = pxp.token; }
             }
         } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
+
+        // Funil Vireon (/dfc): o pixel e o token ficam no servidor. Vence o
+        // pixel de domínio, porque o anúncio desse funil otimiza neste dataset.
+        const srcUrl = String(eventSourceUrl || '');
+        if (String(funnel || '').toLowerCase() === 'vireon' || /\/dfc(\/|$)/i.test(srcUrl) || /vireon/i.test(srcUrl)) {
+            if (VIREON_PIXEL && VIREON_PIXEL.id && VIREON_PIXEL.token) {
+                options.pixelIds = [VIREON_PIXEL.id];
+                options.accessToken = VIREON_PIXEL.token;
+                options.extraPixels = [];
+            }
+        }
         
         // Send to Facebook CAPI with eventId for deduplication
         const results = await sendToFacebookCAPI(eventName, userData, customData, eventSourceUrl, eventId, options);

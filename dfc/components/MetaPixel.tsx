@@ -3,27 +3,55 @@
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { stripBase } from "@/lib/base-path";
+import { PRICES } from "@/lib/config";
 import { FB_PIXEL_ID, pageview, planFromHref, track, trackCheckout, trackPurchase } from "@/lib/pixel";
 
+function routePath(pathname: string) {
+  const bare = stripBase(pathname || "/");
+  if (bare.length > 1 && bare.endsWith("/")) return bare.slice(0, -1);
+  return bare || "/";
+}
+
 /**
- * Injects the Meta Pixel and drives the funnel events:
- * `PageView` on route change, `Lead` on the offer, `InitiateCheckout` on any
- * checkout click (delegated, so every button is covered) and `Purchase` on
- * `/thanks`.
+ * Pixel + CAPI do funil. Cada evento padrão sai no navegador e no servidor
+ * com o mesmo event_id. Compra na /thanks; o webhook manda a venda aprovada.
  */
 export function MetaPixel() {
   const pathname = usePathname();
-  const first = useRef(true);
+  const seen = useRef<string | null>(null);
 
-  /** Fires the base events for a route. */
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-    } else {
-      pageview();
+    const path = routePath(pathname || "/");
+    if (seen.current === path) return;
+    seen.current = path;
+
+    pageview(path);
+    const money = { currency: "USD" as const, content_type: "product" };
+
+    if (path === "/") {
+      track("ViewContent", { ...money, content_name: "Vireon Home", content_category: "funnel", value: PRICES.complete.charged });
     }
-    if (pathname === "/offer") track("Lead");
-    if (pathname === "/thanks") trackPurchase();
+    if (path === "/quiz") {
+      track("ViewContent", { ...money, content_name: "Vireon Quiz", content_category: "quiz", value: PRICES.complete.charged });
+    }
+    if (path === "/offer") {
+      track("ViewContent", { ...money, content_name: "Vireon Offer", content_category: "offer", value: PRICES.complete.charged });
+      track("Lead", { ...money, content_name: "Vireon Offer", value: PRICES.complete.charged }, "vireon.fb.lead");
+    }
+    if (path === "/backredirect") {
+      track("ViewContent", { ...money, content_name: "Vireon Discount", content_category: "offer", value: 11.9 });
+    }
+    if (path === "/up1") {
+      track("ViewContent", { ...money, content_name: "Upsell 1 · 7-Day Accelerator", content_category: "upsell", value: PRICES.up1.charged });
+    }
+    if (path === "/up2") {
+      track("ViewContent", { ...money, content_name: "Upsell 2 · Actor's Manual", content_category: "upsell", value: PRICES.up2.charged });
+    }
+    if (path === "/up3") {
+      track("ViewContent", { ...money, content_name: "Upsell 3 · Growth Method", content_category: "upsell", value: PRICES.up3.charged });
+    }
+    if (path === "/thanks") trackPurchase();
   }, [pathname]);
 
   /** Delegated checkout tracking: the funnel uses plain anchors. */
@@ -52,8 +80,7 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window,document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '${FB_PIXEL_ID}');
-fbq('track', 'PageView');`}
+fbq('init', '${FB_PIXEL_ID}');`}
       </Script>
       <noscript>
         {/* eslint-disable-next-line @next/next/no-img-element */}
