@@ -190,8 +190,10 @@ router.post('/api/confere-link', async (req, res) => {
 router.post('/api/dominio', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     try {
-        const { code, email, plataforma } = par(req);
-        const dono = await mapa.resolve(code, email, { plataforma });
+        const { code, email } = par(req);
+        // Domínio é por CONTA (email), não por plataforma. Ignorar o filtro
+        // de plataforma permite cadastrar de qualquer painel (Paggins ou PP).
+        const dono = await mapa.resolve(code, email);
         if (!dono.ok) return res.json(dono);
         if (!dominio.liberado(email)) return res.json({ ok: false, motivo: 'nao_liberado' });
         const body = req.body || {};
