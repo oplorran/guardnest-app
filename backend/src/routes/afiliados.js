@@ -194,7 +194,9 @@ router.post('/api/dominio', async (req, res) => {
         // Domínio é por CONTA (email), não por plataforma. Ignorar o filtro
         // de plataforma permite cadastrar de qualquer painel (Paggins ou PP).
         const dono = await mapa.resolve(code, email);
-        if (!dono.ok) return res.json(dono);
+        // 'desconhecido' = código reconhecido (par código+email confere) mas
+        // sem produto/funil atribuído ainda. Pra domínio basta a identidade.
+        if (!dono.ok && dono.motivo !== 'desconhecido') return res.json(dono);
         if (!dominio.liberado(email)) return res.json({ ok: false, motivo: 'nao_liberado' });
         const body = req.body || {};
         if (body.remover) return res.json(await dominio.remover(email, body.host));
