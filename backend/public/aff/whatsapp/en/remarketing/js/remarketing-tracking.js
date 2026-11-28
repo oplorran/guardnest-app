@@ -212,8 +212,6 @@ const RmkTracking = {
         if (name) params.push('name=' + encodeURIComponent(name));
         if (phone) params.push('phone=' + encodeURIComponent(phone));
         if (visitorId) { params.push('zs_vid=' + encodeURIComponent(visitorId)); params.push('vid=' + encodeURIComponent(visitorId)); params.push('sck=' + encodeURIComponent(visitorId)); }
-        if (fbc) { params.push('fbc=' + encodeURIComponent(fbc)); params.push('zs_fbc=' + encodeURIComponent(fbc)); }
-        if (fbp) { params.push('fbp=' + encodeURIComponent(fbp)); params.push('zs_fbp=' + encodeURIComponent(fbp)); }
         params.push('zs_source=email_remarketing');
         params.push('zs_funnel=remarketing_en');
 

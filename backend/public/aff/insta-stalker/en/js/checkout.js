@@ -167,25 +167,9 @@
             var v = cur.get(p) || localStorage.getItem('insta_' + p) || localStorage.getItem(p);
             if (v) url.searchParams.set(p, v);
         });
-        var fbclid = cur.get('fbclid') || localStorage.getItem('insta_fbclid') || localStorage.getItem('fbclid_raw');
-        if (fbclid) url.searchParams.set('fbclid', fbclid);
         var atk = localStorage.getItem('adToken');
         if (atk) url.searchParams.set('atk', atk);
 
-        var getCookie = function (name) {
-            var m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-            return m ? m[2] : null;
-        };
-        var fbc = getCookie('_fbc') || localStorage.getItem('_fbc');
-        var fbp = getCookie('_fbp') || localStorage.getItem('_fbp');
-        if (fbc) {
-            url.searchParams.set('fbc', fbc);
-            url.searchParams.set('zs_fbc', fbc);
-        }
-        if (fbp) {
-            url.searchParams.set('fbp', fbp);
-            url.searchParams.set('zs_fbp', fbp);
-        }
 
         // Código do afiliado. Quem decide o parâmetro é o HOST do link final:
         // Paggins lê `aff`, PerfectPay lê `ref`+`src`. Código de plataforma

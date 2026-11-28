@@ -14,7 +14,6 @@ const RASTREIO = [
   "utm_term",
   "utm_content",
   "utm_id",
-  "fbclid",
   "gclid",
   "ttclid",
   "ic",

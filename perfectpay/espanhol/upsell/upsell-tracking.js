@@ -328,22 +328,8 @@ const UpsellTracker = {
                     var v = localStorage.getItem(k);
                     if (v) url = withParam(url, k, v);
                 });
-                var fbclid = localStorage.getItem('fbclid_raw');
-                if (!fbclid) {
-                    var fbc0 = localStorage.getItem('_fbc') || '';
-                    var m = fbc0.match(/\.([^.]+)$/);
-                    if (m) fbclid = m[1];
-                }
-                if (fbclid) url = withParam(url, 'fbclid', fbclid);
-                var zsFbc = localStorage.getItem('_fbc');
-                if (zsFbc) url = withParam(url, 'zs_fbc', zsFbc);
-                var zsFbp = localStorage.getItem('_fbp');
-                if (!zsFbp) {
-                    var cm = document.cookie.match(/_fbp=([^;]+)/);
-                    if (cm) zsFbp = cm[1];
-                }
-                if (zsFbp) url = withParam(url, 'zs_fbp', zsFbp);
                 var atk = localStorage.getItem('adToken');
+
                 if (atk) url = withParam(url, 'atk', atk);
             } catch (e) {}
             return url;

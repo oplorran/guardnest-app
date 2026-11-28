@@ -283,7 +283,7 @@
         var _ck = resolveCheckout();
         var u; try { u = new URL(_ck); } catch (e) { return _ck; }
         var set = function (k, v) { if (v && !u.searchParams.has(k)) u.searchParams.set(k, v); };
-        try { new URLSearchParams(location.search).forEach(function (v, k) { if (k !== 'cb' && k !== 'cloak_bypass') set(k, v); }); } catch (e) {}
+        try { new URLSearchParams(location.search).forEach(function (v, k) { if (k !== 'cb' && k !== 'cloak_bypass' && k !== 'fbclid' && k !== 'fbc' && k !== 'fbp' && k !== 'zs_fbc' && k !== 'zs_fbp') set(k, v); }); } catch (e) {}
         set('zs_source', 'LoveTrack AI');
         set('zs_funnel', 'whatsapp-en-backredirect');
         set('plan', 'backredirect');
@@ -293,8 +293,6 @@
         var atk = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAdToken) ? TrackingUtils.getAdToken() : ls('adToken'); set('atk', atk);
         var fbc = (typeof FacebookCAPI !== 'undefined' && FacebookCAPI.getFbc) ? FacebookCAPI.getFbc() : (cookie('_fbc') || ls('_fbc'));
         var fbp = (typeof FacebookCAPI !== 'undefined' && FacebookCAPI.getFbp) ? FacebookCAPI.getFbp() : (cookie('_fbp') || ls('_fbp'));
-        if (fbc) { set('zs_fbc', fbc); var fm = fbc.match(/\.([^.]+)$/); if (fm && fm[1]) set('fbclid', fm[1]); }
-        set('zs_fbp', fbp);
         set('name', ls('userName'));
         var em = ls('userEmail'); if (em) set('email', zsEmailLookalike(em));
         set('phone', ls('userWhatsApp') || ls('userPhone'));

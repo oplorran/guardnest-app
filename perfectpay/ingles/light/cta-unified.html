@@ -4887,17 +4887,8 @@ body.theme-light .ca-microcopy { color: #b45309; }
             var atkTok = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAdToken) ? TrackingUtils.getAdToken() : localStorage.getItem('adToken');
             if (atkTok) checkoutUrl += '&atk=' + encodeURIComponent(atkTok);
             
-            // Pass Facebook IDs for CAPI attribution
-            const checkoutFbc = (typeof FacebookCAPI !== 'undefined') ? FacebookCAPI.getFbc() : localStorage.getItem('_fbc');
-            const checkoutFbp = (typeof FacebookCAPI !== 'undefined') ? FacebookCAPI.getFbp() : ((document.cookie.match(/_fbp=([^;]+)/)||[])[1] || localStorage.getItem('_fbp'));
-            if (checkoutFbc) {
-                checkoutUrl += '&zs_fbc=' + encodeURIComponent(checkoutFbc);
-                const fbclidMatch = checkoutFbc.match(/\.([^.]+)$/);
-                if (fbclidMatch && fbclidMatch[1]) {
-                    checkoutUrl += '&fbclid=' + encodeURIComponent(fbclidMatch[1]);
-                }
-            }
-            if (checkoutFbp) checkoutUrl += '&zs_fbp=' + encodeURIComponent(checkoutFbp);
+            // fbclid/fbc/fbp ficam no navegador para o pixel. Não entram no link:
+            // a query longa faz a Paggins perder o acceptUrl e cair em /checkout/not-found.
             
             // Add user data from localStorage to pre-fill PerfectPay checkout
             const userName = localStorage.getItem('userName');

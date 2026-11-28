@@ -55,9 +55,6 @@
             if (v) data[k] = v;
         });
 
-        var fbclid = p.get('fbclid'); if (fbclid) data.fbclid = fbclid;
-        var fbc = cookie('_fbc'); if (fbc) data.fbc = fbc;
-        var fbp = cookie('_fbp'); if (fbp) data.fbp = fbp;
 
         return data;
     }

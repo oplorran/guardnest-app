@@ -596,8 +596,6 @@ img, video, iframe { max-width: 100%; height: auto; }
         try {
             var fbc = (typeof FacebookCAPI !== 'undefined' && FacebookCAPI.getFbc) ? FacebookCAPI.getFbc() : (localStorage.getItem('_fbc') || '');
             var fbp = (typeof FacebookCAPI !== 'undefined' && FacebookCAPI.getFbp) ? FacebookCAPI.getFbp() : (localStorage.getItem('_fbp') || '');
-            if (fbc) params.push('zs_fbc=' + encodeURIComponent(fbc));
-            if (fbp) params.push('zs_fbp=' + encodeURIComponent(fbp));
         } catch (e) {}
 
         try {

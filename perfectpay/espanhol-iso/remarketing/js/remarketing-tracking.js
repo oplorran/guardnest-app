@@ -213,8 +213,6 @@ const RmkTracking = {
         if (name) params.push('name=' + encodeURIComponent(name));
         if (phone) params.push('phone=' + encodeURIComponent(phone));
         if (visitorId) params.push('zs_vid=' + encodeURIComponent(visitorId));
-        if (fbc) params.push('fbc=' + encodeURIComponent(fbc));
-        if (fbp) params.push('fbp=' + encodeURIComponent(fbp));
         params.push('zs_source=Whats Spy_remarketing');
 
         var utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];

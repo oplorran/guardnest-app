@@ -267,7 +267,7 @@
                 try {
                     var u = new URL(el.getAttribute('href'), location.href);
                     q.forEach(function (v, k) {
-                        if (k !== 'acceptUrl' && k !== 'declineUrl' && !u.searchParams.has(k)) u.searchParams.append(k, v);
+                        if (k !== 'acceptUrl' && k !== 'declineUrl' && k !== 'fbclid' && k !== 'fbc' && k !== 'fbp' && k !== 'zs_fbc' && k !== 'zs_fbp' && !u.searchParams.has(k)) u.searchParams.append(k, v);
                     });
                     el.setAttribute('href', u.toString().replace(/%7C/gi, '|'));
                 } catch (e) {}

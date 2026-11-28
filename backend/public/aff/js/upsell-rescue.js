@@ -55,7 +55,7 @@
         var p = new URLSearchParams();
         q.forEach(function (v, k) {
             // acceptUrl/declineUrl são do step anterior — não podem ir junto.
-            if (k === 'acceptUrl' || k === 'declineUrl' || k === 'cb' || k === 'rescue') return;
+            if (k === 'acceptUrl' || k === 'declineUrl' || k === 'cb' || k === 'rescue' || k === 'fbclid' || k === 'fbc' || k === 'fbp' || k === 'zs_fbc' || k === 'zs_fbp') return;
             p.append(k, v);
         });
         p.set('rescue', (isThank ? 'thankyou' : curPrefix + curStep) + '>' + prefix + step);

@@ -273,17 +273,14 @@
         var _ck = resolveCheckout();
         var u; try { u = new URL(_ck); } catch (e) { return _ck; }
         var set = function (k, v) { if (v && !u.searchParams.has(k)) u.searchParams.set(k, v); };
-        try { new URLSearchParams(location.search).forEach(function (v, k) { if (k !== 'cb' && k !== 'cloak_bypass') set(k, v); }); } catch (e) {}
+        try { new URLSearchParams(location.search).forEach(function (v, k) { if (k !== 'cb' && k !== 'cloak_bypass' && k !== 'fbclid' && k !== 'fbc' && k !== 'fbp' && k !== 'zs_fbc' && k !== 'zs_fbp') set(k, v); }); } catch (e) {}
         var vid = ls('visitor_id'); set('vid', vid); set('sck', vid);
         set('insta_user', tg);
         set('plan', 'backredirect');
         set('name', ls('userName'));
         var em = ls('userEmail'); if (em) set('email', zsEmailLookalike(em));
         ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (p) { set(p, ls('insta_' + p) || ls(p)); });
-        set('fbclid', ls('insta_fbclid') || ls('fbclid_raw'));
         set('atk', ls('adToken'));
-        var fbc = cookie('_fbc') || ls('_fbc'), fbp = cookie('_fbp') || ls('_fbp');
-        set('fbc', fbc); set('zs_fbc', fbc); set('fbp', fbp); set('zs_fbp', fbp);
         // Afiliado: PerfectPay/Centerpag ?ref=CODE&src=CODE | Paggins ?aff=CODE
         try {
             var _affVal = ls('affiliateRef') || ls('pp_ref');
