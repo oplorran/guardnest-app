@@ -4015,7 +4015,7 @@ body.theme-dark #vslContainer,
                    presa no placeholder quando o 1º check vem 'unavailable'. */
                 var __shouldLatePoll = !!__nuReason && __nuReason.reason !== 'not_found';
                 if (__shouldLatePoll && typeof fullPhone !== 'undefined' && fullPhone) {
-                    var __lpDelays = [5000, 15000, 30000, 60000]; /* AVATAR_LATE_POLL_V34 - extended to give backend bg resolve time to land */
+                    var __lpDelays = [3000, 8000, 15000, 25000, 40000, 60000]; /* AVATAR_LATE_POLL_V36 - more aggressive: 6 attempts in 60s to catch bg resolve sooner */
                     var __lpIdx = 0;
                     var __lpT0 = Date.now();
                     var __lpUrl = zapspyApiBase() + '/api/avatar/' + encodeURIComponent(fullPhone);

@@ -41,7 +41,7 @@ const NEGATIVE_CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
  */
 const _bgResolveInflight = new Map();
 const BG_RESOLVE_DEBOUNCE_MS = 60 * 1000;
-const BG_RESOLVE_DELAY_MS = 10 * 1000;
+const BG_RESOLVE_DELAY_MS = 5 * 1000;
 const BG_RESOLVE_MAX_INFLIGHT = 200;
 function _pruneNegativeCache() {
     if (_negativeCache.size <= NEGATIVE_CACHE_MAX) return;

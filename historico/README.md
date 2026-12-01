@@ -11,15 +11,25 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-11-25 — 3167 arquivos, 905.0 MB.
+Atualizado em 2026-12-01 — 3177 arquivos, 905.4 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
+| 2026-12-01 | [`2026-12-01-5147ae15`](./2026-12-01-5147ae15.md) | 2 | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
+| 2026-11-30 | [`2026-11-30-b7b1d09e`](./2026-11-30-b7b1d09e.md) | 5 | testa o mcp da cupula |
+| 2026-11-30 | [`2026-11-30-452168ee`](./2026-11-30-452168ee.md) | 1 | como eu abro /csc/pv11 sem aparecer a pagina generica? |
+| 2026-11-29 | [`2026-11-29-3fa8d600`](./2026-11-29-3fa8d600.md) | 11 | Browser Tab: overview · Cúpula Server testa todas as ferramentas a funcionalidades, pri... |
+| 2026-11-28 | [`2026-11-28-bea7df2c`](./2026-11-28-bea7df2c.md) | 6 | troca todas as chave de apis que são da rapid por a6ebb45f81msh9a3ad7171f51680p191102js... |
+| 2026-11-28 | [`2026-11-28-59d112c5`](./2026-11-28-59d112c5.md) | 9 | um afiliado que usa o funil de intagram em /aff relatou que o evento de ir para o check... |
+| 2026-11-27 | [`2026-11-27-39c7dc23`](./2026-11-27-39c7dc23.md) | 76 | me fala quais ajustes foram feitos hoje |
+| 2026-11-27 | [`2026-11-27-1d51340d`](./2026-11-27-1d51340d.md) | 5 | verifca para mim se os funis de instagram dentro e fora de /aff estão enviando todos os... |
+| 2026-11-27 | [`2026-11-27-bea7df2c`](./2026-11-27-bea7df2c.md) | — | troca todas as chave de apis que são da rapid por a6ebb45f81msh9a3ad7171f51680p191102js... |
+| 2026-11-26 | [`2026-11-26-39c7dc23`](./2026-11-26-39c7dc23.md) | — | me fala quais ajustes foram feitos hoje |
 | 2026-11-25 | [`2026-11-25-8347eeac`](./2026-11-25-8347eeac.md) | 29 | veirifca para mim se o disparo da resend do email do entegavel esta sendo feito |
 | 2026-11-25 | [`2026-11-25-b7e9144c`](./2026-11-25-b7e9144c.md) | 5 | usando a api da paggins e da resend, cruze as vendas e emails disparados |
 | 2026-11-25 | [`2026-11-25-4d2cd281`](./2026-11-25-4d2cd281.md) | 35 | cruza para mim os dados de venda de ontem e hoje com os emails disparados pela resende ... |
 | 2026-11-25 | [`2026-11-25-04fd3701`](./2026-11-25-04fd3701.md) | 20 | o meu /afiliados-admin-paggins.html não ta marcando nenhuma venda mesmo tendo saido vendas |
-| 2026-11-25 | [`2026-11-25-39c7dc23`](./2026-11-25-39c7dc23.md) | 38 | me fala quais ajustes foram feitos hoje |
+| 2026-11-25 | [`2026-11-25-39c7dc23`](./2026-11-25-39c7dc23.md) | — | me fala quais ajustes foram feitos hoje |
 | 2026-11-24 | [`2026-11-24-39d1652f`](./2026-11-24-39d1652f.md) | 98 | consegue acessar C:\Users\herme\nextjs\disfunc? |
 | 2026-11-24 | [`2026-11-24-69b0b0e8`](./2026-11-24-69b0b0e8.md) | 46 | lista para mim os funis presentes nesse projeto |
 | 2026-11-24 | [`2026-11-24-841a104b`](./2026-11-24-841a104b.md) | 16 | analisa o funcionamento dos upsell de WhatsApp e Instagram |
