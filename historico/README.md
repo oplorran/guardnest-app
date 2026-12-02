@@ -11,11 +11,12 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-12-01 — 3177 arquivos, 905.4 MB.
+Atualizado em 2026-12-02 — 3178 arquivos, 905.6 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-12-01 | [`2026-12-01-5147ae15`](./2026-12-01-5147ae15.md) | 2 | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
+| 2026-12-02 | [`2026-12-02-5147ae15`](./2026-12-02-5147ae15.md) | 44 | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
+| 2026-12-01 | [`2026-12-01-5147ae15`](./2026-12-01-5147ae15.md) | — | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
 | 2026-11-30 | [`2026-11-30-b7b1d09e`](./2026-11-30-b7b1d09e.md) | 5 | testa o mcp da cupula |
 | 2026-11-30 | [`2026-11-30-452168ee`](./2026-11-30-452168ee.md) | 1 | como eu abro /csc/pv11 sem aparecer a pagina generica? |
 | 2026-11-29 | [`2026-11-29-3fa8d600`](./2026-11-29-3fa8d600.md) | 11 | Browser Tab: overview · Cúpula Server testa todas as ferramentas a funcionalidades, pri... |

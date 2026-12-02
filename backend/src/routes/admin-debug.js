@@ -2681,4 +2681,151 @@ router.get('/api/admin/debug/pp-intercept-logs', authenticateToken, async (req, 
     }
 });
 
+// ─── Customer timeline (jornada completa agrupada por compra) ───────────
+// GET /api/admin/debug/customer-timeline/:email
+// Retorna funnel_events (com page_url), transações agrupadas por compra
+// (parentOrderId), logs CAPI com pixel, e dados do lead — tudo para montar
+// a timeline visual no painel de admin.
+router.get('/api/admin/debug/customer-timeline/:email', authenticateToken, async (req, res) => {
+    try {
+        const email = String(req.params.email).trim().toLowerCase();
+        if (!email || !email.includes('@')) return res.status(400).json({ ok: false, error: 'email inválido' });
+
+        // 1) Lead + visitor_id
+        const leadQ = await pool.query(
+            `SELECT id, email, name, status, total_spent, visitor_id, funnel_language,
+                    country_code, utm_source, utm_campaign, created_at
+               FROM leads WHERE LOWER(email) = $1 ORDER BY created_at DESC LIMIT 1`, [email]);
+        const lead = leadQ.rows[0] || null;
+        const vid = lead ? lead.visitor_id : null;
+
+        // Também busca visitor_id das transações (caso lead não exista)
+        let vids = new Set();
+        if (vid) vids.add(vid);
+        const txVids = await pool.query(
+            `SELECT DISTINCT visitor_id FROM transactions WHERE LOWER(email) = $1 AND visitor_id IS NOT NULL`, [email]);
+        txVids.rows.forEach(r => vids.add(r.visitor_id));
+        const vidArr = [...vids];
+
+        // 2) Funnel events (com page_url!) — de todos os visitor_ids
+        let funnelEvents = [];
+        if (vidArr.length) {
+            const feQ = await pool.query(
+                `SELECT event, page_url, created_at, metadata
+                   FROM funnel_events WHERE visitor_id = ANY($1)
+                   ORDER BY created_at ASC LIMIT 200`, [vidArr]);
+            funnelEvents = feQ.rows.map(r => ({
+                event: r.event,
+                page_url: r.page_url || null,
+                host: (() => { try { return new URL(r.page_url).hostname; } catch (_) { return null; } })(),
+                ts: r.created_at,
+                metadata: r.metadata || {},
+            }));
+        }
+
+        // 3) Transactions — com raw_data para agrupar por parentOrderId
+        const txQ = await pool.query(
+            `SELECT transaction_id, product, value, status, created_at, updated_at,
+                    raw_data, visitor_id, funnel_language, funnel_source
+               FROM transactions WHERE LOWER(email) = $1
+               ORDER BY created_at ASC LIMIT 50`, [email]);
+
+        // Agrupar por compra (parentOrderId do Paggins)
+        const compras = {};
+        const txList = txQ.rows.map(r => {
+            const rd = typeof r.raw_data === 'string' ? JSON.parse(r.raw_data) : (r.raw_data || {});
+            const pg = (rd._paggins && rd._paggins.data) || {};
+            const parentId = pg.parentOrderId || pg.orderId || r.transaction_id;
+            const affCode = pg.affiliateCode || ((rd.commission || []).find(c => c.affiliation_type_enum_key === 'affiliate') || {}).affiliation_code || null;
+            const isUpsell = (pg.orderType === 'UPSELL') || (pg.itemType === 'UPSELL') || /UP\d/i.test(r.product);
+            const tx = {
+                id: r.transaction_id,
+                product: r.product,
+                value: parseFloat(r.value) || 0,
+                status: r.status,
+                ts: r.created_at,
+                type: isUpsell ? (r.product.match(/(UP\d)/i) || ['', 'UP'])[1].toUpperCase() : 'BASE',
+                parentOrderId: parentId,
+                affiliateCode: affCode,
+                currency: pg.originalCurrency || 'USD',
+                conversionData: pg.conversionData || {},
+            };
+            if (!compras[parentId]) compras[parentId] = { orderId: parentId, txs: [], total: 0 };
+            compras[parentId].txs.push(tx);
+            compras[parentId].total += tx.value;
+            return tx;
+        });
+
+        // Ordenar compras por data da primeira transação
+        const comprasList = Object.values(compras).sort((a, b) =>
+            new Date(a.txs[0].ts) - new Date(b.txs[0].ts)
+        );
+
+        // 4) CAPI purchase logs
+        const capiQ = await pool.query(
+            `SELECT transaction_id, product, value, currency, pixel_id, pixel_name,
+                    capi_success, fb_events_received, match_method, event_source_url,
+                    created_at
+               FROM capi_purchase_logs WHERE LOWER(email) = $1
+               ORDER BY created_at ASC LIMIT 50`, [email]);
+        const capiMap = {};
+        capiQ.rows.forEach(r => { capiMap[r.transaction_id] = r; });
+
+        // 5) Domínios de afiliado (se for afiliado)
+        const affCode = txList[0] && txList[0].affiliateCode;
+        let affiliateDomains = [];
+        if (affCode) {
+            const adQ = await pool.query(
+                `SELECT ad.host, ad.pixel_id, ad.status
+                   FROM afiliado_codigos ac
+                   JOIN afiliado_dominio ad ON ad.email = REPLACE(ac.grupo, 'e:', '')
+                  WHERE ac.codigo = $1`, [affCode.toUpperCase()]);
+            affiliateDomains = adQ.rows;
+        }
+
+        // 6) Montar domínios visitados (dos funnel events)
+        const hostsVisitados = [...new Set(funnelEvents.map(e => e.host).filter(Boolean))];
+
+        res.json({
+            ok: true,
+            customer: {
+                email,
+                name: lead ? lead.name : (txList[0] && txList[0].conversionData.name) || null,
+                phone: lead ? undefined : undefined,
+                country: lead ? lead.country_code : (txList[0] && txList[0].conversionData.countryCode) || null,
+                visitor_ids: vidArr,
+            },
+            affiliate: affCode ? { code: affCode, domains: affiliateDomains } : null,
+            funnelEvents,
+            hostsVisitados,
+            compras: comprasList.map((c, idx) => ({
+                num: idx + 1,
+                orderId: c.orderId,
+                total: c.total,
+                txs: c.txs.map(tx => ({
+                    ...tx,
+                    capi: capiMap[tx.id] ? {
+                        pixel_id: capiMap[tx.id].pixel_id,
+                        pixel_name: capiMap[tx.id].pixel_name,
+                        success: capiMap[tx.id].capi_success,
+                        events_received: capiMap[tx.id].fb_events_received,
+                        event_source_url: capiMap[tx.id].event_source_url,
+                        match_method: capiMap[tx.id].match_method,
+                    } : null,
+                })),
+            })),
+            summary: {
+                totalTxs: txList.length,
+                totalValue: txList.reduce((s, t) => s + t.value, 0),
+                totalCompras: comprasList.length,
+                capiSent: capiQ.rows.filter(r => r.capi_success).length,
+                capiFailed: capiQ.rows.filter(r => !r.capi_success).length,
+            },
+        });
+    } catch (e) {
+        console.error('[customer-timeline]', e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
 module.exports = router;

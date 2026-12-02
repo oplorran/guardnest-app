@@ -599,6 +599,14 @@
     .app,.drawer,.side .brand,.brand-txt,.menu button > span:not(.ico),.side-cta,.side-cta button,
     .side-toggle .ico-recolher,.side-toggle .ico-burger,.side-toggle .ico-fechar{transition:none}
   }
+  /* ── Resultado do teste de pixel ── */
+  .pixel-test-result{font-size:12px;line-height:1.5;padding:0;margin:4px 0 0;border-radius:6px;white-space:pre-wrap;word-break:break-word;transition:all .2s}
+  .pixel-test-result:empty{display:none}
+  .pixel-test-result.ok{background:rgba(34,197,94,.12);color:#22c55e;border:1px solid rgba(34,197,94,.25);padding:8px 10px}
+  .pixel-test-result.erro{background:rgba(239,68,68,.10);color:#ef4444;border:1px solid rgba(239,68,68,.25);padding:8px 10px}
+  .pixel-test-result.espera{color:var(--sub,#888);padding:6px 0}
+  .js-testar-meta,.js-testar-tiktok{background:transparent;border:1px solid var(--line,#333);color:var(--sub,#888);cursor:pointer}
+  .js-testar-meta:hover,.js-testar-tiktok:hover{border-color:var(--accent,#38bdf8);color:var(--accent,#38bdf8)}
 </style>
 </head>
 <body>
@@ -740,7 +748,7 @@
     </div>
     <p class="sub" id="dominioTxt" style="margin:12px 0"></p>
     <div id="dominioLista" class="dom-lista"></div>
-    <p class="sub" id="dominioPixelAjuda">Em cada domínio o pixel é opcional. Em branco, o funil usa o pixel padrão. Com o ID, o navegador dispara nesse pixel. O token do CAPI, se colado, leva também a compra para ele.</p>
+    <p class="sub" id="dominioPixelAjuda">Em cada domínio o pixel é opcional. Em branco, o funil usa o pixel padrão. Com o ID, o navegador dispara nesse pixel. O token do CAPI, se colado, leva também a compra para ele.<br><b>TikTok:</b> o Pixel ID e Access Token do TikTok Ads funcionam da mesma forma — com ambos preenchidos, a compra é enviada para o TikTok Events API automaticamente.</p>
     <label for="dominioHost">Adicionar domínio raiz, sem www</label>
     <input id="dominioHost" type="text" placeholder="exemplo.com" autocomplete="off" spellcheck="false" autocapitalize="off">
     <button class="btn block" id="dominioSalvar" type="button">Adicionar domínio</button>
@@ -1341,7 +1349,65 @@
         pix.appendChild(limpa);
         pix.appendChild(el("span", "tok", "token salvo"));
       }
+      if (item.pixel_id){
+        var testarMeta = el("button", "btn sec mini js-testar-meta", "⚡ Testar Meta");
+        testarMeta.type = "button";
+        testarMeta.setAttribute("data-host", item.host);
+        testarMeta.style.marginLeft = "6px";
+        pix.appendChild(testarMeta);
+      }
+      var metaResult = el("div", "pixel-test-result js-meta-result");
+      metaResult.setAttribute("data-host", item.host);
+      pix.appendChild(metaResult);
       linha.appendChild(pix);
+      // ── TikTok Pixel ──
+      var ttDiv = el("div", "dom-pixel");
+      ttDiv.style.marginTop = "6px";
+      ttDiv.style.borderTop = "1px dashed var(--line, #333)";
+      ttDiv.style.paddingTop = "6px";
+      var ttLabel = el("span", "sub", "TikTok Pixel");
+      ttLabel.style.fontSize = "10px";
+      ttLabel.style.textTransform = "uppercase";
+      ttLabel.style.letterSpacing = ".5px";
+      ttLabel.style.display = "block";
+      ttLabel.style.marginBottom = "4px";
+      ttDiv.appendChild(ttLabel);
+      var ttCampo = document.createElement("input");
+      ttCampo.type = "text";
+      ttCampo.className = "js-tt-pixel";
+      ttCampo.placeholder = "TikTok Pixel ID, vazio = sem TikTok";
+      ttCampo.value = item.tiktok_pixel_id || "";
+      ttCampo.setAttribute("autocomplete", "off");
+      ttCampo.setAttribute("spellcheck", "false");
+      ttDiv.appendChild(ttCampo);
+      var ttTok = document.createElement("input");
+      ttTok.type = "password";
+      ttTok.className = "js-tt-token";
+      ttTok.placeholder = item.tiktok_token_salvo ? "token salvo — cole outro para trocar" : "Access Token TikTok, opcional";
+      ttTok.setAttribute("autocomplete", "off");
+      ttDiv.appendChild(ttTok);
+      var salvarTt = el("button", "btn sec mini js-tt-pixel", "Salvar TikTok");
+      salvarTt.type = "button";
+      salvarTt.setAttribute("data-host", item.host);
+      ttDiv.appendChild(salvarTt);
+      if (item.tiktok_token_salvo){
+        var ttLimpa = el("button", "btn sec mini js-tt-token-limpar", "Remover token");
+        ttLimpa.type = "button";
+        ttLimpa.setAttribute("data-host", item.host);
+        ttDiv.appendChild(ttLimpa);
+        ttDiv.appendChild(el("span", "tok", "token salvo"));
+      }
+      if (item.tiktok_pixel_id){
+        var testarTt = el("button", "btn sec mini js-testar-tiktok", "⚡ Testar TikTok");
+        testarTt.type = "button";
+        testarTt.setAttribute("data-host", item.host);
+        testarTt.style.marginLeft = "6px";
+        ttDiv.appendChild(testarTt);
+      }
+      var ttResult = el("div", "pixel-test-result js-tiktok-result");
+      ttResult.setAttribute("data-host", item.host);
+      ttDiv.appendChild(ttResult);
+      linha.appendChild(ttDiv);
       box.appendChild(linha);
     });
   }
@@ -1368,6 +1434,8 @@
         limite: "Dá para cadastrar até 10 domínios.",
         pixel: "O pixel é o ID numérico do Gerenciador de Eventos, de 10 a 20 dígitos.",
         pixel_token: "O token do CAPI não pode ter espaço. Cole o access token desse pixel, ou deixe em branco.",
+        tiktok_pixel: "O Pixel ID do TikTok não parece válido. Confira no TikTok Events Manager (alfanumérico, 5-40 caracteres).",
+        tiktok_token: "O Access Token do TikTok não pode ter espaço. Cole o token gerado no TikTok Business Center.",
         indisponivel: "Não consegui consultar agora. A verificação não rodou. Tente de novo em instantes.",
       };
       erro.textContent = msg[d.motivo] || "Não consegui salvar esse domínio.";
@@ -3316,6 +3384,54 @@
         pintaDominioForm(d);
       }).catch(function(){
         falhaDominio("Não consegui falar com o painel. O pixel não foi salvo. Tente de novo.");
+      });
+      return;
+    }
+    if (b.classList.contains("js-tt-pixel") || b.classList.contains("js-tt-token-limpar")){
+      var item2 = b.closest(".dom-item");
+      var ttPixelId = item2 ? (item2.querySelector(".js-tt-pixel").value || "").trim() : "";
+      var ttTokenCampo = item2 ? item2.querySelector(".js-tt-token") : null;
+      var corpo2 = { tiktok_salvar: true, host: host, tiktok_pixel_id: ttPixelId };
+      if (b.classList.contains("js-tt-token-limpar")) corpo2.tiktok_access_token = "";
+      else if (ttTokenCampo && ttTokenCampo.value.trim()) corpo2.tiktok_access_token = ttTokenCampo.value.trim();
+      ocupaDominio(true);
+      postaDominio(corpo2).then(function(d){
+        ocupaDominio(false);
+        pintaDominioForm(d);
+      }).catch(function(){
+        falhaDominio("Não consegui falar com o painel. O pixel TikTok não foi salvo. Tente de novo.");
+      });
+      return;
+    }
+    // ── Botões de teste (Meta / TikTok) ──
+    if (b.classList.contains("js-testar-meta") || b.classList.contains("js-testar-tiktok")){
+      var plataforma = b.classList.contains("js-testar-meta") ? "meta" : "tiktok";
+      var seletor = plataforma === "meta" ? ".js-meta-result" : ".js-tiktok-result";
+      var caixa = document.querySelector(seletor + '[data-host="' + host + '"]');
+      if (!caixa) return;
+      caixa.className = "pixel-test-result espera " + seletor.slice(1);
+      caixa.setAttribute("data-host", host);
+      caixa.textContent = "⏳ Testando conexão com " + (plataforma === "meta" ? "Meta" : "TikTok") + "…";
+      b.disabled = true;
+      var chave = plataforma === "meta" ? "verificar_meta" : "verificar_tiktok";
+      var payload = { host: host };
+      payload[chave] = true;
+      postaDominio(payload).then(function(r){
+        b.disabled = false;
+        if (r && r.ok){
+          caixa.className = "pixel-test-result ok " + seletor.slice(1);
+          caixa.setAttribute("data-host", host);
+          caixa.textContent = "✅ " + (r.mensagem || "Conexão OK!");
+        } else {
+          caixa.className = "pixel-test-result erro " + seletor.slice(1);
+          caixa.setAttribute("data-host", host);
+          caixa.textContent = "❌ " + (r && r.mensagem ? r.mensagem : "Falha na verificação. Confira os dados e tente novamente.");
+        }
+      }).catch(function(){
+        b.disabled = false;
+        caixa.className = "pixel-test-result erro " + seletor.slice(1);
+        caixa.setAttribute("data-host", host);
+        caixa.textContent = "❌ Erro de rede. Não consegui falar com o servidor. Tente novamente.";
       });
       return;
     }

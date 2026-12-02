@@ -205,6 +205,12 @@ router.post('/api/dominio', async (req, res) => {
             const tokenVeio = Object.prototype.hasOwnProperty.call(body, 'pixel_token') || body.limpar_token === true;
             return res.json(await dominio.gravarPixel(email, body.host, body.pixel_id, body.pixel_token, tokenVeio));
         }
+        if (body.tiktok_salvar) {
+            const tokenVeio = Object.prototype.hasOwnProperty.call(body, 'tiktok_access_token') || body.tiktok_limpar_token === true;
+            return res.json(await dominio.gravarTiktok(email, body.host, body.tiktok_pixel_id, body.tiktok_access_token, tokenVeio));
+        }
+        if (body.verificar_meta)   return res.json(await dominio.verificarMeta(email, body.host));
+        if (body.verificar_tiktok) return res.json(await dominio.verificarTiktok(email, body.host));
         if (!body.host) return res.json(await dominio.consultar(email));
         res.json(await dominio.salvar(email, body.host));
     } catch (e) {

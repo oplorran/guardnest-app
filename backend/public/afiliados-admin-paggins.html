@@ -587,6 +587,42 @@
     tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
     tbody tr{margin-bottom:0}
   }
+  /* ── Modal de jornada do cliente ────────────────────────────────────── */
+  .jm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+  .jm-overlay.on{opacity:1;pointer-events:auto}
+  .jm-box{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:94vw;max-width:860px;max-height:88vh;overflow-y:auto;padding:0;position:relative}
+  .jm-head{position:sticky;top:0;background:var(--panel);z-index:2;padding:18px 24px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .jm-head h2{margin:0;font-size:16px;font-weight:700}
+  .jm-close{background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:4px 8px;line-height:1}
+  .jm-close:hover{color:var(--txt)}
+  .jm-body{padding:20px 24px 28px}
+  .jm-kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .jm-kpi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:100px}
+  .jm-kpi .l{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600}
+  .jm-kpi .v{font-size:20px;font-weight:800;margin-top:2px}
+  .jm-kpi .v.ok{color:var(--ok)} .jm-kpi .v.bad{color:var(--bad)} .jm-kpi .v.warn{color:var(--warn)}
+  .jm-info{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:12px;line-height:1.6}
+  .jm-info b{color:var(--accent-txt)}
+  .jm-sec{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+  .jm-sec .n{background:var(--accent);color:var(--btn-txt);border-radius:50%;width:20px;height:20px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+  /* Timeline vertical */
+  .jm-tl{position:relative;padding-left:24px;margin:0}
+  .jm-tl::before{content:'';position:absolute;left:8px;top:4px;bottom:4px;width:2px;background:var(--line)}
+  .jm-ev{position:relative;padding:5px 0 10px}
+  .jm-ev::before{content:'';position:absolute;left:-20px;top:9px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg);background:var(--muted)}
+  .jm-ev.funil::before{background:var(--accent)} .jm-ev.venda::before{background:var(--ok)} .jm-ev.capi::before{background:#a78bfa} .jm-ev.capi-fail::before{background:var(--bad)} .jm-ev.skip::before{background:var(--warn)}
+  .jm-ev .t{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .jm-ev .h{font-weight:600;font-size:13px}
+  .jm-ev .d{font-size:11px;color:var(--muted);margin-top:2px;word-break:break-all}
+  .jm-ev .d code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:10px}
+  .jm-ev.venda .h{color:var(--ok)} .jm-ev.capi-fail .h{color:var(--bad)} .jm-ev.skip .h{color:var(--warn)}
+  .jm-pixel-box{display:inline-flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:10px;margin-top:3px}
+  .jm-pixel-box.wrong{border-color:var(--bad-line);background:var(--bad-bg)}
+  .jm-pixel-box.right{border-color:var(--ok-line);background:var(--ok-bg)}
+  .jm-btn-jornada{background:none;border:1px solid var(--line);border-radius:6px;color:var(--accent-txt);font-size:10px;padding:2px 7px;cursor:pointer;white-space:nowrap}
+  .jm-btn-jornada:hover{background:var(--panel2);border-color:var(--accent)}
+  .jm-loading{text-align:center;padding:40px;color:var(--muted)}
+  @keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -1078,6 +1114,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
             <th>fbp</th>
             <th>IP</th>
             <th>Match</th>
+            <th></th>
           </tr>
         </thead>
         <tbody id="capiBody"></tbody>
@@ -3708,6 +3745,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       h += "<td style='text-align:center'>"+dot(row.has_fbp)+"</td>";
       h += "<td style='text-align:center'>"+dot(row.has_ip)+"</td>";
       h += "<td style='font-size:11px'>"+esc(row.match_method||"-")+"</td>";
+      h += "<td>"+(row.email ? "<button class='jm-btn-jornada' onclick='abrirJornada(\""+esc(row.email).replace(/"/g,"&quot;")+"\")'>Jornada</button>" : "")+"</td>";
       h += "</tr>";
     });
     tb.innerHTML = h;
@@ -3758,6 +3796,183 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   });
   var sec = $("tab-capi");
   if (sec) obs.observe(sec, { attributes: true, attributeFilter: ["class"] });
+})();
+</script>
+
+<!-- Modal de jornada do cliente -->
+<div class="jm-overlay" id="jmOverlay">
+  <div class="jm-box">
+    <div class="jm-head">
+      <h2 id="jmTitle">Jornada do cliente</h2>
+      <button class="jm-close" onclick="fecharJornada()" aria-label="Fechar">&times;</button>
+    </div>
+    <div class="jm-body" id="jmBody">
+      <div class="jm-loading">Carregando…</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var CHAVE = "afl_admin_token";
+  var overlay = document.getElementById("jmOverlay");
+  overlay.addEventListener("click", function(e){ if (e.target === overlay) fecharJornada(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") fecharJornada(); });
+
+  window.fecharJornada = function(){ overlay.classList.remove("on"); };
+
+  window.abrirJornada = function(email){
+    if (!email) return;
+    overlay.classList.add("on");
+    var body = document.getElementById("jmBody");
+    var title = document.getElementById("jmTitle");
+    title.textContent = "Jornada: " + email;
+    body.innerHTML = '<div class="jm-loading"><span class="spin" style="display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite"></span> Carregando…</div>';
+
+    fetch("/api/admin/debug/customer-timeline/" + encodeURIComponent(email), {
+      headers: { Authorization: "Bearer " + localStorage.getItem(CHAVE) }
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d || !d.ok){ body.innerHTML = '<div class="jm-loading" style="color:var(--bad)">Erro: '+(d && d.error || 'desconhecido')+'</div>'; return; }
+      body.innerHTML = renderJornada(d);
+    })
+    .catch(function(e){
+      body.innerHTML = '<div class="jm-loading" style="color:var(--bad)">Erro de rede: '+e.message+'</div>';
+    });
+  };
+
+  function esc(s){ var d = document.createElement("div"); d.textContent = String(s == null ? "" : s); return d.innerHTML; }
+  function hora(ts){ try { return new Date(ts).toLocaleString("pt-BR", { timeZone:"America/Sao_Paulo", day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit" }); } catch(e){ return ts; } }
+  function horaC(ts){ try { return new Date(ts).toLocaleTimeString("pt-BR", { timeZone:"America/Sao_Paulo", hour:"2-digit", minute:"2-digit", second:"2-digit" }); } catch(e){ return ts; } }
+
+  function renderJornada(d){
+    var html = "";
+    var c = d.customer || {};
+    var aff = d.affiliate;
+    var s = d.summary || {};
+
+    // KPIs
+    html += '<div class="jm-kpis">';
+    html += '<div class="jm-kpi"><div class="l">Transacoes</div><div class="v">'+s.totalTxs+'</div></div>';
+    html += '<div class="jm-kpi"><div class="l">Total</div><div class="v ok">$'+s.totalValue+'</div></div>';
+    html += '<div class="jm-kpi"><div class="l">Compras</div><div class="v">'+s.totalCompras+'</div></div>';
+    html += '<div class="jm-kpi"><div class="l">CAPI enviados</div><div class="v'+(s.capiSent?'':' bad')+'">'+s.capiSent+'</div></div>';
+    if (s.capiFailed) html += '<div class="jm-kpi"><div class="l">CAPI falha</div><div class="v bad">'+s.capiFailed+'</div></div>';
+    html += '</div>';
+
+    // Info box: cliente + afiliado + domínios
+    html += '<div class="jm-info">';
+    html += '<b>'+esc(c.name || c.email)+'</b> &middot; '+esc(c.email);
+    if (c.country) html += ' &middot; '+esc(c.country);
+    if (c.visitor_ids && c.visitor_ids.length) html += '<br>visitor_id: <code>'+esc(c.visitor_ids[0])+'</code>';
+    if (aff){
+      html += '<br>Afiliado: <b>'+esc(aff.code)+'</b>';
+      if (aff.domains && aff.domains.length){
+        html += ' &middot; Dominios: ';
+        aff.domains.forEach(function(dm){
+          var visitado = (d.hostsVisitados || []).indexOf(dm.host) >= 0;
+          html += '<span style="'+(visitado ? 'color:var(--ok-forte);font-weight:600' : 'color:var(--muted)')+'">'+esc(dm.host)+'</span>';
+          html += ' <code style="font-size:9px">px:'+esc((dm.pixel_id||'').slice(-6))+'</code>';
+          if (visitado) html += ' ✓';
+          html += '&ensp;';
+        });
+      }
+    }
+    if (d.hostsVisitados && d.hostsVisitados.length){
+      html += '<br>Dominio visitado: <b style="color:var(--ok-forte)">'+esc(d.hostsVisitados.join(', '))+'</b>';
+    }
+    html += '</div>';
+
+    // Funnel events (timeline)
+    if (d.funnelEvents && d.funnelEvents.length){
+      html += '<div class="jm-sec">Funil <span style="font-weight:400;color:var(--muted)">('+ d.funnelEvents.length +' eventos)</span></div>';
+      html += '<div class="jm-tl">';
+      d.funnelEvents.forEach(function(e){
+        html += '<div class="jm-ev funil">';
+        html += '<div class="t">'+horaC(e.ts)+'</div>';
+        html += '<div class="h">'+esc(e.event)+'</div>';
+        if (e.host) html += '<div class="d"><code>'+esc(e.host)+'</code>';
+        if (e.page_url){
+          var path = ""; try { path = new URL(e.page_url).pathname; } catch(_){}
+          if (path) html += ' '+esc(path);
+        }
+        if (e.host) html += '</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+
+    // Compras (agrupadas)
+    if (d.compras && d.compras.length){
+      d.compras.forEach(function(compra){
+        var firstTx = compra.txs[0];
+        html += '<div class="jm-sec"><span class="n">'+compra.num+'</span> Compra #'+compra.num+' &middot; $'+compra.total+'</div>';
+        html += '<div class="jm-tl">';
+
+        compra.txs.forEach(function(tx){
+          // Venda
+          html += '<div class="jm-ev venda">';
+          html += '<div class="t">'+horaC(tx.ts)+'</div>';
+          html += '<div class="h">'+esc(tx.type)+': '+esc(tx.product)+' &middot; $'+tx.value+'</div>';
+          html += '<div class="d"><code>'+esc(tx.id)+'</code>';
+          if (tx.affiliateCode) html += ' &middot; afiliado: <b>'+esc(tx.affiliateCode)+'</b>';
+          html += '</div>';
+
+          // CAPI
+          if (tx.capi){
+            var cp = tx.capi;
+            var isOk = cp.success;
+            var isSkip = (cp.match_method||"").indexOf("skipped") >= 0;
+            var cls = isSkip ? "skip" : (isOk ? "capi" : "capi-fail");
+
+            // Verificar se pixel correto (cruzar com domínios visitados)
+            var pixelCorreto = false;
+            if (aff && aff.domains && d.hostsVisitados){
+              aff.domains.forEach(function(dm){
+                if (d.hostsVisitados.indexOf(dm.host) >= 0 && dm.pixel_id === cp.pixel_id) pixelCorreto = true;
+              });
+            }
+            var pixelDeDomErrado = isOk && !isSkip && !pixelCorreto && cp.pixel_id;
+
+            html += '<div class="jm-ev '+cls+'">';
+            html += '<div class="t">CAPI</div>';
+            if (isSkip){
+              html += '<div class="h">Pulado ('+esc(cp.match_method)+')</div>';
+            } else if (isOk){
+              html += '<div class="h">CAPI enviado &middot; events: '+cp.events_received+'</div>';
+            } else {
+              html += '<div class="h">CAPI FALHOU</div>';
+            }
+            if (cp.pixel_id){
+              html += '<div class="jm-pixel-box '+(pixelDeDomErrado ? 'wrong' : (pixelCorreto ? 'right' : ''))+'">';
+              html += 'Pixel: <code>'+esc(cp.pixel_id)+'</code>';
+              if (cp.pixel_name) html += ' &middot; '+esc(cp.pixel_name);
+              if (pixelDeDomErrado) html += ' <b style="color:var(--bad)">ERRADO</b>';
+              if (pixelCorreto) html += ' <b style="color:var(--ok)">OK</b>';
+              html += '</div>';
+            }
+            if (cp.event_source_url){
+              var esHost = ""; try { esHost = new URL(cp.event_source_url).hostname; } catch(_){}
+              var hostErrado = d.hostsVisitados && d.hostsVisitados.length && d.hostsVisitados.indexOf(esHost) < 0;
+              html += '<div class="d">URL: <code>'+esc(cp.event_source_url)+'</code>';
+              if (hostErrado) html += ' <b style="color:var(--bad)">(dominio errado!)</b>';
+              html += '</div>';
+            }
+            html += '</div>';
+          } else {
+            html += '<div class="jm-ev skip"><div class="t">CAPI</div><div class="h">Sem registro CAPI</div></div>';
+          }
+          html += '</div>';
+        });
+
+        html += '</div>';
+      });
+    }
+
+    return html;
+  }
 })();
 </script>
 </body>

@@ -1153,6 +1153,10 @@ async function sendMissingCAPIPurchases() {
                 // O webhook (Paggins/PerfectPay) traz commission[].affiliation_code,
                 // que aponta para afiliado_codigos.grupo (email) e de lá para
                 // afiliado_dominio (host + pixel + token). Se resolve, pula tudo.
+                // FIX: busca TODOS os domínios do afiliado e cruza com funnel_events
+                // para escolher o domínio que o visitante realmente usou. Antes usava
+                // LIMIT 1 sem ORDER BY e pegava um domínio arbitrário, mandando o
+                // Purchase pro pixel errado quando o afiliado tem múltiplos domínios.
                 let domainPixelResolved = false;
                 try {
                     const rd = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
@@ -1161,18 +1165,37 @@ async function sendMissingCAPIPurchases() {
                         || (rd && rd._paggins && rd._paggins.data && rd._paggins.data.affiliateCode)
                         || null;
                     if (affCode) {
-                        const affRow = await pool.query(
+                        const affRows = await pool.query(
                             `SELECT ad.host, ad.pixel_id, ad.pixel_token
                                FROM afiliado_codigos ac
                                JOIN afiliado_dominio ad ON ad.email = REPLACE(ac.grupo, 'e:', '')
                               WHERE ac.codigo = $1
                                 AND ad.pixel_id IS NOT NULL AND ad.pixel_id <> ''
-                                AND ad.pixel_token IS NOT NULL AND ad.pixel_token <> ''
-                              LIMIT 1`,
+                                AND ad.pixel_token IS NOT NULL AND ad.pixel_token <> ''`,
                             [String(affCode).trim().toUpperCase()]
                         ).catch(() => ({ rows: [] }));
-                        if (affRow.rows.length) {
-                            const aff = affRow.rows[0];
+                        if (affRows.rows.length) {
+                            let aff = affRows.rows[0]; // fallback: primeiro domínio
+                            // Se há mais de um domínio, cruza com funnel_events do
+                            // visitante para descobrir qual domínio ele realmente usou.
+                            if (affRows.rows.length > 1 && rawVid) {
+                                try {
+                                    const hosts = affRows.rows.map(r => r.host);
+                                    const likeClauses = hosts.map((_, i) => `page_url ILIKE $${i + 2}`);
+                                    const feMatch = await pool.query(
+                                        `SELECT page_url FROM funnel_events
+                                          WHERE visitor_id = $1 AND (${likeClauses.join(' OR ')})
+                                            AND page_url NOT ILIKE '%/upsell/%'
+                                          ORDER BY created_at ASC LIMIT 1`,
+                                        [rawVid, ...hosts.map(h => `%${h}%`)]
+                                    ).catch(() => ({ rows: [] }));
+                                    if (feMatch.rows.length) {
+                                        const matchedUrl = feMatch.rows[0].page_url;
+                                        const matched = affRows.rows.find(r => matchedUrl.includes(r.host));
+                                        if (matched) aff = matched;
+                                    }
+                                } catch (_m) { /* fail-open: usa o primeiro */ }
+                            }
                             capiOptions.pixelIds = [aff.pixel_id];
                             capiOptions.accessToken = aff.pixel_token;
                             capiOptions.pixelName = 'pixel do afiliado';
@@ -1345,6 +1368,24 @@ async function sendMissingCAPIPurchases() {
                             .catch(e => console.error(`🪞 CAPI MIRROR ${m.id} erro:`, e.message));
                     }
                 } catch (_eM) { /* espelho nunca derruba o envio principal */ }
+
+                // TikTok Events API — fire-and-forget, isolado do Meta CAPI
+                try {
+                    const _ttHost = (() => { try { return new URL(eventSourceUrl).hostname; } catch(_){ return ''; } })();
+                    const _ttDom = require('./afiliado-dominio').aplicarTiktok(_ttHost);
+                    if (_ttDom) {
+                        const _ttEvt = require('./tiktok-events');
+                        _ttEvt.sendPurchase({
+                            pixelId: _ttDom.pixelId, accessToken: _ttDom.accessToken,
+                            transactionId, email,
+                            phone: fbUserData.phone || tx.phone, value: fbCustomData.value,
+                            currency: fbCustomData.currency, url: eventSourceUrl,
+                            ip: fbUserData.ip, userAgent: fbUserData.userAgent,
+                            externalId: fbUserData.externalId || leadData?.visitor_id,
+                        }).then(r => console.log(`🎵 TikTok CATCH-UP: ${transactionId} -> ${_ttDom.pixelId} ${r.ok ? 'ok' : 'falhou'}`))
+                          .catch(e => console.error(`🎵 TikTok CATCH-UP erro: ${e.message}`));
+                    }
+                } catch (_ttErr) { /* TikTok nunca derruba o CAPI */ }
                 
                 // Determine success
                 const firstResult = purchaseResults[0] || {};

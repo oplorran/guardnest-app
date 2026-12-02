@@ -94,6 +94,8 @@ async function criaTabela() {
     );
     await pool.query(`ALTER TABLE afiliado_dominio ADD COLUMN IF NOT EXISTS pixel_id TEXT`);
     await pool.query(`ALTER TABLE afiliado_dominio ADD COLUMN IF NOT EXISTS pixel_token TEXT`);
+    await pool.query(`ALTER TABLE afiliado_dominio ADD COLUMN IF NOT EXISTS tiktok_pixel_id TEXT`);
+    await pool.query(`ALTER TABLE afiliado_dominio ADD COLUMN IF NOT EXISTS tiktok_access_token TEXT`);
     _tabelaPronta = true;
     await sincroniza();
 }
@@ -122,29 +124,60 @@ async function migraChave() {
     `);
 }
 
+// host -> { id, token } para TikTok (mesma lógica do Meta pixel)
+let tiktokPixels = new Map();
+
 async function sincroniza() {
     const { rows } = await pool.query(
-        `SELECT host, status, pixel_id, pixel_token FROM afiliado_dominio`
+        `SELECT host, status, pixel_id, pixel_token, tiktok_pixel_id, tiktok_access_token FROM afiliado_dominio`
     );
     ativos = new Set(rows.filter((r) => r.status === 'ativo').map((r) => r.host));
     const proximos = new Map();
+    const ttProximos = new Map();
     for (const r of rows) {
         const id = String(r.pixel_id || '').trim();
         if (id) proximos.set(r.host, { id, token: String(r.pixel_token || '').trim() });
+        const ttId = String(r.tiktok_pixel_id || '').trim();
+        if (ttId) ttProximos.set(r.host, { id: ttId, token: String(r.tiktok_access_token || '').trim() });
     }
     pixels = proximos;
+    tiktokPixels = ttProximos;
 }
 
+// Aceita host exato (profileview.net) ou subdomínio dele (fb.profileview.net).
 function permiteHost(host) {
-    return ativos.has(normHost(host));
+    const h = normHost(host);
+    if (ativos.has(h)) return true;
+    // Fallback: subdomínio → raiz
+    const partes = h.split('.');
+    if (partes.length <= 2) return false;
+    const dois = partes.slice(-2).join('.');
+    const raiz = SUFIXOS.has(dois) ? partes.slice(-3).join('.') : dois;
+    return raiz !== h && ativos.has(raiz);
 }
 
 // Pixel do domínio, ou null quando o afiliado não cadastrou. O funil então
 // segue o pixel que a página já usa.
+// Faz fallback: fb.profileview.net → profileview.net (subdomínio → raiz).
 function pixelPara(host) {
     let h = normHost(host).split(':')[0];
     if (!h) return null;
-    return pixels.get(h) || pixels.get(h.replace(/^www\./, '')) || null;
+    return pixels.get(h)
+        || pixels.get(h.replace(/^www\./, ''))
+        || extraiRaiz(h)
+        || null;
+}
+
+// Sobe do subdomínio até achar o domínio raiz cadastrado no mapa de pixels.
+// fb.profileview.net → profileview.net | a.b.exemplo.com.br → exemplo.com.br
+function extraiRaiz(h) {
+    const partes = h.split('.');
+    if (partes.length <= 2) return null;
+    const dois = partes.slice(-2).join('.');
+    const ehSufixo = SUFIXOS.has(dois);
+    const raiz = ehSufixo ? partes.slice(-3).join('.') : dois;
+    if (raiz === h) return null;
+    return pixels.get(raiz) || null;
 }
 
 // CAPI e Purchase só trocam de pixel quando há token. Sem token, o evento
@@ -157,6 +190,75 @@ function aplicarNoCapi(opcoes, host) {
     opcoes.pixelName = 'pixel do domínio';
     return px.id;
 }
+
+// ── TikTok: mesma lógica de pixel por domínio ───────────────────────────
+
+// Mesma lógica de fallback subdomínio → raiz.
+function tiktokPixelPara(host) {
+    let h = normHost(host).split(':')[0];
+    if (!h) return null;
+    return tiktokPixels.get(h)
+        || tiktokPixels.get(h.replace(/^www\./, ''))
+        || extraiRaizTt(h)
+        || null;
+}
+
+function extraiRaizTt(h) {
+    const partes = h.split('.');
+    if (partes.length <= 2) return null;
+    const dois = partes.slice(-2).join('.');
+    const ehSufixo = SUFIXOS.has(dois);
+    const raiz = ehSufixo ? partes.slice(-3).join('.') : dois;
+    if (raiz === h) return null;
+    return tiktokPixels.get(raiz) || null;
+}
+
+function aplicarTiktok(host) {
+    const px = tiktokPixelPara(host);
+    if (!px || !px.id || !px.token) return null;
+    return { pixelId: px.id, accessToken: px.token };
+}
+
+async function gravarTiktok(email, hostBruto, pixelIdBruto, tokenBruto, tokenVeio) {
+    if (!liberado(email)) return { ok: false, motivo: 'nao_liberado' };
+    const emailN = emailDe(email);
+    const host = normHost(hostBruto);
+    if (!host) return { ok: false, motivo: 'vazio' };
+    const pid = tiktokPixelIdValido(pixelIdBruto);
+    if (pid === null) return { ok: false, motivo: 'tiktok_pixel' };
+    let token = null;
+    if (pid && tokenVeio) {
+        token = tokenLimpo(tokenBruto);
+        if (token === null) return { ok: false, motivo: 'tiktok_token' };
+    }
+    await garanteTabela();
+    const dono = await pool.query(
+        `SELECT email, tiktok_pixel_id, tiktok_access_token FROM afiliado_dominio WHERE host = $1`,
+        [host]
+    );
+    const atual = dono.rows[0];
+    if (!atual || atual.email !== emailN) return { ok: false, motivo: 'vazio' };
+    if (!pid) token = null;
+    else if (!tokenVeio) token = String(atual.tiktok_pixel_id || '') === pid ? (atual.tiktok_access_token || null) : null;
+    else token = token || null;
+    await pool.query(
+        `UPDATE afiliado_dominio
+            SET tiktok_pixel_id = $3, tiktok_access_token = $4
+          WHERE host = $1 AND email = $2`,
+        [host, emailN, pid || null, token]
+    );
+    await sincroniza();
+    return vista(await listar(emailN), { host });
+}
+
+function tiktokPixelIdValido(bruto) {
+    const id = String(bruto || '').trim();
+    if (!id) return '';
+    // TikTok pixel IDs: alfanuméricos, geralmente começam com C (ex: CXXXXXXXXX)
+    return /^[A-Za-z0-9_-]{5,40}$/.test(id) ? id : null;
+}
+
+// ── Meta pixel validation ───────────────────────────────────────────────
 
 function pixelIdValido(bruto) {
     const id = String(bruto || '').trim();
@@ -194,7 +296,8 @@ function emailDe(email) {
 async function listar(email) {
     await garanteTabela();
     const { rows } = await pool.query(
-        `SELECT host, status, atualizado_em, pixel_id, pixel_token
+        `SELECT host, status, atualizado_em, pixel_id, pixel_token,
+                tiktok_pixel_id, tiktok_access_token
            FROM afiliado_dominio
           WHERE email = $1
           ORDER BY atualizado_em DESC`,
@@ -230,6 +333,8 @@ function vista(rows, extra) {
             atualizado_em: r.atualizado_em,
             pixel_id: r.pixel_id || '',
             pixel_token_salvo: !!r.pixel_token,
+            tiktok_pixel_id: r.tiktok_pixel_id || '',
+            tiktok_token_salvo: !!r.tiktok_access_token,
         })),
         bases,
         host: mostrado ? mostrado.host : null,
@@ -367,6 +472,127 @@ async function certificadoPermitido(domain) {
     return rows.length > 0;
 }
 
+// ── Verificação de pixel (Meta + TikTok) ────────────────────────────────
+
+/**
+ * Testa se o par pixel_id + token do Meta está funcional.
+ * Envia um PageView de teste e interpreta a resposta da API.
+ * Retorna { ok, plataforma, mensagem } sempre.
+ */
+async function verificarMeta(email, hostBruto) {
+    if (!liberado(email)) return { ok: false, plataforma: 'meta', mensagem: 'Conta não identificada.' };
+    const rows = await listar(email);
+    const host = normHost(hostBruto);
+    const row = rows.find(r => r.host === host);
+    if (!row) return { ok: false, plataforma: 'meta', mensagem: 'Domínio não encontrado na sua conta.' };
+    const pid = String(row.pixel_id || '').trim();
+    const tok = String(row.pixel_token || '').trim();
+    if (!pid) return { ok: false, plataforma: 'meta', mensagem: 'Nenhum Pixel ID configurado. Preencha o ID do pixel primeiro.' };
+    if (!tok) return { ok: false, plataforma: 'meta', mensagem: 'O token CAPI não foi preenchido. Sem token o servidor não consegue enviar eventos.' };
+    if (!/^\d{10,20}$/.test(pid)) return { ok: false, plataforma: 'meta', mensagem: `O Pixel ID "${pid}" não parece válido. Deve ter entre 10 e 20 dígitos numéricos.` };
+
+    try {
+        const { FB_API_VERSION } = require('../config');
+        const url = `https://graph.facebook.com/${FB_API_VERSION || 'v18.0'}/${pid}/events?access_token=${tok}`;
+        const testPayload = {
+            data: [{
+                event_name: 'PageView',
+                event_time: Math.floor(Date.now() / 1000),
+                event_id: `test_${Date.now()}`,
+                event_source_url: `https://${host}/`,
+                action_source: 'website',
+                user_data: { client_ip_address: '0.0.0.0', client_user_agent: 'GuardNest/PixelTest' },
+            }],
+            test_event_code: 'TEST00000',
+        };
+        const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(testPayload),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.events_received >= 1) {
+            return { ok: true, plataforma: 'meta', mensagem: `Pixel ${pid} funcionando. Evento de teste recebido pelo Meta.` };
+        }
+        const err = (data.error || {});
+        const code = err.code || resp.status;
+        const sub = err.error_subcode || 0;
+        const msg = err.message || '';
+        if (code === 190 || sub === 463 || sub === 467) {
+            return { ok: false, plataforma: 'meta', mensagem: `Token inválido ou expirado (código ${code}). Gere um novo token CAPI no Gerenciador de Eventos do Meta e cole aqui.` };
+        }
+        if (code === 803 || msg.includes('does not exist')) {
+            return { ok: false, plataforma: 'meta', mensagem: `O Pixel ID ${pid} não existe no Meta. Confira o número no Gerenciador de Eventos.` };
+        }
+        if (code === 10 || msg.toLowerCase().includes('permission')) {
+            return { ok: false, plataforma: 'meta', mensagem: `Sem permissão para enviar eventos ao pixel ${pid}. O token precisa ter permissão "ads_management" ou "manage_pages". Verifique no Meta Business.` };
+        }
+        if (code === 100) {
+            return { ok: false, plataforma: 'meta', mensagem: `Requisição inválida (${msg.slice(0, 120)}). Verifique se o Pixel ID e o token pertencem à mesma conta.` };
+        }
+        return { ok: false, plataforma: 'meta', mensagem: `Meta respondeu com erro ${code}: ${(msg || JSON.stringify(data)).slice(0, 200)}` };
+    } catch (e) {
+        return { ok: false, plataforma: 'meta', mensagem: `Erro de rede ao falar com o Meta: ${e.message}. Tente novamente.` };
+    }
+}
+
+/**
+ * Testa se o par pixel_id + access_token do TikTok está funcional.
+ * Envia um PageView de teste e interpreta a resposta da TikTok Events API.
+ */
+async function verificarTiktok(email, hostBruto) {
+    if (!liberado(email)) return { ok: false, plataforma: 'tiktok', mensagem: 'Conta não identificada.' };
+    const rows = await listar(email);
+    const host = normHost(hostBruto);
+    const row = rows.find(r => r.host === host);
+    if (!row) return { ok: false, plataforma: 'tiktok', mensagem: 'Domínio não encontrado na sua conta.' };
+    const pid = String(row.tiktok_pixel_id || '').trim();
+    const tok = String(row.tiktok_access_token || '').trim();
+    if (!pid) return { ok: false, plataforma: 'tiktok', mensagem: 'Nenhum TikTok Pixel ID configurado. Preencha o ID do pixel primeiro.' };
+    if (!tok) return { ok: false, plataforma: 'tiktok', mensagem: 'O Access Token do TikTok não foi preenchido. Sem token o servidor não consegue enviar eventos.' };
+    if (!/^[A-Za-z0-9_-]{5,40}$/.test(pid)) return { ok: false, plataforma: 'tiktok', mensagem: `O Pixel ID "${pid}" não parece válido. TikTok Pixel IDs são alfanuméricos (ex: CXXXXXXXXX).` };
+
+    try {
+        const tiktokApi = 'https://business-api.tiktok.com/open_api/v1.2/pixel/track/';
+        const testPayload = {
+            pixel_code: pid,
+            event: 'ViewContent',
+            event_id: `test_${Date.now()}`,
+            timestamp: new Date().toISOString(),
+            context: {
+                page: { url: `https://${host}/` },
+                user_agent: 'GuardNest/PixelTest',
+                ip: '0.0.0.0',
+                user: {},
+            },
+            properties: {},
+        };
+        const resp = await fetch(tiktokApi, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Access-Token': tok },
+            body: JSON.stringify(testPayload),
+        });
+        const data = await resp.json().catch(() => ({}));
+        const code = data.code != null ? data.code : -1;
+        const msg = data.message || '';
+        if (code === 0) {
+            return { ok: true, plataforma: 'tiktok', mensagem: `Pixel ${pid} funcionando. Evento de teste recebido pelo TikTok.` };
+        }
+        if (code === 40001 || msg.toLowerCase().includes('access token')) {
+            return { ok: false, plataforma: 'tiktok', mensagem: `Access Token inválido ou expirado. Gere um novo token no TikTok Events Manager e cole aqui.` };
+        }
+        if (code === 40002 || msg.toLowerCase().includes('pixel')) {
+            return { ok: false, plataforma: 'tiktok', mensagem: `O Pixel ID "${pid}" não foi reconhecido pelo TikTok. Confira o código no TikTok Events Manager.` };
+        }
+        if (code === 40003 || msg.toLowerCase().includes('permission') || msg.toLowerCase().includes('scope')) {
+            return { ok: false, plataforma: 'tiktok', mensagem: `Sem permissão para enviar eventos a este pixel. O token precisa ter o escopo correto no TikTok Business Center.` };
+        }
+        return { ok: false, plataforma: 'tiktok', mensagem: `TikTok respondeu com código ${code}: ${(msg || JSON.stringify(data)).slice(0, 200)}` };
+    } catch (e) {
+        return { ok: false, plataforma: 'tiktok', mensagem: `Erro de rede ao falar com o TikTok: ${e.message}. Tente novamente.` };
+    }
+}
+
 let _sincronizando = null;
 async function aquecer() {
     if (_sincronizando) return _sincronizando;
@@ -393,10 +619,15 @@ module.exports = {
     gravarPixel,
     pixelPara,
     aplicarNoCapi,
+    tiktokPixelPara,
+    aplicarTiktok,
+    gravarTiktok,
     aquecer,
     verificar,
     remover,
     baseDe,
     basesDe,
     certificadoPermitido,
+    verificarMeta,
+    verificarTiktok,
 };

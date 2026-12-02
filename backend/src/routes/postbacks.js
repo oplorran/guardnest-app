@@ -1347,6 +1347,25 @@ router.all('/api/postback/monetizze', async (req, res) => {
                             console.error(`CAPI: Immediate Purchase send error for ${chave_unica}:`, sendErr.message);
                         }
 
+                        // TikTok Events API — fire-and-forget, nunca bloqueia o Meta CAPI
+                        try {
+                            const _ttDom = require('../services/afiliado-dominio').aplicarTiktok(
+                                (() => { try { return new URL(eventSourceUrl).hostname; } catch(_){ return ''; } })()
+                            );
+                            if (_ttDom) {
+                                const _ttEvt = require('../services/tiktok-events');
+                                _ttEvt.sendPurchase({
+                                    pixelId: _ttDom.pixelId, accessToken: _ttDom.accessToken,
+                                    transactionId: chave_unica, email: emailForCAPI,
+                                    phone: fbUserData.phone, value: fbCustomData.value,
+                                    currency: fbCustomData.currency, url: eventSourceUrl,
+                                    ip: fbUserData.ip, userAgent: fbUserData.userAgent,
+                                    externalId: fbUserData.externalId,
+                                }).then(r => console.log(`🎵 TikTok: ${chave_unica} -> ${_ttDom.pixelId} ${r.ok ? 'ok' : 'falhou'}`))
+                                  .catch(e => console.error(`🎵 TikTok erro: ${e.message}`));
+                            }
+                        } catch (_ttErr) { /* TikTok nunca derruba o fluxo */ }
+
                         // Google Ads conversion has its own dedup table - fire it in parallel
                         sendMissingGoogleAdsPurchases().catch(err => console.error('Immediate Google Ads send error:', err.message));
                     } else {
