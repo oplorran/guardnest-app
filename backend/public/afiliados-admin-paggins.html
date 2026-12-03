@@ -3872,7 +3872,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       if (aff.domains && aff.domains.length){
         html += ' &middot; Dominios: ';
         aff.domains.forEach(function(dm){
-          var visitado = (d.hostsVisitados || []).indexOf(dm.host) >= 0;
+          var visitado = (d.hostsVisitados || []).some(function(h){ return h === dm.host || h.endsWith('.'+dm.host); });
           html += '<span style="'+(visitado ? 'color:var(--ok-forte);font-weight:600' : 'color:var(--muted)')+'">'+esc(dm.host)+'</span>';
           html += ' <code style="font-size:9px">px:'+esc((dm.pixel_id||'').slice(-6))+'</code>';
           if (visitado) html += ' ✓';
@@ -3927,11 +3927,17 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
             var isSkip = (cp.match_method||"").indexOf("skipped") >= 0;
             var cls = isSkip ? "skip" : (isOk ? "capi" : "capi-fail");
 
-            // Verificar se pixel correto (cruzar com domínios visitados)
+            // Verificar se pixel correto (cruzar com domínios visitados).
+            // Aceita match exato ou subdomínio (fb.infidelit.com → infidelit.com).
             var pixelCorreto = false;
+            function hostCasa(visitado, cadastrado){
+              if (visitado === cadastrado) return true;
+              return visitado.endsWith('.'+cadastrado);
+            }
             if (aff && aff.domains && d.hostsVisitados){
               aff.domains.forEach(function(dm){
-                if (d.hostsVisitados.indexOf(dm.host) >= 0 && dm.pixel_id === cp.pixel_id) pixelCorreto = true;
+                var caiu = d.hostsVisitados.some(function(h){ return hostCasa(h, dm.host); });
+                if (caiu && dm.pixel_id === cp.pixel_id) pixelCorreto = true;
               });
             }
             var pixelDeDomErrado = isOk && !isSkip && !pixelCorreto && cp.pixel_id;
@@ -3955,7 +3961,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
             }
             if (cp.event_source_url){
               var esHost = ""; try { esHost = new URL(cp.event_source_url).hostname; } catch(_){}
-              var hostErrado = d.hostsVisitados && d.hostsVisitados.length && d.hostsVisitados.indexOf(esHost) < 0;
+              var hostErrado = d.hostsVisitados && d.hostsVisitados.length && !d.hostsVisitados.some(function(h){ return h === esHost || h.endsWith('.'+esHost) || esHost.endsWith('.'+h); });
               html += '<div class="d">URL: <code>'+esc(cp.event_source_url)+'</code>';
               if (hostErrado) html += ' <b style="color:var(--bad)">(dominio errado!)</b>';
               html += '</div>';

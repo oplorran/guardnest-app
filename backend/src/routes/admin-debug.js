@@ -2772,7 +2772,18 @@ router.get('/api/admin/debug/customer-timeline/:email', authenticateToken, async
         capiQ.rows.forEach(r => { capiMap[r.transaction_id] = r; });
 
         // 5) Domínios de afiliado (se for afiliado)
-        const affCode = txList[0] && txList[0].affiliateCode;
+        //    Tenta pelo affiliate_code da transação; se não tiver, extrai o ?aff= dos funnel events.
+        let affCode = txList[0] && txList[0].affiliateCode;
+        if (!affCode && funnelEvents.length) {
+            for (const fe of funnelEvents) {
+                if (!fe.page_url) continue;
+                try {
+                    const u = new URL(fe.page_url);
+                    const a = u.searchParams.get('aff') || u.searchParams.get('ref');
+                    if (a) { affCode = a.trim().toUpperCase(); break; }
+                } catch (_) {}
+            }
+        }
         let affiliateDomains = [];
         if (affCode) {
             const adQ = await pool.query(
