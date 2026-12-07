@@ -290,6 +290,8 @@
   /* Cabecalho que pode quebrar em duas linhas. So nele, porque nos outros a
      quebra deixaria a coluna mais estreita que o proprio conteudo. */
   th.q{white-space:normal;line-height:1.25;max-width:56px}
+  table.semanas tfoot td{font-weight:700;border-top:1px solid var(--line);border-bottom:0}
+  table.semanas tr.agora td{background:var(--info-bg)}
   td{padding:11px 6px;border-bottom:1px solid var(--linha);vertical-align:middle}
   tbody tr:last-child td{border-bottom:0}
   tbody tr{transition:background .12s}
@@ -330,6 +332,29 @@
   .num small.sobe{color:var(--ok-suave)} .num small.desce{color:var(--warn-txt)}
   @media (max-width:899px){ .nums.k4{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:420px){ .nums.k4{grid-template-columns:1fr} }
+  #secRecorrencias{border-color:var(--ok-line)}
+  .agenda{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .agenda button{font-family:inherit;cursor:pointer;background:var(--panel2);border:1px solid var(--line);
+    color:var(--muted);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600}
+  .agenda button b{color:var(--txt);font-variant-numeric:tabular-nums}
+  .agenda button.on{border-color:var(--ok-line);color:var(--txt);background:var(--ok-bg)}
+  .agenda button small{display:block;font-weight:500;color:var(--muted2);font-size:11px}
+  .paginacao{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;
+    font-size:12.5px;color:var(--muted)}
+  .paginacao .bts{display:flex;gap:6px}
+  .paginacao button:disabled{opacity:.4;cursor:default}
+  .quem{line-height:1.35} .quem small{display:block;color:var(--muted);font-size:12px;font-weight:500}
+  .proj{margin-top:14px}
+  .proj-sem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .proj-sem div{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .proj-sem span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .proj-sem b{display:block;margin-top:3px;font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+  .proj-sem small{display:block;color:var(--muted2);font-size:11.5px;margin-top:2px}
+  .proj-bar{display:flex;align-items:flex-end;gap:2px;height:52px;margin-top:12px}
+  .proj-bar i{flex:1;background:var(--accent);border-radius:2px 2px 0 0;min-height:2px;opacity:.85}
+  .proj-bar i.hj{background:var(--ok)}
+  .proj p{margin:8px 0 0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  @media (max-width:700px){ .proj-sem{grid-template-columns:repeat(2,minmax(0,1fr))} }
   /* Estados como botões: clicar filtra o ranking. Eram cartões do mesmo tamanho
      do dinheiro, e "Pararam 14" somava quem esfriou com quem parou há meses. */
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -440,6 +465,11 @@
     transition:background .18s ease-out,color .18s ease-out,border-color .18s ease-out}
   .filtros button:hover{background:var(--hover);color:var(--txt)}
   .filtros button.on{background:var(--info-bg);color:var(--info-txt);border-color:var(--accent)}
+  .filtro-data{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12.5px;
+    font-weight:600;color:var(--muted)}
+  .filtro-data input{width:auto;padding:5px 8px;border-radius:999px;font-size:12.5px;font-weight:600;
+    color-scheme:dark}
+  [data-tema="claro"] .filtro-data input{color-scheme:light}
   /* Estado como ponto colorido, não pílula. Com 41 linhas, 41 pílulas viravam um
      campo de retângulos coloridos competindo com o dinheiro pela atenção. */
   .est{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;color:var(--muted)}
@@ -697,13 +727,40 @@
 
     <section class="painel on" role="tabpanel" id="tab-visao" aria-labelledby="btnAbaVisao">
     <h2>Visão geral</h2>
+    <div class="topo" style="margin-bottom:14px">
+      <label style="margin:0">Período da visão</label>
+      <div class="filtros" id="periodoFiltro">
+        <label class="filtro-data">de <input type="date" id="vendasDe"></label>
+        <label class="filtro-data">até <input type="date" id="vendasAte"></label>
+        <button type="button" data-p="3d" class="on">3 dias</button><button type="button" data-p="7d">7 dias</button><button type="button" data-p="30d">30 dias</button><button type="button" data-p="mes">Este mês</button><button type="button" data-p="mesant">Mês passado</button>
+      </div>
+    </div>
+
+  <div class="card" id="secRecorrencias">
+    <div class="topo" style="margin-bottom:12px">
+      <label style="margin:0">Recorrências ativas</label>
+    </div>
+    <div class="nums k4" id="recorrNums"><span class="sub" style="margin:0">carregando…</span></div>
+    <div id="recorrProjecao"></div>
+    <div class="agenda" id="recorrAgenda"></div>
+    <div id="recorrTabela"></div>
+    <div class="paginacao" id="recorrPag"></div>
+    <div class="note" id="recorrNota"></div>
+  </div>
+
+  <div class="card" id="secVendas">
+    <div class="topo" style="margin-bottom:12px">
+      <label style="margin:0">Vendas Paggins · <span id="vendasPerNome">últimos 3 dias</span></label>
+    </div>
+    <div class="nums k4" id="vendasNums"><span class="sub" style="margin:0">carregando…</span></div>
+    <div id="vendasTabela"></div>
+    <div class="paginacao" id="vendasPag"></div>
+    <div class="note" id="vendasNota"></div>
+  </div>
 
   <div class="card" id="secResumo">
     <div class="topo" style="margin-bottom:12px">
-      <label style="margin:0">Resumo e ranking · <span id="perNome">últimos 30 dias</span></label>
-      <div class="filtros" id="periodoFiltro">
-        <button data-p="7d">7 dias</button><button data-p="30d" class="on">30 dias</button><button data-p="mes">Este mês</button><button data-p="mesant">Mês passado</button>
-      </div>
+      <label style="margin:0">Programa de afiliados · <span id="perNome">últimos 3 dias</span></label>
     </div>
     <div class="nums k4" id="resumo"><span class="sub" style="margin:0">carregando…</span></div>
     <div class="ritmo" id="ritmo"></div>
@@ -732,7 +789,7 @@
 
   <div class="card" id="secRanking">
     <div class="topo">
-      <label style="margin:0" id="rankTit">Ranking por comissão paga · últimos 30 dias</label>
+      <label style="margin:0" id="rankTit">Ranking por comissão paga · últimos 3 dias</label>
       <div class="filtros"><span id="filtros" class="filtros"></span>
         <button id="btnPlanilha" title="Baixar o ranking do período em planilha (CSV, abre no Excel)">Baixar planilha</button></div>
     </div>
@@ -1220,14 +1277,31 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   // Período do resumo e do ranking. Estado, alertas e "7 dias" não mudam com
   // ele: dizem como cada um está agora.
   var PERIODO = "30d";
+  var POR_PAG = 12;
+  var VENDAS = null;
+  var pagProd = 1;
+  var pagRec = 1;
+  var filtroRec = "todas";
   var PER_CURTO = { "7d": "7d", "30d": "30d", mes: "mês", mesant: "mês passado" };
   function falhaPainel(msg){
     var t = "Não consegui carregar" + (msg ? ": " + msg : "") + ".";
     $("lista").textContent = t;
     $("resumo").textContent = t;
   }
+  function rotuloPeriodo(){
+    var de = $("vendasDe").value, ate = $("vendasAte").value;
+    if (!de || !ate) return "";
+    var c = function(iso){ var p = iso.split("-"); return p[2] + "/" + p[1]; };
+    return c(de) + "–" + c(ate);
+  }
   function carregaPainel(){
-    return api("/api/admin/afiliados/painel?periodo=" + PERIODO).then(function(d){
+    preparaDatasVendas();
+    var de = $("vendasDe").value, ate = $("vendasAte").value;
+    if (de > ate){
+      $("vendasNums").textContent = "A data inicial é depois da final.";
+      return Promise.resolve();
+    }
+    return api("/api/admin/afiliados/painel?de=" + de + "&ate=" + ate).then(function(d){
       if (!d || !d.ok) { falhaPainel(d && d.motivo); return; }
       PAINEL = d;
       $("perNome").textContent = d.periodoNome || "";
@@ -1243,7 +1317,299 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       pintaAlertas(d);
       pintaFiltros(d.total.porEstado);
       pintaLista();
-    }).catch(function(e){ falhaPainel(e.message); });
+    }).catch(function(e){ falhaPainel(e.message); })
+      .then(carregaVendas);
+  }
+  function atalhoVendas(p){
+    var hoje = diaMais(0);
+    if (p === "3d") return [diaMais(-2), hoje];
+    if (p === "7d") return [diaMais(-6), hoje];
+    if (p === "30d") return [diaMais(-29), hoje];
+    if (p === "mes") return [hoje.slice(0, 8) + "01", hoje];
+    var partes = hoje.split("-");
+    var primeiroEste = new Date(Date.UTC(+partes[0], +partes[1] - 1, 1, 15));
+    var ultimoAnt = new Date(primeiroEste.getTime() - 86400000);
+    var primeiroAnt = new Date(Date.UTC(ultimoAnt.getUTCFullYear(), ultimoAnt.getUTCMonth(), 1, 15));
+    var iso = function(d){ return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }); };
+    return [iso(primeiroAnt), iso(ultimoAnt)];
+  }
+  function marcaAtalhoVendas(){
+    var de = $("vendasDe").value, ate = $("vendasAte").value;
+    $("periodoFiltro").querySelectorAll("button").forEach(function(b){
+      var iv = atalhoVendas(b.getAttribute("data-p"));
+      b.classList.toggle("on", iv[0] === de && iv[1] === ate);
+    });
+  }
+  function preparaDatasVendas(){
+    if (!$("vendasDe").value || !$("vendasAte").value){
+      var iv = atalhoVendas("3d");
+      $("vendasDe").value = iv[0];
+      $("vendasAte").value = iv[1];
+    }
+  }
+  function carregaVendas(){
+    preparaDatasVendas();
+    var de = $("vendasDe").value, ate = $("vendasAte").value;
+    if (de > ate){
+      $("vendasNums").textContent = "A data inicial é depois da final.";
+      return Promise.resolve();
+    }
+    return api("/api/admin/afiliados/vendas?de=" + de + "&ate=" + ate).then(pintaVendas)
+      .catch(function(e){ pintaVendas({ ok: false, motivo: e.message }); });
+  }
+  function diaSP(iso){
+    return new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  }
+  // Soma dias no calendário de Brasília, sem escorregar na virada do dia.
+  function diaMais(n){
+    var p = diaSP(new Date()).split("-");
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n, 15, 0, 0));
+    return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  }
+  function curto(chave){
+    var p = chave.split("-");
+    return p[2] + "/" + p[1];
+  }
+  function rotuloUltima(iso){
+    var chave = diaSP(iso);
+    var hoje = diaSP(new Date());
+    if (chave === hoje) return "hoje";
+    if (chave === diaSP(new Date(Date.now() - 864e5))) return "ontem";
+    return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+  }
+  function rotuloDia(iso){
+    var chave = diaSP(iso);
+    var hoje = diaSP(new Date());
+    if (chave === hoje) return "hoje";
+    if (chave === diaSP(new Date(Date.now() + 864e5))) return "amanhã";
+    if (chave < hoje) return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+    return new Date(iso).toLocaleDateString("pt-BR", {
+      timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "short"
+    });
+  }
+  function barraPag(id, pagina, total){
+    var box = $(id);
+    var pags = Math.max(1, Math.ceil(total / POR_PAG));
+    if (total <= POR_PAG){ box.innerHTML = ""; return; }
+    var ini = (pagina - 1) * POR_PAG + 1;
+    var fim = Math.min(total, pagina * POR_PAG);
+    box.innerHTML = "<span>" + ini + "–" + fim + " de " + total.toLocaleString("pt-BR") +
+      " · página " + pagina + " de " + pags + "</span>" +
+      "<span class='bts'><button type='button' class='mini' data-p='ant'" + (pagina <= 1 ? " disabled" : "") +
+      ">Anterior</button><button type='button' class='mini' data-p='prox'" + (pagina >= pags ? " disabled" : "") +
+      ">Próxima</button></span>";
+  }
+  function pintaVendas(d){
+    if (!d || !d.ok){
+      $("vendasNums").textContent = "Não consegui carregar" + (d && d.motivo ? ": " + d.motivo : "") + ".";
+      $("recorrNums").textContent = "Não consegui carregar.";
+      return;
+    }
+    VENDAS = d;
+    pagProd = 1;
+    pagRec = 1;
+    filtroRec = "todas";
+    $("vendasPerNome").textContent = d.periodoNome || "";
+    var f = d.funil || { vendas: 0, valor: 0 };
+    var c = d.credito || { vendas: 0, valor: 0 };
+    var r = d.recorrencias || { lista: [] };
+    var pedidos = f.vendas + c.vendas;
+    var hoje = diaSP(new Date());
+    var listaRec = r.lista || [];
+    var ativasN = 0, atrasoN = 0, valorAtivas = 0, cobramHoje = 0;
+    listaRec.forEach(function(x){
+      x.situacao = diaSP(x.proxima) < hoje ? "atraso" : "ativa";
+      if (x.situacao === "atraso") atrasoN++;
+      else {
+        ativasN++;
+        valorAtivas += Number(x.valor) || 0;
+        if (diaSP(x.proxima) === hoje) cobramHoje++;
+      }
+    });
+    $("vendasNums").innerHTML =
+      numSub(dinheiro(f.valor + c.valor), "aprovado", { txt: pedidos.toLocaleString("pt-BR") + " pedidos" }, true) +
+      numSub(dinheiro(f.valor), "vendas do funil",
+        { txt: f.vendas.toLocaleString("pt-BR") + " · ticket " + dinheiro(f.vendas ? f.valor / f.vendas : 0) }) +
+      numSub(dinheiro(c.valor), "crédito do console", { txt: c.vendas.toLocaleString("pt-BR") + " recargas" }) +
+      numSub(String(d.estornos || 0), "estornos", { txt: "reembolso e chargeback" });
+    var cob = d.cobertura || {};
+    $("vendasNota").textContent = "Preço original cobrado pela Paggins, em dólar, passado pra real pela cotação. " +
+      "No período, " + (d.principal || 0).toLocaleString("pt-BR") + " são o pedido principal e " +
+      (d.upsell || 0).toLocaleString("pt-BR") + " são upsell — o painel deles conta o principal como pedido pago. " +
+      (cob.faltando ? "Dos pedidos 1 a " + cob.maior.toLocaleString("pt-BR") + ", o webhook não trouxe " +
+        cob.faltando.toLocaleString("pt-BR") + ". " : "") +
+      "Chargeback gravado no período: " + (d.chargeback || 0) + ". O painel deles mostra bem mais, e esse status quase não chega aqui.";
+    $("recorrNums").innerHTML =
+      numSub(ativasN.toLocaleString("pt-BR"), "ativas", { txt: "a próxima cobrança ainda não passou" }, true) +
+      numSub(String(cobramHoje), "cobram hoje", { txt: "a data prevista é hoje" }) +
+      numSub(String(atrasoN), "em atraso", { txt: "a data prevista já passou" }) +
+      numSub(dinheiro(valorAtivas), "a cobrar", { txt: "soma da próxima cobrança das ativas" });
+    $("recorrNota").textContent = "Cada venda paga já é uma assinatura semanal, como no painel da Paggins: front e upsell contam separados, por e-mail e produto. " +
+      "A próxima cobrança é a última aprovada mais 7 dias. Passou de 7 dias, fica em atraso; passou de 21, sai da lista. " +
+      "Pedido que o webhook não recebeu não aparece. O afiliado é o código da primeira venda daquele e-mail.";
+    pintaProdutos();
+    pintaRecorrencias();
+  }
+  function pintaProdutos(){
+    var linhas = (VENDAS && VENDAS.produtos) || [];
+    var pags = Math.max(1, Math.ceil(linhas.length / POR_PAG) || 1);
+    if (pagProd > pags) pagProd = pags;
+    var fatia = linhas.slice((pagProd - 1) * POR_PAG, pagProd * POR_PAG);
+    $("vendasTabela").innerHTML = linhas.length
+      ? '<div class="rolar"><table><thead><tr><th>Produto</th><th class="dir">Pedidos</th><th class="dir">Valor</th><th class="dir">Ticket</th><th class="dir">Estornos</th></tr></thead><tbody>' +
+        fatia.map(function(p){
+          return "<tr><td class='celula' data-r='Produto'>" + esc(p.nome) +
+            (p.credito ? " <span class='tag'>crédito</span>" : "") + "</td>" +
+            "<td class='dir celula' data-r='Pedidos'>" + p.vendas.toLocaleString("pt-BR") + "</td>" +
+            "<td class='dir celula money' data-r='Valor'>" + dinheiro(p.valor) + "</td>" +
+            "<td class='dir celula' data-r='Ticket'>" + dinheiro(p.vendas ? p.valor / p.vendas : 0) + "</td>" +
+            "<td class='dir celula' data-r='Estornos'>" + (p.estornos || 0) + "</td></tr>";
+        }).join("") + "</tbody></table></div>"
+      : "<div class='sub' style='margin:12px 0 0'>Nenhuma venda aprovada neste período.</div>";
+    barraPag("vendasPag", pagProd, linhas.length);
+    $("vendasPag").querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        if (b.disabled) return;
+        pagProd += b.getAttribute("data-p") === "prox" ? 1 : -1;
+        pintaProdutos();
+      });
+    });
+  }
+  function somaIso(iso, n){
+    var p = iso.split("-");
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n, 15, 0, 0));
+    return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  }
+  function inicioSemana(iso){
+    var p = iso.split("-");
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 15, 0, 0));
+    var wd = d.getUTCDay();
+    d.setUTCDate(d.getUTCDate() + (wd === 0 ? -6 : 1 - wd));
+    return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  }
+  function pintaProjecao(todas){
+    var box = $("recorrProjecao");
+    var ativas = todas.filter(function(x){ return x.situacao === "ativa"; });
+    var atraso = todas.filter(function(x){ return x.situacao === "atraso"; });
+    if (!ativas.length){
+      box.innerHTML = "<p class='sub' style='margin:12px 0 0'>Nenhuma recorrência ativa para projetar.</p>";
+      return;
+    }
+    var hoje = diaMais(0);
+    var semanas = [];
+    var mapa = {};
+    var começo = inicioSemana(hoje);
+    for (var s = 0; s < 8; s++){
+      var de = somaIso(começo, s * 7);
+      var item = { de: de, ate: somaIso(de, 6), n: 0, valor: 0, agora: de <= hoje && hoje <= somaIso(de, 6) };
+      semanas.push(item);
+      mapa[de] = item;
+    }
+    ativas.forEach(function(x){
+      var t = new Date(x.proxima).getTime();
+      for (var c = 0; c < 8; c++){
+        var k = diaSP(new Date(t + c * 7 * 864e5));
+        if (k < hoje) continue;
+        var sem = mapa[inicioSemana(k)];
+        if (!sem) continue;
+        sem.n++;
+        sem.valor += Number(x.valor) || 0;
+      }
+    });
+    var totalN = semanas.reduce(function(a, b){ return a + b.n; }, 0);
+    var totalV = semanas.reduce(function(a, b){ return a + b.valor; }, 0);
+    var atrasoV = atraso.reduce(function(a, x){ return a + (Number(x.valor) || 0); }, 0);
+    box.innerHTML = "<div class='proj'><label style='margin:14px 0 0'>Recorrência semanal · segunda a domingo</label>" +
+      "<table class='semanas'><thead><tr><th>Semana</th><th class='dir'>Cobranças</th><th class='dir'>Valor</th></tr></thead><tbody>" +
+      semanas.map(function(sem){
+        return "<tr" + (sem.agora ? " class='agora'" : "") + "><td>" +
+          (sem.agora ? "Esta semana · " : "") + curto(sem.de) + "–" + curto(sem.ate) + "</td>" +
+          "<td class='dir'>" + sem.n.toLocaleString("pt-BR") + "</td>" +
+          "<td class='dir money'>" + dinheiro(sem.valor) + "</td></tr>";
+      }).join("") +
+      "</tbody><tfoot><tr><td>8 semanas</td><td class='dir'>" + totalN.toLocaleString("pt-BR") +
+      "</td><td class='dir money'>" + dinheiro(totalV) + "</td></tr></tfoot></table>" +
+      "<p>Cada ativa entra de novo a cada 7 dias, no mesmo valor, enquanto a semana estiver nestas 8. " +
+      "São " + ativas.length + " assinaturas ativas. " +
+      (((VENDAS && VENDAS.recorrencias && VENDAS.recorrencias.canceladas) || 0)
+        ? (VENDAS.recorrencias.canceladas + " canceladas saíram das próximas semanas. ")
+        : "") +
+      (atraso.length
+        ? "As " + atraso.length + " em atraso ficam de fora. Se todas voltarem uma vez, somam mais " + dinheiro(atrasoV) + "."
+        : "Nenhuma está em atraso.") +
+      "</p></div>";
+  }
+  function listaRecorr(){
+    var lista = (VENDAS && VENDAS.recorrencias && VENDAS.recorrencias.lista) || [];
+    if (filtroRec === "atraso") return lista.filter(function(x){ return x.situacao === "atraso"; });
+    if (filtroRec === "ativas") return lista.filter(function(x){ return x.situacao === "ativa"; });
+    if (filtroRec !== "todas") return lista.filter(function(x){ return diaSP(x.proxima) === filtroRec; });
+    return lista;
+  }
+  function pintaRecorrencias(){
+    var todas = (VENDAS && VENDAS.recorrencias && VENDAS.recorrencias.lista) || [];
+    var grupos = {};
+    var atrasoN = 0;
+    todas.forEach(function(x){
+      if (x.situacao === "atraso"){ atrasoN++; return; }
+      var k = diaSP(x.proxima);
+      grupos[k] = grupos[k] || { n: 0, valor: 0, quando: x.proxima };
+      grupos[k].n++;
+      grupos[k].valor += Number(x.valor) || 0;
+    });
+    var dias = Object.keys(grupos).sort();
+    var ativasCount = todas.length - atrasoN;
+    var chips = "<button type='button' data-f='todas'" + (filtroRec === "todas" ? " class='on'" : "") +
+      ">Todas <b>" + todas.length + "</b></button>" +
+      "<button type='button' data-f='ativas'" + (filtroRec === "ativas" ? " class='on'" : "") +
+      ">Somente ativas <b>" + ativasCount + "</b></button>";
+    if (atrasoN) chips += "<button type='button' data-f='atraso'" + (filtroRec === "atraso" ? " class='on'" : "") +
+      ">Em atraso <b>" + atrasoN + "</b></button>";
+    dias.forEach(function(k){
+      var g = grupos[k];
+      chips += "<button type='button' data-f='" + k + "'" + (filtroRec === k ? " class='on'" : "") +
+        ">" + esc(rotuloDia(g.quando)) + " <b>" + g.n + "</b><small>" + dinheiro(g.valor) + "</small></button>";
+    });
+    $("recorrAgenda").innerHTML = todas.length ? chips : "";
+    pintaProjecao(todas);
+    $("recorrAgenda").querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        filtroRec = b.getAttribute("data-f");
+        pagRec = 1;
+        pintaRecorrencias();
+      });
+    });
+    var lista = listaRecorr();
+    var pags = Math.max(1, Math.ceil(lista.length / POR_PAG) || 1);
+    if (pagRec > pags) pagRec = pags;
+    var fatia = lista.slice((pagRec - 1) * POR_PAG, pagRec * POR_PAG);
+    $("recorrTabela").innerHTML = lista.length
+      ? '<div class="rolar"><table><thead><tr><th>Cliente</th><th>Produto</th><th>Afiliado</th><th class="dir">Valor</th><th>Última</th><th>Próxima cobrança</th><th>A seguinte</th><th>Situação</th></tr></thead><tbody>' +
+        fatia.map(function(x){
+          var atrasada = x.situacao === "atraso";
+          return "<tr><td class='celula quem' data-r='Cliente'><b>" + esc(x.cliente || "sem nome") +
+            "</b><small>" + esc(x.email || "") + "</small></td>" +
+            "<td class='celula' data-r='Produto'>" + esc(x.produto) +
+            (x.credito ? " <span class='tag'>crédito</span>" : "") + "</td>" +
+            "<td class='celula' data-r='Afiliado'>" + esc(x.afiliado || "—") + "</td>" +
+            "<td class='dir celula money' data-r='Valor'>" + dinheiro(x.valor) + "</td>" +
+            "<td class='celula' data-r='Última'>" + esc(rotuloUltima(x.ultima)) + "</td>" +
+            "<td class='celula' data-r='Próxima cobrança'" + (atrasada ? " style='color:var(--warn-txt)'" : "") +
+            "><b>" + esc(rotuloDia(x.proxima)) + "</b></td>" +
+            "<td class='celula' data-r='A seguinte'>" + esc(rotuloDia(new Date(new Date(x.proxima).getTime() + 7 * 864e5).toISOString())) + "</td>" +
+            "<td class='celula' data-r='Situação'><span class='tag " + (atrasada ? "no" : "w") + "'>" +
+            (atrasada ? "em atraso" : "ativa") + "</span></td></tr>";
+        }).join("") + "</tbody></table></div>"
+      : "<div class='sub' style='margin:12px 0 0'>" +
+        (todas.length ? "Nada nesse filtro." : "Nenhuma recorrência com cobrança nos últimos 21 dias.") + "</div>";
+    barraPag("recorrPag", pagRec, lista.length);
+    $("recorrPag").querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        if (b.disabled) return;
+        pagRec += b.getAttribute("data-p") === "prox" ? 1 : -1;
+        pintaRecorrencias();
+      });
+    });
   }
   // Planilha do ranking: todos do período (inclusive os recolhidos), em R$ e em
   // US$ — o dólar é o que confere com a PerfectPay no fechamento.
@@ -1270,11 +1636,25 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
   });
 
+  preparaDatasVendas();
   $("periodoFiltro").querySelectorAll("button").forEach(function(b){
     b.addEventListener("click", function(){
-      PERIODO = b.getAttribute("data-p");
-      $("periodoFiltro").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
-      $("lista").innerHTML = "<span class='sub' style='margin:0'>carregando…</span>";
+      var iv = atalhoVendas(b.getAttribute("data-p"));
+      $("vendasDe").value = iv[0];
+      $("vendasAte").value = iv[1];
+      marcaAtalhoVendas();
+      $("vendasNums").innerHTML = "<span class='sub' style='margin:0'>carregando…</span>";
+      $("vendasTabela").innerHTML = "";
+      $("resumo").innerHTML = "<span class='sub' style='margin:0'>carregando…</span>";
+      carregaPainel();
+    });
+  });
+  ["vendasDe", "vendasAte"].forEach(function(id){
+    $(id).addEventListener("change", function(){
+      marcaAtalhoVendas();
+      $("vendasNums").innerHTML = "<span class='sub' style='margin:0'>carregando…</span>";
+      $("vendasTabela").innerHTML = "";
+      $("resumo").innerHTML = "<span class='sub' style='margin:0'>carregando…</span>";
       carregaPainel();
     });
   });
@@ -1701,7 +2081,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         " vs 7 dias antes", cls: Math.abs(pc) < 5 ? "" : pc > 0 ? "sobe" : "desce" };
     }
     var P = t.p || { c: t.c30, v: t.v30, bruto: t.bruto30, lucro: t.lucro30 };
-    var pc = PER_CURTO[PERIODO] || "30d";
+    var pc = rotuloPeriodo();
     $("resumo").innerHTML =
       numSub(dinheiro(P.c), "comissão paga · " + pc, sem, true) +
       numSub(dinheiro(P.lucro), "seu lucro · " + pc,
@@ -1860,7 +2240,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       resto = lin.filter(function(a){ return !(a.cp > 0 || a.vp > 0) || a.estado === "removido"; });
       lin = lin.filter(function(a){ return (a.cp > 0 || a.vp > 0) && a.estado !== "removido"; });
     }
-    var pc = PER_CURTO[PERIODO] || "30d";
+    var pc = rotuloPeriodo();
     // A barra de cada linha é relativa ao MAIOR da lista filtrada, não ao total.
     // Contra o total, 39 das 41 barras ficariam invisíveis (o maior é 36% e o
     // resto some), e uma barra que ninguém vê não desenha nada.

@@ -129,11 +129,210 @@ const PERIODOS = {
     mesant: { ini: `(${MES_BR} - INTERVAL '1 month')`, fim: MES_BR, nome: 'mês passado' },
 };
 
+function dataIsoValida(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return false;
+    const [y, m, d] = s.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+function diaCivil(base, soma) {
+    const [y, m, d] = base.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + soma, 15, 0, 0));
+    return dt.toLocaleDateString('en-CA', { timeZone: TZ_BR });
+}
+
+// de/até em YYYY-MM-DD, calendário de Brasília, fim inclusive. Sem os dois,
+// vale os últimos 3 dias. A data entra só como parâmetro, nunca no texto do SQL.
+function intervaloVendas(q) {
+    const hoje = new Date().toLocaleDateString('en-CA', { timeZone: TZ_BR });
+    let de = String((q && q.de) || '');
+    let ate = String((q && q.ate) || '');
+    if (!de && !ate) {
+        de = diaCivil(hoje, -2);
+        ate = hoje;
+    } else if (!dataIsoValida(de) || !dataIsoValida(ate) || de > ate) {
+        return { erro: 'data_invalida' };
+    }
+    const dias = Math.round((Date.parse(ate + 'T00:00:00Z') - Date.parse(de + 'T00:00:00Z')) / 86400000);
+    if (dias > 400) return { erro: 'intervalo_longo' };
+    const br = (iso) => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+    return { de, ate, nome: `${br(de)} a ${br(ate)}` };
+}
+
+/**
+ * GET /vendas
+ *
+ * Pedido da Paggins (PP_PG_), não a comissão do afiliado. O preço é o
+ * originalPrice do webhook: a coluna value tem recarga com milhares de dólares
+ * que a Paggins não cobrou. No painel da Paggins cada venda paga (front e
+ * upsell) já é uma assinatura semanal, mesmo sem subscriptionId — esse id só
+ * chega na renovação. Aqui a assinatura é e-mail + produto: ativa se a última
+ * aprovada tem menos de 7 dias; em atraso até 21 dias. Pedido que o webhook
+ * nunca recebeu não entra.
+ */
+router.get('/vendas', async (req, res) => {
+    try {
+        const janela = intervaloVendas(req.query);
+        if (janela.erro) return res.status(400).json({ ok: false, motivo: janela.erro });
+        const faixa = `t.created_at >= ($1::date::timestamp AT TIME ZONE '${TZ_BR}')
+                   AND t.created_at < (($2::date + 1)::timestamp AT TIME ZONE '${TZ_BR}')`;
+        const preco = `CASE
+            WHEN (t.raw_data::jsonb #>> '{_paggins,data,originalPrice}') ~ '^[0-9]+(\\.[0-9]+)?$'
+                THEN (t.raw_data::jsonb #>> '{_paggins,data,originalPrice}')::numeric
+            WHEN (t.raw_data::jsonb #>> '{originalPrice}') ~ '^[0-9]+(\\.[0-9]+)?$'
+                THEN (t.raw_data::jsonb #>> '{originalPrice}')::numeric
+            WHEN t.value ~ '^[0-9]+(\\.[0-9]+)?$' THEN t.value::numeric
+            ELSE 0 END`;
+        const produto = `btrim(regexp_replace(COALESCE(
+            NULLIF(t.raw_data::jsonb #>> '{_paggins,data,productName}', ''),
+            NULLIF(t.raw_data::jsonb #>> '{productName}', ''),
+            NULLIF(t.product, ''),
+            'Sem nome'), '[[:space:]]+', ' ', 'g'))`;
+        const credito = `(t.funnel_source = 'credit_recharge'
+            OR COALESCE(t.raw_data::jsonb #>> '{_paggins,data,productName}',
+                        t.raw_data::jsonb #>> '{productName}', '') ~* 'credit')`;
+        const tipo = `UPPER(COALESCE(
+            NULLIF(t.raw_data::jsonb #>> '{_paggins,data,orderType}', ''),
+            NULLIF(t.raw_data::jsonb #>> '{orderType}', ''), ''))`;
+        const [vendas, cortes, cobertura, rec] = await Promise.all([
+            poolLeitura.query(`
+                SELECT ${produto} AS produto, ${credito} AS credito,
+                       COUNT(*) FILTER (WHERE t.status = 'approved')::int AS vendas,
+                       COALESCE(ROUND(SUM(${preco}) FILTER (WHERE t.status = 'approved'), 2), 0)::float8 AS valor,
+                       COUNT(*) FILTER (WHERE t.status IN ('refunded', 'chargeback'))::int AS estornos
+                  FROM transactions t
+                 WHERE t.transaction_id LIKE 'PP_PG_%'
+                   AND ${faixa}
+                 GROUP BY 1, 2
+                 ORDER BY valor DESC`, [janela.de, janela.ate]),
+            poolLeitura.query(`
+                SELECT COUNT(*) FILTER (WHERE t.status = 'approved' AND ${tipo} = 'MAIN')::int AS principal,
+                       COUNT(*) FILTER (WHERE t.status = 'approved' AND ${tipo} = 'UPSELL')::int AS upsell,
+                       COUNT(*) FILTER (WHERE t.status = 'chargeback')::int AS chargeback
+                  FROM transactions t
+                 WHERE t.transaction_id LIKE 'PP_PG_%'
+                   AND ${faixa}`, [janela.de, janela.ate]),
+            poolLeitura.query(`
+                SELECT MAX(n)::int AS maior, COUNT(DISTINCT n)::int AS recebidos
+                  FROM (
+                    SELECT NULLIF(COALESCE(
+                             t.raw_data::jsonb #>> '{_paggins,data,orderNumber}',
+                             t.raw_data::jsonb #>> '{orderNumber}'), '')::int AS n
+                      FROM transactions t
+                     WHERE t.transaction_id LIKE 'PP_PG_%'
+                       AND COALESCE(t.raw_data::jsonb #>> '{_paggins,data,orderNumber}',
+                                    t.raw_data::jsonb #>> '{orderNumber}') ~ '^[0-9]+$'
+                  ) x`),
+            poolLeitura.query(`
+                WITH marc AS (
+                    SELECT ${produto} AS produto, ${preco} AS preco, ${credito} AS credito,
+                           t.status, t.created_at,
+                           COALESCE(
+                             NULLIF(t.raw_data::jsonb #>> '{_paggins,data,customer,fullName}', ''),
+                             NULLIF(t.raw_data::jsonb #>> '{customer,fullName}', ''),
+                             NULLIF(t.name, '')) AS cliente,
+                           LOWER(COALESCE(
+                             NULLIF(t.raw_data::jsonb #>> '{_paggins,data,customer,email}', ''),
+                             NULLIF(t.raw_data::jsonb #>> '{customer,email}', ''),
+                             NULLIF(t.email, ''))) AS email,
+                           COALESCE(
+                             NULLIF(t.raw_data::jsonb #>> '{_paggins,data,affiliateCode}', ''),
+                             NULLIF(t.raw_data::jsonb #>> '{affiliateCode}', '')) AS cod
+                      FROM transactions t
+                     WHERE t.transaction_id LIKE 'PP_PG_%'
+                       AND t.status IN ('approved', 'refunded', 'chargeback', 'cancelled')
+                ),
+                aff AS (
+                    SELECT email, (array_agg(cod ORDER BY created_at))[1] AS afiliado
+                      FROM marc
+                     WHERE status = 'approved' AND email <> '' AND cod <> ''
+                     GROUP BY email
+                ),
+                ult AS (
+                    SELECT DISTINCT ON (email, produto)
+                           produto, credito, preco, status, created_at, cliente, email, cod
+                      FROM marc
+                     WHERE email <> ''
+                     ORDER BY email, produto, created_at DESC
+                )
+                SELECT u.produto, u.credito, u.preco::float8 AS valor, u.cliente, u.email,
+                       COALESCE(NULLIF(u.cod, ''), a.afiliado, '') AS afiliado,
+                       u.created_at AS ultima,
+                       u.created_at + INTERVAL '7 days' AS proxima,
+                       (SELECT COUNT(*)::int FROM ult c
+                         WHERE c.status = 'cancelled' AND c.created_at > NOW() - INTERVAL '21 days') AS canceladas
+                  FROM ult u
+                  LEFT JOIN aff a ON a.email = u.email
+                 WHERE u.status = 'approved' AND u.created_at > NOW() - INTERVAL '21 days'
+                 ORDER BY u.created_at + INTERVAL '7 days'`)
+        ]);
+        const funil = { vendas: 0, valor: 0 };
+        const cred = { vendas: 0, valor: 0 };
+        let estornos = 0;
+        const produtos = [];
+        for (const r of vendas.rows) {
+            const alvo = r.credito ? cred : funil;
+            alvo.vendas += r.vendas;
+            alvo.valor += r.valor;
+            estornos += r.estornos;
+            if (r.vendas > 0) {
+                produtos.push({
+                    nome: r.produto, credito: !!r.credito, vendas: r.vendas,
+                    valor: r.valor, estornos: r.estornos
+                });
+            }
+        }
+        const arred = (n) => Math.round(n * 100) / 100;
+        funil.valor = arred(funil.valor);
+        cred.valor = arred(cred.valor);
+        const lista = rec.rows.map((r) => ({
+            cliente: r.cliente || '',
+            email: r.email || '',
+            produto: r.produto,
+            credito: !!r.credito,
+            valor: r.valor,
+            afiliado: r.afiliado || '',
+            ultima: r.ultima,
+            proxima: r.proxima,
+            situacao: r.situacao
+        }));
+        const corte = cortes.rows[0] || {};
+        const cob = cobertura.rows[0] || {};
+        const maior = cob.maior || 0;
+        const recebidos = cob.recebidos || 0;
+        res.json({
+            ok: true,
+            periodoNome: janela.nome,
+            funil,
+            credito: cred,
+            estornos,
+            principal: corte.principal || 0,
+            upsell: corte.upsell || 0,
+            chargeback: corte.chargeback || 0,
+            cobertura: {
+                maior,
+                recebidos,
+                faltando: maior > recebidos ? maior - recebidos : 0
+            },
+            produtos,
+            recorrencias: {
+                cicloDias: 7,
+                canceladas: rec.rows.length ? (rec.rows[0].canceladas || 0) : 0,
+                lista
+            }
+        });
+    } catch (e) {
+        console.error('[admin-afiliados] /vendas:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
 router.get('/painel', async (req, res) => {
     try {
         await mapa.garanteTabela();
-        const per = PERIODOS[req.query.periodo] || PERIODOS['30d'];
-        const periodo = PERIODOS[req.query.periodo] ? req.query.periodo : '30d';
+        const janela = intervaloVendas(req.query);
+        if (janela.erro) return res.status(400).json({ ok: false, motivo: janela.erro });
         // platFilter retorna só 'perfectpay'|'paggins'|null (whitelist), seguro pra interpolar.
         const pf = platFilter(req);
         const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
@@ -175,11 +374,11 @@ router.get('/painel', async (req, res) => {
                        COUNT(*) FILTER (WHERE NOT ap AND created_at > NOW() - INTERVAL '30 days')::int AS estornos30,
                        -- O mesmo, no período escolhido (7d, 30d, mês, mês passado).
                        -- Estado e alertas continuam nos 30 dias: são "agora".
-                       COUNT(*) FILTER (WHERE ap AND created_at >= ${per.ini} AND created_at < ${per.fim})::int AS vp,
-                       COALESCE(ROUND(SUM(comissao) FILTER (WHERE ap AND created_at >= ${per.ini} AND created_at < ${per.fim}), 2), 0)::float8 AS cp,
-                       COALESCE(ROUND(SUM(venda) FILTER (WHERE ap AND created_at >= ${per.ini} AND created_at < ${per.fim}), 2), 0)::float8 AS brutop,
-                       COALESCE(ROUND(SUM(produtor) FILTER (WHERE ap AND created_at >= ${per.ini} AND created_at < ${per.fim}), 2), 0)::float8 AS lucrop,
-                       COUNT(*) FILTER (WHERE NOT ap AND created_at >= ${per.ini} AND created_at < ${per.fim})::int AS estornosp
+                       COUNT(*) FILTER (WHERE ap AND created_at >= ($3::date::timestamp AT TIME ZONE '${TZ_BR}') AND created_at < (($4::date + 1)::timestamp AT TIME ZONE '${TZ_BR}'))::int AS vp,
+                       COALESCE(ROUND(SUM(comissao) FILTER (WHERE ap AND created_at >= ($3::date::timestamp AT TIME ZONE '${TZ_BR}') AND created_at < (($4::date + 1)::timestamp AT TIME ZONE '${TZ_BR}')), 2), 0)::float8 AS cp,
+                       COALESCE(ROUND(SUM(venda) FILTER (WHERE ap AND created_at >= ($3::date::timestamp AT TIME ZONE '${TZ_BR}') AND created_at < (($4::date + 1)::timestamp AT TIME ZONE '${TZ_BR}')), 2), 0)::float8 AS brutop,
+                       COALESCE(ROUND(SUM(produtor) FILTER (WHERE ap AND created_at >= ($3::date::timestamp AT TIME ZONE '${TZ_BR}') AND created_at < (($4::date + 1)::timestamp AT TIME ZONE '${TZ_BR}')), 2), 0)::float8 AS lucrop,
+                       COUNT(*) FILTER (WHERE NOT ap AND created_at >= ($3::date::timestamp AT TIME ZONE '${TZ_BR}') AND created_at < (($4::date + 1)::timestamp AT TIME ZONE '${TZ_BR}'))::int AS estornosp
                   FROM v GROUP BY 1),
             base AS (
                 SELECT grupo, MAX(nome) AS nome, MIN(email) AS email,
@@ -208,7 +407,7 @@ router.get('/painel', async (req, res) => {
                         ELSE EXTRACT(DAY FROM NOW() - p.ultima)::int END AS dias_calado
               FROM base b LEFT JOIN porGrupo p ON p.grupo = b.grupo
              ORDER BY COALESCE(p.cp, 0) DESC, COALESCE(p.c30, 0) DESC, b.fronts DESC, b.nome NULLS LAST`,
-            [[...mapa.REMOVIDOS].map((e) => 'e:' + e), [...mapa.REMOVIDOS]]);
+            [[...mapa.REMOVIDOS].map((e) => 'e:' + e), [...mapa.REMOVIDOS], janela.de, janela.ate]);
 
         const emJogo = rows.filter((r) => r.estado !== 'removido');
         const soma = (f, lista = rows) => lista.reduce((s, r) => s + (Number(r[f]) || 0), 0);
@@ -255,7 +454,7 @@ router.get('/painel', async (req, res) => {
                     };
                 })(),
             },
-            periodo, periodoNome: per.nome,
+            periodo: janela.de + ':' + janela.ate, periodoNome: janela.nome,
             // A chave do portão, pro botão de link pessoal montar a URL completa.
             // Sai só aqui, atrás do authenticateToken: é a mesma chave que você
             // manda pro afiliado, e sem ela o botão entregaria um link que pede

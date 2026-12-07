@@ -3199,6 +3199,14 @@ async function pagginsWebhookHandler(req, res) {
 
     const event = (payload && payload.event) || req.headers['x-paggins-event'] || '';
     const data = (payload && payload.data) || {};
+    // Pedido cancelado às vezes chega com o evento certo e o status ainda PAID.
+    // Sem isto o dedup via "já aprovado" e a semana continuava cobrando.
+    if (/cancel/i.test(String(event))) {
+        const st = String(data.status || '').toUpperCase();
+        if (!['REFUNDED', 'REFUND', 'PARTIALLY_REFUNDED', 'CHARGEBACK', 'CHARGED_BACK', 'DISPUTE'].includes(st)) {
+            data.status = 'CANCELLED';
+        }
+    }
     const sig = verifyPagginsSignature(rawBuf, req.headers['x-paggins-signature'] || '', process.env.PAGGINS_WEBHOOK_SECRET);
 
     // Log de captura (não-bloqueante) — mantém o dump funcionando + status da assinatura.
