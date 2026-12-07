@@ -195,15 +195,60 @@ router.get('/vendas', async (req, res) => {
         const tipo = `UPPER(COALESCE(
             NULLIF(t.raw_data::jsonb #>> '{_paggins,data,orderType}', ''),
             NULLIF(t.raw_data::jsonb #>> '{orderType}', ''), ''))`;
-        const [vendas, cortes, cobertura, rec] = await Promise.all([
+        const emailSql = `LOWER(COALESCE(
+            NULLIF(t.raw_data::jsonb #>> '{_paggins,data,customer,email}', ''),
+            NULLIF(t.raw_data::jsonb #>> '{customer,email}', ''),
+            NULLIF(t.email, '')))`;
+        const codSql = `COALESCE(
+            NULLIF(t.raw_data::jsonb #>> '{_paggins,data,affiliateCode}', ''),
+            NULLIF(t.raw_data::jsonb #>> '{affiliateCode}', ''))`;
+        const comissaoSql = `CASE
+            WHEN COALESCE(t.raw_data::jsonb #>> '{_paggins,data,affiliateCommission}',
+                          t.raw_data::jsonb #>> '{affiliateCommission}') ~ '^[0-9]+(\\.[0-9]+)?$'
+            THEN COALESCE(t.raw_data::jsonb #>> '{_paggins,data,affiliateCommission}',
+                          t.raw_data::jsonb #>> '{affiliateCommission}')::numeric END`;
+        const localSql = `CASE
+            WHEN COALESCE(t.raw_data::jsonb #>> '{_paggins,data,totalAmount}',
+                          t.raw_data::jsonb #>> '{totalAmount}') ~ '^[0-9]+(\\.[0-9]+)?$'
+            THEN COALESCE(t.raw_data::jsonb #>> '{_paggins,data,totalAmount}',
+                          t.raw_data::jsonb #>> '{totalAmount}')::numeric END`;
+        // Comissão vem na moeda do cliente. A taxa é comissão / valor cobrado lá,
+        // teto de 100%, e se aplica sobre o preço em dólar. Sem código, herda a
+        // primeira taxa daquele e-mail.
+        const pctSql = `CASE
+            WHEN ${codSql} <> '' AND (${localSql}) > 0 AND (${comissaoSql}) IS NOT NULL
+            THEN LEAST((${comissaoSql}) / (${localSql}), 1) END`;
+        const taxasSql = `taxas AS (
+                    SELECT email,
+                           (array_agg(pct ORDER BY created_at) FILTER (WHERE pct IS NOT NULL))[1] AS pct,
+                           (array_agg(cod ORDER BY created_at) FILTER (WHERE cod <> ''))[1] AS cod
+                      FROM (
+                        SELECT ${emailSql} AS email, t.created_at, ${pctSql} AS pct, ${codSql} AS cod
+                          FROM transactions t
+                         WHERE t.transaction_id LIKE 'PP_PG_%' AND t.status = 'approved'
+                      ) s
+                     WHERE email <> ''
+                     GROUP BY email
+                )`;
+        const [vendas, cortes, cobertura, rec, porAfiliado] = await Promise.all([
             poolLeitura.query(`
-                SELECT ${produto} AS produto, ${credito} AS credito,
-                       COUNT(*) FILTER (WHERE t.status = 'approved')::int AS vendas,
-                       COALESCE(ROUND(SUM(${preco}) FILTER (WHERE t.status = 'approved'), 2), 0)::float8 AS valor,
-                       COUNT(*) FILTER (WHERE t.status IN ('refunded', 'chargeback'))::int AS estornos
-                  FROM transactions t
-                 WHERE t.transaction_id LIKE 'PP_PG_%'
-                   AND ${faixa}
+                WITH ${taxasSql},
+                lin AS (
+                    SELECT ${produto} AS produto, ${credito} AS credito, t.status,
+                           ${preco} AS preco,
+                           COALESCE(${pctSql}, tx.pct, 0) AS taxa
+                      FROM transactions t
+                      LEFT JOIN taxas tx ON tx.email = ${emailSql}
+                     WHERE t.transaction_id LIKE 'PP_PG_%'
+                       AND ${faixa}
+                )
+                SELECT produto, credito,
+                       COUNT(*) FILTER (WHERE status = 'approved')::int AS vendas,
+                       COALESCE(ROUND(SUM(preco) FILTER (WHERE status = 'approved'), 2), 0)::float8 AS valor,
+                       COALESCE(ROUND(SUM(preco * taxa) FILTER (WHERE status = 'approved'), 2), 0)::float8 AS comissao_usd,
+                       COALESCE(ROUND(SUM(preco * (1 - taxa)) FILTER (WHERE status = 'approved'), 2), 0)::float8 AS casa,
+                       COUNT(*) FILTER (WHERE status IN ('refunded', 'chargeback'))::int AS estornos
+                  FROM lin
                  GROUP BY 1, 2
                  ORDER BY valor DESC`, [janela.de, janela.ate]),
             poolLeitura.query(`
@@ -227,7 +272,7 @@ router.get('/vendas', async (req, res) => {
             poolLeitura.query(`
                 WITH marc AS (
                     SELECT ${produto} AS produto, ${preco} AS preco, ${credito} AS credito,
-                           t.status, t.created_at,
+                           t.status, t.created_at, ${pctSql} AS pct,
                            COALESCE(
                              NULLIF(t.raw_data::jsonb #>> '{_paggins,data,customer,fullName}', ''),
                              NULLIF(t.raw_data::jsonb #>> '{customer,fullName}', ''),
@@ -244,20 +289,24 @@ router.get('/vendas', async (req, res) => {
                        AND t.status IN ('approved', 'refunded', 'chargeback', 'cancelled')
                 ),
                 aff AS (
-                    SELECT email, (array_agg(cod ORDER BY created_at))[1] AS afiliado
+                    SELECT email,
+                           (array_agg(cod ORDER BY created_at) FILTER (WHERE cod <> ''))[1] AS afiliado,
+                           (array_agg(pct ORDER BY created_at) FILTER (WHERE pct IS NOT NULL))[1] AS pct
                       FROM marc
-                     WHERE status = 'approved' AND email <> '' AND cod <> ''
+                     WHERE status = 'approved' AND email <> ''
                      GROUP BY email
                 ),
                 ult AS (
                     SELECT DISTINCT ON (email, produto)
-                           produto, credito, preco, status, created_at, cliente, email, cod
+                           produto, credito, preco, status, created_at, cliente, email, cod, pct
                       FROM marc
                      WHERE email <> ''
                      ORDER BY email, produto, created_at DESC
                 )
                 SELECT u.produto, u.credito, u.preco::float8 AS valor, u.cliente, u.email,
                        COALESCE(NULLIF(u.cod, ''), a.afiliado, '') AS afiliado,
+                       COALESCE(u.pct, a.pct, 0)::float8 AS taxa,
+                       ROUND((u.preco * (1 - COALESCE(u.pct, a.pct, 0)))::numeric, 2)::float8 AS casa,
                        u.created_at AS ultima,
                        u.created_at + INTERVAL '7 days' AS proxima,
                        (SELECT COUNT(*)::int FROM ult c
@@ -265,16 +314,42 @@ router.get('/vendas', async (req, res) => {
                   FROM ult u
                   LEFT JOIN aff a ON a.email = u.email
                  WHERE u.status = 'approved' AND u.created_at > NOW() - INTERVAL '21 days'
-                 ORDER BY u.created_at + INTERVAL '7 days'`)
+                 ORDER BY u.created_at + INTERVAL '7 days'`),
+            poolLeitura.query(`
+                WITH ${taxasSql},
+                lin AS (
+                    SELECT COALESCE(NULLIF(${codSql}, ''), tx.cod, '') AS cod,
+                           ${preco} AS preco,
+                           COALESCE(${pctSql}, tx.pct, 0) AS taxa
+                      FROM transactions t
+                      LEFT JOIN taxas tx ON tx.email = ${emailSql}
+                     WHERE t.transaction_id LIKE 'PP_PG_%'
+                       AND t.status = 'approved'
+                       AND ${faixa}
+                )
+                SELECT cod,
+                       COUNT(*)::int AS vendas,
+                       ROUND(SUM(preco)::numeric, 2)::float8 AS valor,
+                       ROUND(SUM(preco * taxa)::numeric, 2)::float8 AS comissao_usd,
+                       ROUND(SUM(preco * (1 - taxa))::numeric, 2)::float8 AS casa,
+                       CASE WHEN SUM(preco) > 0
+                            THEN ROUND((100 * SUM(preco * taxa) / SUM(preco))::numeric, 1)
+                            ELSE 0 END AS pct
+                  FROM lin
+                 WHERE cod <> ''
+                 GROUP BY cod
+                 ORDER BY SUM(preco * taxa) DESC`, [janela.de, janela.ate])
         ]);
-        const funil = { vendas: 0, valor: 0 };
-        const cred = { vendas: 0, valor: 0 };
+        const funil = { vendas: 0, valor: 0, afiliado: 0, casa: 0 };
+        const cred = { vendas: 0, valor: 0, afiliado: 0, casa: 0 };
         let estornos = 0;
         const produtos = [];
         for (const r of vendas.rows) {
             const alvo = r.credito ? cred : funil;
             alvo.vendas += r.vendas;
             alvo.valor += r.valor;
+            alvo.afiliado += r.comissao_usd || 0;
+            alvo.casa += r.casa || 0;
             estornos += r.estornos;
             if (r.vendas > 0) {
                 produtos.push({
@@ -285,13 +360,19 @@ router.get('/vendas', async (req, res) => {
         }
         const arred = (n) => Math.round(n * 100) / 100;
         funil.valor = arred(funil.valor);
+        funil.afiliado = arred(funil.afiliado);
+        funil.casa = arred(funil.casa);
         cred.valor = arred(cred.valor);
+        cred.afiliado = arred(cred.afiliado);
+        cred.casa = arred(cred.casa);
         const lista = rec.rows.map((r) => ({
             cliente: r.cliente || '',
             email: r.email || '',
             produto: r.produto,
             credito: !!r.credito,
             valor: r.valor,
+            casa: r.casa,
+            taxa: r.taxa,
             afiliado: r.afiliado || '',
             ultima: r.ultima,
             proxima: r.proxima,
@@ -316,6 +397,14 @@ router.get('/vendas', async (req, res) => {
                 faltando: maior > recebidos ? maior - recebidos : 0
             },
             produtos,
+            afiliados: porAfiliado.rows.map((r) => ({
+                cod: r.cod,
+                vendas: r.vendas,
+                valor: r.valor,
+                comissao: r.comissao_usd,
+                casa: r.casa,
+                pct: Number(r.pct) || 0
+            })),
             recorrencias: {
                 cicloDias: 7,
                 canceladas: rec.rows.length ? (rec.rows[0].canceladas || 0) : 0,

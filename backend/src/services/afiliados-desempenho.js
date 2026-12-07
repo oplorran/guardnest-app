@@ -461,14 +461,71 @@ function nomeCampanha(bruto) {
     return { nome: s.split('|')[0].trim().slice(0, 90) || s.slice(0, 90), cru: false };
 }
 
+// Preço em dólar e comissão em dólar de um pedido Paggins. affiliateCommission
+// vem na moeda do comprador; dividir pelo totalAmount dá a taxa, e a taxa vezes
+// o originalPrice é a parte do afiliado em dólar. commission_amount cru não
+// serve: é a mesma comissão local e, somada, vira milhão.
+const PRECO_PG = `CASE
+            WHEN (t.raw_data::jsonb #>> '{_paggins,data,originalPrice}') ~ '^[0-9]+(\\.[0-9]+)?$'
+                THEN (t.raw_data::jsonb #>> '{_paggins,data,originalPrice}')::numeric
+            WHEN (t.raw_data::jsonb #>> '{originalPrice}') ~ '^[0-9]+(\\.[0-9]+)?$'
+                THEN (t.raw_data::jsonb #>> '{originalPrice}')::numeric
+            ELSE NULL END`;
+const LOCAL_PG = `CASE
+            WHEN (t.raw_data::jsonb #>> '{_paggins,data,totalAmount}') ~ '^[0-9]+(\\.[0-9]+)?$'
+                THEN (t.raw_data::jsonb #>> '{_paggins,data,totalAmount}')::numeric
+            WHEN (t.raw_data::jsonb #>> '{totalAmount}') ~ '^[0-9]+(\\.[0-9]+)?$'
+                THEN (t.raw_data::jsonb #>> '{totalAmount}')::numeric
+            ELSE NULL END`;
+const COM_LOCAL = `CASE
+            WHEN (t.raw_data::jsonb #>> '{_paggins,data,affiliateCommission}') ~ '^[0-9]+(\\.[0-9]+)?$'
+                THEN (t.raw_data::jsonb #>> '{_paggins,data,affiliateCommission}')::numeric
+            WHEN (t.raw_data::jsonb #>> '{affiliateCommission}') ~ '^[0-9]+(\\.[0-9]+)?$'
+                THEN (t.raw_data::jsonb #>> '{affiliateCommission}')::numeric
+            WHEN (x->>'commission_amount') ~ '^[0-9]+(\\.[0-9]+)?$'
+                THEN (x->>'commission_amount')::numeric
+            ELSE NULL END`;
+const COMISSAO_USD = `CASE
+            WHEN pg AND preco IS NOT NULL AND local > 0 AND com_local IS NOT NULL
+                THEN preco * LEAST(com_local / local, 1)
+            WHEN NOT pg AND com_local IS NOT NULL THEN com_local
+            ELSE 0 END`;
+// A mesma conta, com o preço e a comissão escritos na hora, pra consulta que
+// não passa pelo CTE (ritmo do dia e meta do mês). Sem String.replace: o
+// cifrão do regex de número seria lido como pedaço da substituição.
+function comissaoUsdInline() {
+    return `CASE
+            WHEN t.transaction_id LIKE 'PP_PG_%' AND (${PRECO_PG}) IS NOT NULL
+                 AND (${LOCAL_PG}) > 0 AND (${COM_LOCAL}) IS NOT NULL
+                THEN (${PRECO_PG}) * LEAST((${COM_LOCAL}) / (${LOCAL_PG}), 1)
+            WHEN t.transaction_id NOT LIKE 'PP_PG_%' AND (${COM_LOCAL}) IS NOT NULL
+                THEN (${COM_LOCAL})
+            ELSE 0 END`;
+}
+function faixaCorte(b) {
+    const x = b || { n: 0, cheio: 0, c: 0, n7: 0, cheio7: 0, c7: 0 };
+    return {
+        vendas: x.n, cheio: r2(x.cheio), comissao: r2(x.c),
+        vendas7: x.n7, cheio7: r2(x.cheio7), comissao7: r2(x.c7),
+    };
+}
+function corteDe(g) {
+    return { pontual: faixaCorte(g && g.pontual), recorrencia: faixaCorte(g && g.recorrencia) };
+}
+const CORTE_VAZIO = corteDe(null);
+
 async function consultaPlacar() {
     // Uma varredura só pra tudo que o placar mostra: vendas e estornos, por dia
     // e por campanha. Estorno entra porque o reembolso e o chargeback reescrevem
     // o status da MESMA transação: a venda some do 'approved' e o número do
     // afiliado cai sem explicação. Medido em 30 dias: 871 chargebacks e 106
     // reembolsos contra 5.508 aprovadas, e 94% das estornadas mantêm o commission.
+    //
+    // Só entra pedido cujo commission traz o código dele. Renovação da Paggins
+    // chega sem affiliateCode, então fica de fora: não dá pra saber de quem é
+    // pelo pedido em si.
     const { rows } = await poolLeitura.queryRetry(`
-        WITH v AS (
+        WITH lin AS (
             SELECT m.grupo, m.funil, m.idioma, m.front, t.status,
                    to_char(t.created_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD') AS dia,
                    (t.created_at > NOW() - INTERVAL '7 days') AS ult7,
@@ -476,7 +533,13 @@ async function consultaPlacar() {
                    -- Nome do anúncio ({{ad.name}}|{{ad.id}}): 96% das vendas de
                    -- afiliado chegam com ele, e é o que diz qual criativo vende.
                    t.raw_data::jsonb -> 'metadata' ->> 'utm_content' AS anuncio,
-                   (x->>'commission_amount')::numeric AS comissao
+                   (t.transaction_id LIKE 'PP_PG_%') AS pg,
+                   lower(COALESCE(
+                       t.raw_data::jsonb #>> '{_paggins,data,isSubscriptionRenewal}',
+                       t.raw_data::jsonb #>> '{isSubscriptionRenewal}', '')) IN ('true','t','1') AS renov,
+                   ${PRECO_PG} AS preco,
+                   ${LOCAL_PG} AS local,
+                   ${COM_LOCAL} AS com_local
               FROM transactions t
               CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
               JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
@@ -484,17 +547,24 @@ async function consultaPlacar() {
                AND t.created_at > NOW() - INTERVAL '30 days'
                AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
                AND t.value ~ '^[0-9.]+$'
-               AND ${FORA})
-        SELECT grupo, funil, idioma, front, status, dia, ult7, campanha, anuncio,
+               AND ${FORA}),
+        v AS (
+            SELECT *, ${COMISSAO_USD} AS comissao,
+                   CASE WHEN pg THEN COALESCE(preco, 0) ELSE 0 END AS cheio
+              FROM lin)
+        SELECT grupo, funil, idioma, front, status, dia, ult7, campanha, anuncio, renov,
                COUNT(*)::int AS n,
-               ROUND(SUM(comissao), 2)::float8 AS c
+               ROUND(SUM(comissao), 2)::float8 AS c,
+               ROUND(SUM(cheio), 2)::float8 AS cheio
           FROM v
-         GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9`, [[...REMOVIDOS]]);
+         GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10`, [[...REMOVIDOS]]);
 
     const dias = ultimosDias();
     const porGrupo = new Map();
+    const faixa = () => ({ n: 0, cheio: 0, c: 0, n7: 0, cheio7: 0, c7: 0 });
     const novo = () => ({
         v30: 0, c30: 0, v7: 0, c7: 0,
+        pontual: faixa(), recorrencia: faixa(),
         fronts: new Map(), upsell: { vendas: 0, comissao: 0 },
         serie: new Map(), campanhas: new Map(), anuncios: new Map(), semNome: 0,
         estornos: { reembolsos: 0, chargebacks: 0, comissao: 0 }, estornosFront: 0,
@@ -537,6 +607,10 @@ async function consultaPlacar() {
         }
         g.v30 += r.n; g.c30 += c;
         if (r.ult7) { g.v7 += r.n; g.c7 += c; }
+        const lado = r.renov ? g.recorrencia : g.pontual;
+        const cheio = r.cheio || 0;
+        lado.n += r.n; lado.cheio += cheio; lado.c += c;
+        if (r.ult7) { lado.n7 += r.n; lado.cheio7 += cheio; lado.c7 += c; }
         if (r.front && r.funil && r.idioma) {
             const k = `${r.funil}:${r.idioma}`;
             const f = g.fronts.get(k) || { f: r.funil, l: r.idioma, vendas: 0, comissao: 0 };
@@ -587,6 +661,7 @@ async function consultaPlacar() {
         const vf = [...g.fronts.values()].reduce((s, f) => s + f.vendas, 0);
         return {
             v30: g.v30, c30: r2(g.c30), v7: g.v7, c7: r2(g.c7),
+            corte: corteDe(g),
             posicao, deQuantos,
             // O mesmo "quanto vale uma venda" das ofertas, só que dele: tudo o
             // que ganhou (front + upsell) sobre as vendas de front que trouxe. O
@@ -733,7 +808,7 @@ async function placar({ codigo, email }) {
 async function ritmoDoGrupo(grupo) {
     const { rows } = await poolLeitura.queryRetry(`
         WITH s AS (
-            SELECT (x->>'commission_amount')::numeric AS c,
+            SELECT ${comissaoUsdInline()} AS c,
                    (t.created_at AT TIME ZONE '${TZ}')::date AS dia,
                    (t.created_at AT TIME ZONE '${TZ}')::time AS hora
               FROM transactions t
@@ -764,7 +839,7 @@ async function metaDoGrupo(grupo) {
     const cfg = await config('metas');
     if (!cfg || !Array.isArray(cfg.faixas) || !cfg.faixas.length) return null;
     const { rows } = await poolLeitura.queryRetry(`
-        SELECT COALESCE(SUM((x->>'commission_amount')::numeric), 0)::float8 AS c
+        SELECT COALESCE(SUM(${comissaoUsdInline()}), 0)::float8 AS c
           FROM transactions t
           CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
           JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
@@ -795,7 +870,7 @@ async function placarDoGrupo(grupo, nome) {
         nome: nome || null,
         dias: 30,
         ...(meu || {
-            v30: 0, c30: 0, v7: 0, c7: 0, fronts: [], upsell: null,
+            v30: 0, c30: 0, v7: 0, c7: 0, corte: CORTE_VAZIO, fronts: [], upsell: null,
             posicao: null, deQuantos: todos.deQuantos, faltaSubir: null, frente: null,
             serie: ultimosDias().map((d) => ({ d, v: 0, c: 0 })),
             campanhas: [], campanhasPiores: [], campanhasTotal: 0, anuncios: [], anunciosTotal: 0, semNome: 0, estornos: null,

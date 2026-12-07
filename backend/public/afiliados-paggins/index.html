@@ -390,6 +390,12 @@
   .stat .v.money{color:var(--ok-forte)}
   .stat .k{font-size:12px;color:var(--muted);margin-top:2px}
   .stat .k b{color:var(--txt);font-weight:600}
+  .corte{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:13.5px}
+  .corte th{text-align:right;font-weight:600;color:var(--muted);font-size:12px;padding:0 8px 8px}
+  .corte th:first-child,.corte td:first-child{text-align:left;color:var(--txt)}
+  .corte td{text-align:right;padding:8px;border-top:1px solid var(--line)}
+  .corte td.money{color:var(--ok-forte);font-weight:600}
+  .corte tr.tot td{font-weight:700}
   .quebra{display:flex;flex-direction:column;gap:6px}
   .qb{display:flex;align-items:center;gap:9px;font-size:13.5px;
     border-top:1px solid var(--line);padding-top:6px}
@@ -2805,6 +2811,46 @@
     document.body.appendChild(f); f.submit(); document.body.removeChild(f);
   }
 
+  function somaCorte(a, b, campo){ return (a && a[campo] || 0) + (b && b[campo] || 0); }
+  function pintaCorte(d){
+    var c = d.corte || {};
+    var p = c.pontual || {};
+    var r = c.recorrencia || {};
+    var box = el("div");
+    box.appendChild(titulo("Venda pontual e recorrência"));
+    var table = el("table", "corte");
+    var head = el("tr");
+    ["", "Vendas", "Valor cheio", "Comissão"].forEach(function(t){ head.appendChild(el("th", null, t)); });
+    var thead = el("thead"); thead.appendChild(head); table.appendChild(thead);
+    function linha(rot, x, tot){
+      var tr = el("tr", tot ? "tot" : null);
+      tr.appendChild(el("td", null, rot));
+      tr.appendChild(el("td", null, String(x.vendas || 0)));
+      tr.appendChild(el("td", "money", dinheiro(x.cheio || 0)));
+      tr.appendChild(el("td", "money", dinheiro(x.comissao || 0)));
+      return tr;
+    }
+    var body = el("tbody");
+    body.appendChild(linha("Venda pontual", p, false));
+    body.appendChild(linha("Recorrência", r, false));
+    body.appendChild(linha("Total", {
+      vendas: somaCorte(p, r, "vendas"),
+      cheio: somaCorte(p, r, "cheio"),
+      comissao: somaCorte(p, r, "comissao"),
+    }, true));
+    table.appendChild(body);
+    box.appendChild(table);
+    box.appendChild(el("div", "note",
+      "Últimos 30 dias. Só entra pedido aprovado que chegou com o seu código. "
+      + "Valor cheio é o preço do pedido. Comissão é a sua parte desse preço. "
+      + "A renovação da assinatura chega sem o código, então não entra nesta conta. "
+      + "Nos últimos 7 dias: " + plural(p.vendas7 || 0, "venda pontual", "vendas pontuais")
+      + ", valor cheio " + dinheiro(p.cheio7 || 0) + " e comissão " + dinheiro(p.comissao7 || 0)
+      + ". Recorrência: " + plural(r.vendas7 || 0, "venda", "vendas")
+      + ", valor cheio " + dinheiro(r.cheio7 || 0) + " e comissão " + dinheiro(r.comissao7 || 0) + "."));
+    return box;
+  }
+
   function pintaPlacar(d){
     $placarOut.innerHTML = "";
     $campOut.innerHTML = "";
@@ -2836,6 +2882,7 @@
         + (d.cpaMax != null ? "<br>empata até <b>" + dinheiro(d.cpaMax) + "</b> por venda no anúncio" : ""), true));
     }
     $placarOut.appendChild(st);
+    $placarOut.appendChild(pintaCorte(d));
     var cm = cardMeta(d.meta);
     if (cm) $placarOut.appendChild(cm);
     if (COT) $placarOut.appendChild(el("div", "note", notaCotacao()));

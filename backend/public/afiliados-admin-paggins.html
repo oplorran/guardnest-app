@@ -387,6 +387,13 @@
   .menu button .qtd:empty{display:none}
   .painel{display:none}
   .painel.on{display:block}
+  .subnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;padding-bottom:2px}
+  .subnav button{flex:0 0 auto;background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+  .subnav button:hover{background:var(--hover);color:var(--txt)}
+  .subnav button[aria-selected="true"]{background:var(--info-bg);color:var(--info-txt);border-color:var(--accent)}
+  .subpainel{display:none}
+  .subpainel.on{display:block}
   /* Título da aba: no desktop o menu já rotula, e no celular ele vira uma
      faixa rolável sem contexto — o h2 repõe o contexto. */
   .painel>h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted2);
@@ -735,7 +742,14 @@
         <button type="button" data-p="3d" class="on">3 dias</button><button type="button" data-p="7d">7 dias</button><button type="button" data-p="30d">30 dias</button><button type="button" data-p="mes">Este mês</button><button type="button" data-p="mesant">Mês passado</button>
       </div>
     </div>
+    <div class="subnav" role="tablist" aria-label="Partes da visão" id="subNavVisao">
+      <button type="button" role="tab" data-sub="recorrencias" aria-selected="true">Recorrências</button>
+      <button type="button" role="tab" data-sub="vendas" aria-selected="false">Vendas</button>
+      <button type="button" role="tab" data-sub="casa" aria-selected="false">Depois do afiliado</button>
+      <button type="button" role="tab" data-sub="programa" aria-selected="false">Programa de afiliados</button>
+    </div>
 
+  <div class="subpainel on" id="sub-recorrencias">
   <div class="card" id="secRecorrencias">
     <div class="topo" style="margin-bottom:12px">
       <label style="margin:0">Recorrências ativas</label>
@@ -747,7 +761,9 @@
     <div class="paginacao" id="recorrPag"></div>
     <div class="note" id="recorrNota"></div>
   </div>
+  </div>
 
+  <div class="subpainel" id="sub-vendas">
   <div class="card" id="secVendas">
     <div class="topo" style="margin-bottom:12px">
       <label style="margin:0">Vendas Paggins · <span id="vendasPerNome">últimos 3 dias</span></label>
@@ -757,7 +773,21 @@
     <div class="paginacao" id="vendasPag"></div>
     <div class="note" id="vendasNota"></div>
   </div>
+  </div>
 
+  <div class="subpainel" id="sub-casa">
+  <div class="card" id="secCasa">
+    <div class="topo" style="margin-bottom:12px">
+      <label style="margin:0">Depois do afiliado · <span id="casaPerNome">últimos 3 dias</span></label>
+    </div>
+    <div class="nums k4" id="casaNums"><span class="sub" style="margin:0">carregando…</span></div>
+    <div id="casaSemanas"></div>
+    <div id="casaTabela"></div>
+    <div class="note" id="casaNota"></div>
+  </div>
+  </div>
+
+  <div class="subpainel" id="sub-programa">
   <div class="card" id="secResumo">
     <div class="topo" style="margin-bottom:12px">
       <label style="margin:0">Programa de afiliados · <span id="perNome">últimos 3 dias</span></label>
@@ -766,6 +796,7 @@
     <div class="ritmo" id="ritmo"></div>
     <div class="chips" id="estados"></div>
     <div class="note" id="concentra"></div>
+  </div>
   </div>
 
     </section>
@@ -1403,6 +1434,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     if (!d || !d.ok){
       $("vendasNums").textContent = "Não consegui carregar" + (d && d.motivo ? ": " + d.motivo : "") + ".";
       $("recorrNums").textContent = "Não consegui carregar.";
+      $("casaNums").textContent = "Não consegui carregar.";
       return;
     }
     VENDAS = d;
@@ -1449,6 +1481,48 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       "Pedido que o webhook não recebeu não aparece. O afiliado é o código da primeira venda daquele e-mail.";
     pintaProdutos();
     pintaRecorrencias();
+    pintaCasa();
+  }
+  function pintaCasa(){
+    var d = VENDAS || {};
+    var f = d.funil || {};
+    var c = d.credito || {};
+    var bruto = (Number(f.valor) || 0) + (Number(c.valor) || 0);
+    var comissao = (Number(f.afiliado) || 0) + (Number(c.afiliado) || 0);
+    var casa = (Number(f.casa) || 0) + (Number(c.casa) || 0);
+    var semanas = SEMANAS || [];
+    var recBruto = semanas.reduce(function(a, s){ return a + s.valor; }, 0);
+    var recCasa = semanas.reduce(function(a, s){ return a + s.casa; }, 0);
+    $("casaPerNome").textContent = d.periodoNome || "";
+    $("casaNums").innerHTML =
+      numSub(dinheiro(bruto), "vendas no período", { txt: "antes do afiliado" }) +
+      numSub(dinheiro(comissao), "afiliados no período", { txt: "parte deles nas vendas" }) +
+      numSub(dinheiro(casa), "casa no período", { txt: "vendas menos o afiliado" }, true) +
+      numSub(dinheiro(recCasa), "casa nas 8 semanas", { txt: "bruto " + dinheiro(recBruto) + " · afiliados " + dinheiro(recBruto - recCasa) });
+    $("casaSemanas").innerHTML = semanas.length
+      ? "<table class='semanas'><thead><tr><th>Semana</th><th class='dir'>Bruto</th><th class='dir'>Afiliados</th><th class='dir'>Casa</th></tr></thead><tbody>" +
+        semanas.map(function(sem){
+          return "<tr" + (sem.agora ? " class='agora'" : "") + "><td>" +
+            (sem.agora ? "Esta semana · " : "") + curto(sem.de) + "–" + curto(sem.ate) + "</td>" +
+            "<td class='dir'>" + dinheiro(sem.valor) + "</td>" +
+            "<td class='dir'>" + dinheiro(sem.valor - sem.casa) + "</td>" +
+            "<td class='dir money'>" + dinheiro(sem.casa) + "</td></tr>";
+        }).join("") + "</tbody></table>"
+      : "";
+    var linhas = d.afiliados || [];
+    $("casaTabela").innerHTML = linhas.length
+      ? "<table><thead><tr><th>Afiliado</th><th class='dir'>Vendas</th><th class='dir'>Taxa</th><th class='dir'>Comissão</th><th class='dir'>Casa</th></tr></thead><tbody>" +
+        linhas.map(function(a){
+          return "<tr><td>" + esc(a.cod) + "</td>" +
+            "<td class='dir'>" + (a.vendas || 0).toLocaleString("pt-BR") + "</td>" +
+            "<td class='dir'>" + String(a.pct || 0).replace(".", ",") + "%</td>" +
+            "<td class='dir'>" + dinheiro(a.comissao) + "</td>" +
+            "<td class='dir money'>" + dinheiro(a.casa) + "</td></tr>";
+        }).join("") + "</tbody></table>"
+      : "<div class='sub' style='margin:12px 0 0'>Nenhuma venda de afiliado neste período.</div>";
+    $("casaNota").textContent = "A taxa é a comissão dividida pelo valor cobrado na moeda do cliente, aplicada sobre o preço em dólar. " +
+      "Renovação sem código usa a taxa da primeira venda daquele e-mail. Quem não tem afiliado fica 100% com a casa. " +
+      "As 8 semanas são as mesmas da recorrência, já sem a parte do afiliado.";
   }
   function pintaProdutos(){
     var linhas = (VENDAS && VENDAS.produtos) || [];
@@ -1487,11 +1561,13 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     d.setUTCDate(d.getUTCDate() + (wd === 0 ? -6 : 1 - wd));
     return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
   }
+  var SEMANAS = [];
   function pintaProjecao(todas){
     var box = $("recorrProjecao");
     var ativas = todas.filter(function(x){ return x.situacao === "ativa"; });
     var atraso = todas.filter(function(x){ return x.situacao === "atraso"; });
     if (!ativas.length){
+      SEMANAS = [];
       box.innerHTML = "<p class='sub' style='margin:12px 0 0'>Nenhuma recorrência ativa para projetar.</p>";
       return;
     }
@@ -1501,7 +1577,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var começo = inicioSemana(hoje);
     for (var s = 0; s < 8; s++){
       var de = somaIso(começo, s * 7);
-      var item = { de: de, ate: somaIso(de, 6), n: 0, valor: 0, agora: de <= hoje && hoje <= somaIso(de, 6) };
+      var item = { de: de, ate: somaIso(de, 6), n: 0, valor: 0, casa: 0, agora: de <= hoje && hoje <= somaIso(de, 6) };
       semanas.push(item);
       mapa[de] = item;
     }
@@ -1514,8 +1590,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         if (!sem) continue;
         sem.n++;
         sem.valor += Number(x.valor) || 0;
+        sem.casa += x.casa != null ? Number(x.casa) || 0 : (Number(x.valor) || 0);
       }
     });
+    SEMANAS = semanas;
     var totalN = semanas.reduce(function(a, b){ return a + b.n; }, 0);
     var totalV = semanas.reduce(function(a, b){ return a + b.valor; }, 0);
     var atrasoV = atraso.reduce(function(a, x){ return a + (Number(x.valor) || 0); }, 0);
@@ -4010,6 +4088,29 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   var salva = null;
   try { salva = localStorage.getItem(CHAVE_ABA); } catch(e){}
   pinta(salva && document.getElementById("tab-" + salva) ? salva : "visao", false);
+})();
+
+(function(){
+  var CHAVE = "afl_paggins_subaba";
+  var nav = document.getElementById("subNavVisao");
+  if (!nav) return;
+  var botoes = [].slice.call(nav.querySelectorAll("button[data-sub]"));
+  function abre(id){
+    if (!document.getElementById("sub-" + id)) return;
+    botoes.forEach(function(b){
+      b.setAttribute("aria-selected", b.getAttribute("data-sub") === id ? "true" : "false");
+    });
+    document.querySelectorAll("#tab-visao .subpainel").forEach(function(p){
+      p.classList.toggle("on", p.id === "sub-" + id);
+    });
+    try { localStorage.setItem(CHAVE, id); } catch (e) {}
+  }
+  botoes.forEach(function(b){
+    b.addEventListener("click", function(){ abre(b.getAttribute("data-sub")); });
+  });
+  var salva = null;
+  try { salva = localStorage.getItem(CHAVE); } catch (e) {}
+  abre(salva && document.getElementById("sub-" + salva) ? salva : "recorrencias");
 })();
 
 /**
