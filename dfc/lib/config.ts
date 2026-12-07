@@ -45,13 +45,13 @@ export const RECURRING = false;
 
 /** Checkouts. */
 export const CHECKOUT = {
-  complete: process.env.NEXT_PUBLIC_CHECKOUT_COMPLETE ?? "https://go.centerpag.com/PPU38CQHQEA?upsell=true",
+  complete: process.env.NEXT_PUBLIC_CHECKOUT_COMPLETE ?? "https://paggins.com/checkout/de87df53-221e-4c0c-a8f7-e20e1340e57d",
   essential: process.env.NEXT_PUBLIC_CHECKOUT_ESSENTIAL ?? "https://go.centerpag.com/PPU38CQHQEG?upsell=true",
   /** Discounted rescue offer ($11.90) used only by /backredirect. */
   discount: process.env.NEXT_PUBLIC_CHECKOUT_DISCOUNT ?? "https://go.centerpag.com/PPU38CQHH9E",
-  up1: process.env.NEXT_PUBLIC_CHECKOUT_UP1 ?? "https://go.centerpag.com/PPU38CQHQE6?upsell=true",
-  up2: process.env.NEXT_PUBLIC_CHECKOUT_UP2 ?? "https://go.centerpag.com/PPU38CQHQE4?upsell=true",
-  up3: process.env.NEXT_PUBLIC_CHECKOUT_UP3 ?? "https://go.centerpag.com/PPU38CQHQEL?upsell=true",
+  up1: process.env.NEXT_PUBLIC_CHECKOUT_UP1 ?? "https://api.paggins.com/offers/a69ba791-92a4-4b27-8eaa-2b1230ff2006/accept?offerProductId=07654fce-1beb-443e-a680-2e2af41e953f",
+  up2: process.env.NEXT_PUBLIC_CHECKOUT_UP2 ?? "https://api.paggins.com/offers/7b0f4386-2644-485e-920b-0d21f9d595b4/accept?offerProductId=937e1228-41e1-4f2f-b475-9a51c154836c",
+  up3: process.env.NEXT_PUBLIC_CHECKOUT_UP3 ?? "https://api.paggins.com/offers/af7ba53a-62ca-42bf-b08e-22e56e8405e6/accept?offerProductId=2f698fd3-121d-4ee5-bf22-ff30256e9e63",
 } as const;
 
 export const ROUTES = {

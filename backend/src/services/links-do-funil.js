@@ -13,8 +13,8 @@
  * do idioma — é a única forma de atribuir.
  *
  * `padraoDoIdioma` é a plataforma do link do código daquele idioma: o link que
- * a página abre sem nenhum afiliado. Só o EN de WhatsApp e Instagram é Paggins;
- * Cash Club é Paggins de ponta a ponta; todo o resto é PerfectPay.
+ * a página abre sem nenhum afiliado. EN de WhatsApp e Instagram, Cash Club e
+ * Vireon (`/dfc`) são Paggins. O resto é PerfectPay.
  *
  * O EN de WhatsApp e Instagram também guarda um produto PerfectPay (usado
  * quando o código do afiliado é PPA), então esse idioma responde as duas.
@@ -28,7 +28,9 @@ const PADRAO = {
     tinder: { '*': 'perfectpay' },
     snapchat: { '*': 'perfectpay' },
     cashclub: { '*': 'paggins' },
-    vireon: { '*': 'perfectpay' },
+    // Oferta principal e os upsells são Paggins. Essential e a oferta de saída
+    // ainda abrem CenterPag, mas o código do funil vai em `aff`.
+    vireon: { '*': 'paggins' },
 };
 
 /** O EN de WhatsApp/Instagram tem produto PerfectPay paralelo para afiliado PPA. */

@@ -21,10 +21,14 @@ test('produto: outros idiomas de Instagram e WhatsApp são PerfectPay', () => {
     assert.equal(alvo.plataforma({ funil: url('/aff/whatsapp/es-iso') }), 'perfectpay');
 });
 
-test('produto: Tinder, Snapchat e Vireon são PerfectPay', () => {
+test('produto: Tinder e Snapchat são PerfectPay', () => {
     assert.equal(alvo.plataforma({ funil: url('/aff/tinder-spy/en') }), 'perfectpay');
     assert.equal(alvo.plataforma({ funil: url('/aff/snap-stalker/fr') }), 'perfectpay');
-    assert.equal(alvo.plataforma({ funil: 'https://vireon.app/dfc' }), 'perfectpay');
+});
+
+test('produto: Vireon é Paggins', () => {
+    assert.equal(alvo.plataforma({ funil: 'https://vireon.app/dfc' }), 'paggins');
+    assert.deepEqual(alvo.parametros({ funil: 'https://vireon.app/dfc' }), ['aff']);
 });
 
 test('produto: Cash Club é Paggins', () => {
