@@ -1,0 +1,12 @@
+{
+  "name": "guardnest-app",
+  "version": "1.0.0",
+  "description": "guardnest web - root wrapper for Cupula deploy",
+  "scripts": {
+    "postinstall": "cd backend && npm install --production",
+    "start": "cd backend && node migrate.js && node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
