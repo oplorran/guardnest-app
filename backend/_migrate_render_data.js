@@ -1,18 +1,18 @@
 /**
- * One-time migration: copies affiliate + transaction data from Render → local Cúpula DB.
- * Run once on boot, then remove.
+ * One-time migration: copies affiliate + transaction data
+ * from s_zapsexy_online → s_guardnest_app (both local on Cúpula).
  */
 const { Pool } = require('pg');
 
-const RENDER_URL = 'postgresql://guardnest_db_user:QBN9hbnrHeeZOcWhBu7RQPObZm8tARv4@dpg-dc12cujl550s73d6ebo0-a.virginia-postgres.render.com/guardnest_db';
-const LOCAL_URL  = process.env.DATABASE_URL;
+const SRC_URL  = 'postgresql://s_zapsexy_online:38bfaf86050d39119efd0d750e912a6783f4@127.0.0.1:5432/s_zapsexy_online';
+const LOCAL_URL = process.env.DATABASE_URL;
 
-if (!LOCAL_URL) { console.error('❌ DATABASE_URL not set'); process.exit(1); }
+if (!LOCAL_URL) { console.error('❌ DATABASE_URL not set'); process.exit(0); }
 
-const src  = new Pool({ connectionString: RENDER_URL, ssl: { rejectUnauthorized: false } });
-const dest = new Pool({ connectionString: LOCAL_URL,  ssl: false });
+const src  = new Pool({ connectionString: SRC_URL,  ssl: false });
+const dest = new Pool({ connectionString: LOCAL_URL, ssl: false });
 
-const AFFILIATE_TABLES = [
+const FULL_COPY_TABLES = [
   'afiliado_codigos',
   'afiliado_codigos_estado',
   'afiliado_codigos_notas',
@@ -31,70 +31,19 @@ const DATE_FILTER_TABLES = [
 
 async function tableExists(pool, table) {
   const r = await pool.query(
-    `SELECT 1 FROM information_schema.tables WHERE table_name = $1 LIMIT 1`, [table]
+    `SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name=$1 LIMIT 1`, [table]
   );
   return r.rows.length > 0;
 }
 
 async function getColumns(pool, table) {
   const r = await pool.query(
-    `SELECT column_name FROM information_schema.columns WHERE table_name = $1 ORDER BY ordinal_position`, [table]
+    `SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, [table]
   );
   return r.rows.map(c => c.column_name);
 }
 
-async function copyFullTable(table) {
-  const existsSrc = await tableExists(src, table);
-  if (!existsSrc) { console.log(`⏭️  ${table}: not in source, skip`); return; }
-
-  const existsDest = await tableExists(dest, table);
-  if (!existsDest) {
-    console.log(`⏭️  ${table}: not in destination, skip`);
-    return;
-  }
-
-  const srcCols  = await getColumns(src, table);
-  const destCols = await getColumns(dest, table);
-  const cols = srcCols.filter(c => destCols.includes(c));
-
-  if (cols.length === 0) { console.log(`⏭️  ${table}: no matching columns`); return; }
-
-  const countRes = await src.query(`SELECT count(*) FROM ${table}`);
-  const total = parseInt(countRes.rows[0].count);
-  console.log(`📦 ${table}: ${total} rows, ${cols.length} cols`);
-
-  if (total === 0) return;
-
-  const BATCH = 500;
-  let offset = 0;
-  let inserted = 0;
-
-  while (offset < total) {
-    const rows = await src.query(`SELECT ${cols.map(c => `"${c}"`).join(',')} FROM ${table} ORDER BY 1 LIMIT ${BATCH} OFFSET ${offset}`);
-    if (rows.rows.length === 0) break;
-
-    for (const row of rows.rows) {
-      const vals = cols.map(c => row[c]);
-      const placeholders = cols.map((_, i) => `$${i + 1}`).join(',');
-      const colNames = cols.map(c => `"${c}"`).join(',');
-      try {
-        await dest.query(
-          `INSERT INTO ${table} (${colNames}) VALUES (${placeholders}) ON CONFLICT DO NOTHING`,
-          vals
-        );
-        inserted++;
-      } catch (e) {
-        // skip duplicates or constraint errors
-      }
-    }
-
-    offset += BATCH;
-    process.stdout.write(`  → ${Math.min(offset, total)}/${total}\r`);
-  }
-  console.log(`✅ ${table}: ${inserted} rows inserted`);
-}
-
-async function copyFilteredTable({ table, dateCol, where }) {
+async function copyTable(table, where, dateCol) {
   const existsSrc = await tableExists(src, table);
   if (!existsSrc) { console.log(`⏭️  ${table}: not in source, skip`); return; }
 
@@ -107,26 +56,34 @@ async function copyFilteredTable({ table, dateCol, where }) {
 
   if (cols.length === 0) { console.log(`⏭️  ${table}: no matching columns`); return; }
 
-  const countRes = await src.query(`SELECT count(*) FROM ${table} WHERE ${where}`);
+  const q = where
+    ? `SELECT count(*) FROM ${table} WHERE ${where}`
+    : `SELECT count(*) FROM ${table}`;
+  const countRes = await src.query(q);
   const total = parseInt(countRes.rows[0].count);
-  console.log(`📦 ${table} (${where}): ${total} rows, ${cols.length} cols`);
+  const label = where ? `${table} (${where})` : table;
+  console.log(`📦 ${label}: ${total} rows, ${cols.length} cols`);
 
   if (total === 0) return;
 
   const BATCH = 500;
   let offset = 0;
   let inserted = 0;
+  let errors = 0;
+
+  const colNames = cols.map(c => `"${c}"`).join(',');
+  const placeholders = cols.map((_, i) => `$${i + 1}`).join(',');
+  const orderBy = dateCol ? `"${dateCol}"` : '1';
 
   while (offset < total) {
-    const rows = await src.query(
-      `SELECT ${cols.map(c => `"${c}"`).join(',')} FROM ${table} WHERE ${where} ORDER BY "${dateCol}" LIMIT ${BATCH} OFFSET ${offset}`
-    );
+    const selectQ = where
+      ? `SELECT ${colNames} FROM ${table} WHERE ${where} ORDER BY ${orderBy} LIMIT ${BATCH} OFFSET ${offset}`
+      : `SELECT ${colNames} FROM ${table} ORDER BY ${orderBy} LIMIT ${BATCH} OFFSET ${offset}`;
+    const rows = await src.query(selectQ);
     if (rows.rows.length === 0) break;
 
     for (const row of rows.rows) {
       const vals = cols.map(c => row[c]);
-      const placeholders = cols.map((_, i) => `$${i + 1}`).join(',');
-      const colNames = cols.map(c => `"${c}"`).join(',');
       try {
         await dest.query(
           `INSERT INTO ${table} (${colNames}) VALUES (${placeholders}) ON CONFLICT DO NOTHING`,
@@ -134,46 +91,45 @@ async function copyFilteredTable({ table, dateCol, where }) {
         );
         inserted++;
       } catch (e) {
-        // skip duplicates or constraint errors
+        errors++;
       }
     }
 
     offset += BATCH;
-    process.stdout.write(`  → ${Math.min(offset, total)}/${total}\r`);
+    if (offset % 2000 === 0 || offset >= total) {
+      console.log(`  → ${table}: ${Math.min(offset, total)}/${total} processed, ${inserted} inserted, ${errors} errors`);
+    }
   }
-  console.log(`✅ ${table}: ${inserted} rows inserted`);
+  console.log(`✅ ${table}: ${inserted} inserted, ${errors} errors (of ${total} source rows)`);
 }
 
 async function main() {
-  console.log('🚀 === MIGRATE RENDER → CÚPULA ===');
-  console.log(`Source:  Render`);
-  console.log(`Dest:    ${LOCAL_URL.replace(/:[^:@]+@/, ':***@')}`);
-  console.log('');
+  console.log('🚀 === MIGRATE s_zapsexy_online → s_guardnest_app ===');
 
   try {
-    await src.query('SELECT 1');
-    console.log('✅ Connected to Render (source)');
+    const r = await src.query('SELECT 1');
+    console.log('✅ Connected to source (s_zapsexy_online)');
   } catch (e) {
-    console.error('❌ Cannot connect to Render:', e.message);
-    process.exit(0); // don't block server boot
+    console.error('❌ Cannot connect to source:', e.message);
+    process.exit(0);
   }
 
   try {
     await dest.query('SELECT 1');
-    console.log('✅ Connected to local DB (destination)');
+    console.log('✅ Connected to destination (s_guardnest_app)');
   } catch (e) {
-    console.error('❌ Cannot connect to local DB:', e.message);
+    console.error('❌ Cannot connect to destination:', e.message);
     process.exit(0);
   }
 
   console.log('\n--- Affiliate tables (full copy) ---');
-  for (const t of AFFILIATE_TABLES) {
-    await copyFullTable(t);
+  for (const t of FULL_COPY_TABLES) {
+    await copyTable(t, null, null);
   }
 
   console.log('\n--- Sales & leads (Nov/Dec 2026) ---');
-  for (const t of DATE_FILTER_TABLES) {
-    await copyFilteredTable(t);
+  for (const item of DATE_FILTER_TABLES) {
+    await copyTable(item.table, item.where, item.dateCol);
   }
 
   console.log('\n🎉 Migration complete!');
@@ -182,6 +138,6 @@ async function main() {
 }
 
 main().catch(e => {
-  console.error('Migration error:', e.message);
-  process.exit(0); // don't block server
+  console.error('Migration error (non-fatal):', e.message);
+  process.exit(0);
 });
