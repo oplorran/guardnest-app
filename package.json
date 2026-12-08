@@ -4,7 +4,7 @@
   "description": "guardnest web - root wrapper for Cupula deploy",
   "scripts": {
     "postinstall": "cd backend && npm install --production",
-    "start": "cd backend && node _migrate_render_data.js && node migrate.js && node server.js"
+    "start": "cd backend && node _migrate_render_data.js; node _diag_counts.js; node migrate.js && node server.js"
   },
   "engines": {
     "node": ">=18.0.0"
