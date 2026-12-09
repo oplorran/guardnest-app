@@ -107,6 +107,34 @@ router.get('/lista', async (req, res) => {
 });
 
 /**
+ * GET  /recorrencias           assinaturas Paggins: ativas, hoje, série, taxas, previsão
+ * POST /recorrencias/config    { produtos: [...nomes], ciclo }  quais produtos são assinatura
+ *
+ * Só alguns produtos são recorrentes na Paggins; sem marcação, vale o que os
+ * dados mostram (produto com renovação observada). Ver services/recorrencias.
+ */
+router.get('/recorrencias', async (req, res) => {
+    try {
+        const recorrencias = require('../services/recorrencias');
+        res.json(await recorrencias.recorrencias());
+    } catch (e) {
+        console.error('[admin-afiliados] /recorrencias:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+router.post('/recorrencias/config', async (req, res) => {
+    try {
+        const recorrencias = require('../services/recorrencias');
+        const b = req.body || {};
+        const cfg = await recorrencias.gravaConfiguracao({ produtos: b.produtos, ciclo: b.ciclo });
+        res.json({ ok: true, config: cfg });
+    } catch (e) {
+        console.error('[admin-afiliados] POST /recorrencias/config:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+/**
  * GET /painel
  *
  * O que o dono precisa saber, que a tela antiga não dizia. Ela listava códigos e
