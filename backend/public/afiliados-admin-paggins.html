@@ -395,6 +395,131 @@
   .clicavel{cursor:pointer;text-decoration:underline dotted var(--muted2);text-underline-offset:3px}
   .clicavel:hover{color:var(--accent)}
   .chips button.chip{font-family:inherit;cursor:pointer;color:var(--muted);font-size:13px}
+  /* --- Recorrências v3 --- */
+  .rec-top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;
+    padding:10px 0 12px;margin:-10px 0 10px;background:var(--bg)}
+  .rec-selo{font-size:12.5px;color:var(--muted2);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .rec-selo .ok{color:var(--ok-suave)} .rec-selo .mau{color:var(--warn-txt)}
+  .info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--line2);
+    color:var(--muted2);font-size:10px;font-style:normal;font-weight:700;margin-left:4px;cursor:help;vertical-align:1px;position:relative}
+  .info:hover{color:var(--txt);border-color:var(--txt)}
+  .info[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50%;top:22px;transform:translateX(-50%);z-index:40;width:300px;max-width:70vw;
+    background:var(--panel);color:var(--txt);border:1px solid var(--line2);border-radius:10px;padding:9px 11px;font-size:12.5px;font-weight:400;
+    line-height:1.45;text-transform:none;letter-spacing:0;box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:normal;text-align:left}
+  .rec-hero{border-color:var(--ok-line);box-shadow:0 10px 30px rgba(0,0,0,.08)}
+  [data-tema="escuro"] .rec-hero{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .rec-hero-g{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+  @media (max-width:899px){ .rec-hero-g{grid-template-columns:1fr} }
+  .rec-hero-rot{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+  .rec-hero-num{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:6px}
+  .rec-hero-num b{font-size:44px;line-height:1;letter-spacing:-1.5px;color:var(--ok-forte);font-variant-numeric:tabular-nums;
+    transition:transform .35s ease,opacity .35s ease}
+  .rec-hero-num b.pulsa{animation:recPulsa .9s ease}
+  @keyframes recPulsa{0%{transform:scale(1)}30%{transform:scale(1.04)}100%{transform:scale(1)}}
+  .rec-hero-num span{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .rec-hero-num span b{font-size:18px;color:var(--txt);letter-spacing:-.3px}
+  .rec-hero-vs{margin-top:6px;font-size:13px;color:var(--muted2)} .rec-hero-vs .sobe{color:var(--ok-suave)} .rec-hero-vs .desce{color:var(--warn-txt)}
+  .rec-hero-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+  .rec-hero-mini div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+  .rec-hero-mini span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .rec-hero-mini b{display:block;font-size:17px;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+  .rec-hero-mini small{display:block;color:var(--muted2);font-size:11.5px;margin-top:1px}
+  .rec-kpis{margin:0 0 16px}
+  .num .spark{display:block;margin-top:8px;height:26px;width:100%}
+  .num .spark polyline{fill:none;stroke:var(--accent);stroke-width:1.6;opacity:.8}
+  .num .spark.ok polyline{stroke:var(--ok)} .num .spark.bad polyline{stroke:var(--bad)}
+  .num .spark circle{fill:var(--txt)}
+  .num small .d{font-weight:600;font-style:normal;text-transform:none;letter-spacing:0} .num small .d.sobe{color:var(--ok-suave)} .num small .d.desce{color:var(--warn-txt)}
+  .rec-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  @media (max-width:620px){ .rec-cal{grid-template-columns:repeat(4,minmax(0,1fr))} }
+  .rec-cal button{font-family:inherit;cursor:pointer;text-align:left;border:1px solid var(--line);border-radius:12px;padding:9px 10px;
+    background:var(--panel2);color:var(--txt);position:relative;overflow:hidden;transition:transform .12s ease,border-color .12s ease}
+  .rec-cal button:hover{transform:translateY(-1px);border-color:var(--line2)}
+  .rec-cal button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--info-bg)}
+  .rec-cal button .cal-d{font-size:11.5px;color:var(--muted);text-transform:capitalize}
+  .rec-cal button .cal-n{font-size:19px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums;margin-top:2px}
+  .rec-cal button .cal-v{font-size:11.5px;color:var(--muted2);font-variant-numeric:tabular-nums}
+  .rec-cal button .cal-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ok);opacity:.9;transform-origin:left}
+  .rec-cal button.pico .cal-n{color:var(--ok-forte)}
+  .rec-svg{width:100%;height:auto;display:block}
+  .rec-svg .barra{fill:var(--ok);opacity:.9;cursor:pointer;transition:opacity .12s} .rec-svg .barra:hover,.rec-svg .barra.on{opacity:1;stroke:var(--txt);stroke-width:1}
+  .rec-svg .barra.hj{fill:var(--ok-forte)}
+  .rec-svg .eixo{stroke:var(--line);stroke-width:1} .rec-svg .grade{stroke:var(--line);stroke-dasharray:2 3;stroke-width:1;opacity:.7}
+  .rec-svg .media{stroke:var(--txt);stroke-dasharray:4 4;stroke-width:1;opacity:.5}
+  .rec-svg .novas{fill:none;stroke:var(--accent);stroke-width:1.4;opacity:.55}
+  .rec-svg .canc{fill:var(--bad);opacity:.75}
+  .rec-svg text{fill:var(--muted2);font-size:10.5px;font-family:inherit}
+  .rec-svg .ritmo-hoje{fill:none;stroke:var(--ok-forte);stroke-width:2.2} .rec-svg .ritmo-ontem{fill:none;stroke:var(--muted2);stroke-width:1.6;stroke-dasharray:4 3}
+  .rec-svg .ritmo-agora{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 2}
+  .rec-tip{margin-top:8px;font-size:12.5px;color:var(--muted);min-height:18px;font-variant-numeric:tabular-nums}
+  .rec-drill{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2)}
+  .rec-drill .topo label{margin:0}
+  .rec-drill table{margin-top:8px}
+  .rec-multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:14px}
+  .rec-multi div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+  .rec-multi span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .rec-multi svg{width:100%;height:46px;display:block;margin-top:4px}
+  .rec-multi svg polyline{fill:none;stroke:var(--ok);stroke-width:1.8} .rec-multi svg .ref{stroke:var(--line2);stroke-width:1;stroke-dasharray:2 2}
+  .rec-multi small{display:block;color:var(--muted2);font-size:11.5px;margin-top:3px;font-variant-numeric:tabular-nums}
+  .rec-preco{display:flex;flex-direction:column;gap:10px}
+  .rec-preco .fam{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel2)}
+  .rec-preco .fam b{display:block;font-size:13px;margin-bottom:6px}
+  .rec-preco .it{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}
+  .rec-preco .it .tr{height:8px;border-radius:5px;background:var(--trilho);overflow:hidden} .rec-preco .it .tr i{display:block;height:100%;background:var(--ok);border-radius:5px}
+  .rec-preco .it .tr i.fraca{background:var(--warn)}
+  .rec-preco small{color:var(--muted2);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .rec-recup{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:13px}
+  .rec-recup .tr{height:8px;border-radius:5px;background:var(--trilho);overflow:hidden} .rec-recup .tr i{display:block;height:100%;background:var(--accent);border-radius:5px}
+  .rec-recup small{color:var(--muted2);font-variant-numeric:tabular-nums}
+  .rec-crumb{display:none;margin-top:10px;font-size:12.5px;color:var(--muted);align-items:center;gap:8px;flex-wrap:wrap}
+  .rec-crumb.on{display:flex} .rec-crumb b{color:var(--txt)}
+  .rec-ops{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .rec-cols summary{list-style:none;display:inline-block;cursor:pointer} .rec-cols summary::-webkit-details-marker{display:none}
+  .rec-cols{position:relative}
+  .rec-cols div{position:absolute;z-index:30;top:36px;left:0;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;
+    display:grid;gap:6px;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+  .rec-cols label{display:flex;gap:8px;align-items:center;font-size:13px;margin:0;cursor:pointer} .rec-cols label input{width:auto;margin:0}
+  #secRecLista.compacto table td,#secRecLista.compacto table th{padding-top:5px;padding-bottom:5px;font-size:12.5px}
+  #secRecLista.compacto .em{display:none}
+  .rec-acoes{display:inline-flex;gap:4px;white-space:nowrap}
+  .rec-acoes button{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:8px;width:28px;height:26px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;padding:0}
+  .rec-acoes button:hover{background:var(--hover2);color:var(--txt)} .rec-acoes button.done{background:var(--ok);border-color:var(--ok);color:var(--btn-txt)}
+  tr.rec-nova td{animation:recEntra .6s ease}
+  @keyframes recEntra{from{background:var(--ok-bg)}to{background:transparent}}
+  .sit.recusada{color:var(--warn-txt)} .sit.recusada::before{background:var(--warn)}
+  @media (max-width:700px){
+    #secRecLista table thead{display:none}
+    #secRecLista table,#secRecLista table tbody,#secRecLista table tr,#secRecLista table td{display:block;width:100%}
+    #secRecLista table tr{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;background:var(--panel2)}
+    #secRecLista table td{border:0;padding:3px 0;text-align:left}
+    #secRecLista table td.dir{text-align:left}
+    #secRecLista table td[data-r]::before{content:attr(data-r) ": ";color:var(--muted2);font-size:11.5px}
+  }
+  .rec-tv{position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--txt);padding:40px;display:flex;align-items:center;justify-content:center}
+  .rec-tv[hidden]{display:none}
+  .rec-tv-x{position:absolute;top:18px;right:22px;background:transparent;border:1px solid var(--line2);color:var(--muted);border-radius:50%;width:38px;height:38px;font-size:22px;cursor:pointer}
+  .rec-tv-g{width:min(1100px,100%)}
+  .rec-tv-big span{display:block;font-size:16px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .rec-tv-big b{display:block;font-size:clamp(56px,9vw,120px);line-height:1;letter-spacing:-3px;color:var(--ok-forte);font-variant-numeric:tabular-nums;margin-top:8px}
+  .rec-tv-big small{display:block;font-size:20px;color:var(--muted);margin-top:8px}
+  .rec-tv-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
+  .rec-tv-row span{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+  .rec-tv-row b{display:block;font-size:clamp(26px,3.6vw,44px);letter-spacing:-1px;font-variant-numeric:tabular-nums;margin-top:4px}
+  .rec-tv .rec-prog .trilha-h{height:14px} .rec-tv-rodape{margin-top:16px;color:var(--muted2);font-size:14px}
+  /* Sidebar recolhível */
+  .side-toggle{position:absolute;top:14px;right:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#C7EEEA;
+    border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .side{position:sticky}
+  body.side-min .wrap{grid-template-columns:72px minmax(0,1fr)}
+  body.side-min .side{padding-left:10px;padding-right:10px}
+  body.side-min .brand-lockup{height:36px;max-width:52px;object-fit:cover;object-position:left}
+  body.side-min .brand .tag,body.side-min .menu .rotulo,body.side-min .acoes-topo .btn.sec{display:none}
+  body.side-min .menu button{font-size:0;justify-content:center;padding:10px 0}
+  body.side-min .menu button .ic{font-size:14px;width:auto}
+  body.side-min .menu button .qtd{position:absolute;top:4px;right:6px;font-size:10px;padding:1px 5px;margin:0}
+  body.side-min .main{padding-left:28px}
+  @media (max-width:980px){ .side-toggle{display:none} body.side-min .wrap{grid-template-columns:1fr} }
   .chips button.chip.on{border-color:var(--accent);background:var(--info-bg);color:var(--info-txt)}
   .chips .chip.faixa1 i{background:var(--warn)} .chips .chip.faixa2 i{background:#e07b1a} .chips .chip.faixa3 i{background:var(--bad)}
   .chips .chip.canc i{background:var(--bad)} .chips .chip.perd i{background:var(--muted2)}
@@ -747,6 +872,7 @@
 
 <div class="wrap hidden" id="app">
   <aside class="side">
+    <button type="button" class="side-toggle" id="btnSideMin" title="Recolher o menu">«</button>
     <div class="brand">
       <img class="brand-lockup" src="/afiliados/assets/logo-nome.png" alt="ZappDetect">
       <div class="brand-txt">
@@ -872,21 +998,24 @@
 
     <!-- ═══ Recorrências ═══
          Assinaturas semanais da Paggins (só os produtos marcados como assinatura).
-         O painel da Paggins não responde "quanto entra hoje" nem "quantos renovam";
-         aqui a assinatura é e-mail + produto e a renovação é a segunda cobrança. -->
+         Assinatura = e-mail + produto; renovação = segunda cobrança paga. Tudo
+         vem de /recorrencias; a tela filtra, pagina e desenha. -->
     <section class="painel" role="tabpanel" id="tab-recorrencias" aria-labelledby="btnAbaRecorrencias">
-    <div class="topo" style="margin-bottom:6px">
-      <h2 style="margin:0">Recorrências</h2>
+    <div class="rec-top" id="recTop">
+      <div>
+        <h2 style="margin:0">Recorrências</h2>
+        <div class="rec-selo" id="recSelo">carregando…</div>
+      </div>
       <div class="filtros">
-        <span class="sub" id="recAtualizado" style="margin:0;font-size:12.5px;align-self:center">carregando…</span>
         <button type="button" id="btnRecAtualiza" title="Recarregar agora (também atualiza sozinho a cada minuto)">Atualizar</button>
+        <button type="button" id="btnRecTv" title="Tela cheia com os números do dia, atualizando a cada 30 s">Modo TV</button>
         <button type="button" id="btnRecCsv" title="Baixar a lista filtrada em CSV">Exportar CSV</button>
         <button type="button" id="btnRecConfig">Produtos de assinatura</button>
       </div>
     </div>
-    <p class="sub" style="margin:0 0 14px">Assinaturas semanais da Paggins: o que entra hoje, quem é assinante de verdade, quem renova e o que vem pela frente.</p>
 
-    <!-- Configuração: só aparece pelo botão do cabeçalho. -->
+    <div id="recAlertas"></div>
+
     <div class="card" id="recConfig" hidden>
       <div class="topo">
         <label style="margin:0">Quais produtos são assinatura <span class="sub" id="recConfigResumo" style="margin:0 0 0 6px;font-size:12.5px"></span></label>
@@ -904,41 +1033,59 @@
       <div id="recConfigSaida" class="note"></div>
     </div>
 
-    <div class="card" id="secRecHoje">
-      <label style="margin:0 0 12px">Hoje · <span id="recHojeData"></span></label>
-      <div class="nums rec5" id="recHoje"></div>
-      <div class="rec-prog" id="recHojeBarra"></div>
-      <div class="note" id="recHojeNota"></div>
+    <!-- Hero do dia: um bloco só com o que importa agora. -->
+    <div class="card rec-hero" id="secRecHoje">
+      <div class="rec-hero-g">
+        <div class="rec-hero-esq">
+          <div class="rec-hero-rot">Entrou hoje em renovações · <span id="recHojeData"></span> <i class="info" data-tip="Soma das cobranças de renovação (2ª em diante do mesmo e-mail + produto) aprovadas hoje, em dólar convertido pela cotação. 'Seu' é o que sobra depois da comissão do afiliado.">i</i></div>
+          <div class="rec-hero-num"><b id="recHeroBruto">—</b><span id="recHeroCasa"></span></div>
+          <div class="rec-hero-vs" id="recHeroVs"></div>
+          <div class="rec-prog" id="recHojeBarra"></div>
+          <div class="rec-hero-mini" id="recHeroMini"></div>
+        </div>
+        <div class="rec-hero-dir">
+          <div class="rec-hero-rot">Ritmo do dia · hoje × ontem, hora a hora <i class="info" data-tip="Renovações acumuladas por hora (Brasília). A linha de ontem vai até o fim do dia; a de hoje, até agora. Se a de hoje está abaixo às 15h, o dia está atrasado.">i</i></div>
+          <div id="recRitmo"></div>
+        </div>
+      </div>
     </div>
 
+    <div class="nums k4 rec-kpis" id="recHojeKpis"></div>
+
     <div class="card" id="secRecBase">
-      <label style="margin:0 0 12px">Base de assinantes</label>
+      <div class="topo" style="margin-bottom:12px">
+        <label style="margin:0">Base de assinantes <span class="sub" style="margin:0 0 0 6px;font-size:12.5px">· variação contra 7 dias atrás</span></label>
+      </div>
       <div class="nums k4" id="recBase"></div>
+      <div class="nums k4" id="recBase2" style="margin-top:10px"></div>
       <div class="chips" id="recBaseChips"></div>
       <div class="note" id="recBaseNota"></div>
     </div>
 
     <div class="card">
-      <label style="margin:0 0 4px">Próximos 7 dias · cobranças previstas</label>
-      <div class="agenda" id="recAgenda"></div>
-      <div class="note" id="recAgendaNota">Clique num dia pra ver quem vence nele. O valor é se todos pagarem; passe o mouse pra ver o esperado pela taxa de renovação.</div>
+      <div class="topo" style="margin-bottom:8px">
+        <label style="margin:0">Próximos 14 dias · o que vence <i class="info" data-tip="Assinaturas ativas cuja próxima cobrança cai no dia. O valor é se todas pagarem; o esperado aplica a taxa de renovação do ciclo de cada uma. A cor é pelo valor.">i</i></label>
+        <span class="sub" id="recAgendaResumo" style="margin:0;font-size:12.5px"></span>
+      </div>
+      <div class="rec-cal" id="recAgenda"></div>
+      <div class="note">Clique num dia pra ver quem vence nele. O dia mais forte é o pico da quinzena.</div>
     </div>
 
     <div class="card">
-      <div class="topo" style="margin-bottom:10px">
-        <label style="margin:0">Renovações por dia · últimos 30 dias</label>
-        <span class="sub" id="recSerieMax" style="margin:0;font-size:12px"></span>
+      <div class="topo" style="margin-bottom:8px">
+        <label style="margin:0">Renovações por dia · últimos 30 dias <i class="info" data-tip="Barra: renovações aprovadas no dia (R$). Linha tracejada: média dos 29 dias anteriores. Marcas vermelhas embaixo: cancelamentos de assinante (sem o cancelamento automático de upsell). Linha fina: novas assinaturas (escala à direita).">i</i></label>
+        <div class="filtros" id="recSerieModo"><button type="button" data-m="valor" class="on">R$</button><button type="button" data-m="n">cobranças</button></div>
       </div>
       <div id="recSerie"></div>
+      <div class="rec-tip" id="recSerieTip">Passe o mouse ou clique num dia.</div>
+      <div id="recDrill" hidden></div>
       <div class="note" id="recSerieNota"></div>
     </div>
 
     <div class="grid2">
       <div class="card">
-        <label style="margin:0 0 12px">Quem renova · por ciclo</label>
+        <label style="margin:0 0 12px">Quem renova · por ciclo <i class="info" data-tip="Das assinaturas que chegaram ao vencimento daquela renovação (3 dias de folga) ou cancelaram antes, quantas pagaram. A faixa é o intervalo de 95% dado o tamanho da amostra.">i</i></label>
         <div id="recCiclos"></div>
-        <div class="note">Das assinaturas que chegaram ao vencimento daquela renovação (3 dias de folga) ou cancelaram antes, quantas pagaram.
-          A 1ª renovação é a segunda cobrança da vida da assinatura.</div>
       </div>
       <div class="card">
         <label style="margin:0 0 12px">De 100 assinaturas novas, quantas continuam</label>
@@ -948,15 +1095,39 @@
     </div>
 
     <div class="card">
-      <label style="margin:0 0 12px">Previsão · 8 semanas</label>
-      <div id="recPrevisao"></div>
+      <div class="topo" style="margin-bottom:10px">
+        <label style="margin:0">Coortes · por semana de entrada <i class="info" data-tip="Linha = semana da primeira cobrança. Colunas = quantas pagaram a 1ª, 2ª, 3ª e 4ª renovação, entre as que já chegaram no vencimento. LTV = total pago médio por assinatura da coorte até agora.">i</i></label>
+        <span class="sub" style="margin:0;font-size:12.5px">quem entrou depois renova melhor ou pior?</span>
+      </div>
+      <div id="recCoortes"></div>
+      <div class="rec-multi" id="recCoortesMulti"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <label style="margin:0 0 12px">Preço cheio × desconto <i class="info" data-tip="Mesma família de produto, com e sem desconto no nome. Compara a taxa da 1ª renovação e o LTV: desconto que não renova custa mais do que parece.">i</i></label>
+        <div id="recPreco"></div>
+      </div>
+      <div class="card">
+        <label style="margin:0 0 12px">Quando a renovação atrasada chega <i class="info" data-tip="Das renovações que aconteceram, quantas vieram no dia do vencimento e quantas 1, 2, 3 ou mais dias depois. Diz se vale avisar no D+1.">i</i></label>
+        <div id="recRecup"></div>
+        <div class="note" id="recRecupNota"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="topo" style="margin-bottom:10px">
+        <label style="margin:0">Previsão <i class="info" data-tip="Esperado aplica a taxa de renovação de cada ciclo sobre cada assinatura ativa. Pessimista e otimista usam a borda inferior e superior do intervalo de 95% de cada taxa. Atrasadas e assinaturas novas futuras ficam de fora — é o piso, não a meta.">i</i></label>
+      </div>
+      <div class="nums k4" id="recPrevKpis"></div>
+      <div id="recPrevisao" style="margin-top:12px"></div>
       <div class="note" id="recPrevisaoNota"></div>
     </div>
 
     <div class="card">
       <label style="margin:0 0 12px">Por produto</label>
       <div id="recPorProduto"></div>
-      <div class="note">"Assinantes · 1ª sem." separa, entre as ativas, quem já renovou e quem ainda está na primeira semana. "1ª renov." é a taxa da primeira renovação do produto (e a amostra).</div>
+      <div class="note">"Assinantes · 1ª sem." separa, entre as ativas, quem já renovou e quem ainda está na primeira semana. "1ª renov." é a taxa da primeira renovação do produto e a amostra. Canceladas: de assinante · (automáticas de upsell).</div>
     </div>
     <div class="card">
       <label style="margin:0 0 12px">Por afiliado</label>
@@ -964,7 +1135,7 @@
       <div class="note">Só assinaturas com código de afiliado na primeira cobrança. "1ª renov." é a taxa da primeira renovação do tráfego dele — é o que diz se o afiliado traz assinante ou só primeira compra.</div>
     </div>
 
-    <div class="card">
+    <div class="card" id="secRecLista">
       <div class="topo">
         <label style="margin:0">Assinaturas <span class="sub" id="recListaResumo" style="margin:0 0 0 6px;font-size:12.5px"></span></label>
         <div class="filtros" id="recFiltros">
@@ -973,12 +1144,13 @@
           <button type="button" data-f="novata">1ª semana</button>
           <button type="button" data-f="hoje">Vencem hoje</button>
           <button type="button" data-f="atraso">Em atraso</button>
+          <button type="button" data-f="recusada">Recusadas</button>
           <button type="button" data-f="cancelada">Canceladas</button>
           <button type="button" data-f="todas">Todas</button>
         </div>
       </div>
       <div class="rec-ferr">
-        <input id="recBusca" type="search" placeholder="Buscar por e-mail, nome, produto ou afiliado" autocomplete="off">
+        <input id="recBusca" type="search" placeholder="Buscar (atalho: /) por e-mail, nome, produto ou afiliado" autocomplete="off">
         <select id="recFProduto"><option value="">Todos os produtos</option></select>
         <select id="recFAfiliado"><option value="">Todos os afiliados</option></select>
         <select id="recOrdem">
@@ -989,15 +1161,37 @@
           <option value="ultima">Ordenar: última cobrança (recente)</option>
         </select>
       </div>
+      <div class="rec-crumb" id="recCrumb"></div>
+      <div class="rec-ops">
+        <button type="button" class="mini" id="btnRecDens" title="Alterna entre linhas confortáveis e compactas">Compacto</button>
+        <details class="rec-cols"><summary class="mini">Colunas</summary><div id="recColunas"></div></details>
+      </div>
       <div id="recLista" class="sub" style="margin:12px 0 0">carregando…</div>
       <div class="paginacao" id="recPag"></div>
     </div>
 
     <details class="card">
-      <summary style="cursor:pointer;color:var(--muted);font-size:13px">Diagnóstico dos dados</summary>
+      <summary style="cursor:pointer;color:var(--muted);font-size:13px">Diagnóstico e saúde dos dados</summary>
       <div class="note" id="recDiag" style="margin-top:8px"></div>
     </details>
     </section>
+
+    <!-- Modo TV: só os números do dia, grande, pra deixar num monitor. -->
+    <div class="rec-tv" id="recTv" hidden>
+      <button type="button" class="rec-tv-x" id="btnRecTvFecha" aria-label="Fechar">×</button>
+      <div class="rec-tv-g">
+        <div class="rec-tv-big"><span>entrou hoje em renovações</span><b id="tvBruto">—</b><small id="tvCasa"></small></div>
+        <div class="rec-tv-row">
+          <div><span>previsto pra hoje</span><b id="tvPrev">—</b></div>
+          <div><span>ainda falta</span><b id="tvFalta">—</b></div>
+          <div><span>novas hoje</span><b id="tvNovas">—</b></div>
+          <div><span>canceladas hoje</span><b id="tvCanc">—</b></div>
+        </div>
+        <div class="rec-prog" id="tvBarra"></div>
+        <div id="tvRitmo"></div>
+        <div class="rec-tv-rodape" id="tvRodape"></div>
+      </div>
+    </div>
 
     <section class="painel" role="tabpanel" id="tab-alertas" aria-labelledby="btnAbaAlertas">
     <h2>Alertas</h2>
@@ -1983,20 +2177,25 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     });
   }
   /* ------------------------------------------------------------ recorrências */
-  // Aba própria. Tudo vem de /recorrencias; a tela só filtra, pagina e redesenha.
-  // Recarrega sozinha a cada minuto enquanto a aba estiver visível, porque o
-  // número que importa aqui é "quanto entrou hoje até agora".
-  var REC = null;
+  // Aba própria. Tudo vem de /recorrencias; a tela só filtra, pagina e desenha.
+  // Recarrega sozinha a cada minuto enquanto a aba estiver visível (30 s no
+  // modo TV), porque o número que importa aqui é "quanto entrou hoje até agora".
+  var REC = null, REC_ANT = null;
   var recFiltro = "ativa";
-  var recDia = null;       // dia escolhido na agenda (YYYY-MM-DD) ou null
-  var recFaixa = null;     // faixa de atraso escolhida nos chips ('1-3' etc.)
+  var recDia = null;       // dia escolhido no calendário (YYYY-MM-DD) ou null
+  var recFaixa = null;     // faixa de atraso escolhida nos chips
+  var recDrillDia = null;  // dia aberto no gráfico
   var recPag = 1;
   var REC_POR_PAG = 20;
   var recMostraTodosProd = false;
+  var recSerieModoV = "valor";
+  var REC_COLS_PADRAO = { produto: true, afiliado: true, pagas: true, total: true, ultima: true, proxima: true, valor: true, casa: false, taxa: false, situacao: true, acoes: true };
+  var recCols = (function(){ try { return Object.assign({}, REC_COLS_PADRAO, JSON.parse(localStorage.getItem("afl_rec_cols") || "{}")); } catch(e){ return REC_COLS_PADRAO; } })();
+  var recCompacto = (function(){ try { return localStorage.getItem("afl_rec_dens") === "compacto"; } catch(e){ return false; } })();
   function carregaRecorrencias(){
     return api("/api/admin/afiliados/recorrencias").then(function(d){
       if (!d || !d.ok){ $("recLista").textContent = "Não consegui carregar" + (d && d.motivo ? ": " + d.motivo : "") + "."; return; }
-      REC = d;
+      REC_ANT = REC; REC = d;
       pintaRecAba();
     }).catch(function(e){ $("recLista").textContent = "Não consegui carregar: " + e.message; });
   }
@@ -2021,70 +2220,179 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var w = d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short" }).replace(".", "");
     return w.charAt(0).toUpperCase() + w.slice(1) + " " + iso.slice(8, 10);
   }
+  // Variação contra o valor de 7 dias atrás, como texto + classe.
+  function delta(atual, antes, fmt){
+    if (antes == null || atual == null) return "";
+    var dif = atual - antes;
+    if (!antes && !dif) return "";
+    var p = antes ? Math.round(100 * dif / Math.abs(antes)) : null;
+    var txt = (dif > 0 ? "+" : "") + (fmt ? fmt(dif) : nBR(dif)) + (p != null && Math.abs(p) < 1000 ? " (" + (p > 0 ? "+" : "") + p + "%)" : "") + " vs 7 d atrás";
+    return "<i class='d " + (dif > 0 ? "sobe" : dif < 0 ? "desce" : "") + "'>" + txt + "</i>";
+  }
+  function sparkline(vals, cls){
+    if (!vals || vals.length < 2) return "";
+    var max = Math.max.apply(null, vals) || 1, w = 100, h = 26;
+    var pts = vals.map(function(v, i){ return (i * w / (vals.length - 1)).toFixed(1) + "," + (h - 3 - (h - 6) * v / max).toFixed(1); });
+    var last = pts[pts.length - 1].split(",");
+    return "<svg class='spark " + (cls || "") + "' viewBox='0 0 " + w + " " + h + "' preserveAspectRatio='none'><polyline points='" + pts.join(" ") + "'/><circle cx='" + last[0] + "' cy='" + last[1] + "' r='2'/></svg>";
+  }
+  function svgRitmo(horas, alturaPx){
+    // Curva acumulada hoje × ontem, 24 h. Eixo Y = cobranças.
+    var W = 520, H = alturaPx || 170, pl = 30, pr = 10, pt = 10, pb = 22;
+    var max = Math.max(1, Math.max.apply(null, horas.map(function(x){ return Math.max(x.ontem || 0, x.hoje || 0); })));
+    var x = function(h){ return pl + (W - pl - pr) * h / 23; }, y = function(v){ return pt + (H - pt - pb) * (1 - v / max); };
+    var pOntem = horas.map(function(p){ return x(p.h).toFixed(1) + "," + y(p.ontem).toFixed(1); }).join(" ");
+    var hs = horas.filter(function(p){ return p.hoje != null; });
+    var pHoje = hs.map(function(p){ return x(p.h).toFixed(1) + "," + y(p.hoje).toFixed(1); }).join(" ");
+    var ag = hs.length ? hs[hs.length - 1] : null;
+    var ticks = [0, Math.round(max / 2), max];
+    var svg = "<svg class='rec-svg' viewBox='0 0 " + W + " " + H + "'>";
+    ticks.forEach(function(t){ svg += "<line class='grade' x1='" + pl + "' x2='" + (W - pr) + "' y1='" + y(t) + "' y2='" + y(t) + "'/><text x='" + (pl - 6) + "' y='" + (y(t) + 3.5) + "' text-anchor='end'>" + t + "</text>"; });
+    [0, 6, 12, 18, 23].forEach(function(h){ svg += "<text x='" + x(h) + "' y='" + (H - 6) + "' text-anchor='middle'>" + (h < 10 ? "0" : "") + h + "h</text>"; });
+    svg += "<polyline class='ritmo-ontem' points='" + pOntem + "'/>";
+    if (hs.length) svg += "<polyline class='ritmo-hoje' points='" + pHoje + "'/><line class='ritmo-agora' x1='" + x(ag.h) + "' x2='" + x(ag.h) + "' y1='" + pt + "' y2='" + (H - pb) + "'/>" +
+      "<circle cx='" + x(ag.h) + "' cy='" + y(ag.hoje) + "' r='3.5' fill='var(--ok-forte)'/>";
+    svg += "</svg>";
+    var ontemFim = horas[23] ? horas[23].ontem : 0;
+    return svg + "<div class='rec-leg'><span><i style='background:var(--ok-forte)'></i>hoje · " + nBR(ag ? ag.hoje : 0) + " até agora</span><span><i style='background:var(--muted2)'></i>ontem · " + nBR(ag ? horas[ag.h].ontem : 0) + " até esta hora, " + nBR(ontemFim) + " no dia</span></div>";
+  }
+  function svgSerie(s, modo){
+    var W = 920, H = 230, pl = 44, pr = 36, pt = 12, pb = 40, n = s.length;
+    var val = function(x){ return modo === "n" ? x.renov : emReais(x.renovV); };
+    var valN = function(x){ return modo === "n" ? x.novas : emReais(x.novasV); };
+    var max = Math.max(1, Math.max.apply(null, s.map(val)));
+    var maxN = Math.max(1, Math.max.apply(null, s.map(valN)));
+    var maxC = Math.max(1, Math.max.apply(null, s.map(function(x){ return x.canc - x.cancImed; })));
+    var slot = (W - pl - pr) / n, bw = Math.max(4, slot - 4);
+    var x = function(i){ return pl + i * slot + 2; }, y = function(v){ return pt + (H - pt - pb - 14) * (1 - v / max); };
+    var base = H - pb - 14;
+    var semHoje = s.slice(0, -1); var media = semHoje.reduce(function(t, p){ return t + val(p); }, 0) / (semHoje.length || 1);
+    var fmt = function(v){ return modo === "n" ? nBR(Math.round(v)) : (v >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "k" : Math.round(v).toLocaleString("pt-BR")); };
+    var svg = "<svg class='rec-svg' viewBox='0 0 " + W + " " + H + "' id='recSerieSvg'>";
+    [0, 0.5, 1].forEach(function(f){ var v = max * f; svg += "<line class='grade' x1='" + pl + "' x2='" + (W - pr) + "' y1='" + y(v) + "' y2='" + y(v) + "'/><text x='" + (pl - 6) + "' y='" + (y(v) + 3.5) + "' text-anchor='end'>" + (modo === "n" ? "" : "R$ ") + fmt(v) + "</text>"; });
+    svg += "<line class='media' x1='" + pl + "' x2='" + (W - pr) + "' y1='" + y(media) + "' y2='" + y(media) + "'/><text x='" + (W - pr + 4) + "' y='" + (y(media) + 3.5) + "'>média</text>";
+    s.forEach(function(p, i){
+      var v = val(p), hgt = Math.max(v > 0 ? 2 : 0, base - y(v));
+      svg += "<rect class='barra" + (i === n - 1 ? " hj" : "") + (recDrillDia === p.d ? " on" : "") + "' data-i='" + i + "' x='" + x(i).toFixed(1) + "' y='" + (base - hgt).toFixed(1) + "' width='" + bw.toFixed(1) + "' height='" + hgt.toFixed(1) + "' rx='2'/>";
+      var c = p.canc - p.cancImed;
+      if (c > 0) svg += "<rect class='canc' x='" + x(i).toFixed(1) + "' y='" + (base + 3) + "' width='" + bw.toFixed(1) + "' height='" + Math.max(2, 10 * c / maxC).toFixed(1) + "' rx='1'><title>" + c + " cancelamentos</title></rect>";
+      if ((n - 1 - i) % 5 === 0) svg += "<text x='" + (x(i) + bw / 2) + "' y='" + (H - 6) + "' text-anchor='middle'>" + (i === n - 1 ? "hoje" : p.d.slice(8, 10) + "/" + p.d.slice(5, 7)) + "</text>";
+    });
+    // Novas, em linha e na escala da direita.
+    var yN = function(v){ return pt + (H - pt - pb - 14) * (1 - v / maxN); };
+    svg += "<polyline class='novas' points='" + s.map(function(p, i){ return (x(i) + bw / 2).toFixed(1) + "," + yN(valN(p)).toFixed(1); }).join(" ") + "'/>";
+    svg += "<text x='" + (W - pr + 4) + "' y='" + (pt + 4) + "'>" + fmt(maxN) + "</text><text x='" + (W - pr + 4) + "' y='" + (pt + 16) + "' style='font-size:9px'>novas</text>";
+    svg += "</svg>";
+    return svg + "<div class='rec-leg'><span><i style='background:var(--ok)'></i>renovações" + (modo === "n" ? " (cobranças)" : " (R$)") + "</span><span><i style='background:var(--accent);opacity:.55'></i>novas assinaturas (escala à direita)</span><span><i style='background:var(--bad);opacity:.75'></i>cancelamentos de assinante (embaixo)</span><span>— — média</span></div>";
+  }
+  function svgCoorte(taxas){
+    var pts = [100], acc = 1;
+    taxas.forEach(function(t){ if (t.taxa == null) return; acc *= t.taxa / 100; pts.push(Math.round(100 * acc)); });
+    if (pts.length < 2) return "<svg viewBox='0 0 100 46'><text x='50' y='28' text-anchor='middle' style='font-size:9px;fill:var(--muted2)'>sem vencimento ainda</text></svg>";
+    var W = 100, H = 46;
+    var p = pts.map(function(v, i){ return (4 + i * (W - 8) / 4).toFixed(1) + "," + (H - 4 - (H - 10) * v / 100).toFixed(1); });
+    var ref = REC && REC.retencao ? REC.retencao : [];
+    var pr = ref.slice(0, pts.length).map(function(r, i){ return (4 + i * (W - 8) / 4).toFixed(1) + "," + (H - 4 - (H - 10) * r.pct / 100).toFixed(1); });
+    return "<svg viewBox='0 0 " + W + " " + H + "' preserveAspectRatio='none'>" + (pr.length > 1 ? "<polyline class='ref' points='" + pr.join(" ") + "'/>" : "") + "<polyline points='" + p.join(" ") + "'/></svg>";
+  }
+
   function pintaRecAba(){
     var d = REC; if (!d) return;
-    var h = d.hoje_, r = d.resumo;
-    $("recAtualizado").textContent = "atualizado às " + d.hora + " (Brasília) · a cada minuto";
+    var h = d.hoje_, r = d.resumo, sp = d.semanaPassada || {};
+    var ant = REC_ANT && REC_ANT.hoje_ ? REC_ANT.hoje_ : null;
+
+    // ---- selo de saúde / atualizado ----
+    var sa = d.saude || {};
+    $("recSelo").innerHTML = "<span>dados até <b>" + d.hora + "</b> (Brasília) · atualiza a cada minuto</span>" +
+      (sa.faltando ? "<span class='mau'>· " + nBR(sa.faltando) + " pedidos (" + pctBR(sa.pctFaltando) + ") não chegaram pelo webhook</span>" : "<span class='ok'>· webhook sem buracos</span>") +
+      (sa.gapMediano != null ? "<span>· ciclo mediano " + sa.gapMediano + " d</span>" : "");
     $("recHojeData").textContent = new Date(d.hoje + "T12:00:00Z").toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long" });
     var nav = $("navRecHoje"); if (nav) nav.textContent = h.restantes ? String(h.restantes) : "";
 
-    // ---- hoje: previsto → entrou → falta → novas → canceladas ----
+    // ---- alertas ----
+    var al = d.alertas || [];
+    $("recAlertas").innerHTML = al.map(function(a){
+      return "<div class='alerta " + (a.nivel === "alto" ? "mau" : a.nivel === "baixo" ? "leve" : "") + "' style='margin:0 0 10px'><span class='sinal'>!</span><div><b>" + esc(a.titulo) + "</b><div style='font-size:12.5px;color:var(--muted);margin-top:2px'>" + esc(a.texto) + "</div></div></div>";
+    }).join("");
+
+    // ---- hero ----
     var vsOntem = "", cls = "";
     if (h.ontemAteAgora.renov || h.realizadas){
       var dif = h.ontemAteAgora.renov ? Math.round(100 * (h.realizadas - h.ontemAteAgora.renov) / h.ontemAteAgora.renov) : null;
-      if (dif == null) vsOntem = "ontem até esta hora: " + h.ontemAteAgora.renov;
-      else if (Math.abs(dif) < 5) vsOntem = "igual a ontem até esta hora";
-      else { vsOntem = (dif > 0 ? "↑ " : "↓ ") + Math.abs(dif) + "% vs ontem até esta hora (" + h.ontemAteAgora.renov + ")"; cls = dif > 0 ? "sobe" : "desce"; }
+      if (dif == null) vsOntem = "ontem até esta hora: " + h.ontemAteAgora.renov + " renovações";
+      else if (Math.abs(dif) < 5) vsOntem = "igual a ontem até esta hora (" + h.ontemAteAgora.renov + ")";
+      else { vsOntem = (dif > 0 ? "↑ " : "↓ ") + Math.abs(dif) + "% vs ontem até esta hora (" + h.ontemAteAgora.renov + " renovações, " + dinheiro(h.ontemAteAgora.renovValor) + ")"; cls = dif > 0 ? "sobe" : "desce"; }
     }
+    var heroB = $("recHeroBruto");
+    var mudou = ant && ant.realizadasValor !== h.realizadasValor;
+    heroB.textContent = dinheiro(h.realizadasValor);
+    if (mudou){ heroB.classList.remove("pulsa"); void heroB.offsetWidth; heroB.classList.add("pulsa"); }
+    $("recHeroCasa").innerHTML = nBR(h.realizadas) + " renovações · seu <b>" + dinheiro(h.realizadasCasa) + "</b> depois do afiliado";
+    $("recHeroVs").innerHTML = "<span class='" + cls + "'>" + esc(vsOntem) + "</span>" + (sp.hojeRenov != null ? " · mesmo dia da semana passada: " + nBR(sp.hojeRenov) + " (" + dinheiro(sp.hojeRenovV) + ")" : "");
     var p = pct(h.realizadas, h.previstas);
-    $("recHoje").innerHTML =
-      numSub(dinheiro(h.previstasValor), "previsto pra hoje", { txt: nBR(h.previstas) + " cobranças vencem hoje" }) +
-      numSub(dinheiro(h.realizadasValor), "entrou até agora", { txt: nBR(h.realizadas) + " renovações · " + vsOntem, cls: cls }, true) +
-      numSub(dinheiro(h.restantesValor), "ainda falta", { txt: nBR(h.restantes) + " cobranças · esperado pela taxa " + dinheiro(h.restantesEsperado) }) +
-      numSub(dinheiro(h.novasValor), "novas assinaturas", { txt: nBR(h.novas) + " primeiras cobranças · ontem " + nBR(h.ontem.novas) }) +
-      numSub(String(h.canceladas), "canceladas hoje", { txt: (h.estornos ? h.estornos + " estornos · " : "") + "ontem " + nBR(h.ontem.canc), cls: h.canceladas > h.ontem.canc ? "desce" : "" });
     $("recHojeBarra").innerHTML = "<div class='trilha-h'><i style='width:" + Math.min(100, p) + "%'></i></div>" +
-      "<small>" + p + "% do previsto já entrou (" + nBR(h.realizadas) + " de " + nBR(h.previstas) + "). Ontem inteiro: " + nBR(h.ontem.renov) + " renovações, " + dinheiro(h.ontem.renovValor) + ".</small>";
-    $("recHojeNota").textContent = "Previsto = assinaturas cuja última cobrança foi há " + d.ciclo + " dias (as que já renovaram hoje incluídas). Renovação atrasada que volta hoje também conta como entrada.";
+      "<small>" + p + "% do previsto já entrou (" + nBR(h.realizadas) + " de " + nBR(h.previstas) + "). Ontem inteiro: " + nBR(h.ontem.renov) + " renovações, " + dinheiro(h.ontem.renovValor) + " (seu " + dinheiro(h.ontem.renovCasa) + ").</small>";
+    var am = h.amanha || { n: 0, valor: 0, esperado: 0, pessimista: 0, otimista: 0 };
+    $("recHeroMini").innerHTML =
+      "<div><span>previsto pra hoje</span><b>" + dinheiro(h.previstasValor) + "</b><small>" + nBR(h.previstas) + " cobranças · seu " + dinheiro(h.previstasCasa) + "</small></div>" +
+      "<div><span>ainda falta</span><b>" + dinheiro(h.restantesValor) + "</b><small>" + nBR(h.restantes) + " · esperado " + dinheiro(h.restantesEsperado) + "</small></div>" +
+      "<div><span>amanhã</span><b>" + dinheiro(am.esperado) + "</b><small>" + nBR(am.n) + " vencem · de " + dinheiroCurto(am.pessimista) + " a " + dinheiroCurto(am.otimista) + "</small></div>";
+    $("recRitmo").innerHTML = svgRitmo(h.ritmoHoras || [], 170);
 
-    // ---- base: assinantes × 1ª semana, receita esperada, taxas ----
+    // ---- KPIs do dia com sparkline de 7 dias ----
+    var s7 = d.serie.slice(-7);
+    $("recHojeKpis").innerHTML =
+      numSub(dinheiro(h.novasValor), "novas assinaturas hoje", { txt: nBR(h.novas) + " primeiras cobranças · ontem " + nBR(h.ontem.novas) + sparkline(s7.map(function(x){ return x.novas; })) }) +
+      numSub(String(h.canceladas - h.canceladasImediatas), "canceladas hoje (assinantes)", { txt: (h.canceladasImediatas ? "+ " + h.canceladasImediatas + " automáticas de upsell · " : "") + "ontem " + nBR(h.ontem.canc - h.ontem.cancImed) + sparkline(s7.map(function(x){ return x.canc - x.cancImed; }), "bad"), cls: (h.canceladas - h.canceladasImediatas) > (h.ontem.canc - h.ontem.cancImed) ? "desce" : "" }) +
+      numSub(String(h.tentativas), "cobranças recusadas / não pagas hoje", { txt: "tentativas sem pagamento · ontem " + nBR(h.ontem.tentativas) + sparkline(s7.map(function(x){ return x.tentativas; })) }) +
+      numSub(String(h.estornos), "estornos hoje", { txt: "reembolso e chargeback · 30 d: " + nBR(r.estornos30.renov) + " em renovação (" + pctBR(r.estornos30.pctRenov) + ")" + sparkline(s7.map(function(x){ return x.estornos; }), "bad") });
+
+    // ---- base ----
     var t1 = (d.taxasCiclo || []).find(function(c){ return c.ciclo === 1; });
     var t2 = (d.taxasCiclo || []).find(function(c){ return c.ciclo === 2; });
     $("recBase").innerHTML =
-      numSub(nBR(r.renovaram), "assinantes (já renovaram)", { txt: dinheiro(r.renovaramValor) + " por ciclo · renovam a " + pctBR(t2 ? t2.taxa : null) + " na 2ª" }, true) +
-      numSub(nBR(r.novatas), "na 1ª semana (ainda não testadas)", { txt: dinheiro(r.novatasValor) + " por ciclo · só " + pctBR(t1 ? t1.taxa : null) + " passam" }) +
-      numSub(dinheiro(r.receitaMesEsperada), "receita esperada · 30 dias", { txt: "se todas renovassem: " + dinheiro(r.receitaMesCheia) }) +
-      numSub(pctBR(r.taxaGeral), "taxa de renovação · 30 d", { txt: nBR(r.taxaAmostra) + " vencimentos · " + nBR(r.renov30) + " renovações (" + dinheiro(r.renov30V) + ")" });
+      numSub(nBR(r.renovaram), "assinantes (já renovaram)", { txt: dinheiro(r.renovaramValor) + " por ciclo · seu " + dinheiro(r.renovaramCasa) + " · " + delta(r.renovaram, sp.renovaram) }, true) +
+      numSub(nBR(r.novatas), "na 1ª semana (ainda não testadas)", { txt: "só " + pctBR(t1 ? t1.taxa : null) + " passam · " + delta(r.novatas, sp.novatas) }) +
+      numSub(dinheiro(r.receitaMesEsperada), "receita esperada · 30 dias", { txt: "de " + dinheiroCurto(r.receitaMesPessimista) + " a " + dinheiroCurto(r.receitaMesOtimista) + " · seu " + dinheiroCurto(r.receitaMesEsperadaCasa) + " · " + delta(r.receitaMesEsperada, sp.receitaMesEsperada, dinheiroCurto) }) +
+      numSub(pctBR(r.taxaGeral), "taxa de renovação · 30 d", { txt: nBR(r.taxaAmostra) + " vencimentos · 2ª renovação " + pctBR(t2 ? t2.taxa : null) + " · " + delta(r.taxaGeral, sp.taxaGeral, function(v){ return String(Math.round(v * 10) / 10).replace(".", ",") + " pp"; }) });
+    $("recBase2").innerHTML =
+      numSub(dinheiro(r.ltvMedio), "LTV realizado por assinatura", { txt: "total pago médio · " + delta(r.ltvMedio, sp.ltvMedio, dinheiroCurto) }) +
+      numSub(dinheiro(r.ltvProjetado), "LTV projetado", { txt: "preço médio × vida média de " + String(r.vidaMedia).replace(".", ",") + " cobranças · seu " + dinheiro(r.ltvProjetadoCasa) }) +
+      numSub(dinheiro(r.cpaMaximo), "CPA máximo por assinatura", { txt: "o que dá pra pagar por assinante novo e empatar (sua parte do LTV)" }) +
+      numSub(nBR(r.estornos30.renov), "estornos em renovação · 30 d", { txt: pctBR(r.estornos30.pctRenov) + " das renovações · " + nBR(r.estornos30.total) + " estornos no total (" + dinheiro(r.estornos30.valor) + ")", cls: r.estornos30.pctRenov > 5 ? "desce" : "" });
     var fx = r.atrasoFaixas || {};
     var chip = function(cls, f, n, rot, title){
-      return "<button type='button' class='chip " + cls + (recFaixa === f ? " on" : "") + "' data-faixa='" + (f || "") + "' title='" + esc(title || "") + "'><i></i>" + rot + " <b>" + nBR(n) + "</b></button>";
+      return "<button type='button' class='chip " + cls + (recFaixa === f || (recFiltro === f && f !== "1-3" && f !== "4-7" && f !== "8-14") ? " on" : "") + "' data-faixa='" + (f || "") + "' title='" + esc(title || "") + "'><i></i>" + rot + " <b>" + nBR(n) + "</b></button>";
     };
     $("recBaseChips").innerHTML =
       chip("faixa1", "1-3", fx["1-3"], "atraso 1–3 dias", "Venceu há pouco: ainda recuperável") +
       chip("faixa2", "4-7", fx["4-7"], "atraso 4–7 dias", "Uma semana sem pagar") +
       chip("faixa3", "8-14", fx["8-14"], "atraso 8–14 dias", "Quase perdida") +
-      chip("canc", "cancelada", r.canceladas7, "canceladas em 7 d", "Cancelamentos nos últimos 7 dias") +
+      chip("faixa1", "recusada", r.atrasoRecusadas, "com cobrança recusada", "Em atraso com tentativa de cobrança que falhou: cartão recusado, não cancelamento") +
+      chip("canc", "cancelada", r.canceladas7 - r.canceladasImediatas7, "canceladas em 7 d", "Cancelamentos de assinante nos últimos 7 dias (fora os automáticos de upsell: " + nBR(r.canceladasImediatas7) + ")") +
       chip("perd", "perdida", r.perdidas, "perdidas", "Mais de 2 ciclos sem pagar");
     $("recBaseChips").querySelectorAll("button").forEach(function(b){
       b.addEventListener("click", function(){
         var f = b.getAttribute("data-faixa");
-        if (f === "cancelada" || f === "perdida"){ recFiltro = f; recFaixa = null; }
+        if (f === "cancelada" || f === "perdida" || f === "recusada"){ recFiltro = f; recFaixa = null; }
         else { recFiltro = "atraso"; recFaixa = recFaixa === f ? null : f; }
         recDia = null; recPag = 1; pintaRecFiltros(); pintaRecLista(); pintaRecAgendaOn();
-        $("recBaseChips").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-faixa") === recFaixa); });
-        $("recLista").scrollIntoView({ behavior: "smooth", block: "start" });
+        $("recBaseChips").querySelectorAll("button").forEach(function(x){ var ff = x.getAttribute("data-faixa"); x.classList.toggle("on", ff === recFaixa || (ff === recFiltro && !recFaixa && recFiltro !== "atraso")); });
+        $("secRecLista").scrollIntoView({ behavior: "smooth", block: "start" });
       });
     });
-    $("recBaseNota").textContent = nBR(r.ativas) + " ativas no total (" + dinheiro(r.ativasValor) + " por ciclo de " + d.ciclo + " dias). " +
-      "Em atraso: " + nBR(r.atraso) + " (" + dinheiro(r.atrasoValor) + "). Estornadas: " + nBR(r.estornadas) + ". " +
+    $("recBaseNota").textContent = nBR(r.ativas) + " ativas no total (" + dinheiro(r.ativasValor) + " por ciclo de " + d.ciclo + " dias; seu " + dinheiro(r.ativasCasa) + "). " +
+      "Em atraso: " + nBR(r.atraso) + " (" + dinheiro(r.atrasoValor) + "). Estornadas: " + nBR(r.estornadas) + ". Canceladas por assinante no total: " + nBR(r.canceladas - r.canceladasImediatas) + ", mais " + nBR(r.canceladasImediatas) + " automáticas de upsell pontual. " +
       (d.origemLista === "detectados" ? "Produtos de assinatura detectados pela marcação da Paggins — confira em \"Produtos de assinatura\"." : "Produtos de assinatura: os marcados por você.");
 
-    // ---- agenda ----
-    var maxAg = Math.max.apply(null, d.agenda.map(function(a){ return a.n; })) || 0;
+    // ---- calendário 14 dias ----
+    var maxAg = Math.max.apply(null, d.agenda.map(function(a){ return a.valor; })) || 1;
+    var picoN = Math.max.apply(null, d.agenda.map(function(a){ return a.n; })) || 0;
     $("recAgenda").innerHTML = d.agenda.map(function(a){
-      return "<button type='button' data-d='" + a.d + "' class='" + (recDia === a.d ? "on" : "") + (a.n === maxAg && maxAg > 0 ? " pico" : "") +
-        "' title='" + esc(nBR(a.n) + " cobranças · " + dinheiro(a.valor) + " se todas pagarem · esperado " + dinheiro(a.esperado)) + "'>" +
-        "<b>" + nBR(a.n) + "</b> " + esc(diaCurtoSemana(a.d)) + " · " + dinheiroCurto(a.valor) + "</button>";
+      var f = a.valor / maxAg;
+      return "<button type='button' data-d='" + a.d + "' class='" + (recDia === a.d ? "on" : "") + (a.n === picoN && picoN > 0 ? " pico" : "") + "' style='background:color-mix(in srgb, var(--ok) " + Math.round(28 * f) + "%, var(--panel2))' title='" +
+        esc(nBR(a.n) + " cobranças · " + dinheiro(a.valor) + " se todas pagarem · esperado " + dinheiro(a.esperado) + " (" + dinheiroCurto(a.pessimista) + "–" + dinheiroCurto(a.otimista) + ") · seu " + dinheiro(a.casa)) + "'>" +
+        "<div class='cal-d'>" + esc(diaCurtoSemana(a.d)) + "</div><div class='cal-n'>" + nBR(a.n) + "</div><div class='cal-v'>" + dinheiroCurto(a.valor) + " · esp. " + dinheiroCurto(a.esperado) + "</div><div class='cal-bar' style='transform:scaleX(" + f.toFixed(3) + ")'></div></button>";
     }).join("");
     $("recAgenda").querySelectorAll("button").forEach(function(b){
       b.addEventListener("click", function(){
@@ -2092,47 +2400,21 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         recDia = recDia === dd ? null : dd;
         recFiltro = recDia ? "dia" : "ativa"; recFaixa = null; recPag = 1;
         pintaRecFiltros(); pintaRecLista(); pintaRecAgendaOn();
-        if (recDia) $("recLista").scrollIntoView({ behavior: "smooth", block: "start" });
+        if (recDia) $("secRecLista").scrollIntoView({ behavior: "smooth", block: "start" });
       });
     });
     var totAg = d.agenda.reduce(function(t, a){ return t + a.valor; }, 0), espAg = d.agenda.reduce(function(t, a){ return t + a.esperado; }, 0);
-    $("recAgendaNota").textContent = "Nos 7 dias: " + dinheiro(totAg) + " se todas pagarem, " + dinheiro(espAg) + " esperado pela taxa de renovação. O dia em destaque é o pico. Clique num dia pra ver quem vence nele.";
+    var s7a = d.agenda.slice(0, 7);
+    $("recAgendaResumo").textContent = "7 dias: " + dinheiroCurto(s7a.reduce(function(t, a){ return t + a.valor; }, 0)) + " se todas pagarem · " + dinheiroCurto(s7a.reduce(function(t, a){ return t + a.esperado; }, 0)) + " esperado — 14 dias: " + dinheiroCurto(totAg) + " · " + dinheiroCurto(espAg);
 
-    // ---- série 30 dias: renovações em destaque, novas atrás, cancelamentos embaixo ----
-    var s = d.serie;
-    var maxR = Math.max.apply(null, s.map(function(x){ return x.renovV; })) || 1;
-    var maxN = Math.max.apply(null, s.map(function(x){ return x.novasV; })) || 1;
-    var maxC = Math.max.apply(null, s.map(function(x){ return x.canc; })) || 1;
-    $("recSerieMax").textContent = "topo da barra = " + dinheiro(maxR) + " em renovações";
-    $("recSerie").innerHTML = "<div class='rec-dia'>" + s.map(function(x, i){
-      var hj = i === s.length - 1;
-      var t = x.d.slice(8, 10) + "/" + x.d.slice(5, 7) + ": " + nBR(x.renov) + " renovações (" + dinheiro(x.renovV) + ") · " + nBR(x.novas) + " novas (" + dinheiro(x.novasV) + ")" +
-        (x.canc ? " · " + x.canc + " canceladas" : "") + (hj ? " · hoje, até agora" : "");
-      // Novas numa escala própria e bem apagadas: é contexto, não o assunto.
-      return "<div class='col" + (hj ? " hj" : "") + "' title='" + esc(t) + "'>" +
-        "<i class='nv' style='height:" + (60 * x.novasV / maxN).toFixed(1) + "%;opacity:.18'></i>" +
-        "<i class='rn' style='height:" + (100 * x.renovV / maxR).toFixed(1) + "%'></i></div>";
-    }).join("") + "</div><div class='rec-dia2'>" + s.map(function(x){
-      return "<div class='col' title='" + x.d.slice(8, 10) + "/" + x.d.slice(5, 7) + ": " + x.canc + " canceladas'><i style='height:" + (x.canc ? Math.max(15, 100 * x.canc / maxC) : 0).toFixed(0) + "%'></i></div>";
-    }).join("") + "</div><div class='dia-r'>" + s.map(function(x, i){
-      var mostra = (s.length - 1 - i) % 5 === 0;
-      return "<span>" + (i === s.length - 1 ? "hoje" : mostra ? x.d.slice(8, 10) + "/" + x.d.slice(5, 7) : "") + "</span>";
-    }).join("") + "</div><div class='rec-leg'><span><i style='background:var(--ok)'></i>renovações (R$)</span><span><i style='background:var(--accent);opacity:.25'></i>novas assinaturas (escala própria)</span><span><i style='background:var(--bad);opacity:.65'></i>canceladas (embaixo)</span></div>";
-    var semHoje = s.slice(0, -1);
-    var mediaR = semHoje.reduce(function(t, x){ return t + x.renovV; }, 0) / (semHoje.length || 1);
-    var melhor = semHoje.reduce(function(a, x){ return x.renovV > a.renovV ? x : a; }, semHoje[0] || { renovV: 0, d: d.hoje });
-    var u7 = s.slice(-7), a7 = s.slice(-14, -7);
-    var somaR = function(l){ return l.reduce(function(t, x){ return t + x.renovV; }, 0); };
-    var varSem = somaR(a7) ? Math.round(100 * (somaR(u7) - somaR(a7)) / somaR(a7)) : null;
-    $("recSerieNota").textContent = "Últimos 7 dias: " + nBR(r.renov7) + " renovações (" + dinheiro(r.renov7V) + ")" +
-      (varSem == null ? "" : ", " + (varSem >= 0 ? "+" : "") + varSem + "% sobre os 7 anteriores") + ". Média de " + dinheiro(mediaR) + " por dia; melhor dia " +
-      melhor.d.slice(8, 10) + "/" + melhor.d.slice(5, 7) + " (" + dinheiro(melhor.renovV) + "). Canceladas em 7 dias: " + nBR(r.canceladas7) + ".";
+    // ---- série 30 dias (SVG) ----
+    pintaRecSerie();
 
-    // ---- ciclos + retenção acumulada ----
+    // ---- ciclos + retenção ----
     var tc = (d.taxasCiclo || []).filter(function(c){ return c.venceram >= 5; });
     $("recCiclos").innerHTML = tc.length ? "<div class='rec-ciclo'>" + tc.slice(0, 10).map(function(c){
-      return "<span>" + c.ciclo + "ª renovação</span><div class='tr'><i class='" + (c.taxa < 50 ? "fraca" : "") + "' style='width:" + Math.min(100, c.taxa) + "%'></i></div>" +
-        "<small><b>" + pctBR(c.taxa) + "</b> · " + nBR(c.renovaram) + " de " + nBR(c.venceram) + "</small>";
+      return "<span>" + c.ciclo + "ª renovação</span><div class='tr' title='intervalo de 95%: " + pctBR(c.lo) + " a " + pctBR(c.hi) + "'><i class='" + (c.taxa < 50 ? "fraca" : "") + "' style='width:" + Math.min(100, c.taxa) + "%'></i></div>" +
+        "<small><b>" + pctBR(c.taxa) + "</b> <span style='opacity:.7'>(" + pctBR(c.lo) + "–" + pctBR(c.hi) + ")</span> · " + nBR(c.renovaram) + " de " + nBR(c.venceram) + "</small>";
     }).join("") + "</div>" : "<div class='sub' style='margin:0'>Ainda não há renovação vencida pra medir.</div>";
     var ret = d.retencao || [];
     $("recRetencao").innerHTML = ret.length > 1 ? "<div class='rec-ret'>" + ret.map(function(x){
@@ -2141,34 +2423,66 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     }).join("") + "</div>" : "<div class='sub' style='margin:0'>Precisa de mais semanas de dado.</div>";
     var ult = ret[ret.length - 1];
     $("recRetencaoNota").textContent = ret.length > 1
-      ? "Curva acumulada: de cada 100 que começam, " + pctBR(ret[1].pct).replace("%", "") + " pagam a 1ª renovação" +
-        (ult && ult.ciclo > 1 ? " e " + pctBR(ult.pct).replace("%", "") + " chegam à " + ult.ciclo + "ª" : "") + ". Vida média estimada: " +
-        (ret.reduce(function(t, x){ return t + x.pct / 100; }, 0)).toFixed(1).replace(".", ",") + " cobranças por assinatura."
+      ? "De cada 100 que começam, " + pctBR(ret[1].pct).replace("%", "") + " pagam a 1ª renovação" + (ult && ult.ciclo > 1 ? " e " + pctBR(ult.pct).replace("%", "") + " chegam à " + ult.ciclo + "ª" : "") +
+        ". Vida média: " + String(r.vidaMedia).replace(".", ",") + " cobranças por assinatura → LTV projetado " + dinheiro(r.ltvProjetado) + "."
       : "";
+
+    // ---- coortes ----
+    var co = d.coortes || [];
+    $("recCoortes").innerHTML = co.length ? "<div class='rolar'><table><thead><tr><th>Semana de entrada</th><th class='dir'>Assinaturas</th><th class='dir'>1ª renov.</th><th class='dir'>2ª</th><th class='dir'>3ª</th><th class='dir'>4ª</th><th class='dir'>LTV</th><th class='dir'>Canceladas</th></tr></thead><tbody>" +
+      co.map(function(c){
+        var cel = function(t){ return t.taxa == null ? "<span style='color:var(--muted2)'>" + (t.venceram ? "(" + t.venceram + ")" : "—") + "</span>" : "<b style='color:" + (t.taxa < 20 ? "var(--warn-txt)" : "var(--ok-suave)") + "'>" + pctBR(t.taxa) + "</b> <span style='color:var(--muted2)'>· " + nBR(t.venceram) + "</span>"; };
+        return "<tr><td>" + curto(c.semana) + "–" + curto(somaIso(c.semana, 6)) + "</td><td class='dir'>" + nBR(c.n) + "</td>" + c.taxas.map(function(t){ return "<td class='dir'>" + cel(t) + "</td>"; }).join("") +
+          "<td class='dir money'>" + dinheiro(c.ltv) + "</td><td class='dir'>" + nBR(c.canceladas - c.cancelImed) + (c.cancelImed ? " <span style='color:var(--muted2)'>(+" + c.cancelImed + ")</span>" : "") + "</td></tr>";
+      }).join("") + "</tbody></table></div>" : "<div class='sub' style='margin:0'>Sem coortes ainda.</div>";
+    $("recCoortesMulti").innerHTML = co.filter(function(c){ return c.n >= 10; }).map(function(c){
+      return "<div><span>" + curto(c.semana) + " · " + nBR(c.n) + "</span>" + svgCoorte(c.taxas) + "<small>LTV " + dinheiro(c.ltv) + "</small></div>";
+    }).join("");
+
+    // ---- preço × desconto ----
+    var pv = d.precoVsDesconto || [];
+    $("recPreco").innerHTML = pv.length ? "<div class='rec-preco'>" + pv.map(function(g){
+      return "<div class='fam'><b>" + esc(g.base) + "</b>" + g.itens.map(function(i){
+        return "<div class='it'><span>" + (i.desconto ? "com " + i.desconto + "% off" : "preço cheio") + " <small>· " + nBR(i.ativas) + " ativas</small></span>" +
+          "<div class='tr'><i class='" + (i.taxa1 != null && i.taxa1 < 20 ? "fraca" : "") + "' style='width:" + (i.taxa1 || 0) + "%'></i></div>" +
+          "<small><b>" + pctBR(i.taxa1) + "</b> 1ª renov. · " + nBR(i.venceram1) + " · LTV " + dinheiro(i.ltv) + "</small></div>";
+      }).join("") + "</div>";
+    }).join("") + "</div>" : "<div class='sub' style='margin:0'>Nenhum produto com versão de desconto e preço cheio ao mesmo tempo.</div>";
+
+    // ---- recuperação de atraso ----
+    var rc = d.recuperacao;
+    $("recRecup").innerHTML = rc ? "<div class='rec-recup'>" + [["no dia", rc.noDia], ["1 dia depois", rc.d1], ["2 dias depois", rc.d2], ["3 dias depois", rc.d3], ["4 ou mais", rc.d4mais]].map(function(x){
+      return "<span>" + x[0] + "</span><div class='tr'><i style='width:" + x[1] + "%'></i></div><small>" + pctBR(x[1]) + "</small>";
+    }).join("") + "</div>" : "<div class='sub' style='margin:0'>Sem renovações suficientes.</div>";
+    $("recRecupNota").textContent = rc ? "Em " + nBR(rc.total) + " renovações. " + (rc.ate3dias != null ? "Das que atrasaram, " + pctBR(rc.ate3dias) + " pagaram até o 3º dia — depois disso quase ninguém volta, então o aviso tem que ser no D+1." : "") : "";
 
     // ---- previsão ----
     var sem = d.semanas || [];
-    var totC = sem.reduce(function(t, w){ return t + w.valorCheio; }, 0), totE = sem.reduce(function(t, w){ return t + w.valorEsperado; }, 0);
-    var totN = sem.reduce(function(t, w){ return t + w.cobrancas; }, 0), totNE = sem.reduce(function(t, w){ return t + w.esperadas; }, 0);
-    $("recPrevisao").innerHTML = "<div class='rolar'><table class='semanas'><thead><tr><th>Semana</th><th class='dir'>Cobranças se todas pagarem</th><th class='dir'>R$ se todas pagarem</th><th class='dir'>Cobranças esperadas</th><th class='dir'>R$ esperado</th></tr></thead><tbody>" +
+    var w0 = sem[0] || { valorEsperado: 0, pessimista: 0, otimista: 0, cobrancas: 0, casaEsperada: 0 };
+    $("recPrevKpis").innerHTML =
+      numSub(dinheiro(am.esperado), "amanhã · esperado", { txt: nBR(am.n) + " vencem · de " + dinheiroCurto(am.pessimista) + " a " + dinheiroCurto(am.otimista) }) +
+      numSub(dinheiro(w0.valorEsperado), "resto desta semana · esperado", { txt: nBR(w0.cobrancas) + " vencem · de " + dinheiroCurto(w0.pessimista) + " a " + dinheiroCurto(w0.otimista) + " · seu " + dinheiroCurto(w0.casaEsperada) }, true) +
+      numSub(dinheiro(r.receitaMesEsperada), "30 dias · esperado", { txt: "de " + dinheiroCurto(r.receitaMesPessimista) + " a " + dinheiroCurto(r.receitaMesOtimista) + " · se todas pagarem " + dinheiroCurto(r.receitaMesCheia) }) +
+      numSub(dinheiro(r.receitaMesEsperadaCasa), "30 dias · seu", { txt: "depois da comissão dos afiliados" });
+    var tot = function(c){ return sem.reduce(function(t, w){ return t + (w[c] || 0); }, 0); };
+    $("recPrevisao").innerHTML = "<div class='rolar'><table class='semanas'><thead><tr><th>Semana</th><th class='dir'>Vencem</th><th class='dir'>Se todas pagarem</th><th class='dir'>Pessimista</th><th class='dir'>Esperado</th><th class='dir'>Otimista</th><th class='dir'>Seu (esperado)</th></tr></thead><tbody>" +
       sem.map(function(w){
         return "<tr" + (w.agora ? " class='agora'" : "") + "><td style='white-space:nowrap'>" + (w.agora ? "Esta · " : "") + curto(w.de) + "–" + curto(w.ate) + "</td>" +
-          "<td class='dir'>" + nBR(w.cobrancas) + "</td><td class='dir'>" + dinheiro(w.valorCheio) + "</td>" +
-          "<td class='dir'>" + nBR(w.esperadas) + "</td><td class='dir money'>" + dinheiro(w.valorEsperado) + "</td></tr>";
-      }).join("") + "</tbody><tfoot><tr><td>8 semanas</td><td class='dir'>" + nBR(totN) + "</td><td class='dir'>" + dinheiro(totC) + "</td><td class='dir'>" + nBR(totNE) + "</td><td class='dir money'>" + dinheiro(totE) + "</td></tr></tfoot></table></div>";
-    $("recPrevisaoNota").textContent = "Esperado aplica a taxa de renovação de cada ciclo (1ª, 2ª, 3ª…) sobre cada assinatura ativa; ciclo sem amostra usa a última taxa conhecida. " +
-      "Nesta semana entra só o que ainda vai vencer. Atrasadas e novas assinaturas futuras ficam de fora — é o piso, não a meta.";
+          "<td class='dir'>" + nBR(w.cobrancas) + "</td><td class='dir'>" + dinheiro(w.valorCheio) + "</td><td class='dir' style='color:var(--muted)'>" + dinheiro(w.pessimista) + "</td>" +
+          "<td class='dir money'>" + dinheiro(w.valorEsperado) + " <span style='color:var(--muted2);font-weight:400'>· " + nBR(w.esperadas) + "</span></td><td class='dir' style='color:var(--muted)'>" + dinheiro(w.otimista) + "</td><td class='dir'>" + dinheiro(w.casaEsperada) + "</td></tr>";
+      }).join("") + "</tbody><tfoot><tr><td>8 semanas</td><td class='dir'>" + nBR(tot("cobrancas")) + "</td><td class='dir'>" + dinheiro(tot("valorCheio")) + "</td><td class='dir'>" + dinheiro(tot("pessimista")) + "</td><td class='dir money'>" + dinheiro(tot("valorEsperado")) + "</td><td class='dir'>" + dinheiro(tot("otimista")) + "</td><td class='dir'>" + dinheiro(tot("casaEsperada")) + "</td></tr></tfoot></table></div>";
+    $("recPrevisaoNota").textContent = "Esperado aplica a taxa de renovação de cada ciclo (1ª, 2ª, 3ª…) sobre cada assinatura ativa; pessimista e otimista usam as bordas do intervalo de 95%. Nesta semana entra só o que ainda vai vencer. Atrasadas e assinaturas novas futuras ficam de fora — é o piso, não a meta.";
 
     // ---- por produto / por afiliado ----
     var tabAgg = function(lista, campo, rotulo, nome){
       if (!lista.length) return "<div class='sub' style='margin:0'>Nada ainda.</div>";
-      return "<div class='rolar'><table><thead><tr><th>" + rotulo + "</th><th class='dir'>Ativas</th><th class='dir'>Assinantes · 1ª sem.</th><th class='dir'>R$/ciclo</th><th class='dir'>1ª renov.</th><th class='dir'>Atraso</th><th class='dir'>Canc.</th></tr></thead><tbody>" +
+      return "<div class='rolar'><table><thead><tr><th>" + rotulo + "</th><th class='dir'>Ativas</th><th class='dir'>Assinantes · 1ª sem.</th><th class='dir'>R$/ciclo</th><th class='dir'>Seu/ciclo</th><th class='dir'>1ª renov.</th><th class='dir'>LTV</th><th class='dir'>Atraso</th><th class='dir'>Recusadas</th><th class='dir'>Canc.</th></tr></thead><tbody>" +
         lista.map(function(x){
           var t1 = x.taxa1 == null ? "<span style='color:var(--muted2)'>—</span>" : "<b style='color:" + (x.taxa1 < 20 ? "var(--warn-txt)" : "var(--ok-suave)") + "'>" + pctBR(x.taxa1) + "</b> <span style='color:var(--muted2)'>· " + nBR(x.venceram1) + "</span>";
           return "<tr><td>" + esc(nome(x[campo])) + "</td><td class='dir'>" + nBR(x.ativas) + "</td>" +
             "<td class='dir'>" + nBR(x.renovaram) + " <span style='color:var(--muted2)'>· " + nBR(x.novatas) + "</span></td>" +
-            "<td class='dir money'>" + dinheiro(x.valor) + "</td><td class='dir'>" + t1 + "</td>" +
-            "<td class='dir'>" + nBR(x.atraso) + "</td><td class='dir'>" + nBR(x.canceladas) + "</td></tr>";
+            "<td class='dir money'>" + dinheiro(x.valor) + "</td><td class='dir'>" + dinheiro(x.casa) + "</td><td class='dir'>" + t1 + "</td><td class='dir'>" + dinheiro(x.ltv) + "</td>" +
+            "<td class='dir'>" + nBR(x.atraso) + "</td><td class='dir'>" + nBR(x.recusadas) + "</td><td class='dir'>" + nBR(x.canceladas - x.cancelImed) + (x.cancelImed ? " <span style='color:var(--muted2)'>(+" + x.cancelImed + ")</span>" : "") + "</td></tr>";
         }).join("") + "</tbody></table></div>";
     };
     $("recPorProduto").innerHTML = tabAgg(d.porProduto || [], "produto", "Produto", function(x){ return x; });
@@ -2203,13 +2517,77 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
     // ---- diagnóstico ----
     var dg = d.diagnostico || {};
-    $("recDiag").textContent = "Pedidos lidos: " + nBR(dg.linhas) + " (crédito do console fora: " + nBR(dg.credito) + "; produtos pontuais fora: " + nBR(dg.pontuais) + "; sem e-mail: " + nBR(dg.semEmail) + "). " +
-      "Assinaturas vistas: " + nBR(dg.assinaturas) + ". Intervalo mediano entre cobranças: " + (dg.gapMedianoDias == null ? "—" : dg.gapMedianoDias + " dias") + " em " + nBR(dg.gaps) + " renovações. " +
+    $("recDiag").textContent = "Pedidos lidos: " + nBR(dg.linhas) + " (crédito do console fora: " + nBR(dg.credito) + "; produtos pontuais fora: " + nBR(dg.pontuais) + "; tentativas sem pagamento: " + nBR(dg.tentativas) + "; sem e-mail: " + nBR(dg.semEmail) + "). " +
+      "Assinaturas vistas: " + nBR(dg.assinaturas) + ". Numeração da Paggins: maior pedido " + nBR(sa.numeroMax) + ", recebidos " + nBR(sa.recebidos) + ", faltando " + nBR(sa.faltando) + " (" + pctBR(sa.pctFaltando) + "). " +
+      "Intervalo entre cobranças: mediana " + (sa.gapMediano == null ? "—" : sa.gapMediano + " d") + ", " + pctBR(sa.pctForaCiclo) + " fora de " + (d.ciclo - 1) + "–" + (d.ciclo + 1) + " dias em " + nBR(sa.gapsTotal) + " renovações. " +
       "Webhook com isSubscriptionRenewal: " + nBR(dg.flagRenov) + "; com subscriptionId: " + nBR(dg.comSubId) + ". " +
-      "Eventos: " + Object.keys(dg.eventos || {}).map(function(k){ return k + " " + dg.eventos[k]; }).join(", ") + ". " +
-      "Tipos: " + Object.keys(dg.tipos || {}).map(function(k){ return k + " " + dg.tipos[k]; }).join(", ") + ".";
+      "Eventos: " + Object.keys(dg.eventos || {}).map(function(k){ return k + " " + dg.eventos[k]; }).join(", ") + ". Tipos: " + Object.keys(dg.tipos || {}).map(function(k){ return k + " " + dg.tipos[k]; }).join(", ") + ".";
 
-    pintaRecFiltros(); pintaRecLista();
+    pintaRecFiltros(); pintaRecColunas(); pintaRecLista();
+    if (!$("recTv").hidden) pintaTv();
+  }
+  function pintaRecSerie(){
+    var d = REC; if (!d) return;
+    var s = d.serie, r = d.resumo;
+    $("recSerie").innerHTML = svgSerie(s, recSerieModoV);
+    var svg = $("recSerieSvg");
+    var mostra = function(i){
+      var x = s[i]; if (!x) return;
+      $("recSerieTip").innerHTML = "<b>" + (i === s.length - 1 ? "hoje" : x.d.slice(8, 10) + "/" + x.d.slice(5, 7)) + "</b> · " + nBR(x.renov) + " renovações, " + dinheiro(x.renovV) + " (seu " + dinheiro(x.renovC) + ") · " +
+        nBR(x.novas) + " novas, " + dinheiro(x.novasV) + " · " + nBR(x.canc - x.cancImed) + " cancelamentos" + (x.cancImed ? " (+" + x.cancImed + " automáticos)" : "") + " · " + nBR(x.tentativas) + " recusadas/não pagas · " + nBR(x.estornos) + " estornos" + (i === s.length - 1 ? " · até agora" : "") + " — clique pra ver quem";
+    };
+    svg.querySelectorAll(".barra").forEach(function(b){
+      b.addEventListener("mouseenter", function(){ mostra(Number(b.getAttribute("data-i"))); });
+      b.addEventListener("click", function(){ var x = s[Number(b.getAttribute("data-i"))]; recDrillDia = recDrillDia === x.d ? null : x.d; pintaRecSerie(); pintaRecDrill(); });
+    });
+    var semHoje = s.slice(0, -1);
+    var somaR = function(l){ return l.reduce(function(t, x){ return t + x.renovV; }, 0); };
+    var u7 = s.slice(-7), a7 = s.slice(-14, -7);
+    var varSem = somaR(a7) ? Math.round(100 * (somaR(u7) - somaR(a7)) / somaR(a7)) : null;
+    var melhor = semHoje.reduce(function(a, x){ return x.renovV > a.renovV ? x : a; }, semHoje[0] || { renovV: 0, d: d.hoje });
+    $("recSerieNota").textContent = "Últimos 7 dias: " + nBR(r.renov7) + " renovações (" + dinheiro(r.renov7V) + ", seu " + dinheiro(r.renov7C) + ")" +
+      (varSem == null ? "" : ", " + (varSem >= 0 ? "+" : "") + varSem + "% sobre os 7 anteriores") + ". Melhor dia " + melhor.d.slice(8, 10) + "/" + melhor.d.slice(5, 7) + " (" + dinheiro(melhor.renovV) + "). Cancelamentos de assinante em 7 dias: " + nBR(r.canceladas7 - r.canceladasImediatas7) + ".";
+    pintaRecDrill();
+  }
+  var recDrillTipo = "renovacao";
+  function pintaRecDrill(){
+    var box = $("recDrill");
+    if (!recDrillDia || !REC){ box.hidden = true; box.innerHTML = ""; return; }
+    var ev = (REC.eventos || []).filter(function(e){ return e.d === recDrillDia; });
+    var tipos = [["renovacao", "renovaram"], ["nova", "novas"], ["cancelamento", "cancelaram"], ["cancel_imediato", "upsell automático"], ["tentativa", "recusadas"]];
+    var cont = {}; ev.forEach(function(e){ cont[e.tipo] = (cont[e.tipo] || 0) + 1; });
+    if (!cont[recDrillTipo]) { var t0 = tipos.find(function(t){ return cont[t[0]]; }); recDrillTipo = t0 ? t0[0] : "renovacao"; }
+    var l = ev.filter(function(e){ return e.tipo === recDrillTipo; });
+    box.hidden = false;
+    box.innerHTML = "<div class='rec-drill'><div class='topo'><label>" + esc(recDrillDia.slice(8, 10) + "/" + recDrillDia.slice(5, 7)) + " · quem</label><div class='filtros'>" +
+      tipos.map(function(t){ return "<button type='button' data-t='" + t[0] + "' class='" + (recDrillTipo === t[0] ? "on" : "") + "'" + (cont[t[0]] ? "" : " disabled style='opacity:.4'") + ">" + t[1] + " " + nBR(cont[t[0]] || 0) + "</button>"; }).join("") +
+      "<button type='button' class='mini' id='btnRecDrillX'>fechar</button></div></div>" +
+      (l.length ? "<div class='rolar'><table><thead><tr><th>Hora</th><th>Cliente</th><th>Produto</th><th class='dir'>Cobrança nº</th><th class='dir'>Valor</th><th class='dir'>Seu</th><th></th></tr></thead><tbody>" +
+        l.slice(0, 200).map(function(e){
+          return "<tr><td>" + esc(e.hora) + "</td><td><div class='nm clicavel' data-email='" + esc(e.email) + "'>" + esc(e.cliente || e.email) + "</div><div class='em'>" + esc(e.email) + "</div></td><td>" + esc(e.produto) + "</td>" +
+            "<td class='dir'>" + (e.ciclo + 1) + "ª" + (e.estorno ? " <span style='color:var(--bad-txt)'>estornada</span>" : "") + (e.status ? " <span style='color:var(--muted2)'>" + esc(e.status) + "</span>" : "") + "</td><td class='dir money'>" + (e.valor ? dinheiro(e.valor) : "—") + "</td><td class='dir'>" + (e.casa ? dinheiro(e.casa) : "—") + "</td><td><span class='rec-acoes'><button type='button' title='Copiar e-mail' data-copy='" + esc(e.email) + "'>⎘</button></span></td></tr>";
+        }).join("") + "</tbody></table></div>" + (l.length > 200 ? "<div class='note'>Mostrando 200 de " + l.length + ".</div>" : "") : "<div class='sub' style='margin:8px 0 0'>Nada nesse grupo.</div>") + "</div>";
+    box.querySelectorAll("[data-t]").forEach(function(b){ b.addEventListener("click", function(){ recDrillTipo = b.getAttribute("data-t"); pintaRecDrill(); }); });
+    $("btnRecDrillX").addEventListener("click", function(){ recDrillDia = null; pintaRecSerie(); });
+    ligaAcoes(box);
+  }
+  function ligaAcoes(root){
+    root.querySelectorAll(".clicavel").forEach(function(el){ el.addEventListener("click", function(){ if (window.abrirJornada) window.abrirJornada(el.getAttribute("data-email")); }); });
+    root.querySelectorAll("[data-copy]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var v = b.getAttribute("data-copy");
+        (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function(){ b.classList.add("done"); setTimeout(function(){ b.classList.remove("done"); }, 1200); }).catch(function(){ window.prompt("Copie:", v); });
+      });
+    });
+    root.querySelectorAll("[data-contato]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var em = b.getAttribute("data-contato");
+        b.disabled = true;
+        api("/api/admin/afiliados/contato", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ grupo: "cliente:" + em, texto: "Contatado pela aba Recorrências" }) })
+          .then(function(d){ if (d && d.ok){ b.classList.add("done"); b.title = "Contatado agora"; var x = (REC.lista || []).find(function(y){ return y.email === em; }); if (x) x.contatadoEm = new Date().toISOString(); } })
+          .catch(function(){}).then(function(){ b.disabled = false; });
+      });
+    });
   }
   function pintaRecAgendaOn(){
     $("recAgenda").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-d") === recDia); });
@@ -2223,6 +2601,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     else if (recFiltro === "renovou") l = l.filter(function(x){ return x.situacao === "ativa" && x.renovou; });
     else if (recFiltro === "novata") l = l.filter(function(x){ return x.situacao === "ativa" && !x.renovou; });
     else if (recFiltro === "atraso") l = l.filter(function(x){ return x.situacao === "atraso" && (!recFaixa || x.atrasoFaixa === recFaixa); });
+    else if (recFiltro === "recusada") l = l.filter(function(x){ return x.situacao === "atraso" && x.recusada; });
     else if (recFiltro !== "todas") l = l.filter(function(x){ return x.situacao === recFiltro; });
     if (fp) l = l.filter(function(x){ return x.produto === fp; });
     if (fa === "__sem") l = l.filter(function(x){ return !x.afiliado; });
@@ -2233,42 +2612,103 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     if (by) l = l.slice().sort(by);
     return l;
   }
+  var REC_FILTRO_NOME = { ativa: "Ativas", renovou: "Assinantes (já renovaram)", novata: "1ª semana", hoje: "Vencem hoje", atraso: "Em atraso", recusada: "Com cobrança recusada", cancelada: "Canceladas", perdida: "Perdidas", estornada: "Estornadas", todas: "Todas", dia: "Vencem no dia" };
   function pintaRecFiltros(){
     $("recFiltros").querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-f") === recFiltro); });
+    var partes = [];
+    if (recFiltro !== "ativa") partes.push("<b>" + (REC_FILTRO_NOME[recFiltro] || recFiltro) + (recFiltro === "dia" && recDia ? " " + esc(diaCurtoSemana(recDia)) : "") + (recFaixa ? " " + recFaixa + " dias" : "") + "</b>");
+    if ($("recFProduto").value) partes.push("produto <b>" + esc($("recFProduto").value) + "</b>");
+    if ($("recFAfiliado").value) partes.push("afiliado <b>" + esc($("recFAfiliado").value === "__sem" ? "sem afiliado" : nomeAf($("recFAfiliado").value)) + "</b>");
+    if (($("recBusca").value || "").trim()) partes.push("busca <b>" + esc($("recBusca").value.trim()) + "</b>");
+    var c = $("recCrumb");
+    c.classList.toggle("on", partes.length > 0);
+    c.innerHTML = partes.length ? "Filtro ativo: " + partes.join(" · ") + " <button type='button' class='mini' id='btnRecLimpa'>limpar</button>" : "";
+    var bl = $("btnRecLimpa");
+    if (bl) bl.addEventListener("click", function(){
+      recFiltro = "ativa"; recFaixa = null; recDia = null; recPag = 1;
+      $("recFProduto").value = ""; $("recFAfiliado").value = ""; $("recBusca").value = "";
+      pintaRecAgendaOn(); $("recBaseChips").querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+      pintaRecFiltros(); pintaRecLista();
+    });
   }
+  var REC_COL_NOMES = { produto: "Produto", afiliado: "Afiliado", pagas: "Pagas", total: "Total pago", ultima: "Última", proxima: "Próxima", valor: "Valor", casa: "Seu por ciclo", taxa: "% afiliado", situacao: "Situação", acoes: "Ações" };
+  function pintaRecColunas(){
+    $("recColunas").innerHTML = Object.keys(REC_COL_NOMES).map(function(k){
+      return "<label><input type='checkbox' data-col='" + k + "'" + (recCols[k] ? " checked" : "") + "> " + REC_COL_NOMES[k] + "</label>";
+    }).join("");
+    $("recColunas").querySelectorAll("input").forEach(function(i){
+      i.addEventListener("change", function(){ recCols[i.getAttribute("data-col")] = i.checked; try { localStorage.setItem("afl_rec_cols", JSON.stringify(recCols)); } catch(e){} pintaRecLista(); });
+    });
+    $("secRecLista").classList.toggle("compacto", recCompacto);
+    $("btnRecDens").textContent = recCompacto ? "Confortável" : "Compacto";
+  }
+  var recVistos = {};
   function pintaRecLista(){
     var l = recListaFiltrada();
     var hoje = REC.hoje;
     var rotF = recFiltro === "dia" && recDia ? " vencem " + diaCurtoSemana(recDia) : recFiltro === "atraso" && recFaixa ? " em atraso " + recFaixa + " dias" : "";
-    $("recListaResumo").textContent = "· " + nBR(l.length) + rotF + " · " + dinheiro(l.reduce(function(t, x){ return t + x.valor; }, 0)) + " por ciclo";
+    $("recListaResumo").textContent = "· " + nBR(l.length) + rotF + " · " + dinheiro(l.reduce(function(t, x){ return t + x.valor; }, 0)) + " por ciclo · seu " + dinheiro(l.reduce(function(t, x){ return t + x.valorCasa; }, 0));
     var pags = Math.max(1, Math.ceil(l.length / REC_POR_PAG));
     if (recPag > pags) recPag = pags;
     var fatia = l.slice((recPag - 1) * REC_POR_PAG, recPag * REC_POR_PAG);
+    var c = recCols;
+    var th = "<tr><th>Cliente</th>" + (c.produto ? "<th>Produto</th>" : "") + (c.afiliado ? "<th>Afiliado</th>" : "") + (c.pagas ? "<th class='dir'>Pagas</th>" : "") + (c.total ? "<th class='dir'>Total pago</th>" : "") +
+      (c.ultima ? "<th class='dir'>Última</th>" : "") + (c.proxima ? "<th class='dir'>Próxima</th>" : "") + (c.valor ? "<th class='dir'>Valor</th>" : "") + (c.casa ? "<th class='dir'>Seu/ciclo</th>" : "") + (c.taxa ? "<th class='dir'>% afil.</th>" : "") + (c.situacao ? "<th>Situação</th>" : "") + (c.acoes ? "<th></th>" : "") + "</tr>";
+    var novosVistos = {};
     $("recLista").innerHTML = fatia.length
-      ? "<div class='rolar'><table><thead><tr><th>Cliente</th><th>Produto</th><th>Afiliado</th><th class='dir'>Pagas</th><th class='dir'>Total pago</th><th class='dir'>Última</th><th class='dir'>Próxima</th><th class='dir'>Valor</th><th>Situação</th></tr></thead><tbody>" +
+      ? "<div class='rolar'><table><thead>" + th + "</thead><tbody>" +
         fatia.map(function(x){
-          var sit = x.situacao === "ativa" && x.proximaDia === hoje ? "hoje" : x.situacao;
-          var fcls = sit === "atraso" ? (x.atrasoFaixa === "1-3" ? " f1" : x.atrasoFaixa === "4-7" ? " f2" : " f3") : "";
-          var rot = { ativa: x.renovou ? "assinante" : "1ª semana", hoje: "vence hoje", atraso: "atraso " + x.diasAtraso + "d", cancelada: "cancelada", estornada: "estornada", perdida: "perdida" }[sit] || sit;
-          return "<tr><td><div class='nm clicavel' data-email='" + esc(x.email) + "' title='Abrir a jornada deste cliente'>" + esc(x.cliente || x.email) + "</div><div class='em'>" + esc(x.email) + "</div></td>" +
-            "<td>" + esc(x.produto) + "</td><td>" + esc(nomeAf(x.afiliado)) + "</td>" +
-            "<td class='dir'>" + nBR(x.pagas) + "</td><td class='dir'>" + dinheiro(x.total) + "</td>" +
-            "<td class='dir'>" + esc(rotuloUltima(x.ultima)) + "</td><td class='dir'>" + (x.situacao === "cancelada" ? "—" : esc(rotuloDia(x.proxima))) + "</td>" +
-            "<td class='dir money'>" + dinheiro(x.valor) + "</td><td><span class='sit " + sit + fcls + "'>" + rot + "</span></td></tr>";
+          var sit = x.situacao === "ativa" && x.proximaDia === hoje ? "hoje" : (x.situacao === "atraso" && x.recusada ? "recusada" : x.situacao);
+          var fcls = x.situacao === "atraso" ? (x.atrasoFaixa === "1-3" ? " f1" : x.atrasoFaixa === "4-7" ? " f2" : " f3") : "";
+          var rot = { ativa: x.renovou ? "assinante" : "1ª semana", hoje: "vence hoje", atraso: "atraso " + x.diasAtraso + "d", recusada: "recusada · " + x.diasAtraso + "d", cancelada: x.cancelImediato ? "cancelada (upsell)" : "cancelada", estornada: "estornada", perdida: "perdida" }[sit] || sit;
+          var key = x.email + "|" + x.produto; novosVistos[key] = 1;
+          var nova = REC_ANT && Object.keys(recVistos).length && !recVistos[key];
+          return "<tr" + (nova ? " class='rec-nova'" : "") + "><td data-r='Cliente'><div class='nm clicavel' data-email='" + esc(x.email) + "' title='Abrir a jornada deste cliente'>" + esc(x.cliente || x.email) + "</div><div class='em'>" + esc(x.email) + (x.contatadoEm ? " · <span title='" + esc(new Date(x.contatadoEm).toLocaleString("pt-BR")) + "'>contatado " + esc(rotuloUltima(x.contatadoEm)) + "</span>" : "") + "</div></td>" +
+            (c.produto ? "<td data-r='Produto'>" + esc(x.produto) + "</td>" : "") + (c.afiliado ? "<td data-r='Afiliado'>" + esc(nomeAf(x.afiliado)) + "</td>" : "") +
+            (c.pagas ? "<td class='dir' data-r='Pagas'>" + nBR(x.pagas) + "</td>" : "") + (c.total ? "<td class='dir' data-r='Total pago'>" + dinheiro(x.total) + "</td>" : "") +
+            (c.ultima ? "<td class='dir' data-r='Última'>" + esc(rotuloUltima(x.ultima)) + "</td>" : "") + (c.proxima ? "<td class='dir' data-r='Próxima'>" + (x.situacao === "cancelada" ? "—" : esc(rotuloDia(x.proxima))) + "</td>" : "") +
+            (c.valor ? "<td class='dir money' data-r='Valor'>" + dinheiro(x.valor) + "</td>" : "") + (c.casa ? "<td class='dir' data-r='Seu/ciclo'>" + dinheiro(x.valorCasa) + "</td>" : "") + (c.taxa ? "<td class='dir' data-r='% afiliado'>" + pctBR(x.taxaAfiliado) + "</td>" : "") +
+            (c.situacao ? "<td data-r='Situação'><span class='sit " + sit + fcls + "'>" + rot + "</span></td>" : "") +
+            (c.acoes ? "<td><span class='rec-acoes'><button type='button' title='Copiar e-mail' data-copy='" + esc(x.email) + "'>⎘</button><button type='button' title='Abrir a jornada' class='clicavel' data-email='" + esc(x.email) + "' style='text-decoration:none'>↗</button><button type='button' title='" + (x.contatadoEm ? "Contatado " + esc(rotuloUltima(x.contatadoEm)) + " · marcar de novo" : "Marcar como contatado") + "' data-contato='" + esc(x.email) + "' class='" + (x.contatadoEm ? "done" : "") + "'>✓</button></span></td>" : "") + "</tr>";
         }).join("") + "</tbody></table></div>"
       : "<div class='sub' style='margin:0'>Nada aqui com esse filtro.</div>";
-    $("recLista").querySelectorAll(".clicavel").forEach(function(el){
-      el.addEventListener("click", function(){ if (window.abrirJornada) window.abrirJornada(el.getAttribute("data-email")); });
-    });
+    recVistos = Object.assign(recVistos, novosVistos);
+    ligaAcoes($("recLista"));
     var box = $("recPag");
     if (l.length <= REC_POR_PAG){ box.innerHTML = ""; return; }
     box.innerHTML = "<span>" + ((recPag - 1) * REC_POR_PAG + 1) + "–" + Math.min(l.length, recPag * REC_POR_PAG) + " de " + nBR(l.length) + " · página " + recPag + " de " + pags + "</span>" +
       "<span class='bts'><button type='button' class='mini' data-p='ant'" + (recPag <= 1 ? " disabled" : "") + ">Anterior</button>" +
       "<button type='button' class='mini' data-p='prox'" + (recPag >= pags ? " disabled" : "") + ">Próxima</button></span>";
     box.querySelectorAll("button").forEach(function(b){
-      b.addEventListener("click", function(){ if (b.disabled) return; recPag += b.getAttribute("data-p") === "prox" ? 1 : -1; pintaRecLista(); $("recLista").scrollIntoView({ behavior: "smooth", block: "start" }); });
+      b.addEventListener("click", function(){ if (b.disabled) return; recPag += b.getAttribute("data-p") === "prox" ? 1 : -1; pintaRecLista(); $("secRecLista").scrollIntoView({ behavior: "smooth", block: "start" }); });
     });
   }
+  // ---- modo TV ----
+  function pintaTv(){
+    var d = REC; if (!d) return;
+    var h = d.hoje_;
+    $("tvBruto").textContent = dinheiro(h.realizadasValor);
+    $("tvCasa").textContent = nBR(h.realizadas) + " renovações · seu " + dinheiro(h.realizadasCasa) + " · ontem até esta hora " + nBR(h.ontemAteAgora.renov);
+    $("tvPrev").textContent = dinheiro(h.previstasValor);
+    $("tvFalta").textContent = dinheiro(h.restantesValor);
+    $("tvNovas").textContent = nBR(h.novas) + " · " + dinheiroCurto(h.novasValor);
+    $("tvCanc").textContent = nBR(h.canceladas - h.canceladasImediatas);
+    var p = pct(h.realizadas, h.previstas);
+    $("tvBarra").innerHTML = "<div class='trilha-h'><i style='width:" + Math.min(100, p) + "%'></i></div><small style='font-size:14px'>" + p + "% do previsto já entrou (" + nBR(h.realizadas) + " de " + nBR(h.previstas) + ")</small>";
+    $("tvRitmo").innerHTML = svgRitmo(h.ritmoHoras || [], 150);
+    $("tvRodape").textContent = "Recorrências Paggins · dados até " + d.hora + " · atualiza a cada 30 s";
+  }
+  $("btnRecTv").addEventListener("click", function(){ $("recTv").hidden = false; pintaTv(); if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){}); });
+  function fechaTv(){ $("recTv").hidden = true; if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function(){}); }
+  $("btnRecTvFecha").addEventListener("click", fechaTv);
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && !$("recTv").hidden) fechaTv();
+    // "/" foca a busca quando a aba está aberta e nada está sendo digitado.
+    if (e.key === "/" && $("tab-recorrencias").classList.contains("on") && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")){ e.preventDefault(); $("recBusca").focus(); $("recBusca").select(); }
+  });
+  $("recSerieModo").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){ recSerieModoV = b.getAttribute("data-m"); $("recSerieModo").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); pintaRecSerie(); });
+  });
   $("recFiltros").querySelectorAll("button").forEach(function(b){
     b.addEventListener("click", function(){
       recFiltro = b.getAttribute("data-f"); recDia = null; recFaixa = null; recPag = 1;
@@ -2278,9 +2718,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     });
   });
   ["recBusca", "recFProduto", "recFAfiliado", "recOrdem"].forEach(function(id){
-    $(id).addEventListener(id === "recBusca" ? "input" : "change", function(){ recPag = 1; if (REC) pintaRecLista(); });
+    $(id).addEventListener(id === "recBusca" ? "input" : "change", function(){ recPag = 1; if (REC){ pintaRecFiltros(); pintaRecLista(); } });
   });
-  $("btnRecAtualiza").addEventListener("click", function(){ $("recAtualizado").textContent = "atualizando…"; carregaRecorrencias(); });
+  $("btnRecDens").addEventListener("click", function(){ recCompacto = !recCompacto; try { localStorage.setItem("afl_rec_dens", recCompacto ? "compacto" : "confortavel"); } catch(e){} pintaRecColunas(); });
+  $("btnRecAtualiza").addEventListener("click", function(){ $("recSelo").textContent = "atualizando…"; carregaRecorrencias(); });
   $("btnRecConfig").addEventListener("click", function(){
     var c = $("recConfig"); c.hidden = !c.hidden; if (!c.hidden) c.scrollIntoView({ behavior: "smooth", block: "start" });
   });
@@ -2292,10 +2733,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var cel = function(v){ var s = String(v == null ? "" : v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     var dt = function(iso){ return iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : ""; };
     var n2 = function(v){ return (Math.round((v || 0) * 100) / 100).toFixed(2).replace(".", ","); };
-    var linhas = [["Cliente", "E-mail", "Produto", "Afiliado", "Código afiliado", "Cobranças pagas", "Total pago US$", "Valor por ciclo US$", "Primeira", "Última", "Próxima", "Dias de atraso", "Situação", "Cancelada em"].join(";")];
+    var linhas = [["Cliente", "E-mail", "Produto", "Afiliado", "Código afiliado", "% afiliado", "Cobranças pagas", "Total pago US$", "Seu total US$", "Valor por ciclo US$", "Seu por ciclo US$", "Primeira", "Última", "Próxima", "Dias de atraso", "Cobrança recusada", "Situação", "Cancelada em", "Contatado em"].join(";")];
     l.forEach(function(x){
-      linhas.push([x.cliente, x.email, x.produto, x.afiliado ? nomeAf(x.afiliado) : "", x.afiliado || "", x.pagas, n2(x.total), n2(x.valor), dt(x.primeira), dt(x.ultima), dt(x.proxima), x.diasAtraso || 0,
-        x.situacao + (x.situacao === "ativa" ? (x.renovou ? " (assinante)" : " (1ª semana)") : ""), dt(x.canceladaEm)].map(cel).join(";"));
+      linhas.push([x.cliente, x.email, x.produto, x.afiliado ? nomeAf(x.afiliado) : "", x.afiliado || "", n2(x.taxaAfiliado), x.pagas, n2(x.total), n2(x.totalCasa), n2(x.valor), n2(x.valorCasa), dt(x.primeira), dt(x.ultima), dt(x.proxima), x.diasAtraso || 0,
+        x.recusada ? "sim" : "", x.situacao + (x.situacao === "ativa" ? (x.renovou ? " (assinante)" : " (1ª semana)") : x.cancelImediato ? " (upsell automático)" : ""), dt(x.canceladaEm), dt(x.contatadoEm)].map(cel).join(";"));
     });
     var blob = new Blob(["\uFEFF" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
@@ -2313,18 +2754,26 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       }).catch(function(e){ $("recConfigSaida").textContent = "Não salvou: " + e.message; });
   }
   $("btnRecSalva").addEventListener("click", function(){
-    // Os não visíveis (recolhidos) continuam como estavam: só os checkboxes na
-    // tela decidem, e os escondidos são os não marcados.
     var marcados = [].slice.call($("recProdutos").querySelectorAll("input:checked")).map(function(i){ return i.value; });
     salvaRecConfig(marcados);
   });
   $("btnRecAuto").addEventListener("click", function(){ salvaRecConfig([]); });
-  // Tempo real: a cada minuto, só quando a aba está aberta e a janela visível.
+  // Sidebar recolhível (vale pra admin inteira; a escolha fica guardada).
+  (function(){
+    var b = $("btnSideMin"); if (!b) return;
+    var aplica = function(min){ document.body.classList.toggle("side-min", min); b.textContent = min ? "»" : "«"; b.title = min ? "Expandir o menu" : "Recolher o menu"; };
+    var salvo = false; try { salvo = localStorage.getItem("afl_side_min") === "1"; } catch(e){}
+    aplica(salvo);
+    b.addEventListener("click", function(){ var min = !document.body.classList.contains("side-min"); aplica(min); try { localStorage.setItem("afl_side_min", min ? "1" : "0"); } catch(e){} });
+  })();
+  // Tempo real: a cada minuto com a aba aberta e a janela visível; 30 s no modo TV.
   setInterval(function(){
     var sec = $("tab-recorrencias");
-    if (document.hidden || !sec || !sec.classList.contains("on")) return;
-    carregaRecorrencias();
-  }, 60000);
+    if (document.hidden) return;
+    if (!$("recTv").hidden) { carregaRecorrencias(); return; }
+    if (!sec || !sec.classList.contains("on")) return;
+    if (((Date.now() / 1000) | 0) % 60 < 30) carregaRecorrencias();
+  }, 30000);
 
   function carregaResumo(){
     // Inventário do mapa: continua existindo, mas dentro da manutenção. Era o
