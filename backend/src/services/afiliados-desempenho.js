@@ -62,7 +62,10 @@ async function linhasFront() {
         WITH v AS (
             SELECT t.status = 'approved' AS ap, t.created_at,
                    t.value::numeric AS venda,
-                   (x->>'commission_amount')::numeric AS comissao,
+                   -- Em dólar nas duas plataformas: a Paggins manda a comissão
+                   -- na moeda do comprador, e somada crua dava 2.900% de
+                   -- comissão sobre o bruto na tela de ofertas.
+                   (${comissaoUsdInline()}) AS comissao,
                    x->>'affiliation_code' AS cod
               FROM transactions t,
                    jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
@@ -101,7 +104,7 @@ async function upsellPorFront() {
     const { rows } = await poolLeitura.queryRetry(`
         WITH v AS (
             SELECT m.grupo, m.front, m.funil, m.idioma, LOWER(t.email) AS em, t.created_at,
-                   (x->>'commission_amount')::numeric AS comissao
+                   (${comissaoUsdInline()}) AS comissao
               FROM transactions t
               CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
               JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
@@ -138,11 +141,14 @@ async function upsellPorFront() {
 async function visitas() {
     const { rows } = await poolLeitura.queryRetry(`
         WITH vis AS (
+            -- ?ref= é o parâmetro dos links PerfectPay; ?aff= o dos links
+            -- Paggins. Só com ref, todo afiliado Paggins aparecia sem visita
+            -- nenhuma, e a conversão dele nunca saía.
             SELECT e.visitor_id, e.created_at, e.metadata->>'source' AS src,
-                   UPPER(substring(e.page_url from '[?&]ref=([A-Z0-9]{4,})')) AS cod
+                   UPPER(substring(e.page_url from '[?&](?:ref|aff)=([A-Za-z0-9]{4,})')) AS cod
               FROM funnel_events e
              WHERE e.created_at > NOW() - INTERVAL '7 days'
-               AND e.page_url ~* '[?&]ref=[A-Z0-9]{4,}'),
+               AND e.page_url ~* '[?&](ref|aff)=[A-Z0-9]{4,}'),
         vm AS (
             SELECT m.grupo, m.funil, m.idioma, vis.visitor_id, vis.created_at
               FROM vis JOIN afiliado_codigos m ON m.codigo = vis.cod
@@ -477,30 +483,52 @@ const LOCAL_PG = `CASE
             WHEN (t.raw_data::jsonb #>> '{totalAmount}') ~ '^[0-9]+(\\.[0-9]+)?$'
                 THEN (t.raw_data::jsonb #>> '{totalAmount}')::numeric
             ELSE NULL END`;
-const COM_LOCAL = `CASE
+// `x` é o alias do elemento de commission[] na consulta que usa isto. Quase
+// toda consulta chama de `x`; a de origem chama de `af`, por isso o parâmetro.
+function comLocal(x = 'x') {
+    return `CASE
             WHEN (t.raw_data::jsonb #>> '{_paggins,data,affiliateCommission}') ~ '^[0-9]+(\\.[0-9]+)?$'
                 THEN (t.raw_data::jsonb #>> '{_paggins,data,affiliateCommission}')::numeric
             WHEN (t.raw_data::jsonb #>> '{affiliateCommission}') ~ '^[0-9]+(\\.[0-9]+)?$'
                 THEN (t.raw_data::jsonb #>> '{affiliateCommission}')::numeric
-            WHEN (x->>'commission_amount') ~ '^[0-9]+(\\.[0-9]+)?$'
-                THEN (x->>'commission_amount')::numeric
+            WHEN (${x}->>'commission_amount') ~ '^[0-9]+(\\.[0-9]+)?$'
+                THEN (${x}->>'commission_amount')::numeric
             ELSE NULL END`;
+}
+const COM_LOCAL = comLocal('x');
 const COMISSAO_USD = `CASE
             WHEN pg AND preco IS NOT NULL AND local > 0 AND com_local IS NOT NULL
                 THEN preco * LEAST(com_local / local, 1)
             WHEN NOT pg AND com_local IS NOT NULL THEN com_local
             ELSE 0 END`;
 // A mesma conta, com o preço e a comissão escritos na hora, pra consulta que
-// não passa pelo CTE (ritmo do dia e meta do mês). Sem String.replace: o
-// cifrão do regex de número seria lido como pedaço da substituição.
-function comissaoUsdInline() {
+// não passa pelo CTE (ritmo do dia, meta do mês e todas as rotas da admin).
+// Sem String.replace: o cifrão do regex de número seria lido como pedaço da
+// substituição. Exige `t` (transactions) e `x` (elemento de commission) no
+// escopo da consulta.
+function comissaoUsdInline(x = 'x') {
+    const cl = comLocal(x);
     return `CASE
             WHEN t.transaction_id LIKE 'PP_PG_%' AND (${PRECO_PG}) IS NOT NULL
-                 AND (${LOCAL_PG}) > 0 AND (${COM_LOCAL}) IS NOT NULL
-                THEN (${PRECO_PG}) * LEAST((${COM_LOCAL}) / (${LOCAL_PG}), 1)
-            WHEN t.transaction_id NOT LIKE 'PP_PG_%' AND (${COM_LOCAL}) IS NOT NULL
-                THEN (${COM_LOCAL})
+                 AND (${LOCAL_PG}) > 0 AND (${cl}) IS NOT NULL
+                THEN (${PRECO_PG}) * LEAST((${cl}) / (${LOCAL_PG}), 1)
+            WHEN t.transaction_id NOT LIKE 'PP_PG_%' AND (${cl}) IS NOT NULL
+                THEN (${cl})
             ELSE 0 END`;
+}
+// O que fica com a casa, em dólar. Na PerfectPay o webhook traz a parte do
+// produtor em commission[] (affiliation_type_enum = 1). Na Paggins não existe
+// essa linha: o que sobra é o preço em dólar menos a comissão do afiliado.
+// Sem isto a admin mostrava lucro zero em toda venda Paggins.
+function casaUsdInline(x = 'x') {
+    return `CASE
+            WHEN t.transaction_id LIKE 'PP_PG_%'
+                THEN GREATEST(COALESCE((${PRECO_PG}),
+                                       CASE WHEN t.value ~ '^[0-9]+(\\.[0-9]+)?$' THEN t.value::numeric END, 0)
+                              - (${comissaoUsdInline(x)}), 0)
+            ELSE (SELECT COALESCE(SUM((y->>'commission_amount')::numeric), 0)
+                    FROM jsonb_array_elements(COALESCE(t.raw_data::jsonb -> 'commission', '[]'::jsonb)) y
+                   WHERE y->>'affiliation_type_enum' = '1') END`;
 }
 function faixaCorte(b) {
     const x = b || { n: 0, cheio: 0, c: 0, n7: 0, cheio7: 0, c7: 0 };
@@ -944,4 +972,9 @@ async function vendasCsv({ codigo, email }) {
     return { ok: true, csv: '\uFEFF' + linhas.join('\r\n'), linhas: rows.length };
 }
 
-module.exports = { desempenho, placar, placarDoGrupo, ofertasAdmin, vendasCsv, campanhasRisco, ritmoDoGrupo };
+module.exports = {
+    desempenho, placar, placarDoGrupo, ofertasAdmin, vendasCsv, campanhasRisco, ritmoDoGrupo,
+    // Pedaços de SQL pra admin somar comissão e casa em dólar com a MESMA conta
+    // do placar. Antes cada rota tinha a sua, e a da admin somava moeda local.
+    comissaoUsdInline, casaUsdInline,
+};

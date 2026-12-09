@@ -24,7 +24,14 @@ const plataformaDoProduto = require('../services/plataforma-do-produto');
 const LETRA_FUNIL = { whatsapp: 'w', instagram: 'i', tinder: 't', snapchat: 's' };
 const { leTabela } = require('../services/xlsx-simples');
 const { baseLinks } = require('../lib/link-base');
-const { ofertasAdmin, placarDoGrupo, campanhasRisco } = require('../services/afiliados-desempenho');
+const { ofertasAdmin, placarDoGrupo, campanhasRisco, comissaoUsdInline, casaUsdInline } = require('../services/afiliados-desempenho');
+// Comissão do afiliado e parte da casa, em dólar, nas duas plataformas. É a
+// mesma conta do placar que o afiliado vê; a admin somava commission_amount
+// cru, que na Paggins vem na moeda do comprador (US$ 218 mil de comissão sobre
+// US$ 7 mil de venda, numa tela só).
+const COMISSAO_USD = comissaoUsdInline();
+const CASA_USD = casaUsdInline();
+const EH_AFILIADO = `((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')`;
 const { usdBrl, ultimoErro } = require('../services/cotacao');
 const relatorio = require('../services/afiliados-relatorio');
 
@@ -429,16 +436,14 @@ router.get('/painel', async (req, res) => {
         const { rows } = await poolLeitura.query(`
             WITH v AS (
                 SELECT m.grupo, t.created_at, t.status = 'approved' AS ap,
-                       (x->>'commission_amount')::numeric AS comissao,
+                       (${COMISSAO_USD}) AS comissao,
                        t.value::numeric AS venda,
-                       (SELECT COALESCE(SUM((y->>'commission_amount')::numeric), 0)
-                          FROM jsonb_array_elements(t.raw_data::jsonb -> 'commission') y
-                         WHERE y->>'affiliation_type_enum' = '1') AS produtor
+                       (${CASA_USD}) AS produtor
                   FROM transactions t
                   CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
                   JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
                  WHERE t.status IN ('approved', 'refunded', 'chargeback')
-                   AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
+                   AND ${EH_AFILIADO}
                    AND t.created_at > NOW() - INTERVAL '180 days'
                    AND t.value ~ '^[0-9.]+$'),
             porGrupo AS (
@@ -596,9 +601,9 @@ router.get('/diario', async (req, res) => {
         const { rows } = await poolLeitura.query(`
             WITH t AS (
                 SELECT (t.created_at AT TIME ZONE '${TZ}') AS l,
-                       (SELECT SUM((x->>'commission_amount')::numeric)
+                       (SELECT SUM(${COMISSAO_USD})
                           FROM jsonb_array_elements(COALESCE(t.raw_data::jsonb -> 'commission', '[]'::jsonb)) x
-                         WHERE x->>'affiliation_type_enum' = '5' OR x->>'affiliation_type_enum_key' = 'affiliate') AS c
+                         WHERE ${EH_AFILIADO}) AS c
                   FROM transactions t
                  WHERE t.status = 'approved' AND t.created_at > NOW() - INTERVAL '31 days')
             SELECT to_char(l::date, 'YYYY-MM-DD') AS dia, l::time <= (NOW() AT TIME ZONE '${TZ}')::time AS ate_agora,
@@ -702,12 +707,12 @@ router.get('/metas', async (req, res) => {
         const cfg = (await mapa.config('metas')) || { faixas: [] };
         const { rows } = await pool.query(`
             SELECT m.grupo, MAX(m.nome) AS nome, COUNT(*)::int AS vendas,
-                   ROUND(SUM((x->>'commission_amount')::numeric), 2)::float8 AS c
+                   ROUND(SUM(${COMISSAO_USD}), 2)::float8 AS c
               FROM transactions t
               CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
               JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
              WHERE t.status = 'approved' AND t.created_at >= ${MES_BR}
-               AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
+               AND ${EH_AFILIADO}
                AND m.grupo NOT IN (SELECT grupo FROM afiliado_codigos WHERE LOWER(email) = ANY($1::text[]))
              GROUP BY 1 ORDER BY c DESC`,
         [[...mapa.REMOVIDOS]]);
@@ -834,8 +839,13 @@ router.get('/detalhe', async (req, res) => {
     try {
         const grupo = String(req.query.grupo || '');
         if (!grupo) return res.json({ ok: false, motivo: 'sem_grupo' });
-        const [p, n] = await Promise.all([placarDoGrupo(grupo), mapa.notas(grupo)]);
-        res.json({ ...p, notas: n });
+        // O nome vai junto: placarDoGrupo não o conhece, e sem ele o detalhe
+        // e o e-mail de teste saíam com nome vazio.
+        const [p, n, { rows: nm }] = await Promise.all([
+            placarDoGrupo(grupo), mapa.notas(grupo),
+            pool.query(`SELECT MAX(nome) nome FROM afiliado_codigos WHERE grupo = $1`, [grupo]),
+        ]);
+        res.json({ ...p, nome: p.nome || (nm[0] && nm[0].nome) || null, notas: n });
     } catch (e) {
         console.error('[admin-afiliados] /detalhe:', e.message);
         res.status(500).json({ ok: false, motivo: e.message });
@@ -886,11 +896,11 @@ router.get('/semanal', async (req, res) => {
         const pfJoin = pf ? `AND m.plataforma = '${pf}'` : '';
         const { rows } = await poolLeitura.query(`
             WITH v AS (
-                SELECT m.grupo, t.created_at, (x->>'commission_amount')::numeric AS comissao
+                SELECT m.grupo, t.created_at, (${COMISSAO_USD}) AS comissao
                   FROM transactions t
                   CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
                   JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code' ${pfJoin}
-                 WHERE t.status = 'approved' AND ((x->>'affiliation_type_enum') = '5' OR (x->>'affiliation_type_enum_key') = 'affiliate')
+                 WHERE t.status = 'approved' AND ${EH_AFILIADO}
                    -- Os removidos ficam: é histórico real, e a saída deles
                    -- tem que aparecer na série como a queda que foi.
                    AND t.created_at > NOW() - INTERVAL '365 days'),
@@ -930,18 +940,21 @@ router.get('/origem', async (req, res) => {
         const dias = [1, 7, 30].includes(Number(req.query.dias)) ? Number(req.query.dias) : 7;
         const { rows } = await poolLeitura.query(`
             WITH t AS (
-                SELECT t.value::numeric AS valor, t.raw_data::jsonb AS rd,
-                       (SELECT x FROM jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
-                         WHERE x->>'affiliation_type_enum' = '5' OR x->>'affiliation_type_enum_key' = 'affiliate' LIMIT 1) AS af
+                -- A linha de afiliado entra por LATERAL (e não por subselect
+                -- escalar) pra comissão e casa em dólar serem calculadas aqui,
+                -- com a mesma conta do ranking.
+                SELECT t.value::numeric AS valor, af.x AS af,
+                       CASE WHEN af.x IS NULL THEN 0 ELSE (${comissaoUsdInline('af.x')}) END AS comissao_usd,
+                       (${casaUsdInline('af.x')}) AS casa_usd
                   FROM transactions t
+                  LEFT JOIN LATERAL (
+                      SELECT x FROM jsonb_array_elements(COALESCE(t.raw_data::jsonb -> 'commission', '[]'::jsonb)) x
+                       WHERE ${EH_AFILIADO} LIMIT 1) af ON TRUE
                  WHERE t.status = 'approved' AND t.value ~ '^[0-9.]+$'
                    AND t.created_at >= (date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo')
                                         - ($1::int - 1) * INTERVAL '1 day') AT TIME ZONE 'America/Sao_Paulo'),
             c AS (
-                SELECT t.valor, t.af, m.grupo, m.front,
-                       (SELECT COALESCE(SUM((y->>'commission_amount')::numeric), 0)
-                          FROM jsonb_array_elements(t.rd -> 'commission') y
-                         WHERE y->>'affiliation_type_enum' = '1') AS produtor
+                SELECT t.valor, t.af, t.comissao_usd, t.casa_usd, m.grupo, m.front
                   FROM t LEFT JOIN afiliado_codigos m ON m.codigo = t.af->>'affiliation_code' ${pfJoin})
             SELECT CASE WHEN af IS NULL THEN 'sem_afiliado'
                         WHEN grupo IS NULL THEN 'fora_do_mapa'
@@ -950,8 +963,8 @@ router.get('/origem', async (req, res) => {
                         ELSE 'upsell' END AS origem,
                    COUNT(*)::int AS vendas,
                    ROUND(SUM(valor), 2)::float8 AS bruto,
-                   ROUND(COALESCE(SUM((af->>'commission_amount')::numeric), 0), 2)::float8 AS comissao_afiliado,
-                   ROUND(SUM(produtor), 2)::float8 AS seu
+                   ROUND(COALESCE(SUM(comissao_usd), 0), 2)::float8 AS comissao_afiliado,
+                   ROUND(COALESCE(SUM(casa_usd), 0), 2)::float8 AS seu
               FROM c GROUP BY 1`, [dias, [...mapa.REMOVIDOS]]);
         res.json({ ok: true, dias, origens: rows });
     } catch (e) {

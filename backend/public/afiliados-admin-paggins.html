@@ -109,7 +109,7 @@
   .sub{color:var(--muted);font-size:15px;margin:0 0 24px;line-height:1.55}
 
   /* A marca mora DENTRO da coluna petróleo, como no painel, e é a mesma
-     lockup (logo+nome.png). */
+     lockup (logo-nome.png). */
   .brand{display:flex;flex-direction:column;align-items:flex-start;gap:11px;margin-bottom:26px}
   .brand-txt{min-width:0;display:block}
   .brand-lockup{display:block;flex:0 0 auto;height:64px;width:auto;max-width:none}
@@ -666,7 +666,7 @@
 
 <div id="loginBox" class="card hidden">
   <div class="login-marca">
-    <img src="/afiliados/assets/logo+nome.png" alt="ZappDetect">
+    <img src="/afiliados/assets/logo-nome.png" alt="ZappDetect">
   </div>
   <div class="login-corpo">
   <h1 style="font-size:22px">Acesso admin</h1>
@@ -683,7 +683,7 @@
 <div class="wrap hidden" id="app">
   <aside class="side">
     <div class="brand">
-      <img class="brand-lockup" src="/afiliados/assets/logo+nome.png" alt="ZappDetect">
+      <img class="brand-lockup" src="/afiliados/assets/logo-nome.png" alt="ZappDetect">
       <div class="brand-txt">
         <div class="tag">Admin do programa de afiliados</div>
       </div>
@@ -867,7 +867,7 @@
     <div id="cruzados" class="sub" style="margin:12px 0 0">carregando…</div>
     <div class="note">Primeiro = quem vendeu o front antes pra esse comprador; depois = quem vendeu de novo pra ele.
       Minutos de diferença é o comprador que viu dois anúncios e clicou nos dois; dias é remarketing em cima do
-      público do outro. Cada venda já pagou a comissão a quem a PerfectPay atribuiu; isto é pra ver padrão, não pra estornar.</div>
+      público do outro. Cada venda já pagou a comissão a quem o checkout atribuiu; isto é pra ver padrão, não pra estornar.</div>
   </details>
 
   </section>
@@ -1103,7 +1103,7 @@
         <input id="arq" type="file" accept=".xlsx,.csv,.xls,.txt" hidden>
         <div class="solta-txt">
           <b>Arraste o arquivo aqui</b> ou <button type="button" class="btn sec" id="btnEscolher">escolher arquivo</button>
-          <div class="note" style="margin-top:8px">O mesmo arquivo que você baixa da PerfectPay,
+          <div class="note" style="margin-top:8px">O mesmo arquivo que você baixa da plataforma de checkout (PerfectPay ou Paggins),
             sem editar nada. Aceita <code>.xlsx</code> e <code>.csv</code>. Eu acho as colunas pelo
             cabeçalho, e uso só as linhas com status <b>Ativo</b> e tipo <b>Afiliado</b>.</div>
         </div>
@@ -1128,7 +1128,7 @@
         </div>
         <div>
           <label for="nome">Nome <span style="color:var(--muted2)">(opcional)</span></label>
-          <input id="nome" type="text" placeholder="Como aparece na PerfectPay" autocomplete="off">
+          <input id="nome" type="text" placeholder="Como aparece no checkout" autocomplete="off">
         </div>
       </div>
 
@@ -1302,7 +1302,12 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var c = COT.brl.toFixed(2).replace(".", ",");
     return "Valores em reais pela cotação de US$ 1 = R$ " + c +
       (COT.em ? " (" + new Date(COT.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ")" : "") +
-      ". A PerfectPay mostra em dólar: pra conferir com o relatório dela, divida por " + c + ".";
+      ". Os checkouts registram em dólar: pra conferir com o relatório deles, divida por " + c + ". " +
+      // A Paggins cobra na moeda do comprador e manda a comissão nessa moeda;
+      // somada crua, a tela chegou a mostrar US$ 218 mil de comissão sobre
+      // US$ 7 mil de venda. Vale explicar a conta, porque o número da Paggins
+      // não vai bater centavo a centavo com o painel deles.
+      "Na Paggins a comissão é convertida pra dólar pela taxa (comissão ÷ valor cobrado na moeda do cliente) aplicada ao preço original.";
   }
 
   // Período do resumo e do ranking. Estado, alertas e "7 dias" não mudam com
@@ -1698,7 +1703,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var dt = function(iso){ return iso ? new Date(iso).toLocaleDateString("pt-BR") : ""; };
     var lin = PAINEL.afiliados.slice().sort(function(a, b){ return b.cp - a.cp || b.c30 - a.c30; });
     var cab = ["Posição", "Afiliado", "E-mail", "Código", "Estado", "Comissão R$", "Comissão US$", "Vendas no período",
-      "Vendas 7d", "Seu lucro R$", "Estorno %", "Última venda", "Último acesso ao painel", "Último contato"];
+      "Vendas 7d", "Casa R$", "Estorno %", "Última venda", "Último acesso ao painel", "Último contato"];
     var linhas = [cab.join(";")].concat(lin.map(function(a, i){
       var tot = (a.vp || 0) + (a.estornosp || 0);
       return [i + 1, a.nome || "", a.email || "", a.codigo_front || "", ESTADO_NOME[a.estado], num2(emReais(a.cp)), num2(a.cp),
@@ -1804,20 +1809,29 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var t = d.tentativas || [];
     var ult = d.ultimoRelatorio && d.ultimoRelatorio.em;
     var dias = ult ? Math.floor((Date.now() - new Date(ult).getTime()) / 864e5) : null;
-    var velho = dias == null || dias > 3;
+    // O relatório de afiliados é coisa da PerfectPay (e a data gravada é a do
+    // envio de lá). Afiliado Paggins entra pelo cadastro desta tela, então
+    // "relatório velho" aqui era um alerta permanente sem ação possível. Só
+    // sobra o que tem ação: quem tentou entrar e não está no mapa.
+    var velho = PLATAFORMA !== "paggins" && (dias == null || dias > 3);
     if (!t.length && !velho) return;
     var quando = ult ? (dias === 0 ? "hoje" : dias === 1 ? "ontem" : "há " + dias + " dias") : "sem registro";
+    var pg = PLATAFORMA === "paggins";
     var titulo = t.length
       ? "<b>" + t.length + (t.length === 1 ? " afiliado novo tentou entrar no painel e não está no mapa" : " afiliados novos tentaram entrar no painel e não estão no mapa") +
-        "</b> — suba o relatório de afiliados atualizado (último: " + quando + ")"
+        "</b> — " + (pg ? "cadastre o código dele em Afiliados" : "suba o relatório de afiliados atualizado (último: " + quando + ")")
       : "<b>Relatório de afiliados " + (ult ? "enviado " + quando : "sem registro de envio") + "</b> — afiliado novo sem venda só aparece depois dele";
     var corpo = t.map(function(x){
       return linhaAlerta(x.codigo + " · " + (x.email || "sem e-mail") + (x.nome_conhecido ? " (" + x.nome_conhecido + ")" : ""),
         "tentou " + quandoFoi(x.ultima).replace(/^(\d+)d$/, "há $1d") + (x.n > 1 ? " · " + x.n + " vezes" : ""));
     }).join("") +
-      "<div class='note'>Na PerfectPay, baixe o relatório de afiliados e envie em Manutenção do mapa. Ele traz todos os códigos de cada " +
-      "afiliado, produto por produto — o painel dele passa a abrir com todas as ofertas.</div>" +
-      "<div class='acoes' style='margin-top:8px'><button class='btn sec' type='button' id='btnAbreManut' style='padding:8px 14px;font-size:13px'>Enviar o relatório agora</button></div>";
+      (pg
+        ? "<div class='note'>Cadastre o afiliado com o código e o e-mail que ele usou, marcando os produtos que ele promove. " +
+          "O painel dele passa a abrir na hora.</div>"
+        : "<div class='note'>Na PerfectPay, baixe o relatório de afiliados e envie em Manutenção do mapa. Ele traz todos os códigos de cada " +
+          "afiliado, produto por produto — o painel dele passa a abrir com todas as ofertas.</div>") +
+      "<div class='acoes' style='margin-top:8px'><button class='btn sec' type='button' id='btnAbreManut' style='padding:8px 14px;font-size:13px'>" +
+      (pg ? "Cadastrar afiliado" : "Enviar o relatório agora") + "</button></div>";
     var el = alerta(t.length ? "" : "leve", titulo, corpo);
     if (t.length) el.open = true;
     box.appendChild(el);
@@ -2123,7 +2137,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         "% de toda a comissão de afiliado — fora desta tabela, que é só front.");
     }
     if (d.estornoPct != null) p.push("Estorno do programa: " + String(d.estornoPct).replace(".", ",") + "%.");
-    if (d.semVenda && d.semVenda.length){
+    // A lista de fronts sem venda vem do catálogo da PerfectPay (11 idiomas).
+    // Na Paggins o catálogo é o da aba Produtos, então "ninguém vendeu
+    // Instagram alemão" aqui era só ruído.
+    if (PLATAFORMA !== "paggins" && d.semVenda && d.semVenda.length){
       p.push("Sem nenhuma venda de front em 30 dias: " + d.semVenda.map(nomeFront).join(", ") + ".");
     }
     $("ofertasNota").textContent = p.join(" ");
@@ -2329,7 +2346,11 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       // colunas e dois botões de texto a tabela pedia 1.200px e cortava o
       // "Copiar link" em qualquer janela menor.
       "<th></th><th class='dir'>Vendas " + pc + " · 7d</th>" +
-      "<th class='dir'>Seu lucro</th><th class='dir'>Estorno</th><th class='dir'>Última venda</th>" +
+      // "Casa" é o mesmo nome da aba Vendas: o que sobra pra você depois da
+      // comissão do afiliado (na PerfectPay, a parte do produtor que o webhook
+      // manda; na Paggins, preço em dólar menos a comissão).
+      "<th class='dir' title='O que fica com a casa nas vendas dele: preço menos a comissão do afiliado'>Casa</th>" +
+      "<th class='dir'>Estorno</th><th class='dir'>Última venda</th>" +
       "<th class='dir'>Painel</th><th></th></tr></thead><tbody>";
     lin.forEach(function(a, i){
       var fatia = a.cp > 0
@@ -2359,9 +2380,9 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
         "<td class='trilha'>" + fatia + "</td>" +
         "<td class='dir celula" + (a.vp ? "" : " zero") + "' data-r='Vendas " + pc + " · 7d'>" +
           (a.vp ? a.vp.toLocaleString("pt-BR") + " <span style='color:var(--muted2)'>· " + (a.v7 || 0) + "</span>" : "—") + "</td>" +
-        // O que ficou pra você nas vendas dele: comissão de produtor, já sem a
-        // taxa da PerfectPay e sem a comissão do afiliado.
-        "<td class='dir celula" + (a.lucrop > 0 ? "" : " zero") + "' data-r='Seu lucro " + pc + "'>" +
+        // O que ficou pra você nas vendas dele, já sem a comissão do afiliado
+        // (e, na PerfectPay, sem a taxa da plataforma).
+        "<td class='dir celula" + (a.lucrop > 0 ? "" : " zero") + "' data-r='Casa " + pc + "'>" +
           (a.lucrop > 0 ? dinheiro(a.lucrop) : "—") + "</td>" +
         "<td class='dir celula" + (ep == null ? " zero" : "") + "' data-r='Estorno " + pc + "'" +
           (epAlto ? " style='color:var(--bad-txt);font-weight:600'" : "") + ">" +
@@ -2611,7 +2632,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       $("origem").innerHTML = html + "</tbody></table></div>";
       var af = (por.front ? por.front.vendas : 0) + (por.upsell ? por.upsell.vendas : 0) + (por.removidos ? por.removidos.vendas : 0);
       $("origemNota").textContent = (d.dias === 1 ? "Hoje" : "Nos últimos " + d.dias + " dias (hoje e os " + (d.dias - 1) + " anteriores)") +
-        ", horário de Brasília. Deve bater com o relatório da PerfectPay filtrado por data da venda e status aprovado. " +
+        ", horário de Brasília. Deve bater com o relatório do checkout filtrado por data da venda e status aprovado. " +
+        "\"Seu\" é o que fica com a casa: na Paggins, preço em dólar menos a comissão do afiliado; na PerfectPay, a parte do produtor. " +
         "Afiliados trouxeram " + (tot.vendas ? Math.round(100 * af / tot.vendas) : 0) + "% das vendas. " +
         "O resto desta tela conta só os afiliados ativos, por isso os números de lá são menores.";
     }).catch(function(e){ $("origem").textContent = "Não consegui carregar: " + e.message; });
