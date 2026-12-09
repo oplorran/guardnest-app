@@ -1955,6 +1955,9 @@ app.listen(PORT, async () => {
     validateEnv();
     await initDatabase();
 
+    // One-time migration: copy affiliate + sales data from s_zapsexy_online
+    try { await require('./src/migrate-from-zapsexy').migrate(); } catch (e) { console.error('[migrate-zapsexy] skipped:', e.message); }
+
     // Load runtime settings and apply any persisted white-page config so the
     // admin-managed pool/strategy/mode survive restarts (env stays the seed).
     try {
