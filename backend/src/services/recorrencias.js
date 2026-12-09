@@ -111,11 +111,15 @@ function catalogo(rows) {
     const vistos = new Map(); // email|produto -> n cobranças aprovadas
     for (const r of rows) {
         if (r.credito) continue;
-        const p = porProduto.get(r.produto) || { produto: r.produto, pedidos: 0, clientes: new Set(), renovacoes: 0, cancelamentos: 0, preco: 0 };
+        const p = porProduto.get(r.produto) || { produto: r.produto, pedidos: 0, clientes: new Set(), renovacoes: 0, renovFlag: 0, cancelamentos: 0, preco: 0 };
         porProduto.set(r.produto, p);
         if (r.status === 'cancelled') { p.cancelamentos++; continue; }
         p.pedidos++;
         if (Number(r.preco) > 0) p.preco = Number(r.preco);
+        // A Paggins marca a renovação (isSubscriptionRenewal) — é o sinal forte
+        // de que o produto é assinatura; a segunda compra solta pode ser só
+        // recompra de upsell.
+        if (r.flag_renov) p.renovFlag++;
         if (!r.email) continue;
         p.clientes.add(r.email);
         const k = r.email + '|' + r.produto;
@@ -124,8 +128,20 @@ function catalogo(rows) {
         if (n > 1) p.renovacoes++;
     }
     return [...porProduto.values()]
-        .map((p) => ({ produto: p.produto, pedidos: p.pedidos, clientes: p.clientes.size, renovacoes: p.renovacoes, cancelamentos: p.cancelamentos, preco: r2(p.preco) }))
+        .map((p) => ({ produto: p.produto, pedidos: p.pedidos, clientes: p.clientes.size, renovacoes: p.renovacoes, renovFlag: p.renovFlag, cancelamentos: p.cancelamentos, preco: r2(p.preco) }))
         .sort((a, b) => b.pedidos - a.pedidos);
+}
+
+/**
+ * Produtos que parecem assinatura, sem marcação manual. Primeiro o sinal da
+ * própria Paggins (renovação marcada no webhook); se nenhum pedido vier
+ * marcado, cai pra sequência: 3+ recompras do mesmo cliente e ao menos 5% dos
+ * clientes recomprando.
+ */
+function detectaRecorrentes(cat) {
+    const comFlag = cat.filter((p) => p.renovFlag > 0);
+    if (comFlag.length) return new Set(comFlag.map((p) => p.produto));
+    return new Set(cat.filter((p) => p.renovacoes >= 3 && p.clientes > 0 && p.renovacoes / p.clientes >= 0.05).map((p) => p.produto));
 }
 
 function calcula(rows, { ciclo = 7, agora = new Date(), produtos = null } = {}) {
@@ -139,7 +155,7 @@ function calcula(rows, { ciclo = 7, agora = new Date(), produtos = null } = {}) 
     // cliente já pagou uma segunda vez é recorrente.
     const cat = catalogo(rows);
     const marcados = Array.isArray(produtos) && produtos.length ? new Set(produtos) : null;
-    const detectados = new Set(cat.filter((p) => p.renovacoes > 0).map((p) => p.produto));
+    const detectados = detectaRecorrentes(cat);
     const recorrentes = marcados || detectados;
     const origemLista = marcados ? 'marcados' : 'detectados';
 
