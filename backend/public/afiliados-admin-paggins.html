@@ -859,7 +859,7 @@
     <details class="card" id="recConfig">
       <summary style="cursor:pointer;color:var(--muted);font-size:14px">Quais produtos são assinatura <span class="sub" id="recConfigResumo" style="margin:0 0 0 6px;font-size:12.5px"></span></summary>
       <div class="note" style="margin-top:10px">Na Paggins só alguns produtos são recorrentes. Marque quais. Enquanto nada estiver marcado,
-        vale a detecção automática: produto em que algum cliente já pagou uma segunda vez conta como assinatura.</div>
+        vale a detecção automática: produto com renovação marcada pela própria Paggins no webhook conta como assinatura.</div>
       <div id="recProdutos" style="margin-top:12px"></div>
       <div class="row" style="margin-top:12px;align-items:flex-end">
         <div style="flex:0 0 auto"><label for="recCiclo">Ciclo de cobrança</label>
@@ -2050,8 +2050,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       : "· automático (" + prods.filter(function(x){ return x.recorrente; }).length + " detectados)";
     $("recProdutos").innerHTML = "<div class='rec-prod'>" + prods.map(function(x){
       return "<label><input type='checkbox' value='" + esc(x.produto) + "'" + (x.recorrente ? " checked" : "") + "><span>" + esc(x.produto) +
-        "<small>" + nBR(x.pedidos) + " pedidos · " + nBR(x.clientes) + " clientes · " + nBR(x.renovacoes) + " renovações vistas" +
-        (x.detectado ? " · detectado como assinatura" : "") + (x.preco ? " · " + dinheiro(x.preco) : "") + "</small></span></label>";
+        "<small>" + nBR(x.pedidos) + " pedidos · " + nBR(x.clientes) + " clientes · " + nBR(x.renovFlag || 0) + " renovações marcadas pela Paggins · " +
+        nBR(x.renovacoes) + " recompras" + (x.detectado ? " · <b>detectado como assinatura</b>" : "") + (x.preco ? " · " + dinheiro(x.preco) : "") + "</small></span></label>";
     }).join("") + "</div>";
     if (d.config && d.config.ciclo) $("recCiclo").value = String(d.config.ciclo);
 
