@@ -369,6 +369,35 @@
   .sit.hoje{color:var(--info-txt)} .sit.hoje::before{background:var(--accent)}
   .sit.atraso{color:var(--warn-txt)} .sit.atraso::before{background:var(--warn)}
   .sit.cancelada,.sit.estornada,.sit.perdida{color:var(--bad-txt)} .sit.cancelada::before,.sit.estornada::before,.sit.perdida::before{background:var(--bad)}
+  .sit.hoje{color:var(--ok-forte)} .sit.hoje::before{background:var(--ok-forte);box-shadow:0 0 0 3px var(--ok-halo)}
+  .sit.atraso.f2{color:var(--warn-txt)} .sit.atraso.f3{color:var(--bad-txt)} .sit.atraso.f3::before{background:var(--bad)}
+  .nums.rec5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .nums.rec5 .num.forte{grid-column:span 1}
+  @media (max-width:1099px){ .nums.rec5{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  @media (max-width:620px){ .nums.rec5{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .rec-dia .col i.cn{background:var(--bad);opacity:.7;border-radius:0 0 3px 3px}
+  .rec-dia2{display:flex;gap:3px;height:22px;align-items:flex-start;margin-top:2px}
+  .rec-dia2 .col{flex:1;min-width:0;height:100%}
+  .rec-dia2 .col i{display:block;background:var(--bad);opacity:.65;border-radius:0 0 3px 3px}
+  .agenda button.pico{border-color:var(--accent);background:var(--info-bg2)}
+  .agenda button.pico b{color:var(--info-txt)}
+  .rec-ret{display:flex;gap:6px;align-items:flex-end;height:150px;margin-top:4px}
+  .rec-ret .col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .rec-ret .col b{font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:4px}
+  .rec-ret .col i{display:block;width:100%;max-width:64px;background:var(--ok);border-radius:4px 4px 0 0;min-height:3px;opacity:.9}
+  .rec-ret .col i.c0{background:var(--accent);opacity:.5}
+  .rec-ret .col span{font-size:11px;color:var(--muted2);margin-top:5px;text-align:center;white-space:nowrap}
+  .rec-ferr{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-top:12px}
+  @media (max-width:899px){ .rec-ferr{grid-template-columns:1fr 1fr} }
+  .rec-ferr select,.rec-ferr input{margin:0}
+  .rec-prod .mais{flex:1 1 100%;text-align:center}
+  .rec-prod label.off{opacity:.75}
+  .clicavel{cursor:pointer;text-decoration:underline dotted var(--muted2);text-underline-offset:3px}
+  .clicavel:hover{color:var(--accent)}
+  .chips button.chip{font-family:inherit;cursor:pointer;color:var(--muted);font-size:13px}
+  .chips button.chip.on{border-color:var(--accent);background:var(--info-bg);color:var(--info-txt)}
+  .chips .chip.faixa1 i{background:var(--warn)} .chips .chip.faixa2 i{background:#e07b1a} .chips .chip.faixa3 i{background:var(--bad)}
+  .chips .chip.canc i{background:var(--bad)} .chips .chip.perd i{background:var(--muted2)}
   .agenda{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .agenda button{font-family:inherit;cursor:pointer;background:var(--panel2);border:1px solid var(--line);
     color:var(--muted);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600}
@@ -851,14 +880,19 @@
       <div class="filtros">
         <span class="sub" id="recAtualizado" style="margin:0;font-size:12.5px;align-self:center">carregando…</span>
         <button type="button" id="btnRecAtualiza" title="Recarregar agora (também atualiza sozinho a cada minuto)">Atualizar</button>
+        <button type="button" id="btnRecCsv" title="Baixar a lista filtrada em CSV">Exportar CSV</button>
         <button type="button" id="btnRecConfig">Produtos de assinatura</button>
       </div>
     </div>
-    <p class="sub" style="margin:0 0 14px">Assinaturas semanais da Paggins: o que entra hoje, quantas estão ativas, quem renova e o que vem pela frente.</p>
+    <p class="sub" style="margin:0 0 14px">Assinaturas semanais da Paggins: o que entra hoje, quem é assinante de verdade, quem renova e o que vem pela frente.</p>
 
-    <details class="card" id="recConfig">
-      <summary style="cursor:pointer;color:var(--muted);font-size:14px">Quais produtos são assinatura <span class="sub" id="recConfigResumo" style="margin:0 0 0 6px;font-size:12.5px"></span></summary>
-      <div class="note" style="margin-top:10px">Na Paggins só alguns produtos são recorrentes. Marque quais. Enquanto nada estiver marcado,
+    <!-- Configuração: só aparece pelo botão do cabeçalho. -->
+    <div class="card" id="recConfig" hidden>
+      <div class="topo">
+        <label style="margin:0">Quais produtos são assinatura <span class="sub" id="recConfigResumo" style="margin:0 0 0 6px;font-size:12.5px"></span></label>
+        <button type="button" class="mini" id="btnRecConfigFecha">Fechar</button>
+      </div>
+      <div class="note" style="margin-top:8px">Na Paggins só alguns produtos são recorrentes. Marque quais. Enquanto nada estiver marcado,
         vale a detecção automática: produto com renovação marcada pela própria Paggins no webhook conta como assinatura.</div>
       <div id="recProdutos" style="margin-top:12px"></div>
       <div class="row" style="margin-top:12px;align-items:flex-end">
@@ -868,14 +902,11 @@
         <div style="flex:0 0 auto"><label>&nbsp;</label><button class="btn sec" id="btnRecAuto" type="button" title="Apaga a marcação e volta pra detecção automática">Voltar ao automático</button></div>
       </div>
       <div id="recConfigSaida" class="note"></div>
-    </details>
+    </div>
 
     <div class="card" id="secRecHoje">
-      <div class="topo" style="margin-bottom:12px">
-        <label style="margin:0">Hoje · <span id="recHojeData"></span></label>
-        <span class="sub" style="margin:0;font-size:12.5px" id="recHojeHora"></span>
-      </div>
-      <div class="nums k4" id="recHoje"></div>
+      <label style="margin:0 0 12px">Hoje · <span id="recHojeData"></span></label>
+      <div class="nums rec5" id="recHoje"></div>
       <div class="rec-prog" id="recHojeBarra"></div>
       <div class="note" id="recHojeNota"></div>
     </div>
@@ -883,17 +914,21 @@
     <div class="card" id="secRecBase">
       <label style="margin:0 0 12px">Base de assinantes</label>
       <div class="nums k4" id="recBase"></div>
+      <div class="chips" id="recBaseChips"></div>
       <div class="note" id="recBaseNota"></div>
     </div>
 
     <div class="card">
       <label style="margin:0 0 4px">Próximos 7 dias · cobranças previstas</label>
       <div class="agenda" id="recAgenda"></div>
-      <div class="note">Clique num dia pra ver quem vence nele, na lista lá embaixo. Soma considera que todo mundo renova; a previsão com a taxa real está abaixo.</div>
+      <div class="note" id="recAgendaNota">Clique num dia pra ver quem vence nele. O valor é se todos pagarem; passe o mouse pra ver o esperado pela taxa de renovação.</div>
     </div>
 
     <div class="card">
-      <label style="margin:0 0 12px">Entrou por dia · últimos 30 dias</label>
+      <div class="topo" style="margin-bottom:10px">
+        <label style="margin:0">Renovações por dia · últimos 30 dias</label>
+        <span class="sub" id="recSerieMax" style="margin:0;font-size:12px"></span>
+      </div>
       <div id="recSerie"></div>
       <div class="note" id="recSerieNota"></div>
     </div>
@@ -902,19 +937,31 @@
       <div class="card">
         <label style="margin:0 0 12px">Quem renova · por ciclo</label>
         <div id="recCiclos"></div>
-        <div class="note">Taxa = das assinaturas que chegaram no vencimento daquela renovação (já com 3 dias de folga), quantas pagaram.
+        <div class="note">Das assinaturas que chegaram ao vencimento daquela renovação (3 dias de folga) ou cancelaram antes, quantas pagaram.
           A 1ª renovação é a segunda cobrança da vida da assinatura.</div>
       </div>
       <div class="card">
-        <label style="margin:0 0 12px">Previsão · 8 semanas</label>
-        <div id="recPrevisao"></div>
-        <div class="note" id="recPrevisaoNota"></div>
+        <label style="margin:0 0 12px">De 100 assinaturas novas, quantas continuam</label>
+        <div id="recRetencao"></div>
+        <div class="note" id="recRetencaoNota"></div>
       </div>
+    </div>
+
+    <div class="card">
+      <label style="margin:0 0 12px">Previsão · 8 semanas</label>
+      <div id="recPrevisao"></div>
+      <div class="note" id="recPrevisaoNota"></div>
     </div>
 
     <div class="card">
       <label style="margin:0 0 12px">Por produto</label>
       <div id="recPorProduto"></div>
+      <div class="note">"Assinantes · 1ª sem." separa, entre as ativas, quem já renovou e quem ainda está na primeira semana. "1ª renov." é a taxa da primeira renovação do produto (e a amostra).</div>
+    </div>
+    <div class="card">
+      <label style="margin:0 0 12px">Por afiliado</label>
+      <div id="recPorAfiliado"></div>
+      <div class="note">Só assinaturas com código de afiliado na primeira cobrança. "1ª renov." é a taxa da primeira renovação do tráfego dele — é o que diz se o afiliado traz assinante ou só primeira compra.</div>
     </div>
 
     <div class="card">
@@ -922,13 +969,26 @@
         <label style="margin:0">Assinaturas <span class="sub" id="recListaResumo" style="margin:0 0 0 6px;font-size:12.5px"></span></label>
         <div class="filtros" id="recFiltros">
           <button type="button" data-f="ativa" class="on">Ativas</button>
+          <button type="button" data-f="renovou">Assinantes</button>
+          <button type="button" data-f="novata">1ª semana</button>
           <button type="button" data-f="hoje">Vencem hoje</button>
           <button type="button" data-f="atraso">Em atraso</button>
           <button type="button" data-f="cancelada">Canceladas</button>
           <button type="button" data-f="todas">Todas</button>
         </div>
       </div>
-      <div class="row" style="margin:10px 0 0"><div><input id="recBusca" type="search" placeholder="Buscar por e-mail, nome, produto ou afiliado" autocomplete="off"></div></div>
+      <div class="rec-ferr">
+        <input id="recBusca" type="search" placeholder="Buscar por e-mail, nome, produto ou afiliado" autocomplete="off">
+        <select id="recFProduto"><option value="">Todos os produtos</option></select>
+        <select id="recFAfiliado"><option value="">Todos os afiliados</option></select>
+        <select id="recOrdem">
+          <option value="proxima">Ordenar: próxima cobrança</option>
+          <option value="valor">Ordenar: maior valor</option>
+          <option value="pagas">Ordenar: mais cobranças pagas</option>
+          <option value="total">Ordenar: maior total pago</option>
+          <option value="ultima">Ordenar: última cobrança (recente)</option>
+        </select>
+      </div>
       <div id="recLista" class="sub" style="margin:12px 0 0">carregando…</div>
       <div class="paginacao" id="recPag"></div>
     </div>
@@ -1929,8 +1989,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   var REC = null;
   var recFiltro = "ativa";
   var recDia = null;       // dia escolhido na agenda (YYYY-MM-DD) ou null
+  var recFaixa = null;     // faixa de atraso escolhida nos chips ('1-3' etc.)
   var recPag = 1;
   var REC_POR_PAG = 20;
+  var recMostraTodosProd = false;
   function carregaRecorrencias(){
     return api("/api/admin/afiliados/recorrencias").then(function(d){
       if (!d || !d.ok){ $("recLista").textContent = "Não consegui carregar" + (d && d.motivo ? ": " + d.motivo : "") + "."; return; }
@@ -1940,119 +2002,203 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   }
   function pct(a, b){ return b ? Math.round(100 * a / b) : 0; }
   function nBR(n){ return (n || 0).toLocaleString("pt-BR"); }
+  function pctBR(v){ return v == null ? "—" : String(v).replace(".", ",") + "%"; }
+  function dinheiroCurto(v){
+    var r = emReais(v);
+    if (r >= 1000) return "R$ " + (r / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil";
+    return dinheiro(v);
+  }
+  function nomeAf(cod){
+    if (!cod) return "—";
+    var n = REC && REC.afiliadosNomes && REC.afiliadosNomes[cod];
+    return n ? n : cod;
+  }
+  function diaCurtoSemana(iso){
+    var d = new Date(iso + "T12:00:00Z");
+    var hoje = diaSP(new Date());
+    if (iso === hoje) return "hoje";
+    if (iso === diaMais(1)) return "amanhã";
+    var w = d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short" }).replace(".", "");
+    return w.charAt(0).toUpperCase() + w.slice(1) + " " + iso.slice(8, 10);
+  }
   function pintaRecAba(){
     var d = REC; if (!d) return;
     var h = d.hoje_, r = d.resumo;
-    $("recAtualizado").textContent = "atualizado às " + d.hora + " · a cada minuto";
+    $("recAtualizado").textContent = "atualizado às " + d.hora + " (Brasília) · a cada minuto";
     $("recHojeData").textContent = new Date(d.hoje + "T12:00:00Z").toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long" });
-    $("recHojeHora").textContent = "até " + d.hora + " (Brasília)";
     var nav = $("navRecHoje"); if (nav) nav.textContent = h.restantes ? String(h.restantes) : "";
 
-    // ---- hoje ----
-    var faltam = h.restantes || 0;
-    var vsOntem = "";
+    // ---- hoje: previsto → entrou → falta → novas → canceladas ----
+    var vsOntem = "", cls = "";
     if (h.ontemAteAgora.renov || h.realizadas){
       var dif = h.ontemAteAgora.renov ? Math.round(100 * (h.realizadas - h.ontemAteAgora.renov) / h.ontemAteAgora.renov) : null;
-      vsOntem = dif == null ? "ontem até esta hora: " + h.ontemAteAgora.renov
-        : (Math.abs(dif) < 5 ? "igual a ontem até esta hora" : (dif > 0 ? "↑ " : "↓ ") + Math.abs(dif) + "% vs ontem até esta hora (" + h.ontemAteAgora.renov + ")");
+      if (dif == null) vsOntem = "ontem até esta hora: " + h.ontemAteAgora.renov;
+      else if (Math.abs(dif) < 5) vsOntem = "igual a ontem até esta hora";
+      else { vsOntem = (dif > 0 ? "↑ " : "↓ ") + Math.abs(dif) + "% vs ontem até esta hora (" + h.ontemAteAgora.renov + ")"; cls = dif > 0 ? "sobe" : "desce"; }
     }
-    $("recHoje").innerHTML =
-      numSub(dinheiro(h.realizadasValor), "entrou hoje (renovações)", { txt: nBR(h.realizadas) + " cobranças · " + vsOntem, cls: vsOntem.indexOf("↑") === 0 ? "sobe" : vsOntem.indexOf("↓") === 0 ? "desce" : "" }, true) +
-      numSub(dinheiro(h.previstasValor), "previsto pra hoje", { txt: nBR(h.previstas) + " vencem hoje · faltam " + nBR(faltam) + " (" + dinheiro(h.restantesValor) + ")" }) +
-      numSub(dinheiro(h.novasValor), "novas assinaturas hoje", { txt: nBR(h.novas) + " primeiras cobranças · ontem " + nBR(h.ontem.novas) }) +
-      numSub(String(h.canceladas), "canceladas hoje", { txt: (h.estornos ? h.estornos + " estornos · " : "") + "ontem " + nBR(h.ontem.canc) + " canceladas" });
     var p = pct(h.realizadas, h.previstas);
+    $("recHoje").innerHTML =
+      numSub(dinheiro(h.previstasValor), "previsto pra hoje", { txt: nBR(h.previstas) + " cobranças vencem hoje" }) +
+      numSub(dinheiro(h.realizadasValor), "entrou até agora", { txt: nBR(h.realizadas) + " renovações · " + vsOntem, cls: cls }, true) +
+      numSub(dinheiro(h.restantesValor), "ainda falta", { txt: nBR(h.restantes) + " cobranças · esperado pela taxa " + dinheiro(h.restantesEsperado) }) +
+      numSub(dinheiro(h.novasValor), "novas assinaturas", { txt: nBR(h.novas) + " primeiras cobranças · ontem " + nBR(h.ontem.novas) }) +
+      numSub(String(h.canceladas), "canceladas hoje", { txt: (h.estornos ? h.estornos + " estornos · " : "") + "ontem " + nBR(h.ontem.canc), cls: h.canceladas > h.ontem.canc ? "desce" : "" });
     $("recHojeBarra").innerHTML = "<div class='trilha-h'><i style='width:" + Math.min(100, p) + "%'></i></div>" +
-      "<small>" + p + "% das cobranças previstas pra hoje já entraram (" + nBR(h.realizadas) + " de " + nBR(h.previstas) + "). Renovação atrasada que volta hoje também entra aqui.</small>";
-    $("recHojeNota").textContent = "Previsto = quem já renovou hoje mais as ativas cuja última cobrança foi há " + d.ciclo + " dias e ainda não pagaram. " +
-      "Entrou = segunda cobrança em diante do mesmo e-mail + produto, aprovada hoje. Ontem inteiro: " +
-      nBR(h.ontem.renov) + " renovações (" + dinheiro(h.ontem.renovValor) + ") e " + nBR(h.ontem.novas) + " novas.";
+      "<small>" + p + "% do previsto já entrou (" + nBR(h.realizadas) + " de " + nBR(h.previstas) + "). Ontem inteiro: " + nBR(h.ontem.renov) + " renovações, " + dinheiro(h.ontem.renovValor) + ".</small>";
+    $("recHojeNota").textContent = "Previsto = assinaturas cuja última cobrança foi há " + d.ciclo + " dias (as que já renovaram hoje incluídas). Renovação atrasada que volta hoje também conta como entrada.";
 
-    // ---- base ----
+    // ---- base: assinantes × 1ª semana, receita esperada, taxas ----
+    var t1 = (d.taxasCiclo || []).find(function(c){ return c.ciclo === 1; });
+    var t2 = (d.taxasCiclo || []).find(function(c){ return c.ciclo === 2; });
     $("recBase").innerHTML =
-      numSub(nBR(r.ativas), "assinaturas ativas", { txt: dinheiro(r.receitaCiclo) + " por ciclo de " + d.ciclo + " dias" }, true) +
-      numSub(dinheiro(r.receitaMes), "receita recorrente / mês", { txt: "se todas as ativas renovarem (" + (d.ciclo === 7 ? "4,33" : (30 / d.ciclo).toFixed(1)) + " ciclos)" }) +
-      numSub(nBR(r.atraso), "em atraso", { txt: dinheiro(r.atrasoValor) + " · venceram e não pagaram (até 2 ciclos)" }) +
-      numSub(r.taxaGeral == null ? "—" : String(r.taxaGeral).replace(".", ",") + "%", "taxa de renovação · 30 d", { txt: nBR(r.taxaAmostra) + " vencimentos · " + nBR(r.canceladas7) + " canceladas em 7 d" });
-    $("recBaseNota").textContent = "Últimos 7 dias: " + nBR(r.renov7) + " renovações (" + dinheiro(r.renov7V) + "); 30 dias: " + nBR(r.renov30) + " (" + dinheiro(r.renov30V) + "). " +
-      "Fora da base: " + nBR(r.perdidas) + " perdidas (mais de 2 ciclos sem pagar), " + nBR(r.canceladas) + " canceladas, " + nBR(r.estornadas) + " estornadas. " +
-      (d.origemLista === "detectados" ? "Produtos de assinatura detectados automaticamente — marque os certos em \"Produtos de assinatura\"." : "Produtos de assinatura: os marcados por você.");
+      numSub(nBR(r.renovaram), "assinantes (já renovaram)", { txt: dinheiro(r.renovaramValor) + " por ciclo · renovam a " + pctBR(t2 ? t2.taxa : null) + " na 2ª" }, true) +
+      numSub(nBR(r.novatas), "na 1ª semana (ainda não testadas)", { txt: dinheiro(r.novatasValor) + " por ciclo · só " + pctBR(t1 ? t1.taxa : null) + " passam" }) +
+      numSub(dinheiro(r.receitaMesEsperada), "receita esperada · 30 dias", { txt: "se todas renovassem: " + dinheiro(r.receitaMesCheia) }) +
+      numSub(pctBR(r.taxaGeral), "taxa de renovação · 30 d", { txt: nBR(r.taxaAmostra) + " vencimentos · " + nBR(r.renov30) + " renovações (" + dinheiro(r.renov30V) + ")" });
+    var fx = r.atrasoFaixas || {};
+    var chip = function(cls, f, n, rot, title){
+      return "<button type='button' class='chip " + cls + (recFaixa === f ? " on" : "") + "' data-faixa='" + (f || "") + "' title='" + esc(title || "") + "'><i></i>" + rot + " <b>" + nBR(n) + "</b></button>";
+    };
+    $("recBaseChips").innerHTML =
+      chip("faixa1", "1-3", fx["1-3"], "atraso 1–3 dias", "Venceu há pouco: ainda recuperável") +
+      chip("faixa2", "4-7", fx["4-7"], "atraso 4–7 dias", "Uma semana sem pagar") +
+      chip("faixa3", "8-14", fx["8-14"], "atraso 8–14 dias", "Quase perdida") +
+      chip("canc", "cancelada", r.canceladas7, "canceladas em 7 d", "Cancelamentos nos últimos 7 dias") +
+      chip("perd", "perdida", r.perdidas, "perdidas", "Mais de 2 ciclos sem pagar");
+    $("recBaseChips").querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        var f = b.getAttribute("data-faixa");
+        if (f === "cancelada" || f === "perdida"){ recFiltro = f; recFaixa = null; }
+        else { recFiltro = "atraso"; recFaixa = recFaixa === f ? null : f; }
+        recDia = null; recPag = 1; pintaRecFiltros(); pintaRecLista(); pintaRecAgendaOn();
+        $("recBaseChips").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-faixa") === recFaixa); });
+        $("recLista").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+    $("recBaseNota").textContent = nBR(r.ativas) + " ativas no total (" + dinheiro(r.ativasValor) + " por ciclo de " + d.ciclo + " dias). " +
+      "Em atraso: " + nBR(r.atraso) + " (" + dinheiro(r.atrasoValor) + "). Estornadas: " + nBR(r.estornadas) + ". " +
+      (d.origemLista === "detectados" ? "Produtos de assinatura detectados pela marcação da Paggins — confira em \"Produtos de assinatura\"." : "Produtos de assinatura: os marcados por você.");
 
     // ---- agenda ----
+    var maxAg = Math.max.apply(null, d.agenda.map(function(a){ return a.n; })) || 0;
     $("recAgenda").innerHTML = d.agenda.map(function(a){
-      return "<button type='button' data-d='" + a.d + "' class='" + (recDia === a.d ? "on" : "") + "'><b>" + nBR(a.n) + "</b> " + esc(rotuloDia(a.d + "T12:00:00Z")) +
-        "<small>" + dinheiro(a.valor) + "</small></button>";
+      return "<button type='button' data-d='" + a.d + "' class='" + (recDia === a.d ? "on" : "") + (a.n === maxAg && maxAg > 0 ? " pico" : "") +
+        "' title='" + esc(nBR(a.n) + " cobranças · " + dinheiro(a.valor) + " se todas pagarem · esperado " + dinheiro(a.esperado)) + "'>" +
+        "<b>" + nBR(a.n) + "</b> " + esc(diaCurtoSemana(a.d)) + " · " + dinheiroCurto(a.valor) + "</button>";
     }).join("");
     $("recAgenda").querySelectorAll("button").forEach(function(b){
       b.addEventListener("click", function(){
         var dd = b.getAttribute("data-d");
         recDia = recDia === dd ? null : dd;
-        recFiltro = recDia ? "dia" : "ativa";
-        recPag = 1;
-        pintaRecFiltros(); pintaRecLista();
-        $("recAgenda").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-d") === recDia); });
+        recFiltro = recDia ? "dia" : "ativa"; recFaixa = null; recPag = 1;
+        pintaRecFiltros(); pintaRecLista(); pintaRecAgendaOn();
+        if (recDia) $("recLista").scrollIntoView({ behavior: "smooth", block: "start" });
       });
     });
+    var totAg = d.agenda.reduce(function(t, a){ return t + a.valor; }, 0), espAg = d.agenda.reduce(function(t, a){ return t + a.esperado; }, 0);
+    $("recAgendaNota").textContent = "Nos 7 dias: " + dinheiro(totAg) + " se todas pagarem, " + dinheiro(espAg) + " esperado pela taxa de renovação. O dia em destaque é o pico. Clique num dia pra ver quem vence nele.";
 
-    // ---- série 30 dias ----
-    var s = d.serie, max = Math.max.apply(null, s.map(function(x){ return x.renovV + x.novasV; })) || 1;
+    // ---- série 30 dias: renovações em destaque, novas atrás, cancelamentos embaixo ----
+    var s = d.serie;
+    var maxR = Math.max.apply(null, s.map(function(x){ return x.renovV; })) || 1;
+    var maxN = Math.max.apply(null, s.map(function(x){ return x.novasV; })) || 1;
+    var maxC = Math.max.apply(null, s.map(function(x){ return x.canc; })) || 1;
+    $("recSerieMax").textContent = "topo da barra = " + dinheiro(maxR) + " em renovações";
     $("recSerie").innerHTML = "<div class='rec-dia'>" + s.map(function(x, i){
       var hj = i === s.length - 1;
       var t = x.d.slice(8, 10) + "/" + x.d.slice(5, 7) + ": " + nBR(x.renov) + " renovações (" + dinheiro(x.renovV) + ") · " + nBR(x.novas) + " novas (" + dinheiro(x.novasV) + ")" +
         (x.canc ? " · " + x.canc + " canceladas" : "") + (hj ? " · hoje, até agora" : "");
+      // Novas numa escala própria e bem apagadas: é contexto, não o assunto.
       return "<div class='col" + (hj ? " hj" : "") + "' title='" + esc(t) + "'>" +
-        "<i class='nv' style='height:" + (100 * x.novasV / max).toFixed(1) + "%'></i>" +
-        "<i class='rn' style='height:" + (100 * x.renovV / max).toFixed(1) + "%'></i></div>";
+        "<i class='nv' style='height:" + (60 * x.novasV / maxN).toFixed(1) + "%;opacity:.18'></i>" +
+        "<i class='rn' style='height:" + (100 * x.renovV / maxR).toFixed(1) + "%'></i></div>";
+    }).join("") + "</div><div class='rec-dia2'>" + s.map(function(x){
+      return "<div class='col' title='" + x.d.slice(8, 10) + "/" + x.d.slice(5, 7) + ": " + x.canc + " canceladas'><i style='height:" + (x.canc ? Math.max(15, 100 * x.canc / maxC) : 0).toFixed(0) + "%'></i></div>";
     }).join("") + "</div><div class='dia-r'>" + s.map(function(x, i){
       var mostra = (s.length - 1 - i) % 5 === 0;
       return "<span>" + (i === s.length - 1 ? "hoje" : mostra ? x.d.slice(8, 10) + "/" + x.d.slice(5, 7) : "") + "</span>";
-    }).join("") + "</div><div class='rec-leg'><span><i style='background:var(--ok)'></i>renovações</span><span><i style='background:var(--accent);opacity:.45'></i>novas assinaturas</span></div>";
+    }).join("") + "</div><div class='rec-leg'><span><i style='background:var(--ok)'></i>renovações (R$)</span><span><i style='background:var(--accent);opacity:.25'></i>novas assinaturas (escala própria)</span><span><i style='background:var(--bad);opacity:.65'></i>canceladas (embaixo)</span></div>";
     var semHoje = s.slice(0, -1);
     var mediaR = semHoje.reduce(function(t, x){ return t + x.renovV; }, 0) / (semHoje.length || 1);
     var melhor = semHoje.reduce(function(a, x){ return x.renovV > a.renovV ? x : a; }, semHoje[0] || { renovV: 0, d: d.hoje });
-    $("recSerieNota").textContent = "Média de " + dinheiro(mediaR) + " por dia em renovações (sem hoje); o melhor dia foi " +
-      melhor.d.slice(8, 10) + "/" + melhor.d.slice(5, 7) + ", com " + dinheiro(melhor.renovV) + ". Passe o mouse pra ver o dia.";
+    var u7 = s.slice(-7), a7 = s.slice(-14, -7);
+    var somaR = function(l){ return l.reduce(function(t, x){ return t + x.renovV; }, 0); };
+    var varSem = somaR(a7) ? Math.round(100 * (somaR(u7) - somaR(a7)) / somaR(a7)) : null;
+    $("recSerieNota").textContent = "Últimos 7 dias: " + nBR(r.renov7) + " renovações (" + dinheiro(r.renov7V) + ")" +
+      (varSem == null ? "" : ", " + (varSem >= 0 ? "+" : "") + varSem + "% sobre os 7 anteriores") + ". Média de " + dinheiro(mediaR) + " por dia; melhor dia " +
+      melhor.d.slice(8, 10) + "/" + melhor.d.slice(5, 7) + " (" + dinheiro(melhor.renovV) + "). Canceladas em 7 dias: " + nBR(r.canceladas7) + ".";
 
-    // ---- ciclos ----
-    // Ciclo com menos de 5 vencimentos não diz nada ("0% · 0 de 2") e assusta.
+    // ---- ciclos + retenção acumulada ----
     var tc = (d.taxasCiclo || []).filter(function(c){ return c.venceram >= 5; });
     $("recCiclos").innerHTML = tc.length ? "<div class='rec-ciclo'>" + tc.slice(0, 10).map(function(c){
       return "<span>" + c.ciclo + "ª renovação</span><div class='tr'><i class='" + (c.taxa < 50 ? "fraca" : "") + "' style='width:" + Math.min(100, c.taxa) + "%'></i></div>" +
-        "<small><b>" + String(c.taxa).replace(".", ",") + "%</b> · " + nBR(c.renovaram) + " de " + nBR(c.venceram) + "</small>";
+        "<small><b>" + pctBR(c.taxa) + "</b> · " + nBR(c.renovaram) + " de " + nBR(c.venceram) + "</small>";
     }).join("") + "</div>" : "<div class='sub' style='margin:0'>Ainda não há renovação vencida pra medir.</div>";
+    var ret = d.retencao || [];
+    $("recRetencao").innerHTML = ret.length > 1 ? "<div class='rec-ret'>" + ret.map(function(x){
+      return "<div class='col' title='" + esc(x.ciclo === 0 ? "assinaturas novas" : "após a " + x.ciclo + "ª renovação · amostra " + nBR(x.amostra)) + "'><b>" + pctBR(x.pct) + "</b>" +
+        "<i class='" + (x.ciclo === 0 ? "c0" : "") + "' style='height:" + Math.max(2, x.pct) + "%'></i><span>" + (x.ciclo === 0 ? "novas" : x.ciclo + "ª sem.") + "</span></div>";
+    }).join("") + "</div>" : "<div class='sub' style='margin:0'>Precisa de mais semanas de dado.</div>";
+    var ult = ret[ret.length - 1];
+    $("recRetencaoNota").textContent = ret.length > 1
+      ? "Curva acumulada: de cada 100 que começam, " + pctBR(ret[1].pct).replace("%", "") + " pagam a 1ª renovação" +
+        (ult && ult.ciclo > 1 ? " e " + pctBR(ult.pct).replace("%", "") + " chegam à " + ult.ciclo + "ª" : "") + ". Vida média estimada: " +
+        (ret.reduce(function(t, x){ return t + x.pct / 100; }, 0)).toFixed(1).replace(".", ",") + " cobranças por assinatura."
+      : "";
 
     // ---- previsão ----
     var sem = d.semanas || [];
     var totC = sem.reduce(function(t, w){ return t + w.valorCheio; }, 0), totE = sem.reduce(function(t, w){ return t + w.valorEsperado; }, 0);
-    $("recPrevisao").innerHTML = "<table class='semanas'><thead><tr><th>Semana</th><th class='dir'>Vencem</th><th class='dir'>Se todas pagarem</th><th class='dir'>Esperado</th></tr></thead><tbody>" +
+    var totN = sem.reduce(function(t, w){ return t + w.cobrancas; }, 0), totNE = sem.reduce(function(t, w){ return t + w.esperadas; }, 0);
+    $("recPrevisao").innerHTML = "<div class='rolar'><table class='semanas'><thead><tr><th>Semana</th><th class='dir'>Cobranças se todas pagarem</th><th class='dir'>R$ se todas pagarem</th><th class='dir'>Cobranças esperadas</th><th class='dir'>R$ esperado</th></tr></thead><tbody>" +
       sem.map(function(w){
-        return "<tr" + (w.agora ? " class='agora'" : "") + "><td>" + (w.agora ? "Esta · " : "") + curto(w.de) + "–" + curto(w.ate) + "</td>" +
+        return "<tr" + (w.agora ? " class='agora'" : "") + "><td style='white-space:nowrap'>" + (w.agora ? "Esta · " : "") + curto(w.de) + "–" + curto(w.ate) + "</td>" +
           "<td class='dir'>" + nBR(w.cobrancas) + "</td><td class='dir'>" + dinheiro(w.valorCheio) + "</td>" +
-          "<td class='dir money'>" + dinheiro(w.valorEsperado) + " <span style='color:var(--muted2);font-weight:400'>· " + nBR(w.esperadas) + "</span></td></tr>";
-      }).join("") + "</tbody><tfoot><tr><td>8 semanas</td><td class='dir'></td><td class='dir'>" + dinheiro(totC) + "</td><td class='dir money'>" + dinheiro(totE) + "</td></tr></tfoot></table>";
+          "<td class='dir'>" + nBR(w.esperadas) + "</td><td class='dir money'>" + dinheiro(w.valorEsperado) + "</td></tr>";
+      }).join("") + "</tbody><tfoot><tr><td>8 semanas</td><td class='dir'>" + nBR(totN) + "</td><td class='dir'>" + dinheiro(totC) + "</td><td class='dir'>" + nBR(totNE) + "</td><td class='dir money'>" + dinheiro(totE) + "</td></tr></tfoot></table></div>";
     $("recPrevisaoNota").textContent = "Esperado aplica a taxa de renovação de cada ciclo (1ª, 2ª, 3ª…) sobre cada assinatura ativa; ciclo sem amostra usa a última taxa conhecida. " +
-      "Nesta semana entra só o que ainda vai vencer. Atrasadas ficam de fora das duas colunas.";
+      "Nesta semana entra só o que ainda vai vencer. Atrasadas e novas assinaturas futuras ficam de fora — é o piso, não a meta.";
 
-    // ---- por produto ----
-    var pp = d.porProduto || [];
-    $("recPorProduto").innerHTML = pp.length
-      ? "<div class='rolar'><table><thead><tr><th>Produto</th><th class='dir'>Ativas</th><th class='dir'>Por ciclo</th><th class='dir'>Em atraso</th><th class='dir'>Canceladas</th><th class='dir'>Total vistas</th></tr></thead><tbody>" +
-        pp.map(function(x){
-          return "<tr><td>" + esc(x.produto) + "</td><td class='dir'>" + nBR(x.ativas) + "</td><td class='dir money'>" + dinheiro(x.valor) + "</td>" +
-            "<td class='dir'>" + nBR(x.atraso) + "</td><td class='dir'>" + nBR(x.canceladas) + "</td><td class='dir'>" + nBR(x.total) + "</td></tr>";
-        }).join("") + "</tbody></table></div>"
-      : "<div class='sub' style='margin:0'>Nenhum produto de assinatura com cobrança registrada.</div>";
+    // ---- por produto / por afiliado ----
+    var tabAgg = function(lista, campo, rotulo, nome){
+      if (!lista.length) return "<div class='sub' style='margin:0'>Nada ainda.</div>";
+      return "<div class='rolar'><table><thead><tr><th>" + rotulo + "</th><th class='dir'>Ativas</th><th class='dir'>Assinantes · 1ª sem.</th><th class='dir'>R$/ciclo</th><th class='dir'>1ª renov.</th><th class='dir'>Atraso</th><th class='dir'>Canc.</th></tr></thead><tbody>" +
+        lista.map(function(x){
+          var t1 = x.taxa1 == null ? "<span style='color:var(--muted2)'>—</span>" : "<b style='color:" + (x.taxa1 < 20 ? "var(--warn-txt)" : "var(--ok-suave)") + "'>" + pctBR(x.taxa1) + "</b> <span style='color:var(--muted2)'>· " + nBR(x.venceram1) + "</span>";
+          return "<tr><td>" + esc(nome(x[campo])) + "</td><td class='dir'>" + nBR(x.ativas) + "</td>" +
+            "<td class='dir'>" + nBR(x.renovaram) + " <span style='color:var(--muted2)'>· " + nBR(x.novatas) + "</span></td>" +
+            "<td class='dir money'>" + dinheiro(x.valor) + "</td><td class='dir'>" + t1 + "</td>" +
+            "<td class='dir'>" + nBR(x.atraso) + "</td><td class='dir'>" + nBR(x.canceladas) + "</td></tr>";
+        }).join("") + "</tbody></table></div>";
+    };
+    $("recPorProduto").innerHTML = tabAgg(d.porProduto || [], "produto", "Produto", function(x){ return x; });
+    $("recPorAfiliado").innerHTML = tabAgg((d.porAfiliado || []).slice(0, 15), "afiliado", "Afiliado", nomeAf);
+
+    // ---- filtros de produto e afiliado da lista ----
+    var selP = $("recFProduto"), selA = $("recFAfiliado");
+    var vp = selP.value, va = selA.value;
+    var prods = {}, afs = {};
+    (d.lista || []).forEach(function(x){ prods[x.produto] = (prods[x.produto] || 0) + 1; if (x.afiliado) afs[x.afiliado] = (afs[x.afiliado] || 0) + 1; });
+    selP.innerHTML = "<option value=''>Todos os produtos</option>" + Object.keys(prods).sort(function(a, b){ return prods[b] - prods[a]; }).map(function(k){
+      return "<option value='" + esc(k) + "'>" + esc(k) + " (" + nBR(prods[k]) + ")</option>"; }).join("");
+    selA.innerHTML = "<option value=''>Todos os afiliados</option><option value='__sem'>Sem afiliado</option>" + Object.keys(afs).sort(function(a, b){ return afs[b] - afs[a]; }).map(function(k){
+      return "<option value='" + esc(k) + "'>" + esc(nomeAf(k)) + " (" + nBR(afs[k]) + ")</option>"; }).join("");
+    selP.value = vp; selA.value = va;
 
     // ---- config de produtos ----
-    var prods = d.produtos || [];
-    $("recConfigResumo").textContent = d.origemLista === "marcados"
-      ? "· " + prods.filter(function(x){ return x.recorrente; }).length + " marcados"
-      : "· automático (" + prods.filter(function(x){ return x.recorrente; }).length + " detectados)";
-    $("recProdutos").innerHTML = "<div class='rec-prod'>" + prods.map(function(x){
-      return "<label><input type='checkbox' value='" + esc(x.produto) + "'" + (x.recorrente ? " checked" : "") + "><span>" + esc(x.produto) +
+    var prodsCfg = d.produtos || [];
+    var nRec = prodsCfg.filter(function(x){ return x.recorrente; }).length;
+    $("recConfigResumo").textContent = d.origemLista === "marcados" ? "· " + nRec + " marcados" : "· automático (" + nRec + " detectados)";
+    var visiveis = prodsCfg.filter(function(x){ return x.recorrente || recMostraTodosProd; });
+    var escondidos = prodsCfg.length - visiveis.length;
+    $("recProdutos").innerHTML = "<div class='rec-prod'>" + visiveis.map(function(x){
+      return "<label class='" + (x.recorrente ? "" : "off") + "'><input type='checkbox' value='" + esc(x.produto) + "'" + (x.recorrente ? " checked" : "") + "><span>" + esc(x.produto) +
         "<small>" + nBR(x.pedidos) + " pedidos · " + nBR(x.clientes) + " clientes · " + nBR(x.renovFlag || 0) + " renovações marcadas pela Paggins · " +
-        nBR(x.renovacoes) + " recompras" + (x.detectado ? " · <b>detectado como assinatura</b>" : "") + (x.preco ? " · " + dinheiro(x.preco) : "") + "</small></span></label>";
-    }).join("") + "</div>";
+        nBR(x.renovacoes) + " recompras" + (x.detectado ? " · <b>detectado</b>" : "") + (x.preco ? " · " + dinheiro(x.preco) : "") + "</small></span></label>";
+    }).join("") + (escondidos > 0 ? "<button type='button' class='mini mais' id='btnRecMaisProd'>Mostrar os outros " + escondidos + " produtos</button>" :
+      (recMostraTodosProd && prodsCfg.length > nRec ? "<button type='button' class='mini mais' id='btnRecMaisProd'>Esconder os não marcados</button>" : "")) + "</div>";
+    var bm = $("btnRecMaisProd");
+    if (bm) bm.addEventListener("click", function(){ recMostraTodosProd = !recMostraTodosProd; pintaRecAba(); });
     if (d.config && d.config.ciclo) $("recCiclo").value = String(d.config.ciclo);
 
     // ---- diagnóstico ----
@@ -2065,13 +2211,26 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
     pintaRecFiltros(); pintaRecLista();
   }
+  function pintaRecAgendaOn(){
+    $("recAgenda").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-d") === recDia); });
+  }
   function recListaFiltrada(){
     var l = (REC && REC.lista) || [];
     var q = ($("recBusca").value || "").trim().toLowerCase();
+    var fp = $("recFProduto").value, fa = $("recFAfiliado").value, ord = $("recOrdem").value;
     if (recFiltro === "dia" && recDia) l = l.filter(function(x){ return x.situacao === "ativa" && x.proximaDia === recDia; });
     else if (recFiltro === "hoje") l = l.filter(function(x){ return x.situacao === "ativa" && x.proximaDia === REC.hoje; });
+    else if (recFiltro === "renovou") l = l.filter(function(x){ return x.situacao === "ativa" && x.renovou; });
+    else if (recFiltro === "novata") l = l.filter(function(x){ return x.situacao === "ativa" && !x.renovou; });
+    else if (recFiltro === "atraso") l = l.filter(function(x){ return x.situacao === "atraso" && (!recFaixa || x.atrasoFaixa === recFaixa); });
     else if (recFiltro !== "todas") l = l.filter(function(x){ return x.situacao === recFiltro; });
-    if (q) l = l.filter(function(x){ return (x.email + " " + (x.cliente || "") + " " + x.produto + " " + (x.afiliado || "")).toLowerCase().indexOf(q) !== -1; });
+    if (fp) l = l.filter(function(x){ return x.produto === fp; });
+    if (fa === "__sem") l = l.filter(function(x){ return !x.afiliado; });
+    else if (fa) l = l.filter(function(x){ return x.afiliado === fa; });
+    if (q) l = l.filter(function(x){ return (x.email + " " + (x.cliente || "") + " " + x.produto + " " + (x.afiliado || "") + " " + nomeAf(x.afiliado)).toLowerCase().indexOf(q) !== -1; });
+    var by = { valor: function(a, b){ return b.valor - a.valor; }, pagas: function(a, b){ return b.pagas - a.pagas || b.total - a.total; },
+      total: function(a, b){ return b.total - a.total; }, ultima: function(a, b){ return b.ultima.localeCompare(a.ultima); } }[ord];
+    if (by) l = l.slice().sort(by);
     return l;
   }
   function pintaRecFiltros(){
@@ -2080,8 +2239,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   function pintaRecLista(){
     var l = recListaFiltrada();
     var hoje = REC.hoje;
-    $("recListaResumo").textContent = "· " + nBR(l.length) + (recFiltro === "dia" && recDia ? " vencem em " + rotuloDia(recDia + "T12:00:00Z") : "") +
-      " · " + dinheiro(l.reduce(function(t, x){ return t + x.valor; }, 0)) + " por ciclo";
+    var rotF = recFiltro === "dia" && recDia ? " vencem " + diaCurtoSemana(recDia) : recFiltro === "atraso" && recFaixa ? " em atraso " + recFaixa + " dias" : "";
+    $("recListaResumo").textContent = "· " + nBR(l.length) + rotF + " · " + dinheiro(l.reduce(function(t, x){ return t + x.valor; }, 0)) + " por ciclo";
     var pags = Math.max(1, Math.ceil(l.length / REC_POR_PAG));
     if (recPag > pags) recPag = pags;
     var fatia = l.slice((recPag - 1) * REC_POR_PAG, recPag * REC_POR_PAG);
@@ -2089,34 +2248,59 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       ? "<div class='rolar'><table><thead><tr><th>Cliente</th><th>Produto</th><th>Afiliado</th><th class='dir'>Pagas</th><th class='dir'>Total pago</th><th class='dir'>Última</th><th class='dir'>Próxima</th><th class='dir'>Valor</th><th>Situação</th></tr></thead><tbody>" +
         fatia.map(function(x){
           var sit = x.situacao === "ativa" && x.proximaDia === hoje ? "hoje" : x.situacao;
-          var rot = { ativa: "ativa", hoje: "vence hoje", atraso: "atraso " + x.diasAtraso + "d", cancelada: "cancelada", estornada: "estornada", perdida: "perdida" }[sit] || sit;
-          return "<tr><td><div class='nm'>" + esc(x.cliente || "—") + "</div><div class='em'>" + esc(x.email) + "</div></td>" +
-            "<td>" + esc(x.produto) + "</td><td>" + esc(x.afiliado || "—") + "</td>" +
+          var fcls = sit === "atraso" ? (x.atrasoFaixa === "1-3" ? " f1" : x.atrasoFaixa === "4-7" ? " f2" : " f3") : "";
+          var rot = { ativa: x.renovou ? "assinante" : "1ª semana", hoje: "vence hoje", atraso: "atraso " + x.diasAtraso + "d", cancelada: "cancelada", estornada: "estornada", perdida: "perdida" }[sit] || sit;
+          return "<tr><td><div class='nm clicavel' data-email='" + esc(x.email) + "' title='Abrir a jornada deste cliente'>" + esc(x.cliente || x.email) + "</div><div class='em'>" + esc(x.email) + "</div></td>" +
+            "<td>" + esc(x.produto) + "</td><td>" + esc(nomeAf(x.afiliado)) + "</td>" +
             "<td class='dir'>" + nBR(x.pagas) + "</td><td class='dir'>" + dinheiro(x.total) + "</td>" +
             "<td class='dir'>" + esc(rotuloUltima(x.ultima)) + "</td><td class='dir'>" + (x.situacao === "cancelada" ? "—" : esc(rotuloDia(x.proxima))) + "</td>" +
-            "<td class='dir money'>" + dinheiro(x.valor) + "</td><td><span class='sit " + sit + "'>" + rot + "</span></td></tr>";
+            "<td class='dir money'>" + dinheiro(x.valor) + "</td><td><span class='sit " + sit + fcls + "'>" + rot + "</span></td></tr>";
         }).join("") + "</tbody></table></div>"
       : "<div class='sub' style='margin:0'>Nada aqui com esse filtro.</div>";
+    $("recLista").querySelectorAll(".clicavel").forEach(function(el){
+      el.addEventListener("click", function(){ if (window.abrirJornada) window.abrirJornada(el.getAttribute("data-email")); });
+    });
     var box = $("recPag");
     if (l.length <= REC_POR_PAG){ box.innerHTML = ""; return; }
     box.innerHTML = "<span>" + ((recPag - 1) * REC_POR_PAG + 1) + "–" + Math.min(l.length, recPag * REC_POR_PAG) + " de " + nBR(l.length) + " · página " + recPag + " de " + pags + "</span>" +
       "<span class='bts'><button type='button' class='mini' data-p='ant'" + (recPag <= 1 ? " disabled" : "") + ">Anterior</button>" +
       "<button type='button' class='mini' data-p='prox'" + (recPag >= pags ? " disabled" : "") + ">Próxima</button></span>";
     box.querySelectorAll("button").forEach(function(b){
-      b.addEventListener("click", function(){ if (b.disabled) return; recPag += b.getAttribute("data-p") === "prox" ? 1 : -1; pintaRecLista(); });
+      b.addEventListener("click", function(){ if (b.disabled) return; recPag += b.getAttribute("data-p") === "prox" ? 1 : -1; pintaRecLista(); $("recLista").scrollIntoView({ behavior: "smooth", block: "start" }); });
     });
   }
   $("recFiltros").querySelectorAll("button").forEach(function(b){
     b.addEventListener("click", function(){
-      recFiltro = b.getAttribute("data-f"); recDia = null; recPag = 1;
-      $("recAgenda").querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+      recFiltro = b.getAttribute("data-f"); recDia = null; recFaixa = null; recPag = 1;
+      pintaRecAgendaOn();
+      $("recBaseChips").querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
       pintaRecFiltros(); if (REC) pintaRecLista();
     });
   });
-  $("recBusca").addEventListener("input", function(){ recPag = 1; if (REC) pintaRecLista(); });
+  ["recBusca", "recFProduto", "recFAfiliado", "recOrdem"].forEach(function(id){
+    $(id).addEventListener(id === "recBusca" ? "input" : "change", function(){ recPag = 1; if (REC) pintaRecLista(); });
+  });
   $("btnRecAtualiza").addEventListener("click", function(){ $("recAtualizado").textContent = "atualizando…"; carregaRecorrencias(); });
   $("btnRecConfig").addEventListener("click", function(){
-    var det = $("recConfig"); det.open = true; det.scrollIntoView({ behavior: "smooth", block: "start" });
+    var c = $("recConfig"); c.hidden = !c.hidden; if (!c.hidden) c.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("btnRecConfigFecha").addEventListener("click", function(){ $("recConfig").hidden = true; });
+  // CSV da lista filtrada, separador ; e BOM pro Excel abrir com acento.
+  $("btnRecCsv").addEventListener("click", function(){
+    if (!REC) return;
+    var l = recListaFiltrada();
+    var cel = function(v){ var s = String(v == null ? "" : v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    var dt = function(iso){ return iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : ""; };
+    var n2 = function(v){ return (Math.round((v || 0) * 100) / 100).toFixed(2).replace(".", ","); };
+    var linhas = [["Cliente", "E-mail", "Produto", "Afiliado", "Código afiliado", "Cobranças pagas", "Total pago US$", "Valor por ciclo US$", "Primeira", "Última", "Próxima", "Dias de atraso", "Situação", "Cancelada em"].join(";")];
+    l.forEach(function(x){
+      linhas.push([x.cliente, x.email, x.produto, x.afiliado ? nomeAf(x.afiliado) : "", x.afiliado || "", x.pagas, n2(x.total), n2(x.valor), dt(x.primeira), dt(x.ultima), dt(x.proxima), x.diasAtraso || 0,
+        x.situacao + (x.situacao === "ativa" ? (x.renovou ? " (assinante)" : " (1ª semana)") : ""), dt(x.canceladaEm)].map(cel).join(";"));
+    });
+    var blob = new Blob(["\uFEFF" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "recorrencias-" + REC.hoje + "-" + recFiltro + ".csv"; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
   function salvaRecConfig(produtos){
     $("recConfigSaida").textContent = "salvando…";
@@ -2129,6 +2313,8 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       }).catch(function(e){ $("recConfigSaida").textContent = "Não salvou: " + e.message; });
   }
   $("btnRecSalva").addEventListener("click", function(){
+    // Os não visíveis (recolhidos) continuam como estavam: só os checkboxes na
+    // tela decidem, e os escondidos são os não marcados.
     var marcados = [].slice.call($("recProdutos").querySelectorAll("input:checked")).map(function(i){ return i.value; });
     salvaRecConfig(marcados);
   });
