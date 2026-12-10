@@ -851,7 +851,38 @@
   .jm-loading{text-align:center;padding:40px;color:var(--muted)}
   @keyframes sp{to{transform:rotate(360deg)}}
   /* --- Recorrências v4: largura contida, hierarquia, paleta --- */
-  .painel.rec{max-width:1360px}
+  .painel.rec{max-width:none}
+  /* Tela larga: duas colunas numa grade de 12. Antes havia um teto de 1.360px
+     e sobrava um terço do monitor em branco; o teto existia só porque os
+     gráficos escalavam com a largura, e isso já foi resolvido em pixels. */
+  @media (min-width:1600px){
+    .painel.rec.on{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start;grid-auto-flow:dense}
+    .painel.rec > *{grid-column:1 / -1;margin:0 !important}
+    .painel.rec > .rec-top{margin-bottom:0 !important}
+    .painel.rec > .rec-al{margin:0 !important} .painel.rec > .rec-al:empty{display:none}
+    .painel.rec > .rec-hero{grid-column:span 8}
+    .painel.rec > .g-base{grid-column:span 4}
+    .painel.rec > .g-base .nums.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .painel.rec > .g-base .num.forte{grid-column:span 1}
+    .painel.rec > .g-cal{grid-column:span 12}
+    .painel.rec > .g-serie{grid-column:span 8}
+    .painel.rec > .g-ret{grid-column:span 4}
+    .painel.rec > .g-ret .rec-duas{grid-template-columns:1fr;gap:18px}
+    .painel.rec > .g-valor{grid-column:span 4}
+    .painel.rec > .g-valor .nums.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .painel.rec > .g-valor .num.forte{grid-column:span 1}
+    .painel.rec > .g-coortes{grid-column:span 8}
+    .painel.rec > .g-prev{grid-column:1 / span 7}
+    .painel.rec > .g-duas{grid-column:8 / -1;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:16px;align-self:stretch}
+    .painel.rec > .g-duas > .card{margin:0}
+    .painel.rec > .g-prod{grid-column:span 7}
+    .painel.rec > .g-af{grid-column:span 5}
+    .painel.rec > .rec-hero .rec-hero-g{grid-template-columns:minmax(0,1fr) 400px}
+  }
+  @media (min-width:2100px){
+    .painel.rec > .rec-hero{grid-column:span 7} .painel.rec > .g-base{grid-column:span 5}
+    .painel.rec > .g-base .nums.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
   .rec-acoes-topo{display:flex;gap:8px;flex-wrap:wrap}
   .rec-acoes-topo .btn.sec{padding:8px 13px;font-size:13px}
   .rec-al{margin:0 0 14px}
@@ -1109,7 +1140,7 @@
       <div class="rec-hero-foot" id="recHojeKpis"></div>
     </div>
 
-    <div class="card" id="secRecBase">
+    <div class="card g-base" id="secRecBase">
       <div class="topo" style="margin-bottom:12px">
         <label style="margin:0">Base de assinantes <i class="info" data-tip="Ativas = próxima cobrança ainda não passou. Assinante = já pagou ao menos uma renovação. 1ª semana = só a primeira cobrança até agora; a maioria não passa da 1ª renovação. Variações comparam com a mesma conta feita 7 dias atrás.">i</i></label>
         <span class="sub" style="margin:0;font-size:12.5px" id="recBaseTotal"></span>
@@ -1118,7 +1149,7 @@
       <div class="chips" id="recBaseChips"></div>
     </div>
 
-    <div class="card">
+    <div class="card g-cal">
       <div class="topo" style="margin-bottom:8px">
         <label style="margin:0">Vencimentos · 7 dias atrás e 7 à frente <i class="info" data-tip="Passado: quantas renovações venciam no dia e quantas entraram de fato. Futuro: assinaturas ativas cuja próxima cobrança cai no dia; o valor é se todas pagarem, e 'esp.' aplica a taxa de renovação de cada uma. A cor é pelo valor. Clique num dia futuro pra ver quem vence nele; num passado, pra ver quem renovou.">i</i></label>
         <span class="sub" id="recAgendaResumo" style="margin:0;font-size:12.5px"></span>
@@ -1126,7 +1157,7 @@
       <div class="rec-cal" id="recAgenda"></div>
     </div>
 
-    <div class="card">
+    <div class="card g-serie">
       <div class="topo" style="margin-bottom:8px">
         <label style="margin:0">Renovações por dia · últimos 30 dias <i class="info" data-tip="Barra: renovações aprovadas no dia. Linha tracejada: média dos 29 dias anteriores. Marcas vermelhas embaixo: cancelamentos de assinante (sem o automático de upsell). 'Novas' liga uma área de fundo com as primeiras cobranças, em escala própria. Clique numa barra pra ver quem.">i</i></label>
         <div class="filtros" id="recSerieModo"><span class="rec-leg" id="recSerieLeg"></span><button type="button" data-m="valor" class="on">R$</button><button type="button" data-m="n">cobranças</button><button type="button" data-m="novas" id="btnRecNovas" title="Mostrar novas assinaturas como área de fundo">novas</button></div>
@@ -1137,7 +1168,7 @@
       <div class="note" id="recSerieNota"></div>
     </div>
 
-    <div class="card">
+    <div class="card g-ret">
       <div class="topo" style="margin-bottom:12px">
         <label style="margin:0">Renovação e retenção <i class="info" data-tip="Esquerda: das assinaturas que chegaram ao vencimento daquela renovação (3 dias de folga) ou cancelaram antes, quantas pagaram; a faixa é o intervalo de 95%. Direita: de 100 novas, quantas ainda pagam a cada semana (acumulado).">i</i></label>
         <span class="sub" id="recRetencaoNota" style="margin:0;font-size:12.5px"></span>
@@ -1148,14 +1179,14 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card g-valor">
       <div class="topo" style="margin-bottom:12px">
         <label style="margin:0">Valor da assinatura <i class="info" data-tip="LTV realizado = total pago médio por assinatura vista. LTV projetado = preço médio × vida média (soma da curva de retenção). CPA máximo = sua parte do LTV projetado: o que dá pra pagar por assinante novo e empatar.">i</i></label>
       </div>
       <div class="nums k4" id="recBase2"></div>
     </div>
 
-    <div class="card">
+    <div class="card g-coortes">
       <div class="topo" style="margin-bottom:10px">
         <label style="margin:0">Coortes · por semana de entrada <i class="info" data-tip="Linha = semana da primeira cobrança. Colunas = quantas pagaram a 1ª, 2ª, 3ª e 4ª renovação, entre as que já chegaram no vencimento. Âmbar = abaixo da taxa geral daquele ciclo. LTV = total pago médio por assinatura da coorte até agora. A curva é a retenção acumulada da coorte.">i</i></label>
         <span class="sub" style="margin:0;font-size:12.5px">quem entrou depois renova melhor ou pior?</span>
@@ -1163,7 +1194,7 @@
       <div id="recCoortes"></div>
     </div>
 
-    <div class="rec-duas-cards">
+    <div class="rec-duas-cards g-duas">
       <div class="card">
         <label style="margin:0 0 12px">Preço cheio × desconto <i class="info" data-tip="Mesma família de produto, com e sem desconto no nome. Compara a taxa da 1ª renovação e o LTV: desconto que não renova custa mais do que parece.">i</i></label>
         <div id="recPreco"></div>
@@ -1175,7 +1206,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card g-prev">
       <div class="topo" style="margin-bottom:10px">
         <label style="margin:0">Previsão <i class="info" data-tip="Esperado aplica a taxa de renovação de cada ciclo sobre cada assinatura ativa. Pessimista e otimista usam a borda inferior e superior do intervalo de 95% de cada taxa. Atrasadas e assinaturas novas futuras ficam de fora — é o piso, não a meta.">i</i></label>
         <span class="sub" id="recPrevVencem" style="margin:0;font-size:12.5px"></span>
@@ -1184,11 +1215,11 @@
       <div id="recPrevisao" style="margin-top:12px"></div>
     </div>
 
-    <div class="card">
+    <div class="card g-prod">
       <div class="topo" style="margin-bottom:10px"><label style="margin:0">Por produto <i class="info" data-tip="Ativas = assinantes (já renovaram) + 1ª semana. '1ª renov.' é a taxa da primeira renovação do produto e a amostra; âmbar abaixo de 20%. Canceladas de assinante; entre parênteses, as automáticas de upsell pontual.">i</i></label></div>
       <div id="recPorProduto"></div>
     </div>
-    <div class="card">
+    <div class="card g-af">
       <div class="topo" style="margin-bottom:10px"><label style="margin:0">Por afiliado <i class="info" data-tip="Só assinaturas com código de afiliado na primeira cobrança. '1ª renov.' é a taxa da primeira renovação do tráfego dele — diz se o afiliado traz assinante ou só primeira compra.">i</i></label></div>
       <div id="recPorAfiliado"></div>
     </div>
@@ -1229,7 +1260,7 @@
       <div class="paginacao" id="recPag"></div>
     </div>
 
-    <details class="card">
+    <details class="card g-diag">
       <summary style="cursor:pointer;color:var(--muted);font-size:13px">Diagnóstico e saúde dos dados</summary>
       <div class="note" id="recDiag" style="margin-top:8px"></div>
     </details>
