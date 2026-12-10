@@ -262,6 +262,10 @@ function calcula(rows, { ciclo = 7, agora = new Date(), produtos = null, contato
     const horasHojeV = new Array(24).fill(0), horasOntemV = new Array(24).fill(0);
     const eventos = [];              // pra abrir "quem renovou/cancelou naquele dia"
     const limiteEventos = agora.getTime() - 30 * DIA_MS;
+    // Vencimentos por dia (passado): cada cobrança paga marca um vencimento em
+    // em + ciclo. Com o realizado do dia, dá "entrou X de Y previstas".
+    const vencDia = new Map();
+    const vencDe = (d) => { let x = vencDia.get(d); if (!x) { x = { n: 0, valor: 0 }; vencDia.set(d, x); } return x; };
     const coortes = new Map();       // semana da 1ª cobrança -> { n, venc[k], ren[k], total, casa }
 
     for (const s of subs.values()) {
@@ -285,6 +289,10 @@ function calcula(rows, { ciclo = 7, agora = new Date(), produtos = null, contato
             const dd = diaSP(c.em);
             const d = diaDe(dd);
             const estorno = c.status === 'refunded' || c.status === 'chargeback';
+            if (!estorno && !(s.cancelada_em && (s.cancelada_em.getTime() - c.em.getTime()) < CANCEL_IMEDIATO_MS)) {
+                const vd = vencDe(diaSP(new Date(c.em.getTime() + ciclo * DIA_MS)));
+                vd.n++; vd.valor += c.preco;
+            }
             if (estorno) { d.estornos++; d.estornosV += c.preco; if (i > 0) d.estornosRenov++; }
             if (i === 0) { d.novas++; d.novasV += c.preco; d.novasC += c.casa; } else {
                 d.renov++; d.renovV += c.preco; d.renovC += c.casa;
@@ -441,6 +449,15 @@ function calcula(rows, { ciclo = 7, agora = new Date(), produtos = null, contato
             esperado: r2(soma(l, (x) => x.valor * taxaDe(x.pagas))),
             pessimista: r2(soma(l, (x) => x.valor * taxaDeBase(x.pagas, 'lo'))),
             otimista: r2(soma(l, (x) => x.valor * taxaDeBase(x.pagas, 'hi'))) });
+    }
+
+    // ---- 7 dias passados: previsto (vencimentos) × realizado (renovações) ----
+    const agendaPassada = [];
+    for (let i = 7; i >= 1; i--) {
+        const dd = somaDia(hoje, -i);
+        const v = vencDia.get(dd) || { n: 0, valor: 0 };
+        const x = porDia.get(dd) || vazio();
+        agendaPassada.push({ d: dd, previstas: v.n, previstasValor: r2(v.valor), realizadas: x.renov, realizadasValor: r2(x.renovV), canc: x.canc - x.cancImed });
     }
 
     // ---- previsão 8 semanas ----
@@ -650,7 +667,7 @@ function calcula(rows, { ciclo = 7, agora = new Date(), produtos = null, contato
         produtos: cat.map((p) => ({ ...p, recorrente: recorrentes.has(p.produto), detectado: detectados.has(p.produto) })),
         origemLista,
         resumo, hoje_,
-        serie, agenda, semanas,
+        serie, agenda, agendaPassada, semanas,
         taxasCiclo, retencao, coortes: coortesLista, precoVsDesconto, recuperacao: recup,
         porProduto: produtosOut,
         porAfiliado: comTaxa(porAfiliado, r1Af, 'afiliado'),
