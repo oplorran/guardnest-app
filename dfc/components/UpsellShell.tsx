@@ -12,7 +12,7 @@ type Pillar = { icon: string; title: string };
 
 type Props = {
   /** 1-based position, drives the progress bar. */
-  step: 1 | 2 | 3;
+  step: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   notice: string;
   noticeTone: "red" | "blue";
   module: string;
@@ -54,7 +54,12 @@ const TONES: Record<Props["noticeTone"], string> = {
   blue: "border-blue-500/40 bg-blue-50/70 text-blue-700",
 };
 
-const PERCENT = { 1: 33, 2: 66, 3: 99 } as const;
+/**
+ * Quantos upsells a sequência tem no total. A barra de progresso é calculada a
+ * partir disso (e não de uma tabela fixa) para acompanhar a esteira inteira:
+ * antes eram 3 passos, hoje são 7 antes da página de obrigado.
+ */
+const TOTAL_STEPS = 7;
 
 export function UpsellShell(props: Props) {
   const {
@@ -82,7 +87,7 @@ export function UpsellShell(props: Props) {
   const { temUtm: hasUtm, externo } = useUtms();
   const acceptRef = useRef<HTMLButtonElement | null>(null);
   // Link do processador escolhido no painel, quando houver; sem escolha fica o do
-  // build. Os slots batem com os nomes no admin (up1, up2, up3).
+  // build. Os slots batem com os nomes no admin (up1, up2, ...).
   const [href, setHref] = useState(buyHref);
   useEffect(() => {
     let vivo = true;
@@ -92,6 +97,16 @@ export function UpsellShell(props: Props) {
     return () => { vivo = false; };
   }, [buyHref, slot]);
 
+  /** Posição na esteira: 1/7 sobe para 7/7 e fecha em 100% no último passo. */
+  const percent = Math.round((step / TOTAL_STEPS) * 100);
+  /**
+   * Upsell sem checkout cadastrado. Enquanto o link não existe, a página não
+   * tem para onde vender: o clique (comprar ou recusar) apenas avança para o
+   * próximo passo, sem disparar AddToCart/InitiateCheckout de uma venda que não
+   * pode acontecer. Quando o link for cadastrado, o comportamento normal volta.
+   */
+  const semCheckout = !href;
+
   /** Buttons navigate via JS, so the click delegation cannot see the href. */
   function register() {
     const plan = planFromHref(href);
@@ -100,12 +115,13 @@ export function UpsellShell(props: Props) {
 
   /** With UTMs everything goes to checkout; without them we walk the funnel. */
   function accept() {
+    if (semCheckout) return decline();
     register();
     window.location.href = externo(href);
   }
 
   function decline() {
-    if (hasUtm) {
+    if (hasUtm && !semCheckout) {
       register();
       window.location.href = externo(href);
     } else router.push(declineTo);
@@ -113,11 +129,11 @@ export function UpsellShell(props: Props) {
 
   /** Auto-accept 14s in, as the original does for traffic with tracking. */
   useEffect(() => {
-    if (!hasUtm) return undefined;
+    if (!hasUtm || semCheckout) return undefined;
     const timer = setTimeout(() => acceptRef.current?.click(), 14000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasUtm]);
+  }, [hasUtm, semCheckout]);
 
   return (
     <main className="up-page relative">
@@ -146,17 +162,17 @@ export function UpsellShell(props: Props) {
           <div className="mb-2 flex items-center justify-between">
             <div>
               <p className="text-[9px] font-black uppercase tracking-[0.24em] text-[color:var(--steel-deep)]">{module}</p>
-              <p className="text-sm font-black uppercase">Step {step} of 3</p>
+              <p className="text-sm font-black uppercase">Step {step} of {TOTAL_STEPS}</p>
             </div>
             <span className="rounded-full border border-[color:var(--steel)] bg-white/65 px-3 py-1 text-[10px] font-black text-[color:var(--steel-deep)]">
-              {PERCENT[step]}%
+              {percent}%
             </span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-white/75">
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{
-                width: `${PERCENT[step]}%`,
+                width: `${percent}%`,
                 background: "linear-gradient(90deg, var(--steel-deep), var(--steel-soft), var(--steel))",
               }}
             />
@@ -259,7 +275,8 @@ function Verification({
     window.setTimeout(() => {
       setBusy(false);
       setDone(true);
-      if (hasUtm) window.setTimeout(() => (window.location.href = href), 3000);
+      // Sem link de checkout a página não redireciona: o relatório só aparece.
+      if (hasUtm && href) window.setTimeout(() => (window.location.href = href), 3000);
     }, 1500);
   }
 

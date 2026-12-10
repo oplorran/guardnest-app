@@ -51,6 +51,18 @@ export function MetaPixel() {
     if (path === "/up3") {
       track("ViewContent", { ...money, content_name: "Upsell 3 · Growth Method", content_category: "upsell", value: PRICES.up3.charged });
     }
+    if (path === "/up4") {
+      track("ViewContent", { ...money, content_name: "Upsell 4 · Maintenance 365", content_category: "upsell", value: PRICES.up4.charged });
+    }
+    if (path === "/up5") {
+      track("ViewContent", { ...money, content_name: "Upsell 5 · Testosterone Protocol", content_category: "upsell", value: PRICES.up5.charged });
+    }
+    if (path === "/up6") {
+      track("ViewContent", { ...money, content_name: "Upsell 6 · Intimacy Playbook", content_category: "upsell", value: PRICES.up6.charged });
+    }
+    if (path === "/up7") {
+      track("ViewContent", { ...money, content_name: "Upsell 7 · VIP Protocol", content_category: "upsell", value: PRICES.up7.charged });
+    }
     if (path === "/thanks") trackPurchase();
   }, [pathname]);
 

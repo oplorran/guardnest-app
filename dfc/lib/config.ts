@@ -31,19 +31,36 @@ export const VSL = {
   },
 } as const;
 
-/** Displayed prices (the processor adds the fee on top). */
+/**
+ * Displayed prices (the processor adds the fee on top).
+ *
+ * Os upsells escalam em degraus: cada passo custa mais que o anterior, na
+ * mesma proporção do acréscimo do processador (~7,5% sobre o `base`), para a
+ * sequência subir sem salto estranho de um passo para o outro.
+ */
 export const PRICES = {
   complete: { base: 23, charged: 23 },
   essential: { base: 14.9, charged: 14.9 },
   up1: { base: 47, charged: 50.53 },
   up2: { base: 51.39, charged: 55.18 },
   up3: { base: 60.31, charged: 64.83 },
+  up4: { base: 74.33, charged: 79.9 },
+  up5: { base: 92.93, charged: 99.9 },
+  up6: { base: 116.19, charged: 124.9 },
+  up7: { base: 148.74, charged: 159.9 },
 } as const;
 
 /** The funnel is advertised as a one-time payment throughout. */
 export const RECURRING = false;
 
-/** Checkouts. */
+/**
+ * Checkouts.
+ *
+ * ATENÇÃO: os upsells 4 a 7 ainda NÃO têm checkout — ficam com string vazia de
+ * propósito. Sem link, a página não tem para onde levar o clique: os botões de
+ * compra e de recusa apenas avançam para o próximo passo do funil. Quando o
+ * link existir, basta preencher aqui (ou via NEXT_PUBLIC_CHECKOUT_UP4..7).
+ */
 export const CHECKOUT = {
   complete: process.env.NEXT_PUBLIC_CHECKOUT_COMPLETE ?? "https://paggins.com/checkout/de87df53-221e-4c0c-a8f7-e20e1340e57d",
   essential: process.env.NEXT_PUBLIC_CHECKOUT_ESSENTIAL ?? "https://go.centerpag.com/PPU38CQHQEG?upsell=true",
@@ -52,6 +69,10 @@ export const CHECKOUT = {
   up1: process.env.NEXT_PUBLIC_CHECKOUT_UP1 ?? "https://api.paggins.com/offers/a69ba791-92a4-4b27-8eaa-2b1230ff2006/accept?offerProductId=07654fce-1beb-443e-a680-2e2af41e953f",
   up2: process.env.NEXT_PUBLIC_CHECKOUT_UP2 ?? "https://api.paggins.com/offers/7b0f4386-2644-485e-920b-0d21f9d595b4/accept?offerProductId=937e1228-41e1-4f2f-b475-9a51c154836c",
   up3: process.env.NEXT_PUBLIC_CHECKOUT_UP3 ?? "https://api.paggins.com/offers/af7ba53a-62ca-42bf-b08e-22e56e8405e6/accept?offerProductId=2f698fd3-121d-4ee5-bf22-ff30256e9e63",
+  up4: process.env.NEXT_PUBLIC_CHECKOUT_UP4 ?? "",
+  up5: process.env.NEXT_PUBLIC_CHECKOUT_UP5 ?? "",
+  up6: process.env.NEXT_PUBLIC_CHECKOUT_UP6 ?? "",
+  up7: process.env.NEXT_PUBLIC_CHECKOUT_UP7 ?? "",
 } as const;
 
 export const ROUTES = {
@@ -61,6 +82,10 @@ export const ROUTES = {
   up1: "/up1",
   up2: "/up2",
   up3: "/up3",
+  up4: "/up4",
+  up5: "/up5",
+  up6: "/up6",
+  up7: "/up7",
   thanks: "/thanks",
   login: "/login",
   start: "/start",

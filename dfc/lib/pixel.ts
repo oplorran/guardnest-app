@@ -210,12 +210,19 @@ export function checkoutPlans(): Plan[] {
     { href: CHECKOUT.up1, name: "Upsell 1 · 7-Day Accelerator", value: PRICES.up1.charged },
     { href: CHECKOUT.up2, name: "Upsell 2 · Actor's Manual", value: PRICES.up2.charged },
     { href: CHECKOUT.up3, name: "Upsell 3 · Growth Method", value: PRICES.up3.charged },
+    { href: CHECKOUT.up4, name: "Upsell 4 · Maintenance 365", value: PRICES.up4.charged },
+    { href: CHECKOUT.up5, name: "Upsell 5 · Testosterone Protocol", value: PRICES.up5.charged },
+    { href: CHECKOUT.up6, name: "Upsell 6 · Intimacy Playbook", value: PRICES.up6.charged },
+    { href: CHECKOUT.up7, name: "Upsell 7 · VIP Protocol", value: PRICES.up7.charged },
     { href: CHECKOUT.discount, name: "Discounted Complete", value: 11.9 },
-  ];
+    // Upsell que ainda não tem checkout fica de fora: um `href` vazio casaria com
+    // qualquer link (`startsWith("")` é sempre verdadeiro) e marcaria a venda errada.
+  ].filter((plan) => plan.href);
 }
 
 /** Resolves a checkout URL to its plan. */
 export function planFromHref(href: string): Plan | undefined {
+  if (!href) return undefined;
   return checkoutPlans().find((item) => href.startsWith(item.href));
 }
 

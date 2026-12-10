@@ -61,41 +61,50 @@ export default function Up3Page() {
       const plan = planFromHref(href);
       if (plan) trackCheckout(plan.name, plan.value);
       window.location.href = href;
-    } else router.push(`${ROUTES.thanks}${window.location.search}${window.location.hash}`);
+    } else router.push(`${ROUTES.up4}${window.location.search}${window.location.hash}`);
   }
 
   const barHeight = running ? (size / 19.5) * 80 : 57;
+
+  /**
+   * Posição na esteira. Antes o up3 era o último passo e a página anunciava
+   * "Final Step" com a barra em 99%. Agora a esteira segue até o up7, então a
+   * mesma conta do UpsellShell vale aqui: 3/7 ≈ 43%, e o "último passo" é o up7.
+   */
+  const TOTAL_STEPS = 7;
+  const STEP = 3;
+  const percent = Math.round((STEP / TOTAL_STEPS) * 100);
 
   return (
     <main className="up3-page">
       <div className="up3-container">
         <header>
           <div className="up3-notice">
-            <p>🚨 LAST CHANCE · This offer will NEVER return</p>
+            <p>⚠️ URGENT · This module completes your protocol</p>
           </div>
           <div className="up3-progress-top">
             <div>
               <p className="up3-progress-eyebrow">Expansion Module</p>
-              <p className="up3-progress-step">Final Step</p>
+              <p className="up3-progress-step">Step {STEP} of {TOTAL_STEPS}</p>
             </div>
-            <span className="up3-progress-number">99%</span>
+            <span className="up3-progress-number">{percent}%</span>
           </div>
           <div
             className="up3-progress-track"
             role="progressbar"
-            aria-valuenow={99}
+            aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Progress"
           >
-            <div className="up3-progress-fill" style={{ width: "99%" }} />
+            <div className="up3-progress-fill" style={{ width: `${percent}%` }} />
           </div>
         </header>
 
         <section className="up3-shell" aria-label="Offer">
           <div className="up3-status">
             <span className="up3-status-dot" aria-hidden="true" />
-            <p className="up3-status-label">Final Step · Permanent Expansion</p>
+            <p className="up3-status-label">Step {STEP} of {TOTAL_STEPS} · Permanent Expansion</p>
           </div>
           <h1>+7 CM in 90 Days — Clinically Proven</h1>
           <p className="up3-intro">

@@ -71,6 +71,10 @@ const FUNIS = [
             { id: 'up1', nome: 'Upsell 1' },
             { id: 'up2', nome: 'Upsell 2' },
             { id: 'up3', nome: 'Upsell 3' },
+            { id: 'up4', nome: 'Upsell 4' },
+            { id: 'up5', nome: 'Upsell 5' },
+            { id: 'up6', nome: 'Upsell 6' },
+            { id: 'up7', nome: 'Upsell 7' },
         ],
     },
 ];
