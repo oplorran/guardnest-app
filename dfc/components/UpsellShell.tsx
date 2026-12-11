@@ -12,6 +12,7 @@ type Pillar = { icon: string; title: string };
 
 type Props = {
   /** 1-based position, drives the progress bar. */
+  /** Posição na esteira que está no ar. */
   step: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   notice: string;
   noticeTone: "red" | "blue";
@@ -55,11 +56,15 @@ const TONES: Record<Props["noticeTone"], string> = {
 };
 
 /**
- * Quantos upsells a sequência tem no total. A barra de progresso é calculada a
- * partir disso (e não de uma tabela fixa) para acompanhar a esteira inteira:
- * antes eram 3 passos, hoje são 7 antes da página de obrigado.
+ * Upsells ATIVOS na esteira. Os up4..up7 existem no repositório, mas ainda não
+ * podem ser usados: ficam fora da cadeia (nenhuma página aponta para eles) e a
+ * barra de progresso volta à escada de 3 passos. Para ligá-los, suba LIVE_STEPS
+ * para 7 e recalcule PERCENT abaixo (step / LIVE_STEPS * 100).
  */
-const TOTAL_STEPS = 7;
+const LIVE_STEPS = 3;
+
+/** Percentual por passo ativo, como na esteira original. */
+const PERCENT: Record<number, number> = { 1: 33, 2: 66, 3: 99 };
 
 export function UpsellShell(props: Props) {
   const {
@@ -97,8 +102,8 @@ export function UpsellShell(props: Props) {
     return () => { vivo = false; };
   }, [buyHref, slot]);
 
-  /** Posição na esteira: 1/7 sobe para 7/7 e fecha em 100% no último passo. */
-  const percent = Math.round((step / TOTAL_STEPS) * 100);
+  /** Posição na esteira de 3 passos que está no ar. */
+  const percent = PERCENT[step] ?? 99;
   /**
    * Upsell sem checkout cadastrado. Enquanto o link não existe, a página não
    * tem para onde vender: o clique (comprar ou recusar) apenas avança para o
@@ -162,7 +167,7 @@ export function UpsellShell(props: Props) {
           <div className="mb-2 flex items-center justify-between">
             <div>
               <p className="text-[9px] font-black uppercase tracking-[0.24em] text-[color:var(--steel-deep)]">{module}</p>
-              <p className="text-sm font-black uppercase">Step {step} of {TOTAL_STEPS}</p>
+              <p className="text-sm font-black uppercase">Step {step} of {LIVE_STEPS}</p>
             </div>
             <span className="rounded-full border border-[color:var(--steel)] bg-white/65 px-3 py-1 text-[10px] font-black text-[color:var(--steel-deep)]">
               {percent}%
