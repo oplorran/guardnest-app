@@ -89,3 +89,5 @@ Uma nova aba, **"Email Automations"**, foi adicionada ao painel de administraç�
 3.  **Monitore**: Acompanhe os KPIs e o status das automações.
 4.  **Gerencie**: Ative ou desative automações conforme a necessidade diretamente pela tabela.
 5.  **Teste**: Use o botão **"Adicionar Contato"** para simular a entrada de um lead em qualquer um dos funis de recuperação e verificar se os emails estão sendo disparados corretamente.
+
+<!-- marcador sem efeito no sistema -->
