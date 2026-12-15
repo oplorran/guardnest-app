@@ -653,6 +653,10 @@ async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSou
 // Lock to prevent concurrent execution of CAPI catch-up
 let capiCatchupRunning = false;
 let capiCatchupLastRun = 0;
+// Produtos do LoveTrack (lovetrack-web, mesmo banco): o Purchase/Google deles sai de lá
+// (pixel e regras próprias). Este catch-up não pode enviá-los. Env: LOVETRACK_SKIP_CODES.
+const LOVETRACK_SKIP_CODES = (process.env.LOVETRACK_SKIP_CODES || 'PPPBFSK2,PPPBFSK3,PPPBFSK4,PPPBFSK5,PPPBFSJO,PPPBFSJP,PPPBFSJQ,PPPBFSPA,PPPBFSP8')
+    .split(',').map((c) => c.trim().toUpperCase()).filter(Boolean);
 const CAPI_CATCHUP_MIN_INTERVAL = 30000; // minimum 30 seconds between runs
 
 async function sendMissingCAPIPurchases() {
@@ -686,8 +690,9 @@ async function sendMissingCAPIPurchases() {
               AND c.transaction_id IS NULL
               AND t.created_at >= NOW() - INTERVAL '7 days'
               AND t.email IS NOT NULL
+              AND upper(COALESCE(t.raw_data->'product'->>'code', '')) <> ALL($1)
             ORDER BY t.created_at DESC
-        `);
+        `, [LOVETRACK_SKIP_CODES]);
         
         if (missingResult.rows.length === 0) {
             console.log('✅ CAPI CATCH-UP: No missing Purchase events found. All approved sales have CAPI logs.');

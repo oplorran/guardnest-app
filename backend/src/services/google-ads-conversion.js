@@ -15,6 +15,10 @@ const CONFIG_CACHE_TTL = 5 * 60 * 1000;
 
 let catchupRunning = false;
 let catchupLastRun = 0;
+// Produtos do LoveTrack (lovetrack-web, mesmo banco): o Purchase/Google deles sai de lá
+// (pixel e regras próprias). Este catch-up não pode enviá-los. Env: LOVETRACK_SKIP_CODES.
+const LOVETRACK_SKIP_CODES = (process.env.LOVETRACK_SKIP_CODES || 'PPPBFSK2,PPPBFSK3,PPPBFSK4,PPPBFSK5,PPPBFSJO,PPPBFSJP,PPPBFSJQ,PPPBFSPA,PPPBFSP8')
+    .split(',').map((c) => c.trim().toUpperCase()).filter(Boolean);
 const CATCHUP_MIN_INTERVAL = 30000;
 
 async function getConfigsForLanguage(language) {
@@ -173,8 +177,9 @@ async function sendMissingGoogleAdsPurchases() {
               AND t.created_at >= NOW() - INTERVAL '7 days'
               AND t.email IS NOT NULL
               AND t.funnel_language = ANY($1)
+              AND upper(COALESCE(t.raw_data->'product'->>'code', '')) <> ALL($2)
             ORDER BY t.created_at DESC
-        `, [activeLanguages]);
+        `, [activeLanguages, LOVETRACK_SKIP_CODES]);
 
         if (txResult.rows.length === 0) return;
 
