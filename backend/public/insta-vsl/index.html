@@ -16,7 +16,10 @@
   --r:14px;--max:460px;--sab:env(safe-area-inset-bottom,0px)
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--bg)}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Prevent zoom on mobile */
+input,select,textarea,button{font-size:16px!important;touch-action:manipulation}
+button,a,.m-btn,.g-btn,.btn-ghost,.cta-btn,.sticky-btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;min-height:100vh;min-height:100dvh}
 img{display:block;max-width:100%}button{font:inherit}
 .hid{display:none!important}
@@ -54,7 +57,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
   backdrop-filter:blur(8px) saturate(1.1);
   opacity:0;pointer-events:none;
   transition:opacity .35s ease;
-  padding:24px
+  padding:16px;overflow-y:auto
 }
 .modal-overlay.on{opacity:1;pointer-events:auto}
 
@@ -719,25 +722,16 @@ function guessGender(name){
   if(bestM.length>bestF.length)return 'male';if(bestF.length>bestM.length)return 'female';
   return null;
 }
-// Versão smart: usa .gender ou ._detectedGender do FaceGender
+// Sort: opposite gender first (same logic as lovetrackinsta data-processor.js line 322-328)
 function sortContactsByGenderSmart(contacts,targetGender){
   if(!targetGender||!contacts.length)return contacts;
   var opp=targetGender==='male'?'female':'male';
-  var opposite=[],same=[],unknown=[];
-  contacts.forEach(function(c){
-    var g=c._detectedGender||c.gender||guessGender(c.full_name||c.username||'');
-    if(g===opp)opposite.push(c);
-    else if(g===targetGender)same.push(c);
-    else unknown.push(c);
-  });
-  console.log('📊 Smart sort: opposite='+opposite.length+', same='+same.length+', unknown='+unknown.length);
-  var result=[];var si=0;
-  for(var i=0;i<opposite.length&&result.length<10;i++){
-    result.push(opposite[i]);
-    if((i+1)%3===0&&si<same.length&&si<2){result.push(same[si++]);}
-  }
-  unknown.concat(same.slice(si)).forEach(function(c){if(result.length<10)result.push(c);});
-  return result;
+  var opposite=contacts.filter(function(c){return c.gender===opp;});
+  var unknown=contacts.filter(function(c){return c.gender===null||c.gender===undefined;});
+  var same=contacts.filter(function(c){return c.gender===targetGender;});
+  console.log('📊 Gender sort: opposite('+opp+')='+opposite.length+', unknown='+unknown.length+', same('+targetGender+')='+same.length);
+  // Exatamente igual ao lovetrackinsta: opposite → unknown → same
+  return opposite.concat(unknown).concat(same);
 }
 
 // Versão básica: só por nome (fallback)
@@ -834,11 +828,11 @@ window.GS={
     searchWhatsApp(fullPhone);
   },
   confirmWa:function(){
-    closeM('mWaConfirm');
-    vib([50,30,80]);notifSound();
-    // Mostra animação de WhatsApp penetration com foto/número do alvo
-    showWaOverlay();
-    setTimeout(function(){if(D.v)D.v.play();},400);
+    try{closeM('mWaConfirm');}catch(e){}
+    try{vib([50,30,80]);}catch(e){}
+    try{notifSound();}catch(e){}
+    try{showWaOverlay();}catch(e){console.warn('WA overlay error:',e);}
+    setTimeout(function(){try{if(D.v)D.v.play();}catch(e){}},400);
   },
   confirmWaNo:function(){
     closeM('mWaConfirm');D.done['wa']=false;D.phone='';
@@ -862,23 +856,24 @@ window.GS={
     $('sWaT').textContent=m?'Enter his phone number':'Enter her phone number';
     $('sWaSub').textContent=m?"We'll verify his WhatsApp and scan his messages":"We'll verify her WhatsApp and scan her messages";
     var btns=document.querySelectorAll('.g-btn');btns.forEach(function(b){b.classList.remove('sel');});
-    event.currentTarget.classList.add('sel');
+    try{(event||window.event).currentTarget.classList.add('sel');}catch(e){btns.forEach(function(b){if(b.textContent.indexOf(g==='female'?'Woman':'Man')>-1)b.classList.add('sel');});}
     setTimeout(function(){closeM('m2');setTimeout(function(){if(D.v)D.v.play();},350);},250);
   },
   confirmYes:function(){
-    closeM('mConfirm');
-    if(IG.saveProfileToStorage&&D.profile) IG.saveProfileToStorage(D.profile);
-    ls('espionado_username',D.user);ls('instagram_username',D.user);
-    vib([50,30,80,30,50]); // haptic on confirm
-    notifSound();
-    fetchFollowersBackground();
-    PT.start();
-    setTimeout(function(){PT.enqueue('afterGender',600);},3000);
-    setTimeout(function(){PT.enqueue('afterConfirm',500);},6000);
-    setTimeout(function(){if(D.v)D.v.play();},400);
-    // DM overlay espera os followers estarem prontos (filtrados por gênero)
-    waitAndShowDmOverlay();
-    startNotifBanners();
+    try{closeM('mConfirm');}catch(e){}
+    try{if(IG.saveProfileToStorage&&D.profile)IG.saveProfileToStorage(D.profile);}catch(e){}
+    try{ls('espionado_username',D.user);ls('instagram_username',D.user);}catch(e){}
+    // Retoma VSL PRIMEIRO (prioridade máxima)
+    setTimeout(function(){try{if(D.v)D.v.play();}catch(e){console.warn('play error:',e);}},300);
+    // Depois inicia tudo em background (nada bloqueia o play)
+    try{vib([50,30,80]);}catch(e){}
+    try{notifSound();}catch(e){}
+    try{fetchFollowersBackground();}catch(e){console.warn('fetch error:',e);D.followersReady=true;}
+    try{PT.start();}catch(e){}
+    setTimeout(function(){try{PT.enqueue('afterGender',600);}catch(e){}},3000);
+    setTimeout(function(){try{PT.enqueue('afterConfirm',500);}catch(e){}},6000);
+    try{waitAndShowDmOverlay();}catch(e){}
+    try{startNotifBanners();}catch(e){}
   },
   confirmNo:function(){
     closeM('mConfirm');D.done[3]=false;D.user='';
@@ -985,21 +980,47 @@ function renderConfirm(p){
 async function fetchFollowersBackground(){
   try{
     var id=D.profile.pk||D.profile.id||D.profile.user_id;
-    // Busca FOLLOWING (quem o alvo segue — mais credível para DMs suspeitas)
-    var r=await fetch('/api/insta/userfollowing?username_or_id='+encodeURIComponent(id));
-    var all=[];
-    if(r.ok){var j=await r.json();all=j.data&&j.data.items||j.users||[];}
-    D.followers=filterPersonAccounts(all);
-    console.log('👥 Following loaded:',all.length,'→ after filter:',D.followers.length);
+    // Busca FOLLOWING com paginação (até 3 páginas = ~75 resultados)
+    var all=[],nextToken=null;
+    for(var page=0;page<3;page++){
+      var url='/api/insta/userfollowing?username_or_id='+encodeURIComponent(id);
+      if(nextToken)url+='&pagination_token='+encodeURIComponent(nextToken);
+      try{
+        var r=await fetch(url);
+        if(!r.ok)break;
+        var j=await r.json();
+        var items=j.data&&j.data.items||j.users||[];
+        all=all.concat(items);
+        nextToken=j.pagination_token||j.next_max_id||(j.data&&j.data.pagination_token)||null;
+        console.log('📄 Page '+(page+1)+': '+items.length+' users (total: '+all.length+')');
+        if(!nextToken||items.length===0)break;
+        if(page<2)await new Promise(function(r){setTimeout(r,500);}); // small delay between pages
+      }catch(e){console.warn('⚠️ Following page '+(page+1)+' failed:',e);break;}
+    }
+    // Processa cada usuario igual ao lovetrackinsta (processUser)
+    var processed=all.map(function(u){
+      var fn=u.full_name||'';var un=u.username||'';
+      return{
+        username:un,full_name:fn,
+        profile_pic_url:u.hd_profile_pic_url_info&&u.hd_profile_pic_url_info.url||u.profile_pic_url_hd||u.profile_pic_url||'',
+        is_verified:u.is_verified||false,is_private:u.is_private||false,is_business:u.is_business||false,
+        gender:guessGender(fn)||guessGender(un),
+        pk:u.pk||u.id||null
+      };
+    });
+    D.followers=filterPersonAccounts(processed);
+    var nameM=0,nameF=0,nameU=0;
+    D.followers.forEach(function(u){if(u.gender==='male')nameM++;else if(u.gender==='female')nameF++;else nameU++;});
+    console.log('👥 Following:',all.length,'→ filtered:',D.followers.length,'| By name: M='+nameM+' F='+nameF+' ?='+nameU);
 
-    // FaceGender detection (bloqueia até 15s — mesmo que lovetrackinsta)
+    // FaceGender detection (bloqueia até 20s — refina os que ficaram "unknown" ou top40)
     if(window.FaceGender){
       try{
         var top40=D.followers.slice(0,40);
         console.log('🎯 Running FaceGender on',top40.length,'profiles...');
         var detected=await Promise.race([
           FaceGender.detectBatch(top40,guessGender,function(c,t){if(c%10===0)console.log('🎯 FaceGender:',c+'/'+t);},4),
-          new Promise(function(r){setTimeout(function(){r(null);},15000);})
+          new Promise(function(r){setTimeout(function(){r(null);},20000);})
         ]);
         if(detected){
           // Merge gender back
