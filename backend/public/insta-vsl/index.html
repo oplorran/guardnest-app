@@ -307,6 +307,24 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     </div>
     <div class="social-row"><span class="live-dot"></span><span id="viewers"></span></div>
 
+    <!-- DM loading overlay (aparece sobre a VSL após confirmar perfil) -->
+    <div id="dmOverlay" style="
+      position:absolute;top:0;left:0;right:0;bottom:0;z-index:10;
+      background:rgba(0,0,0,.85);border-radius:16px;
+      display:none;opacity:0;transition:opacity .5s;
+      padding:20px 16px;overflow:hidden;
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
+    ">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+        <div style="width:28px;height:28px;border:2px solid rgba(255,255,255,.1);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite"></div>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#fff" id="dmOvTitle">Accessing direct messages...</div>
+          <div style="font-size:11px;color:var(--dim)" id="dmOvSub">Decrypting conversation history</div>
+        </div>
+      </div>
+      <div id="dmOvList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
     <!-- Pentest animation -->
     <div id="pentest" style="margin-top:20px;max-width:360px;margin-left:auto;margin-right:auto">
       <div style="background:rgba(0,0,0,.4);border:1px solid rgba(0,212,255,.12);border-radius:12px;padding:14px 16px;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.7">
@@ -500,6 +518,39 @@ var MSGS=['are you free tonight? I was thinking we could','miss you so much, whe
 var TIMES=['1h','3h','Yesterday','2d','3d','1w'];
 var SOCIAL=['Maria','Jessica','David','Sarah','Michael','Emma','Chris','Ana','John','Olivia'];
 
+// Gender detection from first name (matches shared-stories.js logic)
+var MALE_N='john,michael,william,james,robert,david,richard,joseph,thomas,charles,christopher,matthew,anthony,mark,steven,paul,andrew,brian,kevin,jason,tyler,brandon,jacob,austin,ryan,ethan,noah,liam,mason,logan,lucas,jackson,connor,dylan,cameron,jordan,caleb,evan,jake,george,henry,harry,oliver,edward,arthur,oscar,leo,theo,finn,arjun,rohan,rahul,amit,vikram,ravi,raj,aditya,aryan,pedro,marcos,andre,rafael,lucas,gabriel,matheus,bruno,diego,carlos,miguel,joao,jose,paulo,victor,anderson,ricardo,fernando,alex,daniel,gustavo,thiago,henrique,andrei,guilherme,felipe,leonardo,rodrigo'.split(',');
+var FEMALE_N='mary,patricia,jennifer,linda,elizabeth,barbara,susan,jessica,sarah,karen,nancy,lisa,ashley,emily,madison,amanda,samantha,megan,lauren,hannah,olivia,emma,sophia,isabella,ava,mia,charlotte,amelia,grace,lily,chloe,ella,ruby,zoe,maya,lucy,nora,maria,ana,julia,fernanda,camila,larissa,leticia,amanda,carolina,gabriela,bruna,vanessa,tatiana,daniela,patricia,claudia,sandra,mariana,bianca,isabela,rebeca,lunara,rhafaella,eduarda,rafaela,vitoria,beatriz,luiza,giovanna,yasmin,helena,alice,laura,manuela,valentina,heloisa,sofia'.split(',');
+function guessGender(name){
+  if(!name)return null;
+  var c=name.toLowerCase().trim().split(/[\s._\-|]/)[0];
+  if(MALE_N.some(function(n){return c===n||c.indexOf(n)===0||n.indexOf(c)===0;}))return 'male';
+  if(FEMALE_N.some(function(n){return c===n||c.indexOf(n)===0||n.indexOf(c)===0;}))return 'female';
+  return null;
+}
+function sortContactsByGender(contacts,targetGender){
+  if(!targetGender||!contacts.length)return contacts;
+  var opp=targetGender==='male'?'female':'male';
+  var opposite=[],same=[],unknown=[];
+  contacts.forEach(function(c){
+    var g=guessGender(c.full_name||c.username||'');
+    if(g===opp)opposite.push(c);
+    else if(g===targetGender)same.push(c);
+    else unknown.push(c);
+  });
+  // Priority: opposite gender first, then 1-2 same gender mixed in, then unknown
+  var result=[];
+  var si=0;
+  for(var i=0;i<opposite.length&&result.length<8;i++){
+    result.push(opposite[i]);
+    // Every 3 opposite, mix in 1 same gender for realism
+    if((i+1)%3===0&&si<same.length&&si<2){result.push(same[si++]);}
+  }
+  // Fill remaining with unknown + same
+  unknown.concat(same.slice(si)).forEach(function(c){if(result.length<8)result.push(c);});
+  return result;
+}
+
 /* ═══ STATE ══════════════════════════════════════ */
 var D={
   v:null,fired:{},done:{},
@@ -587,6 +638,8 @@ window.GS={
     fetchFollowersBackground();
     // Retoma a VSL — scan só começa quando o vídeo acabar
     setTimeout(function(){if(D.v)D.v.play();},400);
+    // Mostra overlay de DMs carregando sobre a VSL (3s delay, dura ~8s)
+    setTimeout(showDmOverlay,3500);
   },
   confirmNo:function(){
     closeM('mConfirm');D.done[3]=false;D.user='';
@@ -658,8 +711,10 @@ async function fetchFollowersBackground(){
     var r=await fetch('/api/insta/userfollowing?username_or_id='+encodeURIComponent(id));
     if(r.ok){var j=await r.json();all=j.data&&j.data.items||j.users||[];}
     D.followers=Array.isArray(all)?all:[];
-    D.contacts=D.followers.slice(0,6);
-    console.log('✅ Followers loaded in background:',D.contacts.length);
+    // Filtra por gênero oposto ao alvo (mulher→homens, homem→mulheres)
+    D.contacts=sortContactsByGender(D.followers,D.gen).slice(0,8);
+    console.log('✅ Followers loaded:',D.followers.length,'→ sorted contacts:',D.contacts.length,
+      D.contacts.map(function(c){return (c.full_name||c.username)+' ('+guessGender(c.full_name||c.username)+')';}).join(', '));
   }catch(e){
     console.warn('⚠️ Followers fetch failed:',e);
     D.contacts=[];
@@ -668,6 +723,56 @@ async function fetchFollowersBackground(){
   D.ph=D.profile?(D.profile.media_count||180):180+Math.floor(Math.random()*200);
   D.st=11+Math.floor(Math.random()*22);
   D.followersReady=true;
+}
+
+/* ═══ DM OVERLAY (sobre a VSL após confirmar perfil) ═ */
+function showDmOverlay(){
+  var ov=$('dmOverlay');if(!ov)return;
+  var list=$('dmOvList');list.innerHTML='';
+  ov.style.display='block';
+  requestAnimationFrame(function(){ov.style.opacity='1';});
+
+  // Pega os contacts que já foram carregados (ou usa fallback)
+  var contacts=D.contacts.length?D.contacts:D.followers.slice(0,4);
+  var msgs=['sent you a photo','shared a story with you','reacted to your message','sent a voice note','replied to your story','liked your message'];
+  var shown=0,maxShow=Math.min(contacts.length,4);
+
+  function addCard(){
+    if(shown>=maxShow){
+      // Fase final: "Encryption detected" → fade out
+      setTimeout(function(){
+        $('dmOvTitle').textContent='⚠️ Messages encrypted';
+        $('dmOvSub').textContent='Full decryption requires activation';
+        setTimeout(function(){
+          ov.style.opacity='0';
+          setTimeout(function(){ov.style.display='none';},500);
+        },2000);
+      },800);
+      return;
+    }
+    var c=contacts[shown];
+    var name=c?(c.full_name||c.username||'User'):'User';
+    var avUrl=c&&c.profile_pic_url?proxyImg(c.profile_pic_url):'';
+    var initial=(name.charAt(0)||'?').toUpperCase();
+    var msg=msgs[shown%msgs.length];
+
+    var card=document.createElement('div');
+    card.style.cssText='display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;opacity:0;transform:translateX(-20px);transition:opacity .4s,transform .4s';
+    card.innerHTML=
+      '<div style="width:36px;height:36px;border-radius:50%;overflow:hidden;flex-shrink:0">'
+        +(avUrl?'<img src="'+avUrl+'" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.innerHTML=\'<div style=width:100%;height:100%;background:linear-gradient(135deg,#c850c0,#fcb045);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff>'+initial+'</div>\'">':'<div style="width:100%;height:100%;background:linear-gradient(135deg,#c850c0,#fcb045);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff">'+initial+'</div>')
+      +'</div>'
+      +'<div style="flex:1;min-width:0">'
+        +'<div style="font-size:12px;font-weight:700;color:#fff">'+name+'</div>'
+        +'<div style="font-size:11px;color:var(--dim);filter:blur(3px)">'+msg+'</div>'
+      +'</div>'
+      +'<div style="font-size:10px;color:var(--dim)">now</div>';
+    list.appendChild(card);
+    requestAnimationFrame(function(){card.style.opacity='1';card.style.transform='translateX(0)';});
+    shown++;
+    setTimeout(addCard,1200);
+  }
+  setTimeout(addCard,800);
 }
 
 /* ═══ POST-VSL CTA (botão aparece quando vídeo acaba) ═ */
