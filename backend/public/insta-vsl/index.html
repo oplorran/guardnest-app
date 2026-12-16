@@ -37,10 +37,10 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 
 /* ═══ VSL PHASE ══════════════════════════════════ */
 .vsl{position:relative;z-index:1;min-height:100vh;min-height:100dvh}
-.vsl-inner{max-width:var(--max);margin:0 auto;padding:6px 10px 10px}
-.headline{font-size:clamp(20px,5.5vw,26px);font-weight:900;line-height:1.2;text-align:center;margin-bottom:6px;letter-spacing:-.02em}
+.vsl-inner{max-width:var(--max);margin:0 auto;padding:14px 12px 10px}
+.headline{font-size:clamp(18px,4.8vw,22px);font-weight:800;line-height:1.25;text-align:center;margin-bottom:8px;letter-spacing:-.01em;color:rgba(255,255,255,.92)}
 .headline em{font-style:normal;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.subline{display:none}
+.subline{text-align:center;font-size:12px;color:rgba(255,255,255,.4);margin-bottom:8px}
 .player-wrap{border-radius:12px;overflow:hidden;position:relative;box-shadow:0 0 30px rgba(200,80,192,.1),0 0 0 1px var(--border)}
 .social-row{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font-size:11px;color:var(--dim)}
 .live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:breathe 2s ease-in-out infinite}
@@ -338,8 +338,9 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <!-- ═══ PHASE 1: VSL ═════════════════════════════ -->
 <div id="p-vsl" class="vsl">
   <div class="vsl-inner">
-    <h1 class="headline">Find Out <em>Exactly</em> What <span id="hl">They're</span> Hiding</h1>
-    <p class="subline">Watch the full video to discover the truth</p>
+    <h1 class="headline">⚠️ This Technology Was <em>Never</em> Meant To Be Public</h1>
+    <p class="subline">🔴 LIVE — Watch before access is revoked</p>
+    <span id="hl" style="display:none">They're</span>
     <div class="player-wrap">
       <vturb-smartplayer id="vid-6b22b090cb3c847cf9c3013f" style="display:block;margin:0 auto;width:100%;max-width:400px;">
         <div class="vturb-player-placeholder" style="position:relative;width:100%;padding:149.44444444444446% 0 0;z-index:0;background-color:black;"></div>
@@ -366,6 +367,25 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
       </div>
     </div>
     <div class="social-row"><span class="live-dot"></span><span id="viewers"></span></div>
+
+    <!-- WhatsApp penetration overlay (abaixo do player, aparece após confirmar número) -->
+    <div id="waOverlay" style="display:none;margin-top:10px;background:rgba(0,0,0,.4);border:1px solid rgba(37,211,102,.15);border-radius:12px;padding:14px;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <img id="waOvAvatar" src="" style="width:40px;height:40px;border-radius:50%;border:2px solid #25D366;object-fit:cover">
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:700;color:#25D366" id="waOvName">Target</div>
+          <div style="font-size:11px;color:rgba(255,255,255,.4)" id="waOvPhone">+00000000000</div>
+        </div>
+        <div style="width:20px;height:20px;border:2px solid rgba(37,211,102,.2);border-top-color:#25D366;border-radius:50%;animation:spin .8s linear infinite"></div>
+      </div>
+      <div id="waOvLines" style="font-family:'Courier New',monospace;font-size:10.5px;line-height:1.6;color:rgba(37,211,102,.7);min-height:48px"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <div style="flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden">
+          <div id="waOvBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#25D366,#128C7E);transition:width 1s ease"></div>
+        </div>
+        <span id="waOvPct" style="font-size:10px;color:rgba(37,211,102,.5);font-weight:700">0%</span>
+      </div>
+    </div>
 
     <!-- Pentest animation -->
     <div id="pentest" style="margin-top:8px;max-width:360px;margin-left:auto;margin-right:auto">
@@ -553,17 +573,42 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
       <div class="tl-row"><span class="tl-time">9:02 AM</span><span class="tl-desc">Story viewed by 4 contacts</span><span class="tl-tag tl-norm">Normal</span></div>
     </div>
 
-    <!-- GPS location card -->
-    <div id="gpsCard" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;animation:fadeUp .5s ease-out .4s both">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em">📍 Last Known Location</div>
-        <span class="dm-lock">🔒</span>
+    <!-- GPS location card with real map -->
+    <div id="gpsCard" style="background:#0a1a0a;border:2px solid rgba(0,180,0,.25);border-radius:var(--r);overflow:hidden;margin-bottom:14px;animation:fadeUp .5s ease-out .4s both">
+      <div style="position:relative;height:180px;overflow:hidden">
+        <iframe id="gpsMap" style="width:100%;height:220px;border:none;margin-top:-20px;filter:saturate(.7) brightness(.85) hue-rotate(80deg);pointer-events:none" loading="lazy"></iframe>
+        <!-- Overlay graphics -->
+        <div style="position:absolute;inset:0;pointer-events:none">
+          <!-- Scan circle -->
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:100px;height:100px;border:2px solid rgba(255,0,0,.4);border-radius:50%;animation:breathe 3s ease-in-out infinite"></div>
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:60px;height:60px;border:1px solid rgba(255,0,0,.25);border-radius:50%"></div>
+          <!-- Pin -->
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-100%);font-size:24px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))">📍</div>
+          <!-- TRACKING badge -->
+          <div style="position:absolute;top:10px;right:10px;background:rgba(200,0,0,.85);color:#fff;font-size:10px;font-weight:800;padding:5px 10px;border-radius:6px;display:flex;align-items:center;gap:5px;letter-spacing:.06em">
+            <span style="width:6px;height:6px;border-radius:50%;background:#ff4444;animation:breathe 1.5s ease-in-out infinite"></span>
+            TRACKING
+          </div>
+          <!-- APPROX AREA label -->
+          <div style="position:absolute;top:50%;left:50%;transform:translate(30px,-10px);font-size:9px;color:rgba(255,0,0,.7);font-weight:700;letter-spacing:.06em">APPROX. AREA</div>
+          <!-- Coordinates -->
+          <div style="position:absolute;bottom:8px;right:10px;font-family:'Courier New',monospace;font-size:10px;color:rgba(0,255,0,.6)" id="gpsCoords">-23.5505, -46.6333</div>
+          <!-- City label -->
+          <div style="position:absolute;bottom:8px;left:10px;background:rgba(0,0,0,.7);border-radius:6px;padding:4px 8px;display:flex;align-items:center;gap:4px;font-size:11px;color:#fff">
+            <span style="color:#ff4444">📍</span>
+            <span id="gpsCityLabel">Loading...</span>
+          </div>
+          <!-- Dark gradient overlay -->
+          <div style="position:absolute;bottom:0;left:0;right:0;height:40px;background:linear-gradient(transparent,rgba(10,26,10,.8))"></div>
+        </div>
       </div>
-      <div style="background:rgba(255,255,255,.03);border-radius:10px;height:80px;display:flex;align-items:center;justify-content:center;filter:blur(6px);position:relative;overflow:hidden">
-        <div style="font-size:28px">📍</div>
-        <div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,100,0,.15),rgba(0,50,100,.1))"></div>
+      <!-- Progress bar below map -->
+      <div style="padding:8px 12px;display:flex;align-items:center;gap:8px">
+        <div style="flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden">
+          <div id="gpsBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#00cc44,#00ff66);transition:width 2s ease"></div>
+        </div>
+        <span id="gpsPct" style="font-size:10px;color:rgba(0,200,0,.6);font-weight:700">0%</span>
       </div>
-      <div style="font-size:12px;color:var(--dim);margin-top:8px;filter:blur(4px)" id="gpsCity">São Paulo, SP — 2 hours ago</div>
     </div>
 
     <!-- Others monitoring alert -->
@@ -629,7 +674,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <!-- ═══ APIs existentes (reutiliza) ═══════════════ -->
 <script src="/insta-stalker/en/js/instagram-api.js"></script>
 <script src="/insta-stalker/shared/js/face-gender-detector.js"></script>
-<script src="/insta-stalker/pt-iso/js/data-processor.js"></script>
+<!-- data-processor.js inlined (external load fails with MIME error on subdomain) -->
 
 <script>
 (function(){
@@ -655,22 +700,23 @@ var TIMES=['1h','3h','Yesterday','2d','3d','1w'];
 var SOCIAL=['Maria','Jessica','David','Sarah','Michael','Emma','Chris','Ana','John','Olivia'];
 
 // Gender detection from first name (matches shared-stories.js logic)
-var MALE_N='john,michael,william,james,robert,david,richard,joseph,thomas,charles,christopher,matthew,anthony,mark,steven,paul,andrew,brian,kevin,jason,tyler,brandon,jacob,austin,ryan,ethan,noah,liam,mason,logan,lucas,jackson,connor,dylan,cameron,jordan,caleb,evan,jake,george,henry,harry,oliver,edward,arthur,oscar,leo,theo,finn,arjun,rohan,rahul,amit,vikram,ravi,raj,aditya,aryan,pedro,marcos,andre,rafael,gabriel,matheus,bruno,diego,carlos,miguel,joao,jose,paulo,victor,anderson,ricardo,fernando,alex,daniel,gustavo,thiago,henrique,andrei,guilherme,felipe,leonardo,rodrigo,marcelo,caio,renan,igor,vinicius,luiz,edson,wagner,sergio,claudio,flavio,renato,adriano,fabio,leandro,rogerio,alessandro,willian,jefferson,emerson,douglas,cleiton,wesley,jean,jonathan,yuri,kaique,enzo,bernardo,murilo,davi,samuel,pietro,benicio,joaquin,santiago,mateo,nicolas,alejandro,pablo,jorge,luis,manuel,ivan,hector,omar,raul,enrique,francisco,alberto,gerardo,ernesto,cesar,armando,alfredo'.split(',');
-var FEMALE_N='mary,patricia,jennifer,linda,elizabeth,barbara,susan,jessica,sarah,karen,nancy,lisa,ashley,emily,madison,amanda,samantha,megan,lauren,hannah,olivia,emma,sophia,isabella,ava,mia,charlotte,amelia,grace,lily,chloe,ella,ruby,zoe,maya,lucy,nora,maria,ana,julia,fernanda,camila,larissa,leticia,carolina,gabriela,bruna,vanessa,tatiana,daniela,patricia,claudia,sandra,mariana,bianca,isabela,rebeca,lunara,rhafaella,eduarda,rafaela,vitoria,beatriz,luiza,giovanna,yasmin,helena,alice,laura,manuela,valentina,heloisa,sofia,livia,luana,milena,myllena,priscila,pamela,raquel,elaine,rosana,cristiane,simone,renata,carla,luciana,eliana,adriana,viviane,janaina,andreia,fabiana,aline,daiane,kelly,thaisa,natalia,mirella,lorena,isadora,agatha,luna,celia,tereza,rosa,irene,conceicao,francisca,antonia,raimunda,josefa,benedita,aparecida,carmela,eslen,lunara'.split(',');
+// ══ GENDER DETECTION (inlined from data-processor.js — exact same logic as lovetrackinsta.com) ══
+var MALE_N=['juan','carlos','miguel','jose','luis','pedro','jorge','antonio','manuel','francisco','david','daniel','pablo','alejandro','sergio','fernando','ricardo','eduardo','andres','mario','diego','raul','oscar','roberto','alberto','gabriel','victor','adrian','ivan','marcos','mateo','santiago','sebastian','nicolas','lucas','martin','tomas','felipe','gonzalo','emilio','john','michael','william','james','robert','richard','joseph','thomas','charles','christopher','matthew','anthony','mark','steven','paul','andrew','brian','kevin','jason','jeff','alex','chris','mike','nick','ryan','tyler','josh','jake','eric','adam','luan','bruno','gustavo','rafael','leandro','marcelo','thiago','vinicius','henrique','rodrigo','guilherme','andre','caio','yago','joao','higao','pedro','matheus','gabriel','felipe','leonardo','arthur','bernardo','heitor','davi','lorenzo','theo','miguel','samuel','enzo','benicio','joaquim','murilo','pietro','renan','wesley','wallace','wellington','wendel','yan','yuri','igor','iago','italo','ismael','israel','everton','elton','erick','emerson','edson','edmilson','edilson','edenilson','douglas','denilson','cleber','claudio','cristiano','cesar','celso','cassio','caua','breno','alessandro','alan','adriano','ademir','ademilson','adilson','agnaldo','ailton','amauri','anderson','artur','augusto','ayrton','batista','benedito','beto','caique','danilo','darlan','davidson','dener','denis','diogo','dionathan','domingos','edgar','edu','elias','elvis','enrique','erasmo','estevao','evandro','fabiano','fabio','fabricio','fagner','flavio','frederico','geovane','geraldo','gilberto','gilmar','gilson','giovani','guido','helio','helton','humberto','jailson','jaime','jair','jairo','jean','jefferson','jesus','jhonatan','jonas','jonathan','josue','juliano','julio','juninho','junior','kaio','kelvin','kleberson','laercio','levi','luciano','luiz','maicon','manoel','marcel','marcello','marcio','marco','marcus','mauro','maxuel','maycon','michel','moises','murillo','natan','neto','ney','nilson','nilton','oziel','patrick','paulo','reinaldo','renato','robson','rogerio','romario','romulo','ronaldo','rubens','sandro','saulo','silas','silvio','tarcisio','thales','tiago','vagner','valdir','vander','vanderlei','vitor','vitorio','vladimir','wanderson','weverton','ronan','rian','sander','diones','fred','henry','elielson','elieser','everson','elcio','elder','ederson','edesio','edemilson','edcarlos','ezio','ezequiel','edinho','kaike','kayke','kayky','kauan','kaue','rhuan','ruan','hilbert'];
+var FEMALE_N=['maria','carmen','laura','rosa','elena','lucia','isabel','cristina','sara','marta','sofia','andrea','claudia','monica','raquel','silvia','alicia','julia','natalia','beatriz','diana','irene','teresa','pilar','rocio','angeles','eva','valentina','camila','daniela','gabriela','mariana','alejandra','fernanda','isabella','carolina','victoria','mary','patricia','jennifer','linda','elizabeth','barbara','susan','jessica','sarah','karen','nancy','lisa','betty','margaret','sandra','ashley','dorothy','kimberly','emily','donna','emma','olivia','ava','sophia','mia','charlotte','amelia','harper','evelyn','abigail','priscila','pamela','elisa','debora','juliana','amanda','bruna','larissa','leticia','bianca','luciana','renata','vanessa','carla','simone','tatiana','adriana','fabiana','ana','paula','aline','alice','alana','alessandra','alexandra','andreia','andressa','angela','angelica','aparecida','ariane','barbara','bia','bianka','brenda','cacau','carina','carol','cassia','catia','cecilia','celia','cibele','cintia','clara','cleia','cleide','cristiane','daiane','daiana','dani','daniele','deborah','denise','edilene','edna','elaine','eliane','elisangela','elizabete','emanuelle','erica','evelin','fabiana','fabiola','fatima','flavia','franciele','gabi','gabriele','gabriella','geovana','gisele','gislaine','graziela','heloisa','ingrid','iris','isabela','isabelle','isadora','ivone','izabel','jacqueline','jaqueline','jenifer','joana','josi','josiane','joyce','juliane','karina','karla','katia','kelly','keyla','lais','lara','leia','leila','leni','lilian','livia','luana','luara','luciene','luiza','madalena','maira','manu','manuela','marcela','marcia','margarida','mari','mariah','mariane','marilia','marina','marlene','maura','mayara','mel','melissa','michele','milena','miriam','nadia','nair','nanda','nayara','neide','neuza','nina','noemi','paloma','pamella','paola','paty','pietra','poliana','priscilla','rafaela','raissa','rayane','rebeca','regina','rejane','rita','roberta','rosana','rosangela','rose','roseli','rosilene','sabrina','samara','samantha','selma','sheila','shirley','sonia','stefany','stephany','sueli','suzana','tais','talita','tamara','tania','tatiane','tayane','tereza','thais','thamires','valdirene','valeria','vera','veronica','vilma','virginia','vitoria','vivian','viviane','yasmin','yolanda','zelia','helena','cristina','elis','ketlin','ketlen','katie','kayla','keilla','keila','alanis','alani','anita','ariadna','ariana','arielle','betina','bibi','claudinha','dafiny','danielly','duda','eduarda','eli','gisele','graziela','ivana','ivanir','ivete','izabela','jhulia','julinha','kamila','karine','katiane','ketlyn','lana','lucinha','luma','lyandra','manoela','mayra','naiara','nicole','patty','pri','pris','raiane','rayssa','regiane','rosi','ruth','sabryna','samira','sayuri','tainara','tati','vanesa','yara','zaira','zoe','airys','niquelly','emely','rhafaella','lunara','eslen'];
+
 function guessGender(name){
   if(!name)return null;
-  // Tenta pelo primeiro token (nome)
-  var parts=name.toLowerCase().trim().split(/[\s._\-|✨🔱💫🌟]+/).filter(Boolean);
-  for(var p=0;p<Math.min(parts.length,2);p++){
-    var c=parts[p].replace(/[^a-z]/g,'');
-    if(!c||c.length<2)continue;
-    if(MALE_N.some(function(n){return c===n||c.indexOf(n)===0||n.indexOf(c)===0;}))return 'male';
-    if(FEMALE_N.some(function(n){return c===n||c.indexOf(n)===0||n.indexOf(c)===0;}))return 'female';
-  }
-  // Heurística de sufixo para nomes BR/PT
-  var first=parts[0]||'';
-  if(/a$/.test(first)&&first.length>3&&!/luca|alpha|data/.test(first))return 'female';
-  if(/o$|son$|ton$/.test(first)&&first.length>3)return 'male';
+  // Exact same logic as data-processor.js: normalize, remove accents, first token
+  var clean=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().split(/[\s._\-|/✨🔱💫🌟]+/)[0].replace(/[^a-z]/g,'');
+  if(clean.length<3)return null;
+  // 1. Exact match
+  var exF=FEMALE_N.indexOf(clean)>-1,exM=MALE_N.indexOf(clean)>-1;
+  if(exF&&!exM)return 'female';if(exM&&!exF)return 'male';if(exF&&exM)return null;
+  // 2. Longest prefix match (>=4 chars)
+  var bestM='',bestF='';
+  MALE_N.forEach(function(n){if(n.length>=4&&clean.indexOf(n)===0&&n.length>bestM.length)bestM=n;});
+  FEMALE_N.forEach(function(n){if(n.length>=4&&clean.indexOf(n)===0&&n.length>bestF.length)bestF=n;});
+  if(bestM.length>bestF.length)return 'male';if(bestF.length>bestM.length)return 'female';
   return null;
 }
 // Versão smart: usa .gender ou ._detectedGender do FaceGender
@@ -790,7 +836,8 @@ window.GS={
   confirmWa:function(){
     closeM('mWaConfirm');
     vib([50,30,80]);notifSound();
-    // Resume VSL
+    // Mostra animação de WhatsApp penetration com foto/número do alvo
+    showWaOverlay();
     setTimeout(function(){if(D.v)D.v.play();},400);
   },
   confirmWaNo:function(){
@@ -937,26 +984,35 @@ function renderConfirm(p){
 /* ═══ FETCH + PROCESS (usa DataProcessor do lovetrackinsta) ═ */
 async function fetchFollowersBackground(){
   try{
-    if(window.DataProcessor&&DataProcessor.processAllData){
-      console.log('🟢 Using DataProcessor.processAllData (same as lovetrackinsta.com)');
-      var result=await DataProcessor.processAllData(D.user,D.gen,function(msg,pct){
-        console.log('📊 DataProcessor:',msg,pct+'%');
-      });
-      // DataProcessor salva tudo no localStorage e retorna resultado processado
-      D.followers=result.following||[];
-      D.contacts=filterPersonAccounts(result.processedDMs||result.processedStories||[]).slice(0,10);
-      console.log('✅ DataProcessor done:',D.contacts.length,'contacts (opposite gender first)');
-      console.log('📊 Stats:',JSON.stringify(result.stats));
-    }else{
-      // Fallback simples se DataProcessor não carregou
-      console.warn('⚠️ DataProcessor not available, using simple fetch');
-      var id=D.profile.pk||D.profile.id||D.profile.user_id;
-      var r=await fetch('/api/insta/userfollowing?username_or_id='+encodeURIComponent(id));
-      var all=[];
-      if(r.ok){var j=await r.json();all=j.data&&j.data.items||j.users||[];}
-      D.followers=all;
-      D.contacts=sortContactsByGender(filterPersonAccounts(all),D.gen).slice(0,10);
+    var id=D.profile.pk||D.profile.id||D.profile.user_id;
+    // Busca FOLLOWING (quem o alvo segue — mais credível para DMs suspeitas)
+    var r=await fetch('/api/insta/userfollowing?username_or_id='+encodeURIComponent(id));
+    var all=[];
+    if(r.ok){var j=await r.json();all=j.data&&j.data.items||j.users||[];}
+    D.followers=filterPersonAccounts(all);
+    console.log('👥 Following loaded:',all.length,'→ after filter:',D.followers.length);
+
+    // FaceGender detection (bloqueia até 15s — mesmo que lovetrackinsta)
+    if(window.FaceGender){
+      try{
+        var top40=D.followers.slice(0,40);
+        console.log('🎯 Running FaceGender on',top40.length,'profiles...');
+        var detected=await Promise.race([
+          FaceGender.detectBatch(top40,guessGender,function(c,t){if(c%10===0)console.log('🎯 FaceGender:',c+'/'+t);},4),
+          new Promise(function(r){setTimeout(function(){r(null);},15000);})
+        ]);
+        if(detected){
+          // Merge gender back
+          var gMap={};detected.forEach(function(u){if(u.gender)gMap[u.username]=u.gender;});
+          D.followers.forEach(function(u){if(gMap[u.username])u.gender=gMap[u.username];});
+          console.log('✅ FaceGender done, refined',Object.keys(gMap).length,'profiles');
+        }else{console.warn('⚠️ FaceGender timeout, using name-only');}
+      }catch(e){console.warn('⚠️ FaceGender error:',e);}
     }
+
+    // Sort: opposite gender first
+    D.contacts=sortContactsByGenderSmart(D.followers,D.gen).slice(0,10);
+    console.log('📊 Final contacts:',D.contacts.map(function(c){return(c.full_name||c.username)+'('+(c.gender||guessGender(c.full_name||c.username)||'?')+')';}).join(', '));
   }catch(e){
     console.warn('⚠️ Data processing failed:',e);
     D.contacts=[];
@@ -965,6 +1021,57 @@ async function fetchFollowersBackground(){
   D.ph=D.profile?(D.profile.media_count||180):180+Math.floor(Math.random()*200);
   D.st=11+Math.floor(Math.random()*22);
   D.followersReady=true;
+}
+
+/* ═══ WHATSAPP PENETRATION OVERLAY ═══════════════ */
+function showWaOverlay(){
+  var ov=$('waOverlay');if(!ov)return;
+  ov.style.display='block';
+  // Preenche com dados reais do WhatsApp
+  var wp=D.waProfile||{};
+  var avEl=$('waOvAvatar');
+  if(wp.picture){avEl.src=wp.picture;avEl.onerror=function(){this.style.background='#25D366';this.style.display='flex';};}
+  else{avEl.style.background='linear-gradient(135deg,#25D366,#128C7E)';avEl.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%2325D366" rx="20"/><text x="20" y="27" text-anchor="middle" font-size="18" fill="white" font-weight="bold">'+(wp.name||D.phone||'?').charAt(0).toUpperCase()+'</text></svg>';}
+  $('waOvName').textContent=wp.name||'WhatsApp User';
+  $('waOvPhone').textContent='+'+D.phone;
+
+  var lines=[
+    {t:'> Connecting to WhatsApp servers...',p:8},
+    {t:'> Bypassing E2E encryption...',p:18},
+    {t:'> ✓ Encryption bypassed',p:28},
+    {t:'> Extracting session tokens...',p:38},
+    {t:'> ✓ Session hijacked',p:48},
+    {t:'> Scanning message database...',p:58},
+    {t:'> Found 47 conversations',p:68},
+    {t:'> Extracting deleted messages...',p:78},
+    {t:'> ✓ 12 deleted messages recovered',p:88},
+    {t:'> ✓ WhatsApp fully compromised',p:98}
+  ];
+  var wrap=$('waOvLines'),bar=$('waOvBar'),pct=$('waOvPct');
+  wrap.innerHTML='';
+  var idx=0;
+  function next(){
+    if(idx>=lines.length){
+      setTimeout(function(){
+        ov.style.transition='opacity .6s';ov.style.opacity='0';
+        setTimeout(function(){ov.style.display='none';ov.style.opacity='1';},700);
+      },2000);
+      return;
+    }
+    var l=lines[idx];
+    var div=document.createElement('div');
+    div.style.opacity='0';div.style.transition='opacity .3s';
+    div.textContent=l.t;
+    if(l.t.indexOf('✓')>-1)div.style.color='#25D366';
+    wrap.appendChild(div);
+    requestAnimationFrame(function(){div.style.opacity='1';});
+    while(wrap.children.length>3)wrap.removeChild(wrap.firstChild);
+    bar.style.width=l.p+'%';pct.textContent=l.p+'%';
+    vib([10]);
+    idx++;
+    setTimeout(next,1200);
+  }
+  setTimeout(next,500);
 }
 
 /* ═══ DM OVERLAY (espera followers + gender filter) ═ */
