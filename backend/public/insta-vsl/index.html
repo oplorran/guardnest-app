@@ -28,6 +28,8 @@ img{display:block;max-width:100%}button{font:inherit}
 @keyframes breathe{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.2;transform:scale(1.4)}}
 @keyframes popIn{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:scale(1)}}
 @keyframes drawLine{to{stroke-dashoffset:0}}
+@keyframes typingPulse{0%,100%{opacity:.3}50%{opacity:1}}
+.typing-dot{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.5);animation:typingPulse .8s ease-in-out infinite}
 
 body::before,body::after{content:'';position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(100px);opacity:.35}
 body::before{width:min(500px,80vw);height:min(500px,80vw);background:radial-gradient(circle,rgba(200,80,192,.18),transparent 70%);top:-10%;left:-15%;animation:breathe 18s ease-in-out infinite}
@@ -284,6 +286,44 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .cta-guar{font-size:12px;color:rgba(255,255,255,.35);margin-bottom:8px}
 .cta-timer{font-size:13px;color:rgba(255,160,60,.75)}.cta-timer strong{color:#ff9632}
 
+/* Risk breakdown */
+.rb-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.rb-row:last-child{border:none}
+.rb-label{font-size:12.5px;color:rgba(255,255,255,.6)}
+.rb-val{font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;letter-spacing:.04em}
+.rb-high{background:rgba(255,59,48,.12);color:#ff6b6b}
+.rb-vhigh{background:rgba(255,59,48,.2);color:#ff3b30}
+.rb-mod{background:rgba(255,180,46,.12);color:#fcb045}
+
+/* Timeline */
+.tl-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.tl-row:last-child{border:none}
+.tl-time{font-size:12px;font-weight:700;color:rgba(255,255,255,.7);min-width:62px}
+.tl-desc{font-size:12px;color:var(--dim);flex:1}
+.tl-tag{font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.04em}
+.tl-warn{background:rgba(255,59,48,.15);color:#ff6b6b}
+.tl-norm{background:rgba(57,255,20,.1);color:var(--green)}
+
+/* Notification banner (iOS style) */
+.notif-banner{
+  position:fixed;top:10px;left:50%;z-index:80;
+  transform:translateX(-50%) translateY(-120%);
+  background:rgba(30,28,50,.95);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:16px;padding:10px 16px;
+  display:flex;align-items:center;gap:10px;
+  max-width:360px;width:calc(100% - 32px);
+  backdrop-filter:blur(12px);
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+  transition:transform .5s cubic-bezier(.16,1,.3,1);
+  font-size:12px;color:rgba(255,255,255,.85)
+}
+.notif-banner.vis{transform:translateX(-50%) translateY(0)}
+.notif-icon{font-size:18px;flex-shrink:0}
+.notif-body{flex:1;min-width:0}
+.notif-title{font-weight:700;font-size:12px;margin-bottom:1px}
+.notif-text{font-size:11px;color:var(--dim)}
+
 .sticky{position:fixed;bottom:0;left:0;right:0;z-index:40;background:linear-gradient(180deg,transparent,rgba(8,8,16,.95) 30%);padding:12px 16px calc(12px + var(--sab));opacity:0;transform:translateY(100%);transition:opacity .4s,transform .4s}
 .sticky.vis{opacity:1;transform:translateY(0)}
 .sticky-inner{max-width:var(--max);margin:0 auto;display:flex;gap:10px;align-items:center}
@@ -448,6 +488,50 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
       <div class="stat"><div class="stat-n" id="rSt">0</div><div class="stat-l">Stories</div></div>
     </div>
 
+    <!-- Risk breakdown by category -->
+    <div id="riskBreakdown" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:14px;animation:fadeUp .5s ease-out .25s both">
+      <div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">Risk Breakdown</div>
+      <div class="rb-row"><span class="rb-label">💬 Message frequency</span><span class="rb-val rb-high" id="rbMsg">HIGH</span></div>
+      <div class="rb-row"><span class="rb-label">🌙 Late night activity</span><span class="rb-val rb-vhigh" id="rbNight">VERY HIGH</span></div>
+      <div class="rb-row"><span class="rb-label">🗑️ Deleted messages</span><span class="rb-val rb-mod" id="rbDel">MODERATE</span></div>
+      <div class="rb-row"><span class="rb-label">👤 New contacts (30d)</span><span class="rb-val rb-high" id="rbContacts">HIGH</span></div>
+    </div>
+
+    <!-- Deleted messages alert -->
+    <div id="deletedAlert" style="background:rgba(255,59,48,.08);border:1px solid rgba(255,59,48,.2);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px;animation:fadeUp .5s ease-out .3s both">
+      <span style="font-size:22px">🗑️</span>
+      <div><div style="font-size:13px;font-weight:700;color:var(--red)" id="delCount">7 deleted messages recovered</div><div style="font-size:11px;color:var(--dim)">Messages were deleted within the last 48 hours</div></div>
+      <span style="font-size:12px;margin-left:auto" class="dm-lock">🔒</span>
+    </div>
+
+    <!-- Activity timeline -->
+    <div id="actTimeline" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;animation:fadeUp .5s ease-out .35s both">
+      <div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">🕐 Recent Activity</div>
+      <div class="tl-row"><span class="tl-time">2:34 AM</span><span class="tl-desc">Online for 23 minutes</span><span class="tl-tag tl-warn">Suspicious</span></div>
+      <div class="tl-row"><span class="tl-time">11:47 PM</span><span class="tl-desc">Exchanged 14 messages</span><span class="tl-tag tl-warn">Suspicious</span></div>
+      <div class="tl-row"><span class="tl-time">3:15 PM</span><span class="tl-desc">Shared 3 photos</span><span class="tl-tag tl-norm">Normal</span></div>
+      <div class="tl-row"><span class="tl-time">9:02 AM</span><span class="tl-desc">Story viewed by 4 contacts</span><span class="tl-tag tl-norm">Normal</span></div>
+    </div>
+
+    <!-- GPS location card -->
+    <div id="gpsCard" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;animation:fadeUp .5s ease-out .4s both">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em">📍 Last Known Location</div>
+        <span class="dm-lock">🔒</span>
+      </div>
+      <div style="background:rgba(255,255,255,.03);border-radius:10px;height:80px;display:flex;align-items:center;justify-content:center;filter:blur(6px);position:relative;overflow:hidden">
+        <div style="font-size:28px">📍</div>
+        <div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,100,0,.15),rgba(0,50,100,.1))"></div>
+      </div>
+      <div style="font-size:12px;color:var(--dim);margin-top:8px;filter:blur(4px)" id="gpsCity">São Paulo, SP — 2 hours ago</div>
+    </div>
+
+    <!-- Others monitoring alert -->
+    <div id="othersAlert" style="background:rgba(255,160,60,.08);border:1px solid rgba(255,160,60,.2);border-radius:var(--r);padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px;animation:fadeUp .5s ease-out .45s both">
+      <span style="font-size:18px">👁️</span>
+      <div style="font-size:12px;color:rgba(255,160,60,.85);font-weight:600" id="othersText">⚠️ 2 other users are currently monitoring this profile</div>
+    </div>
+
     <!-- Suspicious contacts -->
     <div class="dm-head"><span>⚠️ Suspicious Conversations</span><span class="dm-lock">🔒 Locked</span></div>
     <div id="dmList"></div>
@@ -457,15 +541,22 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <div class="ph-head"><span>📸 Gallery Scan</span><span class="dm-lock">🔒 Locked</span></div>
     <div class="ph-grid" id="phGrid"></div>
 
+    <!-- Report auto-delete timer -->
+    <div style="text-align:center;margin:16px 0;padding:12px;background:rgba(255,59,48,.06);border:1px solid rgba(255,59,48,.15);border-radius:var(--r)">
+      <div style="font-size:12px;color:rgba(255,59,48,.8);font-weight:700">⚠️ This report will be permanently deleted in <strong id="reportTimer">14:59</strong></div>
+      <div style="font-size:11px;color:var(--dim);margin-top:4px">Data cannot be recovered after expiration</div>
+    </div>
+
     <!-- CTA -->
     <div class="cta-card" id="ctaCard">
       <div class="cta-name" id="ctaName"></div>
       <h2 class="cta-h">Full report is <em>ready</em>.</h2>
       <p class="cta-desc" id="ctaDesc">Unlock every conversation, deleted message, photo, and the complete activity timeline.</p>
+      <div style="font-size:12px;color:var(--dim);margin-bottom:16px" id="ctaSocial">3,247 people unlocked their report this week</div>
       <div class="cta-price-row"><span class="cta-old">$197</span><span class="cta-now">$49</span><span class="cta-off">75% OFF</span></div>
       <a href="#" id="ctaBtn" class="cta-btn">🔓 Unlock Full Report — $49</a>
       <p class="cta-guar">✓ 7-day money-back guarantee · No subscription · Instant access</p>
-      <p class="cta-timer">⚠️ This offer expires in <strong id="ctaTime">09:59</strong></p>
+      <p class="cta-timer">⚠️ Price increases in <strong id="ctaTime">09:59</strong></p>
     </div>
   </div>
 </div>
@@ -484,6 +575,16 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 
 <div class="sticky" id="sticky"><div class="sticky-inner"><a href="#" id="stickyBtn" class="sticky-btn">🔓 Unlock — $49</a><span class="sticky-time" id="stickyTime">09:59</span></div></div>
 <div class="toast" id="toast"></div>
+
+<!-- iOS-style notification banner (during VSL) -->
+<div class="notif-banner" id="notifBanner">
+  <span class="notif-icon" id="notifIcon">📸</span>
+  <div class="notif-body">
+    <div class="notif-title" id="notifTitle">New activity detected</div>
+    <div class="notif-text" id="notifText">Photo shared with unknown contact</div>
+  </div>
+  <span style="font-size:10px;color:var(--dim)">now</span>
+</div>
 
 <!-- ═══ INSTAGRAM API (reutiliza o existente) ═════ -->
 <script src="/insta-stalker/en/js/instagram-api.js"></script>
@@ -622,13 +723,15 @@ window.GS={
     closeM('mConfirm');
     if(IG.saveProfileToStorage&&D.profile) IG.saveProfileToStorage(D.profile);
     ls('espionado_username',D.user);ls('instagram_username',D.user);
+    vib([50,30,80,30,50]); // haptic on confirm
+    notifSound();
     fetchFollowersBackground();
-    // Inicia pentest do zero — boot → afterGender → afterConfirm em sequência
     PT.start();
     setTimeout(function(){PT.enqueue('afterGender',600);},3000);
     setTimeout(function(){PT.enqueue('afterConfirm',500);},6000);
     setTimeout(function(){if(D.v)D.v.play();},400);
     setTimeout(showDmOverlay,4000);
+    startNotifBanners();
   },
   confirmNo:function(){
     closeM('mConfirm');D.done[3]=false;D.user='';
@@ -775,6 +878,7 @@ function showDmOverlay(){
       +'<div style="font-size:9px;color:var(--dim)">now</div>';
     list.appendChild(card);
     requestAnimationFrame(function(){card.style.opacity='1';card.style.transform='translateX(0)';});
+    vib([20]);notifSound();
     shown++;
     setTimeout(addCard,1500);
   }
@@ -922,9 +1026,31 @@ function renderResults(){
   },400);
 
   countUp($('rDms'),D.dms,1000);countUp($('rPh'),D.ph,1300);countUp($('rSt'),D.st,800);
+
+  // Deleted messages count
+  var delN=3+Math.floor(Math.random()*8);
+  $('delCount').textContent=delN+' deleted messages recovered';
+
+  // Others monitoring
+  var othersN=1+Math.floor(Math.random()*3);
+  $('othersText').textContent='⚠️ '+othersN+' other user'+(othersN>1?'s are':' is')+' currently monitoring this profile';
+
+  // Social proof on CTA
+  $('ctaSocial').textContent=(2800+Math.floor(Math.random()*1200)).toLocaleString()+' people unlocked their report this week';
+
   buildDMs();buildPhotos();
-  // Show email gate after 5.5s — lead sees more results first
-  setTimeout(function(){$('emailGate').classList.add('on');},5500);
+
+  // Typing indicator on first DM
+  setTimeout(addTypingIndicator,3000);
+
+  // Vibrate on risk score reveal
+  setTimeout(function(){vib([100,50,100,50,200]);notifSound();},600);
+
+  // Report auto-delete timer
+  startReportTimer();
+
+  // Email gate after 6s
+  setTimeout(function(){$('emailGate').classList.add('on');vib([50]);},6000);
   startToasts();
 }
 
@@ -1098,6 +1224,88 @@ var PT={
   }
 };
 PT.init();
+
+/* ═══ HAPTIC VIBRATION ═══════════════════════════ */
+function vib(pattern){
+  try{if(navigator.vibrate)navigator.vibrate(pattern);}catch(e){}
+}
+
+/* ═══ NOTIFICATION BANNERS (during VSL) ══════════ */
+var NOTIFS=[
+  {icon:'📸',title:'New photo detected',text:'Photo shared with unknown contact'},
+  {icon:'💬',title:'Message intercepted',text:'New conversation started 2 min ago'},
+  {icon:'🗑️',title:'Deleted message caught',text:'Message deleted after 8 seconds'},
+  {icon:'📍',title:'Location update',text:'Device moved to new location'},
+  {icon:'🎤',title:'Voice note detected',text:'0:34 audio sent to contact'},
+  {icon:'🌙',title:'Late night activity',text:'Device active at unusual hours'},
+  {icon:'📱',title:'App switch detected',text:'Target opened messaging app'}
+];
+var notifActive=false;
+function showNotifBanner(){
+  if(notifActive)return;
+  var n=NOTIFS[Math.floor(Math.random()*NOTIFS.length)];
+  $('notifIcon').textContent=n.icon;
+  $('notifTitle').textContent=n.title;
+  $('notifText').textContent=n.text;
+  notifActive=true;
+  $('notifBanner').classList.add('vis');
+  vib([50,30,50]);
+  setTimeout(function(){
+    $('notifBanner').classList.remove('vis');
+    notifActive=false;
+  },3500);
+}
+// Start notification banners after profile is confirmed
+function startNotifBanners(){
+  setTimeout(showNotifBanner,8000);
+  setInterval(function(){if(Math.random()>.5)showNotifBanner();},15000);
+}
+
+/* ═══ REPORT AUTO-DELETE TIMER ═══════════════════ */
+function startReportTimer(){
+  var key='gs_report_end';var end;
+  try{end=parseInt(ls(key)||'0',10);}catch(e){end=0;}
+  if(!end||end<Date.now()){end=Date.now()+15*60*1000;ls(key,end);}
+  function tick(){
+    var diff=Math.max(0,end-Date.now());
+    var m=Math.floor(diff/60000),s=Math.floor((diff%60000)/1000);
+    var str=(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+    var e1=$('reportTimer');if(e1)e1.textContent=str;
+    if(diff>0)requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+/* ═══ TYPING INDICATOR ═══════════════════════════ */
+function addTypingIndicator(){
+  var list=$('dmList');if(!list||!list.children.length)return;
+  // Add to the first DM card
+  var first=list.children[0];
+  if(!first)return;
+  var preview=first.querySelector('.dm-preview');
+  if(preview){
+    setTimeout(function(){
+      preview.style.filter='none';
+      preview.innerHTML='<span style="display:inline-flex;gap:3px;align-items:center"><span style="font-size:11px;color:rgba(255,255,255,.5)">typing</span><span style="display:inline-flex;gap:2px"><span class="typing-dot"></span><span class="typing-dot" style="animation-delay:.2s"></span><span class="typing-dot" style="animation-delay:.4s"></span></span></span>';
+      vib([30]);
+    },2000);
+  }
+}
+
+/* ═══ SOUND EFFECTS ══════════════════════════════ */
+var audioCtx=null;
+function playTone(freq,dur,vol){
+  try{
+    if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type='sine';o.frequency.value=freq;
+    g.gain.value=vol||0.03;
+    o.connect(g);g.connect(audioCtx.destination);
+    o.start();g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+(dur||0.15));
+    o.stop(audioCtx.currentTime+(dur||0.15));
+  }catch(e){}
+}
+function notifSound(){playTone(880,.08,.025);setTimeout(function(){playTone(1100,.08,.02);},100);}
 
 /* ═══ BOOT ═══════════════════════════════════════ */
 $('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' scans completed today';
