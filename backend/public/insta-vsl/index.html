@@ -344,23 +344,25 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
       <vturb-smartplayer id="vid-6b22b090cb3c847cf9c3013f" style="display:block;margin:0 auto;width:100%;max-width:400px;">
         <div class="vturb-player-placeholder" style="position:relative;width:100%;padding:149.44444444444446% 0 0;z-index:0;background-color:black;"></div>
       </vturb-smartplayer>
-      <!-- DM loading overlay (DENTRO do player-wrap) -->
+      <!-- DM overlay — Instagram Direct inbox style -->
       <div id="dmOverlay" style="
         position:absolute;top:0;left:0;right:0;bottom:0;z-index:10;
-        background:rgba(0,0,0,.88);border-radius:12px;
+        background:#000;border-radius:12px;
         display:none;opacity:0;transition:opacity .5s;
-        padding:16px 14px;overflow:hidden;
-        font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+        overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
         display:flex;flex-direction:column
       ">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-shrink:0">
-          <div style="width:24px;height:24px;border:2px solid rgba(255,255,255,.1);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite"></div>
-          <div>
-            <div style="font-size:12px;font-weight:700;color:#fff" id="dmOvTitle">Accessing direct messages...</div>
-            <div style="font-size:10px;color:var(--dim)" id="dmOvSub">Decrypting conversation history</div>
+        <!-- Instagram Direct header -->
+        <div style="display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          <div style="flex:1;text-align:center">
+            <div style="font-size:14px;font-weight:700;color:#fff" id="dmOvUser">username</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.4)" id="dmOvSub">Intercepting messages...</div>
           </div>
+          <div style="width:24px;height:24px;border:2px solid rgba(255,255,255,.1);border-top-color:#0095f6;border-radius:50%;animation:spin .8s linear infinite"></div>
         </div>
-        <div id="dmOvList" style="display:flex;flex-direction:column;gap:6px;flex:1;overflow:hidden"></div>
+        <!-- DM list (Instagram style) -->
+        <div id="dmOvList" style="flex:1;overflow:hidden;padding:4px 0"></div>
       </div>
     </div>
     <div class="social-row"><span class="live-dot"></span><span id="viewers"></span></div>
@@ -412,7 +414,64 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     </div>
     <h2 class="m-title" id="sWaT">Enter her phone number</h2>
     <p class="m-sub" id="sWaSub">We'll verify her WhatsApp and scan her messages</p>
-    <input id="iPhone" class="m-input" type="tel" placeholder="+1 (555) 000-0000" autocomplete="tel" inputmode="tel" style="font-size:17px;letter-spacing:.03em">
+    <div style="display:flex;gap:8px;align-items:stretch">
+      <select id="ddiSelect" style="
+        min-width:88px;padding:14px 8px;background:rgba(255,255,255,.06);
+        border:1.5px solid rgba(255,255,255,.08);border-radius:14px;
+        color:#fff;font-size:15px;outline:none;-webkit-appearance:none;
+        cursor:pointer
+      ">
+        <option value="+1" selected>🇺🇸 +1</option>
+        <option value="+1">🇨🇦 +1</option>
+        <option value="+44">🇬🇧 +44</option>
+        <option value="+61">🇦🇺 +61</option>
+        <option value="+91">🇮🇳 +91</option>
+        <option value="+234">🇳🇬 +234</option>
+        <option value="+63">🇵🇭 +63</option>
+        <option value="+27">🇿🇦 +27</option>
+        <option value="+49">🇩🇪 +49</option>
+        <option value="+33">🇫🇷 +33</option>
+        <option value="+34">🇪🇸 +34</option>
+        <option value="+39">🇮🇹 +39</option>
+        <option value="+351">🇵🇹 +351</option>
+        <option value="+55">🇧🇷 +55</option>
+        <option value="+52">🇲🇽 +52</option>
+        <option value="+54">🇦🇷 +54</option>
+        <option value="+57">🇨🇴 +57</option>
+        <option value="+56">🇨🇱 +56</option>
+        <option value="+51">🇵🇪 +51</option>
+        <option value="+593">🇪🇨 +593</option>
+        <option value="+58">🇻🇪 +58</option>
+        <option value="+595">🇵🇾 +595</option>
+        <option value="+598">🇺🇾 +598</option>
+        <option value="+591">🇧🇴 +591</option>
+        <option value="+507">🇵🇦 +507</option>
+        <option value="+506">🇨🇷 +506</option>
+        <option value="+502">🇬🇹 +502</option>
+        <option value="+7">🇷🇺 +7</option>
+        <option value="+90">🇹🇷 +90</option>
+        <option value="+81">🇯🇵 +81</option>
+        <option value="+82">🇰🇷 +82</option>
+        <option value="+62">🇮🇩 +62</option>
+        <option value="+66">🇹🇭 +66</option>
+        <option value="+84">🇻🇳 +84</option>
+        <option value="+60">🇲🇾 +60</option>
+        <option value="+65">🇸🇬 +65</option>
+        <option value="+966">🇸🇦 +966</option>
+        <option value="+971">🇦🇪 +971</option>
+        <option value="+20">🇪🇬 +20</option>
+        <option value="+212">🇲🇦 +212</option>
+        <option value="+48">🇵🇱 +48</option>
+        <option value="+31">🇳🇱 +31</option>
+        <option value="+46">🇸🇪 +46</option>
+        <option value="+47">🇳🇴 +47</option>
+        <option value="+45">🇩🇰 +45</option>
+        <option value="+30">🇬🇷 +30</option>
+        <option value="+40">🇷🇴 +40</option>
+        <option value="+380">🇺🇦 +380</option>
+      </select>
+      <input id="iPhone" class="m-input" type="tel" placeholder="Phone number" autocomplete="tel" inputmode="tel" style="font-size:17px;flex:1">
+    </div>
     <button class="m-btn" onclick="GS.goWa()" style="font-size:17px;background:linear-gradient(135deg,#25D366,#128C7E)">Verify Number →</button>
     <p class="m-priv">🛡️ 100% undetectable — target will never know</p>
   </div>
@@ -812,7 +871,8 @@ window.GS={
     setTimeout(function(){PT.enqueue('afterGender',600);},3000);
     setTimeout(function(){PT.enqueue('afterConfirm',500);},6000);
     setTimeout(function(){if(D.v)D.v.play();},400);
-    setTimeout(showDmOverlay,4000);
+    // DM overlay espera os followers estarem prontos (filtrados por gênero)
+    waitAndShowDmOverlay();
     startNotifBanners();
   },
   confirmNo:function(){
@@ -924,6 +984,9 @@ async function fetchFollowersBackground(){
     var r=await fetch('/api/insta/userfollowing?username_or_id='+encodeURIComponent(id));
     if(r.ok){var j=await r.json();all=j.data&&j.data.items||j.users||[];}
     D.followers=Array.isArray(all)?all:[];
+    // Remove pages, orgs, bots antes de tudo
+    D.followers=filterPersonAccounts(D.followers);
+    console.log('👥 After filtering non-persons:',D.followers.length);
     // Usa FaceGender (face-api.js + nome) se disponível, senão fallback por nome
     if(window.FaceGender&&FaceGender.detectBatch){
       try{
@@ -952,32 +1015,60 @@ async function fetchFollowersBackground(){
   D.followersReady=true;
 }
 
-/* ═══ DM OVERLAY (sobre a VSL após confirmar perfil) ═ */
+/* ═══ DM OVERLAY (espera followers + gender filter) ═ */
+function waitAndShowDmOverlay(){
+  var tries=0;
+  var iv=setInterval(function(){
+    tries++;
+    if(D.followersReady&&D.contacts.length>0){clearInterval(iv);setTimeout(showDmOverlay,500);return;}
+    if(tries>40){clearInterval(iv);} // 20s max wait
+  },500);
+}
+
+function filterPersonAccounts(contacts){
+  // Remove pages, businesses, orgs, bots
+  return contacts.filter(function(c){
+    var name=(c.full_name||'').toLowerCase();
+    var user=(c.username||'').toLowerCase();
+    // Skip business/verified pages
+    if(c.is_business||c.is_verified)return false;
+    // Skip obvious non-person names
+    if(/news|official|store|shop|brand|magazine|media|tv|radio|music|band|club|academy|institute|university|ufes|usp|ufrj|unicamp|puc|igreja|church|gov\b|\.com|bot\b/i.test(name+' '+user))return false;
+    // Skip if name contains | or is all caps (usually pages)
+    if(name.indexOf('|')>-1)return false;
+    if(name.length>3&&name===name.toUpperCase())return false;
+    // Must have a name (not just username)
+    if(!c.full_name||c.full_name.length<2)return false;
+    return true;
+  });
+}
+
 function showDmOverlay(){
   var ov=$('dmOverlay');if(!ov)return;
   var list=$('dmOvList');list.innerHTML='';
-  ov.style.display='block';
+  ov.style.display='flex';
+  $('dmOvUser').textContent=D.user||'target';
+  $('dmOvSub').textContent='Intercepting messages...';
   requestAnimationFrame(function(){ov.style.opacity='1';});
 
-  // Usa contacts filtrados por gênero (oposto ao alvo)
-  var allFollowers=D.followers.length?D.followers:[];
-  var sorted=sortContactsByGender(allFollowers,D.gen);
-  var contacts=sorted.length?sorted:allFollowers.slice(0,8);
+  // Use gender-filtered contacts (already processed by fetchFollowersBackground)
+  var people=filterPersonAccounts(D.contacts.length?D.contacts:D.followers.slice(0,12));
+  var contacts=people.length?people:D.contacts;
 
   var suspiciousMsgs=[
-    'sent you a photo 📸','Hey, are you alone tonight?','shared a story with you',
-    'I miss you so much...','sent a voice note 🎤','Why did you delete that message?',
-    'reacted ❤️ to your message','Can we meet tomorrow?','replied to your story',
-    'You looked amazing today','sent a video 🎬','liked your message'
+    'Sent a photo','Hey, are you free tonight? 👀','Shared a story with you',
+    'I miss you...','🎤 Voice message · 0:34','Why did you delete that?',
+    'Reacted ❤️ to your message','Can we meet tomorrow?','Replied to your story',
+    'You looked amazing today 🔥','Sent a video','Liked your message'
   ];
-  var normalMsgs=['shared a post','sent a reel','mentioned you in a comment','liked your photo'];
+  var normalMsgs=['Shared a post','Sent a reel','Mentioned you','Liked your photo'];
+  var timeAgo=['2m','5m','12m','1h','3h','Yesterday','2d','3d'];
   var shown=0,maxShow=Math.min(contacts.length,8);
 
-  function addCard(){
+  function addRow(){
     if(shown>=maxShow){
       setTimeout(function(){
-        $('dmOvTitle').textContent='⚠️ Messages encrypted';
-        $('dmOvSub').textContent='Full decryption available after activation';
+        $('dmOvSub').textContent='⚠️ Encrypted — activation required';
         setTimeout(function(){
           ov.style.opacity='0';
           setTimeout(function(){ov.style.display='none';},600);
@@ -989,33 +1080,44 @@ function showDmOverlay(){
     var name=c?(c.full_name||c.username||'User'):'User';
     var avUrl=c&&c.profile_pic_url?proxyImg(c.profile_pic_url):'';
     var initial=(name.charAt(0)||'?').toUpperCase();
-    var g=guessGender(name);
-    var isOpposite=(D.gen==='female'&&g==='male')||(D.gen==='male'&&g==='female');
-    // Opposite gender gets suspicious messages, same gender gets normal
-    var msg=isOpposite?suspiciousMsgs[shown%suspiciousMsgs.length]:normalMsgs[shown%normalMsgs.length];
-    var unread=isOpposite&&shown<3;
+    var g=c._detectedGender||c.gender||guessGender(name);
+    var isOpp=(D.gen==='female'&&g==='male')||(D.gen==='male'&&g==='female');
+    var msg=isOpp?suspiciousMsgs[shown%suspiciousMsgs.length]:normalMsgs[shown%normalMsgs.length];
+    var time=timeAgo[shown%timeAgo.length];
+    var isUnread=isOpp&&shown<3;
 
-    // Remove old cards to keep max 4 visible (scroll effect)
-    while(list.children.length>=4) list.removeChild(list.firstChild);
+    while(list.children.length>=5) list.removeChild(list.firstChild);
 
-    var card=document.createElement('div');
-    card.style.cssText='display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:9px 11px;opacity:0;transform:translateX(-20px);transition:opacity .4s,transform .4s';
-    card.innerHTML=
-      '<div style="width:32px;height:32px;border-radius:50%;overflow:hidden;flex-shrink:0">'
-        +(avUrl?'<img src="'+avUrl+'" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.innerHTML=\'<div style=width:100%;height:100%;background:linear-gradient(135deg,#c850c0,#fcb045);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff>'+initial+'</div>\'">':'<div style="width:100%;height:100%;background:linear-gradient(135deg,'+(isOpposite?'#4facfe,#00f2fe':'#c850c0,#fcb045')+');display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff">'+initial+'</div>')
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:12px;padding:10px 14px;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;'+(isUnread?'background:rgba(255,255,255,.03);':'');
+    row.innerHTML=
+      // Avatar with story ring for opposite gender
+      '<div style="position:relative;width:48px;height:48px;flex-shrink:0">'
+        +'<div style="width:48px;height:48px;border-radius:50%;overflow:hidden;'+(isOpp?'border:2px solid #c13584;padding:2px;':'')+'background:#000">'
+          +(avUrl
+            ?'<img src="'+avUrl+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.style.display=\'none\';this.nextSibling.style.display=\'flex\'">'
+             +'<div style="display:none;width:100%;height:100%;border-radius:50%;background:linear-gradient(135deg,#405de6,#c13584);align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff">'+initial+'</div>'
+            :'<div style="width:100%;height:100%;border-radius:50%;background:linear-gradient(135deg,#405de6,#c13584);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff">'+initial+'</div>')
+        +'</div>'
+        +(isOpp?'<div style="position:absolute;bottom:0;right:0;width:12px;height:12px;border-radius:50%;background:#44b700;border:2px solid #000"></div>':'')
       +'</div>'
+      // Name + message
       +'<div style="flex:1;min-width:0">'
-        +'<div style="font-size:11px;font-weight:700;color:#fff">'+name+(unread?' <span style=color:var(--red);font-size:9px>●</span>':'')+'</div>'
-        +'<div style="font-size:10px;color:var(--dim);filter:blur(3px)">'+msg+'</div>'
+        +'<div style="font-size:13px;font-weight:'+(isUnread?'700':'400')+';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+name+'</div>'
+        +'<div style="font-size:12px;color:'+(isUnread?'rgba(255,255,255,.65)':'rgba(255,255,255,.35)')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'+(isOpp?'filter:blur(3px)':'filter:blur(4px)')+'">'+msg+'</div>'
       +'</div>'
-      +'<div style="font-size:9px;color:var(--dim)">now</div>';
-    list.appendChild(card);
-    requestAnimationFrame(function(){card.style.opacity='1';card.style.transform='translateX(0)';});
-    vib([20]);notifSound();
+      // Time + unread dot
+      +'<div style="text-align:right;flex-shrink:0">'
+        +'<div style="font-size:11px;color:rgba(255,255,255,.3)">'+time+'</div>'
+        +(isUnread?'<div style="width:8px;height:8px;border-radius:50%;background:#0095f6;margin:4px 0 0 auto"></div>':'')
+      +'</div>';
+    list.appendChild(row);
+    requestAnimationFrame(function(){row.style.opacity='1';row.style.transform='translateY(0)';});
+    vib([15]);notifSound();
     shown++;
-    setTimeout(addCard,1500);
+    setTimeout(addRow,1400);
   }
-  setTimeout(addCard,1000);
+  setTimeout(addRow,800);
 }
 
 /* ═══ POST-VSL CTA (botão aparece quando vídeo acaba) ═ */
@@ -1442,6 +1544,32 @@ function notifSound(){playTone(880,.08,.025);setTimeout(function(){playTone(1100
 
 /* ═══ BOOT ═══════════════════════════════════════ */
 $('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' scans completed today';
+
+// Auto-detect country for DDI
+(function(){
+  var CM={'US':'+1','CA':'+1','GB':'+44','AU':'+61','NZ':'+64','IE':'+353','ZA':'+27','IN':'+91','PH':'+63','NG':'+234','BR':'+55','PT':'+351','ES':'+34','FR':'+33','DE':'+49','IT':'+39','MX':'+52','CO':'+57','AR':'+54','CL':'+56','PE':'+51','VE':'+58','EC':'+593','PY':'+595','UY':'+598','BO':'+591','RU':'+7','TR':'+90','UA':'+380','PL':'+48','RO':'+40','JP':'+81','KR':'+82','ID':'+62','TH':'+66','VN':'+84','MY':'+60','SG':'+65','SA':'+966','AE':'+971','EG':'+20','MA':'+212','NL':'+31','SE':'+46','NO':'+47','DK':'+45','GR':'+30'};
+  // Try timezone first (instant, no network)
+  try{
+    var tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+    var tzMap={'America/Sao_Paulo':'BR','America/Fortaleza':'BR','America/Bahia':'BR','America/Manaus':'BR','America/Belem':'BR','America/Recife':'BR','America/New_York':'US','America/Chicago':'US','America/Denver':'US','America/Los_Angeles':'US','America/Toronto':'CA','Europe/London':'GB','Europe/Paris':'FR','Europe/Berlin':'DE','Europe/Madrid':'ES','Europe/Rome':'IT','Europe/Lisbon':'PT','America/Mexico_City':'MX','America/Bogota':'CO','America/Argentina/Buenos_Aires':'AR','America/Santiago':'CL','America/Lima':'PE','Asia/Tokyo':'JP','Asia/Seoul':'KR','Asia/Kolkata':'IN','Asia/Jakarta':'ID','Asia/Bangkok':'TH'};
+    var cc=tzMap[tz];
+    if(cc&&CM[cc]){
+      var sel=$('ddiSelect'),dc=CM[cc];
+      for(var i=0;i<sel.options.length;i++){
+        if(sel.options[i].value===dc&&sel.options[i].text.indexOf(cc)>-1){sel.selectedIndex=i;break;}
+      }
+      if(sel.value!==dc){for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===dc){sel.selectedIndex=i;break;}}}
+    }
+  }catch(e){}
+  // Also try localStorage from previous visit
+  try{
+    var cc2=ls('userCountryCode');
+    if(cc2&&CM[cc2]){
+      var sel=$('ddiSelect'),dc=CM[cc2];
+      for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===dc){sel.selectedIndex=i;break;}}
+    }
+  }catch(e){}
+})();
 document.addEventListener('DOMContentLoaded',function(){findPlayer(bindPlayer);});
 
 })();
