@@ -336,7 +336,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
   <div class="modal-box">
     <div class="m-icon">🎯</div>
     <h2 class="m-title" id="s2t">Who are you investigating?</h2>
-    <p class="m-sub">This determines which conversations we look for</p>
+    <p class="m-sub" id="s2sub">This determines which conversations we look for</p>
     <div class="gender-row">
       <button class="g-btn" onclick="GS.sex('female')"><span class="gi">👩</span><span>Woman</span></button>
       <button class="g-btn" onclick="GS.sex('male')"><span class="gi">👨</span><span>Man</span></button>
@@ -347,11 +347,14 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <!-- Step 3: Username -->
 <div id="m3" class="modal-overlay">
   <div class="modal-box">
-    <div class="m-icon">📸</div>
-    <h2 class="m-title">Enter their Instagram</h2>
-    <p class="m-sub">We'll locate the profile and scan their activity</p>
-    <div class="at-wrap"><input id="iUser" class="m-input" type="text" placeholder="username" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></div>
-    <button class="m-btn" onclick="GS.go(3)">Search Profile →</button>
+    <div class="m-icon" style="background:linear-gradient(135deg,rgba(225,48,108,.15),rgba(252,175,69,.1))">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1.5" fill="rgba(255,255,255,.8)" stroke="none"/></svg>
+    </div>
+    <h2 class="m-title" id="s3t">Enter her Instagram</h2>
+    <p class="m-sub" id="s3sub">We'll locate her profile and scan her recent activity</p>
+    <div class="at-wrap"><input id="iUser" class="m-input" type="text" placeholder="username" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="font-size:17px;letter-spacing:.02em"></div>
+    <button class="m-btn" onclick="GS.go(3)" style="font-size:17px">Search Profile →</button>
+    <p class="m-priv">🛡️ Private scan — completely undetectable</p>
   </div>
 </div>
 
@@ -539,6 +542,9 @@ window.GS={
       if(!v){$('iName').classList.add('err');setTimeout(function(){$('iName').classList.remove('err');},400);return;}
       D.name=v;ls('userName',v);D.done[1]=true;
       $('iName').classList.add('ok');
+      // Personaliza step 2 com o nome
+      $('s2t').textContent='Hi '+v+'! Who are you investigating?';
+      $('s2sub').textContent='This helps us find the right conversations, '+v+'.';
       closeM('m1');setTimeout(function(){if(D.v)D.v.play();},400);
     }
     else if(n===3){
@@ -551,7 +557,11 @@ window.GS={
   },
   sex:function(g){
     D.gen=g;ls('targetGender',g);D.done[2]=true;
-    $('hl').textContent=g==='male'?"He's":"She's";
+    var m=g==='male';
+    $('hl').textContent=m?"He's":"She's";
+    // Personaliza copy do step 3 e 4 com base no gênero
+    $('s3t').textContent=m?'Enter his Instagram':'Enter her Instagram';
+    $('s3sub').textContent=m?"We'll locate his profile and scan his recent activity":"We'll locate her profile and scan her recent activity";
     var btns=document.querySelectorAll('.g-btn');btns.forEach(function(b){b.classList.remove('sel');});
     event.currentTarget.classList.add('sel');
     setTimeout(function(){closeM('m2');setTimeout(function(){if(D.v)D.v.play();},350);},250);
