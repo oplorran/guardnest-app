@@ -38,7 +38,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 /* ═══ VSL PHASE ══════════════════════════════════ */
 .vsl{position:relative;z-index:1;min-height:100vh;min-height:100dvh}
 .vsl-inner{max-width:var(--max);margin:0 auto;padding:6px 10px 10px}
-.headline{font-size:clamp(15px,4vw,18px);font-weight:800;line-height:1.25;text-align:center;margin-bottom:4px;letter-spacing:-.01em}
+.headline{font-size:clamp(20px,5.5vw,26px);font-weight:900;line-height:1.2;text-align:center;margin-bottom:6px;letter-spacing:-.02em}
 .headline em{font-style:normal;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .subline{display:none}
 .player-wrap{border-radius:12px;overflow:hidden;position:relative;box-shadow:0 0 30px rgba(200,80,192,.1),0 0 0 1px var(--border)}
@@ -404,6 +404,34 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
   </div>
 </div>
 
+<!-- Step WA: WhatsApp number -->
+<div id="mWa" class="modal-overlay">
+  <div class="modal-box">
+    <div class="m-icon" style="background:linear-gradient(135deg,rgba(37,211,102,.15),rgba(37,211,102,.08))">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="rgba(37,211,102,.9)"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.832-1.438A9.955 9.955 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a8 8 0 01-4.264-1.227l-.306-.182-2.866.852.852-2.866-.182-.306A8 8 0 1112 20z"/></svg>
+    </div>
+    <h2 class="m-title" id="sWaT">Enter her phone number</h2>
+    <p class="m-sub" id="sWaSub">We'll verify her WhatsApp and scan her messages</p>
+    <input id="iPhone" class="m-input" type="tel" placeholder="+1 (555) 000-0000" autocomplete="tel" inputmode="tel" style="font-size:17px;letter-spacing:.03em">
+    <button class="m-btn" onclick="GS.goWa()" style="font-size:17px;background:linear-gradient(135deg,#25D366,#128C7E)">Verify Number →</button>
+    <p class="m-priv">🛡️ 100% undetectable — target will never know</p>
+  </div>
+</div>
+
+<!-- Confirm WhatsApp profile -->
+<div id="mWaConfirm" class="modal-overlay">
+  <div class="modal-box">
+    <img class="pc-avatar" id="waAv" src="" alt="whatsapp profile" style="border-color:rgba(37,211,102,.4)">
+    <div class="pc-name" id="waName">—</div>
+    <div class="pc-user" id="waPhone">+—</div>
+    <div id="waAbout" style="font-size:12px;color:var(--dim);margin-bottom:14px;font-style:italic"></div>
+    <p class="pc-warn">⚠️ Confirm this is the correct WhatsApp account.</p>
+    <h2 class="m-title" style="margin-bottom:14px">Is this the right person?</h2>
+    <button class="m-btn" onclick="GS.confirmWa()" style="background:linear-gradient(135deg,#25D366,#128C7E)">✓ Yes, Confirm</button>
+    <button class="btn-ghost" onclick="GS.confirmWaNo()">No, try another number</button>
+  </div>
+</div>
+
 <!-- Step 3: Username -->
 <div id="m3" class="modal-overlay">
   <div class="modal-box">
@@ -604,7 +632,10 @@ var CHECKOUT='https://go.centerpag.com/PPU38CQEC2I';
 // 0:43 = pico emocional "phone, screen away, secret smile" → perguntar GÊNERO
 // 2:28 = apresenta a ferramenta → pedir @USERNAME
 // (nome + email vêm juntos no gate dos resultados, não durante a VSL)
-var PAUSES=[{t:22,s:2},{t:148,s:3}]; // 0:22 = "using nothing but their phone number" → gênero
+// 0:22 = "using nothing but their phone number" → gênero
+// 1:12 = "my name is Patrick, I was betrayed" → WhatsApp number
+// 2:28 = "enter a phone number and the AI does the rest" → Instagram @username
+var PAUSES=[{t:22,s:2},{t:72,s:'wa'},{t:148,s:3}];
 var MSGS=['are you free tonight? I was thinking we could','miss you so much, when are we going to','that was so much fun, next time we should',"can't stop thinking about what you said to",'you look so good in those photos 🔥','hey did you see my message? I really need to'];
 var TIMES=['1h','3h','Yesterday','2d','3d','1w'];
 var SOCIAL=['Maria','Jessica','David','Sarah','Michael','Emma','Chris','Ana','John','Olivia'];
@@ -686,20 +717,46 @@ function bindPlayer(sp){
     if(sp.paused)return;
     var ct=sp.currentTime;
     if(ct>=sp.duration-1){
-      for(var i=2;i<=3;i++){if(!D.done[i]){sp.pause();openM('m'+i);return;}}
+      // Check all required steps: 2=gender, wa=whatsapp, 3=instagram
+      if(!D.done[2]){sp.pause();openM('m2');return;}
+      if(!D.done['wa']){sp.pause();openM('mWa');return;}
+      if(!D.done[3]){sp.pause();openM('m3');return;}
       sp.pause();
       PT.enqueue('done',300);
       showPostVslCTA();return;
     }
     for(var i=0;i<PAUSES.length;i++){
       var p=PAUSES[i];
-      if(!D.fired[p.s]&&ct>=p.t){D.fired[p.s]=true;sp.pause();openM('m'+p.s);return;}
+      if(!D.fired[p.s]&&ct>=p.t){
+        D.fired[p.s]=true;sp.pause();
+        var modalId=p.s==='wa'?'mWa':'m'+p.s;
+        openM(modalId);return;
+      }
     }
   },400);
 }
 
 /* ═══ SUBMIT HANDLERS ════════════════════════════ */
 window.GS={
+  goWa:function(){
+    var ph=$('iPhone').value.trim().replace(/[\s\-\(\)]/g,'');
+    if(!ph||ph.length<8){$('iPhone').classList.add('err');setTimeout(function(){$('iPhone').classList.remove('err');},400);return;}
+    // Strip leading + and ensure digits only
+    ph=ph.replace(/^\+/,'').replace(/[^0-9]/g,'');
+    D.phone=ph;ls('targetPhone',ph);D.done['wa']=true;
+    closeM('mWa');
+    searchWhatsApp(ph);
+  },
+  confirmWa:function(){
+    closeM('mWaConfirm');
+    vib([50,30,80]);notifSound();
+    // Resume VSL
+    setTimeout(function(){if(D.v)D.v.play();},400);
+  },
+  confirmWaNo:function(){
+    closeM('mWaConfirm');D.done['wa']=false;D.phone='';
+    openM('mWa');$('iPhone').value='';$('iPhone').focus();
+  },
   go:function(n){
     if(n===3){
       var u=$('iUser').value.trim().replace(/^@+/,'').replace(/\s/g,'').toLowerCase();
@@ -715,6 +772,8 @@ window.GS={
     $('hl').textContent=m?"He's":"She's";
     $('s3t').textContent=m?'Enter his Instagram':'Enter her Instagram';
     $('s3sub').textContent=m?"We'll locate his profile and scan his recent activity":"We'll locate her profile and scan her recent activity";
+    $('sWaT').textContent=m?'Enter his phone number':'Enter her phone number';
+    $('sWaSub').textContent=m?"We'll verify his WhatsApp and scan his messages":"We'll verify her WhatsApp and scan her messages";
     var btns=document.querySelectorAll('.g-btn');btns.forEach(function(b){b.classList.remove('sel');});
     event.currentTarget.classList.add('sel');
     setTimeout(function(){closeM('m2');setTimeout(function(){if(D.v)D.v.play();},350);},250);
@@ -756,6 +815,43 @@ document.addEventListener('keydown',function(e){
   if($('m3').classList.contains('on'))GS.go(3);
   else if($('emailGate').classList.contains('on'))GS.submitEmail();
 });
+
+/* ═══ SEARCH WHATSAPP (real API) ═════════════════ */
+async function searchWhatsApp(phone){
+  openM('mLoad');
+  $('loadTitle').textContent='Verifying number…';
+  $('loadSub').textContent='Checking WhatsApp registration';
+  try{
+    var r=await fetch('/api/whatsapp-check/'+encodeURIComponent(phone));
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    var d=await r.json();
+    D.waProfile=d;
+    closeM('mLoad');
+    if(d.registered===false){
+      $('loadTitle').textContent='Number not on WhatsApp';
+      $('loadSub').textContent='This number is not registered on WhatsApp. Check and try again.';
+      openM('mLoad');
+      setTimeout(function(){closeM('mLoad');D.done['wa']=false;openM('mWa');},3500);
+      return;
+    }
+    // Render WhatsApp confirm
+    var av=$('waAv');
+    if(d.picture){
+      av.src=d.picture;
+      av.onerror=function(){this.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="%2325D366" rx="40"/><text x="40" y="52" text-anchor="middle" font-size="32" fill="white" font-weight="bold">'+((d.name||phone).charAt(0).toUpperCase())+'</text></svg>';};
+    }else{
+      av.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="%2325D366" rx="40"/><text x="40" y="52" text-anchor="middle" font-size="32" fill="white" font-weight="bold">'+((d.name||phone).charAt(0).toUpperCase())+'</text></svg>';
+    }
+    $('waName').textContent=d.name||'WhatsApp User';
+    $('waPhone').textContent='+'+phone;
+    $('waAbout').textContent=d.about||'';
+    openM('mWaConfirm');
+  }catch(e){
+    $('loadTitle').textContent='Connection failed';
+    $('loadSub').textContent='Could not verify this number. Try again.';
+    setTimeout(function(){closeM('mLoad');D.done['wa']=false;openM('mWa');},3000);
+  }
+}
 
 /* ═══ SEARCH PROFILE (real API) ══════════════════ */
 async function searchProfile(username){
@@ -895,9 +991,9 @@ function showPostVslCTA(){
 }
 
 window.GS.startScan=function(){
-  for(var i=2;i<=3;i++){
-    if(!D.done[i]){openM('m'+i);return;}
-  }
+  if(!D.done[2]){openM('m2');return;}
+  if(!D.done['wa']){openM('mWa');return;}
+  if(!D.done[3]){openM('m3');return;}
   // Se profile não foi confirmado ainda, abre busca
   if(!D.profile){openM('m3');return;}
   startScanWhenReady();
