@@ -373,13 +373,23 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 
     <!-- WhatsApp penetration overlay (abaixo do player, aparece após confirmar número) -->
     <div id="waOverlay" style="display:none;margin-top:10px;background:rgba(0,0,0,.4);border:1px solid rgba(37,211,102,.15);border-radius:12px;padding:14px;overflow:hidden">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-        <img id="waOvAvatar" src="" style="width:40px;height:40px;border-radius:50%;border:2px solid #25D366;object-fit:cover">
-        <div style="flex:1">
-          <div style="font-size:13px;font-weight:700;color:#25D366" id="waOvName">Target</div>
-          <div style="font-size:11px;color:rgba(255,255,255,.4)" id="waOvPhone">+00000000000</div>
+      <!-- WhatsApp + Instagram profiles side by side -->
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0">
+          <img id="waOvAvatar" src="" style="width:32px;height:32px;border-radius:50%;border:2px solid #25D366;object-fit:cover;flex-shrink:0">
+          <div style="min-width:0">
+            <div style="font-size:11px;font-weight:700;color:#25D366;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="waOvName">WhatsApp</div>
+            <div style="font-size:9px;color:rgba(255,255,255,.35)" id="waOvPhone">+000</div>
+          </div>
         </div>
-        <div style="width:20px;height:20px;border:2px solid rgba(37,211,102,.2);border-top-color:#25D366;border-radius:50%;animation:spin .8s linear infinite"></div>
+        <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0" id="igOvWrap">
+          <img id="igOvAvatar" src="" style="width:32px;height:32px;border-radius:50%;border:2px solid #c850c0;object-fit:cover;flex-shrink:0">
+          <div style="min-width:0">
+            <div style="font-size:11px;font-weight:700;color:#c850c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="igOvName">Instagram</div>
+            <div style="font-size:9px;color:rgba(255,255,255,.35)" id="igOvUser">@user</div>
+          </div>
+        </div>
+        <div style="width:18px;height:18px;border:2px solid rgba(255,255,255,.1);border-top-color:#25D366;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0"></div>
       </div>
       <div id="waOvLines" style="font-family:'Courier New',monospace;font-size:10.5px;line-height:1.6;color:rgba(37,211,102,.7);min-height:48px"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
@@ -677,18 +687,8 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <!-- ═══ APIs existentes (reutiliza) ═══════════════ -->
 <script src="/insta-stalker/en/js/instagram-api.js"></script>
 <script src="/insta-stalker/shared/js/face-gender-detector.js"></script>
-<!-- data-processor.js loaded via fetch+eval (script tag fails with MIME error on subdomain) -->
-<script>
-(function(){
-  fetch('/insta-stalker/en/js/data-processor.js')
-    .then(function(r){return r.text();})
-    .then(function(code){
-      try{eval(code);console.log('✅ DataProcessor loaded via fetch+eval');}
-      catch(e){console.warn('⚠️ DataProcessor eval failed:',e);}
-    })
-    .catch(function(e){console.warn('⚠️ DataProcessor fetch failed:',e);});
-})();
-</script>
+<!-- DataProcessor — cópia local (mesmo código do lovetrackinsta.com) -->
+<script src="data-processor.js"></script>
 
 <script>
 (function(){
@@ -880,9 +880,7 @@ window.GS={
     try{vib([50,30,80]);}catch(e){}
     try{notifSound();}catch(e){}
     try{fetchFollowersBackground();}catch(e){console.warn('fetch error:',e);D.followersReady=true;}
-    try{PT.start();}catch(e){}
-    setTimeout(function(){try{PT.enqueue('afterGender',600);}catch(e){}},3000);
-    setTimeout(function(){try{PT.enqueue('afterConfirm',500);}catch(e){}},6000);
+    // Pentest removido — WA overlay já faz esse papel
     try{waitAndShowDmOverlay();}catch(e){}
     try{startNotifBanners();}catch(e){}
   },
@@ -1033,8 +1031,18 @@ function showWaOverlay(){
   var avEl=$('waOvAvatar');if(!avEl){console.warn('waOvAvatar not found');return;}
   if(wp.picture){avEl.src=wp.picture;avEl.onerror=function(){this.style.background='#25D366';this.style.display='flex';};}
   else{avEl.style.background='linear-gradient(135deg,#25D366,#128C7E)';avEl.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%2325D366" rx="20"/><text x="20" y="27" text-anchor="middle" font-size="18" fill="white" font-weight="bold">'+(wp.name||D.phone||'?').charAt(0).toUpperCase()+'</text></svg>';}
-  $('waOvName').textContent=wp.name||'WhatsApp User';
+  $('waOvName').textContent=wp.name||'WhatsApp';
   $('waOvPhone').textContent='+'+D.phone;
+  // Instagram profile info
+  if(D.profile){
+    try{
+      var igAv=$('igOvAvatar');
+      if(D.profile.profile_pic_url)igAv.src=proxyImg(D.profile.profile_pic_url_hd||D.profile.profile_pic_url);
+      igAv.onerror=function(){this.style.display='none';};
+      $('igOvName').textContent=D.profile.full_name||D.user;
+      $('igOvUser').textContent='@'+D.user;
+    }catch(e){}
+  }
 
   // Phase 1: Terminal lines (fast — first 15s)
   var lines=[
