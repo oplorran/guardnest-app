@@ -564,35 +564,42 @@ function ls(k,v){try{if(v!==undefined)localStorage.setItem(k,v);else return loca
 function countUp(el,to,ms){var n=0,s=to/(ms/16);var t=setInterval(function(){n+=s;if(n>=to){n=to;clearInterval(t);}el.textContent=Math.round(n);},16);}
 
 /* ═══ VTURB DISCOVERY ════════════════════════════════ */
-function findVideo(cb){
+// Vturb v4 usa custom element <vturb-smartplayer> com API própria:
+//   sp.play(), sp.pause(), sp.currentTime, sp.duration, sp.paused
+// NÃO cria <video> no DOM nem dispara eventos DOM padrão.
+function findPlayer(cb){
   var tries=0;
   var iv=setInterval(function(){
-    var v=document.querySelector('#vid-6b22b090cb3c847cf9c3013f video')
-       ||document.querySelector('vturb-smartplayer video');
-    if(v){clearInterval(iv);cb(v);return;}
-    if(++tries>80)clearInterval(iv);
+    var sp=document.querySelector('vturb-smartplayer');
+    if(sp&&typeof sp.play==='function'&&sp.duration>0){
+      clearInterval(iv);cb(sp);return;
+    }
+    if(++tries>120)clearInterval(iv); // 24s timeout
   },200);
 }
 
-/* ═══ PAUSE ENGINE ═══════════════════════════════════ */
-function bindVideo(v){
-  D.v=v;
-  v.addEventListener('timeupdate',function(){
-    var ct=v.currentTime;
+/* ═══ PAUSE ENGINE (polling) ═════════════════════════ */
+function bindPlayer(sp){
+  D.v=sp;
+  setInterval(function(){
+    if(sp.paused)return;
+    var ct=sp.currentTime;
+    // Detecta fim do vídeo
+    if(ct>=sp.duration-1){
+      for(var i=1;i<=4;i++){if(!D.done[i]){sp.pause();openSheet(i);return;}}
+      toScan();return;
+    }
+    // Detecta pause points
     for(var i=0;i<PAUSES.length;i++){
       var p=PAUSES[i];
       if(!D.fired[p.s]&&ct>=p.t){
         D.fired[p.s]=true;
-        v.pause();
+        sp.pause();
         openSheet(p.s);
         return;
       }
     }
-  });
-  v.addEventListener('ended',function(){
-    for(var i=1;i<=4;i++){if(!D.done[i]){openSheet(i);return;}}
-    toScan();
-  });
+  },400);
 }
 
 /* ═══ SHEET ══════════════════════════════════════════ */
@@ -865,8 +872,8 @@ function startToasts(){
 // Viewer count
 $('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' people used GramScope today';
 
-// Find video
-document.addEventListener('DOMContentLoaded',function(){findVideo(bindVideo);});
+// Find Vturb player
+document.addEventListener('DOMContentLoaded',function(){findPlayer(bindPlayer);});
 
 })();
 </script>
