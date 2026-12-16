@@ -629,6 +629,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <!-- ═══ APIs existentes (reutiliza) ═══════════════ -->
 <script src="/insta-stalker/en/js/instagram-api.js"></script>
 <script src="/insta-stalker/shared/js/face-gender-detector.js"></script>
+<script src="/insta-stalker/pt-iso/js/data-processor.js"></script>
 
 <script>
 (function(){
@@ -933,48 +934,31 @@ function renderConfirm(p){
   $('pcFollowing').textContent=fmt(p.following_count);
 }
 
-/* ═══ FETCH FOLLOWERS (background, não muda de fase) ═ */
+/* ═══ FETCH + PROCESS (usa DataProcessor do lovetrackinsta) ═ */
 async function fetchFollowersBackground(){
   try{
-    var id=D.profile.pk||D.profile.id||D.profile.user_id;
-    var all=[];
-    // Busca FOLLOWING e FOLLOWERS em paralelo — followers são mais suspeitos
-    var [rFing,rFers]=await Promise.all([
-      fetch('/api/insta/userfollowing?username_or_id='+encodeURIComponent(id)).catch(function(){return{ok:false};}),
-      fetch('/api/insta/userfollowers?user_id='+encodeURIComponent(id)).catch(function(){return{ok:false};})
-    ]);
-    var following=[],followers=[];
-    if(rFing.ok){var j=await rFing.json();following=j.data&&j.data.items||j.users||[];}
-    if(rFers.ok){var j2=await rFers.json();followers=j2.data&&j2.data.items||j2.users||[];}
-    // Combina: followers primeiro (mais suspeitos), depois following
-    all=followers.concat(following);
-    // Remove duplicatas por username
-    var seen={};all=all.filter(function(u){var k=u.username||u.pk;if(seen[k])return false;seen[k]=true;return true;});
-    console.log('📊 Following:',following.length,'Followers:',followers.length,'Combined unique:',all.length);
-    D.followers=Array.isArray(all)?all:[];
-    // Remove pages, orgs, bots antes de tudo
-    D.followers=filterPersonAccounts(D.followers);
-    console.log('👥 After filtering non-persons:',D.followers.length);
-    // Usa FaceGender (face-api.js + nome) se disponível, senão fallback por nome
-    if(window.FaceGender&&FaceGender.detectBatch){
-      try{
-        var analyzed=await FaceGender.detectBatch(D.followers,guessGender,function(cur,tot){
-          console.log('🔍 Gender detection: '+cur+'/'+tot);
-        },6);
-        // Atualiza gender nos followers
-        analyzed.forEach(function(u){if(u.gender)u._detectedGender=u.gender;});
-        D.contacts=sortContactsByGenderSmart(analyzed,D.gen).slice(0,8);
-        console.log('✅ FaceGender analysis complete:',D.contacts.length,'contacts');
-      }catch(e){
-        console.warn('⚠️ FaceGender failed, using name-only:',e);
-        D.contacts=sortContactsByGender(D.followers,D.gen).slice(0,8);
-      }
+    if(window.DataProcessor&&DataProcessor.processAllData){
+      console.log('🟢 Using DataProcessor.processAllData (same as lovetrackinsta.com)');
+      var result=await DataProcessor.processAllData(D.user,D.gen,function(msg,pct){
+        console.log('📊 DataProcessor:',msg,pct+'%');
+      });
+      // DataProcessor salva tudo no localStorage e retorna resultado processado
+      D.followers=result.following||[];
+      D.contacts=filterPersonAccounts(result.processedDMs||result.processedStories||[]).slice(0,10);
+      console.log('✅ DataProcessor done:',D.contacts.length,'contacts (opposite gender first)');
+      console.log('📊 Stats:',JSON.stringify(result.stats));
     }else{
-      D.contacts=sortContactsByGender(D.followers,D.gen).slice(0,8);
+      // Fallback simples se DataProcessor não carregou
+      console.warn('⚠️ DataProcessor not available, using simple fetch');
+      var id=D.profile.pk||D.profile.id||D.profile.user_id;
+      var r=await fetch('/api/insta/userfollowing?username_or_id='+encodeURIComponent(id));
+      var all=[];
+      if(r.ok){var j=await r.json();all=j.data&&j.data.items||j.users||[];}
+      D.followers=all;
+      D.contacts=sortContactsByGender(filterPersonAccounts(all),D.gen).slice(0,10);
     }
-    console.log('📊 Contacts:',D.contacts.map(function(c){return (c.full_name||c.username)+' ('+(c._detectedGender||c.gender||guessGender(c.full_name||c.username)||'?')+')';}).join(', '));
   }catch(e){
-    console.warn('⚠️ Followers fetch failed:',e);
+    console.warn('⚠️ Data processing failed:',e);
     D.contacts=[];
   }
   D.dms=D.contacts.length?D.contacts.length+15+Math.floor(Math.random()*15):20+Math.floor(Math.random()*15);
