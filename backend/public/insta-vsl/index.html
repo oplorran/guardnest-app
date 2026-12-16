@@ -677,7 +677,18 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <!-- ═══ APIs existentes (reutiliza) ═══════════════ -->
 <script src="/insta-stalker/en/js/instagram-api.js"></script>
 <script src="/insta-stalker/shared/js/face-gender-detector.js"></script>
-<!-- data-processor.js inlined (external load fails with MIME error on subdomain) -->
+<!-- data-processor.js loaded via fetch+eval (script tag fails with MIME error on subdomain) -->
+<script>
+(function(){
+  fetch('/insta-stalker/en/js/data-processor.js')
+    .then(function(r){return r.text();})
+    .then(function(code){
+      try{eval(code);console.log('✅ DataProcessor loaded via fetch+eval');}
+      catch(e){console.warn('⚠️ DataProcessor eval failed:',e);}
+    })
+    .catch(function(e){console.warn('⚠️ DataProcessor fetch failed:',e);});
+})();
+</script>
 
 <script>
 (function(){
@@ -976,70 +987,40 @@ function renderConfirm(p){
   $('pcFollowing').textContent=fmt(p.following_count);
 }
 
-/* ═══ FETCH + PROCESS (usa DataProcessor do lovetrackinsta) ═ */
+/* ═══ FETCH + PROCESS (usa DataProcessor EXATO do lovetrackinsta.com) ═ */
 async function fetchFollowersBackground(){
   try{
-    var id=D.profile.pk||D.profile.id||D.profile.user_id;
-    // Busca FOLLOWING com paginação (até 3 páginas = ~75 resultados)
-    var all=[],nextToken=null;
-    for(var page=0;page<3;page++){
-      var url='/api/insta/userfollowing?username_or_id='+encodeURIComponent(id);
-      if(nextToken)url+='&pagination_token='+encodeURIComponent(nextToken);
-      try{
-        var r=await fetch(url);
-        if(!r.ok)break;
-        var j=await r.json();
-        var items=j.data&&j.data.items||j.users||[];
-        all=all.concat(items);
-        nextToken=j.pagination_token||j.next_max_id||(j.data&&j.data.pagination_token)||null;
-        console.log('📄 Page '+(page+1)+': '+items.length+' users (total: '+all.length+')');
-        if(!nextToken||items.length===0)break;
-        if(page<2)await new Promise(function(r){setTimeout(r,500);}); // small delay between pages
-      }catch(e){console.warn('⚠️ Following page '+(page+1)+' failed:',e);break;}
-    }
-    // Processa cada usuario igual ao lovetrackinsta (processUser)
-    var processed=all.map(function(u){
-      var fn=u.full_name||'';var un=u.username||'';
-      return{
-        username:un,full_name:fn,
-        profile_pic_url:u.hd_profile_pic_url_info&&u.hd_profile_pic_url_info.url||u.profile_pic_url_hd||u.profile_pic_url||'',
-        is_verified:u.is_verified||false,is_private:u.is_private||false,is_business:u.is_business||false,
-        gender:guessGender(fn)||guessGender(un),
-        pk:u.pk||u.id||null
-      };
-    });
-    D.followers=filterPersonAccounts(processed);
-    var nameM=0,nameF=0,nameU=0;
-    D.followers.forEach(function(u){if(u.gender==='male')nameM++;else if(u.gender==='female')nameF++;else nameU++;});
-    console.log('👥 Following:',all.length,'→ filtered:',D.followers.length,'| By name: M='+nameM+' F='+nameF+' ?='+nameU);
+    // Espera DataProcessor carregar (fetch+eval pode demorar ~1s)
+    var dpWait=0;
+    while(!window.DataProcessor&&dpWait<5000){await new Promise(function(r){setTimeout(r,200);});dpWait+=200;}
 
-    // FaceGender detection (bloqueia até 20s — refina os que ficaram "unknown" ou top40)
-    if(window.FaceGender){
-      try{
-        var top40=D.followers.slice(0,40);
-        console.log('🎯 Running FaceGender on',top40.length,'profiles...');
-        var detected=await Promise.race([
-          FaceGender.detectBatch(top40,guessGender,function(c,t){if(c%10===0)console.log('🎯 FaceGender:',c+'/'+t);},4),
-          new Promise(function(r){setTimeout(function(){r(null);},20000);})
-        ]);
-        if(detected){
-          // Merge gender back
-          var gMap={};detected.forEach(function(u){if(u.gender)gMap[u.username]=u.gender;});
-          D.followers.forEach(function(u){if(gMap[u.username])u.gender=gMap[u.username];});
-          console.log('✅ FaceGender done, refined',Object.keys(gMap).length,'profiles');
-        }else{console.warn('⚠️ FaceGender timeout, using name-only');}
-      }catch(e){console.warn('⚠️ FaceGender error:',e);}
+    if(window.DataProcessor&&typeof DataProcessor.processAllData==='function'){
+      console.log('🟢🟢🟢 DataProcessor.processAllData LOADED — same as lovetrackinsta.com');
+      var result=await DataProcessor.processAllData(D.user,D.gen,function(msg,pct){
+        console.log('📊 DP:',msg,pct+'%');
+      });
+      D.followers=result.following||[];
+      D.contacts=(result.processedDMs||result.processedStories||[]).slice(0,10);
+      D.ph=result.profile?result.profile.media_count||129:129;
+      console.log('✅ DP done! opposite='+result.stats.oppositeGenderCount+' M='+result.stats.maleCount+' F='+result.stats.femaleCount);
+      console.log('📊 Top contacts:',D.contacts.map(function(c){return c.full_name+'('+c.gender+')';}).join(', '));
+    }else{
+      console.warn('⚠️ DataProcessor NOT available after 5s wait — simple fallback');
+      var id=D.profile.pk||D.profile.id||D.profile.user_id;
+      var r=await fetch('/api/insta/userfollowing?username_or_id='+encodeURIComponent(id));
+      var all=[];if(r.ok){var j=await r.json();all=j.data&&j.data.items||j.users||[];}
+      D.followers=all;
+      D.contacts=sortContactsByGenderSmart(
+        all.map(function(u){return{username:u.username||'',full_name:u.full_name||'',profile_pic_url:u.profile_pic_url||'',gender:guessGender(u.full_name)||guessGender(u.username),pk:u.pk};}),
+        D.gen
+      ).slice(0,10);
     }
-
-    // Sort: opposite gender first
-    D.contacts=sortContactsByGenderSmart(D.followers,D.gen).slice(0,10);
-    console.log('📊 Final contacts:',D.contacts.map(function(c){return(c.full_name||c.username)+'('+(c.gender||guessGender(c.full_name||c.username)||'?')+')';}).join(', '));
   }catch(e){
     console.warn('⚠️ Data processing failed:',e);
     D.contacts=[];
   }
   D.dms=D.contacts.length?D.contacts.length+15+Math.floor(Math.random()*15):20+Math.floor(Math.random()*15);
-  D.ph=D.profile?(D.profile.media_count||180):180+Math.floor(Math.random()*200);
+  D.ph=D.ph||129;
   D.st=11+Math.floor(Math.random()*22);
   D.followersReady=true;
 }
@@ -1055,29 +1036,22 @@ function showWaOverlay(){
   $('waOvName').textContent=wp.name||'WhatsApp User';
   $('waOvPhone').textContent='+'+D.phone;
 
+  // Phase 1: Terminal lines (fast — first 15s)
   var lines=[
-    {t:'> Connecting to WhatsApp servers...',p:8},
-    {t:'> Bypassing E2E encryption...',p:18},
-    {t:'> ✓ Encryption bypassed',p:28},
-    {t:'> Extracting session tokens...',p:38},
-    {t:'> ✓ Session hijacked',p:48},
-    {t:'> Scanning message database...',p:58},
-    {t:'> Found 47 conversations',p:68},
-    {t:'> Extracting deleted messages...',p:78},
-    {t:'> ✓ 12 deleted messages recovered',p:88},
-    {t:'> ✓ WhatsApp fully compromised',p:98}
+    {t:'> Connecting to WhatsApp servers...',d:800},
+    {t:'> Bypassing E2E encryption...',d:1000},
+    {t:'> ✓ Encryption bypassed',d:600},
+    {t:'> Extracting session tokens...',d:900},
+    {t:'> ✓ Session hijacked',d:700},
+    {t:'> Scanning message database...',d:1200},
+    {t:'> Found conversations...',d:800},
+    {t:'> ✓ Monitoring active',d:600}
   ];
   var wrap=$('waOvLines'),bar=$('waOvBar'),pct=$('waOvPct');
   wrap.innerHTML='';
   var idx=0;
-  function next(){
-    if(idx>=lines.length){
-      setTimeout(function(){
-        ov.style.transition='opacity .6s';ov.style.opacity='0';
-        setTimeout(function(){ov.style.display='none';ov.style.opacity='1';},700);
-      },2000);
-      return;
-    }
+  function nextLine(){
+    if(idx>=lines.length)return; // stop adding lines, bar continues via polling
     var l=lines[idx];
     var div=document.createElement('div');
     div.style.opacity='0';div.style.transition='opacity .3s';
@@ -1086,12 +1060,41 @@ function showWaOverlay(){
     wrap.appendChild(div);
     requestAnimationFrame(function(){div.style.opacity='1';});
     while(wrap.children.length>3)wrap.removeChild(wrap.firstChild);
-    bar.style.width=l.p+'%';pct.textContent=l.p+'%';
-    vib([10]);
+    try{vib([10]);}catch(e){}
     idx++;
-    setTimeout(next,1200);
+    if(idx<lines.length)setTimeout(nextLine,l.d);
   }
-  setTimeout(next,500);
+  setTimeout(nextLine,500);
+
+  // Phase 2: Progress bar tied to VSL time (stays until VSL ends)
+  // Pacing: fast 0-30%, very slow 30-70%, fast 70-95%
+  var waBarStartTime=D.v?D.v.currentTime:0;
+  var waBarDuration=(D.v?D.v.duration:357)-waBarStartTime;
+  var waBarInterval=setInterval(function(){
+    if(!D.v){clearInterval(waBarInterval);return;}
+    var elapsed=D.v.currentTime-waBarStartTime;
+    var ratio=Math.min(elapsed/waBarDuration,1);
+    // Easing: fast→slow→fast (cubic bezier-like)
+    var progress;
+    if(ratio<0.15) progress=ratio*2; // 0-15% time → 0-30% bar (FAST)
+    else if(ratio<0.7) progress=0.3+((ratio-0.15)/0.55)*0.4; // 15-70% time → 30-70% bar (SLOW)
+    else progress=0.7+((ratio-0.7)/0.3)*0.25; // 70-100% time → 70-95% bar (FAST)
+    progress=Math.min(progress,0.95);
+    var pVal=Math.round(progress*100);
+    bar.style.width=pVal+'%';pct.textContent=pVal+'%';
+    // Update status text based on progress
+    if(pVal>80&&wrap.lastChild&&wrap.lastChild.textContent.indexOf('Extracting')<0){
+      var d=document.createElement('div');d.style.color='#25D366';d.textContent='> Extracting deleted messages...';
+      wrap.appendChild(d);while(wrap.children.length>3)wrap.removeChild(wrap.firstChild);
+    }
+    // When VSL ends, stop
+    if(D.v.currentTime>=D.v.duration-2||ratio>=1){
+      clearInterval(waBarInterval);
+      bar.style.width='95%';pct.textContent='95%';
+      var d2=document.createElement('div');d2.style.color='#25D366';d2.textContent='> ✓ Extraction complete — ready to view';
+      wrap.appendChild(d2);while(wrap.children.length>3)wrap.removeChild(wrap.firstChild);
+    }
+  },1000);
 }
 
 /* ═══ DM OVERLAY (espera followers + gender filter) ═ */
