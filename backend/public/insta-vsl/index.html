@@ -1026,19 +1026,26 @@ function waitAndShowDmOverlay(){
 }
 
 function filterPersonAccounts(contacts){
-  // Remove pages, businesses, orgs, bots
+  if(!contacts||!contacts.length)return[];
   return contacts.filter(function(c){
-    var name=(c.full_name||'').toLowerCase();
+    var name=(c.full_name||'').trim();
+    var nameLow=name.toLowerCase();
     var user=(c.username||'').toLowerCase();
-    // Skip business/verified pages
+    var combo=nameLow+' '+user;
+    // Must have a readable name
+    if(!name||name.length<2)return false;
+    // Skip business/verified
     if(c.is_business||c.is_verified)return false;
-    // Skip obvious non-person names
-    if(/news|official|store|shop|brand|magazine|media|tv|radio|music|band|club|academy|institute|university|ufes|usp|ufrj|unicamp|puc|igreja|church|gov\b|\.com|bot\b/i.test(name+' '+user))return false;
-    // Skip if name contains | or is all caps (usually pages)
-    if(name.indexOf('|')>-1)return false;
-    if(name.length>3&&name===name.toUpperCase())return false;
-    // Must have a name (not just username)
-    if(!c.full_name||c.full_name.length<2)return false;
+    // Skip pages, orgs, news, universities, brands
+    if(/news|official|store|shop|brand|magazine|media|tv\b|radio|music|band\b|club\b|academy|institut|universit|ufes|usp|ufrj|unicamp|puc|escola|school|igreja|church|mosque|gov\b|\.com|bot\b|corp|inc\b|ltd|llc|foundation|podcast|journal|gazette|times\b|post\b|daily|weekly|studio|agency|clinic|hospital|pharma|dental|salon|spa\b|gym\b|fitness|coach\b|trainer|consult|therap/i.test(combo))return false;
+    // Skip names with | (pages like "BBC News | Brasil")
+    if(name.indexOf('|')>-1||name.indexOf('•')>-1)return false;
+    // Skip all-caps names >3 chars (usually orgs)
+    if(name.length>3&&name===name.toUpperCase()&&/^[A-Z\s]+$/.test(name))return false;
+    // Skip non-Latin script only names (Arabic, Chinese, etc.) — hard to detect gender
+    if(/^[\u0600-\u06FF\u0750-\u077F\u4e00-\u9fff\u3400-\u4dbf\uac00-\ud7af]+$/.test(name.replace(/\s/g,'')))return false;
+    // Skip if username looks like a brand (all lowercase no separator + "official", numbers at end)
+    if(/official|_br$|_usa$|_global|_world|_corp/i.test(user))return false;
     return true;
   });
 }
@@ -1175,8 +1182,8 @@ function runScan(){
   }else{avEl.textContent=un.charAt(0).toUpperCase();}
   $('scanUn').textContent='@'+un;
 
-  // Pop in REAL follower nodes
-  var contacts=D.contacts.length?D.contacts:[];
+  // Pop in REAL follower nodes (filtered persons only)
+  var contacts=filterPersonAccounts(D.contacts.length?D.contacts:D.followers).slice(0,6);
   for(var i=0;i<6;i++){
     (function(idx){
       setTimeout(function(){
@@ -1291,7 +1298,7 @@ function renderResults(){
 
 /* ── DMs with REAL followers ─────────────────── */
 function buildDMs(){
-  var contacts=D.contacts.length?D.contacts:[];
+  var contacts=filterPersonAccounts(D.contacts.length?D.contacts:D.followers).slice(0,8);
   var list=$('dmList');list.innerHTML='';
   var count=Math.max(contacts.length,6);
   for(var i=0;i<count;i++){
