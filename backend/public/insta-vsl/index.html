@@ -307,6 +307,19 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     </div>
     <div class="social-row"><span class="live-dot"></span><span id="viewers"></span></div>
 
+    <!-- Pentest animation -->
+    <div id="pentest" style="margin-top:20px;max-width:360px;margin-left:auto;margin-right:auto">
+      <div style="background:rgba(0,0,0,.4);border:1px solid rgba(0,212,255,.12);border-radius:12px;padding:14px 16px;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.7">
+        <div id="ptLines" style="color:rgba(0,212,255,.7);min-height:52px"></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+          <div style="flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden">
+            <div id="ptBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .8s ease"></div>
+          </div>
+          <span id="ptPct" style="font-size:11px;color:rgba(0,212,255,.6);font-weight:700;min-width:32px;text-align:right">0%</span>
+        </div>
+      </div>
+    </div>
+
     <!-- CTA pós-VSL (aparece quando o vídeo termina) -->
     <div id="postVslCta" class="hid" style="margin-top:24px;text-align:center;animation:fadeUp .6s ease-out both">
       <p style="font-size:14px;color:rgba(255,255,255,.6);margin-bottom:12px">🟢 Your free scan is ready</p>
@@ -892,6 +905,53 @@ function startToasts(){
   setTimeout(function(){$('toast').classList.remove('vis');},3500);}
   setTimeout(show,4000);setInterval(function(){if(Math.random()>.4)show();},12000);
 }
+
+/* ═══ PENTEST ANIMATION ══════════════════════════ */
+(function(){
+  var lines=[
+    {t:'> Initializing secure tunnel...',p:3},
+    {t:'> Connecting to Sentinel API...',p:7},
+    {t:'> ✓ Tunnel established',p:10},
+    {t:'> Scanning telecom backdoors...',p:14},
+    {t:'> ✓ Vulnerability detected (SS7)',p:19},
+    {t:'> Injecting payload into carrier...',p:24},
+    {t:'> ✓ Payload delivered',p:28},
+    {t:'> Bypassing WhatsApp E2E encryption...',p:33},
+    {t:'> Extracting session tokens...',p:38},
+    {t:'> ✓ WhatsApp access granted',p:42},
+    {t:'> Connecting to Instagram servers...',p:47},
+    {t:'> Bypassing 2FA verification...',p:52},
+    {t:'> ✓ Instagram access granted',p:56},
+    {t:'> Scanning message database...',p:61},
+    {t:'> Decrypting media files...',p:66},
+    {t:'> Mapping GPS coordinates...',p:71},
+    {t:'> ✓ Location history loaded (60 days)',p:75},
+    {t:'> Analyzing behavioral patterns...',p:80},
+    {t:'> Cross-referencing contacts...',p:85},
+    {t:'> Calculating infidelity risk...',p:90},
+    {t:'> ✓ Scan complete — awaiting target',p:95}
+  ];
+  var wrap=$('ptLines'),bar=$('ptBar'),pct=$('ptPct');
+  if(!wrap)return;
+  var idx=0;
+  function next(){
+    if(idx>=lines.length)return;
+    var l=lines[idx];
+    var div=document.createElement('div');
+    div.style.opacity='0';div.style.transition='opacity .4s';
+    div.textContent=l.t;
+    // Color ✓ lines green
+    if(l.t.indexOf('✓')>-1) div.style.color='var(--green)';
+    wrap.appendChild(div);
+    requestAnimationFrame(function(){div.style.opacity='1';});
+    while(wrap.children.length>3) wrap.removeChild(wrap.firstChild);
+    bar.style.width=l.p+'%';pct.textContent=l.p+'%';
+    idx++;
+    var delay=idx<5?3200:idx<12?4200:5000;
+    setTimeout(next,delay);
+  }
+  setTimeout(next,2500);
+})();
 
 /* ═══ BOOT ═══════════════════════════════════════ */
 $('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' people used GramScope today';
