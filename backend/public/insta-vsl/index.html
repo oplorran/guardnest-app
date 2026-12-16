@@ -306,6 +306,15 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
       </vturb-smartplayer>
     </div>
     <div class="social-row"><span class="live-dot"></span><span id="viewers"></span></div>
+
+    <!-- CTA pós-VSL (aparece quando o vídeo termina) -->
+    <div id="postVslCta" class="hid" style="margin-top:24px;text-align:center;animation:fadeUp .6s ease-out both">
+      <p style="font-size:14px;color:rgba(255,255,255,.6);margin-bottom:12px">🟢 Your free scan is ready</p>
+      <button class="m-btn" onclick="GS.startScan()" style="max-width:360px;margin:0 auto;font-size:17px;padding:18px">
+        🔍 Start Monitoring Now
+      </button>
+      <p style="font-size:11px;color:rgba(255,255,255,.25);margin-top:10px">Free · No credit card · Results in 60 seconds</p>
+    </div>
   </div>
 </div>
 
@@ -386,22 +395,52 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
   <div class="scan-done" id="sdone">✨ Report complete</div>
 </div>
 
-<!-- ═══ PHASE 3: RESULTS ═════════════════════════ -->
+<!-- ═══ PHASE 3: RESULTS (Risk Report) ════════════ -->
 <div id="p-res" class="res hid">
   <div class="res-inner">
+
+    <!-- Report header -->
+    <div style="text-align:center;margin-bottom:20px;animation:fadeUp .5s ease-out both">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--cyan);font-weight:700;margin-bottom:6px">Behavioral Risk Report</div>
+      <div style="font-size:11px;color:var(--dim)" id="reportDate"></div>
+    </div>
+
+    <!-- Profile card -->
     <div class="prof"><div class="prof-av" id="rAv"></div><div class="prof-info"><div class="prof-un" id="rUn">@loading</div><div class="prof-status"><span class="sd"></span>Account accessed</div></div><div class="prof-badge">LIVE</div></div>
-    <div class="stats"><div class="stat"><div class="stat-n" id="rDms">0</div><div class="stat-l">DMs found</div></div><div class="stat"><div class="stat-n" id="rPh">0</div><div class="stat-l">Photos</div></div><div class="stat"><div class="stat-n" id="rSt">0</div><div class="stat-l">Stories</div></div></div>
-    <div class="dm-head"><span>Direct Messages</span><span class="dm-lock">🔒 Locked</span></div>
+
+    <!-- Risk Score -->
+    <div id="riskCard" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:14px;text-align:center;animation:fadeUp .5s ease-out .15s both">
+      <div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">Infidelity Risk Score</div>
+      <div id="riskScore" style="font-size:52px;font-weight:900;line-height:1;margin-bottom:4px;color:var(--red)">0%</div>
+      <div id="riskLabel" style="font-size:13px;font-weight:700;color:var(--red)">HIGH RISK</div>
+      <div style="height:6px;border-radius:3px;background:rgba(255,255,255,.06);margin-top:12px;overflow:hidden">
+        <div id="riskBar" style="height:100%;border-radius:3px;width:0;background:linear-gradient(90deg,#fcb045,var(--red));transition:width 1.5s cubic-bezier(.4,0,.2,1)"></div>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="stats">
+      <div class="stat"><div class="stat-n" id="rDms">0</div><div class="stat-l">DMs found</div></div>
+      <div class="stat"><div class="stat-n" id="rPh">0</div><div class="stat-l">Photos</div></div>
+      <div class="stat"><div class="stat-n" id="rSt">0</div><div class="stat-l">Stories</div></div>
+    </div>
+
+    <!-- Suspicious contacts -->
+    <div class="dm-head"><span>⚠️ Suspicious Conversations</span><span class="dm-lock">🔒 Locked</span></div>
     <div id="dmList"></div>
     <div class="dm-more" id="dmMore"></div>
-    <div class="ph-head"><span>Recent Photos</span><span class="dm-lock">🔒 Locked</span></div>
+
+    <!-- Gallery -->
+    <div class="ph-head"><span>📸 Gallery Scan</span><span class="dm-lock">🔒 Locked</span></div>
     <div class="ph-grid" id="phGrid"></div>
+
+    <!-- CTA -->
     <div class="cta-card" id="ctaCard">
       <div class="cta-name" id="ctaName"></div>
-      <h2 class="cta-h">Your report is <em>ready</em>.</h2>
-      <p class="cta-desc" id="ctaDesc">Unlock the full history now.</p>
+      <h2 class="cta-h">Full report is <em>ready</em>.</h2>
+      <p class="cta-desc" id="ctaDesc">Unlock every conversation, deleted message, photo, and the complete activity timeline.</p>
       <div class="cta-price-row"><span class="cta-old">$197</span><span class="cta-now">$49</span><span class="cta-off">75% OFF</span></div>
-      <a href="#" id="ctaBtn" class="cta-btn">🔓 Unlock Full Access — $49</a>
+      <a href="#" id="ctaBtn" class="cta-btn">🔓 Unlock Full Report — $49</a>
       <p class="cta-guar">✓ 7-day money-back guarantee · No subscription · Instant access</p>
       <p class="cta-timer">⚠️ This offer expires in <strong id="ctaTime">09:59</strong></p>
     </div>
@@ -436,7 +475,11 @@ vs.async=true;document.head.appendChild(vs);
 
 /* ═══ CONFIG ═════════════════════════════════════ */
 var CHECKOUT='https://go.centerpag.com/PPU38CQEC2I';
-var PAUSES=[{t:45,s:1},{t:100,s:2},{t:170,s:3}]; // only 3 pauses now — email comes after results
+// Timecodes alinhados com a copy da VSL:
+// 0:43 = pico emocional "phone, screen away, secret smile"
+// 1:15 = "my name is Patrick, I was betrayed" (conexão pessoal)
+// 2:28 = apresenta a ferramenta "enter a phone number and the AI does the rest"
+var PAUSES=[{t:43,s:1},{t:75,s:2},{t:148,s:3}];
 var MSGS=['are you free tonight? I was thinking we could','miss you so much, when are we going to','that was so much fun, next time we should',"can't stop thinking about what you said to",'you look so good in those photos 🔥','hey did you see my message? I really need to'];
 var TIMES=['1h','3h','Yesterday','2d','3d','1w'];
 var SOCIAL=['Maria','Jessica','David','Sarah','Michael','Emma','Chris','Ana','John','Olivia'];
@@ -478,7 +521,8 @@ function bindPlayer(sp){
     if(ct>=sp.duration-1){
       for(var i=1;i<=3;i++){if(!D.done[i]){sp.pause();openM('m'+i);return;}}
       sp.pause();
-      startScanWhenReady();return;
+      // VSL acabou — mostra CTA "Start your scan" abaixo do vídeo
+      showPostVslCTA();return;
     }
     for(var i=0;i<PAUSES.length;i++){
       var p=PAUSES[i];
@@ -603,7 +647,26 @@ async function fetchFollowersBackground(){
   D.followersReady=true;
 }
 
-/* ═══ START SCAN (chamado quando VSL termina) ════ */
+/* ═══ POST-VSL CTA (botão aparece quando vídeo acaba) ═ */
+function showPostVslCTA(){
+  $('postVslCta').classList.remove('hid');
+  // Scroll suave até o botão
+  setTimeout(function(){
+    $('postVslCta').scrollIntoView({behavior:'smooth',block:'center'});
+  },300);
+}
+
+window.GS.startScan=function(){
+  // Se ainda falta algum step (nome/gênero/username), abre o modal
+  for(var i=1;i<=3;i++){
+    if(!D.done[i]){openM('m'+i);return;}
+  }
+  // Se profile não foi confirmado ainda, abre busca
+  if(!D.profile){openM('m3');return;}
+  startScanWhenReady();
+};
+
+/* ═══ START SCAN (vai para a fase de scan) ═══════ */
 function startScanWhenReady(){
   if(D.followersReady){toScan();return;}
   // Followers ainda carregando — mostra loading e espera
@@ -700,16 +763,35 @@ function toResults(){
 
 function renderResults(){
   var un=D.user||'unknown';
+  // Report date
+  var now=new Date();
+  $('reportDate').textContent='Generated '+now.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+' at '+now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+
   // Profile card with real photo
   var avWrap=$('rAv');
   if(D.profile&&D.profile.profile_pic_url){
     avWrap.innerHTML='<img src="'+proxyImg(D.profile.profile_pic_url_hd||D.profile.profile_pic_url)+'" onerror="this.parentNode.innerHTML=\'<div class=prof-fb>'+un.charAt(0).toUpperCase()+'</div>\'">';
   }else{avWrap.innerHTML='<div class="prof-fb">'+un.charAt(0).toUpperCase()+'</div>';}
   $('rUn').textContent='@'+un;
+
+  // Risk score animation (75-95%)
+  var risk=75+Math.floor(Math.random()*20);
+  setTimeout(function(){
+    countUp($('riskScore'),risk,1600);
+    $('riskScore').textContent='0%';
+    var iv=setInterval(function(){
+      var v=parseInt($('riskScore').textContent)||0;
+      $('riskScore').textContent=v+'%';
+      if(v>=risk)clearInterval(iv);
+    },50);
+    $('riskBar').style.width=risk+'%';
+    $('riskLabel').textContent=risk>=85?'VERY HIGH RISK':'HIGH RISK';
+  },400);
+
   countUp($('rDms'),D.dms,1000);countUp($('rPh'),D.ph,1300);countUp($('rSt'),D.st,800);
   buildDMs();buildPhotos();
-  // Show email gate after 2.5s (over results)
-  setTimeout(function(){$('emailGate').classList.add('on');},2500);
+  // Show email gate after 3s (over results to gate the full unlock)
+  setTimeout(function(){$('emailGate').classList.add('on');},3000);
   startToasts();
 }
 
