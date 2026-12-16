@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>🔍 GramScope — Discover The Truth</title>
+<title>🔍 XAI Monitor — Discover The Truth</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://scripts.converteai.net">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
@@ -309,7 +309,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 
 /* Notification banner (iOS style) */
 .notif-banner{
-  position:fixed;top:10px;left:50%;z-index:80;
+  position:fixed;top:max(14px,env(safe-area-inset-top,14px));left:50%;z-index:80;
   transform:translateX(-50%) translateY(-120%);
   background:rgba(30,28,50,.95);
   border:1px solid rgba(255,255,255,.1);
@@ -1046,11 +1046,10 @@ async function fetchFollowersBackground(){
 
 /* ═══ WHATSAPP PENETRATION OVERLAY ═══════════════ */
 function showWaOverlay(){
-  var ov=$('waOverlay');if(!ov)return;
+  var ov=$('waOverlay');if(!ov){console.warn('waOverlay not found');return;}
   ov.style.display='block';
-  // Preenche com dados reais do WhatsApp
   var wp=D.waProfile||{};
-  var avEl=$('waOvAvatar');
+  var avEl=$('waOvAvatar');if(!avEl){console.warn('waOvAvatar not found');return;}
   if(wp.picture){avEl.src=wp.picture;avEl.onerror=function(){this.style.background='#25D366';this.style.display='flex';};}
   else{avEl.style.background='linear-gradient(135deg,#25D366,#128C7E)';avEl.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%2325D366" rx="20"/><text x="20" y="27" text-anchor="middle" font-size="18" fill="white" font-weight="bold">'+(wp.name||D.phone||'?').charAt(0).toUpperCase()+'</text></svg>';}
   $('waOvName').textContent=wp.name||'WhatsApp User';
@@ -1117,7 +1116,7 @@ function filterPersonAccounts(contacts){
     // Skip business/verified
     if(c.is_business||c.is_verified)return false;
     // Skip pages, orgs, news, universities, brands
-    if(/news|official|store|shop|brand|magazine|media|tv\b|radio|music|band\b|club\b|academy|institut|universit|ufes|usp|ufrj|unicamp|puc|escola|school|igreja|church|mosque|gov\b|\.com|bot\b|corp|inc\b|ltd|llc|foundation|podcast|journal|gazette|times\b|post\b|daily|weekly|studio|agency|clinic|hospital|pharma|dental|salon|spa\b|gym\b|fitness|coach\b|trainer|consult|therap/i.test(combo))return false;
+    if(/news|official|store|shop|brand|magazine|media|tv\b|radio|music|band\b|club\b|academy|institut|universit|ufes|usp|ufrj|unicamp|puc|escola|school|igreja|church|mosque|temple|espirit|fraternidade|centro\b|gov\b|\.com|bot\b|corp|inc\b|ltd|llc|foundation|podcast|journal|gazette|times\b|post\b|daily|weekly|studio|agency|clinic|hospital|pharma|dental|salon|spa\b|gym\b|fitness|coach\b|trainer|consult|therap|yoga|pilates|crossfit|movement|wear\b|clothing|fashion|beauty|makeup|nails|lash|brow|tattoo|piercing|pet\b|vet\b|animal|food\b|restaurant|burger|pizza|cafe\b|coffee|bakery|bar\b|pub\b|hotel|hostel|travel|tour\b|photo\b|film\b|cine|theater|teatro|museu|gallery|art\b|design\b|decor|arquitet|engenharia|advocacia|contabil|imobili/i.test(combo))return false;
     // Skip names with | (pages like "BBC News | Brasil")
     if(name.indexOf('|')>-1||name.indexOf('•')>-1)return false;
     // Skip all-caps names >3 chars (usually orgs)
@@ -1349,6 +1348,19 @@ function renderResults(){
 
   countUp($('rDms'),D.dms,1000);countUp($('rPh'),D.ph,1300);countUp($('rSt'),D.st,800);
 
+  // GPS map — detect location from timezone
+  try{
+    var tzMap={'America/Sao_Paulo':[-23.55,-46.63,'São Paulo, SP'],'America/Fortaleza':[-3.73,-38.52,'Fortaleza, CE'],'America/Bahia':[-12.97,-38.51,'Salvador, BA'],'America/Recife':[-8.05,-34.87,'Recife, PE'],'America/Manaus':[-3.11,-60.02,'Manaus, AM'],'America/Belem':[-1.45,-48.50,'Belém, PA'],'America/New_York':[40.71,-74.00,'New York, NY'],'America/Chicago':[41.88,-87.63,'Chicago, IL'],'America/Los_Angeles':[34.05,-118.24,'Los Angeles, CA'],'America/Denver':[39.74,-104.98,'Denver, CO'],'Europe/London':[51.51,-0.13,'London, UK'],'Europe/Paris':[48.86,2.35,'Paris, FR'],'Europe/Berlin':[52.52,13.40,'Berlin, DE'],'Europe/Madrid':[40.42,-3.70,'Madrid, ES'],'Europe/Rome':[41.90,12.50,'Rome, IT'],'Europe/Lisbon':[38.72,-9.14,'Lisbon, PT'],'America/Mexico_City':[19.43,-99.13,'Mexico City, MX'],'America/Bogota':[4.71,-74.07,'Bogotá, CO'],'America/Argentina/Buenos_Aires':[-34.60,-58.38,'Buenos Aires, AR']};
+    var tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    var loc=tzMap[tz]||[-23.55,-46.63,'São Paulo, SP'];
+    // Add small random offset for "approximate" feel
+    var lat=loc[0]+(Math.random()-.5)*.05;var lon=loc[1]+(Math.random()-.5)*.05;
+    $('gpsMap').src='https://www.openstreetmap.org/export/embed.html?bbox='+(lon-.02)+','+(lat-.015)+','+(lon+.02)+','+(lat+.015)+'&layer=mapnik&marker='+lat+','+lon;
+    $('gpsCityLabel').textContent=loc[2];
+    $('gpsCoords').textContent=lat.toFixed(4)+', '+lon.toFixed(4);
+    setTimeout(function(){$('gpsBar').style.width='100%';$('gpsPct').textContent='100%';},1500);
+  }catch(e){console.warn('GPS error:',e);}
+
   // Deleted messages count
   var delN=3+Math.floor(Math.random()*8);
   $('delCount').textContent=delN+' deleted messages recovered';
@@ -1372,7 +1384,8 @@ function renderResults(){
   startReportTimer();
 
   // Email gate after 6s
-  setTimeout(function(){$('emailGate').classList.add('on');vib([50]);},6000);
+  // Email gate after 10s — lead sees TUDO (risk, breakdown, deleted, timeline) antes
+  setTimeout(function(){$('emailGate').classList.add('on');try{vib([50]);}catch(e){}},10000);
   startToasts();
 }
 
