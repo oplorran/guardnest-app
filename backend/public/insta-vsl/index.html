@@ -35,14 +35,13 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 
 /* ═══ VSL PHASE ══════════════════════════════════ */
 .vsl{position:relative;z-index:1;min-height:100vh;min-height:100dvh}
-.vsl-inner{max-width:var(--max);margin:0 auto;padding:12px 14px 20px}
-.brand{display:none}
-.headline{font-size:clamp(17px,4.5vw,21px);font-weight:800;line-height:1.3;text-align:center;margin-bottom:6px;letter-spacing:-.01em}
+.vsl-inner{max-width:var(--max);margin:0 auto;padding:6px 10px 10px}
+.headline{font-size:clamp(15px,4vw,18px);font-weight:800;line-height:1.25;text-align:center;margin-bottom:4px;letter-spacing:-.01em}
 .headline em{font-style:normal;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.subline{text-align:center;font-size:12px;color:var(--dim);margin-bottom:10px}
-.player-wrap{border-radius:16px;overflow:hidden;position:relative;box-shadow:0 0 50px rgba(200,80,192,.14),0 0 0 1px var(--border)}
-.social-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;font-size:12px;color:var(--dim)}
-.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:breathe 2s ease-in-out infinite}
+.subline{display:none}
+.player-wrap{border-radius:12px;overflow:hidden;position:relative;box-shadow:0 0 30px rgba(200,80,192,.1),0 0 0 1px var(--border)}
+.social-row{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font-size:11px;color:var(--dim)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:breathe 2s ease-in-out infinite}
 
 /* ═══ MODAL OVERLAY (centered, premium) ══════════ */
 .modal-overlay{
@@ -258,8 +257,8 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 /* ═══ EMAIL GATE (over results) ══════════════════ */
 .email-gate{
   position:fixed;bottom:0;left:0;right:0;z-index:45;
-  background:linear-gradient(180deg,transparent 0%,rgba(8,8,16,.97) 25%);
-  padding:60px 20px calc(32px + var(--sab));
+  background:linear-gradient(180deg,transparent 0%,rgba(8,8,16,.95) 20%,rgba(8,8,16,.99) 40%);
+  padding:40px 20px calc(28px + var(--sab));
   text-align:center;
   transform:translateY(100%);transition:transform .5s cubic-bezier(.16,1,.3,1)
 }
@@ -299,43 +298,42 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <!-- ═══ PHASE 1: VSL ═════════════════════════════ -->
 <div id="p-vsl" class="vsl">
   <div class="vsl-inner">
-    <div class="brand"><svg width="14" height="14" viewBox="0 0 15 15" fill="none"><circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" stroke-width="1.4"/><line x1="9" y1="9" x2="14" y2="14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> GRAMSCOPE</div>
     <h1 class="headline">Find Out <em>Exactly</em> What <span id="hl">They're</span> Hiding</h1>
     <p class="subline">Watch the full video to discover the truth</p>
     <div class="player-wrap">
       <vturb-smartplayer id="vid-6b22b090cb3c847cf9c3013f" style="display:block;margin:0 auto;width:100%;max-width:400px;">
         <div class="vturb-player-placeholder" style="position:relative;width:100%;padding:149.44444444444446% 0 0;z-index:0;background-color:black;"></div>
       </vturb-smartplayer>
+      <!-- DM loading overlay (DENTRO do player-wrap) -->
+      <div id="dmOverlay" style="
+        position:absolute;top:0;left:0;right:0;bottom:0;z-index:10;
+        background:rgba(0,0,0,.88);border-radius:12px;
+        display:none;opacity:0;transition:opacity .5s;
+        padding:16px 14px;overflow:hidden;
+        font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+        display:flex;flex-direction:column
+      ">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-shrink:0">
+          <div style="width:24px;height:24px;border:2px solid rgba(255,255,255,.1);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite"></div>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:#fff" id="dmOvTitle">Accessing direct messages...</div>
+            <div style="font-size:10px;color:var(--dim)" id="dmOvSub">Decrypting conversation history</div>
+          </div>
+        </div>
+        <div id="dmOvList" style="display:flex;flex-direction:column;gap:6px;flex:1;overflow:hidden"></div>
+      </div>
     </div>
     <div class="social-row"><span class="live-dot"></span><span id="viewers"></span></div>
 
-    <!-- DM loading overlay (aparece sobre a VSL após confirmar perfil) -->
-    <div id="dmOverlay" style="
-      position:absolute;top:0;left:0;right:0;bottom:0;z-index:10;
-      background:rgba(0,0,0,.85);border-radius:16px;
-      display:none;opacity:0;transition:opacity .5s;
-      padding:20px 16px;overflow:hidden;
-      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
-    ">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
-        <div style="width:28px;height:28px;border:2px solid rgba(255,255,255,.1);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite"></div>
-        <div>
-          <div style="font-size:13px;font-weight:700;color:#fff" id="dmOvTitle">Accessing direct messages...</div>
-          <div style="font-size:11px;color:var(--dim)" id="dmOvSub">Decrypting conversation history</div>
-        </div>
-      </div>
-      <div id="dmOvList" style="display:flex;flex-direction:column;gap:8px"></div>
-    </div>
-
     <!-- Pentest animation -->
-    <div id="pentest" style="margin-top:20px;max-width:360px;margin-left:auto;margin-right:auto">
-      <div style="background:rgba(0,0,0,.4);border:1px solid rgba(0,212,255,.12);border-radius:12px;padding:14px 16px;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.7">
-        <div id="ptLines" style="color:rgba(0,212,255,.7);min-height:52px"></div>
-        <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
-          <div style="flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden">
+    <div id="pentest" style="margin-top:8px;max-width:360px;margin-left:auto;margin-right:auto">
+      <div style="background:rgba(0,0,0,.35);border:1px solid rgba(0,212,255,.1);border-radius:10px;padding:10px 12px;font-family:'Courier New',monospace;font-size:10.5px;line-height:1.6">
+        <div id="ptLines" style="color:rgba(0,212,255,.7);min-height:40px"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+          <div style="flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden">
             <div id="ptBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .8s ease"></div>
           </div>
-          <span id="ptPct" style="font-size:11px;color:rgba(0,212,255,.6);font-weight:700;min-width:32px;text-align:right">0%</span>
+          <span id="ptPct" style="font-size:10px;color:rgba(0,212,255,.5);font-weight:700;min-width:28px;text-align:right">0%</span>
         </div>
       </div>
     </div>
@@ -505,19 +503,28 @@ var CHECKOUT='https://go.centerpag.com/PPU38CQEC2I';
 // 0:43 = pico emocional "phone, screen away, secret smile" → perguntar GÊNERO
 // 2:28 = apresenta a ferramenta → pedir @USERNAME
 // (nome + email vêm juntos no gate dos resultados, não durante a VSL)
-var PAUSES=[{t:43,s:2},{t:148,s:3}]; // s=2 is gender, s=3 is username
+var PAUSES=[{t:22,s:2},{t:148,s:3}]; // 0:22 = "using nothing but their phone number" → gênero
 var MSGS=['are you free tonight? I was thinking we could','miss you so much, when are we going to','that was so much fun, next time we should',"can't stop thinking about what you said to",'you look so good in those photos 🔥','hey did you see my message? I really need to'];
 var TIMES=['1h','3h','Yesterday','2d','3d','1w'];
 var SOCIAL=['Maria','Jessica','David','Sarah','Michael','Emma','Chris','Ana','John','Olivia'];
 
 // Gender detection from first name (matches shared-stories.js logic)
-var MALE_N='john,michael,william,james,robert,david,richard,joseph,thomas,charles,christopher,matthew,anthony,mark,steven,paul,andrew,brian,kevin,jason,tyler,brandon,jacob,austin,ryan,ethan,noah,liam,mason,logan,lucas,jackson,connor,dylan,cameron,jordan,caleb,evan,jake,george,henry,harry,oliver,edward,arthur,oscar,leo,theo,finn,arjun,rohan,rahul,amit,vikram,ravi,raj,aditya,aryan,pedro,marcos,andre,rafael,lucas,gabriel,matheus,bruno,diego,carlos,miguel,joao,jose,paulo,victor,anderson,ricardo,fernando,alex,daniel,gustavo,thiago,henrique,andrei,guilherme,felipe,leonardo,rodrigo'.split(',');
-var FEMALE_N='mary,patricia,jennifer,linda,elizabeth,barbara,susan,jessica,sarah,karen,nancy,lisa,ashley,emily,madison,amanda,samantha,megan,lauren,hannah,olivia,emma,sophia,isabella,ava,mia,charlotte,amelia,grace,lily,chloe,ella,ruby,zoe,maya,lucy,nora,maria,ana,julia,fernanda,camila,larissa,leticia,amanda,carolina,gabriela,bruna,vanessa,tatiana,daniela,patricia,claudia,sandra,mariana,bianca,isabela,rebeca,lunara,rhafaella,eduarda,rafaela,vitoria,beatriz,luiza,giovanna,yasmin,helena,alice,laura,manuela,valentina,heloisa,sofia'.split(',');
+var MALE_N='john,michael,william,james,robert,david,richard,joseph,thomas,charles,christopher,matthew,anthony,mark,steven,paul,andrew,brian,kevin,jason,tyler,brandon,jacob,austin,ryan,ethan,noah,liam,mason,logan,lucas,jackson,connor,dylan,cameron,jordan,caleb,evan,jake,george,henry,harry,oliver,edward,arthur,oscar,leo,theo,finn,arjun,rohan,rahul,amit,vikram,ravi,raj,aditya,aryan,pedro,marcos,andre,rafael,gabriel,matheus,bruno,diego,carlos,miguel,joao,jose,paulo,victor,anderson,ricardo,fernando,alex,daniel,gustavo,thiago,henrique,andrei,guilherme,felipe,leonardo,rodrigo,marcelo,caio,renan,igor,vinicius,luiz,edson,wagner,sergio,claudio,flavio,renato,adriano,fabio,leandro,rogerio,alessandro,willian,jefferson,emerson,douglas,cleiton,wesley,jean,jonathan,yuri,kaique,enzo,bernardo,murilo,davi,samuel,pietro,benicio,joaquin,santiago,mateo,nicolas,alejandro,pablo,jorge,luis,manuel,ivan,hector,omar,raul,enrique,francisco,alberto,gerardo,ernesto,cesar,armando,alfredo'.split(',');
+var FEMALE_N='mary,patricia,jennifer,linda,elizabeth,barbara,susan,jessica,sarah,karen,nancy,lisa,ashley,emily,madison,amanda,samantha,megan,lauren,hannah,olivia,emma,sophia,isabella,ava,mia,charlotte,amelia,grace,lily,chloe,ella,ruby,zoe,maya,lucy,nora,maria,ana,julia,fernanda,camila,larissa,leticia,carolina,gabriela,bruna,vanessa,tatiana,daniela,patricia,claudia,sandra,mariana,bianca,isabela,rebeca,lunara,rhafaella,eduarda,rafaela,vitoria,beatriz,luiza,giovanna,yasmin,helena,alice,laura,manuela,valentina,heloisa,sofia,livia,luana,milena,myllena,priscila,pamela,raquel,elaine,rosana,cristiane,simone,renata,carla,luciana,eliana,adriana,viviane,janaina,andreia,fabiana,aline,daiane,kelly,thaisa,natalia,mirella,lorena,isadora,agatha,luna,celia,tereza,rosa,irene,conceicao,francisca,antonia,raimunda,josefa,benedita,aparecida,carmela,eslen,lunara'.split(',');
 function guessGender(name){
   if(!name)return null;
-  var c=name.toLowerCase().trim().split(/[\s._\-|]/)[0];
-  if(MALE_N.some(function(n){return c===n||c.indexOf(n)===0||n.indexOf(c)===0;}))return 'male';
-  if(FEMALE_N.some(function(n){return c===n||c.indexOf(n)===0||n.indexOf(c)===0;}))return 'female';
+  // Tenta pelo primeiro token (nome)
+  var parts=name.toLowerCase().trim().split(/[\s._\-|✨🔱💫🌟]+/).filter(Boolean);
+  for(var p=0;p<Math.min(parts.length,2);p++){
+    var c=parts[p].replace(/[^a-z]/g,'');
+    if(!c||c.length<2)continue;
+    if(MALE_N.some(function(n){return c===n||c.indexOf(n)===0||n.indexOf(c)===0;}))return 'male';
+    if(FEMALE_N.some(function(n){return c===n||c.indexOf(n)===0||n.indexOf(c)===0;}))return 'female';
+  }
+  // Heurística de sufixo para nomes BR/PT
+  var first=parts[0]||'';
+  if(/a$/.test(first)&&first.length>3&&!/luca|alpha|data/.test(first))return 'female';
+  if(/o$|son$|ton$/.test(first)&&first.length>3)return 'male';
   return null;
 }
 function sortContactsByGender(contacts,targetGender){
@@ -609,7 +616,6 @@ window.GS={
     $('s3sub').textContent=m?"We'll locate his profile and scan his recent activity":"We'll locate her profile and scan her recent activity";
     var btns=document.querySelectorAll('.g-btn');btns.forEach(function(b){b.classList.remove('sel');});
     event.currentTarget.classList.add('sel');
-    PT.enqueue('afterGender',600);
     setTimeout(function(){closeM('m2');setTimeout(function(){if(D.v)D.v.play();},350);},250);
   },
   confirmYes:function(){
@@ -617,9 +623,12 @@ window.GS={
     if(IG.saveProfileToStorage&&D.profile) IG.saveProfileToStorage(D.profile);
     ls('espionado_username',D.user);ls('instagram_username',D.user);
     fetchFollowersBackground();
-    PT.enqueue('afterConfirm',500);
+    // Inicia pentest do zero — boot → afterGender → afterConfirm em sequência
+    PT.start();
+    setTimeout(function(){PT.enqueue('afterGender',600);},3000);
+    setTimeout(function(){PT.enqueue('afterConfirm',500);},6000);
     setTimeout(function(){if(D.v)D.v.play();},400);
-    setTimeout(showDmOverlay,3500);
+    setTimeout(showDmOverlay,4000);
   },
   confirmNo:function(){
     closeM('mConfirm');D.done[3]=false;D.user='';
@@ -714,47 +723,62 @@ function showDmOverlay(){
   ov.style.display='block';
   requestAnimationFrame(function(){ov.style.opacity='1';});
 
-  // Pega os contacts que já foram carregados (ou usa fallback)
-  var contacts=D.contacts.length?D.contacts:D.followers.slice(0,4);
-  var msgs=['sent you a photo','shared a story with you','reacted to your message','sent a voice note','replied to your story','liked your message'];
-  var shown=0,maxShow=Math.min(contacts.length,4);
+  // Usa contacts filtrados por gênero (oposto ao alvo)
+  var allFollowers=D.followers.length?D.followers:[];
+  var sorted=sortContactsByGender(allFollowers,D.gen);
+  var contacts=sorted.length?sorted:allFollowers.slice(0,8);
+
+  var suspiciousMsgs=[
+    'sent you a photo 📸','Hey, are you alone tonight?','shared a story with you',
+    'I miss you so much...','sent a voice note 🎤','Why did you delete that message?',
+    'reacted ❤️ to your message','Can we meet tomorrow?','replied to your story',
+    'You looked amazing today','sent a video 🎬','liked your message'
+  ];
+  var normalMsgs=['shared a post','sent a reel','mentioned you in a comment','liked your photo'];
+  var shown=0,maxShow=Math.min(contacts.length,8);
 
   function addCard(){
     if(shown>=maxShow){
-      // Fase final: "Encryption detected" → fade out
       setTimeout(function(){
         $('dmOvTitle').textContent='⚠️ Messages encrypted';
-        $('dmOvSub').textContent='Full decryption requires activation';
+        $('dmOvSub').textContent='Full decryption available after activation';
         setTimeout(function(){
           ov.style.opacity='0';
-          setTimeout(function(){ov.style.display='none';},500);
-        },2000);
-      },800);
+          setTimeout(function(){ov.style.display='none';},600);
+        },3500);
+      },1200);
       return;
     }
     var c=contacts[shown];
     var name=c?(c.full_name||c.username||'User'):'User';
     var avUrl=c&&c.profile_pic_url?proxyImg(c.profile_pic_url):'';
     var initial=(name.charAt(0)||'?').toUpperCase();
-    var msg=msgs[shown%msgs.length];
+    var g=guessGender(name);
+    var isOpposite=(D.gen==='female'&&g==='male')||(D.gen==='male'&&g==='female');
+    // Opposite gender gets suspicious messages, same gender gets normal
+    var msg=isOpposite?suspiciousMsgs[shown%suspiciousMsgs.length]:normalMsgs[shown%normalMsgs.length];
+    var unread=isOpposite&&shown<3;
+
+    // Remove old cards to keep max 4 visible (scroll effect)
+    while(list.children.length>=4) list.removeChild(list.firstChild);
 
     var card=document.createElement('div');
-    card.style.cssText='display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;opacity:0;transform:translateX(-20px);transition:opacity .4s,transform .4s';
+    card.style.cssText='display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:9px 11px;opacity:0;transform:translateX(-20px);transition:opacity .4s,transform .4s';
     card.innerHTML=
-      '<div style="width:36px;height:36px;border-radius:50%;overflow:hidden;flex-shrink:0">'
-        +(avUrl?'<img src="'+avUrl+'" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.innerHTML=\'<div style=width:100%;height:100%;background:linear-gradient(135deg,#c850c0,#fcb045);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff>'+initial+'</div>\'">':'<div style="width:100%;height:100%;background:linear-gradient(135deg,#c850c0,#fcb045);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff">'+initial+'</div>')
+      '<div style="width:32px;height:32px;border-radius:50%;overflow:hidden;flex-shrink:0">'
+        +(avUrl?'<img src="'+avUrl+'" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.innerHTML=\'<div style=width:100%;height:100%;background:linear-gradient(135deg,#c850c0,#fcb045);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff>'+initial+'</div>\'">':'<div style="width:100%;height:100%;background:linear-gradient(135deg,'+(isOpposite?'#4facfe,#00f2fe':'#c850c0,#fcb045')+');display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff">'+initial+'</div>')
       +'</div>'
       +'<div style="flex:1;min-width:0">'
-        +'<div style="font-size:12px;font-weight:700;color:#fff">'+name+'</div>'
-        +'<div style="font-size:11px;color:var(--dim);filter:blur(3px)">'+msg+'</div>'
+        +'<div style="font-size:11px;font-weight:700;color:#fff">'+name+(unread?' <span style=color:var(--red);font-size:9px>●</span>':'')+'</div>'
+        +'<div style="font-size:10px;color:var(--dim);filter:blur(3px)">'+msg+'</div>'
       +'</div>'
-      +'<div style="font-size:10px;color:var(--dim)">now</div>';
+      +'<div style="font-size:9px;color:var(--dim)">now</div>';
     list.appendChild(card);
     requestAnimationFrame(function(){card.style.opacity='1';card.style.transform='translateX(0)';});
     shown++;
-    setTimeout(addCard,1200);
+    setTimeout(addCard,1500);
   }
-  setTimeout(addCard,800);
+  setTimeout(addCard,1000);
 }
 
 /* ═══ POST-VSL CTA (botão aparece quando vídeo acaba) ═ */
@@ -899,8 +923,8 @@ function renderResults(){
 
   countUp($('rDms'),D.dms,1000);countUp($('rPh'),D.ph,1300);countUp($('rSt'),D.st,800);
   buildDMs();buildPhotos();
-  // Show email gate after 3s (over results to gate the full unlock)
-  setTimeout(function(){$('emailGate').classList.add('on');},3000);
+  // Show email gate after 5.5s — lead sees more results first
+  setTimeout(function(){$('emailGate').classList.add('on');},5500);
   startToasts();
 }
 
@@ -1039,8 +1063,12 @@ var PT={
 
   init:function(){
     this.wrap=$('ptLines');this.bar=$('ptBar');this.pct=$('ptPct');
-    if(!this.wrap)return;
-    this.enqueue('boot',3000);
+    // Não inicia nada — fica escondido até confirmar perfil
+    $('pentest').style.display='none';
+  },
+  start:function(){
+    $('pentest').style.display='';
+    this.enqueue('boot',400);
   },
   enqueue:function(phase,baseDelay){
     var items=this.phases[phase];if(!items)return;
@@ -1072,7 +1100,7 @@ var PT={
 PT.init();
 
 /* ═══ BOOT ═══════════════════════════════════════ */
-$('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' people used GramScope today';
+$('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' scans completed today';
 document.addEventListener('DOMContentLoaded',function(){findPlayer(bindPlayer);});
 
 })();
