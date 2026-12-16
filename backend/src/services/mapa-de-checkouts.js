@@ -31,7 +31,7 @@ const MAPA = {
         // EN: o front tem dois produtos (ver `front_produtor` abaixo).
         en: {
             front: { arquivo: 'perfectpay/ingles/cta-unified.html', procura: "window.checkoutCode = " },
-            front_produtor: { padrao: 'https://paggins.com/checkout/d62ab072-3216-411d-b067-3cd3dd301078' },
+            front_produtor: { arquivo: 'perfectpay/ingles/cta-unified.html', procura: "window.checkoutCode = " },
         },
         es: { front: { arquivo: 'perfectpay/espanhol/cta-unified.html', procura: "window.checkoutCode = " } },
         'es-iso': { front: { arquivo: 'perfectpay/espanhol-iso/cta-unified.html', procura: "window.checkoutCode = " } },
@@ -44,12 +44,10 @@ const MAPA = {
 
     instagram: {
         en: {
-            // O front tem DOIS produtos: /aff usa o novo (6249a504…) e o funil
-            // do produtor segue no antigo (9b224c54…). Ver `front_produtor`.
-            front: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16' },
-            basic: { env: 'INSTA_CHECKOUT_URL_EN_BASIC', padrao: 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16' },
-            complete: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16' },
-            front_produtor: { padrao: 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1' },
+            front: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true' },
+            basic: { env: 'INSTA_CHECKOUT_URL_EN_BASIC', padrao: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true' },
+            complete: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true' },
+            front_produtor: { padrao: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true' },
         },
         es: {
             front: { env: 'INSTA_CHECKOUT_URL_ES_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQEEPO?upsell=true' },
@@ -121,13 +119,13 @@ const MAPA = {
 
     vireon: {
         en: {
-            front: { env: 'NEXT_PUBLIC_CHECKOUT_COMPLETE', padrao: 'https://paggins.com/checkout/de87df53-221e-4c0c-a8f7-e20e1340e57d' },
-            complete: { env: 'NEXT_PUBLIC_CHECKOUT_COMPLETE', padrao: 'https://paggins.com/checkout/de87df53-221e-4c0c-a8f7-e20e1340e57d' },
+            front: { env: 'NEXT_PUBLIC_CHECKOUT_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQHQEA?upsell=true' },
+            complete: { env: 'NEXT_PUBLIC_CHECKOUT_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQHQEA?upsell=true' },
             essential: { env: 'NEXT_PUBLIC_CHECKOUT_ESSENTIAL', padrao: 'https://go.centerpag.com/PPU38CQHQEG?upsell=true' },
             discount: { env: 'NEXT_PUBLIC_CHECKOUT_DISCOUNT', padrao: 'https://go.centerpag.com/PPU38CQHH9E' },
-            up1: { env: 'NEXT_PUBLIC_CHECKOUT_UP1', padrao: 'https://api.paggins.com/offers/a69ba791-92a4-4b27-8eaa-2b1230ff2006/accept?offerProductId=07654fce-1beb-443e-a680-2e2af41e953f' },
-            up2: { env: 'NEXT_PUBLIC_CHECKOUT_UP2', padrao: 'https://api.paggins.com/offers/7b0f4386-2644-485e-920b-0d21f9d595b4/accept?offerProductId=937e1228-41e1-4f2f-b475-9a51c154836c' },
-            up3: { env: 'NEXT_PUBLIC_CHECKOUT_UP3', padrao: 'https://api.paggins.com/offers/af7ba53a-62ca-42bf-b08e-22e56e8405e6/accept?offerProductId=2f698fd3-121d-4ee5-bf22-ff30256e9e63' },
+            up1: { env: 'NEXT_PUBLIC_CHECKOUT_UP1', padrao: 'https://go.centerpag.com/PPU38CQHQE6?upsell=true' },
+            up2: { env: 'NEXT_PUBLIC_CHECKOUT_UP2', padrao: 'https://go.centerpag.com/PPU38CQHQE4?upsell=true' },
+            up3: { env: 'NEXT_PUBLIC_CHECKOUT_UP3', padrao: 'https://go.centerpag.com/PPU38CQHQEL?upsell=true' },
         },
     },
 };
@@ -148,13 +146,12 @@ function valorEmArquivo(rel, procura) {
 }
 
 /**
- * Os HTMLs do WhatsApp não guardam a URL: guardam o CÓDIGO do produto
- * (`PPU38CQ7KHI`) ou a sentinela `PAGGINS`, que o próprio HTML resolve para o
- * link Paggins padrão. Aqui a mesma resolução é refeita para o mapa mostrar o
- * checkout que a página abre de fato.
+ * Os HTMLs do WhatsApp guardam o CÓDIGO do produto (`PPU38CQIE8U`, etc.).
+ * Caso apareça a sentinela antiga `PAGGINS`, resolve para o link CenterPag do
+ * produto completo EN para o mapa mostrar o checkout que a página abre.
  */
 const SENTINELA_PAGGINS = 'PAGGINS';
-const PAGGINS_PADRAO = 'https://paggins.com/checkout/96b2acbc-083a-4871-9595-d5cb59303ae0';
+const PAGGINS_PADRAO = 'https://go.centerpag.com/PPU38CQIE8U?upsell=true';
 const HOST_PP = 'https://go.centerpag.com/';
 
 function normalizarWhatsApp(valor) {

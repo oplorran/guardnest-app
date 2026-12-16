@@ -11,9 +11,9 @@ const alvo = require('../src/services/plataforma-do-produto');
 
 const url = (caminho) => 'https://guardnest.com.br' + caminho;
 
-test('produto: EN de Instagram e WhatsApp é Paggins', () => {
-    assert.equal(alvo.plataforma({ funil: url('/aff/insta-stalker/en') }), 'paggins');
-    assert.equal(alvo.plataforma({ funil: url('/aff/whatsapp/en') }), 'paggins');
+test('produto: EN de Instagram e WhatsApp é PerfectPay', () => {
+    assert.equal(alvo.plataforma({ funil: url('/aff/insta-stalker/en') }), 'perfectpay');
+    assert.equal(alvo.plataforma({ funil: url('/aff/whatsapp/en') }), 'perfectpay');
 });
 
 test('produto: outros idiomas de Instagram e WhatsApp são PerfectPay', () => {
@@ -26,13 +26,13 @@ test('produto: Tinder e Snapchat são PerfectPay', () => {
     assert.equal(alvo.plataforma({ funil: url('/aff/snap-stalker/fr') }), 'perfectpay');
 });
 
-test('produto: Vireon é Paggins', () => {
-    assert.equal(alvo.plataforma({ funil: 'https://vireon.app/dfc' }), 'paggins');
-    assert.deepEqual(alvo.parametros({ funil: 'https://vireon.app/dfc' }), ['aff']);
+test('produto: Vireon é PerfectPay', () => {
+    assert.equal(alvo.plataforma({ funil: 'https://vireon.app/dfc' }), 'perfectpay');
+    assert.deepEqual(alvo.parametros({ funil: 'https://vireon.app/dfc' }), ['ref', 'src']);
 });
 
-test('produto: Cash Club é Paggins', () => {
-    assert.equal(alvo.plataforma({ funil: 'https://cashclub.app/csc' }), 'paggins');
+test('produto: Cash Club é PerfectPay', () => {
+    assert.equal(alvo.plataforma({ funil: 'https://cashclub.app/csc' }), 'perfectpay');
 });
 
 test('produto: checkout_uuid em formato UUID é Paggins, mesmo sem funil', () => {
@@ -45,7 +45,7 @@ test('produto: funil fora do padrão não identifica checkout', () => {
 });
 
 test('produto: parâmetros seguem a plataforma, nunca um fixo', () => {
-    assert.deepEqual(alvo.parametros({ funil: url('/aff/insta-stalker/en') }), ['aff']);
+    assert.deepEqual(alvo.parametros({ funil: url('/aff/insta-stalker/en') }), ['ref', 'src']);
     assert.deepEqual(alvo.parametros({ funil: url('/aff/insta-stalker/pt') }), ['ref', 'src']);
     assert.deepEqual(alvo.parametros({ funil: 'https://x.com/fora' }), []);
 });
@@ -60,9 +60,9 @@ test('produto: canal e idioma saem da URL para achar o código do produto', () =
     assert.equal(alvo.canalDaUrl('https://tryfidelo.pro/sem-padrao'), null);
 });
 
-test('produto: Paggins recebe um parâmetro e PerfectPay dois', () => {
-    // Paggins tem UM código para todos os produtos; PerfectPay tem um POR
-    // produto, então precisa de ref+src. Trocar isso descredita a venda.
-    assert.equal(alvo.parametros({ funil: url('/aff/insta-stalker/en') }).length, 1);
+test('produto: PerfectPay recebe ref+src', () => {
+    // PerfectPay tem um código POR produto, então precisa de ref+src. Trocar
+    // isso descredita a venda.
+    assert.equal(alvo.parametros({ funil: url('/aff/insta-stalker/en') }).length, 2);
     assert.equal(alvo.parametros({ funil: url('/aff/insta-stalker/pt') }).length, 2);
 });

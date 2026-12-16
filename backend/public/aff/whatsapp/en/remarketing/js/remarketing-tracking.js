@@ -194,9 +194,9 @@ const RmkTracking = {
         var _zs = (_q.get('zs_source') || '').toLowerCase();
         var _isEmail = _um === 'email' || _us.indexOf('email') === 0 || _src === 'ac_recovery' || _zs === 'email_recovery';
         // EN migrou pra PAGGINS: todas as páginas de remarketing (unlock/offer/
-        // lastchance/expired/retry) vendem no checkout de 50% OFF. O PerfectPay
+        // lastchance/expired/retry) vendem no checkout base $49. O PerfectPay
         // (go.centerpag.com) ficou desligado e cada clique de e-mail morria aqui.
-        var PAGGINS_RECOVERY_50 = 'https://paggins.com/checkout/5fe0b9b8-98d9-4d76-94c6-44502419724c';
+        var PAGGINS_RECOVERY_50 = 'https://go.centerpag.com/PPU38CQIE91?upsell=true';
         var url = PAGGINS_RECOVERY_50;
         var params = [];
         params.push('plan=rmk_' + String(baseCode || '').toLowerCase());
@@ -223,8 +223,8 @@ const RmkTracking = {
         });
 
         if (params.length > 0) url += '?' + params.join('&');
-        // Cupom de afiliado da jornada: o checkout de remarketing é Paggins, que
-        // só lê 'aff'. Query atual primeiro; depois o sessionStorage da jornada.
+        // Cupom de afiliado da jornada: o checkout de remarketing usa CenterPag, que
+        // lê 'aff' via wrapper. Query atual primeiro; depois o sessionStorage da jornada.
         try {
             var _aff = null;
             ['ref', 'src', 'aff', 'afiliado', 'afil'].forEach(function (k) {

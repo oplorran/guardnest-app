@@ -41,7 +41,7 @@ const FP_VARIANT_NUM = 7;                 // slot de asset da campanha de preço
 const FP_PCT = Math.max(0, Math.min(100, parseInt(process.env.BLAST_V4_FP_PCT || '0', 10)));
 // EN migrou pro PAGGINS (50% OFF). Antes apontava pro PerfectPay (go.centerpag.com/PPU38CQ848P).
 // ES segue no PerfectPay via FP_CHECKOUT_ES.
-const FP_CHECKOUT = process.env.BLAST_V4_FP_CHECKOUT || 'https://paggins.com/checkout/5fe0b9b8-98d9-4d76-94c6-44502419724c';
+const FP_CHECKOUT = process.env.BLAST_V4_FP_CHECKOUT || 'https://go.centerpag.com/PPU38CQIE91?upsell=true';
 const FP_CHECKOUT_ES = process.env.BLAST_V4_FP_CHECKOUT_ES || 'https://go.centerpag.com/PPU38CQ848P';
 
 // Fatia das rodadas do auto-driver que prioriza a SEQUÊNCIA (e-mails 2–6) em vez

@@ -73,8 +73,8 @@ const FUNNEL_PATH = {
 // vencem este default — remover/atualizar lá. PT não tem produto novo → segue igual.
 const CHECKOUT_50OFF = {
     en: {
-        basic: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_BASIC || 'https://paggins.com/checkout/a4618297-ea86-48a2-8a42-abc8a6729d19').trim(),
-        complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_COMPLETE || process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN || 'https://paggins.com/checkout/a4618297-ea86-48a2-8a42-abc8a6729d19').trim(),
+        basic: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_BASIC || 'https://go.centerpag.com/PPU38CQIEBA?upsell=true').trim(),
+        complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_COMPLETE || process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN || 'https://go.centerpag.com/PPU38CQIEBA?upsell=true').trim(),
     },
     es: {
         complete: (process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQG13E?upsell=true').trim(),

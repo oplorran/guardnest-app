@@ -129,13 +129,13 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="rmk-comparison">
         <div class="rmk-compare-col dimmed">
             <div class="rmk-compare-label">Regular</div>
-            <div class="rmk-compare-price">$37</div>
+            <div class="rmk-compare-price">$69</div>
             <div class="rmk-compare-note">Website price</div>
         </div>
         <div class="rmk-compare-col highlight">
             <div class="rmk-compare-label">Your Price</div>
-            <div class="rmk-compare-price">$18.50</div>
-            <div class="rmk-compare-note">50% OFF - Exclusive</div>
+            <div class="rmk-compare-price">$49</div>
+            <div class="rmk-compare-note">Save $20 - Exclusive</div>
         </div>
     </div>
 
@@ -149,8 +149,8 @@ img,video,iframe{max-width:100%;height:auto;}
 
     <!-- CTA -->
     <button class="rmk-cta primary" onclick="handleCheckout()" style="animation:glowPulse 2s ease-in-out infinite;">
-        UNLOCK NOW - 50% OFF
-        <span class="rmk-cta-subtitle">Only $18.50 - Save $18.50 today</span>
+        UNLOCK NOW - SPECIAL PRICE
+        <span class="rmk-cta-subtitle">Only $49 - Save $20 today</span>
     </button>
 
     <!-- Trust Badges -->
@@ -260,14 +260,14 @@ img,video,iframe{max-width:100%;height:auto;}
 <!-- Sticky Footer CTA -->
 <div class="rmk-sticky-footer">
     <button class="rmk-cta primary" onclick="handleCheckout()">
-        UNLOCK NOW - $18.50 (50% OFF)
+        UNLOCK NOW - $49
     </button>
 </div>
 
 <script src="../js/remarketing-tracking.js"></script>
 <script>
 (function() {
-    RmkTracking.init('Remarketing - Offer', 'remarketing_offer', 23.50);
+    RmkTracking.init('Remarketing - Offer', 'remarketing_offer', 49);
 
     // Load target data
     var target = RmkTracking.getTargetData();
@@ -291,30 +291,30 @@ img,video,iframe{max-width:100%;height:auto;}
 
     // Activity Feed
     startActivityFeed([
-        { emoji: '\uD83D\uDC69', name: 'user_***2k from Europe', action: 'just unlocked full access with 50% off', time: '1 min ago' },
+        { emoji: '\uD83D\uDC69', name: 'user_***2k from Europe', action: 'just unlocked full access at the special price', time: '1 min ago' },
         { emoji: '\uD83D\uDC68', name: 'anon_***91 from Asia', action: 'recovered 89 deleted messages', time: '3 min ago' },
         { emoji: '\uD83D\uDC69', name: 'user_***7x from Americas', action: 'used the exclusive link just now', time: '2 min ago' },
         { emoji: '\uD83D\uDC68', name: 'anon_***4r from Africa', action: 'found evidence in hidden chats', time: '5 min ago' },
-        { emoji: '\uD83D\uDC69', name: 'user_***m3 from Oceania', action: 'saved $18.50 with the special offer', time: '4 min ago' }
+        { emoji: '\uD83D\uDC69', name: 'user_***m3 from Oceania', action: 'saved $20 with the special offer', time: '4 min ago' }
     ], 10000);
 
     // Tab title urgency
-    initTabTitle('\uD83C\uDF81 50% OFF - Don\'t miss it!');
+    initTabTitle('\uD83C\uDF81 Special offer - Don\'t miss it!');
 
     // Exit intent
     initExitIntent({
         icon: '\uD83C\uDF81',
-        title: 'Wait! Your 50% OFF is still active!',
-        text: 'This exclusive discount won\'t last. Get full access to all hidden conversations and deleted messages for just $18.50.',
-        ctaLabel: 'GET 50% OFF NOW - $18.50',
+        title: 'Wait! Your special offer is still active!',
+        text: 'This exclusive discount won\'t last. Get full access to all hidden conversations and deleted messages for just $49.',
+        ctaLabel: 'GET SPECIAL PRICE NOW - $49',
         ctaClass: 'primary',
         ctaAction: 'handleCheckout()'
     });
 })();
 
 function handleCheckout() {
-    RmkTracking.trackInitiateCheckout(37, 'LoveTrack AI - Remarketing Email 1');
-    var url = RmkTracking.buildCheckoutUrl('PPU38CQ848Q', 18.50);
+    RmkTracking.trackInitiateCheckout(49, 'LoveTrack AI - Remarketing Email 1');
+    var url = RmkTracking.buildCheckoutUrl('PPU38CQ848Q', 49);
     window.location.href = url;
 }
 </script>

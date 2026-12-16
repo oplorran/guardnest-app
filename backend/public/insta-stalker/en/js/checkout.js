@@ -1,6 +1,6 @@
 /**
  * Checkout Integration — Insta Stalker (EN)
- * Two-tier pricing: Basic ($37) and Complete ($67). Each tier is a separate
+ * Two-tier pricing: Basic ($49) and Complete ($49). Each tier is a separate
  * PerfectPay product resolved from the PUBLIC /api/insta/config endpoint.
  *
  * Usage:
@@ -124,8 +124,8 @@
 
     function priceForPlan(config, plan) {
         return plan === 'basic'
-            ? parseFloat(config.price_basic || 37)
-            : parseFloat(config.price_complete || 67);
+            ? parseFloat(config.price_basic || 49)
+            : parseFloat(config.price_complete || 49);
     }
 
     function buildUrl(baseUrl, username, plan, config) {
@@ -279,8 +279,8 @@
     // Expose resolved prices so the UI can render them from env config.
     loadConfig().then(function (c) {
         window.INSTA_PRICES = {
-            basic: parseFloat(c.price_basic || 37),
-            complete: parseFloat(c.price_complete || 67),
+            basic: parseFloat(c.price_basic || 49),
+            complete: parseFloat(c.price_complete || 49),
             currency: c.currency || 'USD'
         };
         document.dispatchEvent(new CustomEvent('insta:prices', { detail: window.INSTA_PRICES }));

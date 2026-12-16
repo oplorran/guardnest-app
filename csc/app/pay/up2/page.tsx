@@ -130,7 +130,7 @@ export default function Up2() {
   const [step, setStep] = useState(0);
 
   const buy = () => {
-    track("upsell2_click", { plan: "multiplier", price: 197, ...trackingParams() });
+    track("upsell2_click", { plan: "multiplier", price: 24.9, ...trackingParams() });
     goExternal(oneClickAccept(UP2_ACCEPT)); // aceite 1-clique
   };
 
@@ -282,7 +282,7 @@ export default function Up2() {
           <p className="mb-2 mt-4 text-[12.5px] text-[#8a8a8a]">Unlock the multiplier for:</p>
           <p className="mb-1 flex items-baseline justify-center gap-1">
             <span className="text-[12px] font-bold text-white/50">US</span>
-            <span className="tabular text-[46px] font-black leading-none text-white">$197</span>
+            <span className="tabular text-[46px] font-black leading-none text-white">$24.90</span>
           </p>
           <p className="mb-6 text-[12px] text-[#6f6f6f]">one-time payment</p>
 

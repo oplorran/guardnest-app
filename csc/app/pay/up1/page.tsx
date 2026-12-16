@@ -62,7 +62,7 @@ export default function Up1() {
   const router = useRouter();
 
   const buy = () => {
-    track("upsell1_click", { plan: "premium", price: 297, ...trackingParams() });
+    track("upsell1_click", { plan: "premium", price: 37, ...trackingParams() });
     goExternal(oneClickAccept(UP1_ACCEPT)); // aceite 1-clique (cartão salvo)
   };
 
@@ -169,10 +169,10 @@ export default function Up1() {
           <p className="mb-1.5 text-center text-[11.5px] text-[#9a9a9a]">Unlock everything for a single payment of:</p>
           <div className="up-price">
             <small>US</small>
-            <strong>$297</strong>
-            <small className="up-strike ml-2">$497</small>
+            <strong>$37</strong>
+            <small className="up-strike ml-2">$97</small>
           </div>
-          <p className="mb-1 mt-1 text-center text-[10.5px] font-semibold text-[#a8ff16]">Save $200 — only on this page</p>
+          <p className="mb-1 mt-1 text-center text-[10.5px] font-semibold text-[#a8ff16]">Save $60 — only on this page</p>
           <p className="up-fine mb-4 text-center">One-time payment · no subscription · 7-day guarantee</p>
 
           <ul className="mb-4 space-y-1.5">
@@ -206,7 +206,7 @@ export default function Up1() {
         <div className="up-skip-box mt-4">
           <button onClick={skip} className="up-skip">
             No thanks, I want to stay on the basic plan
-            <strong>You can activate later — but you lose the $200 discount.</strong>
+            <strong>You can activate later — but you lose the $60 discount.</strong>
           </button>
         </div>
       </div>

@@ -20,7 +20,7 @@ export type PriceTier = "17" | "27" | "47" | "67" | "97";
  * Checkout único de front-end (Paggins). O preço é resolvido no checkout, então
  * as cinco faixas do quiz apontam para o mesmo link, cheio ou reduzido.
  */
-export const FRONT_CHECKOUT = "https://paggins.com/checkout/046cb785-978f-491e-aa96-144495f3d593";
+export const FRONT_CHECKOUT = "https://go.centerpag.com/PPU38CQIEA9?upsell=true";
 
 export const CHECKOUTS: Record<PriceTier, { full: string; down: string }> = {
   "17": { full: FRONT_CHECKOUT, down: FRONT_CHECKOUT },
@@ -31,7 +31,7 @@ export const CHECKOUTS: Record<PriceTier, { full: string; down: string }> = {
 };
 
 /** Upgrade VIP vendido dentro da área de membros (card do perfil). */
-export const VIP_CHECKOUT = "https://paggins.com/checkout/d69d74bb-e229-4705-b4ed-5e93eab6a222";
+export const VIP_CHECKOUT = "https://go.centerpag.com/PPU38CQIFIM?upsell=true";
 
 export const TIER_PRICE: Record<PriceTier, number> = { "17": 17, "27": 27, "47": 47, "67": 67, "97": 97 };
 export const TIER_DOWN: Record<PriceTier, number> = { "17": 9.9, "27": 14.9, "47": 24.9, "67": 34.9, "97": 49.9 };
@@ -42,12 +42,12 @@ export const TIER_DOWN: Record<PriceTier, number> = { "17": 9.9, "27": 14.9, "47
  * (ligados à sessão do pedido) na URL da página de upsell; usamos esses quando
  * presentes e o link fixo abaixo como fallback.
  */
-export const UP1_ACCEPT = "https://api.paggins.com/offers/bf8ed59f-e567-4e8f-96ce-f8504a661c5c/accept?offerProductId=302da005-f628-48bf-8616-c45a7ebd7677"; // $297
-export const UP1_DECLINE = "https://api.paggins.com/offers/bf8ed59f-e567-4e8f-96ce-f8504a661c5c/decline";
-export const UP2_ACCEPT = "https://api.paggins.com/offers/dc04d8a9-894b-44d9-a356-4474e80865b0/accept?offerProductId=68c4a41d-b198-4c67-ba92-edd380d9cd1d"; // $197
-export const UP2_DECLINE = "https://api.paggins.com/offers/dc04d8a9-894b-44d9-a356-4474e80865b0/decline";
-export const UP3_ACCEPT = "https://api.paggins.com/offers/14bb27aa-9bd6-45a1-ac72-2642b0a12c07/accept?offerProductId=e3bcfa73-a211-4b29-bc76-5c46627e4b37"; // $67
-export const UP3_DECLINE = "https://api.paggins.com/offers/14bb27aa-9bd6-45a1-ac72-2642b0a12c07/decline";
+export const UP1_ACCEPT = "https://go.centerpag.com/PPU38CQIEAL?upsell=true"; // $37
+export const UP1_DECLINE = "/csc/pay/up2";
+export const UP2_ACCEPT = "https://go.centerpag.com/PPU38CQIEAP?upsell=true"; // $24.90
+export const UP2_DECLINE = "/csc/pay/up3";
+export const UP3_ACCEPT = "https://go.centerpag.com/PPU38CQIEAS?upsell=true"; // $27
+export const UP3_DECLINE = "/csc/app/login";
 
 /** Aceite 1-clique: usa o acceptUrl injetado pelo Paggins na URL (sessão do pedido); senão o fixo. */
 export function oneClickAccept(fallbackAccept: string): string {
@@ -109,14 +109,14 @@ export const BACK_CHECKOUT_FULL = FRONT_CHECKOUT;
 export const BACK_CHECKOUT_DOWN = FRONT_CHECKOUT;
 
 /** Produto PerfectPay do front do Cash Club (usado quando o painel força PerfectPay). */
-export const FRONT_CHECKOUT_PP = "PPU38CQ7KHI";
+export const FRONT_CHECKOUT_PP = "PPU38CQIEA9";
 export const VSL_PRICE = 29.9;
 
 /** Tripwire do artigo `/wt` (US$ 1) — usa o mesmo front-end. */
 export const WT_CHECKOUT = FRONT_CHECKOUT;
 
 /** Área de membros de destino depois dos upsells. */
-export const MEMBERS_URL = "/app/login";
+export const MEMBERS_URL = "/csc/app/login";
 
 const KEY = "mc_funnel_v1";
 

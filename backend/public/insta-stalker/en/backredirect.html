@@ -102,7 +102,7 @@
     </style>
 </head>
 <body>
-<div class="top">⏱ Your report access expires in <b id="topTimer">--:--</b> — <b style="color:#fff">50% OFF</b> ends with it</div>
+<div class="top">⏱ Your report access expires in <b id="topTimer">--:--</b> — <b style="color:#fff">SAVE $10</b> ends with it</div>
 
 <div class="wrap">
     <div class="logo">
@@ -111,9 +111,9 @@
     </div>
 
     <div class="center">
-        <div class="ribbon">🔥 One-Time Offer · 50% OFF</div>
+        <div class="ribbon">🔥 One-Time Offer · SPECIAL PRICE</div>
         <h1>Wait — Don't Leave <em>Without The Truth</em></h1>
-        <p class="sub">Your report is <b>already generated</b>. Before you go, unlock it for <b>half the price</b> — this discount is only available <b>right now, on this page</b>.</p>
+        <p class="sub">Your report is <b>already generated</b>. Before you go, unlock it for a <b>special price</b> — this discount is only available <b>right now, on this page</b>.</p>
     </div>
 
     <!-- Evidence found -->
@@ -138,19 +138,19 @@
     <div class="price-box">
         <div class="tag">EXCLUSIVE EXIT DISCOUNT</div>
         <div class="pr">
-            <div class="col"><div class="lbl">Regular price</div><div class="old">$<span class="op">37</span></div></div>
+            <div class="col"><div class="lbl">Regular price</div><div class="old">$<span class="op">49</span></div></div>
             <div class="arrow">→</div>
-            <div class="col"><div class="lbl">Your price now</div><div class="new">$<span class="np">18.50</span></div></div>
+            <div class="col"><div class="lbl">Your price now</div><div class="new">$<span class="np">39</span></div></div>
         </div>
         <div class="center">
-            <span class="pct"><b>50% OFF</b> · you save $<span class="sv">18.50</span></span>
+            <span class="pct"><b>20% OFF</b> · you save $<span class="sv">10</span></span>
             <div class="once">One-time payment · Lifetime access · No subscription</div>
         </div>
     </div>
 
     <div class="timer">⏱ Discount expires in <b id="offerTimer">--:--</b></div>
 
-    <a href="#" class="cta" id="claimBtn">🔓 Yes! Unlock My Report for $<span class="np">18.50</span><small>Claim 50% OFF — instant access</small></a>
+    <a href="#" class="cta" id="claimBtn">🔓 Yes! Unlock My Report for $<span class="np">39</span><small>Claim 20% OFF — instant access</small></a>
     <div class="viewers"><span class="ld"></span><b id="viewers">47</b>&nbsp;people are viewing this offer right now</div>
     <div class="pay"><span>VISA</span><span>Mastercard</span><span>AMEX</span><span>Discover</span><span>Apple Pay</span><span>Google Pay</span></div>
 
@@ -177,18 +177,16 @@
     <div class="fine">🔒 256-bit SSL encrypted · 100% anonymous · Undetectable<br>This discount will not be shown again after you leave.</div>
 </div>
 
-<div class="sticky" id="sticky"><a href="#" class="cta" id="claimBtn2">🔓 Unlock for $<span class="np">18.50</span> — 50% OFF</a></div>
+<div class="sticky" id="sticky"><a href="#" class="cta" id="claimBtn2">🔓 Unlock for $<span class="np">39</span> — 20% OFF</a></div>
 <div class="ov" id="ov"><div class="sp"></div><div>Redirecting to secure checkout...</div></div>
 
 <script>
 (function () {
     // ─── CONFIG ──────────────────────────────────────────────────────────
-    var DISCOUNT_CHECKOUT = 'https://paggins.com/checkout/a4618297-ea86-48a2-8a42-abc8a6729d19'; // 50% OFF
+    var DISCOUNT_CHECKOUT = 'https://go.centerpag.com/PPU38CQIEBA?upsell=true'; // $39 special price
     // FRONT: /aff usa o produto novo; o funil do produtor fica no antigo.
-    var FRONT_CHECKOUT    = location.pathname.indexOf('/aff/') === 0
-        ? 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16'
-        : 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1';
-    var PP_CHECKOUT_URL   = 'https://go.centerpag.com/PPU38CQEC2I?upsell=true'; // PerfectPay (afiliados PPA)
+    var FRONT_CHECKOUT    = 'https://go.centerpag.com/PPU38CQIEB9?upsell=true';
+    var PP_CHECKOUT_URL   = 'https://go.centerpag.com/PPU38CQIEBA?upsell=true'; // PerfectPay (afiliados PPA)
     var CHECKOUT_URL = DISCOUNT_CHECKOUT || FRONT_CHECKOUT;
 
     // Roteamento por plataforma: PPA → PerfectPay, outros → Paggins (padrão)
@@ -198,7 +196,7 @@
         if (/^PPA[0-9A-Z]{3,}$/i.test(aff) && PP_CHECKOUT_URL) return PP_CHECKOUT_URL;
         return CHECKOUT_URL;
     }
-    var PRICE_OLD = 37, PRICE_NEW = 18.50;
+    var PRICE_OLD = 49, PRICE_NEW = 39;
     var CTA_PAGE = 'cta.html';
     var FLAG = 'insta_going_br';
 

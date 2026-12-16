@@ -22,19 +22,16 @@
 
 /** Plataforma do link padrão do idioma. */
 const PADRAO = {
-    // EN migrado para Paggins; os outros idiomas ficam na PerfectPay.
-    whatsapp: { '*': 'perfectpay', en: 'paggins' },
-    instagram: { '*': 'perfectpay', en: 'paggins' },
+    whatsapp: { '*': 'perfectpay' },
+    instagram: { '*': 'perfectpay' },
     tinder: { '*': 'perfectpay' },
     snapchat: { '*': 'perfectpay' },
-    cashclub: { '*': 'paggins' },
-    // Oferta principal e os upsells são Paggins. Essential e a oferta de saída
-    // ainda abrem CenterPag, mas o código do funil vai em `aff`.
-    vireon: { '*': 'paggins' },
+    cashclub: { '*': 'perfectpay' },
+    vireon: { '*': 'perfectpay' },
 };
 
-/** O EN de WhatsApp/Instagram tem produto PerfectPay paralelo para afiliado PPA. */
-const TEM_AS_DUAS = { whatsapp: { en: true }, instagram: { en: true } };
+/** Todos os idiomas já abrem no mesmo gateway (CenterPag/PerfectPay). */
+const TEM_AS_DUAS = {};
 
 // Os fronts falam o idioma por extenso e em português (`idioma=ingles`,
 // `idioma=espanhol`), enquanto o banco e o seed usam a sigla (`en`, `es`). Sem

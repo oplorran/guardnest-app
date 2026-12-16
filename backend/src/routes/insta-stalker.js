@@ -2661,8 +2661,8 @@ router.get('/config', async (req, res) => {
         const origem = String(req.headers.origin || '');
         return /\/aff\//.test(ref) || /\/aff\//.test(origem);
     })();
-    const FRONT_EN_AFF = 'https://paggins.com/checkout/6249a504-b77c-4884-8b55-bb4a31a77c16';
-    const FRONT_EN_PRODUTOR = 'https://paggins.com/checkout/9b224c54-d64f-411a-930a-c607628d5de1';
+    const FRONT_EN_AFF = 'https://go.centerpag.com/PPU38CQIEB9?upsell=true';
+    const FRONT_EN_PRODUTOR = 'https://go.centerpag.com/PPU38CQIEB9?upsell=true';
     // A resposta muda pelo caminho de origem, então cache/CDN tem de variar.
     res.set('Vary', 'Referer, Origin');
 
@@ -2760,8 +2760,8 @@ router.get('/config', async (req, res) => {
         // PerfectPay (afiliados PPA e escolha forçada no painel) — por idioma,
         // mesmo produto dos links PerfectPay acima. É a rota que o seletor do
         // painel usa quando o gateway do funil é 'perfectpay'.
-        pp_checkout_url_en_basic: 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
-        pp_checkout_url_en_complete: 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
+        pp_checkout_url_en_basic: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true',
+        pp_checkout_url_en_complete: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true',
         pp_checkout_url_es_basic: 'https://go.centerpag.com/PPU38CQEEPN?upsell=true',
         pp_checkout_url_es_complete: 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
         pp_checkout_url_fr_basic: 'https://go.centerpag.com/PPU38CQEF7J?upsell=true',
@@ -2806,8 +2806,8 @@ router.get('/config', async (req, res) => {
         checkout_url_it: process.env.INSTA_CHECKOUT_URL_IT || process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINR?upsell=true',
         checkout_url_de: process.env.INSTA_CHECKOUT_URL_DE || process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
 
-        price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '37'),
-        price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '37'),
+        price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '49'),
+        price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '49'),
         currency: process.env.INSTA_CURRENCY || 'USD',
 
         // Preço/moeda por idioma (o checkout.js resolve price_*_<lang> antes do global).

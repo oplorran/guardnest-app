@@ -12,7 +12,7 @@ export function Up3Offer() {
   const router = useRouter();
 
   const buy = () => {
-    track("upsell3_click", { plan: "lifetime", price: 67, ...trackingParams() });
+    track("upsell3_click", { plan: "lifetime", price: 27, ...trackingParams() });
     goExternal(oneClickAccept(UP3_ACCEPT)); // aceite 1-clique
   };
 
@@ -118,7 +118,7 @@ export function Up3Offer() {
             Lock in lifetime access with a one-time payment:
           </p>
           <p className="u3-price mb-6 text-center text-[54px] font-black leading-none">
-            <span className="mr-0.5 align-baseline text-[26px] font-bold text-[#fbbf24]/90">US</span>$67
+            <span className="mr-0.5 align-baseline text-[26px] font-bold text-[#fbbf24]/90">US</span>$27
           </p>
 
           <button

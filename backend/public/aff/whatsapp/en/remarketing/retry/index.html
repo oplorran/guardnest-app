@@ -226,7 +226,7 @@
 
     <!-- Secondary CTA - Discount -->
     <button class="rmk-cta secondary" onclick="handleDiscount()" style="border-color:rgba(233,30,99,0.3);color:var(--green-primary);">
-        &#127873; Get 50% OFF - Pay only $18.50
+        &#127873; Get the special price - Pay only $49
         <span class="rmk-cta-subtitle" style="color:var(--text-muted);">Lower amounts have higher approval rates</span>
     </button>
 
@@ -293,7 +293,7 @@
 <script src="../js/remarketing-tracking.js"></script>
 <script>
 (function() {
-    RmkTracking.init('Remarketing - Retry', 'remarketing_retry', 47);
+    RmkTracking.init('Remarketing - Retry', 'remarketing_retry', 49);
 
     // Load target data
     var target = RmkTracking.getTargetData();
@@ -320,7 +320,7 @@
         { emoji: '\u2705', name: 'user_***2k from Europe', action: 'payment approved on 2nd attempt!', time: '1 min ago' },
         { emoji: '\u2705', name: 'anon_***91 from Asia', action: 'used a different card - success!', time: '3 min ago' },
         { emoji: '\u2705', name: 'user_***7x from Americas', action: 'resolved payment and unlocked access', time: '2 min ago' },
-        { emoji: '\u2705', name: 'anon_***4r from Africa', action: 'got approved with the 50% off link', time: '5 min ago' },
+        { emoji: '\u2705', name: 'anon_***4r from Africa', action: 'got approved with the special price link', time: '5 min ago' },
         { emoji: '\u2705', name: 'user_***m3 from Oceania', action: 'called bank, payment went through!', time: '4 min ago' }
     ], 10000);
 
@@ -331,22 +331,22 @@
     initExitIntent({
         icon: '\uD83D\uDCB3',
         title: 'Your access is still reserved!',
-        text: '94% of users resolve payment issues on their second try. Try a different card or use our 50% off link for a lower charge amount.',
-        ctaLabel: 'TRY AGAIN - $18.50 (50% OFF)',
+        text: '94% of users resolve payment issues on their second try. Try a different card or use our special price link.',
+        ctaLabel: 'TRY AGAIN - $49',
         ctaClass: 'primary',
         ctaAction: 'handleRetry()'
     });
 })();
 
 function handleRetry() {
-    RmkTracking.trackInitiateCheckout(47, 'LoveTrack AI - Retry Full Price');
-    var url = RmkTracking.buildCheckoutUrl('KKM446018', 18.50);
+    RmkTracking.trackInitiateCheckout(69, 'LoveTrack AI - Retry Full Price');
+    var url = RmkTracking.buildCheckoutUrl('KKM446018', 69);
     window.location.href = url;
 }
 
 function handleDiscount() {
-    RmkTracking.trackInitiateCheckout(18.50, 'LoveTrack AI - Retry 50% OFF');
-    var url = RmkTracking.buildCheckoutUrl('KGQ455954', 18.50);
+    RmkTracking.trackInitiateCheckout(49, 'LoveTrack AI - Retry Special Price');
+    var url = RmkTracking.buildCheckoutUrl('KGQ455954', 49);
     window.location.href = url;
 }
 </script>

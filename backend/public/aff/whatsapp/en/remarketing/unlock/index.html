@@ -144,13 +144,13 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="rmk-comparison">
         <div class="rmk-compare-col dimmed">
             <div class="rmk-compare-label">Regular</div>
-            <div class="rmk-compare-price">$37</div>
+            <div class="rmk-compare-price">$69</div>
             <div class="rmk-compare-note">Website price</div>
         </div>
         <div class="rmk-compare-col highlight">
             <div class="rmk-compare-label">Your Price</div>
-            <div class="rmk-compare-price">$18.50</div>
-            <div class="rmk-compare-note">Lowest ever - Exclusive</div>
+            <div class="rmk-compare-price">$49</div>
+            <div class="rmk-compare-note">Save $20 - Exclusive</div>
         </div>
     </div>
 
@@ -165,7 +165,7 @@ img,video,iframe{max-width:100%;height:auto;}
     <!-- CTA -->
     <button class="rmk-cta primary" onclick="handleCheckout()" style="animation:glowPulse 2s ease-in-out infinite;">
         UNLOCK NOW
-        <span class="rmk-cta-subtitle">Only $18.50 - Save 50% today</span>
+        <span class="rmk-cta-subtitle">Only $49 - Save $20 today</span>
     </button>
 
     <!-- Trust Badges -->
@@ -275,14 +275,14 @@ img,video,iframe{max-width:100%;height:auto;}
 <!-- Sticky Footer CTA -->
 <div class="rmk-sticky-footer">
     <button class="rmk-cta primary" onclick="handleCheckout()">
-        UNLOCK NOW - $18.50 (50% OFF)
+        UNLOCK NOW - $49
     </button>
 </div>
 
 <script src="../js/remarketing-tracking.js"></script>
 <script>
 (function() {
-    RmkTracking.init('Remarketing - Coupon Unlock', 'remarketing_unlock', 27);
+    RmkTracking.init('Remarketing - Coupon Unlock', 'remarketing_unlock', 49);
 
     // Load target data
     var target = RmkTracking.getTargetData();
@@ -314,22 +314,22 @@ img,video,iframe{max-width:100%;height:auto;}
     ], 10000);
 
     // Tab title urgency
-    initTabTitle('\uD83C\uDF81 Your 50% OFF is active!');
+    initTabTitle('\uD83C\uDF81 Your special price is active!');
 
     // Exit intent
     initExitIntent({
         icon: '\uD83C\uDF81',
         title: 'Wait! Your special price is still active!',
-        text: 'This exclusive price won\'t last. Get full access to all hidden conversations and deleted messages for just $18.50 (50% OFF).',
-        ctaLabel: 'GET FULL ACCESS - $18.50',
+        text: 'This exclusive price won\'t last. Get full access to all hidden conversations and deleted messages for just $49.',
+        ctaLabel: 'GET FULL ACCESS - $49',
         ctaClass: 'primary',
         ctaAction: 'handleCheckout()'
     });
 })();
 
 function handleCheckout() {
-    RmkTracking.trackInitiateCheckout(27, 'LoveTrack AI - Coupon Unlock');
-    var url = RmkTracking.buildCheckoutUrl('PPU38CQE3JJ', 18.50);
+    RmkTracking.trackInitiateCheckout(49, 'LoveTrack AI - Coupon Unlock');
+    var url = RmkTracking.buildCheckoutUrl('PPU38CQE3JJ', 49);
     window.location.href = url;
 }
 </script>

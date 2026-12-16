@@ -807,7 +807,7 @@
                     <tr><td>Target never notified</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
                     <tr><td>Deleted DMs &amp; hidden media</td><td class="us yes">✓</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
                     <tr><td>Result in minutes</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
-                    <tr><td>Price</td><td class="us us-name">$37</td><td class="no">$50+/mo</td><td class="no">$500+</td><td class="no">—</td></tr>
+                    <tr><td>Price</td><td class="us us-name">$49</td><td class="no">$50+/mo</td><td class="no">$500+</td><td class="no">—</td></tr>
                 </tbody>
             </table>
             </div>
@@ -850,7 +850,7 @@
             <div class="plan featured">
                 <div class="plan-tag">★ Best value</div>
                 <div class="plan-name gradient-text">Complete</div>
-                <div class="plan-price"><small>$</small><span class="pb">37</span></div>
+                <div class="plan-price"><small>$</small><span class="pb">49</span></div>
                 <div class="plan-old">$197</div>
                 <ul class="plan-feats">
                     <li>Real-time GPS location + location history</li>
@@ -872,10 +872,10 @@
                 </ul>
                 <div class="vstack">
                     <div class="vs-row"><span>Everything above — total real value</span><b class="old2">$597</b></div>
-                    <div class="vs-row now2"><span>Your price today</span><b>$<span class="pb">37</span></b></div>
+                    <div class="vs-row now2"><span>Your price today</span><b>$<span class="pb">49</span></b></div>
                     <div class="vs-note">One-time payment · Lifetime access · 60-day money-back</div>
                                 </div>
-                <button class="btn btn-gradient glow" data-checkout data-plan="basic">Unlock Complete — $<span class="pb">37</span></button>
+                <button class="btn btn-gradient glow" data-checkout data-plan="basic">Unlock Complete — $<span class="pb">49</span></button>
                 <div class="safari-hint" style="display:none;font-size:12px;color:#666;margin:8px 0 0;text-align:center;">🔒 Secure checkout opens in your browser</div>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> unlocked today · <b id="bumpHour">41</b> in the last hour</div>
                                 </div>
@@ -1224,7 +1224,7 @@
         }
     });
 
-    // Prices from public config (fallback 37/67)
+    // Prices from public config (fallback 49/49)
     function applyPrices(p) {
         if (!p) return;
         if (el('priceBasic')) el('priceBasic').textContent = Math.round(p.basic);
@@ -1273,7 +1273,7 @@
             if (left <= 0) {
                 clock.textContent = 'Expiring';
                 if (row) row.classList.add('expired');
-                if (label) label.textContent = '⚠️ Your discount is expiring — secure $67 now before it goes back to full price';
+                if (label) label.textContent = '⚠️ Your discount is expiring — secure $49 now before it goes back to full price';
             return;
         }
             setTimeout(upd, 1000);

@@ -91,19 +91,11 @@ test('mapa: insta/tinder/vireon não têm link fora das processadoras', () => {
     assert.deepStrictEqual(ruins.map((l) => `${l.funil}/${l.idioma}/${l.produto}`), []);
 });
 
-test('mapa: Paggins só nos funis migrados', () => {
+test('mapa: todos os funis EN estão na CenterPag', () => {
     const paggins = mapa.listar().filter((l) => l.plataforma === 'paggins');
-    assert.ok(paggins.length > 0);
-    const vireonPaggins = new Set(['front', 'complete', 'up1', 'up2', 'up3']);
-    for (const l of paggins) {
-        // Cash Club é Paggins de ponta a ponta. WhatsApp e Instagram só no EN.
-        // No Vireon, a oferta principal e os 3 upsells foram para a Paggins;
-        // essential e discount continuam na CenterPag.
-        const ok = l.funil === 'cashclub'
-            || (l.funil === 'instagram' && l.idioma === 'en')
-            || (l.funil === 'whatsapp' && l.idioma === 'en')
-            || (l.funil === 'vireon' && vireonPaggins.has(l.produto));
-        assert.ok(ok, `${l.funil}/${l.idioma}/${l.produto} não devia ser paggins`);
+    assert.deepStrictEqual(paggins, []);
+    for (const l of mapa.listar().filter((l) => ['instagram', 'whatsapp', 'vireon', 'cashclub'].includes(l.funil) && l.link)) {
+        assert.strictEqual(l.plataforma, 'perfectpay', `${l.funil}/${l.idioma}/${l.produto} devia ser perfectpay`);
     }
     for (const l of mapa.listar().filter((l) => ['tinder', 'snapchat'].includes(l.funil) && l.link)) {
         assert.strictEqual(l.plataforma, 'perfectpay', `${l.funil}/${l.produto} devia ser perfectpay`);
