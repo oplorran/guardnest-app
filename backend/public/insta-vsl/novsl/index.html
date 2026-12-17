@@ -1760,7 +1760,7 @@ window.GS={
     var fullPhone=digits.indexOf(ddi)===0?digits:ddi+digits;
     D.phone=fullPhone;D.phoneDdi=ddi;D.phoneLocal=fullPhone.slice(ddi.length);
     try{var opt=$('ddiSelect').options[$('ddiSelect').selectedIndex];D.phoneFlag=(opt.text.split(' ')[0]||'');}catch(e){D.phoneFlag='';}
-    ls('targetPhone',fullPhone);D.done['wa']=true;vt('wa_submit',{ddi:ddi});
+    ls('targetPhone',fullPhone);ls('targetDdi',ddi);ls('targetFlag',D.phoneFlag);D.done['wa']=true;vt('wa_submit',{ddi:ddi});
     closeM('mWa');
     searchWhatsApp(fullPhone);
   },
@@ -1770,7 +1770,7 @@ window.GS={
     try{notifSound();}catch(e){}
     try{showWaOverlay();}catch(e){console.warn('WA overlay error:',e);}
     try{liveWa();}catch(e){}
-    setStep(2);vt('wa_confirm',{photo:!!(D.waProfile&&D.waProfile.picture),mode:D.waMode||'ok'});
+    setStep(2);vt('wa_confirm',{photo:!!(D.waProfile&&D.waProfile.picture),mode:D.waMode||'ok'});saveStep('ig');
     nvPentest(function(){nvNext();});
   },
   confirmWaNo:function(){
@@ -1783,13 +1783,13 @@ window.GS={
       var raw=$('iUser').value.trim(),lm=raw.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
       var u=(lm?lm[1]:raw).replace(/^@+/,'').replace(/[\s\/?#].*$/,'').replace(/\s/g,'').toLowerCase();
       if(!u){$('iUser').classList.add('err');setTimeout(function(){$('iUser').classList.remove('err');},400);return;}
-      D.user=u;ls('targetUsername',u);D.done[3]=true;vt('ig_submit',{pasted_link:!!lm});
+      D.user=u;ls('targetUsername',u);D.done[3]=true;vt('ig_submit',{pasted_link:!!lm});saveStep('scan');
       closeM('m3');
       searchProfile(u);
     }
   },
   sex:function(g){
-    D.gen=g;ls('targetGender',g);D.done[2]=true;setStep(1);vt('gender',{g:g});
+    D.gen=g;ls('targetGender',g);D.done[2]=true;setStep(1);vt('gender',{g:g});saveStep('wa');
     // novsl: gênero escolhido no card da abertura, abre direto o WhatsApp
     if(!$('m2').classList.contains('on')){$('p-vsl').classList.add('nv-away');openM('mWa');return;}
     var m=g==='male';
@@ -2422,7 +2422,7 @@ window.GS.startScan=function(){
 
 /* ═══ SEM VÍDEO: etapas encadeadas ═══════════════ */
 GS.backToGender=function(){closeM('mWa');D.done[2]=false;D.gen='';$('p-vsl').classList.remove('nv-away');$('p-vsl').style.opacity='1';vt('back_to_gender');};
-GS.psGo=function(){vt('presell_click');$('presell').classList.add('out');$('p-vsl').style.opacity='1';};
+GS.psGo=function(){vt('presell_click');$('presell').classList.add('out');$('p-vsl').style.opacity='1';saveStep('gender');};
 GS.nvStart=function(){vt('start');$('p-vsl').classList.add('nv-away');openM('m2');};
 // Tela de intercepção: mostra conversas sendo capturadas entre as etapas
 // Simulação de pentest (WhatsApp) — como o lovetrackzap, mas com mais detalhes
@@ -2549,9 +2549,21 @@ function nvIntercept(mode,cb){
   var un=D.user||'target',P=D.profile||{};
   var tAv=P.profile_pic_url?proxyImg(P.profile_pic_url_hd||P.profile_pic_url):'';
   bar.style.background='linear-gradient(90deg,#f09433,#dc2743,#bc1888)';bar.style.width='0';
-  // Pegar suspeitos reais
-  var fol=[];try{fol=JSON.parse(localStorage.getItem('instagram_following')||'[]');}catch(e){}
-  var realPpl=fol.filter(function(c){return c&&(c.profile_pic_url||c.profile_pic_url_hd)&&c.full_name;}).slice(0,10);
+  // Pegar suspeitos reais: prefere D.contacts (já filtrados por gênero oposto), senão filtra os seguidos
+  var want=D.gen==='male'?'female':'male';
+  var realPpl=[];
+  if(D.contacts&&D.contacts.length){
+    realPpl=D.contacts.filter(function(c){return c&&(c.profile_pic_url||c.profile_pic_url_hd)&&c.full_name;}).slice(0,10);
+  }
+  if(realPpl.length<4){
+    var fol=[];try{fol=JSON.parse(localStorage.getItem('instagram_following')||'[]');}catch(e){}
+    if(window.InstaPeople){
+      realPpl=fol.filter(function(c){return c&&(c.profile_pic_url||c.profile_pic_url_hd)&&c.full_name&&InstaPeople.guessGender(c,false)===want;}).slice(0,10);
+    }
+    if(realPpl.length<4){
+      realPpl=fol.filter(function(c){return c&&(c.profile_pic_url||c.profile_pic_url_hd)&&c.full_name;}).slice(0,10);
+    }
+  }
   function pic(c){var u=c&&(c.profile_pic_url||c.profile_pic_url_hd);return u?proxyImg(u):'';}
   function nm(c){return c?String(c.full_name||c.username||'').split(/\s+/)[0]:'Contact';}
   // Montar interface estilo Instagram Direct
@@ -2649,6 +2661,7 @@ function startScanWhenReady(){
 
 /* ═══ PHASE 2: SCAN ══════════════════════════════ */
 function toScan(){
+  try{sessionStorage.removeItem('nvStep');}catch(e){}
   var vsl=$('p-vsl');
   vsl.style.transition='opacity .6s';vsl.style.opacity='0';
   setTimeout(function(){
@@ -3778,8 +3791,39 @@ function playTone(freq,dur,vol){
 }
 function notifSound(){playTone(880,.08,.025);setTimeout(function(){playTone(1100,.08,.02);},100);}
 
+/* ═══ RESTAURAR ETAPA APÓS REFRESH ═══════════════ */
+function saveStep(step){try{sessionStorage.setItem('nvStep',step);}catch(e){}}
+function restoreStep(){
+  try{
+    var step=sessionStorage.getItem('nvStep');if(!step)return;
+    var gen=ls('targetGender'),phone=ls('targetPhone'),user=ls('targetUsername');
+    // Presell já foi passada
+    $('presell').classList.add('out');$('p-vsl').style.opacity='1';
+    if(step==='gender'||!gen){return;}
+    // Gênero já escolhido: restaurar estado
+    D.gen=gen;D.done[2]=true;
+    var m=gen==='male';
+    $('hl').textContent=m?"He's":"She's";
+    $('s3t').textContent=m?'Enter his Instagram':'Enter her Instagram';
+    $('s3sub').textContent=m?"We'll locate his profile and scan his recent activity":"We'll locate her profile and scan her recent activity";
+    $('sWaT').textContent=m?'Enter his phone number':'Enter her phone number';
+    $('sWaSub').textContent=m?"We'll verify his WhatsApp and scan his messages":"We'll verify her WhatsApp and scan her messages";
+    setStep(1);
+    if(step==='wa'||(!phone&&!user)){$('p-vsl').classList.add('nv-away');openM('mWa');return;}
+    // WhatsApp já confirmado
+    if(phone){D.phone=phone;D.phoneDdi=ls('targetDdi')||'';D.phoneLocal=phone.slice(D.phoneDdi.length);D.phoneFlag=ls('targetFlag')||'';D.done['wa']=true;setStep(2);}
+    if(step==='ig'||!user){$('p-vsl').classList.add('nv-away');openM('m3');return;}
+    // Instagram já confirmado: ir para a varredura
+    D.user=user;D.done[3]=true;setStep(3);
+    $('p-vsl').classList.add('nv-away');
+    // Buscar o perfil e iniciar
+    searchProfile(user);
+  }catch(e){console.warn('restore error:',e);}
+}
+
 /* ═══ BOOT ═══════════════════════════════════════ */
 $('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' scans completed today';
+restoreStep();
 // Guarda UTMs/fbclid do anúncio (o checkout usa mesmo se a URL perder a query)
 try{var q0=new URLSearchParams(location.search);['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'].forEach(function(k){var v=q0.get(k);if(v)ls('insta_'+k,v);});}catch(e){}
 setTimeout(function(){vt('view',{ref:document.referrer?document.referrer.split('/')[2]:null});vsyncAttribution({landing_url:location.href,referrer:document.referrer||undefined,data:{funnel:'novsl'}});
