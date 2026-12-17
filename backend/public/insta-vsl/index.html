@@ -489,6 +489,23 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .ex-ic{font-size:42px;margin-bottom:6px}
 .ex-lost{margin:0 0 16px;padding:11px 12px;border-radius:12px;background:rgba(255,59,48,.08);border:1px solid rgba(255,59,48,.22);font-size:13px;color:rgba(255,255,255,.82);line-height:1.5}
 .ex-lost b{color:#ff6b6b}
+.br-box{text-align:center}
+.br-tag{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.08em;padding:5px 12px;border-radius:99px;background:linear-gradient(135deg,#ff3b30,#fcb045);color:#fff;margin-bottom:10px}
+.br-ev{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.br-ev span{font-size:11.5px;padding:5px 9px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.8)}
+.br-price{margin:0 0 10px;padding:12px;border-radius:14px;background:rgba(57,255,20,.06);border:1px dashed rgba(57,255,20,.4)}
+.br-price div{display:flex;align-items:baseline;justify-content:center;gap:10px}
+.br-price s{font-size:18px;color:rgba(255,255,255,.35)}.br-price b{font-size:40px;font-weight:900;color:#39ff14;line-height:1}
+.br-price span{display:block;font-size:11.5px;color:var(--dim);margin-top:4px}
+.br-tm{font-size:12.5px;color:#ff8a80;margin-bottom:12px}.br-tm b{color:#fff;font-variant-numeric:tabular-nums}
+a.br-go{display:block;text-decoration:none;animation:eoPulse 1.6s ease-in-out infinite}
+.br-up{display:block;margin:12px 0 0;font-size:12.5px;color:rgba(255,255,255,.7);text-decoration:none}.br-up b{color:#fcb045}
+.br-note{font-size:10.5px;color:rgba(255,255,255,.35);margin-top:10px;line-height:1.4}
+.br-bar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px calc(13px + env(safe-area-inset-bottom));background:#0d0d10;border-top:1px solid rgba(57,255,20,.35);color:#fff;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 -8px 30px rgba(0,0,0,.5);animation:brIn .4s ease}
+.br-bar b{color:#39ff14}.br-bar .t{font-size:13px;color:rgba(255,255,255,.7);white-space:nowrap}
+.br-bar.hid{display:none}
+body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+@keyframes brIn{from{transform:translateY(100%)}to{transform:none}}
 .ex-no{display:block;margin:12px auto 0;background:none;border:none;color:rgba(255,255,255,.35);font-size:13px!important;font-weight:600;text-decoration:underline}
 /* ═══ Topo do relatório ═══ */
 .rh{text-align:center;margin:4px 0 18px;animation:fadeUp .5s ease-out both}
@@ -1320,6 +1337,24 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
   <div style="height:max(14px,env(safe-area-inset-bottom))"></div>
 </div>
 
+<!-- Oferta de saída depois de ver o preço (checkout GramScope - BACK REDIRECT $39) -->
+<div class="modal-overlay" id="brOv">
+  <div class="modal-box br-box">
+    <button class="eg-x" onclick="GS.closeBr()" aria-label="Close">×</button>
+    <div class="br-tag">🔥 ONE-TIME OFFER · 42% OFF</div>
+    <h2 class="m-title">Wait — don't leave without the truth</h2>
+    <p class="m-sub">Your report on <b id="brUser">@target</b> is already generated. Unlock it now for 42% off — this discount only exists on this screen.</p>
+    <div class="br-ev"><span>💬 <b id="brDms">0</b> chats</span><span>🗑️ <b id="brDel">0</b> deleted</span><span>📸 <b id="brPh">0</b> photos</span></div>
+    <div class="br-price"><div><s>$67</s><b>$39</b></div><span>Quick Scan · one-time · you save $28</span></div>
+    <div class="br-tm">⏱ Discount expires in <b id="brTime">10:00</b></div>
+    <a href="#" class="m-btn br-go" data-plan="br">🔓 Yes! Unlock my report for $39</a>
+    <a href="#" class="br-up" data-plan="complete">Need proof, deleted messages &amp; lifetime access? <b>Get Complete for $147 →</b></a>
+    <button class="ex-no" onclick="GS.closeBr()">No thanks, I'll pay full price later</button>
+    <p class="br-note">Quick Scan: recent DMs (last 7 days) + who they talk to most. No money-back guarantee on this offer.</p>
+  </div>
+</div>
+<a href="#" class="br-bar hid" id="brBar" data-plan="br"><span>🔓 Your <b>$39</b> offer is still valid</span><span class="t"><b id="brBarT">--:--</b> · claim →</span></a>
+
 <div class="stv" id="phView">
   <div class="stv-hd"><img id="phvAv" src="" alt=""><b id="phvName">—</b><small id="phvAgo"></small><span class="cfb" id="phvTag">Hidden album</span><button onclick="GS.closePhoto()" aria-label="Close">×</button></div>
   <div class="stv-img"><img id="phvImg" src="" alt=""><div class="stv-lk"><div class="i">🔒</div><b id="phvT">Private photo</b><p id="phvTxt"></p><button id="phvGo">🔓 Unlock the gallery</button></div></div>
@@ -1392,7 +1427,7 @@ vs.async=true;document.head.appendChild(vs);
 
 /* ═══ CONFIG ═════════════════════════════════════ */
 // Produtos EN do lovetrackinsta (Basic/Complete). vip vazio = plano âncora escondido até ter link.
-var CHECKOUT={basic:'https://go.centerpag.com/PPU38CQIH9B?upsell=true',complete:'https://go.centerpag.com/PPU38CQIH9C?upsell=true',vip:''};
+var CHECKOUT={basic:'https://go.centerpag.com/PPU38CQIH9B?upsell=true',complete:'https://go.centerpag.com/PPU38CQIH9C?upsell=true',br:'https://go.centerpag.com/PPU38CQIEBA?upsell=true',vip:''};
 // Timecodes alinhados com a copy da VSL:
 // 0:43 = pico emocional "phone, screen away, secret smile" → perguntar GÊNERO
 // 2:28 = apresenta a ferramenta → pedir @USERNAME
@@ -2804,22 +2839,65 @@ function buildOffer(){
   armExit();
 }
 
-/* ── Oferta na saída (botão voltar no celular / mouse saindo no desktop), 1x por sessão ── */
+/* ── Saída (mesmas regras do block-back.js + cta-exit.js do lovetrackinsta) ──
+   Voltar fica preso o funil inteiro. No relatório: antes de ver o preço abre o aviso (preço cheio);
+   depois de ver o preço abre a oferta de $39 (1x por sessão) e, se fechar, a barra "oferta ainda válida". */
+function sget(k){try{return sessionStorage.getItem(k)||'';}catch(e){return '';}}
+function sset(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}
+var EXI={saw:false,modal:sget('vsl_exit_modal')==='1',br:sget('vsl_br_shown')==='1'};
+(function(){
+  function trap(){try{history.pushState({vb:1,t:Date.now()},'',location.href);}catch(e){}}
+  trap();[50,200,500,1200].forEach(function(t){setTimeout(trap,t);});
+  // Chrome pula no Voltar as entradas criadas sem gesto do usuário: reforça no 1º toque/clique
+  var g=false;['touchend','click'].forEach(function(ev){document.addEventListener(ev,function(){if(!g){g=true;trap();}},{passive:true,capture:true});});
+  window.addEventListener('popstate',function(){trap();exitIntent('back');});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')trap();});
+  var armedAt=Date.now()+2500;
+  document.addEventListener('mouseout',function(e){if(Date.now()>armedAt&&!e.relatedTarget&&e.clientY<=0)exitIntent('mouse');});
+  // Puxar a tela para baixo 2x no topo em 4s (1 puxão só é "atualizar" acidental)
+  var ty=0,pulls=0,pullAt=0;
+  document.addEventListener('touchstart',function(e){if(e.touches&&e.touches[0])ty=e.touches[0].clientY;},{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!e.touches||!e.touches[0])return;
+    if(e.touches[0].clientY-ty>120&&window.scrollY<10){ty=1e9;if(Date.now()-pullAt>4000)pulls=0;pulls++;pullAt=Date.now();if(pulls>=2){pulls=0;exitIntent('pull');}}
+  },{passive:true});
+})();
+function exitIntent(how){
+  if($('p-res').classList.contains('hid')){if(!exitIntent.vb){exitIntent.vb=1;vt('back_blocked',{how:how});}return;}
+  if(D.leaving||goCheckout.busy)return;
+  if(!EXI.saw){if(EXI.modal)return;EXI.modal=true;sset('vsl_exit_modal','1');showExitModal(how);return;}
+  if(EXI.br)return;EXI.br=true;sset('vsl_br_shown','1');showBr(how);
+}
+function closeOverlays(){['emailGate','lockSheet','exitOv'].forEach(function(id){$(id).classList.remove('on');$(id).classList.remove('open');});$('stView').classList.remove('on');$('phView').classList.remove('on');}
+function showExitModal(how){
+  $('exUser').textContent='@'+(D.user||'target');
+  $('exLost').innerHTML='🔒 <b>'+(D.dms||0)+' conversations</b>'+(D.phone?', <b>'+(D.waChats||20)+' WhatsApp chats</b>':'')+' and <b>'+(D.del||4)+' deleted messages</b> will be hidden again.';
+  closeOverlays();openM('exitOv');vib([60,40,60]);vt('exit_shown',{how:how});
+}
+function showBr(how){
+  var end=parseInt(ls('vsl_br_deadline')||'0',10);
+  if(!end||end<Date.now()){end=Date.now()+10*60*1000;ls('vsl_br_deadline',String(end));}
+  $('brUser').textContent='@'+(D.user||'target');
+  $('brDms').textContent=D.dms||0;$('brDel').textContent=D.del||0;$('brPh').textContent=D.ph||0;
+  closeOverlays();openM('brOv');vib([20,40,20]);vt('br_shown',{how:how});
+  (function tick(){
+    var left=Math.max(0,end-Date.now()),m=Math.floor(left/60000),s=Math.floor(left%60000/1000),t=(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+    $('brTime').textContent=t;$('brBarT').textContent=t;
+    if(left<=0){$('brBar').classList.add('hid');document.body.classList.remove('brb');return;}
+    setTimeout(tick,1000);
+  })();
+}
+GS.closeBr=function(){closeM('brOv');if(parseInt(ls('vsl_br_deadline')||'0',10)>Date.now()){$('brBar').classList.remove('hid');document.body.classList.add('brb');}vt('br_skip');};
+// "Viu o preço": botão do Complete 25% visível ou 25s no relatório
 function armExit(){
   if(armExit.on)return;armExit.on=true;
-  var shown=false;
-  function show(){
-    if(shown||D.leaving)return;shown=true;
-    $('exUser').textContent='@'+(D.user||'target');
-    $('exLost').innerHTML='🔒 <b>'+(D.dms||0)+' conversations</b>'+(D.phone?', <b>'+(D.waChats||20)+' WhatsApp chats</b>':'')+' and <b>'+(D.del||4)+' deleted messages</b> will be hidden again.';
-    ['emailGate','lockSheet'].forEach(function(id){$(id).classList.remove('on');$(id).classList.remove('open');});
-    openM('exitOv');vib([60,40,60]);vt('exit_shown');
+  function mark(how){if(EXI.saw)return;EXI.saw=true;vt('price_seen',{how:how});}
+  var b=$('ctaBtn');
+  if(b&&'IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting&&en.intersectionRatio>=.25){mark('visible');try{io.disconnect();}catch(e){}}});},{threshold:[.25,.5]});
+    io.observe(b);
   }
-  try{history.pushState({vslx:1},'',location.href);}catch(e){}
-  window.addEventListener('popstate',function(){
-    if(!shown){show();try{history.pushState({vslx:1},'',location.href);}catch(e){}}
-  });
-  document.addEventListener('mouseout',function(e){if(!e.relatedTarget&&e.clientY<=0)show();});
+  setTimeout(function(){mark('time');},25000);
 }
 GS.closeExit=function(){closeM('exitOv');};
 window.addEventListener('beforeunload',function(){D.leaving=true;});
@@ -2843,13 +2921,15 @@ document.addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('[data-plan]');if(!a)return;
   e.preventDefault();e.stopPropagation();
   if(a.classList.contains('pl-up'))vt('upsell_link');
-  closeM('exitOv');$('stView').classList.remove('on');choosePlan(a.getAttribute('data-plan'));
+  closeM('exitOv');closeM('brOv');$('stView').classList.remove('on');$('phView').classList.remove('on');
+  if(a.id==='brBar')vt('br_bar_click');else if(a.closest('#brOv'))vt('br_claim',{plan:a.getAttribute('data-plan')});
+  choosePlan(a.getAttribute('data-plan'));
 },true);
 function goPlans(){var c=$('ctaCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});}
 
 // Mesmos parâmetros do checkout.js do lovetrackinsta: o postback da PerfectPay casa a venda
 // com o lead/anúncio por vid/sck, e-mail, fbc/fbp e UTMs (UTMify exige o "|" cru)
-var PRICE={basic:67,complete:147,vip:297};
+var PRICE={basic:67,complete:147,br:39,vip:297};
 // Mesmo look-alike do checkout.js do lovetrackinsta: o servidor guarda esta variação em email_checkout para casar o Purchase
 function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
 function buildCheckoutURL(plan){
