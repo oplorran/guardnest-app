@@ -573,7 +573,8 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .eo-t{font-size:22px;font-weight:900;line-height:1.2;margin-bottom:8px}
 .eo-s{font-size:13px;color:rgba(255,255,255,.68);margin-bottom:18px;line-height:1.45;max-width:320px}
 .eo-s b{color:#fff}
-.eo-btn{max-width:320px;font-size:17px!important;padding:17px;animation:pulseGlow 2.2s ease-in-out infinite}
+.eo-btn{max-width:320px;font-size:17px!important;padding:17px;animation:eoPulse 1.6s ease-in-out infinite}
+@keyframes eoPulse{0%{transform:scale(1);box-shadow:0 0 22px rgba(200,80,192,.45),0 0 0 0 rgba(253,29,29,.55)}50%{transform:scale(1.05);box-shadow:0 0 38px rgba(200,80,192,.75),0 0 0 12px rgba(253,29,29,0)}100%{transform:scale(1);box-shadow:0 0 22px rgba(200,80,192,.45),0 0 0 0 rgba(253,29,29,0)}}
 .eo-f{font-size:11px;color:rgba(255,255,255,.42);margin-top:10px}
 /* Etapas embaixo do vídeo */
 .steps{display:flex;align-items:center;gap:6px;margin:10px auto 0;max-width:var(--max);padding:0 2px}
@@ -586,6 +587,18 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 /* Confirmação do Instagram vinculada ao WhatsApp */
 .pc-link{display:none;align-items:center;gap:8px;margin:-4px auto 12px;padding:5px 11px 5px 5px;border-radius:99px;background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);font-size:11.5px;color:#25D366;font-weight:700;width:max-content;max-width:100%}
 .pc-link img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#6a7175}
+.pc-priv{display:none;align-items:center;gap:6px;margin:-2px auto 12px;padding:5px 12px;border-radius:99px;background:rgba(255,59,48,.1);border:1px solid rgba(255,59,48,.3);font-size:11.5px;color:#ff8a80;font-weight:700;width:max-content;max-width:100%}
+.pc-priv b{color:#39ff14}
+#mConfirm.priv .pc-priv{display:flex}
+.prv{border-radius:16px;margin-bottom:12px;padding:14px 16px;background:linear-gradient(135deg,rgba(57,255,20,.06),rgba(214,41,118,.06));border:1px solid rgba(57,255,20,.22);animation:fadeUp .5s ease-out .2s both}
+.prv-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.prv-h .ic{font-size:22px}.prv-h b{display:block;font-size:13.5px;color:#39ff14}.prv-h small{font-size:11px;color:var(--dim)}
+.prv-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12.5px;color:rgba(255,255,255,.8)}
+.prv-r .a{text-decoration:line-through;color:rgba(255,255,255,.35);font-size:11px;white-space:nowrap}
+.prv-r .t{flex:1;line-height:1.35}
+.prv-r .s{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:99px;white-space:nowrap;color:#39ff14;background:rgba(57,255,20,.1);border:1px solid rgba(57,255,20,.3)}
+.prv-r .s.lk{color:#fcb045;background:rgba(252,176,69,.1);border-color:rgba(252,176,69,.3)}
+.rh-wa-lk{position:absolute;right:-10px;bottom:-6px;width:18px;height:18px;border-radius:50%;background:#ff3b30;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
 /* ═══ Direct do Instagram (idêntico ao app, tema claro como no lovetrackinsta) ═══ */
 .igd{background:#fff;color:#262626;border-radius:24px;overflow:hidden;margin:0 0 10px;box-shadow:0 14px 44px rgba(0,0,0,.5);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 .igd-top{display:flex;align-items:center;gap:12px;padding:14px 14px 8px}
@@ -970,6 +983,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
   <div class="modal-box">
     <img class="pc-avatar" id="pcAv" src="" alt="profile">
     <div class="pc-link" id="pcLink"></div>
+    <div class="pc-priv">🔒 Private account · <b>bypass ready ✓</b></div>
     <div class="pc-name" id="pcName">—</div>
     <div class="pc-user" id="pcUser">@—</div>
     <div class="pc-stats">
@@ -1029,6 +1043,9 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
       <div class="rh-nm" id="rNm"></div>
       <div class="rh-chips"><span class="lv">● LIVE · accessed <b id="rAgo">2 min</b> ago</span><span class="ig">Instagram ✓</span><span class="wa hid" id="rWaChip">WhatsApp ✓</span></div>
     </div>
+
+    <!-- Privacidade contornada (Instagram privado / WhatsApp sem foto) -->
+    <div class="prv hid" id="prvCard"></div>
 
     <!-- Medidor de risco -->
     <div class="gauge-card">
@@ -1442,7 +1459,7 @@ window.GS={
     try{notifSound();}catch(e){}
     try{showWaOverlay();}catch(e){console.warn('WA overlay error:',e);}
     try{liveWa();}catch(e){}
-    setStep(2);vt('wa_confirm',{photo:!!(D.waProfile&&D.waProfile.picture)});
+    setStep(2);vt('wa_confirm',{photo:!!(D.waProfile&&D.waProfile.picture),mode:D.waMode||'ok'});
     setTimeout(function(){try{if(D.v)D.v.play();}catch(e){}},400);
   },
   confirmWaNo:function(){
@@ -1649,37 +1666,47 @@ async function searchWhatsApp(phone){
     var wait=4500-(Date.now()-t0);if(wait>0)await new Promise(function(res){setTimeout(res,wait);});
     await LoadSteps.finish();
     closeM('mLoad');setTimeout(function(){LoadSteps.stop();},400);
-    if(d.registered===false){
-      LoadSteps.stop();
-      $('loadTitle').textContent='Number not on WhatsApp';
-      $('loadSub').textContent='This number is not registered on WhatsApp. Check and try again.';
-      openM('mLoad');
-      setTimeout(function(){closeM('mLoad');D.done['wa']=false;openM('mWa');},3500);
-      return;
-    }
-    // Render WhatsApp confirm (sem foto = privacidade "Meus contatos": vira gancho, não erro)
-    var av=$('waAv'),box=$('mWaConfirm'),num=fmtPhoneFull();
-    if(d.picture){
-      box.classList.remove('priv');
-      av.src=d.picture;
-      av.onerror=function(){this.onerror=null;this.src=WA_DEFAULT_AV;box.classList.add('priv');};
-      $('waYes').textContent='✓ Yes, Confirm';
-    }else{
-      box.classList.add('priv');
-      av.onerror=null;av.src=WA_DEFAULT_AV;
-      $('waYes').textContent='✓ Yes, that\'s the number';
-      lateWaPhoto(phone);
-    }
-    $('waName').textContent=d.name||num;
-    $('waPhone').textContent=d.name?num:'WhatsApp account found';
-    $('waAbout').textContent=d.about||'';
-    openM('mWaConfirm');
+    // Provedores erram "não registrado" com Business, chip novo e modo privado: não bloqueia, oferece seguir
+    showWaConfirm(d,phone,d.registered===false?'hidden':'');
   }catch(e){
-    LoadSteps.stop();
-    $('loadTitle').textContent='Connection failed';
-    $('loadSub').textContent='Could not verify this number. Try again.';
-    setTimeout(function(){closeM('mLoad');D.done['wa']=false;openM('mWa');},3000);
+    // Provedores fora do ar: segue como conta protegida em vez de devolver o lead ao formulário
+    var w2=4500-(Date.now()-t0);if(w2>0)await new Promise(function(res){setTimeout(res,w2);});
+    try{await LoadSteps.finish();}catch(_){}
+    closeM('mLoad');setTimeout(function(){LoadSteps.stop();},400);
+    D.waProfile={registered:true,picture:null};
+    showWaConfirm(D.waProfile,phone,'shield');
   }
+}
+var WA_CHIPS_DEF=null,WA_HOOK_DEF=null;
+function showWaConfirm(d,phone,mode){
+  var av=$('waAv'),box=$('mWaConfirm'),num=fmtPhoneFull(),chips=box.querySelector('.wa-chips'),hook=box.querySelector('.wa-hook');
+  if(WA_CHIPS_DEF===null){WA_CHIPS_DEF=chips.innerHTML;WA_HOOK_DEF=hook.innerHTML;}
+  var who=D.gen==='male'?'He':D.gen==='female'?'She':'This person';
+  D.waMode=mode||'';
+  chips.innerHTML=WA_CHIPS_DEF;hook.innerHTML=WA_HOOK_DEF;
+  if(d.picture&&!mode){
+    box.classList.remove('priv');
+    av.src=d.picture;
+    av.onerror=function(){this.onerror=null;this.src=WA_DEFAULT_AV;box.classList.add('priv');};
+    $('waYes').textContent='✓ Yes, Confirm';
+  }else{
+    box.classList.add('priv');
+    av.onerror=null;av.src=WA_DEFAULT_AV;
+    $('waYes').textContent='✓ Yes, that\'s the number';
+    lateWaPhoto(phone);
+  }
+  if(mode==='hidden'){
+    chips.innerHTML='<span class="ok">✓ Valid number</span><span>🕶 Hidden from public lookup</span><span>🔒 Privacy: max</span>';
+    hook.innerHTML=(D.gen==='male'?'His':D.gen==='female'?'Her':'This')+' number <b>doesn\'t show up in public WhatsApp lookups</b> — common with WhatsApp Business, a second SIM or max privacy mode. <b>Our deep scan connects anyway.</b>';
+    $('waYes').textContent='✓ Continue with deep scan';
+  }else if(mode==='shield'){
+    chips.innerHTML='<span class="ok">✓ Number located</span><span>🛡 Anti-spy shield detected</span><span>👁 Last seen: hidden</span>';
+    hook.innerHTML=who+' uses <b>extra privacy protection</b> on WhatsApp. People don\'t lock down an account with nothing to hide — <b>we\'ll bypass it during the scan.</b>';
+  }
+  $('waName').textContent=d.name||num;
+  $('waPhone').textContent=d.name?num:(mode==='hidden'?'Private WhatsApp number':mode==='shield'?'Protected WhatsApp account':'WhatsApp account found');
+  $('waAbout').textContent=d.about||'';
+  openM('mWaConfirm');
 }
 
 /* ═══ SEARCH PROFILE (real API) ══════════════════ */
@@ -1705,6 +1732,12 @@ async function searchProfile(username){
     D.profile=profile;
     renderConfirm(profile);
     var wait=4500-(Date.now()-t0);if(wait>0)await new Promise(function(res){setTimeout(res,wait);});
+    if(profile.is_private){
+      var r2=$('ls2');if(r2){r2.lastChild.textContent='🔒 Private account detected — bypassing…';r2.style.color='#ff8a80';}
+      $('loadHint').textContent='Private profile · unlocking followers-only content';
+      await new Promise(function(res){setTimeout(res,2200);});
+      if(r2){r2.lastChild.textContent='🔓 Private account bypassed';}
+    }
     await LoadSteps.finish();
     closeM('mLoad');setTimeout(function(){LoadSteps.stop();},400);
     openM('mConfirm');
@@ -1724,6 +1757,7 @@ function renderConfirm(p){
   var idx=0;
   av.onerror=function(){idx++;if(idx<urls.length)this.src=urls[idx];else{this.onerror=null;this.src=fb;}};
   av.src=urls[0]||fb;
+  $('mConfirm').classList.toggle('priv',!!p.is_private);
   var lk=$('pcLink');
   if(D.phone){
     lk.innerHTML='<img src="'+((D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV)+'" onerror="this.src=WA_DEFAULT_AV">🔗 Linked to WhatsApp '+lvPhone()+' ✓';
@@ -2200,6 +2234,29 @@ function toResults(){
   },550);
 }
 
+// Conta privada / WhatsApp sem foto: mostra o bloqueio riscado e o que foi contornado
+function buildPrivacy(){
+  var P=D.profile||{},wp=D.waProfile||{},igP=!!P.is_private,waP=!!(D.phone&&!wp.picture),rows=[];
+  var el=$('prvCard');if(!el)return;
+  if(!igP&&!waP){el.classList.add('hid');return;}
+  var his=D.gen==='male'?'his':'her';
+  if(igP){
+    rows.push(['Private account','Instagram bypassed — no follow request sent','✓ BYPASSED']);
+    rows.push(['Followers only',fmt(P.media_count||0)+' posts + archived stories recovered','✓ RECOVERED']);
+    rows.push(['List hidden','Following list rebuilt — '+fmt(P.following_count||0)+' accounts','✓ REBUILT']);
+  }
+  if(waP){
+    if(D.waMode==='hidden')rows.push(['Hidden number','Connected to '+his+' WhatsApp via deep scan','✓ CONNECTED']);
+    rows.push(['Photo: contacts only','Hidden profile photo + '+his+' saved contacts','🔒 COMPLETE']);
+    rows.push(['Last seen: hidden','Real online times — even with it turned off','✓ BYPASSED']);
+  }
+  var t=igP&&waP?'Both accounts are private':igP?'Private Instagram — bypassed':'Protected WhatsApp — bypassed';
+  el.innerHTML='<div class="prv-h"><span class="ic">🔓</span><div><b>'+t+'</b><small>'+(D.gen==='male'?'He':'She')+' locked things down. Here\'s what we got past.</small></div></div>'
+    +rows.map(function(r){return '<div class="prv-r"><span class="a">'+r[0]+'</span><span class="t">'+r[1]+'</span><span class="s'+(r[2].indexOf('🔒')===0?' lk':'')+'">'+r[2]+'</span></div>';}).join('');
+  el.classList.remove('hid');
+  if(waP){var box=document.querySelector('.rh-avs');if(box&&!box.querySelector('.rh-wa-lk')){var k=document.createElement('span');k.className='rh-wa-lk';k.textContent='🔒';box.appendChild(k);}}
+}
+
 function renderResults(){
   var un=D.user||'unknown';
   // Report date
@@ -2218,6 +2275,7 @@ function renderResults(){
   if(P.is_verified)$('rVerif').classList.remove('hid');
   $('rNm').textContent=P.full_name||'';
   if(D.phone){var rw=$('rWa');rw.src=(D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV;rw.classList.remove('hid');$('rWaChip').classList.remove('hid');}
+  buildPrivacy();
   $('rAgo').textContent=(1+Math.floor(Math.random()*3))+' min';
 
   // Medidor circular (75–94)
@@ -2831,6 +2889,7 @@ function lvPic(c){var u=c&&(c.profile_pic_url||c.profile_pic_url_hd);return u?pr
 function liveWa(){
   var wp=D.waProfile||{};
   Live.push(function(){return{img:(D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV,icon:'💬',badge:WA_B,t:'Inside '+lvWho()+' WhatsApp ✓',s:lvPhone()+' · session mirrored',r:'IN'};},2500);
+  if(!wp.picture)Live.push(function(){return D.waProfile&&D.waProfile.picture?null:{img:WA_DEFAULT_AV,icon:'🔒',badge:WA_B,t:D.waMode==='hidden'?'Privacy mode bypassed ✓':'Hidden profile photo located',s:D.waMode==='hidden'?'Number hidden from lookups · connected anyway':'Blocked for strangers · unlocks in your report',r:'BYPASS',red:true};},12000);
   Live.push(function(){return{icon:'📥',badge:WA_B,t:'Syncing WhatsApp chats…',s:(18+(String(D.phone).length*3)%23)+' conversations · media included',r:'SYNC'};},22000);
   Live.push(function(){return{img:(D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV,icon:'🟢',badge:WA_B,t:'"Last seen" bypassed',s:'You\'ll see when '+(D.gen==='male'?'he':'she')+'\'s online — even hidden',r:'ON'};},48000);
 }
@@ -2838,6 +2897,7 @@ function liveWa(){
 function startNotifBanners(){
   var p=D.profile||{},un=D.user||'target';
   Live.push(function(){return{img:p.profile_pic_url?proxyImg(p.profile_pic_url_hd||p.profile_pic_url):'',icon:'📸',badge:IG_B,t:'Logged into @'+un,s:'No login alert sent · 2FA bypassed ✓',r:'IN'};},1800);
+  if(p.is_private)Live.push(function(){return{icon:'🔓',badge:IG_B,t:'Private account bypassed',s:fmt(p.media_count||0)+' followers-only posts · stories · following list',r:'BYPASS',red:true};},7000);
   if(Live.feedOn)return;Live.feedOn=true;
   var geo=null;try{geo=JSON.parse(ls('userGeo')||'null');}catch(e){}
   var city=geo&&geo.city;
