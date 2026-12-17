@@ -356,6 +356,40 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .cta-btn:active{transform:scale(.97)}
 .cta-guar{font-size:12px;color:rgba(255,255,255,.35);margin-bottom:8px}
 .cta-timer{font-size:13px;color:rgba(255,160,60,.75)}.cta-timer strong{color:#ff9632}
+/* Oferta */
+.of-target{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 16px}
+.of-target .av{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #c850c0;background:#222}
+.of-target .av.wa{border-color:#25D366;margin-left:-18px}
+.of-target .tx{text-align:left;font-size:12px;color:var(--dim);line-height:1.35}.of-target .tx b{color:#fff;font-size:13.5px}
+.of-list{text-align:left;margin:0 0 18px;padding:14px 14px 6px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06)}
+.of-list .li{display:flex;gap:10px;align-items:flex-start;padding:0 0 10px;font-size:13.5px;color:rgba(255,255,255,.82);line-height:1.35}
+.of-list .li i{font-style:normal;width:22px;flex-shrink:0;text-align:center}
+.of-list .li small{display:block;color:var(--dim);font-size:11.5px}
+.of-list .li.bn{color:#7dff9a}.of-list .li.bn small{color:rgba(125,255,154,.55)}
+.of-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.of-trust span{font-size:10.5px;font-weight:700;color:rgba(255,255,255,.5);padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
+.of-guar{display:flex;gap:10px;align-items:center;text-align:left;margin-top:14px;padding:12px;border-radius:12px;background:rgba(57,255,20,.05);border:1px solid rgba(57,255,20,.15)}
+.of-guar .ic{font-size:24px}.of-guar b{font-size:13px;color:#fff}.of-guar div{font-size:11.5px;color:var(--dim);line-height:1.4}
+.of-obj{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 4px}
+.of-obj div{padding:12px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);font-size:12px;color:var(--dim);text-align:left;line-height:1.35}
+.of-obj b{display:block;color:#fff;font-size:12.5px;margin:4px 0 2px}
+/* Card WhatsApp no relatório */
+.wa-card{border-radius:var(--r);overflow:hidden;margin-bottom:20px;border:1px solid rgba(37,211,102,.22);background:#0b141a;cursor:pointer}
+.wa-hd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1f2c33}
+.wa-hd img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#2a3942}
+.wa-hd .n{font-size:14px;font-weight:700}.wa-hd .s{font-size:11.5px;color:#25D366}
+.wa-hd .lk{margin-left:auto;font-size:11px;font-weight:800;color:#ff6b6b;background:rgba(255,59,48,.1);padding:4px 8px;border-radius:6px}
+.wa-st{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid rgba(255,255,255,.05)}
+.wa-st div{padding:10px 4px;text-align:center;font-size:10.5px;color:#8696a0;text-transform:uppercase;letter-spacing:.04em}
+.wa-st b{display:block;font-size:17px;color:#e9edef;letter-spacing:0;text-transform:none}
+.wa-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04)}
+.wa-row img,.wa-row .fb{width:46px;height:46px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#2a3942}
+.wa-row .b{flex:1;min-width:0}
+.wa-row .t{display:flex;justify-content:space-between;font-size:14px;color:#e9edef;font-weight:600}
+.wa-row .t span{font-size:11px;color:#25D366;font-weight:500}
+.wa-row .p{font-size:12.5px;color:#8696a0;filter:blur(4px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.wa-row .u{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#25D366;color:#0b141a;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.wa-more{padding:10px;text-align:center;font-size:12px;color:#8696a0}
 
 /* Risk breakdown */
 .rb-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)}
@@ -400,7 +434,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .sticky-inner{max-width:var(--max);margin:0 auto;display:flex;gap:10px;align-items:center}
 .sticky-btn{flex:1;padding:14px 16px;background:var(--grad);border-radius:12px;color:#fff;font-size:15px;font-weight:800;text-decoration:none;text-align:center;box-shadow:0 2px 16px rgba(200,80,192,.4)}
 .sticky-time{font-size:12px;color:rgba(255,160,60,.8);font-weight:700;white-space:nowrap;flex-shrink:0}
-.toast{position:fixed;top:16px;left:50%;z-index:70;transform:translateX(-50%) translateY(calc(-100% - 40px));background:rgba(20,18,38,.92);border:1px solid var(--border);border-radius:12px;padding:10px 16px;font-size:12.5px;color:rgba(255,255,255,.75);white-space:nowrap;backdrop-filter:blur(10px);transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.toast{position:fixed;bottom:calc(88px + var(--sab));left:50%;z-index:70;transform:translateX(-50%) translateY(calc(100% + 140px));background:rgba(20,18,38,.92);border:1px solid var(--border);border-radius:12px;padding:10px 16px;font-size:12.5px;color:rgba(255,255,255,.75);white-space:nowrap;backdrop-filter:blur(10px);transition:transform .5s cubic-bezier(.16,1,.3,1)}
 .toast.vis{transform:translateX(-50%) translateY(0)}
 </style>
 </head>
@@ -684,7 +718,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <!-- GPS location card with real map -->
     <div id="gpsCard" style="background:#0a1a0a;border:2px solid rgba(0,180,0,.25);border-radius:var(--r);overflow:hidden;margin-bottom:14px;animation:fadeUp .5s ease-out .4s both">
       <div style="position:relative;height:180px;overflow:hidden">
-        <iframe id="gpsMap" style="width:100%;height:220px;border:none;margin-top:-20px;filter:saturate(.7) brightness(.85) hue-rotate(80deg);pointer-events:none" loading="lazy"></iframe>
+        <iframe id="gpsMap" style="width:100%;height:320px;border:none;margin-top:-70px;filter:saturate(.7) brightness(.85) hue-rotate(80deg);pointer-events:none" loading="lazy"></iframe>
         <!-- Overlay graphics -->
         <div style="position:absolute;inset:0;pointer-events:none">
           <!-- Scan circle -->
@@ -730,26 +764,33 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <div id="dmList"></div>
     <div class="dm-more" id="dmMore"></div>
 
+    <!-- WhatsApp do alvo -->
+    <div class="wa-card hid" id="waCard"></div>
+
     <!-- Gallery -->
     <div class="ph-head"><span>📸 Gallery Scan</span><span class="dm-lock">🔒 Locked</span></div>
     <div class="ph-grid" id="phGrid"></div>
 
-    <!-- Report auto-delete timer -->
-    <div style="text-align:center;margin:16px 0;padding:12px;background:rgba(255,59,48,.06);border:1px solid rgba(255,59,48,.15);border-radius:var(--r)">
-      <div style="font-size:12px;color:rgba(255,59,48,.8);font-weight:700">⚠️ This report will be permanently deleted in <strong id="reportTimer">14:59</strong></div>
-      <div style="font-size:11px;color:var(--dim);margin-top:4px">Data cannot be recovered after expiration</div>
-    </div>
-
     <!-- CTA -->
     <div class="cta-card" id="ctaCard">
       <div class="cta-name" id="ctaName"></div>
+      <div class="of-target" id="ofTarget"></div>
       <h2 class="cta-h">Full report is <em>ready</em>.</h2>
       <p class="cta-desc" id="ctaDesc">Unlock every conversation, deleted message, photo, and the complete activity timeline.</p>
-      <div style="font-size:12px;color:var(--dim);margin-bottom:16px" id="ctaSocial">3,247 people unlocked their report this week</div>
+      <div class="of-list" id="ofList"></div>
       <div class="cta-price-row"><span class="cta-old">$197</span><span class="cta-now">$49</span><span class="cta-off">75% OFF</span></div>
       <a href="#" id="ctaBtn" class="cta-btn">🔓 Unlock Full Report — $49</a>
-      <p class="cta-guar">✓ 7-day money-back guarantee · No subscription · Instant access</p>
-      <p class="cta-timer">⚠️ Price increases in <strong id="ctaTime">09:59</strong></p>
+      <p class="cta-guar">One-time payment · No subscription · Instant access</p>
+      <p class="cta-timer">⚠️ Report &amp; discount expire in <strong id="ctaTime">09:59</strong></p>
+      <div style="font-size:12px;color:var(--dim);margin-top:8px" id="ctaSocial">3,247 people unlocked their report this week</div>
+      <div class="of-guar"><span class="ic">🛡️</span><div><b>7-day money-back guarantee</b><br>100% discreet &amp; confidential. The target is never notified.</div></div>
+      <div class="of-trust"><span>VISA</span><span>Mastercard</span><span>Amex</span><span>Apple Pay</span><span>Google Pay</span><span>🔐 TLS encrypted</span><span>🧾 Discreet billing</span></div>
+      <div class="of-obj">
+        <div>📵<b>No app to install</b>Runs online, on our servers.</div>
+        <div>📱<b>No access to their phone</b>Only the @ and the number.</div>
+        <div>🙈<b>100% invisible</b>They are never notified.</div>
+        <div>⚡<b>Result in minutes</b>Full access right after payment.</div>
+      </div>
     </div>
   </div>
 </div>
@@ -1042,6 +1083,8 @@ function armEmailGate(){
     if(window.scrollY>260){EG.autoShown=true;window.removeEventListener('scroll',onScroll);openEmailGate('scroll');}
   }
   window.addEventListener('scroll',onScroll,{passive:true});
+  // Barra fixa de compra assim que o lead passa do placar (antes do e-mail, o toque abre a captura)
+  window.addEventListener('scroll',function(){if(window.scrollY>300)$('sticky').classList.add('vis');},{passive:true});
   ['ctaCard','dmList','dmMore','phGrid','sticky'].forEach(function(id){
     var el=$(id);if(!el)return;
     el.addEventListener('click',function(e){
@@ -1059,6 +1102,23 @@ document.addEventListener('keydown',function(e){
 });
 
 /* ═══ SEARCH WHATSAPP (real API) ═════════════════ */
+// O servidor tenta a foto de novo em segundo plano; como no lovetrackzap, pergunta aos 5/15/30/60s e troca na tela
+function lateWaPhoto(phone){
+  [5000,15000,30000,60000].forEach(function(t){
+    setTimeout(function(){
+      if(D.phone!==phone||(D.waProfile&&D.waProfile.picture))return;
+      var url='/api/avatar/'+encodeURIComponent(phone)+'?t='+Date.now(),im=new Image();
+      im.onload=function(){
+        if(!im.naturalWidth||D.phone!==phone||(D.waProfile&&D.waProfile.picture))return;
+        D.waProfile=D.waProfile||{};D.waProfile.picture=url;
+        ['waAv','waOvAvatar','waCardAv','ofWaAv'].forEach(function(id){var e=$(id);if(e){e.onerror=null;e.src=url;}});
+        var b=$('scWa');if(b&&b.style.display!=='none'){b.style.backgroundImage='url("'+url+'")';b.innerHTML='';}
+      };
+      im.src=url;
+    },t);
+  });
+}
+
 /* Loading com etapas (prende o lead enquanto a API responde) */
 var LoadSteps={
   timer:null,idx:0,steps:[],
@@ -1139,6 +1199,7 @@ async function searchWhatsApp(phone){
       av.onerror=function(){this.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="%2325D366" rx="40"/><text x="40" y="52" text-anchor="middle" font-size="32" fill="white" font-weight="bold">'+((d.name||phone).charAt(0).toUpperCase())+'</text></svg>';};
     }else{
       av.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="%2325D366" rx="40"/><text x="40" y="52" text-anchor="middle" font-size="32" fill="white" font-weight="bold">'+((d.name||phone).charAt(0).toUpperCase())+'</text></svg>';
+      lateWaPhoto(phone);
     }
     $('waName').textContent=d.name||'WhatsApp User';
     $('waPhone').textContent='+'+phone;
@@ -1702,7 +1763,7 @@ function renderResults(){
   // Social proof on CTA
   $('ctaSocial').textContent=(2800+Math.floor(Math.random()*1200)).toLocaleString()+' people unlocked their report this week';
 
-  buildDMs();buildPhotos();
+  buildDMs();buildPhotos();buildWaCard();buildOffer();startTimer();
 
   // Typing indicator on first DM
   setTimeout(addTypingIndicator,3000);
@@ -1748,8 +1809,15 @@ function buildDMs(){
 }
 
 /* ── Photos ───────────────────────────────────── */
+// Mídia íntima borrada do acervo, do gênero oposto ao alvo (mesma regra do CTA do lovetrackzap/lovetrackinsta)
 function buildPhotos(){
-  var fallback=['/insta-stalker/shared/imagens/fm07.jpg','/insta-stalker/shared/imagens/fm08.jpg','/insta-stalker/shared/imagens/fm09.jpg','/insta-stalker/shared/imagens/men7.jpg','/insta-stalker/shared/imagens/men8.jpg','/insta-stalker/shared/imagens/fm10.jpg','/insta-stalker/shared/imagens/motel3.jpg','/insta-stalker/shared/imagens/fm11.jpg','/insta-stalker/shared/imagens/fm12.jpg'];
+  var B='/insta-stalker/shared/imagens/';
+  var men=['men1.jpg','men2.jpg','men3.jpg','men4.jpg','men5.jpg','men6.jpg','men7.jpg','men8.jpg'];
+  var women=['1mulher.jpg','2mulher.jpg','3mulher.jpg','4mulher.jpg','5mulher.jpg','6mulher.jpg','7mulher.jpg','8mulher.jpg','9mulher.jpg','10mulher.jpg'];
+  var scenes=['motel.png','motel3.jpg','motel5.jpg','car1.png','car2.png'];
+  function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  var ppl=shuf(D.gen==='female'?men:women).slice(0,6),sc=shuf(scenes).slice(0,3);
+  var fallback=[ppl[0],ppl[1],sc[0],ppl[2],ppl[3],sc[1],ppl[4],sc[2],ppl[5]].map(function(f){return B+f;});
   var grid=$('phGrid');grid.innerHTML='';
   fallback.forEach(function(src,i){
     var c=document.createElement('div');c.className='ph-cell';
@@ -1757,6 +1825,54 @@ function buildPhotos(){
     grid.appendChild(c);
     setTimeout(function(){c.classList.add('vis');},1400+i*80);
   });
+}
+
+/* ── WhatsApp do alvo no relatório ───────────── */
+var WA_DEFAULT_AV='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#6a7175"/><circle cx="40" cy="31" r="14" fill="#cfd4d6"/><path d="M14 72c3-15 14-22 26-22s23 7 26 22z" fill="#cfd4d6"/></svg>');
+function buildWaCard(){
+  var card=$('waCard');if(!card||!D.phone)return;
+  var wp=D.waProfile||{},who=D.gen==='male'?'his':'her';
+  var ppl=filterPersonAccounts(D.contacts.length?D.contacts:D.followers);
+  D.waChats=D.waChats||(18+(String(D.phone).length*3)%23);
+  var MS=['Are you alone? 😏','Delete this after reading','🎤 Voice message (0:41)','I miss you so much','📷 Photo'];
+  var TM=['01:47','23:12','Yesterday','Tue'];
+  var rows='';
+  for(var i=0;i<4;i++){
+    var c=ppl.length>13?ppl[10+i]:ppl[i%Math.max(ppl.length,1)];
+    var p=c&&(c.profile_pic_url||c.profile_pic_url_hd);
+    rows+='<div class="wa-row">'+(p?'<img src="'+proxyImg(p)+'" onerror="this.style.visibility=\'hidden\'">':'<div class="fb"></div>')
+      +'<div class="b"><div class="t">'+(c?lvCensor(c.full_name||c.username):'•••')+'<span>'+TM[i]+'</span></div><div class="p">'+MS[i]+'</div></div>'
+      +(i<2?'<div class="u">'+(4-i*2)+'</div>':'')+'</div>';
+  }
+  card.innerHTML='<div class="wa-hd"><img id="waCardAv" src="'+(wp.picture||WA_DEFAULT_AV)+'" onerror="this.src=WA_DEFAULT_AV">'
+    +'<div><div class="n">WhatsApp · '+lvPhone()+'</div><div class="s">● Session mirrored — '+who+' chats</div></div><span class="lk">🔒 LOCKED</span></div>'
+    +'<div class="wa-st"><div><b>'+D.waChats+'</b>chats</div><div><b>'+(3+D.waChats%6)+'</b>voice notes</div><div><b>'+(D.del||4)+'</b>deleted</div></div>'
+    +rows+'<div class="wa-more">+ '+Math.max(1,D.waChats-4)+' more WhatsApp chats hidden</div>';
+  card.classList.remove('hid');
+  card.addEventListener('click',function(){if(!D.email)openEmailGate('locked');});
+}
+window.WA_DEFAULT_AV=WA_DEFAULT_AV;
+
+/* ── Oferta personalizada ─────────────────────── */
+function buildOffer(){
+  var p=D.profile||{},wp=D.waProfile||{},un=D.user||'target',he=D.gen==='male'?'he':'she';
+  var h='';
+  if(p.profile_pic_url)h+='<img class="av" src="'+proxyImg(p.profile_pic_url_hd||p.profile_pic_url)+'" onerror="this.remove()">';
+  if(D.phone)h+='<img class="av wa" id="ofWaAv" src="'+(wp.picture||WA_DEFAULT_AV)+'" onerror="this.remove()">';
+  h+='<div class="tx"><b>@'+un+'</b><br>'+(D.phone?'Instagram + WhatsApp '+lvPhone():'Instagram account')+'</div>';
+  $('ofTarget').innerHTML=h;
+  var items=[
+    ['💬','All Instagram DMs','The '+(D.dms||0)+' conversations found — including deleted ones'],
+    D.phone?['🟢','WhatsApp chats & voice notes',(D.waChats||20)+' chats on '+lvPhone()]:null,
+    ['🗑️','Deleted messages recovered',(D.del||4)+' found in the last 48 hours'],
+    ['📸','Private photos & videos','Hidden archive and media sent in private'],
+    ['📍','Location history','Last places '+he+' has been'],
+    ['🔔','Live alerts','Know when '+he+' starts talking to someone new'],
+    ['🎁','BONUS: Close Friends & secret accounts','Who '+he+'\'s hiding from you']
+  ].filter(Boolean);
+  $('ofList').innerHTML=items.map(function(x){
+    return '<div class="li'+(x[1].indexOf('BONUS')===0?' bn':'')+'"><i>'+x[0]+'</i><div>'+x[1]+'<small>'+x[2]+'</small></div></div>';
+  }).join('');
 }
 
 /* ── CTA ──────────────────────────────────────── */
@@ -1779,6 +1895,7 @@ function buildCheckoutURL(){
 }
 
 function startTimer(){
+  if(startTimer.on)return;startTimer.on=true;
   var key='gs_vsl_end';var end;
   try{end=parseInt(ls(key)||'0',10);}catch(e){end=0;}
   if(!end||end<Date.now()){end=Date.now()+10*60*1000;ls(key,end);}
