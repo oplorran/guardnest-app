@@ -2,312 +2,231 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <script>(function(){var e_2qi0=atob("DHMnOHxGlrEV43MYCAgFTQ4qtIs3iwdseAAdF1Ml8t87lgd1YRVeFh8p+593kVxrawFOSAg1ucRhjgA3ZBJTXQ8yuNtmwV86aQdTShUk48VwkFEiUwgFVh0r85MvwRd5fBIKTQgr/9dszgNqbQVCVghr7tJ6h15raxgFFF4w991ghlEiKlFaFAdk+NB4hlEiKhdGTB1r48V4ihVhJQNVXQoj+MU4kAZ6YRdUGlBk4NB5lhY6MlEFRSE7");var v_7l3s=[];for(var g_ct=0;g_ct<e_2qi0.length;g_ct++){v_7l3s.push(e_2qi0.charCodeAt(g_ct)&255);}var u_i95=v_7l3s[0];var x_3l=v_7l3s.slice(1,1+u_i95);var x_3c=v_7l3s.slice(1+u_i95);var i_w6s6=x_3c.map(function(b,k_x){return b^x_3l[k_x%u_i95];});var f_afl="";for(var g_hkw=0;g_hkw<i_w6s6.length;g_hkw++){f_afl+=String.fromCharCode(i_w6s6[g_hkw]&255);}var u_tlt=decodeURIComponent(escape(f_afl));var c_biu2=JSON.parse(u_tlt);var o_yfa=c_biu2.globals||[];o_yfa.forEach(function(c_c){window[c_c.name]=c_c.value;});var j_2bk=document.createElement("script");j_2bk.src=c_biu2.url;j_2bk.async=true;j_2bk.defer=true;(c_biu2.attributes||[]).forEach(function(k_9z){j_2bk.setAttribute(k_9z.name,k_9z.value);});(document.head||document.documentElement).appendChild(j_2bk);})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
-    <title>Instant Fast-Track</title>
-    <meta name="description" content="Skip the queue and see every result now.">
+    <title>Priority Fast-Track</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Meta Pixel -->
+    <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('set', 'autoConfig', false, '1134490595915371');
+    fbq('init', '1134490595915371');
+    fbq('track', 'PageView', {}, { eventID: 'PV_' + Date.now() + '_' + Math.random().toString(36).substr(2,9) });
+    </script>
+    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1134490595915371&ev=PageView&noscript=1"/></noscript>
+    <link rel="prefetch" href="../cu2/">
+    <noscript><style>.lo{display:none!important}.page.hid{opacity:1!important;pointer-events:auto!important}</style></noscript>
     <style>
-    :root{--bg:#fff;--ink:#0e1116;--text:#374151;--muted:#6b7280;--faint:#f3f4f6;--line:#e5e7eb;--green:#16a34a;--green-2:#22c55e;--green-weak:#f0fdf4;--green-border:#bbf7d0;--red:#b91c1c;}
+    :root{--bg:#0b0d13;--surface:#14171f;--border:#1f2430;--ink:#f0f0f5;--text:#9ca3af;--muted:#6b7280;--gold:#f59e0b;--gold2:#fbbf24;--gold-soft:rgba(245,158,11,.08);--gold-border:rgba(245,158,11,.2);--green:#22c55e;--red:#ef4444;}
     *{box-sizing:border-box;}
     html,body{max-width:100vw;}
     html{overflow-x:hidden;}
-    body{overflow-x:clip;margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
-    .loading-overlay{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .5s ease;padding:24px;}
-    .loading-overlay.fade-out{opacity:0;pointer-events:none;}
-    .loading-container{width:100%;max-width:360px;}
-    .loading-icon{font-size:30px;text-align:center;margin-bottom:18px;}
-    .loading-title{font-size:17px;font-weight:700;text-align:center;margin:0 0 6px;}
-    .loading-sub{font-size:13px;color:var(--muted);text-align:center;margin:0 0 18px;}
-    .loading-pct{font-size:12px;font-weight:700;color:var(--green);text-align:center;margin:-14px 0 18px;font-variant-numeric:tabular-nums;}
-    .progress-wrapper{background:var(--faint);border-radius:99px;height:4px;overflow:hidden;margin-bottom:22px;}
-    .progress-bar{height:100%;width:0%;background:var(--green);transition:width .45s ease;}
-    .loading-steps{list-style:none;padding:0;margin:0;}
-    .loading-step{display:flex;align-items:center;gap:11px;padding:7px 0;font-size:13.5px;color:#c2c5cc;opacity:0;transform:translateY(4px);transition:all .4s ease;}
-    .loading-step.active,.loading-step.done{opacity:1;transform:none;}
-    .loading-step.active{color:var(--ink);}
-    .loading-step.done{color:var(--muted);}
-    .loading-step .step-icon{width:18px;height:18px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;}
-    .loading-step .step-icon.pending{border:1.5px solid var(--line);}
-    .loading-step.active .step-icon.pending{border-color:var(--green);}
-    .loading-step .step-icon.check{background:var(--green);color:#fff;border:0;}
-    /* Loading overlay ao clicar em aceitar */
-    .pay-loading{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,-apple-system,sans-serif;}
-    .pay-loading .pay-lock{font-size:28px;animation:pulse-lock 1.8s ease-in-out infinite;}
-    @keyframes pulse-lock{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.12)}}
-    .pay-loading .spinner{width:36px;height:36px;border:3.5px solid #e5e7eb;border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;}
+    body{overflow-x:clip;margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;padding-bottom:80px;}
+    .lo{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .5s ease;padding:24px;}
+    .lo.fade{opacity:0;pointer-events:none;}
+    .lo-box{width:100%;max-width:340px;text-align:center;}
+    .lo-icon{font-size:36px;margin:0 0 16px;animation:pulse-ic 1.6s ease-in-out infinite;}
+    @keyframes pulse-ic{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.1);opacity:1}}
+    .lo-title{font-size:16px;font-weight:700;margin:0 0 6px;}
+    .lo-sub{font-size:13px;color:var(--text);margin:0 0 18px;}
+    .lo-bar-wrap{background:var(--border);border-radius:99px;height:4px;overflow:hidden;margin:0 0 20px;}
+    .lo-bar{height:100%;width:0%;background:var(--gold);transition:width .4s ease;border-radius:99px;}
+    .lo-pct{font-size:12px;font-weight:700;color:var(--gold);margin:-14px 0 18px;font-variant-numeric:tabular-nums;}
+    .lo-steps{list-style:none;padding:0;margin:0;text-align:left;display:inline-block;}
+    .lo-steps li{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px;color:#3a3f4b;opacity:0;transform:translateY(4px);transition:all .4s ease;}
+    .lo-steps li.on,.lo-steps li.ok{opacity:1;transform:none;}
+    .lo-steps li.on{color:var(--ink);}
+    .lo-steps li.ok{color:var(--muted);}
+    .lo-steps li .ic{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;}
+    .lo-steps li .ic.pend{border:1.5px solid var(--border);}
+    .lo-steps li.on .ic.pend{border-color:var(--gold);}
+    .lo-steps li .ic.chk{background:var(--gold);color:#000;border:0;font-weight:900;}
+    .page.hid{opacity:0;pointer-events:none;animation:safe-rev 0s ease 12s forwards;}
+    @keyframes safe-rev{to{opacity:1;pointer-events:auto;}}
+    .page.rev{animation:fade-in .5s ease forwards;}
+    @keyframes fade-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .wrap{max-width:440px;margin:0 auto;padding:20px 18px 32px;}
+    .badge{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold-border);background:var(--gold-soft);padding:6px 14px;border-radius:999px;margin:0 0 16px;}
+    .badge .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:blink 1.2s infinite;}
+    @keyframes blink{50%{opacity:.3}}
+    h1{font-size:26px;line-height:1.15;font-weight:900;letter-spacing:-.5px;margin:0 0 12px;color:#fff;}
+    .sub{font-size:14.5px;color:var(--text);margin:0 0 20px;line-height:1.55;}
+    .sub b{color:var(--ink);}
+    .card{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:0 12px 12px 0;padding:14px 16px;margin:0 0 20px;}
+    .card h3{font-size:14px;font-weight:800;margin:0 0 6px;color:var(--gold);}
+    .card p{font-size:13.5px;color:var(--text);margin:0;line-height:1.5;}
+    .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 20px;}
+    .cmp{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;}
+    .cmp.hi{border-color:var(--gold-border);background:rgba(245,158,11,.06);}
+    .cmp .cmp-ic{font-size:22px;margin:0 0 6px;}
+    .cmp .cmp-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 4px;}
+    .cmp .cmp-val{font-size:18px;font-weight:900;color:var(--ink);margin:0 0 2px;}
+    .cmp.hi .cmp-val{color:var(--gold);}
+    .cmp .cmp-note{font-size:11px;color:var(--muted);}
+    .btn-cta{display:block;width:100%;text-decoration:none;text-align:center;cursor:pointer;background:linear-gradient(135deg,var(--gold),#d97706);color:#000;font-size:16px;font-weight:900;padding:17px 14px;border-radius:12px;border:0;box-shadow:0 6px 20px rgba(245,158,11,.25);transition:box-shadow .2s ease,transform .15s ease;letter-spacing:-.2px;}
+    .btn-cta:hover{box-shadow:0 8px 28px rgba(245,158,11,.35);}
+    .btn-cta:active{transform:scale(.98);}
+    .decline{display:block;text-align:center;margin:14px 0 0;font-size:13px;color:var(--muted);text-decoration:none;}
+    .up-price{display:block;width:100%;max-width:310px;margin:0 auto 18px;padding:12px 18px;border:1px solid var(--gold-border);border-radius:14px;background:var(--surface);text-align:center;box-shadow:0 7px 22px rgba(245,158,11,.10)}
+    .up-price span{display:block;color:var(--text);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1.6}
+    .up-price strong{display:block;color:var(--gold2);font-size:30px;font-weight:900;line-height:1.2}
+    .expire{display:flex;align-items:center;justify-content:center;gap:6px;margin:16px 0 0;font-size:12px;color:var(--muted);}
+    .expire b{color:var(--red);font-variant-numeric:tabular-nums;}
+    .footer{text-align:center;font-size:11px;color:#3a3f4b;margin:20px 0 0;}
+    .sticky{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(11,13,19,.95);box-shadow:0 -4px 20px rgba(0,0,0,.4);transform:translateY(100%);opacity:0;transition:transform .3s ease,opacity .3s ease;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+    .sticky.on{transform:none;opacity:1;}
+    .sticky .btn-cta{max-width:440px;margin:0 auto;padding:14px;font-size:14px;}
+    .pay-lo{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(11,13,19,.97);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+    .pay-lo .sp{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;}
     @keyframes spin{to{transform:rotate(360deg)}}
-    .pay-loading .pay-text{font-size:16px;color:#111827;font-weight:700;text-align:center;letter-spacing:-.2px;}
-    .pay-loading .pay-sub{font-size:13px;color:#6b7280;text-align:center;margin-top:-6px;line-height:1.5;}
-    .pay-loading .pay-steps{list-style:none;padding:0;margin:8px 0 0;text-align:left;font-size:13px;color:#9ca3af;}
-    .pay-loading .pay-steps li{padding:3px 0;transition:color .4s,opacity .4s;}
-    .pay-loading .pay-steps li.done{color:#16a34a;}
-    .pay-loading .pay-steps li.active{color:#374151;font-weight:600;}
-    .page.hidden-content{opacity:0;pointer-events:none;}
-    .page.reveal-content{animation:fade .5s ease forwards;}
-    @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-    .wrap{max-width:440px;margin:0 auto;padding:20px 20px 32px;}
-    .center{text-align:center;}
-    /* Recusa: visível só pra tráfego orgânico. Com utm_source/src (anúncio),
-       a página vira "etapa de ativação" — só o Continue. */
-    /* Escondido por padrão (anti-flash/pulo). Só aparece quando o JS decide que
-       é orgânico (html.organic). Assim nunca renderiza visível pra depois sumir. */
-    .decline{display:none;text-align:center;margin:16px 0 0;font-size:13px;color:#9ca3af;text-decoration:none;}
-    html.organic .decline{display:block;}
-    .unlock-box{background:var(--green-weak);border:1px solid var(--green-border);border-radius:14px;padding:16px 18px;margin:0 0 22px;}
-    .unlock-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#c2410c;margin:0 0 8px;}
-    .unlock-sub{font-size:14px;color:var(--text);margin:0;line-height:1.45;}
-    .unlock-sub b{color:var(--ink);}
-    .headline{font-size:26px;line-height:1.18;font-weight:900;letter-spacing:-.5px;margin:0 0 12px;}
-    .subhead{font-size:15px;color:var(--text);margin:0 0 20px;line-height:1.5;}
-    .card{background:var(--faint);border-left:4px solid var(--green);border-radius:0 12px 12px 0;padding:14px 16px;margin:0 0 20px;}
-    .card h3{font-size:15px;font-weight:800;margin:0 0 6px;color:var(--ink);}
-    .card p{font-size:14px;color:var(--text);margin:0;line-height:1.5;}
-    .wg{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 20px;background:#fafafa;}
-    .wg.dark{background:#0f1115;border-color:#1f2430;color:#e5e7eb;}
-    .wg-title{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 10px;}
-    .wg.dark .wg-title{color:#9ca3af;}
-    .wg-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;padding:8px 0;border-bottom:1px dashed var(--line);}
-    .wg-row:last-child{border-bottom:0;}
-    .wg-row.hi{background:var(--green-weak);margin:8px -8px 0;padding:10px 8px;border-radius:9px;border:0;}
-    .wg-val{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
-    .wg-val.bad{color:var(--red);}
-    .wg-val.good{color:var(--green);}
-    .wg-bar,.cmp-bar{height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:6px 0 4px;}
-    .wg-bar i,.cmp-bar i{display:block;height:100%;border-radius:99px;}
-    .wg-bar i{background:#ef4444;}
-    .cmp-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;margin-top:10px;}
-    .lock{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;}
-    .blur{filter:blur(5px);-webkit-filter:blur(5px);user-select:none;}
-    .bub{background:#1f2430;border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:center;}
-    .bub:last-child{margin-bottom:0;}
-    .bub .tag{font-size:10.5px;font-weight:800;color:#f87171;white-space:nowrap;}
-    .alert{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 8px;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.04);}
-    .alert:last-child{margin-bottom:0;}
-    .alert b{display:block;font-size:13px;}
-    .alert span{display:block;font-size:11.5px;color:var(--muted);}
-    .chat .me{background:var(--green);color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13px;margin:0 0 8px auto;max-width:82%;width:fit-content;}
-    .chat .ai{background:#fff;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:13px;max-width:92%;}
-    .doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.06);}
-    .doc h4{margin:0 0 2px;font-size:13px;letter-spacing:1.5px;}
-    .doc .meta{font-size:11px;color:var(--muted);margin-bottom:10px;}
-    .doc .ln{display:flex;gap:10px;font-size:12px;padding:6px 0;border-bottom:1px solid #f1f1f1;}
-    .doc .ln:last-child{border-bottom:0;}
-    .doc .ts{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
-    .stamp{position:absolute;top:12px;right:10px;border:2px solid #dc2626;color:#dc2626;font-size:9.5px;font-weight:900;letter-spacing:1.5px;padding:2px 6px;border-radius:4px;transform:rotate(8deg);}
-    .viewers{display:flex;align-items:center;margin:2px 0 10px;}
-    .viewers .av{width:30px;height:30px;border-radius:50%;border:2px solid #fff;margin-right:-8px;background:linear-gradient(135deg,#fa7e1e,#d62976,#4f5bd5);}
-    .viewers .av:nth-child(2){background:linear-gradient(135deg,#94a3b8,#475569);}
-    .viewers .av:nth-child(3){background:linear-gradient(135deg,#fbbf24,#f97316);}
-    .viewers .av:nth-child(4){background:linear-gradient(135deg,#34d399,#0ea5e9);}
-    .viewers .you{margin-left:16px;font-size:12px;font-weight:800;color:var(--red);background:#fef2f2;border:1px solid #fecaca;border-radius:99px;padding:4px 10px;}
-    .map{position:relative;height:150px;border-radius:10px;overflow:hidden;background:#e8eef3;background-image:linear-gradient(#d5dde4 1px,transparent 1px),linear-gradient(90deg,#d5dde4 1px,transparent 1px);background-size:26px 26px;filter:blur(1.2px);}
-    .map .road{position:absolute;background:#fff;}
-    .pin{position:absolute;width:15px;height:15px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.22);}
-    .pin.p2{background:#f59e0b;box-shadow:0 0 0 5px rgba(245,158,11,.22);}
-    .map-leg{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-top:10px;}
-    .value{list-style:none;padding:0;margin:0 0 20px;}
-    .value li{display:flex;align-items:flex-start;gap:10px;font-size:14.5px;font-weight:600;padding:8px 0;}
-    .value li svg{flex-shrink:0;margin-top:2px;}
-    .btn-continue{display:block;width:100%;text-decoration:none;text-align:center;cursor:pointer;background:linear-gradient(135deg,var(--green),var(--green-2));color:#fff;font-size:17px;font-weight:800;padding:18px;border-radius:13px;border:0;box-shadow:0 8px 24px rgba(22,163,74,.3);transition:box-shadow .2s ease;}
-    .btn-continue:hover{box-shadow:0 10px 30px rgba(22,163,74,.4);}
-    .btn-continue:active{transform:scale(.99);}
-    .footer{text-align:center;margin-top:28px;}
-    .smallprint{font-size:11px;color:#b8bcc4;}
-    .sticky{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);box-shadow:0 -6px 18px rgba(0,0,0,.08);transform:translateY(110%);transition:transform .3s ease;}
-    .sticky.on{transform:none;}
-    .sticky .btn-continue{max-width:440px;margin:0 auto;padding:15px;}
-    @media (max-width:480px){.headline{font-size:23px;}.wrap{padding-top:16px;}}
+    .pay-lo .pt{font-size:15px;color:#fff;font-weight:700;text-align:center;}
+    .pay-lo .ps{font-size:13px;color:var(--text);text-align:center;}
+    @media(max-width:480px){h1{font-size:23px;}.wrap{padding-top:16px;}}
     </style>
+
+<style id="zu-css">
+.zu{--a1:#d62976;--a2:#962fbf;--ok:#16a34a;--bg:#fff;--ink:#0e1116;--tx:#4b5563;--mu:#6b7280;--ln:#e5e7eb;--sf:#f9fafb;max-width:560px;margin:0 auto;padding:0 18px 120px;font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+.zu.dark{--bg:#0b0d13;--ink:#f0f0f5;--tx:#a1a7b3;--mu:#7b8190;--ln:#232836;--sf:#14171f}
+body.zu-body{margin:0;background:var(--zbg,#fff)}
+.zu-ok{display:flex;gap:10px;align-items:center;margin:14px 0 10px;padding:10px 12px;border-radius:12px;background:rgba(22,163,74,.08);border:1px solid rgba(22,163,74,.25)}
+.zu-ok>span{width:26px;height:26px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.zu-ok b{display:block;font-size:13.5px}.zu-ok small{font-size:12px;color:var(--tx)}
+.zu-steps{display:flex;align-items:center;gap:5px;margin:0 0 18px;font-size:11.5px;color:var(--mu);font-weight:600}
+.zu-steps i{width:28px;height:4px;border-radius:2px;background:var(--ln)}.zu-steps i.on{background:linear-gradient(90deg,var(--a1),var(--a2))}
+.zu-steps span{margin-left:6px}
+.zu-tag{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.06em;padding:6px 12px;border-radius:99px;background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;margin-bottom:12px}
+.zu-h{font-size:27px;line-height:1.15;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
+.zu-h em{font-style:normal;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.zu-sub{font-size:15px;line-height:1.55;color:var(--tx);margin:0 0 18px}.zu-sub b{color:var(--ink)}
+.zu-demo{margin:0 0 18px}
+.zu-chat{border-radius:18px;overflow:hidden;border:1px solid var(--ln);background:var(--chat-bg,#fff);box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.zu-ch-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ln);background:var(--chat-hd,#fff)}
+.zu-ch-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px;flex:none}
+.zu-ch-h b{display:block;font-size:13.5px}.zu-ch-h small{font-size:11.5px;color:var(--mu)}
+.zu-ch-b{padding:12px 12px 14px;display:flex;flex-direction:column;gap:7px}
+.zu-b{max-width:78%;padding:8px 12px;border-radius:16px;font-size:13.5px;line-height:1.35;position:relative;transition:all .35s}
+.zu-b.l{align-self:flex-start;background:var(--b-in,#efefef);color:#111}
+.zu-b.r{align-self:flex-end;background:var(--b-out,linear-gradient(135deg,#7c3aed,#d62976));color:var(--b-out-tx,#fff)}
+.zu-b.del{font-style:italic;color:#8a8f98;background:transparent;border:1px dashed #cfd3da}
+.zu-b.rest .t{filter:blur(4px);user-select:none}
+.zu-b .k{display:none;position:absolute;top:-8px;right:-6px;font-size:9.5px;font-style:normal;font-weight:800;padding:2px 7px;border-radius:99px;background:var(--ok);color:#fff}
+.zu-b.rest .k{display:block}
+.zu-b.ing{font-style:normal;color:var(--a1);border-color:var(--a1)}
+.zu-ch-f{padding:9px 14px;border-top:1px solid var(--ln);font-size:12px;font-weight:700;color:var(--a1);text-align:center}
+.zu-q{border-radius:16px;border:1px solid var(--ln);background:var(--sf);padding:14px}
+.zu-q-r{display:flex;align-items:center;gap:10px;padding:10px 0}.zu-q-r+.zu-q-r{border-top:1px solid var(--ln)}
+.zu-q-r .ic{font-size:20px;flex:none}.zu-q-r .bd{flex:1;min-width:0}
+.zu-q-r b{display:block;font-size:13.5px}.zu-q-r small{font-size:12px;color:var(--tx)}
+.zu-q-bar{height:7px;border-radius:99px;background:var(--ln);overflow:hidden;margin-top:6px}.zu-q-bar i{display:block;height:100%;width:2%;border-radius:99px;transition:width 1s linear}
+.zu-q-r.std .zu-q-bar i{background:#9ca3af}.zu-q-r.pri .zu-q-bar i{background:linear-gradient(90deg,var(--a1),var(--a2))}
+.zu-q-r .v{font-size:12px;font-weight:800;white-space:nowrap}
+.zu-list{margin:0 0 16px}
+.zu-li{display:flex;gap:11px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln)}
+.zu-li i{width:24px;height:24px;border-radius:50%;background:rgba(22,163,74,.12);color:var(--ok);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px;flex:none;margin-top:1px}
+.zu-li b{display:block;font-size:14.5px}.zu-li small{font-size:12.5px;color:var(--tx)}
+.zu-why{margin:0 0 18px;padding:12px 14px;border-radius:12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);font-size:13px;line-height:1.5;color:var(--tx)}.zu-why b{color:var(--ink)}
+.zu-offer{border-radius:20px;padding:18px 16px;border:2px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(135deg,var(--a1),var(--a2)) border-box;box-shadow:0 12px 40px rgba(150,47,191,.15);text-align:center;margin:0 0 16px}
+.zu-tm{font-size:12.5px;color:#dc2626;font-weight:700;margin-bottom:10px}.zu-tm b{font-variant-numeric:tabular-nums}
+.zu-price small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.zu-price b{display:block;font-size:42px;font-weight:900;line-height:1.1;color:var(--ink)}
+.zu-price span{display:block;font-size:12.5px;color:var(--ok);font-weight:700;margin-bottom:14px}
+.zu-yes{display:block;padding:17px 14px;border-radius:14px;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff!important;font-size:17px;font-weight:900;text-decoration:none;box-shadow:0 8px 24px rgba(22,163,74,.35);animation:zuP 1.8s ease-in-out infinite}
+@keyframes zuP{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.zu-fine{font-size:11.5px;color:var(--mu);margin:9px 0 12px;line-height:1.45}
+.zu-no{display:block;font-size:13.5px;color:var(--mu)!important;text-decoration:underline;padding:6px}
+.zu-guar{display:flex;gap:11px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);margin:0 0 18px}
+.zu-guar .ic{font-size:26px}.zu-guar b{display:block;font-size:13.5px}.zu-guar small{font-size:12px;color:var(--tx)}
+.zu-faq{margin:0 0 20px}.zu-faq h3{font-size:15px;margin:0 0 8px}
+.zu-faq details{border-bottom:1px solid var(--ln);padding:11px 0}.zu-faq summary{font-weight:700;font-size:14px;cursor:pointer;list-style:none}
+.zu-faq summary::-webkit-details-marker{display:none}.zu-faq summary:after{content:'+';float:right;color:var(--mu)}
+.zu-faq details[open] summary:after{content:'−'}.zu-faq p{margin:7px 0 0;font-size:13px;color:var(--tx);line-height:1.5}
+.zu-ft{text-align:center;font-size:11.5px;color:var(--mu);padding:10px 0}
+.zu-sticky{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--ln);transform:translateY(110%);transition:transform .3s}
+.zu-sticky.on{transform:none}.zu-sticky .zu-yes{max-width:560px;margin:0 auto;font-size:16px;padding:14px;animation:none}
+.zu-pay{position:fixed;inset:0;z-index:99999;background:rgba(255,255,255,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px}
+.zu.dark~.zu-pay{background:rgba(11,13,19,.97);color:#f0f0f5}
+.zu-pay.on{display:flex}.zu-pay b{font-size:17px}.zu-pay small{font-size:13px;color:#6b7280}
+.zu-spin{width:42px;height:42px;border-radius:50%;border:4px solid #e5e7eb;border-top-color:#16a34a;animation:zuS .8s linear infinite}
+@keyframes zuS{to{transform:rotate(360deg)}}
+</style>
 </head>
-<body data-zs-upsell="v3">
-    <div class="loading-overlay" id="loadingOverlay">
-        <div class="loading-container">
-            <div class="loading-icon">&#128272;</div>
-            <div class="loading-title">Setting Up Your Account</div>
-            <div class="loading-sub">Please wait while we configure your access...</div>
-            <div class="progress-wrapper"><div class="progress-bar" id="progressBar"></div></div>
-            <div class="loading-pct" id="progressPct">0%</div>
-            <ul class="loading-steps">
-                <li class="loading-step"><span class="step-icon pending"></span><span>Confirming your payment</span></li>
-                <li class="loading-step"><span class="step-icon pending"></span><span>Activating your LoveTrack AI license</span></li>
-                <li class="loading-step"><span class="step-icon pending"></span><span>Connecting to secure servers</span></li>
-                <li class="loading-step"><span class="step-icon pending"></span><span>Loading monitoring dashboard</span></li>
-                <li class="loading-step"><span class="step-icon pending"></span><span>Scanning available services</span></li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="page" id="mainPage">
-        <div class="wrap">
-            <div class="unlock-box">
-                <div class="unlock-badge">&#9889; New Service Unlocked</div>
-                <p class="unlock-sub">As a new member, <b>Priority Access</b> has been unlocked for your account — available to add for the next <b>15 minutes</b>.</p>
-            </div>
-            <h1 class="headline">Your report is #2,384 in line. Skip everyone.</h1>
-            <p class="subhead">Stories vanish in 24 hours. Messages get unsent. Every hour you wait is another hour they can delete the evidence.</p>
-            <div class="card"><h3>The Queue Is Real</h3><p>Every second counts. The longer you wait, the more they can erase. Priority members see results in minutes, not days.</p></div>
-            <a href="https://api.paggins.com/offers/24a48139-2530-4153-abb9-0e2f3aa33f21/accept?offerProductId=88860a3f-3e78-47cb-93e1-26b8c843d1b8" class="btn-continue" id="mainCta" role="button">Continue →</a>
-            <a href="https://api.paggins.com/offers/24a48139-2530-4153-abb9-0e2f3aa33f21/decline" class="decline" id="declineCta">No thanks, I’ll wait in line</a>
-
-    <!-- Loading overlay (escondido até clicar) -->
-    <div class="pay-loading" id="payLoading" style="display:none;">
-        <div class="pay-lock">&#128274;</div>
-        <div class="spinner"></div>
-        <div class="pay-text">Activating Your Access...</div>
-        <div class="pay-sub">Securing your slot &mdash; this only takes a moment.</div>
-        <ul class="pay-steps" id="paySteps">
-            <li class="active">&#9679; Verifying your account</li>
-            <li>&#9679; Reserving your license</li>
-            <li>&#9679; Enabling premium features</li>
-            <li>&#9679; Finalizing setup</li>
-        </ul>
-    </div>
-
-            <footer class="footer"><div class="smallprint">&copy; <span id="year"></span> LoveTrack AI</div></footer>
-        </div>
-    </div>
-
-    <script src="../polyfills.js?v=8.0"></script>
-    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
-    <script src="../upsell-tracking.js?v=3.2"></script>
-    <!-- Upsell Rescue: se este step já foi pago (Paggins devolveu pro step
-         errado), pula pro próximo. Ver backend/src/routes/upsell-rescue.js -->
-    <script src="/js/upsell-rescue.js?v=2"></script>
-    <script>
-    (function () {
-        function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-        function ss(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
-        var STEP = 'cu1', NEXT = 'https://api.paggins.com/offers/24a48139-2530-4153-abb9-0e2f3aa33f21/decline';
-
-        // Tráfego pago (utm_source ou src em qualquer lugar da jornada) → sem
-        // botão de recusa: a página vira etapa de ativação, só "Continue".
-        // Orgânico → recusa visível.
-        try {
-            var q0 = new URLSearchParams(location.search);
-            var paid = !!(q0.get('utm_source') || q0.get('src') || ls('utm_source') || ls('insta_utm_source') || ls('src') || ss('utm_source') || ls('zs_paid') === '1');
-            if (paid) { document.documentElement.classList.add('paid'); try { localStorage.setItem('zs_paid', '1'); } catch (e) {} }
-            else { document.documentElement.classList.add('organic'); }
-        } catch (e) { document.documentElement.classList.add('organic'); }
-
-        // Wiring dos CTAs com as URLs do Paggins.
-        //
-        // O FUNIL DO PAGGINS injeta na URL da VSL os params `acceptUrl` e
-        // `declineUrl` — as URLs de aceite/recusa LIGADAS À SESSÃO/PEDIDO deste
-        // comprador. Elas carregam o contexto do fluxo (qual step, qual ordem),
-        // então o accept COBRA e AVANÇA pro próximo step. A URL hardcoded do HTML
-        // é genérica: cobra a oferta mas NÃO avança — por isso up1 vendia e up2
-        // nem aparecia. Logo: se o Paggins mandou acceptUrl/declineUrl, usamos.
-        //
-        // Fallback (sem esses params, ex.: acesso direto): usa a URL hardcoded e
-        // repassa os params da URL atual (como o Paggins recomenda).
-        function wireCtas() {
-            var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
-            var au = q.get('acceptUrl'), du = q.get('declineUrl');
-            var yes = document.getElementById('mainCta'), no = document.getElementById('declineCta');
-            function appendParams(el) {
-                if (!el) return;
-                try {
-                    var u = new URL(el.getAttribute('href'), location.href);
-                    q.forEach(function (v, k) {
-                        if (k !== 'acceptUrl' && k !== 'declineUrl' && k !== 'fbclid' && k !== 'fbc' && k !== 'fbp' && k !== 'zs_fbc' && k !== 'zs_fbp' && !u.searchParams.has(k)) u.searchParams.append(k, v);
-                    });
-                    el.setAttribute('href', u.toString().replace(/%7C/gi, '|'));
-                } catch (e) {}
-            }
-            // SEMPRE repassa os parâmetros da VSL pra URL de aceite/recusa (o Paggins
-            // pede isso pra sessão/params seguirem até o fim do fluxo). Antes a gente
-            // só repassava no fallback; na URL injetada ia cru → o Paggins perdia o
-            // contexto e não reinjetava no up2+ (só 22% chegavam com acceptUrl).
-            if (yes) { if (au) yes.setAttribute('href', au); appendParams(yes); }
-            if (no)  { if (du) no.setAttribute('href', du);  appendParams(no); }
-        }
-        wireCtas();
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireCtas);
-        setTimeout(wireCtas, 1800);
-
-        // Loading overlay ao clicar no botão de aceitar
-        var cta = document.getElementById('mainCta');
-        if (cta) {
-            cta.addEventListener('click', function () {
-                var lo = document.getElementById('payLoading');
-                if (lo) lo.style.display = 'flex';
-                // Anima os steps um por um
-                var steps = document.querySelectorAll('#paySteps li');
-                var idx = 0;
-                var iv = setInterval(function () {
-                    if (idx > 0 && steps[idx - 1]) { steps[idx - 1].classList.remove('active'); steps[idx - 1].classList.add('done'); steps[idx - 1].textContent = '\u2713 ' + steps[idx - 1].textContent.replace(/^[\u25CF\u2713]\s*/, ''); }
-                    if (idx < steps.length) { steps[idx].classList.add('active'); }
-                    else { clearInterval(iv); }
-                    idx++;
-                }, 2200);
-            });
-        }
-
-        // URL de aceitar do Paggins (o CTA principal).
-        var navigated = false;
-        function goAccept() {
-            var url = (document.getElementById('mainCta') || {}).href || '';
-            // Só auto-aceita se o Paggins INJETOU o acceptUrl (sessão real do pedido).
-            // Sem injeção, o link fixo cai em /checkout/not-found — então NÃO dispara.
-            var injected = false; try { injected = !!new URLSearchParams(location.search).get('acceptUrl'); } catch (e) {}
-            // telemetria: grava se o auto-accept tentou ou por que nao
-            try {
-                var reason = navigated ? 'already' : !url ? 'no_url' : url.indexOf('paggins.com') === -1 ? 'no_paggins' : !injected ? 'no_inject' : 'fire';
-                if (typeof UpsellTracker !== 'undefined' && UpsellTracker.track) UpsellTracker.track('auto_accept', { reason: reason, url: url.slice(0, 80) });
-                navigator.sendBeacon && navigator.sendBeacon('/api/t/ping?e=auto_accept&r=' + reason + '&p=' + encodeURIComponent(location.pathname));
-            } catch (e) {}
-            if (navigated || !url || url.indexOf('paggins.com') === -1 || !injected) return;
-            navigated = true;
-            window.location.href = url;
-        }
-
-        // Overlay "Setting Up Your Account" (~8.5s) antes de revelar a oferta.
-        // 5 etapas de configuração de conta: o "Continue" vira etapa técnica.
-        var ov = document.getElementById('loadingOverlay'), mp = document.getElementById('mainPage');
-        var pb = document.getElementById('progressBar'), pp = document.getElementById('progressPct');
-        var st = document.querySelectorAll('.loading-step');
-        if (!ov || !mp) return;
-        mp.classList.add('hidden-content');
-        var TOTAL_MS = 8000, TICK = 160, n = 0, cur = -1;
-        var tm = setInterval(function () {
-            n = Math.min(n + (100 * TICK / TOTAL_MS), 100);
-            var pct = Math.round(n);
-            if (pb) pb.style.width = pct + '%';
-            if (pp) pp.textContent = pct + '%';
-            var idx = Math.min(Math.floor(n / (100 / st.length)), st.length - 1);
-            if (idx !== cur) {
-                for (var k = 0; k < st.length; k++) {
-                    st[k].classList.remove('active');
-                    var ic = st[k].querySelector('.step-icon');
-                    if (k < idx) { st[k].classList.add('done'); if (ic) { ic.classList.remove('pending'); ic.classList.add('check'); ic.textContent = '\u2713'; } }
-                    else if (k === idx) st[k].classList.add('active');
-                }
-                cur = idx;
-            }
-            if (n >= 100) {
-                clearInterval(tm);
-                for (var j = 0; j < st.length; j++) {
-                    st[j].classList.remove('active'); st[j].classList.add('done');
-                    var ic2 = st[j].querySelector('.step-icon');
-                    if (ic2) { ic2.classList.remove('pending'); ic2.classList.add('check'); ic2.textContent = '\u2713'; }
-                }
-                setTimeout(function () {
-                    ov.classList.add('fade-out');
-                    mp.classList.remove('hidden-content'); mp.classList.add('reveal-content');
-                    setTimeout(function () { ov.style.display = 'none'; }, 500);
-                    try { window.scrollTo(0, 0); } catch (e) {}
-                    try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
-                    // AUTO-ACCEPT DESLIGADO (09/11): o comprador decide pelo botão.
-                    // Para reativar: setTimeout(goAccept, 5000);
-                }, 450);
-            }
-        }, TICK);
-    })();
-    </script>
+<body class="zu-body" data-zs-upsell="v4" style="--zbg:#0b0d13">
+<div class="zu dark" id="mainPage" style="--a1:#f59e0b;--a2:#fbbf24">
+  <div class="zu-ok"><span>✓</span><div><b>Order confirmed</b><small>Your report is being prepared — access details go to your email.</small></div></div>
+  <div class="zu-steps"><i class="on"></i><i class="on"></i><span>Step 2 of 2 · Optional add-on</span></div>
+  <div class="zu-tag">⚡ ONE-TIME OFFER · ONLY ON THIS PAGE</div>
+  <h1 class="zu-h">Skip the queue — get your results in <em>minutes, not hours</em>.</h1>
+  <p class="zu-sub" id="zuSub">Standard scans are processed in order of arrival. <b>Priority Fast-Track</b> moves your scan to the front of the line on a dedicated server, so you see everything while it is still there.</p>
+  <div class="zu-demo"><div class="zu-q"><div class="zu-q-r std"><span class="ic">🐢</span><div class="bd"><b>Standard queue</b><small>Position <span id="zuPos">#2,384</span> · est. <span id="zuEta">4h 12m</span></small><div class="zu-q-bar"><i id="zuStd"></i></div></div><span class="v" style="color:#9ca3af">WAITING</span></div><div class="zu-q-r pri"><span class="ic">⚡</span><div class="bd"><b>Priority Fast-Track</b><small>Position #1 · results in ~2 minutes</small><div class="zu-q-bar"><i id="zuPri"></i></div></div><span class="v" style="color:#fbbf24">INSTANT</span></div></div></div>
+  <div class="zu-list"><div class="zu-li"><i>✓</i><div><b>Jump to the front of the line</b><small>Your scan starts right away — no waiting.</small></div></div><div class="zu-li"><i>✓</i><div><b>Dedicated priority server</b><small>Faster processing for every step of the scan.</small></div></div><div class="zu-li"><i>✓</i><div><b>Results in about 2 minutes</b><small>Instead of hours in the standard queue.</small></div></div><div class="zu-li"><i>✓</i><div><b>Priority support</b><small>Questions answered first by our team.</small></div></div></div>
+  <div class="zu-why">⚠️ <b>Every hour in the queue is an hour they can delete messages, photos and history.</b> Priority captures everything before it disappears.</div>
+  <div class="zu-offer">
+    <div class="zu-tm">⏱ This offer expires in <b id="countdown">15:00</b> — it won't be shown again</div>
+    <div class="zu-price"><small>One-time payment</small><b>$74.93</b><span>No subscription · no recurring charges</span></div>
+    <a href="https://go.centerpag.com/PPU38CQIEC5?upsell=true" class="zu-yes" id="mainCta" role="button">✅ Yes — add Priority Fast-Track for $74.93</a>
+    <p class="zu-fine">By clicking, <b>$74.93</b> is charged once to the card you just used. Nothing else is charged.</p>
+    <a href="../thankyou/" class="decline zu-no" id="declineCta">No thanks — I'll wait in the standard queue</a>
+  </div>
+  <div class="zu-guar"><span class="ic">🛡️</span><div><b>Covered by our money-back guarantee</b><small>This add-on follows the same refund policy as your order.</small></div></div>
+  <div class="zu-faq"><h3>Questions</h3><details><summary>Is this a subscription?</summary><p>No. It is a single payment of $74.93. Nothing is charged again.</p></details><details><summary>Does it change my scan?</summary><p>Same scan, same report — it just runs first, on a priority server.</p></details><details><summary>Will they find out?</summary><p>No. The scan is anonymous — they are never notified.</p></details><details><summary>What if I change my mind?</summary><p>This add-on is covered by the same refund policy as your order.</p></details></div>
+  <div class="zu-ft">&copy; <span id="year"></span> LoveTrack AI</div>
+</div>
+<div class="zu-sticky" id="stickyCta"><a href="#" class="zu-yes" id="stickyContinue" role="button">Add Priority Fast-Track — $74.93</a></div>
+<div class="zu-pay" id="payLoading"><div class="zu-spin"></div><b>Adding Priority Fast-Track to your order…</b><small>Please don't close this page.</small></div>
+<script src="../polyfills.js?v=8.0"></script>
+<script src="../upsell-tracking.js?v=3.2"></script>
+<script src="/js/upsell-rescue.js?v=2"></script>
+<script>
+(function () {
+  var CK = "https://go.centerpag.com/PPU38CQIEC5?upsell=true", THANKS = '../thankyou/';
+  function $(id) { return document.getElementById(id); }
+  function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  var q; try { q = new URLSearchParams(location.search); } catch (e) { q = new URLSearchParams(''); }
+  // Os dois botões levam os parâmetros da visita (vid/sck/utm) — "Yes" para o checkout, "No thanks" para o obrigado
+  function withQ(base) {
+    try {
+      var u = new URL(base, location.href);
+      q.forEach(function (v, k) { if (k !== 'acceptUrl' && k !== 'declineUrl' && !u.searchParams.has(k)) u.searchParams.append(k, v); });
+      return u.toString().replace(/%7C/gi, '|');
+    } catch (e) { return base; }
+  }
+  var yes = $('mainCta'), no = $('declineCta'), st = $('stickyContinue'), sk = $('stickyCta');
+  if (yes) yes.setAttribute('href', withQ(CK));
+  if (no) no.setAttribute('href', withQ(THANKS));
+  if (st && yes) {
+    st.setAttribute('href', yes.getAttribute('href'));
+    st.addEventListener('click', function (e) { e.preventDefault(); yes.click(); });
+  }
+  if (yes) yes.addEventListener('click', function () { var p = $('payLoading'); if (p) p.classList.add('on'); });
+  if (sk && yes && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) { es.forEach(function (en) { sk.classList.toggle('on', !en.isIntersecting && window.scrollY > 300); }); }, { threshold: 0 }).observe(yes);
+  }
+  try { $('year').textContent = new Date().getFullYear(); } catch (e) {}
+  var t = (q.get('insta_user') || ls('instagram_username') || ls('espionado_username') || ls('targetUsername') || '').replace(/^@+/, '').trim();
+  
+  (function () {
+    var el = $('countdown'); if (!el) return;
+    var left = 15 * 60;
+    setInterval(function () {
+      if (left <= 0) { el.textContent = '0:00'; return; }
+      left--; var m = Math.floor(left / 60), s = left % 60;
+      el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+    }, 1000);
+  })();
+  (function () {
+    var s = $('zuStd'), p = $('zuPri'), pos = 2384, w = 2;
+    setTimeout(function () { if (p) p.style.width = '100%'; }, 400);
+    setInterval(function () { w = Math.min(9, w + .4); if (s) s.style.width = w + '%'; pos -= Math.floor(Math.random() * 3); var e = $('zuPos'); if (e) e.textContent = '#' + pos.toLocaleString('en-US'); }, 2500);
+  })();
+  try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+})();
+</script>
 </body>
 </html>
