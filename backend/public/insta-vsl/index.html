@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>🔍 XAI Monitor — Discover The Truth</title>
+<title>GramScope — Discover The Truth</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://scripts.converteai.net">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
@@ -576,6 +576,13 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 .livebar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .livebar b{color:#fff}
 /* Com quem mais conversa */
+.rf-sub{font-size:12px;color:var(--dim);margin:-6px 0 8px;line-height:1.4}.rf-sub b{color:#fff}
+.rf{display:flex;align-items:center;gap:10px;padding:7px 0}
+.rf img{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none;border:2px solid transparent;background:linear-gradient(#111,#111) padding-box,linear-gradient(45deg,#f09433,#dc2743,#bc1888) border-box}
+.rf-b{flex:1;min-width:0}.rf-b b{display:block;font-size:13.5px}.rf-b small{font-size:11.5px;color:var(--dim)}
+.rf-tg{flex:none;font-size:10px;font-weight:800;padding:3px 8px;border-radius:99px;background:rgba(255,59,48,.12);color:#ff6b6b}
+.rf-tg.n{background:rgba(57,255,20,.12);color:#39ff14}
+.rf-ft{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font-size:11.5px;color:var(--dim)}
 .rk{display:flex;align-items:center;gap:10px;padding:7px 0}
 .rk-n{width:16px;font-size:12px;font-weight:800;color:var(--dim);text-align:center;flex:none}
 .rk img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:#333}
@@ -775,6 +782,19 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 .wai-row .tg .del{background:rgba(234,0,56,.1);color:#ea0038}
 .wai-row .tg .ln{background:rgba(30,58,138,.12);color:#1e3a8a}
 .wai-row .tg .sus{background:rgba(255,149,0,.13);color:#cc7a00}
+.vn-wrap{background:#efeae2;padding:12px 14px 14px;border-bottom:1px solid #f0f2f5;cursor:default}
+.vn-k{font-size:11.5px;color:#667781;margin-bottom:8px;font-weight:600}
+.vn{display:flex;align-items:center;gap:10px;background:#fff;border-radius:0 12px 12px 12px;padding:8px 12px 8px 8px;box-shadow:0 1px 1px rgba(0,0,0,.08);max-width:94%}
+.vn-av{position:relative;width:42px;height:42px;flex:none}.vn-av img{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#ddd}
+.vn-av span{position:absolute;right:-4px;bottom:-4px;font-size:13px}
+.vn-pl{width:28px;height:30px;border:none;background:none;color:#54656f;font-size:19px!important;padding:0;flex:none;cursor:pointer}
+.vn-w{flex:1;display:flex;align-items:center;gap:2px;height:26px;min-width:0}
+.vn-w i{flex:1;min-width:2px;border-radius:2px;background:#b3bcc1}
+.vn-w i.on{background:#00a884}
+.vn-t{font-size:11.5px;color:#667781;flex:none;font-variant-numeric:tabular-nums}
+.vn-lk{display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #f5c2c7;text-align:center}
+.vn-lk.on{display:block}.vn-lk b{display:block;color:#ea0038;font-size:13px}.vn-lk span{display:block;font-size:12px;color:#667781;margin:2px 0 8px}
+.vn-lk button{border:none;border-radius:20px;background:#00a884;color:#fff;font-weight:700;font-size:13px!important;padding:9px 16px;cursor:pointer}
 .wai-more{padding:12px;text-align:center;font-size:13.5px;color:#1daa61;font-weight:600}
 /* Painel da conversa bloqueada (igual lovetrackinsta) */
 .lsheet{position:fixed;inset:0;z-index:48;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
@@ -1153,6 +1173,9 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
     <!-- Com quem mais conversa -->
     <div class="rcard"><div class="rc-h" id="rankTitle">👥 Who they talk to most</div><div id="rankList"></div></div>
 
+    <!-- Seguidos recentes (ordem real da lista de seguidos do Instagram) -->
+    <div class="rcard hid" id="rfCard"><div class="rc-h">🆕 Recently followed</div><div class="rf-sub" id="rfSub"></div><div id="rfList"></div><div class="rf-ft" id="rfFt"></div></div>
+
     <!-- Mensagens apagadas -->
     <div class="delc">
       <div class="delc-h"><span class="ic">🗑️</span><div><b id="delCount">7 deleted messages recovered</b><small>Deleted within the last 48 hours</small></div><span class="lk dm-lock">🔒</span></div>
@@ -1333,7 +1356,7 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 <div class="stv" id="stView">
   <div class="stv-bars" id="stvBars"></div>
   <div class="stv-hd"><img id="stvAv" src="" alt=""><b id="stvName">—</b><small id="stvAgo">3h</small><span class="cfb">★ Close Friends</span><button onclick="GS.closeStory()" aria-label="Close">×</button></div>
-  <div class="stv-img"><img id="stvImg" src="" alt=""><div class="stv-lk"><div class="i">🔒</div><b>Private story</b><p id="stvTxt">Only shared with Close Friends. Unlock to watch it in full.</p><button data-plan="complete">🔓 Unlock stories</button></div></div>
+  <div class="stv-img"><img id="stvImg" src="" alt=""><div class="stv-lk"><div class="i">🔒</div><b>Private story</b><p id="stvTxt">Only shared with Close Friends. Unlock to watch it in full.</p><button onclick="GS.closeStory();setTimeout(function(){focusPlan('stories');},250)">🔓 Unlock stories</button></div></div>
   <div style="height:max(14px,env(safe-area-inset-bottom))"></div>
 </div>
 
@@ -1438,7 +1461,13 @@ var CHECKOUT={basic:'https://go.centerpag.com/PPU38CQIH9B?upsell=true',complete:
 var PAUSES=[{t:22,s:2},{t:72,s:'wa'},{t:148,s:3}];
 var MSGS=['are you free tonight? I was thinking we could','miss you so much, when are we going to','that was so much fun, next time we should',"can't stop thinking about what you said to",'you look so good in those photos 🔥','hey did you see my message? I really need to'];
 var TIMES=['1h','3h','Yesterday','2d','3d','1w'];
-var SOCIAL=['Maria','Jessica','David','Sarah','Michael','Emma','Chris','Ana','John','Olivia'];
+var SOCIAL=({
+  es:['Lucía','María','Sofía','Carlos','Javier','Valentina','Diego','Camila','Andrea','Pablo'],
+  pt:['Ana','Juliana','Camila','Lucas','Mariana','Rafael','Beatriz','Gabriel','Larissa','Bruno'],
+  fr:['Camille','Léa','Manon','Hugo','Chloé','Lucas','Inès','Thomas','Julie','Nicolas'],
+  de:['Lena','Anna','Lukas','Sophie','Jonas','Laura','Felix','Mia','Leon','Hannah'],
+  it:['Giulia','Sofia','Marco','Chiara','Luca','Francesca','Matteo','Sara','Alessandro','Martina']
+})[String(window.__ZS_VPATH||'').replace(/\//g,'')]||['Maria','Jessica','David','Sarah','Michael','Emma','Chris','Ana','John','Olivia'];
 
 // Gender detection from first name (matches shared-stories.js logic)
 // ══ GENDER DETECTION (inlined from data-processor.js — exact same logic as lovetrackinsta.com) ══
@@ -1698,8 +1727,12 @@ document.addEventListener('keydown',function(e){
 // Número no formato que o WhatsApp mostra para quem não é contato: bandeira + DDI + local agrupado
 function fmtPhoneFull(){
   var ddi=String(D.phoneDdi||''),loc=String(D.phoneLocal||''),f;
+  // Blocos como o WhatsApp mostra em cada país (0 = resto); se o tamanho não bater, cai no genérico
+  var G={34:[3,2,2,2],52:[2,4,4],33:[1,2,2,2,2],39:[3,3,4],351:[3,3,3],44:[4,6],57:[3,3,4],56:[1,4,4],51:[3,3,3],61:[3,3,3],49:[4,0],31:[1,8],32:[3,2,2,2],41:[2,3,2,2],43:[3,0],48:[3,3,3],54:[2,4,4],353:[2,3,4],27:[2,3,4],63:[3,3,4],91:[5,5]};
+  function grp(s,a){var out=[],i=0;for(var k=0;k<a.length;k++){var n=a[k]||s.length-i;out.push(s.slice(i,i+n));i+=n;}return i===s.length?out.join(' '):null;}
   if(ddi==='55'&&(loc.length===11||loc.length===10))f=loc.slice(0,2)+' '+loc.slice(2,loc.length-4)+'-'+loc.slice(-4);
   else if(ddi==='1'&&loc.length===10)f='('+loc.slice(0,3)+') '+loc.slice(3,6)+'-'+loc.slice(6);
+  else if(G[ddi]&&grp(loc,G[ddi]))f=grp(loc,G[ddi]);
   else if(loc.length>7)f=loc.slice(0,loc.length-7)+' '+loc.slice(-7,-4)+' '+loc.slice(-4);
   else f=loc;
   return ((D.phoneFlag?D.phoneFlag+' ':'')+'+'+ddi+' '+f).trim();
@@ -1809,7 +1842,8 @@ function showWaConfirm(d,phone,mode){
   vsync({wa_phone:phone,wa_ddi:D.phoneDdi||undefined,wa_registered:mode==='hidden'?false:mode==='shield'?undefined:true,
     wa_name:d.name||undefined,wa_about:d.about||undefined,wa_has_photo:!!d.picture,
     wa_photo_url:(d.picture&&String(d.picture).indexOf('data:')!==0)?d.picture:undefined,wa_mode:mode||'ok'});
-  chips.innerHTML=WA_CHIPS_DEF;hook.innerHTML=WA_HOOK_DEF;
+  chips.innerHTML=WA_CHIPS_DEF;
+  hook.innerHTML=D.gen?WA_HOOK_DEF.replace('This person hides their',who+' hides '+(D.gen==='male'?'his':'her')):WA_HOOK_DEF;
   if(d.picture&&!mode){
     box.classList.remove('priv');
     av.src=d.picture;
@@ -1906,7 +1940,14 @@ function readFollowing(){try{var a=JSON.parse(localStorage.getItem('instagram_fo
 function loadSuspects(){
   if(!window.InstaPeople)return false;
   var want=oppGender(D.gen);
-  var list=InstaPeople.getSuspects(16).map(function(p){
+  // O fallback por terminação do insta-people deixa passar páginas de uma palavra ("Tribuna"):
+  // contato real sem nome reconhecido e sem sobrenome sai da lista
+  var list=InstaPeople.getSuspects(24).filter(function(p){
+    if(InstaPeople.isFake(p))return true;
+    var g=InstaPeople.guessGender(p,true);
+    if(g!=='unknown')return g===want;
+    return String(p.full_name||'').trim().split(/\s+/).length>=2;
+  }).slice(0,16).map(function(p){
     var c=Object.assign({},p);c._detectedGender=want;c._fake=InstaPeople.isFake(p);return c;
   });
   if(!list.length)return false;
@@ -2397,7 +2438,7 @@ function renderResults(){
   var tAv=P.profile_pic_url?proxyImg(P.profile_pic_url_hd||P.profile_pic_url):WA_DEFAULT_AV;
   var sus=filterPersonAccounts(D.contacts.length?D.contacts:D.followers);
   function picOf(c){var u=c&&(c.profile_pic_url||c.profile_pic_url_hd);return u?proxyImg(u):WA_DEFAULT_AV;}
-  function cn(c){return c?lvCensor(c.full_name||c.username):'•••';}
+  function cn(c){return c?lvName(c.full_name||c.username):'•••';}
 
   // Abertura
   $('rAv').innerHTML=P.profile_pic_url?'<img src="'+tAv+'" onerror="this.outerHTML=\'<div class=prof-fb>'+un.charAt(0).toUpperCase()+'</div>\'">':'<div class="prof-fb">'+un.charAt(0).toUpperCase()+'</div>';
@@ -2437,13 +2478,13 @@ function renderResults(){
 
   // Atividade recente com os suspeitos reais
   var ACT=[
-    ['2:34 AM',tAv,'Online for 23 minutes','While you were asleep','r','#ff3b30'],
-    ['1:52 AM',picOf(sus[0]),'Exchanged 14 messages with '+cn(sus[0]),'Instagram Direct','r','#d62976'],
-    D.phone?['12:40 AM',picOf(sus[1]),'Voice note to '+cn(sus[1]),'WhatsApp · deleted right after','r','#25D366']:null,
-    ['11:47 PM',picOf(sus[2]),'Deleted a chat with '+cn(sus[2]),'9 messages removed','r','#ff3b30'],
-    ['9:20 PM',picOf(sus[3]),'Liked 3 photos of '+cn(sus[3]),'In under 2 minutes','r','#fcb045'],
-    ['3:15 PM','📸','Shared 3 photos in private','Instagram Direct','n','#39ff14'],
-    ['9:02 AM','👁','Story viewed by 4 contacts','Close Friends only','n','#39ff14']
+    [hm(2,34),tAv,'Online for 23 minutes','While you were asleep','r','#ff3b30'],
+    [hm(1,52),picOf(sus[0]),'Exchanged 14 messages with '+cn(sus[0]),'Instagram Direct','r','#d62976'],
+    D.phone?[hm(0,40),picOf(sus[1]),'Voice note to '+cn(sus[1]),'WhatsApp · deleted right after','r','#25D366']:null,
+    [hm(23,47),picOf(sus[2]),'Deleted a chat with '+cn(sus[2]),'9 messages removed','r','#ff3b30'],
+    [hm(21,20),picOf(sus[3]),'Liked 3 photos of '+cn(sus[3]),'In under 2 minutes','r','#fcb045'],
+    [hm(15,15),'📸','Shared 3 photos in private','Instagram Direct','n','#39ff14'],
+    [hm(9,2),'👁','Story viewed by 4 contacts','Close Friends only','n','#39ff14']
   ].filter(Boolean);
   $('actList').innerHTML=ACT.map(function(a){
     var av=a[1].length>4?'<img src="'+a[1]+'" onerror="this.src=WA_DEFAULT_AV">':'<div class="e">'+a[1]+'</div>';
@@ -2542,7 +2583,7 @@ function openLockSheet(c,app){
   var sh=$('lockSheet');sh.classList.toggle('wa',app==='wa');
   var pic=c.profile_pic_url||c.profile_pic_url_hd;
   $('lsAv').src=pic?proxyImg(pic):WA_DEFAULT_AV;
-  $('lsName').textContent=app==='wa'?lvCensor(c.full_name||c.username):(c.full_name||c.username||'user');
+  $('lsName').textContent=app==='wa'?lvName(c.full_name||c.username):(c.full_name||c.username||'user');
   var s=String(c.username||c.full_name||'x'),h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
   $('lsMsgs').textContent=12+(h%38);$('lsPh').textContent=1+((h>>>3)%6);$('lsAu').textContent=1+((h>>>7)%3);$('lsUnread').textContent=2+((h>>>11)%7);
   var w=$('lsWave');if(!w.childNodes.length){var x='';for(var k=0;k<34;k++)x+='<i style="height:'+(5+Math.round(Math.abs(Math.sin(k*1.3))*16))+'px"></i>';w.innerHTML=x;}
@@ -2587,7 +2628,7 @@ function buildPhotos(){
     if(it.f==='vo')return '<span class="tg vo">👁 View once</span>';
     var c=it.c,pc=c&&(c.profile_pic_url||c.profile_pic_url_hd);
     if(!c)return '<span class="tg">📤 Sent in DM</span>';
-    return '<span class="tg">'+(pc?'<img src="'+proxyImg(pc)+'" onerror="this.remove()">':'')+'→ '+(c?lvCensor(c.full_name||c.username):'•••')+'</span>';
+    return '<span class="tg">'+(pc?'<img src="'+proxyImg(pc)+'" onerror="this.remove()">':'')+'→ '+(c?lvName(c.full_name||c.username):'•••')+'</span>';
   }
   var grid=$('phGrid');
   function render(f){
@@ -2620,7 +2661,7 @@ function buildPhotos(){
     var P=D.profile||{},un=D.user||'target',c=it.c;
     var tAv=P.profile_pic_url?proxyImg(P.profile_pic_url_hd||P.profile_pic_url):WA_DEFAULT_AV;
     $('phvAv').src=it.f==='dm'&&c&&c.profile_pic_url?proxyImg(c.profile_pic_url):tAv;
-    $('phvName').textContent=it.f==='dm'&&c?'@'+un+' → '+lvCensor(c.full_name||c.username):'@'+un;
+    $('phvName').textContent=it.f==='dm'&&c?'@'+un+' → '+lvName(c.full_name||c.username):'@'+un;
     $('phvAgo').textContent=it.tm;
     var tg=$('phvTag');tg.className='cfb'+(it.f==='del'?' del':'');tg.textContent=it.f==='del'?'Deleted':it.f==='vo'?'View once':'Sent in DM';
     $('phvImg').src=it.src;
@@ -2628,7 +2669,7 @@ function buildPhotos(){
     $('phvT').textContent=it.f==='del'?'Deleted '+kind+' — recovered':it.f==='vo'?'View-once '+kind+' — captured':'Private '+kind+' sent in DM';
     $('phvTxt').textContent=it.f==='del'?'@'+un+' deleted this '+kind+' right after sending it. We recovered it from the archive.'
       :it.f==='vo'?'Meant to disappear after one view. Our scan saved a copy before it vanished.'
-      :'Sent privately to '+(c?lvCensor(c.full_name||c.username):'someone')+' at '+it.tm+'.'+(it.x?' Flagged as intimate content.':'');
+      :'Sent privately to '+(c?lvName(c.full_name||c.username):'someone')+' at '+it.tm+'.'+(it.x?' Flagged as intimate content.':'');
     $('phView').classList.add('on');vib([15]);vt('photo_open',{f:it.f});
   });}
   $('phvGo').onclick=function(){GS.closePhoto();setTimeout(function(){focusPlan('gallery');},250);};
@@ -2643,7 +2684,7 @@ function buildWaCard(){
   D.waChats=D.waChats||(18+(String(D.phone).length*3)%23);
   // Mesma tela de conversas do lovetrackzap: nome com só o início nítido, prévia borrada, etiquetas
   var MS=['You: are you alone now? 😏','delete this after reading','🎤 Voice message (0:41)','You: I miss you so much','📷 Photo','can you call me later?'];
-  var TM=['01:47','23:12','22:05','Yesterday','Yesterday','Tue'];
+  var TM=[hm(1,47),hm(23,12),hm(22,5),'Yesterday','Yesterday','Tue'];
   var TG=[['del','Deleted'],['ln','Late night'],['sus','Suspicious'],['del','Deleted'],null,['ln','Late night']];
   var UB=[4,2,7,0,0,1];
   var CHK='<svg viewBox="0 0 18 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6l3 3 6-7.5"/><path d="M7 9l1 1 7-8.5"/></svg>';
@@ -2668,8 +2709,9 @@ function buildWaCard(){
     +'<div class="wai-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>Search</div>'
     +'<div class="wai-flt"><span class="on">All</span><span>Unread<b>'+unread+'</b></span><span>Favorites</span><span>Groups</span><span>+</span></div>'
     +'<div class="wai-note">Showing only conversations with <b>suspicious activity</b>. '+(D.waChats*7+113)+' normal chats were filtered out.</div>'
-    +rows+'<div class="wai-more">🔒 '+Math.max(1,D.waChats-6)+' more suspicious chats hidden</div>';
+    +rows+vnHtml(ppl[2%Math.max(ppl.length,1)])+'<div class="wai-more">🔒 '+Math.max(1,D.waChats-6)+' more suspicious chats hidden</div>';
   card.classList.remove('hid');$('waHead').style.display='';
+  vnBind(card);
   card.querySelectorAll('.wai-row').forEach(function(r,i){
     setTimeout(function(){r.classList.add('vis');},200+i*160);
     r.addEventListener('click',function(e){e.stopPropagation();openLockSheet(ppl[+r.getAttribute('data-i')%Math.max(ppl.length,1)],'wa');});
@@ -2678,19 +2720,83 @@ function buildWaCard(){
 }
 window.WA_DEFAULT_AV=WA_DEFAULT_AV;
 
+/* ── Áudio interceptado: voz abafada sintetizada no navegador (sem arquivo), corta em 0:02 ── */
+function vnHtml(c){
+  var p=c&&(c.profile_pic_url||c.profile_pic_url_hd),bars='';
+  for(var b=0;b<34;b++)bars+='<i style="height:'+(5+Math.round(Math.abs(Math.sin(b*1.7)*13)+(b*7)%5))+'px"></i>';
+  return '<div class="vn-wrap" id="vnBox"><div class="vn-k">🎤 Intercepted voice message · from '+(c?lvName(c.full_name||c.username):'•••')+' · '+hm(22,5)+'</div>'
+    +'<div class="vn"><div class="vn-av">'+(p?'<img src="'+proxyImg(p)+'" onerror="this.src=WA_DEFAULT_AV">':'<img src="'+WA_DEFAULT_AV+'">')+'<span>🎤</span></div>'
+    +'<button class="vn-pl" id="vnPlay" aria-label="Play">▶</button><div class="vn-w" id="vnWave">'+bars+'</div><span class="vn-t" id="vnT">0:41</span></div>'
+    +'<div class="vn-lk" id="vnLk"><b>🔒 Decryption paused at 0:02</b><span>The rest of this voice note is still encrypted.</span><button id="vnGo">Finish decryption — Complete Access</button></div></div>';
+}
+function vnSynth(dur,female){
+  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  var ctx=new AC();if(ctx.state==='suspended')ctx.resume();
+  var t0=ctx.currentTime+.05,master=ctx.createGain();master.gain.value=.35;
+  var lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1000;lp.connect(master);master.connect(ctx.destination);
+  var osc=ctx.createOscillator(),f0=female?205:118;osc.type='sawtooth';osc.frequency.setValueAtTime(f0,t0);
+  for(var k=1;k<dur*3;k++)osc.frequency.linearRampToValueAtTime(f0*(.85+Math.random()*.35),t0+k/3);
+  var f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter(),env=ctx.createGain();
+  f1.type=f2.type='bandpass';f1.Q.value=4;f2.Q.value=6;env.gain.setValueAtTime(0,t0);
+  // sílabas: envelope + formantes mudando, com pausas curtas como fala
+  var t=t0;while(t<t0+dur-.3){var L=.09+Math.random()*.16;
+    f1.frequency.setValueAtTime((female?700:520)+Math.random()*400,t);f2.frequency.setValueAtTime((female?1500:1100)+Math.random()*700,t);
+    env.gain.linearRampToValueAtTime(.9,t+.03);env.gain.linearRampToValueAtTime(.05,t+L);t+=L+(Math.random()<.2?.18:.03);}
+  env.gain.linearRampToValueAtTime(0,t0+dur-.25);
+  osc.connect(f1);osc.connect(f2);f1.connect(env);f2.connect(env);env.connect(lp);
+  var nb=ctx.createBuffer(1,Math.floor(ctx.sampleRate*dur),ctx.sampleRate),nd=nb.getChannelData(0);for(var i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*.05;
+  var ns=ctx.createBufferSource();ns.buffer=nb;ns.connect(master);
+  var gl=ctx.createOscillator(),gg=ctx.createGain();gl.type='square';gl.frequency.value=90;gg.gain.setValueAtTime(0,t0);
+  [[.25,.22],[.16,.11],[.07,.03]].forEach(function(x){gg.gain.setValueAtTime(.22,t0+dur-x[0]);gg.gain.setValueAtTime(0,t0+dur-x[1]);});
+  gl.connect(gg);gg.connect(master);
+  osc.start(t0);ns.start(t0);gl.start(t0);osc.stop(t0+dur);gl.stop(t0+dur);
+  setTimeout(function(){try{ctx.close();}catch(e){}},(dur+.6)*1000);
+}
+function vnBind(card){
+  var box=$('vnBox'),vb=$('vnPlay');if(!box||!vb)return;
+  box.addEventListener('click',function(e){e.stopPropagation();});
+  vb.addEventListener('click',function(){
+    if(vb._on)return;vb._on=1;vb.textContent='❚❚';vt('voice_play');
+    try{vnSynth(2.6,oppGender(D.gen)==='female');}catch(e){}
+    var bars=card.querySelectorAll('#vnWave i'),n=Math.round(bars.length*.15),st=Date.now();
+    (function step(){
+      var p=Math.min(1,(Date.now()-st)/2600),on=Math.round(p*n);
+      for(var i=0;i<bars.length;i++)bars[i].classList.toggle('on',i<on);
+      $('vnT').textContent='0:0'+Math.min(2,Math.floor(p*3));
+      if(p<1){requestAnimationFrame(step);return;}
+      vb.textContent='🔒';$('vnLk').classList.add('on');vib([30,40,30]);vt('voice_locked');
+    })();
+  });
+  $('vnGo').addEventListener('click',function(){focusPlan('voice');});
+}
+
 /* ── Inovações do relatório ───────────────────── */
 function buildInnov(){
   var P=D.profile||{},un=D.user||'target',he=D.gen==='male'?'he':'she';
   var sus=filterPersonAccounts(D.contacts.length?D.contacts:D.followers);
   var real=sus.filter(function(c){return !c._fake;}),pool=real.length>=3?real:sus;
   function pic(c){var u=c&&(c.profile_pic_url||c.profile_pic_url_hd);return u?proxyImg(u):WA_DEFAULT_AV;}
-  function cn(c){return c?lvCensor(c.full_name||c.username):'•••';}
+  function cn(c){return c?lvName(c.full_name||c.username):'•••';}
   var tAv=P.profile_pic_url?proxyImg(P.profile_pic_url_hd||P.profile_pic_url):WA_DEFAULT_AV;
   var sd=0,su=String(un);for(var k=0;k<su.length;k++)sd=(sd*31+su.charCodeAt(k))>>>0;
 
   // Com quem mais conversa (pessoas reais primeiro)
   $('rankTitle').textContent='👥 Who @'+un+' talks to most';
   var PC=[34,22,15,9,6],base=180+(sd%140);
+  // Seguidos recentes: a API devolve os seguidos do mais novo para o mais antigo, então a ordem é real
+  try{
+    var fol=readFollowing(),want=oppGender(D.gen);
+    if(!P.is_private&&ls('stories_source')==='following'&&fol.length>=8&&window.InstaPeople){
+      var rf=fol.slice(0,80).filter(function(c){return c&&(c.profile_pic_url||c.profile_pic_url_hd)&&!InstaPeople.isFake(c)&&InstaPeople.guessGender(c,true)===want;}).slice(0,4);
+      if(rf.length>=2){
+        var RL=['Newest follow','2nd newest','3rd newest','4th newest'];
+        $('rfSub').innerHTML='Out of the <b>'+fmt(P.following_count||fol.length)+' accounts</b> @'+un+' follows, these are the newest '+(want==='female'?'women':'men')+' '+he+' started following.';
+        $('rfList').innerHTML=rf.map(function(c,i){return '<div class="rf"><img src="'+pic(c)+'" onerror="this.src=WA_DEFAULT_AV"><div class="rf-b"><b>'+cn(c)+'</b><small>'+RL[i]+' · from the real following list</small></div><span class="rf-tg'+(i===0?' n':'')+'">'+(i===0?'NEW':'RECENT')+'</span></div>';}).join('');
+        $('rfFt').innerHTML='🔒 Exact dates, who followed back and their DMs — in Complete Access';
+        $('rfCard').classList.remove('hid');
+      }
+    }
+  }catch(e){}
   $('rankList').innerHTML=pool.slice(0,5).map(function(c,i){
     return '<div class="rk"><span class="rk-n">'+(i+1)+'</span><img src="'+pic(c)+'" onerror="this.src=WA_DEFAULT_AV"><div class="rk-b"><div class="rk-t"><span>'+cn(c)+'</span><small>'+Math.round(base*PC[i]/10)+' msgs · '+PC[i]+'%</small></div><div class="rk-bar"><i data-w="'+Math.round(PC[i]/PC[0]*100)+'"></i></div></div></div>';
   }).join('');
@@ -2741,21 +2847,38 @@ function buildInnov(){
 
   // Locais dos últimos 7 dias + pinos no mapa
   var g=null;try{g=JSON.parse(ls('userGeo')||'null');}catch(e){}
-  var city=(g&&g.city)||'Home area',kmA=(2+(sd%40)/10).toFixed(1),kmB=(4+(sd%55)/10).toFixed(1),kmC=(5+(sd%70)/10).toFixed(1);
+  var city=(g&&g.city)||'Home area',kA=2+(sd%40)/10,kB=4+(sd%55)/10,kC=5+(sd%70)/10;
+  function dist(km){return useMiles()?(km*0.621).toFixed(1)+' mi':km.toFixed(1)+' km';}
   var LC=[
-    ['❓','#ff3b30','Unknown address','Sat 2:14 AM · '+kmA+' km away · stayed 2h 40m','SUSPICIOUS'],
-    ['🏨','#ff3b30','<span class="bl">Motel Paradise</span>','Wed 3:05 PM · '+kmC+' km away · 1h 12m','SUSPICIOUS'],
-    ['🍸','#f59e0b','<span class="bl">Lounge bar</span>','Fri 11:38 PM · '+kmB+' km away','LATE NIGHT'],
+    ['❓','#ff3b30','Unknown address','Sat '+hm(2,14)+' · '+dist(kA)+' away · stayed 2h 40m','SUSPICIOUS'],
+    ['🏨','#ff3b30','<span class="bl">Motel Paradise</span>','Wed '+hm(15,5)+' · '+dist(kC)+' away · 1h 12m','SUSPICIOUS'],
+    ['🍸','#f59e0b','<span class="bl">Lounge bar</span>','Fri '+hm(23,38)+' · '+dist(kB)+' away','LATE NIGHT'],
     ['🏠','#3b82f6',city,'Most nights · home area',''],
-    ['💼','#22c55e','Work area','Mon–Fri · 9 AM–6 PM','']
+    ['💼','#22c55e','Work area','Mon–Fri · '+hm(9,0)+'–'+hm(18,0),'']
   ];
-  $('locList').innerHTML=LC.map(function(x){
-    return '<div class="lc-row"><span class="lc-ic" style="background:'+x[1]+'22">'+x[0]+'</span><div class="lc-tx"><b>'+x[2]+'</b><small>'+x[3]+'</small></div>'
+  $('locList').innerHTML=LC.map(function(x,i){
+    return '<div class="lc-row"><span class="lc-ic" style="background:'+x[1]+'22">'+x[0]+'</span><div class="lc-tx"><b id="lcT'+i+'">'+x[2]+'</b><small id="lcS'+i+'">'+x[3]+'</small></div>'
       +(x[4]?'<span class="lc-tg" style="color:'+x[1]+';background:'+x[1]+'1a">'+x[4]+'</span>':'')+'</div>';
   }).join('');
+  // Bairros reais em volta da cidade do lead, na distância e direção de cada ponto (reverse geocoding gratuito do navegador)
+  if(g&&g.lat&&g.lon&&window.fetch){
+    [[0,kA,(sd%360)],[1,kC,((sd>>3)%360)],[2,kB,((sd>>6)%360)]].forEach(function(p){
+      var br=p[2]*Math.PI/180,la=+g.lat+p[1]*Math.cos(br)/111,lo=+g.lon+p[1]*Math.sin(br)/(111*Math.cos(g.lat*Math.PI/180));
+      var ctl=window.AbortController?new AbortController():null;if(ctl)setTimeout(function(){ctl.abort();},4000);
+      fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+la.toFixed(4)+'&longitude='+lo.toFixed(4)+'&localityLanguage=en',ctl?{signal:ctl.signal}:{})
+        .then(function(r){return r.json();}).then(function(j){
+          var adm=((j.localityInfo||{}).administrative||[]).filter(function(a){return a.name&&a.name!==j.city&&a.name!==j.principalSubdivision&&a.name!==j.countryName;});
+          adm.sort(function(a,b){return (b.adminLevel||0)-(a.adminLevel||0);});
+          var nb=(adm[0]&&adm[0].name)||(j.locality!==city&&j.locality)||'';
+          if(!nb||nb.length>34)return;
+          if(p[0]===0)$('lcT0').textContent='Unknown address — '+nb;
+          else $('lcS'+p[0]).textContent+=' · '+nb;
+        }).catch(function(){});
+    });
+  }
   try{
     var ovl=$('gpsCard').querySelector('div[style*="inset:0"]');
-    [[24,38,'SAT 2:14 AM'],[74,64,'WED 3:05 PM'],[66,26,'FRI 11:38 PM']].forEach(function(p){
+    [[24,38,'SAT '+hm(2,14)],[74,64,'WED '+hm(15,5)],[66,26,'FRI '+hm(23,38)]].forEach(function(p){
       var d=document.createElement('div');d.className='gpin';d.style.left=p[0]+'%';d.style.top=p[1]+'%';d.innerHTML='<span>'+p[2]+'</span><i></i>';ovl.appendChild(d);
     });
   }catch(e){}
@@ -2769,6 +2892,7 @@ function buildInnov(){
   setTimeout(function(){$('pdfPages').classList.add('open');},900);
   // Sumário: o começo legível, o resto some no borrado
   var dms=D.dms||20,p2=3+Math.max(3,Math.round(dms/7)),p3=p2+3,p4=p3+(D.phone?4:0),p5=p4+3,p6=p5+2;
+  pages=Math.max(pages,p6+3);
   var TOC=[['Instagram DMs ('+dms+' conversations)',3],['Deleted messages ('+(D.del||5)+')',p2],D.phone?['WhatsApp chats ('+(D.waChats||20)+')',p3]:null,['Photos & videos ('+(D.ph||30)+')',p4],['Close Friends & secret accounts',p5],['Locations — last 7 days',p6],['Timeline of suspicious activity',pages-1]].filter(Boolean);
   $('pdfToc').innerHTML='<div class="k">CONTENTS</div>'+TOC.map(function(r,i){
     var bl=i<2?0:Math.min(4,(i-1)*1.3);
@@ -3184,6 +3308,12 @@ var Live={
 var IG_B=['linear-gradient(45deg,#f09433,#dc2743,#bc1888)','✉'],WA_B=['#25D366','✓'];
 function lvWho(){return D.gen==='male'?'his':'her';}
 function lvCensor(s){s=String(s||'').split(/[\s|•]/)[0];return s.length<=3?s+'•••':s.slice(0,3)+'•••';}
+function leadCC(){var c=String(ls('userCountryCode')||'').toUpperCase();return c||(D.phoneDdi==='1'?'US':'');}
+function useMiles(){return /^(US|GB|LR|MM)$/.test(leadCC());}
+function use12h(){return /^(US|CA|AU|NZ|PH|IN|PK|EG|SA)$/.test(leadCC());}
+function hm(h,m){var mm=(m<10?'0':'')+m;return use12h()?(h%12||12)+':'+mm+' '+(h<12?'AM':'PM'):(h<10?'0':'')+h+':'+mm;}
+// Nome censurado + inicial do sobrenome: dois "Leonardo" viram "Leo••• R." e "Leo••• P."
+function lvName(s){var t=String(s||'').replace(/[|•]/g,' ').trim().split(/\s+/),l=t.length>1?t[t.length-1].replace(/[^A-Za-zÀ-ÿ]/g,''):'';return lvCensor(t[0])+(l?' '+l.charAt(0).toUpperCase()+'.':'');}
 function lvPhone(){var p=String(D.phone||'');return p?((D.phoneFlag?D.phoneFlag+' ':'')+'+'+(D.phoneDdi||p.slice(0,2))+' ••••• '+p.slice(-4)):'';}
 function lvPerson(i){var l=filterPersonAccounts(D.contacts.length?D.contacts:D.followers);return l.length?l[i%l.length]:null;}
 function lvPic(c){var u=c&&(c.profile_pic_url||c.profile_pic_url_hd);return u?proxyImg(u):'';}
@@ -3205,13 +3335,13 @@ function startNotifBanners(){
   var geo=null;try{geo=JSON.parse(ls('userGeo')||'null');}catch(e){}
   var city=geo&&geo.city;
   var feed=[
-    function(){var c=lvPerson(0);return c&&{img:lvPic(c),badge:IG_B,t:'New DM: '+lvCensor(c.full_name||c.username)+' → @'+un,s:'🔒 Message hidden · sent 2 min ago',r:'NEW',red:true};},
-    function(){var c=lvPerson(1);return{icon:'🗑️',t:(3+(D.del||4)%5)+' deleted messages recovered',s:'Conversation with '+(c?lvCensor(c.full_name||c.username):'•••')+' · last night',r:'FOUND'};},
+    function(){var c=lvPerson(0);return c&&{img:lvPic(c),badge:IG_B,t:'New DM: '+lvName(c.full_name||c.username)+' → @'+un,s:'🔒 Message hidden · sent 2 min ago',r:'NEW',red:true};},
+    function(){var c=lvPerson(1);return{icon:'🗑️',t:(3+(D.del||4)%5)+' deleted messages recovered',s:'Conversation with '+(c?lvName(c.full_name||c.username):'•••')+' · last night',r:'FOUND'};},
     function(){return city&&{icon:'📍',t:'Location locked: '+city,s:'Last active 6 min ago · ±1.2 km',r:'GPS'};},
-    function(){var c=lvPerson(2);return c&&{img:lvPic(c),badge:WA_B,t:'Voice note intercepted 🎤 0:41',s:'WhatsApp · from '+lvCensor(c.full_name||c.username),r:'NEW',red:true};},
+    function(){var c=lvPerson(2);return c&&{img:lvPic(c),badge:WA_B,t:'Voice note intercepted 🎤 0:41',s:'WhatsApp · from '+lvName(c.full_name||c.username),r:'NEW',red:true};},
     function(){return{icon:'📸',badge:IG_B,t:'Hidden archive unlocked',s:(D.ph?Math.max(6,Math.round(D.ph/9)):12)+' archived photos & stories',r:'FOUND'};},
-    function(){var c=lvPerson(3);return c&&{img:lvPic(c),badge:IG_B,t:'"Close Friends" list found',s:'3 people · '+lvCensor(c.full_name||c.username)+' is on it',r:'FOUND',red:true};},
-    function(){var c=lvPerson(4);return{img:p.profile_pic_url?proxyImg(p.profile_pic_url_hd||p.profile_pic_url):'',icon:'🟢',badge:IG_B,t:'@'+un+' is online now',s:'Typing to '+(c?lvCensor(c.full_name||c.username):'someone')+'…',r:'LIVE',red:true};}
+    function(){var c=lvPerson(3);return c&&{img:lvPic(c),badge:IG_B,t:'"Close Friends" list found',s:'3 people · '+lvName(c.full_name||c.username)+' is on it',r:'FOUND',red:true};},
+    function(){var c=lvPerson(4);return{img:p.profile_pic_url?proxyImg(p.profile_pic_url_hd||p.profile_pic_url):'',icon:'🟢',badge:IG_B,t:'@'+un+' is online now',s:'Typing to '+(c?lvName(c.full_name||c.username):'someone')+'…',r:'LIVE',red:true};}
   ];
   var i=0;
   function loop(){
