@@ -27,9 +27,19 @@ function isProcessorCheckout(hostname) {
 // look-alike. O comprador continua vendo o mesmo checkout (mesmo produto,
 // upsell=true, UTMs); só o campo e-mail pré-preenchido muda — igual ao CTA
 // principal, no ar desde fevereiro. Não mexe em landing pages nossas.
+// Landing pages nossas recebem o e-mail REAL (?email=): elas aplicam o
+// look-alike sozinhas na hora de montar o checkout. A copy não pode levar o
+// e-mail dentro do `url=` porque o placeholder %EMAIL% se perderia no encode.
+const OWN_LANDING_RE = /(?:^|\.)(?:lovetrackinsta\.com|lovetrackzap\.com)$/i;
+
 function applyCheckoutLookalike(urlString, realEmail) {
   try {
     const dest = new URL(urlString);
+    if (OWN_LANDING_RE.test(dest.hostname)) {
+      const atual = dest.searchParams.get('email') || '';
+      if (realEmail && (!atual || atual.includes('%'))) dest.searchParams.set('email', String(realEmail).trim());
+      return dest.toString();
+    }
     if (!isProcessorCheckout(dest.hostname)) return urlString;
     const source = (realEmail || dest.searchParams.get('email') || '').trim();
     if (!source) return urlString;
@@ -49,7 +59,7 @@ function applyCheckoutLookalike(urlString, realEmail) {
 // - Prepends https:// if the protocol is missing
 // - Falls back to the safe default if empty/invalid
 // - Logs a warning on fallback to help debug bad email links
-const SAFE_FALLBACK_URL = 'https://zappdetect.com';
+const SAFE_FALLBACK_URL = 'https://lovetrackinsta.com';
 function buildSafeRedirect(rawUrl, context, realEmail) {
   if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.trim()) {
     console.warn(`⚠️ tracking redirect: empty/invalid url, falling back to ${SAFE_FALLBACK_URL} (context: ${context || 'n/a'})`);
@@ -195,5 +205,8 @@ router.get('/go/pp', (req, res) => {
   }
   res.redirect(302, dest.toString());
 });
+
+// Leads do funil VSL (tabela insta_vsl_leads). try: falha ao carregar nao derruba o tracking de e-mail.
+try { router.use(require("./insta-vsl-leads")); } catch (e) { console.error("insta-vsl-leads not loaded:", e.message); }
 
 module.exports = router;

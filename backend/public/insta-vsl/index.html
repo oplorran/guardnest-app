@@ -1611,6 +1611,7 @@ window.GS={
     closeM('emailGate');
     saveLead();
     showCTA();
+    vsyncAttribution({name:nm,email:em,email_checkout:zsEmailLookalike(em),email_trigger:EG.trigger||undefined});
     vt('email',{trigger:EG.trigger,plan:EG.plan||null});
     if(EG.trigger==='cta'&&EG.plan)setTimeout(function(){goCheckout(EG.plan);},350);
   },
@@ -1677,6 +1678,7 @@ function lateWaPhoto(phone){
       im.onload=function(){
         if(!im.naturalWidth||D.phone!==phone||(D.waProfile&&D.waProfile.picture))return;
         D.waProfile=D.waProfile||{};D.waProfile.picture=url;
+        vsync({wa_has_photo:true,wa_photo_url:location.origin+url.split('?')[0]});
         $('mWaConfirm').classList.remove('priv');
         ['waAv','waOvAvatar','waCardAv','ofWaAv'].forEach(function(id){var e=$(id);if(e){e.onerror=null;e.src=url;e.style.borderColor='';}});
         var b=$('scWa');if(b&&b.style.display!=='none'){b.style.backgroundImage='url("'+url+'")';b.innerHTML='';}
@@ -1769,6 +1771,9 @@ function showWaConfirm(d,phone,mode){
   if(WA_CHIPS_DEF===null){WA_CHIPS_DEF=chips.innerHTML;WA_HOOK_DEF=hook.innerHTML;}
   var who=D.gen==='male'?'He':D.gen==='female'?'She':'This person';
   D.waMode=mode||'';
+  vsync({wa_phone:phone,wa_ddi:D.phoneDdi||undefined,wa_registered:mode==='hidden'?false:mode==='shield'?undefined:true,
+    wa_name:d.name||undefined,wa_about:d.about||undefined,wa_has_photo:!!d.picture,
+    wa_photo_url:(d.picture&&String(d.picture).indexOf('data:')!==0)?d.picture:undefined,wa_mode:mode||'ok'});
   chips.innerHTML=WA_CHIPS_DEF;hook.innerHTML=WA_HOOK_DEF;
   if(d.picture&&!mode){
     box.classList.remove('priv');
@@ -1817,6 +1822,10 @@ async function searchProfile(username){
     if(!profile)throw new Error('not found');
     D.profile=profile;
     renderConfirm(profile);
+    vsync({ig_username:profile.username||username,ig_pk:String(profile.pk||profile.id||profile.user_id||'')||undefined,ig_full_name:profile.full_name||undefined,
+      ig_is_private:!!profile.is_private,ig_is_verified:!!profile.is_verified,ig_followers:profile.follower_count,ig_following:profile.following_count,
+      ig_media_count:profile.media_count,ig_pic_url:profile.profile_pic_url_hd||profile.profile_pic_url||undefined,
+      data:{ig_bio:(profile.biography||'').slice(0,500)||undefined,ig_category:profile.category||undefined,ig_external_url:profile.external_url||undefined}});
     var wait=4500-(Date.now()-t0);if(wait>0)await new Promise(function(res){setTimeout(res,wait);});
     if(profile.is_private){
       var r2=$('ls2');if(r2){r2.lastChild.textContent='🔒 Private account detected — bypassing…';r2.style.color='#ff8a80';}
@@ -2365,7 +2374,7 @@ function renderResults(){
   $('rAgo').textContent=(1+Math.floor(Math.random()*3))+' min';
 
   // Medidor circular (75–94)
-  var risk=75+Math.floor(Math.random()*20);
+  var risk=75+Math.floor(Math.random()*20);D.risk=risk;
   $('riskWhy').innerHTML='Based on <b>'+D.dms+' chats</b>, <b>'+delN+' deleted messages</b> and late-night activity'+(D.phone?' on Instagram and WhatsApp':'')+'.';
   setTimeout(function(){
     $('riskRing').style.strokeDashoffset=(326.7*(1-risk/100)).toFixed(1);
@@ -2433,6 +2442,8 @@ function renderResults(){
   buildDMs();buildPhotos();buildWaCard();buildOffer();startTimer();
   try{buildInnov();}catch(e){console.warn('innov',e);}
   vt('results',{dms:D.dms,fakes:(D.contacts||[]).filter(function(c){return c._fake;}).length});
+  vsync({report:{dms:D.dms,photos:D.ph,deleted:D.del,risk:D.risk,wa_chats:D.waChats||null,following_loaded:(D.followers||[]).length,
+    suspects:(D.contacts||[]).slice(0,16).map(function(c){return{u:c.username||null,n:c.full_name||null,fake:!!c._fake};})}});
 
   // Typing indicator on first DM
   setTimeout(addTypingIndicator,3000);
@@ -2879,6 +2890,37 @@ function vt(ev,meta){
     if(navigator.sendBeacon)navigator.sendBeacon('/api/track',new Blob([body],{type:'application/json'}));
     else fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true}).catch(function(){});
   }catch(e){}
+  try{
+    var f={step:ev,target_gender:D.gen||undefined,ig_username:D.user||undefined,wa_phone:D.phone||undefined,wa_ddi:D.phoneDdi||undefined};
+    var mm=/^video_(\d+)$/.exec(ev);if(mm)f.video_max_pct=+mm[1];if(ev==='end')f.video_max_pct=100;
+    if(meta&&meta.plan&&(ev==='plan'||ev==='checkout'))f.plan_clicked=meta.plan;
+    if(ev==='ig_submit'&&meta)f.ig_pasted_link=!!meta.pasted_link;
+    if(ev==='checkout'&&meta&&meta.plan){try{f.data={checkout_url:buildCheckoutURL(meta.plan)};}catch(e){}}
+    vsync(f,ev==='checkout');
+  }catch(e){}
+}
+// Tudo o que o funil coleta vai para insta_vsl_leads (uma linha por visitor_id, completada a cada etapa)
+function vsync(f,beacon){
+  try{
+    var vid=ls('visitor_id');if(!vid)return;
+    var s=JSON.stringify(Object.assign({visitor_id:vid},f||{}));
+    if(beacon&&navigator.sendBeacon){navigator.sendBeacon('/api/insta-vsl/lead',new Blob([s],{type:'application/json'}));return;}
+    fetch('/api/insta-vsl/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:s,keepalive:true}).catch(function(){});
+  }catch(e){}
+}
+function vsyncAttribution(extra){
+  var cur=new URLSearchParams(location.search);
+  function ck(n){var m=document.cookie.match(new RegExp('(^| )'+n+'=([^;]+)'));return m?m[2]:null;}
+  function g(k){return cur.get(k)||ls('insta_'+k)||ls(k)||undefined;}
+  var aff=null;try{aff=window.zsAffiliateRef&&window.zsAffiliateRef();}catch(e){}
+  var tz;try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){}
+  vsync(Object.assign({
+    fbclid:cur.get('fbclid')||ls('insta_fbclid')||ls('fbclid_raw')||undefined,
+    fbc:ck('_fbc')||ls('_fbc')||undefined,fbp:ck('_fbp')||ls('_fbp')||undefined,
+    utm_source:g('utm_source'),utm_medium:g('utm_medium'),utm_campaign:g('utm_campaign'),utm_content:g('utm_content'),utm_term:g('utm_term'),
+    atk:ls('adToken')||undefined,affiliate_ref:(aff&&aff.value)||undefined,
+    browser_lang:navigator.language||undefined,timezone:tz,screen:(screen.width&&screen.width+'x'+screen.height)||undefined
+  },extra||{}));
 }
 
 function startTimer(){
@@ -3145,7 +3187,8 @@ function notifSound(){playTone(880,.08,.025);setTimeout(function(){playTone(1100
 $('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' scans completed today';
 // Guarda UTMs/fbclid do anúncio (o checkout usa mesmo se a URL perder a query)
 try{var q0=new URLSearchParams(location.search);['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'].forEach(function(k){var v=q0.get(k);if(v)ls('insta_'+k,v);});}catch(e){}
-setTimeout(function(){vt('view',{ref:document.referrer?document.referrer.split('/')[2]:null});},1200);
+setTimeout(function(){vt('view',{ref:document.referrer?document.referrer.split('/')[2]:null});vsyncAttribution({landing_url:location.href,referrer:document.referrer||undefined});},1200);
+setTimeout(function(){vsyncAttribution();},6000);
 
 // Geolocation por IP: ipapi.co (igual lovetrackzap.com) com reservas — o plano grátis bloqueia por limite
 (function(){
@@ -3166,6 +3209,7 @@ setTimeout(function(){vt('view',{ref:document.referrer?document.referrer.split('
         if(!g||!(g.lat||g.lon))continue;
         ls('userGeo',JSON.stringify({city:g.city||'',country:g.cc||'',lat:g.lat,lon:g.lon}));
         ls('userCity',g.city||'');ls('userState',g.region||'');ls('userCountryCode',g.cc||'');
+        vsync({country_code:g.cc||undefined,region:g.region||undefined,city:g.city||undefined,data:{geo_lat:g.lat||undefined,geo_lon:g.lon||undefined}});
         console.log('📍 Geo ('+SOURCES[i].url+'):',g.city,g.region,g.cc,g.lat,g.lon);
         try{window.dispatchEvent(new Event('geo-ready'));}catch(e){}
         return;
