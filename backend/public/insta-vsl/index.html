@@ -202,6 +202,25 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .pc-stats b{display:block;font-size:17px;font-weight:800;margin-bottom:3px}
 .pc-stats span{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 .pc-warn{font-size:12px;color:rgba(255,160,60,.65);margin-bottom:18px;line-height:1.5}
+/* WhatsApp com foto escondida (privacidade "Meus contatos") */
+.wa-av-wrap{position:relative;width:88px;height:88px;margin:0 auto 14px}
+.wa-av-wrap .pc-avatar{margin:0}
+.wa-av-wrap::before{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(255,59,48,.55);opacity:0;pointer-events:none}
+.wa-lock{position:absolute;right:-2px;bottom:0;width:30px;height:30px;border-radius:50%;background:#ff3b30;border:3px solid #1a1630;display:none;align-items:center;justify-content:center;font-size:13px;box-shadow:0 0 14px rgba(255,59,48,.6)}
+.wa-chips{display:none;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}
+.wa-chips span{font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:rgba(255,255,255,.7)}
+.wa-chips .ok{color:#25D366;border-color:rgba(37,211,102,.3);background:rgba(37,211,102,.08)}
+.wa-hook{display:none;margin:0 0 16px;padding:12px 14px;border-radius:14px;font-size:12.5px;line-height:1.5;color:rgba(255,255,255,.7);text-align:left;background:linear-gradient(135deg,rgba(255,59,48,.1),rgba(200,80,192,.08));border:1px solid rgba(255,59,48,.22)}
+.wa-hook b{color:#fff}
+#mWaConfirm.priv .wa-av-wrap::before{opacity:1;animation:rdPulseSm 1.8s ease-out infinite}
+#mWaConfirm.priv .wa-lock{display:flex}
+#mWaConfirm.priv .wa-chips{display:flex}
+#mWaConfirm.priv .wa-hook{display:block}
+#mWaConfirm.priv .pc-warn{display:none}
+#mWaConfirm.priv .pc-avatar{background:linear-gradient(#6a7175,#6a7175) padding-box,linear-gradient(135deg,#ff3b30,#c850c0) border-box}
+@keyframes rdPulseSm{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+.ov-lock{position:relative;display:inline-block}
+.ov-lock::after{content:'🔒';position:absolute;right:-4px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:#ff3b30;font-size:8px;display:flex;align-items:center;justify-content:center;border:2px solid #0b0b14}
 .btn-ghost{
   display:block;width:100%;margin-top:10px;padding:13px;
   background:transparent;border:1.5px solid rgba(255,255,255,.1);
@@ -569,13 +588,15 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <!-- Confirm WhatsApp profile -->
 <div id="mWaConfirm" class="modal-overlay">
   <div class="modal-box">
-    <img class="pc-avatar" id="waAv" src="" alt="whatsapp profile" style="border-color:rgba(37,211,102,.4)">
+    <div class="wa-av-wrap"><img class="pc-avatar" id="waAv" src="" alt="whatsapp profile" style="border-color:rgba(37,211,102,.4)"><span class="wa-lock">🔒</span></div>
     <div class="pc-name" id="waName">—</div>
     <div class="pc-user" id="waPhone">+—</div>
     <div id="waAbout" style="font-size:12px;color:var(--dim);margin-bottom:14px;font-style:italic"></div>
+    <div class="wa-chips"><span class="ok">✓ Active account</span><span>🔒 Photo: contacts only</span><span>👁 Last seen: hidden</span></div>
+    <div class="wa-hook">This person hides their photo from strangers. <b>People who hide their photo usually hide more</b> — we'll extract it once you're in.</div>
     <p class="pc-warn">⚠️ Confirm this is the correct WhatsApp account.</p>
     <h2 class="m-title" style="margin-bottom:14px">Is this the right person?</h2>
-    <button class="m-btn" onclick="GS.confirmWa()" style="background:linear-gradient(135deg,#25D366,#128C7E)">✓ Yes, Confirm</button>
+    <button class="m-btn" id="waYes" onclick="GS.confirmWa()" style="background:linear-gradient(135deg,#25D366,#128C7E)">✓ Yes, Confirm</button>
     <button class="btn-ghost" onclick="GS.confirmWaNo()">No, try another number</button>
   </div>
 </div>
@@ -978,7 +999,8 @@ window.GS={
     var ddi=$('ddiSelect').value.replace('+','');
     // Se o usuário já digitou o DDI no campo, não duplica
     var fullPhone=digits.indexOf(ddi)===0?digits:ddi+digits;
-    D.phone=fullPhone;D.phoneDdi=ddi;D.phoneLocal=digits;
+    D.phone=fullPhone;D.phoneDdi=ddi;D.phoneLocal=fullPhone.slice(ddi.length);
+    try{var opt=$('ddiSelect').options[$('ddiSelect').selectedIndex];D.phoneFlag=(opt.text.split(' ')[0]||'');}catch(e){D.phoneFlag='';}
     ls('targetPhone',fullPhone);D.done['wa']=true;
     closeM('mWa');
     searchWhatsApp(fullPhone);
@@ -1102,6 +1124,15 @@ document.addEventListener('keydown',function(e){
 });
 
 /* ═══ SEARCH WHATSAPP (real API) ═════════════════ */
+// Número no formato que o WhatsApp mostra para quem não é contato: bandeira + DDI + local agrupado
+function fmtPhoneFull(){
+  var ddi=String(D.phoneDdi||''),loc=String(D.phoneLocal||''),f;
+  if(ddi==='55'&&(loc.length===11||loc.length===10))f=loc.slice(0,2)+' '+loc.slice(2,loc.length-4)+'-'+loc.slice(-4);
+  else if(ddi==='1'&&loc.length===10)f='('+loc.slice(0,3)+') '+loc.slice(3,6)+'-'+loc.slice(6);
+  else if(loc.length>7)f=loc.slice(0,loc.length-7)+' '+loc.slice(-7,-4)+' '+loc.slice(-4);
+  else f=loc;
+  return ((D.phoneFlag?D.phoneFlag+' ':'')+'+'+ddi+' '+f).trim();
+}
 // O servidor tenta a foto de novo em segundo plano; como no lovetrackzap, pergunta aos 5/15/30/60s e troca na tela
 function lateWaPhoto(phone){
   [5000,15000,30000,60000].forEach(function(t){
@@ -1111,7 +1142,8 @@ function lateWaPhoto(phone){
       im.onload=function(){
         if(!im.naturalWidth||D.phone!==phone||(D.waProfile&&D.waProfile.picture))return;
         D.waProfile=D.waProfile||{};D.waProfile.picture=url;
-        ['waAv','waOvAvatar','waCardAv','ofWaAv'].forEach(function(id){var e=$(id);if(e){e.onerror=null;e.src=url;}});
+        $('mWaConfirm').classList.remove('priv');
+        ['waAv','waOvAvatar','waCardAv','ofWaAv'].forEach(function(id){var e=$(id);if(e){e.onerror=null;e.src=url;e.style.borderColor='';}});
         var b=$('scWa');if(b&&b.style.display!=='none'){b.style.backgroundImage='url("'+url+'")';b.innerHTML='';}
       };
       im.src=url;
@@ -1192,17 +1224,21 @@ async function searchWhatsApp(phone){
       setTimeout(function(){closeM('mLoad');D.done['wa']=false;openM('mWa');},3500);
       return;
     }
-    // Render WhatsApp confirm
-    var av=$('waAv');
+    // Render WhatsApp confirm (sem foto = privacidade "Meus contatos": vira gancho, não erro)
+    var av=$('waAv'),box=$('mWaConfirm'),num=fmtPhoneFull();
     if(d.picture){
+      box.classList.remove('priv');
       av.src=d.picture;
-      av.onerror=function(){this.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="%2325D366" rx="40"/><text x="40" y="52" text-anchor="middle" font-size="32" fill="white" font-weight="bold">'+((d.name||phone).charAt(0).toUpperCase())+'</text></svg>';};
+      av.onerror=function(){this.onerror=null;this.src=WA_DEFAULT_AV;box.classList.add('priv');};
+      $('waYes').textContent='✓ Yes, Confirm';
     }else{
-      av.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="%2325D366" rx="40"/><text x="40" y="52" text-anchor="middle" font-size="32" fill="white" font-weight="bold">'+((d.name||phone).charAt(0).toUpperCase())+'</text></svg>';
+      box.classList.add('priv');
+      av.onerror=null;av.src=WA_DEFAULT_AV;
+      $('waYes').textContent='✓ Yes, that\'s the number';
       lateWaPhoto(phone);
     }
-    $('waName').textContent=d.name||'WhatsApp User';
-    $('waPhone').textContent='+'+phone;
+    $('waName').textContent=d.name||num;
+    $('waPhone').textContent=d.name?num:'WhatsApp account found';
     $('waAbout').textContent=d.about||'';
     openM('mWaConfirm');
   }catch(e){
@@ -1349,9 +1385,9 @@ function showWaOverlay(){
   var wp=D.waProfile||{};
   var avEl=$('waOvAvatar');if(!avEl){console.warn('waOvAvatar not found');return;}
   if(wp.picture){avEl.src=wp.picture;avEl.onerror=function(){this.style.background='#25D366';this.style.display='flex';};}
-  else{avEl.style.background='linear-gradient(135deg,#25D366,#128C7E)';avEl.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%2325D366" rx="20"/><text x="20" y="27" text-anchor="middle" font-size="18" fill="white" font-weight="bold">'+(wp.name||D.phone||'?').charAt(0).toUpperCase()+'</text></svg>';}
+  else{avEl.src=WA_DEFAULT_AV;avEl.style.borderColor='#ff3b30';}
   $('waOvName').textContent=wp.name||'WhatsApp';
-  $('waOvPhone').textContent='+'+D.phone;
+  $('waOvPhone').textContent=fmtPhoneFull()+(wp.picture?'':' · 🔒 photo hidden');
   // Instagram: esconde até ser confirmado
   var igW=$('igOvWrap');if(igW)igW.style.display=D.profile?'flex':'none';
   if(D.profile){
@@ -2068,16 +2104,16 @@ var Live={
 var IG_B=['linear-gradient(45deg,#f09433,#dc2743,#bc1888)','✉'],WA_B=['#25D366','✓'];
 function lvWho(){return D.gen==='male'?'his':'her';}
 function lvCensor(s){s=String(s||'').split(/[\s|•]/)[0];return s.length<=3?s+'•••':s.slice(0,3)+'•••';}
-function lvPhone(){var p=String(D.phone||'');return p?'+'+p.slice(0,4)+' ••••• '+p.slice(-4):'';}
+function lvPhone(){var p=String(D.phone||'');return p?((D.phoneFlag?D.phoneFlag+' ':'')+'+'+(D.phoneDdi||p.slice(0,2))+' ••••• '+p.slice(-4)):'';}
 function lvPerson(i){var l=filterPersonAccounts(D.contacts.length?D.contacts:D.followers);return l.length?l[i%l.length]:null;}
 function lvPic(c){var u=c&&(c.profile_pic_url||c.profile_pic_url_hd);return u?proxyImg(u):'';}
 
 // Depois de confirmar o WhatsApp
 function liveWa(){
   var wp=D.waProfile||{};
-  Live.push(function(){return{img:wp.picture||'',icon:'💬',badge:WA_B,t:'Inside '+lvWho()+' WhatsApp ✓',s:lvPhone()+' · session mirrored',r:'IN'};},2500);
+  Live.push(function(){return{img:(D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV,icon:'💬',badge:WA_B,t:'Inside '+lvWho()+' WhatsApp ✓',s:lvPhone()+' · session mirrored',r:'IN'};},2500);
   Live.push(function(){return{icon:'📥',badge:WA_B,t:'Syncing WhatsApp chats…',s:(18+(String(D.phone).length*3)%23)+' conversations · media included',r:'SYNC'};},22000);
-  Live.push(function(){return{img:wp.picture||'',icon:'🟢',badge:WA_B,t:'"Last seen" bypassed',s:'You\'ll see when '+(D.gen==='male'?'he':'she')+'\'s online — even hidden',r:'ON'};},48000);
+  Live.push(function(){return{img:(D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV,icon:'🟢',badge:WA_B,t:'"Last seen" bypassed',s:'You\'ll see when '+(D.gen==='male'?'he':'she')+'\'s online — even hidden',r:'ON'};},48000);
 }
 // Depois de confirmar o Instagram: login + feed contínuo até o fim do VSL
 function startNotifBanners(){
