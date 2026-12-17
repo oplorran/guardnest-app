@@ -497,6 +497,15 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <div class="spinner"></div>
     <h2 class="m-title" id="loadTitle">Connecting…</h2>
     <p class="m-sub" id="loadSub" style="margin-bottom:0">Locating the profile</p>
+    <div id="loadSteps" style="display:none;text-align:left;margin-top:18px"></div>
+    <div id="loadBarWrap" style="display:none;margin-top:14px">
+      <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden">
+        <div id="loadBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#25D366,#00d4ff);transition:width .6s ease"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:rgba(255,255,255,.35)">
+        <span id="loadHint">Do not close this page</span><span id="loadPct">0%</span>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -688,7 +697,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <script src="/insta-stalker/en/js/instagram-api.js"></script>
 <script src="/insta-stalker/shared/js/face-gender-detector.js"></script>
 <!-- DataProcessor — cópia local (mesmo código do lovetrackinsta.com) -->
-<script src="data-processor.js"></script>
+<script src="/insta-stalker/shared/js/insta-people.js?v=36"></script>
 
 <script>
 (function(){
@@ -876,7 +885,14 @@ window.GS={
     try{ls('espionado_username',D.user);ls('instagram_username',D.user);}catch(e){}
     // Retoma VSL PRIMEIRO (prioridade máxima)
     setTimeout(function(){try{if(D.v)D.v.play();}catch(e){console.warn('play error:',e);}},300);
-    // Depois inicia tudo em background (nada bloqueia o play)
+    // Atualiza WA overlay com dados do Instagram
+    try{
+      var igW=$('igOvWrap');if(igW){igW.style.display='flex';}
+      var igAv=$('igOvAvatar');
+      if(igAv&&D.profile&&D.profile.profile_pic_url)igAv.src=proxyImg(D.profile.profile_pic_url_hd||D.profile.profile_pic_url);
+      var igN=$('igOvName');if(igN)igN.textContent=D.profile.full_name||D.user;
+      var igU=$('igOvUser');if(igU)igU.textContent='@'+D.user;
+    }catch(e){}
     try{vib([50,30,80]);}catch(e){}
     try{notifSound();}catch(e){}
     try{fetchFollowersBackground();}catch(e){console.warn('fetch error:',e);D.followersReady=true;}
@@ -909,15 +925,69 @@ document.addEventListener('keydown',function(e){
 });
 
 /* ═══ SEARCH WHATSAPP (real API) ═════════════════ */
+/* Loading com etapas (prende o lead enquanto a API responde) */
+var LoadSteps={
+  timer:null,idx:0,steps:[],
+  start:function(title,sub,steps){
+    this.stop();this.idx=0;this.steps=steps;
+    $('loadTitle').textContent=title;$('loadSub').textContent=sub;
+    var w=$('loadSteps');w.style.display='block';
+    w.innerHTML=steps.map(function(s,i){
+      return '<div class="ls-row" id="ls'+i+'" style="display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px;color:rgba(255,255,255,.3);transition:color .3s">'
+        +'<span class="ls-ic" style="width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.12);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px"></span>'
+        +'<span>'+s+'</span></div>';
+    }).join('');
+    $('loadBarWrap').style.display='block';this.setPct(3);
+    this.activate(0);
+    var self=this;
+    // avança 1 etapa a cada ~2.2s, mas nunca marca a última sozinho
+    this.timer=setInterval(function(){
+      if(self.idx<self.steps.length-2){self.done(self.idx);self.activate(self.idx+1);}
+      else{ // fica "trabalhando" na penúltima, barra anda devagar
+        var p=parseInt($('loadPct').textContent)||0;if(p<88)self.setPct(p+1);
+        $('loadHint').textContent=['Do not close this page','Almost there…','Bypassing security layer…','Still working — this can take a few seconds'][Math.floor(Date.now()/3000)%4];
+      }
+    },2200);
+  },
+  activate:function(i){
+    this.idx=i;var r=$('ls'+i);if(!r)return;
+    r.style.color='#fff';
+    r.querySelector('.ls-ic').style.cssText+=';border-color:#25D366;border-top-color:transparent;animation:spin .8s linear infinite';
+    this.setPct(Math.round((i+.5)/this.steps.length*85));
+  },
+  done:function(i){
+    var r=$('ls'+i);if(!r)return;
+    r.style.color='rgba(255,255,255,.75)';
+    var ic=r.querySelector('.ls-ic');ic.style.animation='none';ic.style.border='none';ic.style.background='#25D366';ic.textContent='✓';ic.style.color='#000';
+  },
+  setPct:function(p){$('loadBar').style.width=p+'%';$('loadPct').textContent=p+'%';},
+  finish:async function(){
+    clearInterval(this.timer);
+    for(var i=this.idx;i<this.steps.length;i++){this.done(i);this.setPct(Math.round((i+1)/this.steps.length*100));await new Promise(function(r){setTimeout(r,350);});}
+    this.setPct(100);await new Promise(function(r){setTimeout(r,400);});
+  },
+  stop:function(){clearInterval(this.timer);this.timer=null;var w=$('loadSteps');if(w){w.style.display='none';w.innerHTML='';}var b=$('loadBarWrap');if(b)b.style.display='none';}
+};
+
 async function searchWhatsApp(phone){
   openM('mLoad');
-  $('loadTitle').textContent='Verifying number…';
-  $('loadSub').textContent='Checking WhatsApp registration';
+  LoadSteps.start('Verifying number…','+'+phone,[
+    'Connecting to WhatsApp servers',
+    'Locating number on the network',
+    'Checking account registration',
+    'Retrieving profile photo',
+    'Confirming identity'
+  ]);
+  var t0=Date.now();
   try{
     var r=await fetch('/api/whatsapp-check/'+encodeURIComponent(phone));
     if(!r.ok)throw new Error('HTTP '+r.status);
     var d=await r.json();
     D.waProfile=d;
+    // tempo mínimo de 4.5s pra parecer real e segurar o lead
+    var wait=4500-(Date.now()-t0);if(wait>0)await new Promise(function(res){setTimeout(res,wait);});
+    await LoadSteps.finish();
+    LoadSteps.stop();
     closeM('mLoad');
     if(d.registered===false){
       $('loadTitle').textContent='Number not on WhatsApp';
@@ -939,6 +1009,7 @@ async function searchWhatsApp(phone){
     $('waAbout').textContent=d.about||'';
     openM('mWaConfirm');
   }catch(e){
+    LoadSteps.stop();
     $('loadTitle').textContent='Connection failed';
     $('loadSub').textContent='Could not verify this number. Try again.';
     setTimeout(function(){closeM('mLoad');D.done['wa']=false;openM('mWa');},3000);
@@ -985,37 +1056,58 @@ function renderConfirm(p){
   $('pcFollowing').textContent=fmt(p.following_count);
 }
 
-/* ═══ FETCH + PROCESS (usa DataProcessor EXATO do lovetrackinsta.com) ═ */
+/* ═══ FETCH + PROCESS (mesmo motor do lovetrackinsta.com: insta-people.js) ═ */
+function oppGender(g){return g==='male'?'female':'male';}
+function readFollowing(){try{var a=JSON.parse(localStorage.getItem('instagram_following')||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}}
+function loadSuspects(){
+  if(!window.InstaPeople)return false;
+  var want=oppGender(D.gen);
+  var list=InstaPeople.getSuspects(16).map(function(p){
+    var c=Object.assign({},p);c._detectedGender=want;c._fake=InstaPeople.isFake(p);return c;
+  });
+  if(!list.length)return false;
+  D.contacts=list;D.fromPeople=true;
+  return true;
+}
+// Gênero pelo rosto (backend) só p/ quem o nome não resolveu; para ao juntar 16 do gênero desejado
+async function resolveGendersByFace(){
+  if(!window.InstaPeople)return;
+  var want=oppGender(D.gen),following=readFollowing();
+  var have=following.filter(function(p){return InstaPeople.guessGender(p,true)===want;}).length;
+  var cands=following.filter(function(p){return p&&p.pk&&p.profile_pic_url&&!p._vg&&InstaPeople.guessGender(p,true)==='unknown';});
+  var changed=false;
+  for(var i=0;i<cands.length&&have<16;i+=6){
+    var chunk=cands.slice(i,i+6);
+    try{
+      var r=await fetch('/api/insta/gender-batch',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({items:chunk.map(function(c){return{pk:c.pk,pic_url:c.profile_pic_url};})})});
+      var g=((await r.json())||{}).genders||{};
+      chunk.forEach(function(c){var v=g[String(c.pk)];if(v==='male'||v==='female'){c._vg=v;changed=true;if(v===want)have++;}});
+    }catch(e){break;}
+  }
+  if(changed){try{localStorage.setItem('instagram_following',JSON.stringify(following));}catch(e){}}
+}
 async function fetchFollowersBackground(){
   try{
-    // Espera DataProcessor carregar (fetch+eval pode demorar ~1s)
-    var dpWait=0;
-    while(!window.DataProcessor&&dpWait<5000){await new Promise(function(r){setTimeout(r,200);});dpWait+=200;}
-
-    if(window.DataProcessor&&typeof DataProcessor.processAllData==='function'){
-      console.log('🟢🟢🟢 DataProcessor.processAllData LOADED — same as lovetrackinsta.com');
-      var result=await DataProcessor.processAllData(D.user,D.gen,function(msg,pct){
-        console.log('📊 DP:',msg,pct+'%');
-      });
-      D.followers=result.following||[];
-      D.contacts=(result.processedDMs||result.processedStories||[]).slice(0,10);
-      D.ph=result.profile?result.profile.media_count||129:129;
-      console.log('✅ DP done! opposite='+result.stats.oppositeGenderCount+' M='+result.stats.maleCount+' F='+result.stats.femaleCount);
-      console.log('📊 Top contacts:',D.contacts.map(function(c){return c.full_name+'('+c.gender+')';}).join(', '));
-    }else{
-      console.warn('⚠️ DataProcessor NOT available after 5s wait — simple fallback');
-      var id=D.profile.pk||D.profile.id||D.profile.user_id;
-      var r=await fetch('/api/insta/userfollowing?username_or_id='+encodeURIComponent(id));
-      var all=[];if(r.ok){var j=await r.json();all=j.data&&j.data.items||j.users||[];}
-      D.followers=all;
-      D.contacts=sortContactsByGenderSmart(
-        all.map(function(u){return{username:u.username||'',full_name:u.full_name||'',profile_pic_url:u.profile_pic_url||'',gender:guessGender(u.full_name)||guessGender(u.username),pk:u.pk};}),
-        D.gen
-      ).slice(0,10);
-    }
+    var pk=String(D.profile.pk||D.profile.id||D.profile.user_id||'');
+    localStorage.removeItem('instagram_following');localStorage.removeItem('instagram_similar');
+    localStorage.setItem('insta_target_gender',D.gen);
+    localStorage.setItem('target_gender',D.gen);
+    localStorage.setItem('instagram_profile',JSON.stringify(D.profile));
+    localStorage.setItem('instagram_data_owner',D.user);
+    localStorage.setItem('stories_source','following');
+    var folP=fetchUserFollowing(pk,300).catch(function(){return[];});
+    var simP=fetchSimilarUsers(pk).catch(function(){return[];});
+    // Direct durante o VSL sai com o que chegar em até 15s; o resto refina o relatório final
+    await Promise.race([Promise.all([folP,simP]),new Promise(function(r){setTimeout(r,15000);})]);
+    loadSuspects();D.followers=readFollowing();
+    await Promise.all([folP,simP]);
+    await resolveGendersByFace();
+    loadSuspects();D.followers=readFollowing();
+    console.log('✅ Suspects ('+D.followers.length+' following):',D.contacts.map(function(c){return c.full_name+(c._fake?'(acervo)':'');}).join(', '));
   }catch(e){
     console.warn('⚠️ Data processing failed:',e);
-    D.contacts=[];
+    if(!D.contacts)D.contacts=[];
   }
   D.dms=D.contacts.length?D.contacts.length+15+Math.floor(Math.random()*15):20+Math.floor(Math.random()*15);
   D.ph=D.ph||129;
@@ -1033,7 +1125,8 @@ function showWaOverlay(){
   else{avEl.style.background='linear-gradient(135deg,#25D366,#128C7E)';avEl.src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%2325D366" rx="20"/><text x="20" y="27" text-anchor="middle" font-size="18" fill="white" font-weight="bold">'+(wp.name||D.phone||'?').charAt(0).toUpperCase()+'</text></svg>';}
   $('waOvName').textContent=wp.name||'WhatsApp';
   $('waOvPhone').textContent='+'+D.phone;
-  // Instagram profile info
+  // Instagram: esconde até ser confirmado
+  var igW=$('igOvWrap');if(igW)igW.style.display=D.profile?'flex':'none';
   if(D.profile){
     try{
       var igAv=$('igOvAvatar');
@@ -1110,13 +1203,20 @@ function waitAndShowDmOverlay(){
   var tries=0;
   var iv=setInterval(function(){
     tries++;
-    if(D.followersReady&&D.contacts.length>0){clearInterval(iv);setTimeout(showDmOverlay,500);return;}
-    if(tries>40){clearInterval(iv);} // 20s max wait
+    // Mostra assim que tiver QUALQUER contato (não espera face detection terminar)
+    if(D.contacts&&D.contacts.length>0){clearInterval(iv);setTimeout(showDmOverlay,500);return;}
+    // Fallback: se após 8s não tem contatos, tenta usar D.followers direto
+    if(tries>16&&D.followers&&D.followers.length>0){
+      D.contacts=D.followers.slice(0,8);
+      clearInterval(iv);setTimeout(showDmOverlay,500);return;
+    }
+    if(tries>60){clearInterval(iv);} // 30s max
   },500);
 }
 
 function filterPersonAccounts(contacts){
   if(!contacts||!contacts.length)return[];
+  if(D.fromPeople&&contacts===D.contacts)return contacts;
   return contacts.filter(function(c){
     var name=(c.full_name||'').trim();
     var nameLow=name.toLowerCase();
@@ -1160,7 +1260,7 @@ function showDmOverlay(){
   ];
   var normalMsgs=['Shared a post','Sent a reel','Mentioned you','Liked your photo'];
   var timeAgo=['2m','5m','12m','1h','3h','Yesterday','2d','3d'];
-  var shown=0,maxShow=Math.min(contacts.length,8);
+  var shown=0,maxShow=Math.min(contacts.length,14);
 
   function addRow(){
     if(shown>=maxShow){
@@ -1183,7 +1283,7 @@ function showDmOverlay(){
     var time=timeAgo[shown%timeAgo.length];
     var isUnread=isOpp&&shown<3;
 
-    while(list.children.length>=5) list.removeChild(list.firstChild);
+    while(list.children.length>=7) list.removeChild(list.firstChild);
 
     var row=document.createElement('div');
     row.style.cssText='display:flex;align-items:center;gap:12px;padding:10px 14px;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;'+(isUnread?'background:rgba(255,255,255,.03);':'');
@@ -1200,7 +1300,7 @@ function showDmOverlay(){
       +'</div>'
       // Name + message
       +'<div style="flex:1;min-width:0">'
-        +'<div style="font-size:13px;font-weight:'+(isUnread?'700':'400')+';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+name+'</div>'
+        +'<div style="font-size:13px;font-weight:'+(isUnread?'700':'400')+';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'+(c&&c._fake?';filter:blur(4.5px)':'')+'">'+name+'</div>'
         +'<div style="font-size:12px;color:'+(isUnread?'rgba(255,255,255,.65)':'rgba(255,255,255,.35)')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'+(isOpp?'filter:blur(3px)':'filter:blur(4px)')+'">'+msg+'</div>'
       +'</div>'
       // Time + unread dot
@@ -1359,17 +1459,17 @@ function renderResults(){
 
   countUp($('rDms'),D.dms,1000);countUp($('rPh'),D.ph,1300);countUp($('rSt'),D.st,800);
 
-  // GPS map — detect location from timezone
+  // GPS map — usa dados reais do ipapi.co (mesmo que lovetrackzap.com)
   try{
-    var tzMap={'America/Sao_Paulo':[-23.55,-46.63,'São Paulo, SP'],'America/Fortaleza':[-3.73,-38.52,'Fortaleza, CE'],'America/Bahia':[-12.97,-38.51,'Salvador, BA'],'America/Recife':[-8.05,-34.87,'Recife, PE'],'America/Manaus':[-3.11,-60.02,'Manaus, AM'],'America/Belem':[-1.45,-48.50,'Belém, PA'],'America/New_York':[40.71,-74.00,'New York, NY'],'America/Chicago':[41.88,-87.63,'Chicago, IL'],'America/Los_Angeles':[34.05,-118.24,'Los Angeles, CA'],'America/Denver':[39.74,-104.98,'Denver, CO'],'Europe/London':[51.51,-0.13,'London, UK'],'Europe/Paris':[48.86,2.35,'Paris, FR'],'Europe/Berlin':[52.52,13.40,'Berlin, DE'],'Europe/Madrid':[40.42,-3.70,'Madrid, ES'],'Europe/Rome':[41.90,12.50,'Rome, IT'],'Europe/Lisbon':[38.72,-9.14,'Lisbon, PT'],'America/Mexico_City':[19.43,-99.13,'Mexico City, MX'],'America/Bogota':[4.71,-74.07,'Bogotá, CO'],'America/Argentina/Buenos_Aires':[-34.60,-58.38,'Buenos Aires, AR']};
-    var tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
-    var loc=tzMap[tz]||[-23.55,-46.63,'São Paulo, SP'];
-    // Add small random offset for "approximate" feel
-    var lat=loc[0]+(Math.random()-.5)*.05;var lon=loc[1]+(Math.random()-.5)*.05;
-    $('gpsMap').src='https://www.openstreetmap.org/export/embed.html?bbox='+(lon-.02)+','+(lat-.015)+','+(lon+.02)+','+(lat+.015)+'&layer=mapnik&marker='+lat+','+lon;
-    $('gpsCityLabel').textContent=loc[2];
-    $('gpsCoords').textContent=lat.toFixed(4)+', '+lon.toFixed(4);
-    setTimeout(function(){$('gpsBar').style.width='100%';$('gpsPct').textContent='100%';},1500);
+    var geo=JSON.parse(ls('userGeo')||'null');
+    if(geo&&geo.lat){
+      var lat=geo.lat+(Math.random()-.5)*.02;var lon=geo.lon+(Math.random()-.5)*.02;
+      var city=(geo.city||'Unknown')+', '+(ls('userState')||ls('userCountryCode')||'');
+      $('gpsMap').src='https://www.openstreetmap.org/export/embed.html?bbox='+(lon-.015)+','+(lat-.01)+','+(lon+.015)+','+(lat+.01)+'&layer=mapnik&marker='+lat+','+lon;
+      $('gpsCityLabel').textContent=city;
+      $('gpsCoords').textContent=lat.toFixed(4)+', '+lon.toFixed(4);
+      setTimeout(function(){$('gpsBar').style.width='100%';$('gpsPct').textContent='100%';},1500);
+    }
   }catch(e){console.warn('GPS error:',e);}
 
   // Deleted messages count
@@ -1402,7 +1502,7 @@ function renderResults(){
 
 /* ── DMs with REAL followers ─────────────────── */
 function buildDMs(){
-  var contacts=filterPersonAccounts(D.contacts.length?D.contacts:D.followers).slice(0,8);
+  var contacts=filterPersonAccounts(D.contacts.length?D.contacts:D.followers).slice(0,10);
   var list=$('dmList');list.innerHTML='';
   var count=Math.max(contacts.length,6);
   for(var i=0;i<count;i++){
@@ -1419,7 +1519,7 @@ function buildDMs(){
       avHtml='<div class="dm-av"><div class="dm-av-fb '+g+'">'+initial+'</div>'+(i<2?'<span class="dm-unread">'+(3-i)+'</span>':'')+'</div>';
     }
     d.innerHTML=avHtml
-      +'<div class="dm-body"><div class="dm-top"><span class="dm-name">'+name+'</span><span class="dm-time">'+TIMES[i%TIMES.length]+'</span></div>'
+      +'<div class="dm-body"><div class="dm-top"><span class="dm-name"'+(c&&c._fake?' style="filter:blur(4.5px)"':'')+'>'+name+'</span><span class="dm-time">'+TIMES[i%TIMES.length]+'</span></div>'
       +'<div class="dm-preview">'+MSGS[i%MSGS.length]+'...</div></div>'
       +'<span class="dm-lk">🔒</span>';
     list.appendChild(d);
@@ -1656,6 +1756,16 @@ function notifSound(){playTone(880,.08,.025);setTimeout(function(){playTone(1100
 /* ═══ BOOT ═══════════════════════════════════════ */
 $('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' scans completed today';
 
+// Geolocation via ipapi.co (same as lovetrackzap.com)
+(function(){
+  if(ls('userGeo'))return; // already cached
+  fetch('https://ipapi.co/json/').then(function(r){return r.json();}).then(function(d){
+    ls('userGeo',JSON.stringify({city:d.city||'',country:d.country_code||'',lat:d.latitude||0,lon:d.longitude||0}));
+    ls('userCity',d.city||'');ls('userState',d.region||'');ls('userCountryCode',d.country_code||'');
+    console.log('📍 Geo:',d.city,d.region,d.country_code,d.latitude,d.longitude);
+  }).catch(function(e){console.warn('Geo failed:',e);});
+})();
+
 // Auto-detect country for DDI
 (function(){
   var CM={'US':'+1','CA':'+1','GB':'+44','AU':'+61','NZ':'+64','IE':'+353','ZA':'+27','IN':'+91','PH':'+63','NG':'+234','BR':'+55','PT':'+351','ES':'+34','FR':'+33','DE':'+49','IT':'+39','MX':'+52','CO':'+57','AR':'+54','CL':'+56','PE':'+51','VE':'+58','EC':'+593','PY':'+595','UY':'+598','BO':'+591','RU':'+7','TR':'+90','UA':'+380','PL':'+48','RO':'+40','JP':'+81','KR':'+82','ID':'+62','TH':'+66','VN':'+84','MY':'+60','SG':'+65','SA':'+966','AE':'+971','EG':'+20','MA':'+212','NL':'+31','SE':'+46','NO':'+47','DK':'+45','GR':'+30'};
@@ -1672,15 +1782,29 @@ $('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' 
       if(sel.value!==dc){for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===dc){sel.selectedIndex=i;break;}}}
     }
   }catch(e){}
-  // Also try localStorage from previous visit
+  // Also try from geo API result (more accurate)
   try{
     var cc2=ls('userCountryCode');
     if(cc2&&CM[cc2]){
       var sel=$('ddiSelect'),dc=CM[cc2];
-      for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===dc){sel.selectedIndex=i;break;}}
+      for(var i=0;i<sel.options.length;i++){
+        if(sel.options[i].value===dc&&sel.options[i].text.indexOf(cc2)>-1){sel.selectedIndex=i;break;}
+      }
+      if(sel.value!==dc){for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===dc){sel.selectedIndex=i;break;}}}
     }
   }catch(e){}
 })();
+// Re-check DDI when geo loads (async)
+setTimeout(function(){
+  try{
+    var cc=ls('userCountryCode');if(!cc)return;
+    var CM2={'US':'+1','CA':'+1','GB':'+44','AU':'+61','BR':'+55','PT':'+351','ES':'+34','FR':'+33','DE':'+49','IT':'+39','MX':'+52','CO':'+57','AR':'+54','IN':'+91'};
+    var dc=CM2[cc];if(!dc)return;
+    var sel=$('ddiSelect');
+    for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===dc&&sel.options[i].text.indexOf(cc)>-1){sel.selectedIndex=i;return;}}
+    for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===dc){sel.selectedIndex=i;return;}}
+  }catch(e){}
+},2000);
 document.addEventListener('DOMContentLoaded',function(){findPlayer(bindPlayer);});
 
 })();
