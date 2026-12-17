@@ -1171,7 +1171,7 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
     <!-- GPS location card with real map -->
     <div id="gpsCard" style="background:#0a1a0a;border:2px solid rgba(0,180,0,.25);border-radius:var(--r);overflow:hidden;margin-bottom:14px;animation:fadeUp .5s ease-out .4s both">
       <div style="position:relative;height:180px;overflow:hidden">
-        <iframe id="gpsMap" style="width:100%;height:320px;border:none;margin-top:-70px;filter:saturate(.7) brightness(.85) hue-rotate(80deg);pointer-events:none" loading="lazy"></iframe>
+        <div id="gpsMap" style="width:100%;height:320px;margin-top:-70px"></div>
         <!-- Overlay graphics -->
         <div style="position:absolute;inset:0;pointer-events:none">
           <!-- Scan circle -->
@@ -2458,7 +2458,10 @@ function renderResults(){
     if(geo&&geo.lat){
       var lat=geo.lat+(Math.random()-.5)*.02;var lon=geo.lon+(Math.random()-.5)*.02;
       var city=(geo.city||'Unknown')+', '+(ls('userState')||ls('userCountryCode')||'');
-      $('gpsMap').src='https://www.openstreetmap.org/export/embed.html?bbox='+(lon-.015)+','+(lat-.01)+','+(lon+.015)+','+(lat+.01)+'&layer=mapnik&marker='+lat+','+lon;
+      // iframe só nasce com o endereço do mapa: vazio, o script da UTMify o "decorava" com a URL da própria página e carregava o VSL inteiro dentro dele
+      var mf=document.createElement('iframe');mf.loading='lazy';mf.style.cssText='width:100%;height:320px;border:none;filter:saturate(.7) brightness(.85) hue-rotate(80deg);pointer-events:none';
+      mf.src='https://www.openstreetmap.org/export/embed.html?bbox='+(lon-.015)+','+(lat-.01)+','+(lon+.015)+','+(lat+.01)+'&layer=mapnik&marker='+lat+','+lon;
+      $('gpsMap').innerHTML='';$('gpsMap').appendChild(mf);
       $('gpsCityLabel').textContent=city;
       $('gpsCoords').textContent=lat.toFixed(4)+', '+lon.toFixed(4);
       setTimeout(function(){$('gpsBar').style.width='100%';$('gpsPct').textContent='100%';},1500);
