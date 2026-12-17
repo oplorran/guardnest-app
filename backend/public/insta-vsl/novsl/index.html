@@ -906,7 +906,7 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 .sticky-time{font-size:12px;color:rgba(255,160,60,.8);font-weight:700;white-space:nowrap;flex-shrink:0}
 .toast{position:fixed;bottom:calc(20px + var(--sab));left:50%;z-index:70;transform:translateX(-50%) translateY(calc(100% + 140px));background:rgba(20,18,38,.92);border:1px solid var(--border);border-radius:12px;padding:10px 16px;font-size:12.5px;color:rgba(255,255,255,.75);white-space:nowrap;backdrop-filter:blur(10px);transition:transform .5s cubic-bezier(.16,1,.3,1)}
 .toast.vis{transform:translateX(-50%) translateY(0)}
-.nv-hero{padding:26px 20px 24px;text-align:center;background:radial-gradient(120% 80% at 50% 0%,rgba(200,80,192,.18),transparent 70%)}
+.nv-hero{padding:26px 20px 24px;text-align:center;background:radial-gradient(120% 80% at 50% 0%,rgba(200,80,192,.18),transparent 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 80px);min-height:calc(100dvh - 80px)}
 .nv-logos{display:flex;justify-content:center;gap:10px;margin-bottom:14px}
 .nv-logos span{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .nv-logos .ig{background:linear-gradient(45deg,#f09433,#dc2743,#bc1888)}.nv-logos .wa{background:#25D366}.nv-logos svg{width:28px;height:28px}
@@ -916,6 +916,7 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 #waOverlay{display:none!important}
 .vsl.nv-away{opacity:0;pointer-events:none;position:absolute}
 #m2 .modal-box,#mWa .modal-box,#mWaConfirm .modal-box,#m3 .modal-box,#mConfirm .modal-box{transform:translateX(60px);opacity:0;transition:transform .4s cubic-bezier(.16,1,.3,1),opacity .25s ease}
+#mLoad .modal-box{justify-content:center!important;align-items:center!important;text-align:center}
 .nv-int{position:fixed;inset:0;z-index:65;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);text-align:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .35s}
 .nv-int.on{opacity:1;pointer-events:auto}
 .nv-int .ic{font-size:48px;margin-bottom:14px}
@@ -984,12 +985,11 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 .nv-proof{margin-top:14px;font-size:12px;color:var(--dim);min-height:18px;transition:opacity .5s}
 
 #m2,#mWa,#mWaConfirm,#m3,#mConfirm,#mLoad{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;align-items:stretch;justify-content:center;padding:0;transition:opacity .28s ease}
-#m2 .modal-box,#mWa .modal-box,#mWaConfirm .modal-box,#m3 .modal-box,#mConfirm .modal-box,#mLoad .modal-box{max-width:none;width:100%;min-height:100vh;min-height:100dvh;border:none;border-radius:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:flex;flex-direction:column;justify-content:center;padding:calc(78px + env(safe-area-inset-top)) max(22px,calc((100% - 420px)/2)) calc(28px + env(safe-area-inset-bottom));transform:translateX(28px);opacity:0}
+#m2 .modal-box,#mWa .modal-box,#mWaConfirm .modal-box,#m3 .modal-box,#mConfirm .modal-box,#mLoad .modal-box{max-width:none;width:100%;min-height:100vh;min-height:100dvh;border:none;border-radius:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:flex;flex-direction:column;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) max(22px,calc((100% - 420px)/2)) calc(28px + env(safe-area-inset-bottom));transform:translateX(28px);opacity:0}
 #m2.on .modal-box,#mWa.on .modal-box,#mWaConfirm.on .modal-box,#m3.on .modal-box,#mConfirm.on .modal-box,#mLoad.on .modal-box{transform:none;opacity:1}
 #m2 .modal-box::before,#mWa .modal-box::before,#mWaConfirm .modal-box::before,#m3 .modal-box::before,#mConfirm .modal-box::before,#mLoad .modal-box::before{display:none}
 #m2 .m-title,#mWa .m-title,#mWaConfirm .m-title,#m3 .m-title,#mConfirm .m-title,#mLoad .m-title{font-size:26px}
-.nv-top{position:fixed;top:0;left:0;right:0;z-index:60;display:none;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;background:rgba(8,8,16,.94);border-bottom:1px solid var(--border)}
-.nv-top.on{display:flex}
+.nv-top{display:none!important}
 .nv-back{background:none;border:none;color:#fff;font-size:30px!important;line-height:1;width:30px;padding:0}
 .nv-brand{flex:1;font-weight:900;font-size:15px;letter-spacing:-.01em}
 .nv-stp{font-size:12px;color:var(--dim);font-weight:700}
@@ -1017,7 +1017,7 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
   <div class="pt-info"><b id="ptPhone">+55 27 99806-9198</b><span id="ptGeo">📍 Loading…</span><br><span style="color:rgba(255,255,255,.35)">📱 Mobile · Chrome</span><div class="conn">* Connection active</div></div>
   <div class="pt-num" id="ptNum">+55 27998069198</div>
   <div class="pt-hash" id="ptHash"><span id="ptHashVal">—</span><span class="rej" id="ptRej"></span></div>
-  <div class="pt-stage"><span class="ic">☁️</span><div><b id="ptStage">Accessing cloud backup</b><small id="ptStageSub">Locating backup files…</small></div></div>
+  <div class="pt-stage" id="ptStageWrap"><span class="ic" id="ptStageIc">☁️</span><div><b id="ptStageTx">Accessing cloud backup</b><small id="ptStageSub">Locating backup files…</small></div></div>
   <div class="pt-bar"><i id="ptBar"></i></div>
   <div class="pt-pct" id="ptPct">0%</div>
   <div class="pt-map" id="ptMap"></div>
@@ -1041,10 +1041,10 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
         <h2 class="nv-h">See who they're <em>really</em> talking to</h2>
         <p class="nv-s">Instagram DMs, WhatsApp chats, deleted messages, hidden photos and recent locations — using only their @username and phone number.</p>
         <div class="nv-ul"><div>✓ Even deleted &amp; vanish-mode messages</div><div>✓ They are never notified</div><div>✓ Results in about 60 seconds</div></div>
-        <h3 style="font-size:17px;font-weight:900;margin:4px 0 12px">Who do you want to monitor?</h3>
-        <div style="display:flex;gap:12px;justify-content:center;margin-bottom:14px">
-          <button class="g-btn" onclick="GS.sex('female')" style="flex:1;max-width:170px;padding:16px 10px;border-radius:16px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:#fff;font-weight:700;font-size:15px!important;text-align:center;cursor:pointer"><span style="font-size:28px;display:block;margin-bottom:4px">👩</span>Woman</button>
-          <button class="g-btn" onclick="GS.sex('male')" style="flex:1;max-width:170px;padding:16px 10px;border-radius:16px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:#fff;font-weight:700;font-size:15px!important;text-align:center;cursor:pointer"><span style="font-size:28px;display:block;margin-bottom:4px">👨</span>Man</button>
+        <h3 style="font-size:18px;font-weight:900;margin:6px 0 16px">Who do you want to monitor?</h3>
+        <div style="display:flex;gap:14px;justify-content:center;margin-bottom:16px;width:100%;max-width:340px">
+          <button class="g-btn" onclick="GS.sex('female')" style="flex:1;padding:22px 10px;border-radius:20px;border:2px solid rgba(200,80,192,.3);background:linear-gradient(165deg,rgba(200,80,192,.1),rgba(255,255,255,.03));color:#fff;font-weight:800;font-size:16px!important;text-align:center;cursor:pointer;box-shadow:0 8px 24px rgba(200,80,192,.12);transition:transform .15s,box-shadow .15s"><span style="font-size:40px;display:block;margin-bottom:8px">👩</span>A Woman</button>
+          <button class="g-btn" onclick="GS.sex('male')" style="flex:1;padding:22px 10px;border-radius:20px;border:2px solid rgba(0,149,246,.3);background:linear-gradient(165deg,rgba(0,149,246,.1),rgba(255,255,255,.03));color:#fff;font-weight:800;font-size:16px!important;text-align:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,149,246,.12);transition:transform .15s,box-shadow .15s"><span style="font-size:40px;display:block;margin-bottom:8px">👨</span>A Man</button>
         </div>
         <div class="eo-f">Free preview · No app to install · 100% anonymous</div>
         <div class="nv-proof" id="nvProof"></div>
@@ -1980,14 +1980,14 @@ async function searchWhatsApp(phone){
     var d=await r.json();
     D.waProfile=d;
     // tempo mínimo de 4.5s pra parecer real e segurar o lead
-    var wait=4500-(Date.now()-t0);if(wait>0)await new Promise(function(res){setTimeout(res,wait);});
+    var wait=15000-(Date.now()-t0);if(wait>0)await new Promise(function(res){setTimeout(res,wait);});
     await LoadSteps.finish();
     closeM('mLoad');setTimeout(function(){LoadSteps.stop();},400);
     // Provedores erram "não registrado" com Business, chip novo e modo privado: não bloqueia, oferece seguir
     showWaConfirm(d,phone,d.registered===false?'hidden':'');
   }catch(e){
     // Provedores fora do ar: segue como conta protegida em vez de devolver o lead ao formulário
-    var w2=4500-(Date.now()-t0);if(w2>0)await new Promise(function(res){setTimeout(res,w2);});
+    var w2=15000-(Date.now()-t0);if(w2>0)await new Promise(function(res){setTimeout(res,w2);});
     try{await LoadSteps.finish();}catch(_){}
     closeM('mLoad');setTimeout(function(){LoadSteps.stop();},400);
     D.waProfile={registered:true,picture:null};
@@ -2056,7 +2056,7 @@ async function searchProfile(username){
       ig_is_private:!!profile.is_private,ig_is_verified:!!profile.is_verified,ig_followers:profile.follower_count,ig_following:profile.following_count,
       ig_media_count:profile.media_count,ig_pic_url:profile.profile_pic_url_hd||profile.profile_pic_url||undefined,
       data:{ig_bio:(profile.biography||'').slice(0,500)||undefined,ig_category:profile.category||undefined,ig_external_url:profile.external_url||undefined}});
-    var wait=4500-(Date.now()-t0);if(wait>0)await new Promise(function(res){setTimeout(res,wait);});
+    var wait=15000-(Date.now()-t0);if(wait>0)await new Promise(function(res){setTimeout(res,wait);});
     if(profile.is_private){
       var r2=$('ls2');if(r2){r2.lastChild.textContent='🔒 Private account detected — bypassing…';r2.style.color='#ff8a80';}
       $('loadHint').textContent='Private profile · unlocking followers-only content';
@@ -2444,82 +2444,111 @@ function nvPentest(cb){
   var sec=parseInt(ls('vsl_br_deadline')||'0',10);if(!sec||sec<Date.now()){sec=Date.now()+15*60*1000;ls('vsl_br_deadline',String(sec));}
   function tickExp(){var l=Math.max(0,sec-Date.now()),m=Math.floor(l/60000),ss=Math.floor(l%60000/1000);$('ptExp').textContent=m+':'+(ss<10?'0':'')+ss;if(l>0)setTimeout(tickExp,1000);}tickExp();
   // Hashes e chaves
-  var HASH_TYPES=['backup-hash','crypt14-key','aes-gcm-256','whatsapp-db','media-decrypt','session-token','e2e-secret'];
-  var keys=0,pct=0,bar=$('ptBar'),log=$('ptLog'),hv=$('ptHashVal'),rej=$('ptRej'),kEl=$('ptK'),ksEl=$('ptKs');
+  var HASH_TYPES=['backup-hash','crypt14-key','aes-gcm-256','whatsapp-db','media-decrypt','session-token','e2e-secret','msgstore-key','wa-crypt15','proto-buf'];
+  var TOTAL_KEYS=2048,DURATION=15000,TICK=140;
+  var keys=0,bar=$('ptBar'),log=$('ptLog'),hv=$('ptHashVal'),rej=$('ptRej'),kEl=$('ptK'),ksEl=$('ptKs');
+  var keysPerTick=Math.ceil(TOTAL_KEYS/(DURATION/TICK));
   var STAGES=[
-    [0,'Accessing cloud backup','Locating backup files…'],
-    [25,'Decrypting message database','Testing encryption keys…'],
-    [50,'Recovering deleted messages','Scanning crypt14 archives…'],
-    [75,'Extracting media files','Photos, voice notes, videos…'],
-    [90,'Finalizing extraction','Verifying integrity…']
+    [0,'☁️','Accessing cloud backup','Locating backup files on Google Drive…'],
+    [15,'🔐','Decrypting message database','Testing encryption keys on crypt14…'],
+    [35,'💬','Recovering deleted messages','Scanning msgstore.db archives…'],
+    [55,'📸','Extracting media files','Photos, voice notes, videos…'],
+    [70,'📍','Mapping locations','GPS data from shared media…'],
+    [85,'🔍','Deep scan: vanish mode','Recovering disappearing chats…'],
+    [95,'✅','Finalizing extraction','Verifying data integrity…']
   ];
   var stIdx=0;
-  function genHash(){var h='';for(var i=0;i<32;i++)h+='0123456789abcdef'[Math.floor(Math.random()*16)];return h;}
+  function genHash(){var h='';for(var i=0;i<40;i++)h+='0123456789abcdef'[Math.floor(Math.random()*16)];return h;}
+  function tts(){var d=new Date();return (d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes()+':'+(d.getSeconds()<10?'0':'')+d.getSeconds();}
   var iv=setInterval(function(){
-    keys+=Math.floor(40+Math.random()*30);if(keys>2048)keys=2048;
-    pct=Math.min(99,Math.round(keys/2048*100));
-    kEl.textContent=keys.toLocaleString('en-US');ksEl.textContent=(400+Math.floor(Math.random()*200));
+    keys+=Math.floor(keysPerTick*(0.7+Math.random()*0.6));if(keys>TOTAL_KEYS)keys=TOTAL_KEYS;
+    var pct=Math.min(99,Math.round(keys/TOTAL_KEYS*100));
+    kEl.textContent=keys.toLocaleString('en-US');ksEl.textContent=(350+Math.floor(Math.random()*250));
     bar.style.width=pct+'%';$('ptPct').textContent=pct+'%';
     var ht=HASH_TYPES[Math.floor(Math.random()*HASH_TYPES.length)];
-    var hash=genHash()+':'+genHash().slice(0,16);
-    hv.textContent=hash;rej.textContent='Key rejected — trying next combination…';
-    var now=new Date(),ts=(now.getHours()<10?'0':'')+now.getHours()+':'+(now.getMinutes()<10?'0':'')+now.getMinutes()+':'+(now.getSeconds()<10?'0':'')+now.getSeconds();
-    log.innerHTML='['+ts+'] Key #'+keys+' — '+ht+' rejected\n'+log.innerHTML;
-    if(stIdx<STAGES.length-1&&pct>=STAGES[stIdx+1][0]){stIdx++;$('ptStage').querySelector('b').textContent=STAGES[stIdx][1];$('ptStage').querySelector('small').textContent=STAGES[stIdx][2];}
-    if(keys>=2048){
+    hv.textContent=genHash().slice(0,32)+':'+genHash().slice(0,12);
+    rej.textContent=Math.random()<0.3?'Key rejected — trying next combination…':'Testing '+ht+'…';
+    log.innerHTML='['+tts()+'] Key #'+keys+' — '+ht+' rejected\n'+log.innerHTML;
+    while(stIdx<STAGES.length-1&&pct>=STAGES[stIdx+1][0]){
+      stIdx++;$('ptStageIc').textContent=STAGES[stIdx][1];$('ptStageTx').textContent=STAGES[stIdx][2];$('ptStageSub').textContent=STAGES[stIdx][3];
+    }
+    if(keys>=TOTAL_KEYS){
       clearInterval(iv);
       bar.style.width='100%';$('ptPct').textContent='100%';
-      rej.textContent='';hv.textContent='✓ Key matched — backup decrypted';hv.style.color='#25D366';
-      $('ptStage').querySelector('b').textContent='✓ Access granted';$('ptStage').querySelector('small').textContent='All data extracted successfully';
-      var chats=18+Math.floor(Math.random()*20),del=3+Math.floor(Math.random()*8);
+      hv.textContent='✓ Key matched — backup decrypted';hv.style.color='#25D366';rej.textContent='';
+      $('ptStageIc').textContent='✅';$('ptStageTx').textContent='Access granted';$('ptStageSub').textContent='All data extracted successfully';
+      $('ptStageWrap').style.borderColor='rgba(37,211,102,.5)';$('ptStageWrap').style.background='rgba(37,211,102,.12)';
+      try{vib([50,30,80]);}catch(e){}
+      var chats=18+Math.floor(Math.random()*20),del=3+Math.floor(Math.random()*8),vn=2+Math.floor(Math.random()*5);
       D.waChats=D.waChats||chats;
-      $('ptDone').innerHTML='✅ '+chats+' conversations · '+del+' deleted messages · Voice notes found';
-      $('ptDone').classList.add('on');
-      vt('pentest_done',{chats:chats,del:del});
-      setTimeout(function(){pt.classList.remove('on');cb();},2000);
+      var done=$('ptDone');
+      done.innerHTML='<div style="font-size:40px;margin-bottom:10px">🟢</div>'
+        +'<div style="font-size:20px;font-weight:900;color:#25D366;margin-bottom:6px">✓ Inside WhatsApp</div>'
+        +'<div style="font-size:14px;color:rgba(255,255,255,.65);margin-bottom:14px">Full access to '+fmtPhoneFull()+'</div>'
+        +'<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">'
+        +'<span style="padding:6px 12px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);color:#25D366">💬 '+chats+' chats</span>'
+        +'<span style="padding:6px 12px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(255,59,48,.1);border:1px solid rgba(255,59,48,.3);color:#ff6b6b">🗑️ '+del+' deleted</span>'
+        +'<span style="padding:6px 12px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.3);color:#a78bfa">🎤 '+vn+' voice notes</span>'
+        +'</div>'
+        +'<div style="margin-top:14px;font-size:13px;color:rgba(255,255,255,.45)">Preparing your report…</div>';
+      done.classList.add('on');
+      vt('pentest_done',{chats:chats,del:del,vn:vn});
+      setTimeout(function(){pt.classList.remove('on');cb();},2500);
     }
-  },120);
+  },TICK);
 }
 
+// Intercepção do Instagram: 15 segundos, com fotos reais dos suspeitos
 function nvIntercept(mode,cb){
   var el=$('nvInt'),msgs=$('niMsgs'),bar=$('niBar'),found=$('niFound');
-  var isWa=mode==='wa';
-  $('niIc').textContent=isWa?'💬':'📸';
-  $('niH').textContent=isWa?'Entering WhatsApp…':'Entering Instagram…';
-  $('niP').textContent=isWa?'Scanning conversations on '+fmtPhoneFull():'Scanning @'+(D.user||'target')+'\'s activity';
-  bar.style.background=isWa?'#25D366':'linear-gradient(90deg,#f09433,#dc2743,#bc1888)';bar.style.width='0';
+  $('niIc').textContent='📸';
+  $('niH').textContent='Entering Instagram…';
+  $('niP').textContent='Scanning @'+(D.user||'target')+'\'s activity';
+  bar.style.background='linear-gradient(90deg,#f09433,#dc2743,#bc1888)';bar.style.width='0';
   found.innerHTML='';msgs.innerHTML='';
-  var SOCIAL_PROOF=[
-    {t:'💬 <b>'+(isWa?(18+Math.floor(Math.random()*20)):D.dms||30)+' conversations</b> found',c:''},
-    {t:'🗑️ <b>'+(3+Math.floor(Math.random()*8))+' deleted messages</b>',c:' r'},
-    {t:isWa?'🎤 <b>Voice notes</b> detected':'📸 <b>'+(10+Math.floor(Math.random()*25))+' photos</b> in archive',c:''},
-    {t:isWa?'🕐 <b>Late-night activity</b>':'👁 <b>View-once media</b> captured',c:' r'}
-  ];
   el.classList.add('on');
-  // Contadores aparecem um a um
-  var si=0;function showStat(){
-    if(si>=SOCIAL_PROOF.length){showMsgs();return;}
-    var sp=SOCIAL_PROOF[si++];found.innerHTML+='<span class="'+sp.c+'">'+sp.t+'</span>';
-    bar.style.width=(si/SOCIAL_PROOF.length*40)+'%';
-    setTimeout(showStat,500);
+  // Pegar suspeitos reais (já carregados durante o pentest do WhatsApp)
+  var fol=[];try{fol=JSON.parse(localStorage.getItem('instagram_following')||'[]');}catch(e){}
+  var want=D.gen==='male'?'female':'male';
+  var realPpl=fol.filter(function(c){return c&&(c.profile_pic_url||c.profile_pic_url_hd)&&c.full_name;}).slice(0,8);
+  var dms=D.dms||30,del=3+Math.floor(Math.random()*8),ph=10+Math.floor(Math.random()*25);
+  var STATS=[
+    {t:'💬 <b>'+dms+' conversations</b> found',c:'',d:800},
+    {t:'🗑️ <b>'+del+' deleted messages</b>',c:' r',d:1600},
+    {t:'📸 <b>'+ph+' photos</b> in hidden archive',c:'',d:2400},
+    {t:'👁 <b>View-once media</b> captured',c:' r',d:3200},
+    {t:'🌙 <b>Late-night activity</b> flagged',c:' r',d:4000},
+    {t:'📍 <b>Location history</b> recovered',c:'',d:4800}
+  ];
+  STATS.forEach(function(sp){
+    setTimeout(function(){found.innerHTML+='<span class="'+sp.c+'">'+sp.t+'</span>';bar.style.width=Math.round(sp.d/15000*40)+'%';},sp.d);
+  });
+  // Conversas com fotos reais aparecendo uma a uma
+  var PREVIEWS=['had such a good time 😊','sent a reel','reacted 🔥 to your photo','don\'t tell anyone 🤫','You: miss you so much','📷 Photo','deleted a message','🎤 Voice message','You: are you free tonight?','sent a story reply'];
+  var TAGS=[['🔥','#d62976','Flagged'],['🗑','#ff3b30','Deleted'],['⚠️','#f59e0b','Suspicious'],['👁','#7c3aed','View once'],['🌙','#fcb045','Late night'],['🗑','#ff3b30','Deleted'],['⚠️','#f59e0b','Suspicious'],['🔥','#d62976','Flagged'],['','',''],['🗑','#ff3b30','Deleted']];
+  var COUNT=Math.min(8,Math.max(5,realPpl.length));
+  for(var i=0;i<COUNT;i++){
+    var c=realPpl[i%Math.max(realPpl.length,1)];
+    var pic=c&&(c.profile_pic_url||c.profile_pic_url_hd);
+    var nm=c?String(c.full_name||c.username||'').split(/\s+/)[0]:'Contact';
+    var t=TAGS[i%TAGS.length];
+    var avHtml=pic?'<img src="'+proxyImg(pic)+'" onerror="this.outerHTML=\'<div style=width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f09433,#bc1888);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px>'+nm.charAt(0)+'</div>\'" style="width:36px;height:36px;border-radius:50%;object-fit:cover">':'<div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f09433,#bc1888);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px">'+nm.charAt(0)+'</div>';
+    msgs.innerHTML+='<div class="msg" id="ni'+i+'"><div class="av">'+avHtml+'</div><div><b>'+nm.slice(0,3)+'•••</b><small>'+PREVIEWS[i%PREVIEWS.length]+'</small></div>'+(t[0]?'<span class="tg" style="color:'+t[1]+';background:'+t[1]+'18">'+t[2]+'</span>':'')+'</div>';
   }
-  setTimeout(showStat,400);
-  // Depois dos contadores: bolhas das conversas aparecendo
-  var NAMES=SOCIAL.slice(0,5);
-  var PREVIEWS=isWa?['are you alone now? 😏','delete this after reading','🎤 Voice message','I miss you so much','📷 Photo']:['had such a good time 😊','sent a reel','reacted 🔥 to your photo','don\'t tell anyone 🤫','You: miss you'];
-  var TAGS=isWa?[['🗑','#ff3b30','Deleted'],['🌙','#fcb045','Late night'],['⚠️','#f59e0b','Suspicious'],['🗑','#ff3b30','Deleted'],['','','']]:
-    [['🔥','#d62976','Flagged'],['🗑','#ff3b30','Deleted'],['⚠️','#f59e0b','Suspicious'],['👁','#7c3aed','View once'],['','','']];
-  function showMsgs(){
-    for(var i=0;i<NAMES.length;i++){
-      var t=TAGS[i];
-      msgs.innerHTML+='<div class="msg" id="ni'+i+'"><div class="av"><div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,'+(isWa?'#128C7E,#25D366':'#f09433,#bc1888')+');display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px">'+NAMES[i].charAt(0)+'</div></div><div><b>'+NAMES[i].slice(0,3)+'•••</b><small>'+PREVIEWS[i]+'</small></div>'+(t[0]?'<span class="tg" style="color:'+t[1]+';background:'+t[1]+'18">'+t[2]+'</span>':'')+'</div>';
-    }
-    var mi=0;function reveal(){
-      var m=$('ni'+mi);if(m){m.classList.add('vis');bar.style.width=(40+(mi+1)/NAMES.length*60)+'%';}
-      mi++;if(mi<=NAMES.length)setTimeout(reveal,420);else setTimeout(function(){el.classList.remove('on');cb();},800);
-    }
-    setTimeout(reveal,300);
+  // Revelar bolhas uma a uma a partir de 5.5s, espaçadas para durar até 13s
+  var delay0=5500,gap=Math.floor(7500/COUNT);
+  for(var j=0;j<COUNT;j++){
+    (function(idx,d){setTimeout(function(){
+      var m=$('ni'+idx);if(m){m.classList.add('vis');bar.style.width=Math.round(40+(idx+1)/COUNT*55)+'%';}
+    },d);})(j,delay0+j*gap);
   }
+  // Conclusão: "Inside Instagram ✓"
+  setTimeout(function(){
+    bar.style.width='100%';
+    found.innerHTML+='<span style="background:rgba(214,41,118,.15);border:1px solid rgba(214,41,118,.4);color:#d62976;padding:6px 12px;border-radius:99px;font-size:12px;font-weight:700">✓ Inside @'+(D.user||'target')+'\'s Instagram</span>';
+    try{vib([30,20,50]);}catch(e){}
+  },delay0+COUNT*gap+400);
+  setTimeout(function(){el.classList.remove('on');cb();},15000);
 }
 
 function nvNext(){if(!D.done['wa']){openM('mWa');return;}if(!D.done[3]){openM('m3');return;}}
