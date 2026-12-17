@@ -792,8 +792,13 @@ function $(id){return document.getElementById(id)}
 function ls(k,v){try{if(v!==undefined)localStorage.setItem(k,v);else return localStorage.getItem(k)||'';}catch(e){return '';}}
 function countUp(el,to,ms){var n=0,s=to/(ms/16);var t=setInterval(function(){n+=s;if(n>=to){n=to;clearInterval(t);}el.textContent=Math.round(n);},16);}
 function fmt(n){n=parseInt(n||0,10)||0;return n.toLocaleString('en-US');}
-function openM(id){$(id).classList.add('on');}
-function closeM(id){$(id).classList.remove('on');}
+// iOS: com teclado aberto, elementos fixed ficam com a área de toque deslocada até a página rolar
+function releaseKeyboard(){
+  try{var a=document.activeElement;if(a&&a.blur&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))a.blur();}catch(e){}
+  [60,320].forEach(function(t){setTimeout(function(){try{window.scrollTo(window.scrollX,window.scrollY+1);window.scrollTo(window.scrollX,window.scrollY-1);}catch(e){}},t);});
+}
+function openM(id){releaseKeyboard();$(id).classList.add('on');}
+function closeM(id){releaseKeyboard();$(id).classList.remove('on');}
 function proxyImg(url){return IG.getProxyImageUrl?IG.getProxyImageUrl(url):(url||'');}
 
 /* ═══ VTURB DISCOVERY ════════════════════════════ */
