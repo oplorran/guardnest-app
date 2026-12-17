@@ -434,6 +434,8 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .of-bn-r s{color:rgba(125,255,154,.6);font-size:11.5px;white-space:nowrap}
 .pl-stack .up{color:#fcb045;font-weight:700;border-top:1px dashed rgba(255,255,255,.1);margin-top:4px;padding-top:6px}
 .pl-urg{text-align:center;font-size:12px;color:#ff8a80;margin:0 0 10px}.pl-urg b{color:#fff;font-variant-numeric:tabular-nums}
+.pl-warn{margin:-4px 0 12px;padding:10px 12px;border-radius:12px;background:rgba(252,176,69,.08);border:1px solid rgba(252,176,69,.35);font-size:12px;line-height:1.45;color:rgba(255,255,255,.72)}
+.pl-warn b{display:block;color:#fcb045;font-size:12.5px;margin-bottom:2px}
 .pl-miss{margin:0 0 12px;padding:11px 12px;border-radius:12px;background:rgba(255,59,48,.07);border:1px solid rgba(255,59,48,.25)}
 .pl-miss-h{font-size:11px;font-weight:900;letter-spacing:.06em;color:#ff6b6b;margin-bottom:6px}
 .pl-miss-r{display:flex;align-items:center;gap:9px;font-size:12.5px;color:rgba(255,255,255,.6);padding:4px 0}
@@ -1205,25 +1207,26 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 
       <div class="pl pl-full">
         <div class="pl-tag">★ RECOMMENDED · BEST VALUE</div>
-        <div class="pl-hd"><div><div class="pl-nm">Complete Access</div><div class="pl-sb">Lifetime access to the full tool + all bonuses</div></div><div class="pl-pr"><s>$597</s><b>$127</b><em class="pl-save">SAVE 79%</em><span style="display:block">≈ $0.35/day</span></div></div>
+        <div class="pl-hd"><div><div class="pl-nm">Complete Access</div><div class="pl-sb">Lifetime access to the full tool + all bonuses</div></div><div class="pl-pr"><s>$597</s><b>$147</b><em class="pl-save">SAVE 75%</em><span style="display:block">≈ $0.40/day</span></div></div>
         <div class="pl-who" id="plWho"></div>
         <div class="of-list" id="ofList"></div>
-        <div class="pl-stack"><div><span>Everything above — total value</span><s>$597</s></div><div class="now"><span>Your price today</span><b>$127</b></div><div class="up"><span>vs. Quick Scan</span><span>only +$60 for everything</span></div></div>
+        <div class="pl-stack"><div><span>Everything above — total value</span><s>$597</s></div><div class="now"><span>Your price today</span><b>$147</b></div><div class="up"><span>vs. Quick Scan</span><span>only +$80 for everything</span></div></div>
         <p class="pl-urg">⏳ This price expires in <b id="plTime">09:59</b></p>
-        <a href="#" id="ctaBtn" class="cta-btn" data-plan="complete">🔓 Get Complete Access — $127</a>
-        <p class="cta-guar">One-time payment · Lifetime access · No subscription</p>
+        <a href="#" id="ctaBtn" class="cta-btn" data-plan="complete">🔓 Get Complete Access — $147</a>
+        <p class="cta-guar">🛡️ 60-day money-back guarantee · Lifetime access · One-time payment</p>
       </div>
 
       <div class="pl pl-basic">
-        <div class="pl-hd"><div><div class="pl-nm">Quick Scan</div><div class="pl-sb">One quick report — it may not find everything</div></div><div class="pl-pr"><b>$67</b><span>one-time</span></div></div>
+        <div class="pl-hd"><div><div class="pl-nm">Quick Scan</div><div class="pl-sb">A fast, surface-level report — it can miss most of the evidence</div></div><div class="pl-pr"><b>$67</b><span>one-time</span></div></div>
+        <div class="pl-warn"><b>⚠️ No money-back guarantee on this plan.</b> It's a quick snapshot of recent activity — not proof. No deep scan, no evidence files, no lifetime access.</div>
         <ul class="pl-ul" id="basicList"></ul>
         <div class="pl-miss" id="basicMiss"></div>
-        <a href="#" class="pl-up" data-plan="complete">Only <b>$60 more</b> unlocks everything + lifetime access →</a>
+        <a href="#" class="pl-up" data-plan="complete">Want <b>proof</b> and <b>total access</b>? That's only in Complete Access — just <b id="plUpDiff">$80 more</b>, with a 60-day guarantee →</a>
         <a href="#" class="pl-btn" data-plan="basic">Get Quick Scan — $67</a>
       </div>
 
       <div style="font-size:12px;color:var(--dim);margin-top:4px" id="ctaSocial">3,247 people unlocked their report this week</div>
-      <div class="of-guar"><span class="ic">🛡️</span><div><b>60-day money-back guarantee</b><br>100% discreet &amp; confidential. The target is never notified.</div></div>
+      <div class="of-guar"><span class="ic">🛡️</span><div><b>60-day money-back guarantee — Complete Access</b><br>100% discreet &amp; confidential. The target is never notified. Quick Scan is non-refundable.</div></div>
       <div class="of-trust"><span>VISA</span><span>Mastercard</span><span>Amex</span><span>Apple Pay</span><span>Google Pay</span><span>🔐 TLS encrypted</span><span>🧾 Discreet billing</span></div>
       <div class="of-obj">
         <div><i>📵</i><b>No app to install</b>Runs online, on our servers.</div>
@@ -1257,7 +1260,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <h2 class="m-title">Wait — your report is about to lock</h2>
     <p class="m-sub">If you leave now, everything we found on <b id="exUser">@target</b> will be sealed again.</p>
     <div class="ex-lost" id="exLost"></div>
-    <button class="m-btn" data-plan="complete">🔓 Keep full access — $127</button>
+    <button class="m-btn" data-plan="complete">🔓 Keep full access — $147</button>
     <button class="btn-ghost" data-plan="basic" style="margin-top:8px">Just the Quick Scan — $67</button>
     <button class="ex-no" onclick="GS.closeExit()">No thanks, I'll lose the access</button>
   </div>
@@ -1317,6 +1320,8 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
   if(L)window.__ZS_VPATH='/'+L+'/';
 }catch(e){}})();
 </script>
+<!-- Utmify -->
+<script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
 <script src="/insta-stalker/en/js/pixel-loader.js?v=32"></script>
 <script src="/insta-stalker/en/js/instagram-api.js"></script>
 <script src="/insta-stalker/shared/js/face-gender-detector.js"></script>
@@ -2649,7 +2654,7 @@ function buildOffer(){
   }else pw.style.display='none';
   var diff=PRICE.complete-PRICE.basic;
   document.querySelectorAll('.pl-stack .up span')[1].textContent='only +$'+diff+' for everything';
-  document.querySelector('.pl-up b').textContent='$'+diff+' more';
+  $('plUpDiff').textContent='$'+diff+' more';
   // Quick Scan: o que entra (pouco) e, em vermelho, o que fica de fora com os números do alvo
   var few=Math.max(2,Math.round(dms*.1));
   $('basicList').innerHTML=[
@@ -2716,7 +2721,7 @@ function goPlans(){var c=$('ctaCard');if(c)c.scrollIntoView({behavior:'smooth',b
 
 // Mesmos parâmetros do checkout.js do lovetrackinsta: o postback da PerfectPay casa a venda
 // com o lead/anúncio por vid/sck, e-mail, fbc/fbp e UTMs (UTMify exige o "|" cru)
-var PRICE={basic:67,complete:127,vip:297};
+var PRICE={basic:67,complete:147,vip:297};
 function buildCheckoutURL(plan){
   plan=CHECKOUT[plan]?plan:'complete';
   var url;try{url=new URL(CHECKOUT[plan]);}catch(e){return CHECKOUT.complete;}
@@ -2768,10 +2773,13 @@ function startTimer(){
 }
 
 /* ── Save lead ────────────────────────────────── */
+// visitor_id + fbc/fbp ligam o lead ao Purchase do postback (match do CAPI e pixel por anúncio)
 function saveLead(){
   try{var p=new URLSearchParams(location.search);
+  function ck(n){var m=document.cookie.match(new RegExp('(^| )'+n+'=([^;]+)'));return m?m[2]:null;}
   fetch('/api/insta/lead',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({username_searched:D.user||'unknown',name:D.name,email:D.email,
+  visitor_id:ls('visitor_id')||undefined,fbc:ck('_fbc')||ls('_fbc')||undefined,fbp:ck('_fbp')||ls('_fbp')||undefined,
   target_gender:D.gen,language:'en',funnel:'vsl',
   utm_source:p.get('utm_source')||undefined,utm_medium:p.get('utm_medium')||undefined,
   utm_campaign:p.get('utm_campaign')||undefined,utm_content:p.get('utm_content')||undefined,
