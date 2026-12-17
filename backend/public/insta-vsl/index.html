@@ -349,8 +349,8 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .gal-tabs span{flex:none;font-size:12px;font-weight:700;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.65);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .gal-tabs span.on{background:#fff;color:#000}
 .gal .ph-grid{position:relative;margin-bottom:0}
-.gal .ph-grid.gscan::after{content:'';position:absolute;left:0;right:0;top:0;height:40px;background:linear-gradient(180deg,transparent,rgba(57,255,20,.28),transparent);border-bottom:2px solid rgba(57,255,20,.7);animation:galScan 1.6s ease-in-out 2;pointer-events:none}
-@keyframes galScan{0%{transform:translateY(-40px)}100%{transform:translateY(calc(var(--gh,300px)))}}
+.gal .ph-grid.gscan::after{content:'';position:absolute;left:0;right:0;top:0;height:40px;background:linear-gradient(180deg,transparent,rgba(57,255,20,.28),transparent);border-bottom:2px solid rgba(57,255,20,.7);opacity:0;animation:galScan 1.6s ease-in-out 2;pointer-events:none}
+@keyframes galScan{0%{transform:translateY(-40px);opacity:1}92%{opacity:1}100%{transform:translateY(calc(var(--gh,300px)));opacity:0}}
 .ph-cell{cursor:pointer}
 .ph-cell .tg{position:absolute;top:5px;left:5px;display:flex;align-items:center;gap:3px;max-width:calc(100% - 10px);font-size:9.5px;font-weight:800;padding:3px 6px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;white-space:nowrap;overflow:hidden}
 .ph-cell .tg img{width:13px;height:13px;border-radius:50%;object-fit:cover;flex:none;filter:none;transform:none}
