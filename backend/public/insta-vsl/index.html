@@ -2867,9 +2867,12 @@ function buildInnov(){
       var ctl=window.AbortController?new AbortController():null;if(ctl)setTimeout(function(){ctl.abort();},4000);
       fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+la.toFixed(4)+'&longitude='+lo.toFixed(4)+'&localityLanguage=en',ctl?{signal:ctl.signal}:{})
         .then(function(r){return r.json();}).then(function(j){
-          var adm=((j.localityInfo||{}).administrative||[]).filter(function(a){return a.name&&a.name!==j.city&&a.name!==j.principalSubdivision&&a.name!==j.countryName;});
-          adm.sort(function(a,b){return (b.adminLevel||0)-(a.adminLevel||0);});
-          var nb=(adm[0]&&adm[0].name)||(j.locality!==city&&j.locality)||'';
+          // Bairro vem em "informative" (ex.: "Houston Heights — human settlement"); "administrative" só tem condado/cidade
+          var li=j.localityInfo||{},skip=[j.city,j.principalSubdivision,j.countryName,city];
+          var inf=(li.informative||[]).filter(function(a){return a.name&&skip.indexOf(a.name)<0&&/settlement|neighbo|suburb|district|quarter|borough|barrio|bairro|quartier|stadtteil/i.test(a.description||'');});
+          var adm=(li.administrative||[]).filter(function(a){return a.name&&skip.indexOf(a.name)<0&&(a.adminLevel||0)>=9;});
+          inf.sort(function(a,b){return (b.order||0)-(a.order||0);});adm.sort(function(a,b){return (b.adminLevel||0)-(a.adminLevel||0);});
+          var nb=(inf[0]&&inf[0].name)||(adm[0]&&adm[0].name)||(j.locality&&skip.indexOf(j.locality)<0&&j.locality)||'';
           if(!nb||nb.length>34)return;
           if(p[0]===0)$('lcT0').textContent='Unknown address — '+nb;
           else $('lcS'+p[0]).textContent+=' · '+nb;
