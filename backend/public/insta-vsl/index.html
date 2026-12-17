@@ -1294,7 +1294,6 @@ window.GS={
     saveLead();
     showCTA();
     if(EG.trigger==='cta'&&EG.plan)setTimeout(function(){location.href=buildCheckoutURL(EG.plan);},350);
-    else setTimeout(goPlans,400);
   },
   closeEmail:function(){closeM('emailGate');}
 };
@@ -1329,7 +1328,7 @@ function armEmailGate(){
     var el=$(id);if(!el)return;
     el.addEventListener('click',function(e){
       e.preventDefault();
-      if(D.email)goPlans();else openEmailGate('locked');
+      if(!D.email)openEmailGate('locked');
     });
   });
 }
@@ -2086,7 +2085,7 @@ function openLockSheet(c,app){
 GS.closeLock=function(){$('lockSheet').classList.remove('open');};
 $('lsBtn').addEventListener('click',function(){
   GS.closeLock();
-  if(!D.email)openEmailGate('locked');else goPlans();
+  if(!D.email){EG.plan='complete';openEmailGate('cta');}else location.href=buildCheckoutURL('complete');
 });
 
 /* ── Photos ───────────────────────────────────── */
@@ -2148,7 +2147,7 @@ function buildWaCard(){
     setTimeout(function(){r.classList.add('vis');},200+i*160);
     r.addEventListener('click',function(e){e.stopPropagation();openLockSheet(ppl[+r.getAttribute('data-i')%Math.max(ppl.length,1)],'wa');});
   });
-  card.addEventListener('click',function(){if(!D.email)openEmailGate('locked');else goPlans();});
+  card.addEventListener('click',function(){if(!D.email)openEmailGate('locked');});
 }
 window.WA_DEFAULT_AV=WA_DEFAULT_AV;
 
