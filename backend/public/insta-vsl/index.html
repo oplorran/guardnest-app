@@ -392,6 +392,130 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .of-obj{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 4px}
 .of-obj div{padding:12px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);font-size:12px;color:var(--dim);text-align:left;line-height:1.35}
 .of-obj b{display:block;color:#fff;font-size:12.5px;margin:4px 0 2px}
+/* ═══ Direct do Instagram (idêntico ao app, tema claro como no lovetrackinsta) ═══ */
+.igd{background:#fff;color:#262626;border-radius:24px;overflow:hidden;margin:0 0 10px;box-shadow:0 14px 44px rgba(0,0,0,.5);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.igd-top{display:flex;align-items:center;gap:12px;padding:14px 14px 8px}
+.igd-top>svg{width:24px;height:24px;flex:none}
+.igd-user{display:flex;align-items:center;gap:5px;font-weight:700;font-size:19px;min-width:0}
+.igd-user #igdUser{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.igd-user .v svg{width:16px;height:16px;display:block}
+.igd-user .ct{font-size:11px}.igd-user .lv{width:7px;height:7px;border-radius:50%;background:#ff3040;flex:none}
+.igd-act{margin-left:auto;display:flex;gap:18px;flex:none}.igd-act svg{width:24px;height:24px}
+.igd-search{padding:4px 14px 10px}
+.igd-search .pill{display:flex;align-items:center;gap:8px;background:#efefef;border-radius:999px;padding:9px 14px;color:#8e8e8e;font-size:14px}
+.igd-search .pill svg{width:16px;height:16px}
+.igd-notes{display:flex;gap:14px;padding:4px 14px 12px;overflow-x:auto;scrollbar-width:none}
+.igd-notes::-webkit-scrollbar{display:none}
+.igd-note{flex:none;width:66px;text-align:center}
+.igd-note .bb{position:relative;background:#efefef;font-size:10px;font-weight:600;border-radius:14px;padding:6px 7px;margin:0 auto 7px;height:36px;display:grid;place-items:center;line-height:1.2;color:#262626}
+.igd-note .bb span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.igd-note .bb .bl{filter:blur(3.5px)}
+.igd-note .bb::after{content:'';position:absolute;bottom:-4px;left:16px;width:9px;height:9px;background:#efefef;border-radius:50%}
+.igd-note img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#efefef;margin:0 auto}
+.igd-note .nn{font-size:11px;color:#8e8e8e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.igd-tabs{display:flex;gap:6px;align-items:center;padding:2px 14px 8px}
+.igd-tabs .flt{width:38px;height:34px;border-radius:10px;background:#efefef;display:grid;place-items:center;flex:none}
+.igd-tabs .flt svg{width:18px;height:18px}
+.igd-tabs .tab{padding:7px 13px;border-radius:999px;font-weight:600;font-size:14.5px;color:#262626;white-space:nowrap}
+.igd-tabs .tab.on{background:#efefef;font-weight:700}
+.igd-tabs .bd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:#ff3040;color:#fff;font-size:11px;font-weight:700}
+.conv{display:flex;align-items:center;gap:12px;padding:8px 14px;cursor:pointer;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
+.conv.vis{opacity:1;transform:none}
+.conv:active{background:#fafafa}
+.cv-av{position:relative;flex:none;width:56px;height:56px}
+.cv-av img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#efefef;display:block}
+.cv-av .cv-online{position:absolute;bottom:1px;right:1px;width:14px;height:14px;border-radius:50%;background:#4cd137;border:2.5px solid #fff;z-index:2}
+.cv-av.ring::before{content:'';position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(from 150deg,#ff9ecb,#ff5fa2 15%,#d62976 45%,#a24bff 70%,#7b3ff2 90%,#ff9ecb);z-index:0}
+.cv-av.ring::after{content:'';position:absolute;inset:-1.5px;border-radius:50%;background:#fff;z-index:0}
+.cv-av.ring img{position:relative;z-index:1;border:2px solid #fff}
+.cv-body{flex:1;min-width:0}
+.cv-name{font-size:14px;color:#262626;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-name.ur{font-weight:700}
+.cv-prev{font-size:13px;color:#8e8e8e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.cv-prev.ur{color:#262626;font-weight:600}
+.cv-prev .bt{filter:blur(4.5px);-webkit-user-select:none;user-select:none}
+.cv-prev .ty{color:#262626;font-weight:600}
+.cv-right{display:flex;align-items:center;gap:11px;flex:none}
+.cv-dot{width:9px;height:9px;border-radius:50%;background:#0095f6}
+.cv-cam svg{width:24px;height:24px;stroke:#262626;fill:none;display:block}
+.igd-more{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 14px 16px;font-size:13.5px;color:#0095f6;font-weight:600;cursor:pointer}
+/* ═══ WhatsApp (idêntico ao app, tema claro como no lovetrackzap) ═══ */
+.wai{background:#fff;color:#111b21;border-radius:24px;overflow:hidden;margin:0 0 20px;box-shadow:0 14px 44px rgba(0,0,0,.5);cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wai-top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+.wai-top .mn svg{width:4px;height:16px;color:#111b21}
+.wai-top .ac{display:flex;gap:18px;align-items:center}
+.wai-top .ac svg{width:24px;height:24px;color:#1daa61}
+.wai-top .nw{width:30px;height:30px;border-radius:50%;background:#1daa61;display:flex;align-items:center;justify-content:center}
+.wai-top .nw svg{width:16px;height:16px;color:#fff}
+.wai-ttl{font-size:32px;font-weight:700;letter-spacing:-.5px;padding:2px 18px 10px}
+.wai-me{display:flex;align-items:center;gap:10px;margin:0 18px 12px;padding:10px 12px;border-radius:14px;background:#f0f2f5}
+.wai-me img{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#dfe5e7}
+.wai-me .n{font-size:13.5px;font-weight:600}.wai-me .s{font-size:11.5px;color:#1daa61;font-weight:600}
+.wai-me>div{min-width:0}
+.wai-me .lk{margin-left:auto;flex:none;white-space:nowrap;font-size:10.5px;font-weight:800;color:#ea0038;background:rgba(234,0,56,.08);padding:4px 8px;border-radius:6px}
+.wai-search{display:flex;align-items:center;gap:10px;background:#f0f2f5;border-radius:12px;padding:9px 14px;margin:0 18px 12px;color:#8696a0;font-size:16px}
+.wai-search svg{width:17px;height:17px}
+.wai-flt{display:flex;gap:8px;padding:0 18px 10px;overflow-x:auto;scrollbar-width:none}
+.wai-flt::-webkit-scrollbar{display:none}
+.wai-flt span{padding:6px 14px;border-radius:20px;border:1px solid #d1d5db;font-size:14px;font-weight:500;white-space:nowrap;color:#111b21}
+.wai-flt span.on{background:#d9fdd3;border-color:#d9fdd3;color:#15603e}
+.wai-flt b{font-weight:600;margin-left:4px;opacity:.7}
+.wai-note{display:block;margin:0 18px 6px;padding:8px 12px;border-radius:8px;background:rgba(0,0,0,.03);border-left:3px solid #8a8d91;font-size:11.5px;color:#667781;line-height:1.4}
+.wai-note b{color:#3b4a54}
+.wai-row{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid #f0f2f5;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
+.wai-row.vis{opacity:1;transform:none}
+.wai-row .av{position:relative;flex:none}
+.wai-row .av img,.wai-row .av .fb{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#e9edef;filter:blur(2px)}
+.wai-row .av .bdg{position:absolute;bottom:-2px;right:-2px;width:21px;height:21px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:10px}
+.wai-row .bd{flex:1;min-width:0}
+.wai-row .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wai-row .nm{font-size:16px;font-weight:600;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.3px}
+.wai-row .nm i{font-style:normal;filter:blur(5px)}
+.wai-row .tm{font-size:12px;color:#667781;flex:none}
+.wai-row .tm.ur{color:#1daa61;font-weight:600}
+.wai-row .pv{display:flex;align-items:center;gap:4px;margin-top:3px}
+.wai-row .pv svg{width:17px;height:11px;color:#53bdeb;flex:none}
+.wai-row .pv .tx{font-size:14px;color:#667781;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;filter:blur(4.5px)}
+.wai-row .ub{min-width:21px;height:21px;padding:0 6px;border-radius:11px;background:#1daa61;color:#fff;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.wai-row .tg{display:flex;gap:5px;margin-top:5px}
+.wai-row .tg span{font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 7px;border-radius:4px;text-transform:uppercase}
+.wai-row .tg .del{background:rgba(234,0,56,.1);color:#ea0038}
+.wai-row .tg .ln{background:rgba(30,58,138,.12);color:#1e3a8a}
+.wai-row .tg .sus{background:rgba(255,149,0,.13);color:#cc7a00}
+.wai-more{padding:12px;text-align:center;font-size:13.5px;color:#1daa61;font-weight:600}
+/* Painel da conversa bloqueada (igual lovetrackinsta) */
+.lsheet{position:fixed;inset:0;z-index:48;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.lsheet.open{display:flex;animation:fadeUp .2s ease}
+.ls-card{width:100%;max-width:480px;background:#fff;color:#262626;border-radius:24px 24px 0 0;padding:14px 20px calc(22px + var(--sab));box-shadow:0 -14px 44px rgba(0,0,0,.3);animation:lsUp .3s cubic-bezier(.2,.8,.3,1);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+@keyframes lsUp{from{transform:translateY(100%)}to{transform:none}}
+.ls-grip{width:42px;height:4px;border-radius:99px;background:#dbdbdb;margin:0 auto 16px}
+.ls-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ls-av{position:relative;flex:none}
+.ls-av img{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#efefef;display:block}
+.ls-av span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.34);border-radius:50%;font-size:18px}
+.ls-name{font-weight:800;font-size:16px}
+.ls-sub{font-size:12.5px;color:#4cd137;font-weight:700}
+.ls-tz{background:#f4f4f5;border-radius:16px;padding:14px 14px 12px;margin-bottom:14px}
+.lsheet.wa .ls-tz{background:#efeae2}
+.ls-b{max-width:82%;padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.35;margin-bottom:8px;filter:blur(5px);user-select:none}
+.ls-b.th{background:#efeff0;border-bottom-left-radius:5px}
+.ls-b.me{background:linear-gradient(120deg,#7638fa,#d62976);color:#fff;margin-left:auto;border-bottom-right-radius:5px}
+.lsheet.wa .ls-b.th{background:#fff;border-radius:8px;border-top-left-radius:0}
+.lsheet.wa .ls-b.me{background:#d9fdd3;color:#111b21;border-radius:8px;border-top-right-radius:0}
+.ls-au{display:flex;align-items:center;gap:10px;margin:2px 0 10px;background:linear-gradient(120deg,#efeff0,#f6eefc);border-radius:16px;border-bottom-left-radius:5px;padding:9px 12px;max-width:86%}
+.lsheet.wa .ls-au{background:#fff;border-radius:8px;border-top-left-radius:0}
+.ls-au .pl{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(120deg,#7638fa,#d62976);color:#fff;font-size:12px}
+.lsheet.wa .ls-au .pl{background:#1daa61}
+.ls-au .wv{flex:1;display:flex;align-items:center;gap:2px;height:22px;filter:blur(1.2px)}
+.ls-au .wv i{flex:1;background:#b9a0e6;border-radius:2px}
+.lsheet.wa .ls-au .wv i{background:#8fd6a8}
+.ls-au .du{font-size:11px;color:#6b7280}
+.ls-ct{font-size:12.5px;font-weight:600;margin-top:4px}.ls-ct b{color:#d62976}
+.lsheet.wa .ls-ct b{color:#1daa61}
+.ls-btn{display:block;width:100%;padding:16px;border:none;border-radius:14px;background:linear-gradient(135deg,#d62976,#7638fa);color:#fff;font-size:16px;font-weight:800;margin:2px 0 6px}
+.lsheet.wa .ls-btn{background:linear-gradient(135deg,#25D366,#128C7E)}
+.ls-note{text-align:center;font-size:12px;color:#8e8e8e;margin:0}
+.ls-close{display:block;margin:10px auto 0;background:none;border:none;color:#8e8e8e;font-size:13px!important;font-weight:600}
 /* Card WhatsApp no relatório */
 .wa-card{border-radius:var(--r);overflow:hidden;margin-bottom:20px;border:1px solid rgba(37,211,102,.22);background:#0b141a;cursor:pointer}
 .wa-hd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1f2c33}
@@ -781,12 +905,29 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     </div>
 
     <!-- Suspicious contacts -->
-    <div class="dm-head"><span>⚠️ Suspicious Conversations</span><span class="dm-lock">🔒 Locked</span></div>
-    <div id="dmList"></div>
-    <div class="dm-more" id="dmMore"></div>
+    <div class="dm-head"><span>⚠️ Instagram Direct — intercepted</span><span class="dm-lock">🔒 Locked</span></div>
+    <div class="igd">
+      <div class="igd-top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <span class="igd-user"><span id="igdUser">profile</span><span class="v" id="igdVerif" style="display:none"><svg viewBox="0 0 40 40"><path fill="#0095F6" fill-rule="evenodd" d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z"/></svg></span><span class="ct">▾</span><span class="lv"></span></span>
+        <span class="igd-act">
+          <svg viewBox="0 0 24 24" fill="#262626"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        </span>
+      </div>
+      <div class="igd-search"><div class="pill"><svg viewBox="0 0 24 24"><defs><linearGradient id="maiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A8CF8"/><stop offset=".55" stop-color="#7A5AF0"/><stop offset="1" stop-color="#A75AD6"/></linearGradient></defs><path fill="url(#maiG)" d="M12 2.6c1.4 3.3 3.1 5 6.4 6.4-3.3 1.4-5 3.1-6.4 6.4-1.4-3.3-3.1-5-6.4-6.4C8.9 7.7 10.6 6 12 2.6z"/></svg>Ask Meta AI or Search</div></div>
+      <div class="igd-notes" id="igdNotes"></div>
+      <div class="igd-tabs">
+        <span class="flt"><svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="17" x2="14" y2="17"/></svg></span>
+        <span class="tab on">Primary<span class="bd" id="igdBadge">5</span></span><span class="tab">Requests</span><span class="tab">General</span>
+      </div>
+      <div id="dmList"></div>
+      <div class="igd-more" id="dmMore"></div>
+    </div>
 
     <!-- WhatsApp do alvo -->
-    <div class="wa-card hid" id="waCard"></div>
+    <div class="dm-head" id="waHead" style="display:none;margin-top:10px"><span>🟢 WhatsApp — session mirrored</span><span class="dm-lock">🔒 Locked</span></div>
+    <div class="wai hid" id="waCard"></div>
 
     <!-- Gallery -->
     <div class="ph-head"><span>📸 Gallery Scan</span><span class="dm-lock">🔒 Locked</span></div>
@@ -829,6 +970,23 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <input id="iMail" class="m-input" type="email" placeholder="your@email.com" autocomplete="email" inputmode="email">
     <button class="m-btn" onclick="GS.submitEmail()">🔓 Unlock My Report →</button>
     <p class="m-priv">🔒 100% private — the target is never notified</p>
+  </div>
+</div>
+
+<div class="lsheet" id="lockSheet" onclick="if(event.target===this)GS.closeLock()">
+  <div class="ls-card">
+    <div class="ls-grip"></div>
+    <div class="ls-head"><span class="ls-av"><img id="lsAv" src="" alt=""><span>🔒</span></span>
+      <div><div class="ls-name" id="lsName">—</div><div class="ls-sub">● Active now · <span id="lsUnread">3</span> unread</div></div></div>
+    <div class="ls-tz">
+      <div class="ls-b th">last night was so good… when can I see you again? 🙈</div>
+      <div class="ls-b me">let's keep this between us, ok? 🤫</div>
+      <div class="ls-au"><span class="pl">▶</span><span class="wv" id="lsWave"></span><span class="du">0:47</span></div>
+      <div class="ls-ct">🔒 <b><span id="lsMsgs">23</span> messages</b>, <span id="lsPh">2</span> photos &amp; <span id="lsAu">1</span> audio hidden — including deleted</div>
+    </div>
+    <button class="ls-btn" id="lsBtn">🔓 UNLOCK THIS CONVERSATION</button>
+    <p class="ls-note">See every message, photo &amp; voice note — even the ones they erased.</p>
+    <button class="ls-close" onclick="GS.closeLock()">Not now</button>
   </div>
 </div>
 
@@ -1819,30 +1977,58 @@ function renderResults(){
 /* ── DMs with REAL followers ─────────────────── */
 function buildDMs(){
   var contacts=filterPersonAccounts(D.contacts.length?D.contacts:D.followers).slice(0,10);
+  var p=D.profile||{},un=D.user||'profile';
+  $('igdUser').textContent=un;
+  if(p.is_verified)$('igdVerif').style.display='';
+  // Notas: a do alvo + suspeitos com frase borrada
+  var tAv=p.profile_pic_url?proxyImg(p.profile_pic_url_hd||p.profile_pic_url):WA_DEFAULT_AV;
+  var NOTES=['miss u 🖤','our secret 🤫','still up? 🌙','call me 🙈','thinking of u'];
+  var nh='<div class="igd-note"><div class="bb"><span>Your note</span></div><img src="'+tAv+'" onerror="this.src=WA_DEFAULT_AV"><div class="nn">Your note</div></div>';
+  var noteP=filterPersonAccounts(D.contacts.length?D.contacts:D.followers).slice(10,14);
+  if(noteP.length<2)noteP=contacts.slice(0,4);
+  noteP.forEach(function(c,i){
+    nh+='<div class="igd-note"><div class="bb"><span class="bl">'+NOTES[i%NOTES.length]+'</span></div><img src="'+proxyImg(c.profile_pic_url||c.profile_pic_url_hd)+'" onerror="this.style.visibility=\'hidden\'"><div class="nn">'+((c.full_name||c.username||'').split(' ')[0])+'</div></div>';
+  });
+  $('igdNotes').innerHTML=nh;
+  // Conversas (mesmas prévias do lovetrackinsta, sempre borradas)
+  var PV=['You: had such a good time last night 😊','sent a voice message · 0:47','can we talk later? 🙈','don\u2019t tell anyone about this 🤫','You: still thinking about you {n}','sent a photo','are you around tonight {n}?','reacted 🔥 to your photo','2 missed video calls · 01:12 am','delete this after you read 👀'];
+  var TM=['now','2 min','12 min','48 min','1h','2h','3h','yesterday','1d','2d'];
+  var cam='<span class="cv-cam"><svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6c0-1.05.85-1.9 1.9-1.9h1.5l.95-1.5h5.3l.95 1.5h1.5c1.05 0 1.9.85 1.9 1.9v6.8c0 1.05-.85 1.9-1.9 1.9H4.9c-1.05 0-1.9-.85-1.9-1.9z"/><circle cx="9.5" cy="12" r="3"/></svg></span>';
   var list=$('dmList');list.innerHTML='';
-  var count=Math.max(contacts.length,6);
-  for(var i=0;i<count;i++){
-    var c=contacts[i];
-    var d=document.createElement('div');d.className='dm';
-    var name=c?(c.full_name||c.username||'User'):'Unknown';
-    var initial=(name.charAt(0)||'?').toUpperCase();
-    var avHtml;
-    if(c&&(c.profile_pic_url||c.profile_pic_url_hd)){
-      avHtml='<div class="dm-av"><img src="'+proxyImg(c.profile_pic_url||c.profile_pic_url_hd)+'" onerror="this.parentNode.innerHTML=\'<div class=dm-av-fb>'+initial+'</div>\'">'
-        +(i<2?'<span class="dm-unread">'+(3-i)+'</span>':'')+'</div>';
-    }else{
-      var g=D.gen==='male'?'f':'m';
-      avHtml='<div class="dm-av"><div class="dm-av-fb '+g+'">'+initial+'</div>'+(i<2?'<span class="dm-unread">'+(3-i)+'</span>':'')+'</div>';
-    }
-    d.innerHTML=avHtml
-      +'<div class="dm-body"><div class="dm-top"><span class="dm-name"'+(c&&c._fake?' style="filter:blur(4.5px)"':'')+'>'+name+'</span><span class="dm-time">'+TIMES[i%TIMES.length]+'</span></div>'
-      +'<div class="dm-preview">'+MSGS[i%MSGS.length]+'...</div></div>'
-      +'<span class="dm-lk">🔒</span>';
+  var unreadN=Math.min(5,contacts.length);$('igdBadge').textContent=unreadN;
+  contacts.forEach(function(c,i){
+    var name=c.full_name||c.username||'user',fn=name.split(/\s+/)[0];
+    var t=PV[i%PV.length].replace('{n}',fn);
+    var ur=i<unreadN,ring=(i===1||i===4),on=(i===0||i===2||i===4||i===7);
+    var d=document.createElement('div');d.className='conv';
+    d.innerHTML='<div class="cv-av'+(ring?' ring':'')+'"><img src="'+proxyImg(c.profile_pic_url||c.profile_pic_url_hd)+'" onerror="this.src=WA_DEFAULT_AV">'+(on?'<span class="cv-online"></span>':'')+'</div>'
+      +'<div class="cv-body"><div class="cv-name'+(ur?' ur':'')+'"'+(c._fake?' style="filter:blur(4.5px)"':'')+'>'+name+'</div>'
+      +'<div class="cv-prev'+(ur?' ur':'')+'"><span class="bt">'+t+'</span> · '+TM[i%TM.length]+'</div></div>'
+      +'<div class="cv-right">'+(ur?'<span class="cv-dot"></span>':'')+cam+'</div>';
+    d.addEventListener('click',function(e){e.stopPropagation();openLockSheet(c,'ig');});
     list.appendChild(d);
-    (function(el,delay){setTimeout(function(){el.classList.add('vis');},delay);})(d,150+i*200);
-  }
-  $('dmMore').textContent='+ '+Math.max(1,D.dms-count)+' more conversations hidden';
+    setTimeout(function(){d.classList.add('vis');},150+i*160);
+  });
+  $('dmMore').innerHTML='🔒 '+Math.max(1,D.dms-contacts.length)+' more conversations hidden';
 }
+
+/* ── Painel da conversa bloqueada (Instagram ou WhatsApp) ── */
+function openLockSheet(c,app){
+  c=c||{};
+  var sh=$('lockSheet');sh.classList.toggle('wa',app==='wa');
+  var pic=c.profile_pic_url||c.profile_pic_url_hd;
+  $('lsAv').src=pic?proxyImg(pic):WA_DEFAULT_AV;
+  $('lsName').textContent=app==='wa'?lvCensor(c.full_name||c.username):(c.full_name||c.username||'user');
+  var s=String(c.username||c.full_name||'x'),h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
+  $('lsMsgs').textContent=12+(h%38);$('lsPh').textContent=1+((h>>>3)%6);$('lsAu').textContent=1+((h>>>7)%3);$('lsUnread').textContent=2+((h>>>11)%7);
+  var w=$('lsWave');if(!w.childNodes.length){var x='';for(var k=0;k<34;k++)x+='<i style="height:'+(5+Math.round(Math.abs(Math.sin(k*1.3))*16))+'px"></i>';w.innerHTML=x;}
+  sh.classList.add('open');vib([20]);
+}
+GS.closeLock=function(){$('lockSheet').classList.remove('open');};
+$('lsBtn').addEventListener('click',function(){
+  GS.closeLock();
+  if(!D.email)openEmailGate('cta');else location.href=buildCheckoutURL();
+});
 
 /* ── Photos ───────────────────────────────────── */
 // Mídia íntima borrada do acervo, do gênero oposto ao alvo (mesma regra do CTA do lovetrackzap/lovetrackinsta)
@@ -1870,22 +2056,40 @@ function buildWaCard(){
   var wp=D.waProfile||{},who=D.gen==='male'?'his':'her';
   var ppl=filterPersonAccounts(D.contacts.length?D.contacts:D.followers);
   D.waChats=D.waChats||(18+(String(D.phone).length*3)%23);
-  var MS=['Are you alone? 😏','Delete this after reading','🎤 Voice message (0:41)','I miss you so much','📷 Photo'];
-  var TM=['01:47','23:12','Yesterday','Tue'];
-  var rows='';
-  for(var i=0;i<4;i++){
-    var c=ppl.length>13?ppl[10+i]:ppl[i%Math.max(ppl.length,1)];
+  // Mesma tela de conversas do lovetrackzap: nome com só o início nítido, prévia borrada, etiquetas
+  var MS=['You: are you alone now? 😏','delete this after reading','🎤 Voice message (0:41)','You: I miss you so much','📷 Photo','can you call me later?'];
+  var TM=['01:47','23:12','22:05','Yesterday','Yesterday','Tue'];
+  var TG=[['del','Deleted'],['ln','Late night'],['sus','Suspicious'],['del','Deleted'],null,['ln','Late night']];
+  var UB=[4,2,7,0,0,1];
+  var CHK='<svg viewBox="0 0 18 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6l3 3 6-7.5"/><path d="M7 9l1 1 7-8.5"/></svg>';
+  var base=ppl.length>15?10:0,rows='';
+  for(var i=0;i<6;i++){
+    var c=ppl[(base+i)%Math.max(ppl.length,1)];
     var p=c&&(c.profile_pic_url||c.profile_pic_url_hd);
-    rows+='<div class="wa-row">'+(p?'<img src="'+proxyImg(p)+'" onerror="this.style.visibility=\'hidden\'">':'<div class="fb"></div>')
-      +'<div class="b"><div class="t">'+(c?lvCensor(c.full_name||c.username):'•••')+'<span>'+TM[i]+'</span></div><div class="p">'+MS[i]+'</div></div>'
-      +(i<2?'<div class="u">'+(4-i*2)+'</div>':'')+'</div>';
+    var nm=c?String((c.full_name||c.username||'').split(/[\s|•]/)[0]):'Contact';
+    var me=MS[i].indexOf('You:')===0;
+    rows+='<div class="wai-row" data-i="'+(base+i)+'"><div class="av">'+(p?'<img src="'+proxyImg(p)+'" onerror="this.src=WA_DEFAULT_AV">':'<div class="fb"></div>')
+      +(TG[i]&&TG[i][0]==='del'?'<span class="bdg" style="background:#ea0038">🗑</span>':'')+'</div>'
+      +'<div class="bd"><div class="hd"><span class="nm">'+nm.slice(0,3)+'<i>'+(nm.slice(3)||'•••')+'</i></span><span class="tm'+(UB[i]?' ur':'')+'">'+TM[i]+'</span></div>'
+      +'<div class="pv">'+(me?CHK:'')+'<span class="tx">'+MS[i].replace('You: ','')+'</span>'+(UB[i]?'<span class="ub">'+UB[i]+'</span>':'')+'</div>'
+      +(TG[i]?'<div class="tg"><span class="'+TG[i][0]+'">'+TG[i][1]+'</span></div>':'')+'</div></div>';
   }
-  card.innerHTML='<div class="wa-hd"><img id="waCardAv" src="'+(wp.picture||WA_DEFAULT_AV)+'" onerror="this.src=WA_DEFAULT_AV">'
-    +'<div><div class="n">WhatsApp · '+lvPhone()+'</div><div class="s">● Session mirrored — '+who+' chats</div></div><span class="lk">🔒 LOCKED</span></div>'
-    +'<div class="wa-st"><div><b>'+D.waChats+'</b>chats</div><div><b>'+(3+D.waChats%6)+'</b>voice notes</div><div><b>'+(D.del||4)+'</b>deleted</div></div>'
-    +rows+'<div class="wa-more">+ '+Math.max(1,D.waChats-4)+' more WhatsApp chats hidden</div>';
-  card.classList.remove('hid');
-  card.addEventListener('click',function(){if(!D.email)openEmailGate('locked');});
+  var unread=UB.filter(Boolean).length;
+  card.innerHTML='<div class="wai-top"><span class="mn"><svg viewBox="0 0 4 16" fill="currentColor"><circle cx="2" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/></svg></span>'
+    +'<span class="ac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
+    +'<span class="nw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span></span></div>'
+    +'<div class="wai-ttl">Chats</div>'
+    +'<div class="wai-me"><img id="waCardAv" src="'+(wp.picture||WA_DEFAULT_AV)+'" onerror="this.src=WA_DEFAULT_AV"><div><div class="n">'+fmtPhoneFull()+'</div><div class="s">● Session mirrored — '+who+' WhatsApp</div></div><span class="lk">🔒 LOCKED</span></div>'
+    +'<div class="wai-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>Search</div>'
+    +'<div class="wai-flt"><span class="on">All</span><span>Unread<b>'+unread+'</b></span><span>Favorites</span><span>Groups</span><span>+</span></div>'
+    +'<div class="wai-note">Showing only conversations with <b>suspicious activity</b>. '+(D.waChats*7+113)+' normal chats were filtered out.</div>'
+    +rows+'<div class="wai-more">🔒 '+Math.max(1,D.waChats-6)+' more suspicious chats hidden</div>';
+  card.classList.remove('hid');$('waHead').style.display='';
+  card.querySelectorAll('.wai-row').forEach(function(r,i){
+    setTimeout(function(){r.classList.add('vis');},200+i*160);
+    r.addEventListener('click',function(e){e.stopPropagation();openLockSheet(ppl[+r.getAttribute('data-i')%Math.max(ppl.length,1)],'wa');});
+  });
+  card.addEventListener('click',function(){if(!D.email)openEmailGate('locked');else location.href=buildCheckoutURL();});
 }
 window.WA_DEFAULT_AV=WA_DEFAULT_AV;
 
@@ -2161,11 +2365,10 @@ function addTypingIndicator(){
   // Add to the first DM card
   var first=list.children[0];
   if(!first)return;
-  var preview=first.querySelector('.dm-preview');
+  var preview=first.querySelector('.cv-prev');
   if(preview){
     setTimeout(function(){
-      preview.style.filter='none';
-      preview.innerHTML='<span style="display:inline-flex;gap:3px;align-items:center"><span style="font-size:11px;color:rgba(255,255,255,.5)">typing</span><span style="display:inline-flex;gap:2px"><span class="typing-dot"></span><span class="typing-dot" style="animation-delay:.2s"></span><span class="typing-dot" style="animation-delay:.4s"></span></span></span>';
+      preview.innerHTML='<span class="ty">typing…</span>';
       vib([30]);
     },2000);
   }
