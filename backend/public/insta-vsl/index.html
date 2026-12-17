@@ -424,6 +424,91 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .ex-lost{margin:0 0 16px;padding:11px 12px;border-radius:12px;background:rgba(255,59,48,.08);border:1px solid rgba(255,59,48,.22);font-size:13px;color:rgba(255,255,255,.82);line-height:1.5}
 .ex-lost b{color:#ff6b6b}
 .ex-no{display:block;margin:12px auto 0;background:none;border:none;color:rgba(255,255,255,.35);font-size:13px!important;font-weight:600;text-decoration:underline}
+/* ═══ Topo do relatório ═══ */
+.rh{text-align:center;margin:4px 0 18px;animation:fadeUp .5s ease-out both}
+.rh-k{font-size:10.5px;font-weight:800;letter-spacing:.16em;color:var(--cyan)}
+.rh-d{font-size:11px;color:var(--dim);margin:4px 0 16px}
+.rh-avs{position:relative;width:104px;height:104px;margin:0 auto 12px}
+.rh-ig{width:104px;height:104px;border-radius:50%;padding:4px;background:conic-gradient(from 150deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75)}
+.rh-ig img,.rh-ig .prof-fb{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;background:#222}
+.rh-wa{position:absolute;right:-8px;bottom:-4px;width:42px;height:42px;border-radius:50%;object-fit:cover;border:3px solid var(--bg);box-shadow:0 0 0 2px #25D366;background:#6a7175}
+.rh-un{display:flex;align-items:center;justify-content:center;gap:5px;font-size:19px;font-weight:800}
+.rh-un .v svg{width:17px;height:17px;display:block}
+.rh-nm{font-size:13px;color:var(--dim);margin-top:2px}
+.rh-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.rh-chips span{font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:rgba(255,255,255,.75)}
+.rh-chips .lv{color:#ff5a5a;border-color:rgba(255,59,48,.35);background:rgba(255,59,48,.1)}
+.rh-chips .ig{color:#f77ccf;border-color:rgba(214,41,118,.35)}
+.rh-chips .wa{color:#25D366;border-color:rgba(37,211,102,.35)}
+.gauge-card{display:flex;align-items:center;gap:16px;padding:18px;border-radius:18px;margin-bottom:12px;background:linear-gradient(135deg,rgba(255,59,48,.1),rgba(200,80,192,.06));border:1px solid rgba(255,59,48,.22);animation:fadeUp .5s ease-out .1s both}
+.gc-ring{position:relative;width:116px;height:116px;flex:none}
+.gc-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gc-bg{fill:none;stroke:rgba(255,255,255,.07);stroke-width:10}
+.gc-fg{fill:none;stroke:url(#gcGrad);stroke-width:10;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset 1.6s cubic-bezier(.4,0,.2,1)}
+.gc-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gc-c b{font-size:36px;font-weight:900;line-height:1;color:#ff4d4d}
+.gc-c span{font-size:11px;color:var(--dim)}
+.gc-k{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
+.gc-l{font-size:19px;font-weight:900;color:#ff4d4d;margin:3px 0 6px}
+.gc-s{font-size:12px;color:rgba(255,255,255,.62);line-height:1.45}
+.gc-s b{color:#fff}
+.rstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.rstat{padding:12px 4px 10px;border-radius:14px;background:var(--card);border:1px solid var(--border);text-align:center;animation:fadeUp .5s ease-out .15s both}
+.rstat i{font-style:normal;font-size:17px}
+.rstat b{display:block;font-size:20px;font-weight:900;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rstat span{display:block;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin-top:1px}
+.rcard{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;animation:fadeUp .5s ease-out .2s both}
+.rc-h{font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;font-weight:700}
+.bk{margin-bottom:12px}.bk:last-child{margin-bottom:0}
+.bk-t{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;color:rgba(255,255,255,.82)}
+.bk-t b{font-size:10.5px;letter-spacing:.06em}
+.bk-b{height:7px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden}
+.bk-b i{display:block;height:100%;width:0;border-radius:4px;transition:width 1.3s cubic-bezier(.4,0,.2,1)}
+.delc{border-radius:16px;margin-bottom:12px;padding:14px 16px;background:rgba(255,59,48,.07);border:1px solid rgba(255,59,48,.22);animation:fadeUp .5s ease-out .25s both}
+.delc-h{display:flex;align-items:center;gap:10px}
+.delc-h .ic{font-size:22px}.delc-h b{display:block;font-size:13.5px;color:#ff5a5a}.delc-h small{font-size:11px;color:var(--dim)}
+.delc-h .lk{margin-left:auto}
+.delc-b{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.db{display:flex;align-items:flex-end;gap:8px}
+.db img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;background:#333}
+.db .bb{max-width:70%;padding:8px 11px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.09);font-size:12.5px;filter:blur(4px);user-select:none}
+.db .tg{font-size:10px;color:#ff6b6b;font-weight:700;white-space:nowrap}
+.db.me{flex-direction:row-reverse}.db.me .bb{background:linear-gradient(120deg,#7638fa,#d62976);border-radius:14px 14px 4px 14px}
+.tl-i{position:relative;display:flex;gap:12px;padding:0 0 14px}
+.tl-i:last-child{padding-bottom:0}
+.tl-i::before{content:'';position:absolute;left:17px;top:40px;bottom:2px;width:2px;background:rgba(255,255,255,.07)}
+.tl-i:last-child::before{display:none}
+.tl-av{position:relative;width:36px;height:36px;flex:none}
+.tl-av img,.tl-av .e{width:36px;height:36px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:16px}
+.tl-av .d{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;border:2px solid var(--bg)}
+.tl-tx{flex:1;min-width:0;padding-top:1px}
+.tl-tx b{font-size:13px;font-weight:600;display:block;line-height:1.35}
+.tl-tx small{font-size:11px;color:var(--dim)}
+.tl-tg{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:5px;height:max-content;margin-top:2px}
+.tl-tg.r{color:#ff5a5a;background:rgba(255,59,48,.1)}.tl-tg.n{color:#39ff14;background:rgba(57,255,20,.08)}
+/* Fim do VSL: cartão por cima do vídeo */
+.endov{position:absolute;inset:0;z-index:17;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:rgba(6,6,14,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fadeUp .5s ease-out both}
+.endov.on{display:flex}
+.eo-avs{display:flex;margin-bottom:14px}
+.eo-avs img{width:74px;height:74px;border-radius:50%;object-fit:cover;border:3px solid #c850c0;background:#222}
+.eo-avs img+img{margin-left:-20px;border-color:#25D366}
+.eo-k{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--green);margin-bottom:6px}
+.eo-t{font-size:22px;font-weight:900;line-height:1.2;margin-bottom:8px}
+.eo-s{font-size:13px;color:rgba(255,255,255,.68);margin-bottom:18px;line-height:1.45;max-width:320px}
+.eo-s b{color:#fff}
+.eo-btn{max-width:320px;font-size:17px!important;padding:17px;animation:pulseGlow 2.2s ease-in-out infinite}
+.eo-f{font-size:11px;color:rgba(255,255,255,.42);margin-top:10px}
+/* Etapas embaixo do vídeo */
+.steps{display:flex;align-items:center;gap:6px;margin:10px auto 0;max-width:var(--max);padding:0 2px}
+.steps b{flex:1;height:2px;background:rgba(255,255,255,.08);border-radius:2px;transition:background .4s}
+.steps b.ok{background:linear-gradient(90deg,#25D366,#c850c0)}
+.st{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,.35);white-space:nowrap;transition:color .3s}
+.st i{font-style:normal;width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800}
+.st.cur{color:#fff}.st.cur i{border-color:#c850c0;color:#c850c0;animation:typingPulse 1.2s infinite}
+.st.ok{color:#25D366}.st.ok i{background:#25D366;border-color:#25D366;color:#000}
+/* Confirmação do Instagram vinculada ao WhatsApp */
+.pc-link{display:none;align-items:center;gap:8px;margin:-4px auto 12px;padding:5px 11px 5px 5px;border-radius:99px;background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);font-size:11.5px;color:#25D366;font-weight:700;width:max-content;max-width:100%}
+.pc-link img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#6a7175}
 /* ═══ Direct do Instagram (idêntico ao app, tema claro como no lovetrackinsta) ═══ */
 .igd{background:#fff;color:#262626;border-radius:24px;overflow:hidden;margin:0 0 10px;box-shadow:0 14px 44px rgba(0,0,0,.5);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 .igd-top{display:flex;align-items:center;gap:12px;padding:14px 14px 8px}
@@ -626,6 +711,14 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
         <div class="vturb-player-placeholder" style="position:relative;width:100%;padding:149.44444444444446% 0 0;z-index:0;background-color:black;"></div>
       </vturb-smartplayer>
       <div class="isl" id="isl"></div>
+      <div class="endov" id="endOv">
+        <div class="eo-avs" id="eoAvs"></div>
+        <div class="eo-k">● ACCESS READY</div>
+        <div class="eo-t" id="eoT">Everything is ready</div>
+        <div class="eo-s" id="eoS"></div>
+        <button class="m-btn eo-btn" onclick="GS.startScan()">🔍 Start Monitoring Now</button>
+        <div class="eo-f">Free preview · No credit card · Results in 60 seconds</div>
+      </div>
       <!-- DM overlay — Instagram Direct inbox style -->
       <div id="dmOverlay" style="
         position:absolute;top:0;left:0;right:0;bottom:0;z-index:10;
@@ -648,6 +741,12 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
       </div>
     </div>
     <div class="social-row"><span class="live-dot"></span><span id="viewers"></span></div>
+    <div class="steps" id="stepsBar">
+      <div class="st cur" id="st1"><i>1</i>Target</div><b></b>
+      <div class="st" id="st2"><i>2</i>WhatsApp</div><b></b>
+      <div class="st" id="st3"><i>3</i>Instagram</div><b></b>
+      <div class="st" id="st4"><i>4</i>Report</div>
+    </div>
 
     <!-- WhatsApp penetration overlay (abaixo do player, aparece após confirmar número) -->
     <div id="waOverlay" style="display:none;margin-top:10px;background:rgba(0,0,0,.4);border:1px solid rgba(37,211,102,.15);border-radius:12px;padding:14px;overflow:hidden">
@@ -667,7 +766,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
             <div style="font-size:9px;color:rgba(255,255,255,.35)" id="igOvUser">@user</div>
           </div>
         </div>
-        <div style="width:18px;height:18px;border:2px solid rgba(255,255,255,.1);border-top-color:#25D366;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0"></div>
+        <div id="waOvSpin" style="width:18px;height:18px;border:2px solid rgba(255,255,255,.1);border-top-color:#25D366;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0"></div>
       </div>
       <div id="waOvLines" style="font-family:'Courier New',monospace;font-size:10.5px;line-height:1.6;color:rgba(37,211,102,.7);min-height:48px"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
@@ -793,6 +892,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <div id="mConfirm" class="modal-overlay">
   <div class="modal-box">
     <img class="pc-avatar" id="pcAv" src="" alt="profile">
+    <div class="pc-link" id="pcLink"></div>
     <div class="pc-name" id="pcName">—</div>
     <div class="pc-user" id="pcUser">@—</div>
     <div class="pc-stats">
@@ -841,56 +941,41 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <div id="p-res" class="res hid">
   <div class="res-inner">
 
-    <!-- Report header -->
-    <div style="text-align:center;margin-bottom:20px;animation:fadeUp .5s ease-out both">
-      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--cyan);font-weight:700;margin-bottom:6px">Behavioral Risk Report</div>
-      <div style="font-size:11px;color:var(--dim)" id="reportDate"></div>
+    <!-- Abertura: alvo com Instagram + WhatsApp -->
+    <div class="rh">
+      <div class="rh-k">● BEHAVIORAL RISK REPORT</div>
+      <div class="rh-d" id="reportDate"></div>
+      <div class="rh-avs"><div class="rh-ig" id="rAv"></div><img class="rh-wa hid" id="rWa" src="" alt=""></div>
+      <div class="rh-un"><span id="rUn">@loading</span><span class="v hid" id="rVerif"><svg viewBox="0 0 40 40"><path fill="#0095F6" fill-rule="evenodd" d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z"/></svg></span></div>
+      <div class="rh-nm" id="rNm"></div>
+      <div class="rh-chips"><span class="lv">● LIVE · accessed <b id="rAgo">2 min</b> ago</span><span class="ig">Instagram ✓</span><span class="wa hid" id="rWaChip">WhatsApp ✓</span></div>
     </div>
 
-    <!-- Profile card -->
-    <div class="prof"><div class="prof-av" id="rAv"></div><div class="prof-info"><div class="prof-un" id="rUn">@loading</div><div class="prof-status"><span class="sd"></span>Account accessed</div></div><div class="prof-badge">LIVE</div></div>
-
-    <!-- Risk Score -->
-    <div id="riskCard" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:14px;text-align:center;animation:fadeUp .5s ease-out .15s both">
-      <div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">Infidelity Risk Score</div>
-      <div id="riskScore" style="font-size:52px;font-weight:900;line-height:1;margin-bottom:4px;color:var(--red)">0%</div>
-      <div id="riskLabel" style="font-size:13px;font-weight:700;color:var(--red)">HIGH RISK</div>
-      <div style="height:6px;border-radius:3px;background:rgba(255,255,255,.06);margin-top:12px;overflow:hidden">
-        <div id="riskBar" style="height:100%;border-radius:3px;width:0;background:linear-gradient(90deg,#fcb045,var(--red));transition:width 1.5s cubic-bezier(.4,0,.2,1)"></div>
-      </div>
+    <!-- Medidor de risco -->
+    <div class="gauge-card">
+      <div class="gc-ring"><svg viewBox="0 0 120 120"><defs><linearGradient id="gcGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fcb045"/><stop offset="1" stop-color="#ff3b30"/></linearGradient></defs><circle cx="60" cy="60" r="52" class="gc-bg"/><circle cx="60" cy="60" r="52" class="gc-fg" id="riskRing"/></svg><div class="gc-c"><b id="riskScore">0</b><span>/ 100</span></div></div>
+      <div><div class="gc-k">Infidelity risk</div><div class="gc-l" id="riskLabel">HIGH RISK</div><div class="gc-s" id="riskWhy"></div></div>
     </div>
 
-    <!-- Stats row -->
-    <div class="stats">
-      <div class="stat"><div class="stat-n" id="rDms">0</div><div class="stat-l">DMs found</div></div>
-      <div class="stat"><div class="stat-n" id="rPh">0</div><div class="stat-l">Photos</div></div>
-      <div class="stat"><div class="stat-n" id="rSt">0</div><div class="stat-l">Stories</div></div>
+    <!-- Números -->
+    <div class="rstats">
+      <div class="rstat"><i>💬</i><b id="rDms">0</b><span>Chats</span></div>
+      <div class="rstat"><i>📸</i><b id="rPh">0</b><span>Photos</span></div>
+      <div class="rstat"><i>🗑️</i><b id="rDel">0</b><span>Deleted</span></div>
+      <div class="rstat"><i>📍</i><b id="rLoc">—</b><span>Location</span></div>
     </div>
 
-    <!-- Risk breakdown by category -->
-    <div id="riskBreakdown" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:14px;animation:fadeUp .5s ease-out .25s both">
-      <div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">Risk Breakdown</div>
-      <div class="rb-row"><span class="rb-label">💬 Message frequency</span><span class="rb-val rb-high" id="rbMsg">HIGH</span></div>
-      <div class="rb-row"><span class="rb-label">🌙 Late night activity</span><span class="rb-val rb-vhigh" id="rbNight">VERY HIGH</span></div>
-      <div class="rb-row"><span class="rb-label">🗑️ Deleted messages</span><span class="rb-val rb-mod" id="rbDel">MODERATE</span></div>
-      <div class="rb-row"><span class="rb-label">👤 New contacts (30d)</span><span class="rb-val rb-high" id="rbContacts">HIGH</span></div>
+    <!-- Detalhamento -->
+    <div class="rcard"><div class="rc-h">Risk breakdown</div><div id="bkList"></div></div>
+
+    <!-- Mensagens apagadas -->
+    <div class="delc">
+      <div class="delc-h"><span class="ic">🗑️</span><div><b id="delCount">7 deleted messages recovered</b><small>Deleted within the last 48 hours</small></div><span class="lk dm-lock">🔒</span></div>
+      <div class="delc-b" id="delBubbles"></div>
     </div>
 
-    <!-- Deleted messages alert -->
-    <div id="deletedAlert" style="background:rgba(255,59,48,.08);border:1px solid rgba(255,59,48,.2);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px;animation:fadeUp .5s ease-out .3s both">
-      <span style="font-size:22px">🗑️</span>
-      <div><div style="font-size:13px;font-weight:700;color:var(--red)" id="delCount">7 deleted messages recovered</div><div style="font-size:11px;color:var(--dim)">Messages were deleted within the last 48 hours</div></div>
-      <span style="font-size:12px;margin-left:auto" class="dm-lock">🔒</span>
-    </div>
-
-    <!-- Activity timeline -->
-    <div id="actTimeline" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;animation:fadeUp .5s ease-out .35s both">
-      <div style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">🕐 Recent Activity</div>
-      <div class="tl-row"><span class="tl-time">2:34 AM</span><span class="tl-desc">Online for 23 minutes</span><span class="tl-tag tl-warn">Suspicious</span></div>
-      <div class="tl-row"><span class="tl-time">11:47 PM</span><span class="tl-desc">Exchanged 14 messages</span><span class="tl-tag tl-warn">Suspicious</span></div>
-      <div class="tl-row"><span class="tl-time">3:15 PM</span><span class="tl-desc">Shared 3 photos</span><span class="tl-tag tl-norm">Normal</span></div>
-      <div class="tl-row"><span class="tl-time">9:02 AM</span><span class="tl-desc">Story viewed by 4 contacts</span><span class="tl-tag tl-norm">Normal</span></div>
-    </div>
+    <!-- Atividade recente -->
+    <div class="rcard"><div class="rc-h">🕐 Recent activity</div><div id="actList"></div></div>
 
     <!-- GPS location card with real map -->
     <div id="gpsCard" style="background:#0a1a0a;border:2px solid rgba(0,180,0,.25);border-radius:var(--r);overflow:hidden;margin-bottom:14px;animation:fadeUp .5s ease-out .4s both">
@@ -1067,10 +1152,26 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 </div>
 
 <!-- ═══ APIs existentes (reutiliza) ═══════════════ -->
+<script>
+// insta-people.js monta os nomes do acervo na carga: idioma pelo país salvo > fuso horário > idioma do aparelho
+(function(){try{
+  var cc=String(localStorage.getItem('userCountryCode')||'').toUpperCase(),tz='',L=null;
+  try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+  var byCC={BR:'pt',PT:'pt',AO:'pt',MZ:'pt',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',VE:'es',EC:'es',UY:'es',PY:'es',BO:'es',GT:'es',CR:'es',PA:'es',DO:'es',HN:'es',SV:'es',NI:'es',CU:'es',PR:'es',FR:'fr',BE:'fr',LU:'fr',MC:'fr',DE:'de',AT:'de',CH:'de',LI:'de',IT:'it',SM:'it'};
+  if(byCC[cc])L=byCC[cc];
+  else if(/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Araguaina|Maceio|Santarem|Noronha)|^Europe\/Lisbon|^Atlantic\/(Azores|Madeira)/.test(tz))L='pt';
+  else if(/^America\/(Mexico_City|Monterrey|Cancun|Merida|Chihuahua|Tijuana|Hermosillo|Mazatlan|Bogota|Lima|Santiago|Caracas|Guayaquil|La_Paz|Asuncion|Montevideo|Guatemala|Costa_Rica|Panama|Santo_Domingo|Tegucigalpa|El_Salvador|Managua|Havana|Puerto_Rico|Argentina\/)|^Europe\/Madrid|^Atlantic\/Canary/.test(tz))L='es';
+  else if(/^Europe\/(Paris|Brussels|Luxembourg|Monaco)/.test(tz))L='fr';
+  else if(/^Europe\/(Berlin|Vienna|Zurich|Vaduz)/.test(tz))L='de';
+  else if(/^Europe\/Rome/.test(tz))L='it';
+  else{var n=String(navigator.language||'').slice(0,2).toLowerCase();if(/^(pt|es|fr|de|it)$/.test(n))L=n;}
+  if(L)window.__ZS_VPATH='/'+L+'/';
+}catch(e){}})();
+</script>
 <script src="/insta-stalker/en/js/instagram-api.js"></script>
 <script src="/insta-stalker/shared/js/face-gender-detector.js"></script>
 <!-- DataProcessor — cópia local (mesmo código do lovetrackinsta.com) -->
-<script src="/insta-stalker/shared/js/insta-people.js?v=36"></script>
+<script src="/insta-stalker/shared/js/insta-people.js?v=37"></script>
 
 <script>
 (function(){
@@ -1233,6 +1334,7 @@ window.GS={
     try{notifSound();}catch(e){}
     try{showWaOverlay();}catch(e){console.warn('WA overlay error:',e);}
     try{liveWa();}catch(e){}
+    setStep(2);
     setTimeout(function(){try{if(D.v)D.v.play();}catch(e){}},400);
   },
   confirmWaNo:function(){
@@ -1241,7 +1343,9 @@ window.GS={
   },
   go:function(n){
     if(n===3){
-      var u=$('iUser').value.trim().replace(/^@+/,'').replace(/\s/g,'').toLowerCase();
+      // Aceita @user, user ou link colado (instagram.com/user/?igsh=...)
+      var raw=$('iUser').value.trim(),lm=raw.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+      var u=(lm?lm[1]:raw).replace(/^@+/,'').replace(/[\s\/?#].*$/,'').replace(/\s/g,'').toLowerCase();
       if(!u){$('iUser').classList.add('err');setTimeout(function(){$('iUser').classList.remove('err');},400);return;}
       D.user=u;ls('targetUsername',u);D.done[3]=true;
       closeM('m3');
@@ -1249,7 +1353,7 @@ window.GS={
     }
   },
   sex:function(g){
-    D.gen=g;ls('targetGender',g);D.done[2]=true;
+    D.gen=g;ls('targetGender',g);D.done[2]=true;setStep(1);
     var m=g==='male';
     $('hl').textContent=m?"He's":"She's";
     $('s3t').textContent=m?'Enter his Instagram':'Enter her Instagram';
@@ -1262,6 +1366,7 @@ window.GS={
   },
   confirmYes:function(){
     try{closeM('mConfirm');}catch(e){}
+    setStep(3);
     try{if(IG.saveProfileToStorage&&D.profile)IG.saveProfileToStorage(D.profile);}catch(e){}
     try{ls('espionado_username',D.user);ls('instagram_username',D.user);}catch(e){}
     // Retoma VSL PRIMEIRO (prioridade máxima)
@@ -1376,6 +1481,7 @@ var LoadSteps={
     this.stop();this.idx=0;this.steps=steps;
     this.th=theme||{c:'#25D366',ck:'#25D366',tx:'#000',bar:'linear-gradient(90deg,#25D366,#00d4ff)'};
     $('loadBar').style.background=this.th.bar;
+    var spn=document.querySelector('#mLoad .spinner');if(spn)spn.style.borderTopColor=this.th.c;
     $('loadTitle').textContent=title;$('loadSub').textContent=sub;
     var w=$('loadSteps');w.style.display='block';
     w.innerHTML=steps.map(function(s,i){
@@ -1417,7 +1523,7 @@ var LoadSteps={
 
 async function searchWhatsApp(phone){
   openM('mLoad');
-  LoadSteps.start('Verifying number…','+'+phone,[
+  LoadSteps.start('Verifying number…',fmtPhoneFull(),[
     'Connecting to WhatsApp servers',
     'Locating number on the network',
     'Checking account registration',
@@ -1509,6 +1615,11 @@ function renderConfirm(p){
   var idx=0;
   av.onerror=function(){idx++;if(idx<urls.length)this.src=urls[idx];else{this.onerror=null;this.src=fb;}};
   av.src=urls[0]||fb;
+  var lk=$('pcLink');
+  if(D.phone){
+    lk.innerHTML='<img src="'+((D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV)+'" onerror="this.src=WA_DEFAULT_AV">🔗 Linked to WhatsApp '+lvPhone()+' ✓';
+    lk.style.display='flex';
+  }else lk.style.display='none';
   $('pcName').textContent=p.full_name||p.username;
   $('pcUser').textContent='@'+p.username;
   $('pcPosts').textContent=fmt(p.media_count);
@@ -1550,17 +1661,17 @@ async function resolveGendersByFace(){
 // Mesma árvore de decisão do fetchCompleteData (lovetrackinsta), sem o tracking/lead daquele funil
 async function gatherPeople(pk){
   function useAsFollowing(list){try{localStorage.setItem('instagram_following',JSON.stringify(list));}catch(e){}}
+  // Contas parecidas sempre em paralelo: o followingCoversTray conta nomes ambíguos como úteis,
+  // mas o getSuspects os descarta — sem isso a caixa enchia de acervo em alvo com muitos nomes incomuns
+  var simP=fetchSimilarUsers(pk).catch(function(){return[];});
   if(!D.profile.is_private){
     var fol=await fetchUserFollowing(pk,300).catch(function(){return[];});
-    if(fol&&fol.length){
-      if(!followingCoversTray(fol,seedWantGender(D.profile)))await fetchSimilarUsers(pk).catch(function(){});
-      return 'following';
-    }
+    if(fol&&fol.length){await simP;return 'following';}
   }
   // Privado (ou público sem lista): cache próprio > contas parecidas > semente de pessoas comuns
   var cached=await getCachedProfile(D.user).catch(function(){return null;});
-  if(cached&&cached.following&&cached.following.length){useAsFollowing(cached.following);return 'following';}
-  var sim=await fetchSimilarUsers(pk).catch(function(){return[];});
+  if(cached&&cached.following&&cached.following.length){await simP;useAsFollowing(cached.following);return 'following';}
+  var sim=await simP;
   if(sim&&sim.length){useAsFollowing(sim);return 'similar';}
   var want=seedWantGender(D.profile);
   if(want){
@@ -1591,7 +1702,12 @@ async function fetchFollowersBackground(){
     if(!D.contacts)D.contacts=[];
   }
   D.dms=D.contacts.length?D.contacts.length+15+Math.floor(Math.random()*15):20+Math.floor(Math.random()*15);
-  D.ph=D.ph||129;
+  // Fotos = posts do perfil + arquivadas/enviadas no privado (estável por alvo)
+  if(!D.ph){
+    var mc=parseInt(D.profile&&D.profile.media_count,10)||0,sd=0,su=String(D.user||'x');
+    for(var si=0;si<su.length;si++)sd=(sd*31+su.charCodeAt(si))>>>0;
+    D.ph=mc+Math.max(9,Math.round(mc*.4))+(sd%11);
+  }
   D.st=11+Math.floor(Math.random()*22);
   D.followersReady=true;
 }
@@ -1672,8 +1788,9 @@ function showWaOverlay(){
     // When VSL ends, stop
     if(D.v.currentTime>=D.v.duration-2||ratio>=1){
       clearInterval(waBarInterval);
-      bar.style.width='95%';pct.textContent='95%';
-      var d2=document.createElement('div');d2.style.color='#25D366';d2.textContent='> ✓ Extraction complete — ready to view';
+      bar.style.width='100%';pct.textContent='100%';
+      var sp=$('waOvSpin');if(sp)sp.outerHTML='<div style="width:20px;height:20px;border-radius:50%;background:#25D366;color:#000;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">✓</div>';
+      var d2=document.createElement('div');d2.style.color='#25D366';d2.textContent='> ✓ Access complete — ready to view';
       wrap.appendChild(d2);while(wrap.children.length>3)wrap.removeChild(wrap.firstChild);
     }
   },1000);
@@ -1799,12 +1916,21 @@ function showDmOverlay(){
 }
 
 /* ═══ POST-VSL CTA (botão aparece quando vídeo acaba) ═ */
+function setStep(n){
+  for(var i=1;i<=4;i++){var e=$('st'+i);if(!e)continue;e.classList.toggle('ok',i<=n);e.classList.toggle('cur',i===n+1);}
+  document.querySelectorAll('#stepsBar b').forEach(function(b,i){b.classList.toggle('ok',i<n);});
+}
+// Fim do VSL: cartão grande por cima do vídeo (o botão de baixo fica fora da tela no celular)
 function showPostVslCTA(){
   $('postVslCta').classList.remove('hid');
-  // Scroll suave até o botão
-  setTimeout(function(){
-    $('postVslCta').scrollIntoView({behavior:'smooth',block:'center'});
-  },300);
+  var P=D.profile||{},h='',he=D.gen==='male'?'his':'her';
+  if(P.profile_pic_url)h+='<img src="'+proxyImg(P.profile_pic_url_hd||P.profile_pic_url)+'" onerror="this.remove()">';
+  if(D.phone)h+='<img src="'+((D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV)+'" onerror="this.remove()">';
+  $('eoAvs').innerHTML=h;
+  $('eoT').textContent=D.user?'@'+D.user+' — access ready':'Access ready';
+  $('eoS').innerHTML='We\u2019re inside '+he+' Instagram'+(D.phone?' and WhatsApp':'')+'. <b>'+(D.dms||'Dozens of')+' conversations</b> are ready to view.';
+  $('endOv').classList.add('on');
+  vib([40,30,60]);
 }
 
 window.GS.startScan=function(){
@@ -1813,6 +1939,7 @@ window.GS.startScan=function(){
   if(!D.done[3]){openM('m3');return;}
   // Se profile não foi confirmado ainda, abre busca
   if(!D.profile){openM('m3');return;}
+  setStep(4);$('endOv').classList.remove('on');
   startScanWhenReady();
 };
 
@@ -1970,28 +2097,63 @@ function renderResults(){
   var now=new Date();
   $('reportDate').textContent='Generated '+now.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+' at '+now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
 
-  // Profile card with real photo
-  var avWrap=$('rAv');
-  if(D.profile&&D.profile.profile_pic_url){
-    avWrap.innerHTML='<img src="'+proxyImg(D.profile.profile_pic_url_hd||D.profile.profile_pic_url)+'" onerror="this.parentNode.innerHTML=\'<div class=prof-fb>'+un.charAt(0).toUpperCase()+'</div>\'">';
-  }else{avWrap.innerHTML='<div class="prof-fb">'+un.charAt(0).toUpperCase()+'</div>';}
-  $('rUn').textContent='@'+un;
+  var P=D.profile||{},delN=D.del||(4+Math.floor(Math.random()*9));D.del=delN;
+  var tAv=P.profile_pic_url?proxyImg(P.profile_pic_url_hd||P.profile_pic_url):WA_DEFAULT_AV;
+  var sus=filterPersonAccounts(D.contacts.length?D.contacts:D.followers);
+  function picOf(c){var u=c&&(c.profile_pic_url||c.profile_pic_url_hd);return u?proxyImg(u):WA_DEFAULT_AV;}
+  function cn(c){return c?lvCensor(c.full_name||c.username):'•••';}
 
-  // Risk score animation (75-95%)
+  // Abertura
+  $('rAv').innerHTML=P.profile_pic_url?'<img src="'+tAv+'" onerror="this.outerHTML=\'<div class=prof-fb>'+un.charAt(0).toUpperCase()+'</div>\'">':'<div class="prof-fb">'+un.charAt(0).toUpperCase()+'</div>';
+  $('rUn').textContent='@'+un;
+  if(P.is_verified)$('rVerif').classList.remove('hid');
+  $('rNm').textContent=P.full_name||'';
+  if(D.phone){var rw=$('rWa');rw.src=(D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV;rw.classList.remove('hid');$('rWaChip').classList.remove('hid');}
+  $('rAgo').textContent=(1+Math.floor(Math.random()*3))+' min';
+
+  // Medidor circular (75–94)
   var risk=75+Math.floor(Math.random()*20);
+  $('riskWhy').innerHTML='Based on <b>'+D.dms+' chats</b>, <b>'+delN+' deleted messages</b> and late-night activity'+(D.phone?' on Instagram and WhatsApp':'')+'.';
   setTimeout(function(){
+    $('riskRing').style.strokeDashoffset=(326.7*(1-risk/100)).toFixed(1);
     countUp($('riskScore'),risk,1600);
-    $('riskScore').textContent='0%';
-    var iv=setInterval(function(){
-      var v=parseInt($('riskScore').textContent)||0;
-      $('riskScore').textContent=v+'%';
-      if(v>=risk)clearInterval(iv);
-    },50);
-    $('riskBar').style.width=risk+'%';
     $('riskLabel').textContent=risk>=85?'VERY HIGH RISK':'HIGH RISK';
   },400);
 
-  countUp($('rDms'),D.dms,1000);countUp($('rPh'),D.ph,1300);countUp($('rSt'),D.st,800);
+  countUp($('rDms'),D.dms,1000);countUp($('rPh'),D.ph,1300);countUp($('rDel'),delN,900);
+  try{var g0=JSON.parse(ls('userGeo')||'null');$('rLoc').textContent=g0&&g0.city?lvCensor(g0.city):'✓';}catch(e){$('rLoc').textContent='✓';}
+
+  // Detalhamento em barras
+  var BK=[['💬 Message frequency',76+Math.floor(Math.random()*12)],['🌙 Late-night activity',88+Math.floor(Math.random()*9)],['🗑️ Deleted messages',Math.min(94,44+delN*4)],['👤 New contacts (30d)',62+Math.floor(Math.random()*20)]];
+  $('bkList').innerHTML=BK.map(function(x){
+    var v=x[1],c=v>=88?'#ff3b30':v>=70?'#ff6b3d':'#fcb045',l=v>=88?'VERY HIGH':v>=70?'HIGH':'MODERATE';
+    return '<div class="bk"><div class="bk-t"><span>'+x[0]+'</span><b style="color:'+c+'">'+l+'</b></div><div class="bk-b"><i style="background:linear-gradient(90deg,#fcb045,'+c+')" data-w="'+v+'"></i></div></div>';
+  }).join('');
+  setTimeout(function(){document.querySelectorAll('#bkList .bk-b i').forEach(function(i){i.style.width=i.getAttribute('data-w')+'%';});},600);
+
+  // Mensagens apagadas: balões borrados com quem falou
+  var DB=[[0,0,'I can\u2019t stop thinking about last night','2:14 AM'],[0,1,'delete this, ok? 🤫','2:16 AM'],[1,0,'are you alone now?','11:52 PM']];
+  $('delBubbles').innerHTML=DB.map(function(x){
+    var me=x[1]===1;
+    return '<div class="db'+(me?' me':'')+'"><img src="'+(me?tAv:picOf(sus[x[0]]))+'" onerror="this.src=WA_DEFAULT_AV"><span class="bb">'+x[2]+'</span><span class="tg">🗑 '+x[3]+'</span></div>';
+  }).join('');
+
+  // Atividade recente com os suspeitos reais
+  var ACT=[
+    ['2:34 AM',tAv,'Online for 23 minutes','While you were asleep','r','#ff3b30'],
+    ['1:52 AM',picOf(sus[0]),'Exchanged 14 messages with '+cn(sus[0]),'Instagram Direct','r','#d62976'],
+    D.phone?['12:40 AM',picOf(sus[1]),'Voice note to '+cn(sus[1]),'WhatsApp · deleted right after','r','#25D366']:null,
+    ['11:47 PM',picOf(sus[2]),'Deleted a chat with '+cn(sus[2]),'9 messages removed','r','#ff3b30'],
+    ['9:20 PM',picOf(sus[3]),'Liked 3 photos of '+cn(sus[3]),'In under 2 minutes','r','#fcb045'],
+    ['3:15 PM','📸','Shared 3 photos in private','Instagram Direct','n','#39ff14'],
+    ['9:02 AM','👁','Story viewed by 4 contacts','Close Friends only','n','#39ff14']
+  ].filter(Boolean);
+  $('actList').innerHTML=ACT.map(function(a){
+    var av=a[1].length>4?'<img src="'+a[1]+'" onerror="this.src=WA_DEFAULT_AV">':'<div class="e">'+a[1]+'</div>';
+    return '<div class="tl-i"><div class="tl-av">'+av+'<span class="d" style="background:'+a[5]+'"></span></div>'
+      +'<div class="tl-tx"><b>'+a[2]+'</b><small>'+a[0]+' · '+a[3]+'</small></div>'
+      +'<span class="tl-tg '+a[4]+'">'+(a[4]==='r'?'SUSPICIOUS':'NORMAL')+'</span></div>';
+  }).join('');
 
   // GPS map — usa dados reais do ipapi.co (mesmo que lovetrackzap.com)
   try{
@@ -2006,8 +2168,6 @@ function renderResults(){
     }
   }catch(e){console.warn('GPS error:',e);}
 
-  // Deleted messages count
-  var delN=D.del||(4+Math.floor(Math.random()*9));
   $('delCount').textContent=delN+' deleted messages recovered';
 
   // Others monitoring
@@ -2047,7 +2207,7 @@ function buildDMs(){
   var noteP=filterPersonAccounts(D.contacts.length?D.contacts:D.followers).slice(10,14);
   if(noteP.length<2)noteP=contacts.slice(0,4);
   noteP.forEach(function(c,i){
-    nh+='<div class="igd-note"><div class="bb"><span class="bl">'+NOTES[i%NOTES.length]+'</span></div><img src="'+proxyImg(c.profile_pic_url||c.profile_pic_url_hd)+'" onerror="this.style.visibility=\'hidden\'"><div class="nn">'+((c.full_name||c.username||'').split(' ')[0])+'</div></div>';
+    nh+='<div class="igd-note"><div class="bb"><span class="bl">'+NOTES[i%NOTES.length]+'</span></div><img src="'+proxyImg(c.profile_pic_url||c.profile_pic_url_hd)+'" onerror="this.style.visibility=\'hidden\'"><div class="nn'+(c._fake?' zs-fake-name':'')+'">'+((c.full_name||c.username||'').split(' ')[0])+'</div></div>';
   });
   $('igdNotes').innerHTML=nh;
   // Conversas (mesmas prévias do lovetrackinsta, sempre borradas)
@@ -2130,7 +2290,7 @@ function buildWaCard(){
     var me=MS[i].indexOf('You:')===0;
     rows+='<div class="wai-row" data-i="'+(base+i)+'"><div class="av">'+(p?'<img src="'+proxyImg(p)+'" onerror="this.src=WA_DEFAULT_AV">':'<div class="fb"></div>')
       +(TG[i]&&TG[i][0]==='del'?'<span class="bdg" style="background:#ea0038">🗑</span>':'')+'</div>'
-      +'<div class="bd"><div class="hd"><span class="nm">'+nm.slice(0,3)+'<i>'+(nm.slice(3)||'•••')+'</i></span><span class="tm'+(UB[i]?' ur':'')+'">'+TM[i]+'</span></div>'
+      +'<div class="bd"><div class="hd"><span class="nm'+(c&&c._fake?' zs-fake-name':'')+'">'+nm.slice(0,3)+'<i>'+(nm.slice(3)||'•••')+'</i></span><span class="tm'+(UB[i]?' ur':'')+'">'+TM[i]+'</span></div>'
       +'<div class="pv">'+(me?CHK:'')+'<span class="tx">'+MS[i].replace('You: ','')+'</span>'+(UB[i]?'<span class="ub">'+UB[i]+'</span>':'')+'</div>'
       +(TG[i]?'<div class="tg"><span class="'+TG[i][0]+'">'+TG[i][1]+'</span></div>':'')+'</div></div>';
   }
@@ -2570,8 +2730,13 @@ function selectDdiByCountry(){
     for(var i=0;i<sel.options.length;i++){if(sel.options[i].text.indexOf(flag)===0){sel.selectedIndex=i;return;}}
   }catch(e){}
 }
-window.addEventListener('geo-ready',selectDdiByCountry);
-setTimeout(selectDdiByCountry,2000);
+// Exemplo de número no formato do país escolhido
+var PHONE_EX={'+55':'27 99999-9999','+1':'(555) 123-4567','+44':'7400 123456','+351':'912 345 678','+34':'612 34 56 78','+52':'55 1234 5678','+54':'9 11 2345-6789','+57':'321 1234567','+56':'9 6123 4567','+51':'912 345 678','+33':'6 12 34 56 78','+49':'1512 3456789','+39':'312 345 6789','+61':'412 345 678','+91':'98765 43210','+27':'71 123 4567','+63':'917 123 4567','+234':'802 123 4567'};
+function updPhonePh(){var s=$('ddiSelect'),i=$('iPhone');if(s&&i)i.placeholder=PHONE_EX[s.value]||'Phone number';}
+try{$('ddiSelect').addEventListener('change',updPhonePh);}catch(e){}
+window.addEventListener('geo-ready',function(){selectDdiByCountry();updPhonePh();});
+setTimeout(function(){selectDdiByCountry();updPhonePh();},2000);
+updPhonePh();
 document.addEventListener('DOMContentLoaded',function(){findPlayer(bindPlayer);});
 
 })();
