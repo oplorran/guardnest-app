@@ -1168,6 +1168,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
   if(L)window.__ZS_VPATH='/'+L+'/';
 }catch(e){}})();
 </script>
+<script src="/insta-stalker/en/js/pixel-loader.js?v=32"></script>
 <script src="/insta-stalker/en/js/instagram-api.js"></script>
 <script src="/insta-stalker/shared/js/face-gender-detector.js"></script>
 <!-- DataProcessor — cópia local (mesmo código do lovetrackinsta.com) -->
@@ -1289,9 +1290,12 @@ function findPlayer(cb){
 /* ═══ PAUSE ENGINE ═══════════════════════════════ */
 function bindPlayer(sp){
   D.v=sp;
+  D.vm={};
   setInterval(function(){
     if(sp.paused)return;
     var ct=sp.currentTime;
+    var vp=sp.duration?ct/sp.duration*100:0;
+    [25,50,75].forEach(function(m){if(vp>=m&&!D.vm[m]){D.vm[m]=1;vt('video_'+m);}});
     if(ct>=sp.duration-1){
       // Check all required steps: 2=gender, wa=whatsapp, 3=instagram
       if(!D.done[2]){sp.pause();openM('m2');return;}
@@ -1324,7 +1328,7 @@ window.GS={
     var fullPhone=digits.indexOf(ddi)===0?digits:ddi+digits;
     D.phone=fullPhone;D.phoneDdi=ddi;D.phoneLocal=fullPhone.slice(ddi.length);
     try{var opt=$('ddiSelect').options[$('ddiSelect').selectedIndex];D.phoneFlag=(opt.text.split(' ')[0]||'');}catch(e){D.phoneFlag='';}
-    ls('targetPhone',fullPhone);D.done['wa']=true;
+    ls('targetPhone',fullPhone);D.done['wa']=true;vt('wa_submit',{ddi:ddi});
     closeM('mWa');
     searchWhatsApp(fullPhone);
   },
@@ -1334,7 +1338,7 @@ window.GS={
     try{notifSound();}catch(e){}
     try{showWaOverlay();}catch(e){console.warn('WA overlay error:',e);}
     try{liveWa();}catch(e){}
-    setStep(2);
+    setStep(2);vt('wa_confirm',{photo:!!(D.waProfile&&D.waProfile.picture)});
     setTimeout(function(){try{if(D.v)D.v.play();}catch(e){}},400);
   },
   confirmWaNo:function(){
@@ -1347,13 +1351,13 @@ window.GS={
       var raw=$('iUser').value.trim(),lm=raw.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
       var u=(lm?lm[1]:raw).replace(/^@+/,'').replace(/[\s\/?#].*$/,'').replace(/\s/g,'').toLowerCase();
       if(!u){$('iUser').classList.add('err');setTimeout(function(){$('iUser').classList.remove('err');},400);return;}
-      D.user=u;ls('targetUsername',u);D.done[3]=true;
+      D.user=u;ls('targetUsername',u);D.done[3]=true;vt('ig_submit',{pasted_link:!!lm});
       closeM('m3');
       searchProfile(u);
     }
   },
   sex:function(g){
-    D.gen=g;ls('targetGender',g);D.done[2]=true;setStep(1);
+    D.gen=g;ls('targetGender',g);D.done[2]=true;setStep(1);vt('gender',{g:g});
     var m=g==='male';
     $('hl').textContent=m?"He's":"She's";
     $('s3t').textContent=m?'Enter his Instagram':'Enter her Instagram';
@@ -1366,7 +1370,7 @@ window.GS={
   },
   confirmYes:function(){
     try{closeM('mConfirm');}catch(e){}
-    setStep(3);
+    setStep(3);vt('ig_confirm',{private:!!(D.profile&&D.profile.is_private)});
     try{if(IG.saveProfileToStorage&&D.profile)IG.saveProfileToStorage(D.profile);}catch(e){}
     try{ls('espionado_username',D.user);ls('instagram_username',D.user);}catch(e){}
     // Retoma VSL PRIMEIRO (prioridade máxima)
@@ -1400,7 +1404,8 @@ window.GS={
     closeM('emailGate');
     saveLead();
     showCTA();
-    if(EG.trigger==='cta'&&EG.plan)setTimeout(function(){location.href=buildCheckoutURL(EG.plan);},350);
+    vt('email',{trigger:EG.trigger,plan:EG.plan||null});
+    if(EG.trigger==='cta'&&EG.plan)setTimeout(function(){goCheckout(EG.plan);},350);
   },
   closeEmail:function(){closeM('emailGate');}
 };
@@ -1409,7 +1414,7 @@ window.GS={
 var EG={trigger:null,autoShown:false};
 function openEmailGate(trigger){
   if(D.email)return false;
-  EG.trigger=trigger;if(trigger!=='cta')EG.plan=null;
+  EG.trigger=trigger;if(trigger!=='cta')EG.plan=null;vt('email_gate',{trigger:trigger});
   var un=D.user||'target';
   $('egUser').textContent=un;
   $('egDm').textContent=D.dms||0;$('egPh').textContent=D.ph||0;$('egDel').textContent=D.del||0;
@@ -1930,7 +1935,7 @@ function showPostVslCTA(){
   $('eoT').textContent=D.user?'@'+D.user+' — access ready':'Access ready';
   $('eoS').innerHTML='We\u2019re inside '+he+' Instagram'+(D.phone?' and WhatsApp':'')+'. <b>'+(D.dms||'Dozens of')+' conversations</b> are ready to view.';
   $('endOv').classList.add('on');
-  vib([40,30,60]);
+  vib([40,30,60]);vt('end');
 }
 
 window.GS.startScan=function(){
@@ -1939,7 +1944,7 @@ window.GS.startScan=function(){
   if(!D.done[3]){openM('m3');return;}
   // Se profile não foi confirmado ainda, abre busca
   if(!D.profile){openM('m3');return;}
-  setStep(4);$('endOv').classList.remove('on');
+  setStep(4);$('endOv').classList.remove('on');vt('scan');
   startScanWhenReady();
 };
 
@@ -2178,6 +2183,7 @@ function renderResults(){
   $('ctaSocial').textContent=(2800+Math.floor(Math.random()*1200)).toLocaleString()+' people unlocked their report this week';
 
   buildDMs();buildPhotos();buildWaCard();buildOffer();startTimer();
+  vt('results',{dms:D.dms,fakes:(D.contacts||[]).filter(function(c){return c._fake;}).length});
 
   // Typing indicator on first DM
   setTimeout(addTypingIndicator,3000);
@@ -2247,7 +2253,7 @@ function openLockSheet(c,app){
 GS.closeLock=function(){$('lockSheet').classList.remove('open');};
 $('lsBtn').addEventListener('click',function(){
   GS.closeLock();
-  if(!D.email){EG.plan='complete';openEmailGate('cta');}else location.href=buildCheckoutURL('complete');
+  if(!D.email){EG.plan='complete';openEmailGate('cta');}else goCheckout('complete');
 });
 
 /* ── Photos ───────────────────────────────────── */
@@ -2365,7 +2371,7 @@ function armExit(){
     $('exUser').textContent='@'+(D.user||'target');
     $('exLost').innerHTML='🔒 <b>'+(D.dms||0)+' conversations</b>'+(D.phone?', <b>'+(D.waChats||20)+' WhatsApp chats</b>':'')+' and <b>'+(D.del||4)+' deleted messages</b> will be hidden again.';
     ['emailGate','lockSheet'].forEach(function(id){$(id).classList.remove('on');$(id).classList.remove('open');});
-    openM('exitOv');vib([60,40,60]);
+    openM('exitOv');vib([60,40,60]);vt('exit_shown');
   }
   try{history.pushState({vslx:1},'',location.href);}catch(e){}
   window.addEventListener('popstate',function(){
@@ -2387,8 +2393,9 @@ function showCTA(){
 // Escolha de plano: sem e-mail abre a captura (e depois vai ao checkout do plano); com e-mail vai direto
 function choosePlan(plan){
   EG.plan=plan;try{ls('vslPlan',plan);}catch(e){}
+  vt('plan',{plan:plan});
   if(!D.email){openEmailGate('cta');return;}
-  location.href=buildCheckoutURL(plan);
+  goCheckout(plan);
 }
 document.addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('[data-plan]');if(!a)return;
@@ -2397,14 +2404,46 @@ document.addEventListener('click',function(e){
 },true);
 function goPlans(){var c=$('ctaCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});}
 
+// Mesmos parâmetros do checkout.js do lovetrackinsta: o postback da PerfectPay casa a venda
+// com o lead/anúncio por vid/sck, e-mail, fbc/fbp e UTMs (UTMify exige o "|" cru)
+var PRICE={basic:67,complete:147,vip:297};
 function buildCheckoutURL(plan){
-  var url=CHECKOUT[plan]||CHECKOUT.complete;
-  try{var p=new URLSearchParams(location.search);var ex=[];
-  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','src','ref','aff'].forEach(function(k){var v=p.get(k);if(v)ex.push(k+'='+encodeURIComponent(v));});
-  if(D.email)ex.push('email='+encodeURIComponent(D.email));
-  if(D.name)ex.push('name='+encodeURIComponent(D.name));
-  if(ex.length)url+=(url.indexOf('?')>-1?'&':'?')+ex.join('&');
-  }catch(e){}return url;
+  plan=CHECKOUT[plan]?plan:'complete';
+  var url;try{url=new URL(CHECKOUT[plan]);}catch(e){return CHECKOUT.complete;}
+  var sp=url.searchParams,cur=new URLSearchParams(location.search);
+  var vid=ls('visitor_id');if(vid){sp.set('vid',vid);sp.set('sck',vid);}
+  if(D.user)sp.set('insta_user',D.user);
+  sp.set('plan',plan);
+  if(D.name)sp.set('name',D.name);
+  if(D.email)sp.set('email',D.email);
+  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var v=cur.get(k)||ls('insta_'+k)||ls(k);if(v)sp.set(k,v);});
+  var fbclid=cur.get('fbclid')||ls('insta_fbclid')||ls('fbclid_raw');if(fbclid)sp.set('fbclid',fbclid);
+  function ck(n){var m=document.cookie.match(new RegExp('(^| )'+n+'=([^;]+)'));return m?m[2]:null;}
+  var fbc=ck('_fbc')||ls('_fbc'),fbp=ck('_fbp')||ls('_fbp');
+  if(fbc){sp.set('fbc',fbc);sp.set('zs_fbc',fbc);}
+  if(fbp){sp.set('fbp',fbp);sp.set('zs_fbp',fbp);}
+  try{var aff=window.zsAffiliateRef&&window.zsAffiliateRef();if(aff&&aff.value){if(!sp.has(aff.paramName))sp.set(aff.paramName,aff.value);sp.set('src',aff.value);}}catch(e){}
+  return url.toString().replace(/%7C/gi,'|');
+}
+// Ida ao checkout: InitiateCheckout via CAPI (mesmo pixel do lovetrackinsta) e só então redireciona
+function goCheckout(plan){
+  if(goCheckout.busy)return;goCheckout.busy=true;setTimeout(function(){goCheckout.busy=false;},4000);
+  plan=CHECKOUT[plan]?plan:'complete';
+  try{
+    var cart={value:PRICE[plan]||0,currency:'USD',content_type:'product',content_ids:['gramscope_'+plan],content_name:'GramScope '+plan,num_items:1};
+    if(window.sendCAPIEvent&&window.newEventId)window.sendCAPIEvent('InitiateCheckout',cart,window.newEventId('ic'));
+  }catch(e){}
+  vt('checkout',{plan:plan});ls('checkout_plan',plan);ls('checkout_started_at',String(Date.now()));
+  setTimeout(function(){location.href=buildCheckoutURL(plan);},250);
+}
+// Etapas do VSL em funnel_events (funil próprio, não mistura com o lovetrackinsta)
+function vt(ev,meta){
+  try{
+    var body=JSON.stringify({visitorId:ls('visitor_id')||'vsl_anon',event:'vsl_'+ev,page:'/insta-vsl',funnel:'insta_vsl',
+      metadata:Object.assign({funnel:'insta_vsl',target:D.user||null,gen:D.gen||null},meta||{})});
+    if(navigator.sendBeacon)navigator.sendBeacon('/api/track',new Blob([body],{type:'application/json'}));
+    else fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true}).catch(function(){});
+  }catch(e){}
 }
 
 function startTimer(){
@@ -2664,6 +2703,9 @@ function notifSound(){playTone(880,.08,.025);setTimeout(function(){playTone(1100
 
 /* ═══ BOOT ═══════════════════════════════════════ */
 $('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' scans completed today';
+// Guarda UTMs/fbclid do anúncio (o checkout usa mesmo se a URL perder a query)
+try{var q0=new URLSearchParams(location.search);['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'].forEach(function(k){var v=q0.get(k);if(v)ls('insta_'+k,v);});}catch(e){}
+setTimeout(function(){vt('view',{ref:document.referrer?document.referrer.split('/')[2]:null});},1200);
 
 // Geolocation por IP: ipapi.co (igual lovetrackzap.com) com reservas — o plano grátis bloqueia por limite
 (function(){
