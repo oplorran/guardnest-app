@@ -931,6 +931,33 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 .nv-int .msg b{display:block;font-size:13px;color:#fff}.nv-int .msg small{font-size:11.5px;color:var(--dim)}
 .nv-int .msg .tg{margin-left:auto;font-size:10px;font-weight:800;padding:3px 7px;border-radius:99px;white-space:nowrap}
 .nv-int .bar{width:100%;max-width:360px;height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:14px;overflow:hidden}.nv-int .bar i{display:block;height:100%;width:0;border-radius:2px;transition:width .3s linear}
+/* Pentest */
+.pt{position:fixed;inset:0;z-index:66;background:#0a0a0f;color:#fff;display:none;flex-direction:column;overflow-y:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;-webkit-overflow-scrolling:touch}
+.pt.on{display:flex}
+.pt-top{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#0a0a0f 80%,transparent);padding:max(env(safe-area-inset-top),12px) 16px 10px;text-align:center;font-size:12px}
+.pt-top .exp{color:#ff3b30;font-weight:800;font-variant-numeric:tabular-nums}
+.pt-top .slots{color:rgba(255,255,255,.45);margin-left:8px}
+.pt-info{text-align:center;padding:14px 16px 8px;font-size:13px;color:rgba(255,255,255,.6);line-height:1.5}
+.pt-info b{color:#fff;display:block;font-size:14.5px}
+.pt-info .conn{color:#25D366;font-weight:700;font-size:12px;margin-top:4px}
+.pt-num{margin:10px auto;padding:10px 16px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.03);font-size:15px;text-align:center;max-width:340px;letter-spacing:.04em}
+.pt-hash{margin:8px auto;padding:10px 14px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.02);font-size:11px;text-align:center;max-width:340px;color:rgba(255,255,255,.5);word-break:break-all;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pt-hash .rej{display:block;color:#f59e0b;font-size:11px;font-weight:700;margin-top:4px}
+.pt-stage{display:flex;align-items:center;gap:10px;margin:12px auto;max-width:340px;padding:10px 14px;border-radius:12px;background:rgba(37,211,102,.08);border:1px solid rgba(37,211,102,.2)}
+.pt-stage .ic{font-size:22px;flex:none}.pt-stage b{display:block;font-size:13.5px;color:#25D366}.pt-stage small{font-size:12px;color:rgba(255,255,255,.5)}
+.pt-bar{max-width:340px;margin:8px auto;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.pt-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#25D366,#00d4ff);border-radius:3px;transition:width .4s linear}
+.pt-pct{text-align:right;max-width:340px;margin:0 auto;font-size:12px;color:#25D366;font-weight:700}
+.pt-map{max-width:340px;margin:10px auto;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.1);position:relative;height:180px;background:#111}
+.pt-map iframe{width:100%;height:250px;border:none;margin-top:-35px;filter:saturate(.6) brightness(.85) hue-rotate(80deg);pointer-events:none}
+.pt-map .tk{position:absolute;top:10px;right:10px;padding:4px 10px;border-radius:6px;background:#ff3b30;color:#fff;font-size:10px;font-weight:900;letter-spacing:.06em}
+.pt-map .city{position:absolute;bottom:0;left:0;right:0;padding:8px 12px;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:12px;font-weight:700}
+.pt-map .city span{color:#ff3b30;margin-right:4px}
+.pt-label{text-align:center;font-size:10.5px;letter-spacing:.12em;color:rgba(255,255,255,.35);font-weight:800;margin:6px 0 2px}
+.pt-keys{display:flex;justify-content:space-between;max-width:340px;margin:0 auto;font-size:12px;color:rgba(255,255,255,.5)}.pt-keys b{color:#25D366}
+.pt-log{max-width:340px;margin:8px auto 20px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);font-size:11px;color:rgba(255,255,255,.4);line-height:1.6;max-height:80px;overflow:hidden}
+.pt-done{text-align:center;padding:16px;font-size:16px;font-weight:900;color:#25D366;opacity:0;transition:opacity .5s}
+.pt-done.on{opacity:1}
+
 .ps{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .6s,visibility .6s}
 .ps.out{opacity:0;visibility:hidden;pointer-events:none}
 .ps-glow{position:absolute;width:min(500px,90vw);height:min(500px,90vw);border-radius:50%;filter:blur(100px);opacity:.25;pointer-events:none}
@@ -983,6 +1010,21 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
   <div style="font-size:12px;color:rgba(255,255,255,.45);margin-top:6px;opacity:0;animation:fadeUp .5s ease-out 3.4s forwards">No app · No password · 100% anonymous</div>
   <div class="ps-urg">⚠️ Free access closes in <b id="psCd">14:59</b></div>
   <div class="ps-social" id="psSocial"></div>
+</div>
+
+<div class="pt" id="ptScreen">
+  <div class="pt-top">● ACCESS EXPIRES IN <span class="exp" id="ptExp">14:59</span><span class="slots">3 slots remaining</span></div>
+  <div class="pt-info"><b id="ptPhone">+55 27 99806-9198</b><span id="ptGeo">📍 Loading…</span><br><span style="color:rgba(255,255,255,.35)">📱 Mobile · Chrome</span><div class="conn">* Connection active</div></div>
+  <div class="pt-num" id="ptNum">+55 27998069198</div>
+  <div class="pt-hash" id="ptHash"><span id="ptHashVal">—</span><span class="rej" id="ptRej"></span></div>
+  <div class="pt-stage"><span class="ic">☁️</span><div><b id="ptStage">Accessing cloud backup</b><small id="ptStageSub">Locating backup files…</small></div></div>
+  <div class="pt-bar"><i id="ptBar"></i></div>
+  <div class="pt-pct" id="ptPct">0%</div>
+  <div class="pt-map" id="ptMap"></div>
+  <div class="pt-label">CLOUD BACKUP RECOVERY</div>
+  <div class="pt-keys">Keys: <b id="ptK">0</b> / 2,048<span><b id="ptKs">0</b> keys/sec</span></div>
+  <div class="pt-log" id="ptLog"></div>
+  <div class="pt-done" id="ptDone"></div>
 </div>
 
 <div class="nv-int" id="nvInt"><div class="ic" id="niIc">💬</div><h3 id="niH">Entering WhatsApp…</h3><p id="niP">Scanning conversations</p><div class="found" id="niFound"></div><div class="msgs" id="niMsgs"></div><div class="bar"><i id="niBar"></i></div></div>
@@ -1727,7 +1769,7 @@ window.GS={
     try{showWaOverlay();}catch(e){console.warn('WA overlay error:',e);}
     try{liveWa();}catch(e){}
     setStep(2);vt('wa_confirm',{photo:!!(D.waProfile&&D.waProfile.picture),mode:D.waMode||'ok'});
-    nvIntercept('wa',function(){nvNext();});
+    nvPentest(function(){nvNext();});
   },
   confirmWaNo:function(){
     closeM('mWaConfirm');D.done['wa']=false;D.phone='';
@@ -2380,6 +2422,65 @@ window.GS.startScan=function(){
 GS.psGo=function(){vt('presell_click');$('presell').classList.add('out');$('p-vsl').style.opacity='1';};
 GS.nvStart=function(){vt('start');$('p-vsl').classList.add('nv-away');openM('m2');};
 // Tela de intercepção: mostra conversas sendo capturadas entre as etapas
+// Simulação de pentest (WhatsApp) — como o lovetrackzap, mas com mais detalhes
+function nvPentest(cb){
+  var pt=$('ptScreen');pt.classList.add('on');vt('pentest_start');
+  $('ptPhone').textContent=fmtPhoneFull();$('ptNum').textContent='+'+String(D.phoneDdi||'')+' '+String(D.phone||'');
+  // Geo
+  try{var g=JSON.parse(ls('userGeo')||'null');
+    $('ptGeo').textContent=g&&g.city?'📍 '+g.city+(ls('userState')?', '+ls('userState'):''):'';
+  }catch(e){}
+  // Mapa
+  try{var g2=JSON.parse(ls('userGeo')||'null');
+    if(g2&&g2.lat&&g2.lon){
+      var lat=+g2.lat+(Math.random()-.5)*.02,lon=+g2.lon+(Math.random()-.5)*.02;
+      var mf=document.createElement('iframe');mf.loading='eager';mf.style.cssText='width:100%;height:250px;border:none;margin-top:-35px;filter:saturate(.6) brightness(.85) hue-rotate(80deg);pointer-events:none';
+      mf.src='https://www.openstreetmap.org/export/embed.html?bbox='+(lon-.015)+','+(lat-.01)+','+(lon+.015)+','+(lat+.01)+'&layer=mapnik&marker='+lat+','+lon;
+      $('ptMap').innerHTML='';$('ptMap').appendChild(mf);
+      $('ptMap').innerHTML+='<span class="tk">● TRACKING</span><div class="city"><span>📍</span>'+(g2.city||'Target area')+'</div>';
+    }
+  }catch(e){}
+  // Cronômetro
+  var sec=parseInt(ls('vsl_br_deadline')||'0',10);if(!sec||sec<Date.now()){sec=Date.now()+15*60*1000;ls('vsl_br_deadline',String(sec));}
+  function tickExp(){var l=Math.max(0,sec-Date.now()),m=Math.floor(l/60000),ss=Math.floor(l%60000/1000);$('ptExp').textContent=m+':'+(ss<10?'0':'')+ss;if(l>0)setTimeout(tickExp,1000);}tickExp();
+  // Hashes e chaves
+  var HASH_TYPES=['backup-hash','crypt14-key','aes-gcm-256','whatsapp-db','media-decrypt','session-token','e2e-secret'];
+  var keys=0,pct=0,bar=$('ptBar'),log=$('ptLog'),hv=$('ptHashVal'),rej=$('ptRej'),kEl=$('ptK'),ksEl=$('ptKs');
+  var STAGES=[
+    [0,'Accessing cloud backup','Locating backup files…'],
+    [25,'Decrypting message database','Testing encryption keys…'],
+    [50,'Recovering deleted messages','Scanning crypt14 archives…'],
+    [75,'Extracting media files','Photos, voice notes, videos…'],
+    [90,'Finalizing extraction','Verifying integrity…']
+  ];
+  var stIdx=0;
+  function genHash(){var h='';for(var i=0;i<32;i++)h+='0123456789abcdef'[Math.floor(Math.random()*16)];return h;}
+  var iv=setInterval(function(){
+    keys+=Math.floor(40+Math.random()*30);if(keys>2048)keys=2048;
+    pct=Math.min(99,Math.round(keys/2048*100));
+    kEl.textContent=keys.toLocaleString('en-US');ksEl.textContent=(400+Math.floor(Math.random()*200));
+    bar.style.width=pct+'%';$('ptPct').textContent=pct+'%';
+    var ht=HASH_TYPES[Math.floor(Math.random()*HASH_TYPES.length)];
+    var hash=genHash()+':'+genHash().slice(0,16);
+    hv.textContent=hash;rej.textContent='Key rejected — trying next combination…';
+    var now=new Date(),ts=(now.getHours()<10?'0':'')+now.getHours()+':'+(now.getMinutes()<10?'0':'')+now.getMinutes()+':'+(now.getSeconds()<10?'0':'')+now.getSeconds();
+    log.innerHTML='['+ts+'] Key #'+keys+' — '+ht+' rejected\n'+log.innerHTML;
+    if(stIdx<STAGES.length-1&&pct>=STAGES[stIdx+1][0]){stIdx++;$('ptStage').querySelector('b').textContent=STAGES[stIdx][1];$('ptStage').querySelector('small').textContent=STAGES[stIdx][2];}
+    if(keys>=2048){
+      clearInterval(iv);
+      bar.style.width='100%';$('ptPct').textContent='100%';
+      rej.textContent='';hv.textContent='✓ Key matched — backup decrypted';hv.style.color='#25D366';
+      $('ptStage').querySelector('b').textContent='✓ Access granted';$('ptStage').querySelector('small').textContent='All data extracted successfully';
+      var chats=18+Math.floor(Math.random()*20),del=3+Math.floor(Math.random()*8);
+      D.waChats=D.waChats||chats;
+      $('ptDone').innerHTML='✅ '+chats+' conversations · '+del+' deleted messages · Voice notes found';
+      $('ptDone').classList.add('on');
+      vt('pentest_done',{chats:chats,del:del});
+      setTimeout(function(){pt.classList.remove('on');cb();},2000);
+    }
+  },120);
+}
+
 function nvIntercept(mode,cb){
   var el=$('nvInt'),msgs=$('niMsgs'),bar=$('niBar'),found=$('niFound');
   var isWa=mode==='wa';
