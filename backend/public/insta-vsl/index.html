@@ -340,6 +340,46 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .ph-cell.vis{opacity:1;transform:scale(1)}
 .ph-cell img{width:100%;height:100%;object-fit:cover;filter:blur(14px) brightness(.8);transform:scale(1.15)}
 .ph-cell .ph-lk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.2);font-size:20px}
+/* Álbum oculto */
+.gal{margin-bottom:20px}
+.gal-hd{display:flex;justify-content:space-between;align-items:center;padding:0 2px;margin-bottom:10px}
+.gal-hd b{display:block;font-size:14px}.gal-hd small{font-size:11.5px;color:var(--dim)}
+.gal-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.gal-tabs::-webkit-scrollbar{display:none}
+.gal-tabs span{flex:none;font-size:12px;font-weight:700;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.65);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gal-tabs span.on{background:#fff;color:#000}
+.gal .ph-grid{position:relative;margin-bottom:0}
+.gal .ph-grid.gscan::after{content:'';position:absolute;left:0;right:0;top:0;height:40px;background:linear-gradient(180deg,transparent,rgba(57,255,20,.28),transparent);border-bottom:2px solid rgba(57,255,20,.7);animation:galScan 1.6s ease-in-out 2;pointer-events:none}
+@keyframes galScan{0%{transform:translateY(-40px)}100%{transform:translateY(calc(var(--gh,300px)))}}
+.ph-cell{cursor:pointer}
+.ph-cell .tg{position:absolute;top:5px;left:5px;display:flex;align-items:center;gap:3px;max-width:calc(100% - 10px);font-size:9.5px;font-weight:800;padding:3px 6px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;white-space:nowrap;overflow:hidden}
+.ph-cell .tg img{width:13px;height:13px;border-radius:50%;object-fit:cover;flex:none;filter:none;transform:none}
+.ph-cell.x .tg{max-width:calc(100% - 30px)}
+.ph-cell .tg.del{background:rgba(255,59,48,.85)}.ph-cell .tg.vo{background:rgba(124,58,237,.85)}
+.ph-cell .vd{position:absolute;bottom:5px;right:5px;font-size:9.5px;font-weight:800;padding:2px 5px;border-radius:5px;background:rgba(0,0,0,.6);color:#fff}
+.ph-cell .tm{position:absolute;bottom:5px;left:6px;font-size:9.5px;font-weight:700;color:rgba(255,255,255,.85);text-shadow:0 1px 3px #000}
+.ph-cell .fl{position:absolute;top:4px;right:5px;font-size:12px}
+.ph-cell .more{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.62);font-size:20px;font-weight:900;color:#fff}
+.ph-cell .more small{font-size:10px;font-weight:700;color:rgba(255,255,255,.7)}
+/* PDF em forma de dossiê */
+.pdf-fan{position:relative;height:200px;margin:4px 0 14px;cursor:pointer}
+.pdf-fan .pdf-p{position:absolute;top:8px;left:50%;width:118px;margin-left:-59px;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.pdf-fan .pdf-p:nth-child(1){z-index:3}
+.pdf-fan .pdf-p:nth-child(2){z-index:2}
+.pdf-fan .pdf-p:nth-child(3){z-index:1}
+.pdf-fan.open .pdf-p:nth-child(2){transform:translateX(-92px) rotate(-9deg)}
+.pdf-fan.open .pdf-p:nth-child(3){transform:translateX(92px) rotate(9deg)}
+.pdf-cv{text-align:center;padding-top:6px!important}
+.pdf-cv .st{position:absolute;bottom:26px;right:-8px;transform:rotate(-14deg);font:900 8px -apple-system,sans-serif;letter-spacing:.08em;color:#dc2626;border:1.5px solid #dc2626;padding:2px 5px;border-radius:3px;background:rgba(255,255,255,.8)}
+.pdf-cv img{width:38px;height:38px;border-radius:50%;object-fit:cover;margin:8px auto 4px;display:block;border:2px solid #c850c0}
+.pdf-cv .u{font:800 8px -apple-system,sans-serif;color:#111}
+.pdf-cv .t{font:700 6px -apple-system,sans-serif;color:#6b7280;margin:2px 0 8px;letter-spacing:.04em}
+.pdf-toc{border-radius:10px;background:#fbfbfd;color:#111;padding:12px 14px 10px;margin-bottom:12px;position:relative;overflow:hidden}
+.pdf-toc .k{font:900 10px -apple-system,sans-serif;letter-spacing:.14em;color:#6b7280;margin-bottom:6px}
+.pdf-toc .r{display:flex;align-items:baseline;gap:6px;font-size:12.5px;padding:3px 0}
+.pdf-toc .r .d{flex:1;border-bottom:1.5px dotted #c4c4cc;transform:translateY(-3px)}
+.pdf-toc .r b{font-weight:800;color:#c026d3}
+.pdf-toc .lk{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;padding-top:8px;border-top:1px solid #e5e7eb;font-size:11.5px;font-weight:800;color:#dc2626}
 
 /* ═══ EMAIL GATE (over results) ══════════════════ */
 .eg-box{padding:30px 22px 24px}
@@ -569,6 +609,9 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .stv-img img{width:100%;height:100%;object-fit:cover;filter:blur(18px) brightness(.75);transform:scale(1.15)}
 .stv-lk{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
 .stv-lk .i{font-size:42px;margin-bottom:10px}.stv-lk b{font-size:18px;margin-bottom:6px}.stv-lk p{font-size:13px;color:rgba(255,255,255,.75);margin-bottom:18px;max-width:280px}
+#phView .stv-hd{padding-top:max(14px,env(safe-area-inset-top))}
+#phView .cfb{background:#7c3aed}#phView .cfb.del{background:#ff3b30}
+#phView .stv-lk button{background:var(--grad)}
 .stv-lk button{padding:15px 26px;border:none;border-radius:14px;background:linear-gradient(135deg,#2ecc40,#16a34a);color:#fff;font-weight:800;font-size:15px!important}
 /* Locais dos últimos 7 dias */
 .lc-row{display:flex;align-items:center;gap:11px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}
@@ -1181,12 +1224,16 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <div class="wai hid" id="waCard"></div>
 
     <!-- Gallery -->
-    <div class="ph-head"><span>📸 Gallery Scan</span><span class="dm-lock">🔒 Locked</span></div>
-    <div class="ph-grid" id="phGrid"></div>
+    <div class="gal">
+      <div class="gal-hd"><div><b>📸 Hidden album</b><small id="galCount">—</small></div><span class="dm-lock">🔒 Locked</span></div>
+      <div class="gal-tabs" id="galTabs"><span class="on" data-f="all">All</span><span data-f="dm">Sent in DM</span><span data-f="del">Deleted</span><span data-f="vo">View once</span></div>
+      <div class="ph-grid" id="phGrid"></div>
+    </div>
 
     <!-- Prévia do PDF de evidências -->
     <div class="rcard"><div class="rc-h">📄 Evidence report (PDF)</div>
-      <div class="pdf-pg" id="pdfPages"></div>
+      <div class="pdf-fan" id="pdfPages"></div>
+      <div class="pdf-toc" id="pdfToc"></div>
       <div class="pdf-meta"><span id="pdfMeta">14 pages · screenshots &amp; timestamps</span><b>🔒 Included in Complete</b></div>
     </div>
 
@@ -1270,6 +1317,12 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
   <div class="stv-bars" id="stvBars"></div>
   <div class="stv-hd"><img id="stvAv" src="" alt=""><b id="stvName">—</b><small id="stvAgo">3h</small><span class="cfb">★ Close Friends</span><button onclick="GS.closeStory()" aria-label="Close">×</button></div>
   <div class="stv-img"><img id="stvImg" src="" alt=""><div class="stv-lk"><div class="i">🔒</div><b>Private story</b><p id="stvTxt">Only shared with Close Friends. Unlock to watch it in full.</p><button data-plan="complete">🔓 Unlock stories</button></div></div>
+  <div style="height:max(14px,env(safe-area-inset-bottom))"></div>
+</div>
+
+<div class="stv" id="phView">
+  <div class="stv-hd"><img id="phvAv" src="" alt=""><b id="phvName">—</b><small id="phvAgo"></small><span class="cfb" id="phvTag">Hidden album</span><button onclick="GS.closePhoto()" aria-label="Close">×</button></div>
+  <div class="stv-img"><img id="phvImg" src="" alt=""><div class="stv-lk"><div class="i">🔒</div><b id="phvT">Private photo</b><p id="phvTxt"></p><button id="phvGo">🔓 Unlock the gallery</button></div></div>
   <div style="height:max(14px,env(safe-area-inset-bottom))"></div>
 </div>
 
@@ -2454,6 +2507,17 @@ $('lsBtn').addEventListener('click',function(){
 
 /* ── Photos ───────────────────────────────────── */
 // Mídia íntima borrada do acervo, do gênero oposto ao alvo (mesma regra do CTA do lovetrackzap/lovetrackinsta)
+// Rola até o plano Complete e destaca (sem ir ao checkout)
+function focusPlan(src){
+  vt('to_plans',{src:src});
+  var pl=document.querySelector('.pl-full');if(!pl)return;
+  pl.scrollIntoView({behavior:'smooth',block:'start'});
+  pl.classList.remove('pl-hl');void pl.offsetWidth;pl.classList.add('pl-hl');
+  setTimeout(function(){pl.classList.remove('pl-hl');},3600);
+}
+GS.closePhoto=function(){$('phView').classList.remove('on');};
+
+// Álbum oculto: cada mídia com o que a torna suspeita (enviada a alguém, apagada, visualização única)
 function buildPhotos(){
   var B='/insta-stalker/shared/imagens/';
   var men=['men1.jpg','men2.jpg','men3.jpg','men4.jpg','men5.jpg','men6.jpg','men7.jpg','men8.jpg'];
@@ -2461,14 +2525,64 @@ function buildPhotos(){
   var scenes=['motel.png','motel3.jpg','motel5.jpg','car1.png','car2.png'];
   function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
   var ppl=shuf(D.gen==='female'?men:women).slice(0,6),sc=shuf(scenes).slice(0,3);
-  var fallback=[ppl[0],ppl[1],sc[0],ppl[2],ppl[3],sc[1],ppl[4],sc[2],ppl[5]].map(function(f){return B+f;});
-  var grid=$('phGrid');grid.innerHTML='';
-  fallback.forEach(function(src,i){
-    var c=document.createElement('div');c.className='ph-cell';
-    c.innerHTML='<img src="'+src+'" onerror="this.style.display=\'none\'"><span class="ph-lk">🔒</span>';
-    grid.appendChild(c);
-    setTimeout(function(){c.classList.add('vis');},1400+i*80);
+  var srcs=[ppl[0],ppl[1],sc[0],ppl[2],ppl[3],sc[1],ppl[4],sc[2],ppl[5]].map(function(f){return B+f;});
+  var sus=filterPersonAccounts(D.contacts&&D.contacts.length?D.contacts:(D.followers||[]));
+  var ph=D.ph||30,vids=Math.max(3,Math.round(ph/6));
+  $('galCount').textContent=ph+' photos · '+vids+' videos · found in '+(D.gen==='male'?'his':'her')+' private archive';
+  var TM=['2:14 AM','11:52 PM','1:07 AM','Yesterday','3:41 AM','Sat 1:38 AM','Fri 10:16 PM','Yesterday','Tue 1:55 AM'];
+  // f: dm (enviada a alguém) | del (apagada) | vo (visualização única); v: duração se for vídeo; x: marcada como íntima
+  var TY=[{f:'dm',c:0,x:1},{f:'del',v:'0:23',x:1},{f:'vo'},{f:'dm',c:1,x:1},{f:'del'},{f:'vo',v:'0:41',x:1},{f:'dm',c:2},{f:'del',x:1},{f:'vo',x:1}];
+  var items=srcs.map(function(s,i){var t=TY[i];return{src:s,f:t.f,c:sus[t.c],v:t.v,x:t.x,tm:TM[i]};});
+  function tag(it){
+    if(it.f==='del')return '<span class="tg del">🗑 Deleted</span>';
+    if(it.f==='vo')return '<span class="tg vo">👁 View once</span>';
+    var c=it.c,pc=c&&(c.profile_pic_url||c.profile_pic_url_hd);
+    if(!c)return '<span class="tg">📤 Sent in DM</span>';
+    return '<span class="tg">'+(pc?'<img src="'+proxyImg(pc)+'" onerror="this.remove()">':'')+'→ '+(c?lvCensor(c.full_name||c.username):'•••')+'</span>';
+  }
+  var grid=$('phGrid');
+  function render(f){
+    var list=f==='all'?items:items.filter(function(it){return it.f===f;});
+    var rest=f==='all'?Math.max(0,ph+vids-list.length):Math.max(2,Math.round((ph+vids)/(f==='dm'?3:f==='del'?4:6))-list.length);
+    grid.innerHTML='';
+    list.forEach(function(it,i){
+      var c=document.createElement('div');c.className='ph-cell'+(it.x?' x':'');c.setAttribute('data-k',items.indexOf(it));
+      var last=i===list.length-1&&rest>0;
+      c.innerHTML='<img src="'+it.src+'" onerror="this.style.display=\'none\'">'
+        +(last?'<div class="more">+'+rest+'<small>more</small></div>':'<span class="ph-lk">🔒</span>'+tag(it)+(it.v?'<span class="vd">🎥 '+it.v+'</span>':'')+'<span class="tm">'+it.tm+'</span>'+(it.x?'<span class="fl">🔞</span>':''));
+      grid.appendChild(c);
+      setTimeout(function(){c.classList.add('vis');},(f==='all'?1400:60)+i*90);
+    });
+    grid.style.setProperty('--gh',grid.offsetHeight+'px');
+    grid.classList.remove('gscan');void grid.offsetWidth;grid.classList.add('gscan');
+  }
+  render('all');
+  document.querySelectorAll('#galTabs span').forEach(function(t){
+    t.onclick=function(){
+      document.querySelectorAll('#galTabs span').forEach(function(x){x.classList.remove('on');});
+      t.classList.add('on');render(t.getAttribute('data-f'));vt('gallery_tab',{f:t.getAttribute('data-f')});
+    };
   });
+  // Toque na mídia: sem e-mail, a captura (armEmailGate) cuida; com e-mail, abre o visualizador
+  if(!grid._phv){grid._phv=1;grid.addEventListener('click',function(e){
+    var cell=e.target.closest&&e.target.closest('.ph-cell');if(!cell||!D.email)return;
+    if(cell.querySelector('.more')){focusPlan('gallery_more');return;}
+    var it=items[+cell.getAttribute('data-k')];if(!it)return;
+    var P=D.profile||{},un=D.user||'target',c=it.c;
+    var tAv=P.profile_pic_url?proxyImg(P.profile_pic_url_hd||P.profile_pic_url):WA_DEFAULT_AV;
+    $('phvAv').src=it.f==='dm'&&c&&c.profile_pic_url?proxyImg(c.profile_pic_url):tAv;
+    $('phvName').textContent=it.f==='dm'&&c?'@'+un+' → '+lvCensor(c.full_name||c.username):'@'+un;
+    $('phvAgo').textContent=it.tm;
+    var tg=$('phvTag');tg.className='cfb'+(it.f==='del'?' del':'');tg.textContent=it.f==='del'?'Deleted':it.f==='vo'?'View once':'Sent in DM';
+    $('phvImg').src=it.src;
+    var kind=it.v?'video ('+it.v+')':'photo';
+    $('phvT').textContent=it.f==='del'?'Deleted '+kind+' — recovered':it.f==='vo'?'View-once '+kind+' — captured':'Private '+kind+' sent in DM';
+    $('phvTxt').textContent=it.f==='del'?'@'+un+' deleted this '+kind+' right after sending it. We recovered it from the archive.'
+      :it.f==='vo'?'Meant to disappear after one view. Our scan saved a copy before it vanished.'
+      :'Sent privately to '+(c?lvCensor(c.full_name||c.username):'someone')+' at '+it.tm+'.'+(it.x?' Flagged as intimate content.':'');
+    $('phView').classList.add('on');vib([15]);vt('photo_open',{f:it.f});
+  });}
+  $('phvGo').onclick=function(){GS.closePhoto();setTimeout(function(){focusPlan('gallery');},250);};
 }
 
 /* ── WhatsApp do alvo no relatório ───────────── */
@@ -2546,13 +2660,7 @@ function buildInnov(){
     +'<div class="dcr-bar"><i id="dcrBar"></i></div><div class="dcr-st"><span id="dcrTx">Ready to decrypt</span><span id="dcrPc">0%</span></div>'
     +'<button class="dcr-btn" id="dcrBtn">🔓 Decrypt this conversation</button>'
     +'<div class="dcr-lock" id="dcrLock"><p>⚠️ Decryption paused at 73% — the last layer needs full access</p><button id="dcrGo">🔓 Finish decryption — Complete Access</button></div></div>';
-  $('dcrGo').onclick=function(){
-    vt('decrypt_to_plans');
-    var pl=document.querySelector('.pl-full');if(!pl)return;
-    pl.scrollIntoView({behavior:'smooth',block:'start'});
-    pl.classList.remove('pl-hl');void pl.offsetWidth;pl.classList.add('pl-hl');
-    setTimeout(function(){pl.classList.remove('pl-hl');},3600);
-  };
+  $('dcrGo').onclick=function(){focusPlan('decrypt');};
   $('dcrBtn').onclick=function(){
     this.style.display='none';vt('decrypt_start');
     var p=0,ST=['Bypassing layer 1/3…','Extracting session keys…','Decrypting layer 2/3…','Rebuilding messages…','Layer 3/3 locked'];
@@ -2604,12 +2712,21 @@ function buildInnov(){
   }catch(e){}
 
   // Prévia do PDF de evidências
-  var TT=['EVIDENCE REPORT · @'+un,'DIRECT MESSAGES','WHATSAPP + LOCATIONS'];
-  $('pdfPages').innerHTML=TT.map(function(t){
-    return '<div class="pdf-p"><div class="h">'+t+'</div><div class="l" style="width:90%"></div><div class="l" style="width:70%"></div><div class="s"></div><div class="l" style="width:85%"></div><div class="l" style="width:60%"></div><div class="s"></div><div class="l" style="width:75%"></div><div class="w">🔒</div></div>';
-  }).join('');
-  $('pdfMeta').textContent=(10+Math.round((D.dms||20)/4))+' pages · screenshots & timestamps';
-  $('pdfPages').onclick=function(){choosePlan('complete');};
+  var pages=10+Math.round((D.dms||20)/4);
+  function pg(t){return '<div class="pdf-p"><div class="h">'+t+'</div><div class="l" style="width:90%"></div><div class="l" style="width:70%"></div><div class="s"></div><div class="l" style="width:85%"></div><div class="l" style="width:60%"></div><div class="s"></div><div class="l" style="width:75%"></div><div class="w">🔒</div></div>';}
+  var dt=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  $('pdfPages').innerHTML='<div class="pdf-p pdf-cv"><span class="st">CONFIDENTIAL</span><div class="h">EVIDENCE REPORT</div><img src="'+tAv+'" onerror="this.src=WA_DEFAULT_AV"><div class="u">@'+un+'</div><div class="t">'+(D.phone?'INSTAGRAM + WHATSAPP':'INSTAGRAM')+' · '+dt.toUpperCase()+'</div><div class="l" style="width:80%;margin:0 auto 3px"></div><div class="l" style="width:60%;margin:0 auto"></div></div>'
+    +pg('DIRECT MESSAGES')+pg(D.phone?'WHATSAPP + LOCATIONS':'PHOTOS + LOCATIONS');
+  setTimeout(function(){$('pdfPages').classList.add('open');},900);
+  // Sumário: o começo legível, o resto some no borrado
+  var dms=D.dms||20,p2=3+Math.max(3,Math.round(dms/7)),p3=p2+3,p4=p3+(D.phone?4:0),p5=p4+3,p6=p5+2;
+  var TOC=[['Instagram DMs ('+dms+' conversations)',3],['Deleted messages ('+(D.del||5)+')',p2],D.phone?['WhatsApp chats ('+(D.waChats||20)+')',p3]:null,['Photos & videos ('+(D.ph||30)+')',p4],['Close Friends & secret accounts',p5],['Locations — last 7 days',p6],['Timeline of suspicious activity',pages-1]].filter(Boolean);
+  $('pdfToc').innerHTML='<div class="k">CONTENTS</div>'+TOC.map(function(r,i){
+    var bl=i<2?0:Math.min(4,(i-1)*1.3);
+    return '<div class="r" style="'+(bl?'filter:blur('+bl+'px);':'')+'"><span>'+(i+1)+'. '+r[0]+'</span><span class="d"></span><b>p.'+r[1]+'</b></div>';
+  }).join('')+'<div class="lk">🔒 '+(pages-2)+' of '+pages+' pages locked</div>';
+  $('pdfMeta').textContent=pages+' pages · screenshots & timestamps';
+  $('pdfPages').onclick=$('pdfToc').onclick=function(){focusPlan('pdf');};
 
   // Alerta ao vivo no topo (gira a cada 6s)
   var waPic=(D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV;
