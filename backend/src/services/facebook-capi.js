@@ -403,7 +403,17 @@ async function fillGeoFromIP(userData) {
 // options.accessToken: custom access token (from frontend)
 async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSourceUrl = null, eventId = null, options = {}) {
     // Use provided event_time (actual purchase time) or fallback to current time
-    const timestamp = options.eventTime ? Math.floor(new Date(options.eventTime).getTime() / 1000) : Math.floor(Date.now() / 1000);
+    let timestamp = options.eventTime ? Math.floor(new Date(options.eventTime).getTime() / 1000) : Math.floor(Date.now() / 1000);
+    // A Meta rejeita o evento inteiro (code 100 / subcode 2804003) quando o
+    // event_time tem mais de 7 dias: reenviar o histórico de renovação perderia
+    // TODOS os eventos antigos. Recuamos o timestamp para o limite em vez de
+    // perdê-los — a atribuição é a da venda, e a data exata não muda o resultado
+    // no pixel. Só o catch-up se beneficia disso (o fluxo normal é sempre agora).
+    const LIMITE_EVENTO_SEG = 6 * 24 * 60 * 60;
+    if (timestamp < Math.floor(Date.now() / 1000) - LIMITE_EVENTO_SEG) {
+        console.log(`🕰️ CAPI: event_time além do limite da Meta — ajustando para o máximo aceito`);
+        timestamp = Math.floor(Date.now() / 1000) - LIMITE_EVENTO_SEG;
+    }
     // Use provided eventId or generate one
     const finalEventId = eventId || `${eventName}_${timestamp}_${Math.random().toString(36).substr(2, 9)}`;
     
@@ -659,7 +669,7 @@ const LOVETRACK_SKIP_CODES = (process.env.LOVETRACK_SKIP_CODES || 'PPPBFSK2,PPPB
     .split(',').map((c) => c.trim().toUpperCase()).filter(Boolean);
 const CAPI_CATCHUP_MIN_INTERVAL = 30000; // minimum 30 seconds between runs
 
-async function sendMissingCAPIPurchases() {
+async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
     // Prevent concurrent execution (race condition protection)
     if (capiCatchupRunning) {
         console.log('⏳ CAPI CATCH-UP: Already running, skipping this call');
@@ -688,11 +698,11 @@ async function sendMissingCAPIPurchases() {
             LEFT JOIN capi_purchase_logs c ON t.transaction_id = c.transaction_id
             WHERE t.status = 'approved' 
               AND c.transaction_id IS NULL
-              AND t.created_at >= NOW() - INTERVAL '7 days'
+              AND t.created_at >= NOW() - ($2 || ' days')::interval
               AND t.email IS NOT NULL
               AND upper(COALESCE(t.raw_data->'product'->>'code', '')) <> ALL($1)
             ORDER BY t.created_at DESC
-        `, [LOVETRACK_SKIP_CODES]);
+        `, [LOVETRACK_SKIP_CODES, String(Math.max(1, Number(dias) || 7))]);
         
         if (missingResult.rows.length === 0) {
             console.log('✅ CAPI CATCH-UP: No missing Purchase events found. All approved sales have CAPI logs.');
@@ -755,7 +765,18 @@ async function sendMissingCAPIPurchases() {
                     continue;
                 }
 
-                if (await alreadyBoughtThisUpsell(pool, {
+                // Renovação: o produto é o mesmo que o assinante já comprou, então o
+                // dedup de upsell barraria TODA cobrança recorrente. E o metadata dela
+                // vem null — a atribuição é a da venda de origem, carimbada no
+                // _origemRenovacao pelo webhook (lib/renovacao-origem.js).
+                let rawMetaEarly = {};
+                try {
+                    const rp = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
+                    rawMetaEarly = rp || {};
+                } catch (e) { /* ignore */ }
+                const ehRenovacao = !!(rawMetaEarly._origemRenovacao && rawMetaEarly._origemRenovacao.transactionId);
+
+                if (!ehRenovacao && await alreadyBoughtThisUpsell(pool, {
                     email,
                     productName,
                     productCode,
@@ -774,14 +795,26 @@ async function sendMissingCAPIPurchases() {
                     const rawParsed = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
                     rawMeta = (rawParsed && (rawParsed.metadata || rawParsed.venda)) || {};
                 } catch (e) { /* ignore */ }
-                const inheritedAttr = await inheritMetaAttribution(pool, {
-                    email,
-                    fbc: tx.tx_fbc || rawMeta._fbc || rawMeta.fbc || null,
-                    fbp: tx.tx_fbp || rawMeta._fbp || rawMeta.fbp || null,
-                    utmSource: rawMeta.utm_source || null,
-                    fbclid: rawMeta.fbclid || null,
-                    atk: rawMeta.atk || null,
-                });
+                // Renovação aqui tem que herdar da ORIGEM (dias atrás), não das
+                // "últimas 2h" do inheritMetaAttribution, que nunca alcança.
+                const stamp = (rawMetaEarly._origemRenovacao) || null;
+                const inheritedAttr = stamp
+                    ? {
+                        fbc: stamp.fbc || rawMeta._fbc || rawMeta.fbc || tx.tx_fbc || null,
+                        fbp: stamp.fbp || rawMeta._fbp || rawMeta.fbp || tx.tx_fbp || null,
+                        utmSource: stamp.utm_source || null,
+                        fbclid: stamp.fbclid || null,
+                        atk: stamp.atk || null,
+                        inherited: true,
+                    }
+                    : await inheritMetaAttribution(pool, {
+                        email,
+                        fbc: tx.tx_fbc || rawMeta._fbc || rawMeta.fbc || null,
+                        fbp: tx.tx_fbp || rawMeta._fbp || rawMeta.fbp || null,
+                        utmSource: rawMeta.utm_source || null,
+                        fbclid: rawMeta.fbclid || null,
+                        atk: rawMeta.atk || null,
+                    });
                 if (!hasPaidMetaSignal(inheritedAttr)) {
                     console.log(`🚫 CAPI CATCH-UP: Skipping ${transactionId} — no paid Meta signal (email/organic)`);
                     await markCapiSkipped(pool, {
@@ -861,7 +894,7 @@ async function sendMissingCAPIPurchases() {
                 let rawVid = tx.tx_visitor_id || null;
                 
                 // If not in transactions columns, try raw_data JSON (postback body)
-                if (!rawFbc || !rawFbp) {
+                if (!rawFbc || !rawFbp || !rawVid) {
                     try {
                         const rawData = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
                         if (rawData) {
@@ -869,6 +902,14 @@ async function sendMissingCAPIPurchases() {
                             if (!rawFbc) rawFbc = rawData.zs_fbc || venda.zs_fbc || rawData['zs_fbc'] || null;
                             if (!rawFbp) rawFbp = rawData.zs_fbp || venda.zs_fbp || rawData['zs_fbp'] || null;
                             if (!rawVid) rawVid = rawData.vid || venda.vid || rawData['vid'] || null;
+                            // Renovação: attribution e visitor_id vêm do pedido de origem
+                            // (carimbo do webhook) — sem ele o Purchase não acha o domínio.
+                            const st = rawData._origemRenovacao;
+                            if (st) {
+                                if (!rawFbc) rawFbc = st.fbc || null;
+                                if (!rawFbp) rawFbp = st.fbp || null;
+                                if (!rawVid) rawVid = st.vid || null;
+                            }
                             
                             // Build fbc from fbclid if zs_fbc not available
                             if (!rawFbc) {

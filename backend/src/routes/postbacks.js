@@ -22,6 +22,7 @@ const { isCreditProduct, isCreditRecharge, isCreditUpsell, classifica: classific
 const { sendCreditRefusalRecovery } = require('../services/credit-refusal-recovery');
 const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
 const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
+const { ligarOrigem: ligarOrigemRenovacao } = require('../lib/renovacao-origem');
 const { kickResolveByEmail } = require('../lib/checkout-sale-match');
 
 // Produtos do funil de Instagram "Gram Detect" (PerfectPay). O Purchase desses
@@ -1666,6 +1667,20 @@ async function perfectpayWebhookHandler(req, res) {
         const buyerState = customer.state || null;
         const buyerCity = customer.city || null;
         
+        // Renovação de assinatura chega sem atribuição nenhuma (metadata null,
+        // commission vazio, affiliateCode/Id null) e só com o originOrderId.
+        // Restaura da venda de origem ANTES de qualquer leitura de atribuição:
+        // sem isso o Purchase cai no gate como orgânico e a venda some do placar
+        // do afiliado. Só age em renovação SEM código — front e upsell 1-clique
+        // já trazem o commission e ficam intocados.
+        let renovacaoOrigem = null;
+        try {
+            const lig = await ligarOrigemRenovacao(pool, { body, transactionId: `PP_${transactionCode}` });
+            if (lig.origem) renovacaoOrigem = lig;
+        } catch (ligErr) {
+            console.log(`⚠️ Renovação: falha ao ligar origem: ${ligErr.message}`);
+        }
+
         // Metadata (UTMs)
         const metadata = body.metadata || {};
         const utmSource = metadata.utm_source || null;
@@ -2681,13 +2696,17 @@ async function perfectpayWebhookHandler(req, res) {
                 
                 if (alreadySent) {
                     console.log(`⚠️ PerfectPay CAPI: Purchase already sent for ${transactionId} - SKIPPING`);
-                } else if (await alreadyBoughtThisUpsell(pool, {
+                } else if (!renovacaoOrigem && await alreadyBoughtThisUpsell(pool, {
                     email: buyerEmail,
                     productName,
                     productCode,
                     productType,
                     currentTransactionId: transactionId,
                 })) {
+                    // Renovação repete o MESMO produto do próprio assinante: o dedup
+                    // de upsell engoliria todas as cobranças recorrentes, deixando a
+                    // renovação sem Purchase para sempre. Por isso ele só vale para
+                    // venda nova/upsell (renovacaoOrigem fica de fora).
                     console.log(`🚫 PerfectPay CAPI: Repeat upsell ${productType} for ${buyerEmail} — skipping Purchase (already bought this SKU)`);
                     await markCapiSkipped(pool, {
                         transactionId, email: buyerEmail, productName,
