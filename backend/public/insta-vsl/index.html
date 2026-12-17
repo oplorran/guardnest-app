@@ -1062,8 +1062,10 @@ document.addEventListener('keydown',function(e){
 /* Loading com etapas (prende o lead enquanto a API responde) */
 var LoadSteps={
   timer:null,idx:0,steps:[],
-  start:function(title,sub,steps){
+  start:function(title,sub,steps,theme){
     this.stop();this.idx=0;this.steps=steps;
+    this.th=theme||{c:'#25D366',ck:'#25D366',tx:'#000',bar:'linear-gradient(90deg,#25D366,#00d4ff)'};
+    $('loadBar').style.background=this.th.bar;
     $('loadTitle').textContent=title;$('loadSub').textContent=sub;
     var w=$('loadSteps');w.style.display='block';
     w.innerHTML=steps.map(function(s,i){
@@ -1086,13 +1088,13 @@ var LoadSteps={
   activate:function(i){
     this.idx=i;var r=$('ls'+i);if(!r)return;
     r.style.color='#fff';
-    r.querySelector('.ls-ic').style.cssText+=';border-color:#25D366;border-top-color:transparent;animation:spin .8s linear infinite';
+    r.querySelector('.ls-ic').style.cssText+=';border-color:'+this.th.c+';border-top-color:transparent;animation:spin .8s linear infinite';
     this.setPct(Math.round((i+.5)/this.steps.length*85));
   },
   done:function(i){
     var r=$('ls'+i);if(!r)return;
     r.style.color='rgba(255,255,255,.75)';
-    var ic=r.querySelector('.ls-ic');ic.style.animation='none';ic.style.border='none';ic.style.background='#25D366';ic.textContent='✓';ic.style.color='#000';
+    var ic=r.querySelector('.ls-ic');ic.style.animation='none';ic.style.border='none';ic.style.background=this.th.ck;ic.textContent='✓';ic.style.color=this.th.tx;
   },
   setPct:function(p){$('loadBar').style.width=p+'%';$('loadPct').textContent=p+'%';},
   finish:async function(){
@@ -1121,9 +1123,9 @@ async function searchWhatsApp(phone){
     // tempo mínimo de 4.5s pra parecer real e segurar o lead
     var wait=4500-(Date.now()-t0);if(wait>0)await new Promise(function(res){setTimeout(res,wait);});
     await LoadSteps.finish();
-    LoadSteps.stop();
-    closeM('mLoad');
+    closeM('mLoad');setTimeout(function(){LoadSteps.stop();},400);
     if(d.registered===false){
+      LoadSteps.stop();
       $('loadTitle').textContent='Number not on WhatsApp';
       $('loadSub').textContent='This number is not registered on WhatsApp. Check and try again.';
       openM('mLoad');
@@ -1153,8 +1155,14 @@ async function searchWhatsApp(phone){
 /* ═══ SEARCH PROFILE (real API) ══════════════════ */
 async function searchProfile(username){
   openM('mLoad');
-  $('loadTitle').textContent='Connecting…';
-  $('loadSub').textContent='Locating the profile';
+  LoadSteps.start('Accessing Instagram…','@'+username,[
+    'Connecting to Instagram servers',
+    'Locating @'+username,
+    'Bypassing privacy settings',
+    'Loading profile photo & stats',
+    'Confirming identity'
+  ],{c:'#e1306c',ck:'linear-gradient(45deg,#f09433,#dc2743,#bc1888)',tx:'#fff',bar:'linear-gradient(90deg,#f09433,#dc2743,#bc1888)'});
+  var t0=Date.now();
   try{
     var profile;
     if(IG.fetchProfileByUsername){
@@ -1165,10 +1173,13 @@ async function searchProfile(username){
     }
     if(!profile)throw new Error('not found');
     D.profile=profile;
-    closeM('mLoad');
     renderConfirm(profile);
+    var wait=4500-(Date.now()-t0);if(wait>0)await new Promise(function(res){setTimeout(res,wait);});
+    await LoadSteps.finish();
+    closeM('mLoad');setTimeout(function(){LoadSteps.stop();},400);
     openM('mConfirm');
   }catch(e){
+    LoadSteps.stop();
     var busy=/rate_limit|429|too many|busy|quota/i.test(String(e&&e.message||''));
     $('loadTitle').textContent=busy?'High demand right now':'Profile not found';
     $('loadSub').textContent=busy?'Try again in a few seconds.':'Check the @ and try again.';
