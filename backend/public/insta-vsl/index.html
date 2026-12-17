@@ -2847,11 +2847,11 @@ function sset(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}
 var EXI={saw:false,modal:sget('vsl_exit_modal')==='1',br:sget('vsl_br_shown')==='1'};
 (function(){
   function trap(){try{history.pushState({vb:1,t:Date.now()},'',location.href);}catch(e){}}
-  trap();[50,200,500,1200].forEach(function(t){setTimeout(trap,t);});
-  // Chrome pula no Voltar as entradas criadas sem gesto do usuário: reforça no 1º toque/clique
-  var g=false;['touchend','click'].forEach(function(ev){document.addEventListener(ev,function(){if(!g){g=true;trap();}},{passive:true,capture:true});});
-  window.addEventListener('popstate',function(){trap();exitIntent('back');});
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')trap();});
+  // O player da Vturb embrulha history.pushState e reinicia a cada chamada: nada de trava durante o vídeo
+  // (no navegador do Instagram o vídeo travava no 1º quadro com o áudio rodando). A trava liga em armExit, no relatório.
+  window.__vtrap=trap;
+  window.addEventListener('popstate',function(){if($('p-res').classList.contains('hid'))return;trap();exitIntent('back');});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!$('p-res').classList.contains('hid'))trap();});
   var armedAt=Date.now()+2500;
   document.addEventListener('mouseout',function(e){if(Date.now()>armedAt&&!e.relatedTarget&&e.clientY<=0)exitIntent('mouse');});
   // Puxar a tela para baixo 2x no topo em 4s (1 puxão só é "atualizar" acidental)
@@ -2891,6 +2891,7 @@ GS.closeBr=function(){closeM('brOv');if(parseInt(ls('vsl_br_deadline')||'0',10)>
 // "Viu o preço": botão do Complete 25% visível ou 25s no relatório
 function armExit(){
   if(armExit.on)return;armExit.on=true;
+  try{window.__vtrap();setTimeout(window.__vtrap,300);var g=false;['touchend','click'].forEach(function(ev){document.addEventListener(ev,function(){if(!g){g=true;window.__vtrap();}},{passive:true,capture:true});});}catch(e){}
   function mark(how){if(EXI.saw)return;EXI.saw=true;vt('price_seen',{how:how});}
   var b=$('ctaBtn');
   if(b&&'IntersectionObserver' in window){
