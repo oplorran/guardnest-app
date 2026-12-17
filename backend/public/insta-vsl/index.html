@@ -1202,12 +1202,12 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 
       <div class="pl pl-full">
         <div class="pl-tag">★ RECOMMENDED · BEST VALUE</div>
-        <div class="pl-hd"><div><div class="pl-nm">Complete Access</div><div class="pl-sb">Lifetime access to the full tool + all bonuses</div></div><div class="pl-pr"><s>$597</s><b>$147</b><em class="pl-save">SAVE 75%</em><span style="display:block">≈ $0.40/day</span></div></div>
+        <div class="pl-hd"><div><div class="pl-nm">Complete Access</div><div class="pl-sb">Lifetime access to the full tool + all bonuses</div></div><div class="pl-pr"><s>$597</s><b>$127</b><em class="pl-save">SAVE 79%</em><span style="display:block">≈ $0.35/day</span></div></div>
         <div class="pl-who" id="plWho"></div>
         <div class="of-list" id="ofList"></div>
-        <div class="pl-stack"><div><span>Everything above — total value</span><s>$597</s></div><div class="now"><span>Your price today</span><b>$147</b></div><div class="up"><span>vs. Quick Scan</span><span>only +$80 for everything</span></div></div>
+        <div class="pl-stack"><div><span>Everything above — total value</span><s>$597</s></div><div class="now"><span>Your price today</span><b>$127</b></div><div class="up"><span>vs. Quick Scan</span><span>only +$60 for everything</span></div></div>
         <p class="pl-urg">⏳ This price expires in <b id="plTime">09:59</b></p>
-        <a href="#" id="ctaBtn" class="cta-btn" data-plan="complete">🔓 Get Complete Access — $147</a>
+        <a href="#" id="ctaBtn" class="cta-btn" data-plan="complete">🔓 Get Complete Access — $127</a>
         <p class="cta-guar">One-time payment · Lifetime access · No subscription</p>
       </div>
 
@@ -1215,7 +1215,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
         <div class="pl-hd"><div><div class="pl-nm">Quick Scan</div><div class="pl-sb">One quick report — it may not find everything</div></div><div class="pl-pr"><b>$67</b><span>one-time</span></div></div>
         <ul class="pl-ul" id="basicList"></ul>
         <div class="pl-miss" id="basicMiss"></div>
-        <a href="#" class="pl-up" data-plan="complete">Only <b>$80 more</b> unlocks everything + lifetime access →</a>
+        <a href="#" class="pl-up" data-plan="complete">Only <b>$60 more</b> unlocks everything + lifetime access →</a>
         <a href="#" class="pl-btn" data-plan="basic">Get Quick Scan — $67</a>
       </div>
 
@@ -1254,7 +1254,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <h2 class="m-title">Wait — your report is about to lock</h2>
     <p class="m-sub">If you leave now, everything we found on <b id="exUser">@target</b> will be sealed again.</p>
     <div class="ex-lost" id="exLost"></div>
-    <button class="m-btn" data-plan="complete">🔓 Keep full access — $147</button>
+    <button class="m-btn" data-plan="complete">🔓 Keep full access — $127</button>
     <button class="btn-ghost" data-plan="basic" style="margin-top:8px">Just the Quick Scan — $67</button>
     <button class="ex-no" onclick="GS.closeExit()">No thanks, I'll lose the access</button>
   </div>
@@ -2706,7 +2706,7 @@ function goPlans(){var c=$('ctaCard');if(c)c.scrollIntoView({behavior:'smooth',b
 
 // Mesmos parâmetros do checkout.js do lovetrackinsta: o postback da PerfectPay casa a venda
 // com o lead/anúncio por vid/sck, e-mail, fbc/fbp e UTMs (UTMify exige o "|" cru)
-var PRICE={basic:67,complete:147,vip:297};
+var PRICE={basic:67,complete:127,vip:297};
 function buildCheckoutURL(plan){
   plan=CHECKOUT[plan]?plan:'complete';
   var url;try{url=new URL(CHECKOUT[plan]);}catch(e){return CHECKOUT.complete;}
