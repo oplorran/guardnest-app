@@ -931,6 +931,29 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 .nv-int .msg b{display:block;font-size:13px;color:#fff}.nv-int .msg small{font-size:11.5px;color:var(--dim)}
 .nv-int .msg .tg{margin-left:auto;font-size:10px;font-weight:800;padding:3px 7px;border-radius:99px;white-space:nowrap}
 .nv-int .bar{width:100%;max-width:360px;height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:14px;overflow:hidden}.nv-int .bar i{display:block;height:100%;width:0;border-radius:2px;transition:width .3s linear}
+.ps{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .6s,visibility .6s}
+.ps.out{opacity:0;visibility:hidden;pointer-events:none}
+.ps-glow{position:absolute;width:min(500px,90vw);height:min(500px,90vw);border-radius:50%;filter:blur(100px);opacity:.25;pointer-events:none}
+.ps-glow.a{background:radial-gradient(circle,rgba(200,80,192,.4),transparent 70%);top:-15%;left:-10%;animation:breathe 12s ease-in-out infinite}
+.ps-glow.b{background:radial-gradient(circle,rgba(37,211,102,.3),transparent 70%);bottom:-10%;right:-15%;animation:breathe 15s ease-in-out infinite 3s}
+.ps-phone{position:relative;width:220px;margin:0 auto 20px;animation:popIn .7s ease-out .2s both}
+.ps-phone-frame{width:220px;padding:18px 16px;border-radius:24px;background:linear-gradient(145deg,#1a1a2e,#16213e);border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05)}
+.ps-phone-notch{width:80px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:0 auto 14px}
+.ps-notif{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06);margin-bottom:8px;opacity:0;transform:translateY(8px);animation:fadeUp .4s ease-out forwards}
+.ps-notif:nth-child(2){animation-delay:.6s}.ps-notif:nth-child(3){animation-delay:1s}.ps-notif:nth-child(4){animation-delay:1.4s}
+.ps-notif .ic{font-size:18px;flex:none}
+.ps-notif .tx{flex:1;font-size:12px;color:rgba(255,255,255,.7);text-align:left;line-height:1.3;filter:blur(2.5px);user-select:none}
+.ps-notif .tm{font-size:10px;color:rgba(255,255,255,.25);flex:none;white-space:nowrap}
+.ps-logos{display:flex;justify-content:center;gap:8px;margin-bottom:14px;opacity:0;animation:fadeUp .4s ease-out .1s forwards}
+.ps-logos span{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.ps-logos .ig{background:linear-gradient(45deg,#f09433,#dc2743,#bc1888)}.ps-logos .wa{background:#25D366}.ps-logos svg{width:20px;height:20px}
+.ps-urg{margin-top:10px;font-size:13px;color:#ff8a80;font-weight:700;opacity:0;animation:fadeUp .5s ease-out 3.8s forwards}.ps-urg b{color:#fff;font-variant-numeric:tabular-nums}
+.ps-social{margin-top:12px;font-size:12px;color:rgba(255,255,255,.4);min-height:16px;opacity:0;animation:fadeUp .5s ease-out 4s forwards;transition:opacity .5s}
+.ps-h{font-size:clamp(26px,6vw,34px);font-weight:900;line-height:1.15;margin:0 0 12px;min-height:2.5em;letter-spacing:-.02em}
+.ps-h .cur{display:inline-block;width:2px;height:1em;background:#fff;vertical-align:text-bottom;margin-left:2px;animation:typingPulse .6s step-end infinite}
+.ps-sub{font-size:15px;color:rgba(255,255,255,.5);margin:0 0 24px;opacity:0;animation:fadeUp .5s ease-out 2.8s forwards}
+.ps-btn{display:inline-block;padding:18px 36px;border-radius:16px;background:var(--grad);color:#fff;font-size:18px;font-weight:900;text-decoration:none;border:none;cursor:pointer;box-shadow:0 12px 40px rgba(200,80,192,.4);opacity:0;animation:fadeUp .5s ease-out 3.2s forwards,eoPulse 1.8s ease-in-out 3.6s infinite}
+.ps-n{margin-top:16px;font-size:12px;color:rgba(255,255,255,.35);opacity:0;animation:fadeUp .5s ease-out 3.5s forwards}
 .nv-proof{margin-top:14px;font-size:12px;color:var(--dim);min-height:18px;transition:opacity .5s}
 
 #m2,#mWa,#mWaConfirm,#m3,#mConfirm,#mLoad{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;align-items:stretch;justify-content:center;padding:0;transition:opacity .28s ease}
@@ -947,14 +970,28 @@ body.brb #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
+<div class="ps" id="presell">
+  <div class="ps-glow a"></div><div class="ps-glow b"></div>
+  <div class="ps-logos"><span class="ig"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff"/></svg></span><span class="wa"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.3z"/></svg></span></div>
+  <div class="ps-phone"><div class="ps-phone-frame"><div class="ps-phone-notch"></div>
+    <div class="ps-notif"><span class="ic">🔒</span><span class="tx">2 deleted messages recovered from last night</span><span class="tm">2:14 AM</span></div>
+    <div class="ps-notif"><span class="ic">📸</span><span class="tx">Hidden photo sent to unknown contact</span><span class="tm">1:47 AM</span></div>
+    <div class="ps-notif"><span class="ic">📍</span><span class="tx">Location: unknown address — stayed 2h 40m</span><span class="tm">Sat</span></div>
+  </div></div>
+  <h1 class="ps-h" id="psH"><span class="cur"></span></h1>
+  <button class="ps-btn" id="psBtn" onclick="GS.psGo()">🔍 Start Free Scan →</button>
+  <div style="font-size:12px;color:rgba(255,255,255,.45);margin-top:6px;opacity:0;animation:fadeUp .5s ease-out 3.4s forwards">No app · No password · 100% anonymous</div>
+  <div class="ps-urg">⚠️ Free access closes in <b id="psCd">14:59</b></div>
+  <div class="ps-social" id="psSocial"></div>
+</div>
+
 <div class="nv-int" id="nvInt"><div class="ic" id="niIc">💬</div><h3 id="niH">Entering WhatsApp…</h3><p id="niP">Scanning conversations</p><div class="found" id="niFound"></div><div class="msgs" id="niMsgs"></div><div class="bar"><i id="niBar"></i></div></div>
 <div class="nv-top" id="nvTop"><button class="nv-back" id="nvBack" aria-label="Back">‹</button><div class="nv-brand">🔍 GramScope</div><div class="nv-stp" id="nvStp">Step 1 of 4</div><div class="nv-bar"><i id="nvBar"></i></div></div>
 
 <!-- ═══ PHASE 1: VSL ═════════════════════════════ -->
-<div id="p-vsl" class="vsl">
+<div id="p-vsl" class="vsl" style="opacity:0;transition:opacity .5s">
   <div class="vsl-inner">
-    <h1 class="headline">⚠️ This Technology Was <em>Never</em> Meant To Be Public</h1>
-    <p class="subline">🔴 LIVE — Free scans open for a few more minutes</p>
+
     <span id="hl" style="display:none">They're</span>
     <div class="player-wrap">
       <div class="nv-hero" id="nvHero">
@@ -2340,6 +2377,7 @@ window.GS.startScan=function(){
 };
 
 /* ═══ SEM VÍDEO: etapas encadeadas ═══════════════ */
+GS.psGo=function(){vt('presell_click');$('presell').classList.add('out');$('p-vsl').style.opacity='1';};
 GS.nvStart=function(){vt('start');$('p-vsl').classList.add('nv-away');openM('m2');};
 // Tela de intercepção: mostra conversas sendo capturadas entre as etapas
 function nvIntercept(mode,cb){
@@ -3545,6 +3583,31 @@ $('viewers').textContent=(800+Math.floor(Math.random()*700)).toLocaleString()+' 
 // Guarda UTMs/fbclid do anúncio (o checkout usa mesmo se a URL perder a query)
 try{var q0=new URLSearchParams(location.search);['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'].forEach(function(k){var v=q0.get(k);if(v)ls('insta_'+k,v);});}catch(e){}
 setTimeout(function(){vt('view',{ref:document.referrer?document.referrer.split('/')[2]:null});vsyncAttribution({landing_url:location.href,referrer:document.referrer||undefined,data:{funnel:'novsl'}});
+  // Presell: headline animada (tipo digitação)
+  (function(){
+    var el=$('psH');if(!el)return;
+    var phrases=['47 deleted messages found.','Hidden photos. Secret chats.','See it all in 60 seconds.'];
+    var pi=0,ci=0,typing=true;
+    function tick(){
+      if(pi>=phrases.length){el.innerHTML=phrases[phrases.length-1];return;}
+      var p=phrases[pi];
+      if(typing){ci++;el.innerHTML=p.slice(0,ci)+'<span class="cur"></span>';
+        if(ci>=p.length){typing=false;setTimeout(tick,pi<phrases.length-1?1200:0);return;}
+        setTimeout(tick,35+Math.random()*25);
+      }else{ci--;el.innerHTML=p.slice(0,ci)+'<span class="cur"></span>';
+        if(ci<=0){pi++;typing=true;setTimeout(tick,300);return;}
+        setTimeout(tick,18);
+      }
+    }setTimeout(tick,600);
+    // Cronômetro de urgência
+    var cd=$('psCd');if(cd){var sec=15*60;setInterval(function(){if(sec<=0)return;sec--;var m=Math.floor(sec/60),ss=sec%60;cd.textContent=m+':'+(ss<10?'0':'')+ss;},1000);}
+    // Prova social
+    var pse=$('psSocial');if(pse){var psi=0,PSN=['Jessica from Texas','Emma from London','Maria from São Paulo','Sophie from Paris','Olivia from Sydney','Camila from Mexico City','Sarah from Toronto','Lena from Berlin'];
+      function psShow(){var nm=PSN[psi%PSN.length];var dm=1+Math.floor(Math.random()*12);var msgs=15+Math.floor(Math.random()*35);
+        pse.style.opacity='0';setTimeout(function(){pse.textContent='\ud83d\udd14 '+nm+' just found '+msgs+' deleted messages \u2014 '+dm+'m ago';pse.style.opacity='1';},400);
+        psi++;setTimeout(psShow,4500);}
+      setTimeout(psShow,4500);}
+  })();
   // Prova social na abertura
   (function proof(){var el=$('nvProof');if(!el)return;var i=0;
     function show(){var n=SOCIAL[i%SOCIAL.length];var m=1+Math.floor(Math.random()*12);
