@@ -486,6 +486,83 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .tl-tx small{font-size:11px;color:var(--dim)}
 .tl-tg{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:5px;height:max-content;margin-top:2px}
 .tl-tg.r{color:#ff5a5a;background:rgba(255,59,48,.1)}.tl-tg.n{color:#39ff14;background:rgba(57,255,20,.08)}
+/* Alerta ao vivo no topo do relatório */
+.livebar{position:sticky;top:8px;z-index:30;display:flex;align-items:center;gap:9px;margin:0 auto 14px;padding:7px 12px 7px 7px;border-radius:99px;width:max-content;max-width:100%;background:rgba(10,10,20,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(57,255,20,.25);box-shadow:0 6px 24px rgba(0,0,0,.5);font-size:12px;transition:opacity .3s}
+.livebar img{width:26px;height:26px;border-radius:50%;object-fit:cover;background:#333}
+.livebar i{width:8px;height:8px;border-radius:50%;background:#39ff14;box-shadow:0 0 8px #39ff14;animation:typingPulse 1s infinite;flex:none}
+.livebar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.livebar b{color:#fff}
+/* Com quem mais conversa */
+.rk{display:flex;align-items:center;gap:10px;padding:7px 0}
+.rk-n{width:16px;font-size:12px;font-weight:800;color:var(--dim);text-align:center;flex:none}
+.rk img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:#333}
+.rk-b{flex:1;min-width:0}
+.rk-t{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:5px}
+.rk-t small{font-size:11px;color:var(--dim);font-weight:500}
+.rk-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden}
+.rk-bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#c850c0,#ff3b5c);transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+/* Prévia grátis + descriptografar */
+.pvw{border-radius:18px;overflow:hidden;margin-bottom:12px;background:#fff;color:#262626;box-shadow:0 14px 40px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.pvw-k{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:linear-gradient(90deg,#16a34a,#22c55e);color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.04em}
+.pvw-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #efefef}
+.pvw-hd img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#efefef}
+.pvw-hd b{font-size:14px;display:block}.pvw-hd small{font-size:11px;color:#22c55e;font-weight:600}
+.pvw-msgs{padding:12px 14px;display:flex;flex-direction:column;gap:7px;background:#fff}
+.pm{max-width:78%;padding:8px 12px;border-radius:18px;font-size:13.5px;line-height:1.35}
+.pm.th{background:#efefef;align-self:flex-start;border-bottom-left-radius:5px}
+.pm.me{background:linear-gradient(120deg,#7638fa,#d62976);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
+.pm .bl{filter:blur(4.5px);user-select:none}
+.pm-t{align-self:center;font-size:10.5px;color:#8e8e8e;margin:2px 0}
+.dcr{padding:12px 14px 14px;border-top:1px solid #efefef;background:#fafafa}
+.dcr-bar{height:8px;border-radius:4px;background:#e5e7eb;overflow:hidden;margin:8px 0 6px}
+.dcr-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#16a34a);transition:width .25s linear}
+.dcr-st{display:flex;justify-content:space-between;font:600 11px ui-monospace,Menlo,monospace;color:#6b7280}
+.dcr-btn{display:block;width:100%;padding:13px;border:none;border-radius:12px;background:#262626;color:#fff;font-weight:800;font-size:14.5px!important}
+.dcr-lock{display:none;margin-top:10px;text-align:center}
+.dcr-lock p{font-size:12.5px;color:#b91c1c;font-weight:700;margin-bottom:8px}
+.dcr-lock button{display:block;width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#d62976,#7638fa);color:#fff;font-weight:800;font-size:15px!important}
+/* Stories dos Close Friends */
+.cfs{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px}
+.cfs::-webkit-scrollbar{display:none}
+.cf{flex:none;width:68px;text-align:center;cursor:pointer}
+.cf-r{width:66px;height:66px;border-radius:50%;padding:3px;background:#2ecc40;margin:0 auto}
+.cf-r img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg);background:#333}
+.cf-n{font-size:11px;color:rgba(255,255,255,.7);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-t{font-size:10px;color:#2ecc40;font-weight:700}
+.stv{position:fixed;inset:0;z-index:49;display:none;flex-direction:column;background:#000}
+.stv.on{display:flex}
+.stv-bars{display:flex;gap:4px;padding:max(12px,env(safe-area-inset-top)) 10px 8px}
+.stv-bars span{flex:1;height:2.5px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+.stv-bars span i{display:block;height:100%;width:0;background:#fff}
+.stv-hd{display:flex;align-items:center;gap:9px;padding:0 12px 10px}
+.stv-hd img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#333}
+.stv-hd b{font-size:13.5px}.stv-hd small{color:rgba(255,255,255,.6);font-size:12px;margin-left:6px}
+.stv-hd .cfb{font-size:10.5px;font-weight:800;color:#fff;background:#2ecc40;padding:3px 7px;border-radius:5px}
+.stv-hd button{margin-left:auto;background:none;border:none;color:#fff;font-size:26px!important;line-height:1}
+.stv-img{position:relative;flex:1;margin:0 8px;border-radius:14px;overflow:hidden;background:#111}
+.stv-img img{width:100%;height:100%;object-fit:cover;filter:blur(18px) brightness(.75);transform:scale(1.15)}
+.stv-lk{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.stv-lk .i{font-size:42px;margin-bottom:10px}.stv-lk b{font-size:18px;margin-bottom:6px}.stv-lk p{font-size:13px;color:rgba(255,255,255,.75);margin-bottom:18px;max-width:280px}
+.stv-lk button{padding:15px 26px;border:none;border-radius:14px;background:linear-gradient(135deg,#2ecc40,#16a34a);color:#fff;font-weight:800;font-size:15px!important}
+/* Locais dos últimos 7 dias */
+.lc-row{display:flex;align-items:center;gap:11px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.lc-row:last-child{border-bottom:none}
+.lc-ic{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.lc-tx{flex:1;min-width:0}.lc-tx b{display:block;font-size:13px;font-weight:600}.lc-tx small{font-size:11px;color:var(--dim)}
+.lc-tx .bl{filter:blur(4px)}
+.lc-tg{font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:5px;flex:none}
+.gpin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.gpin span{font:700 9px ui-monospace,Menlo,monospace;color:#fff;background:rgba(200,0,0,.85);padding:2px 5px;border-radius:4px;margin-bottom:2px;white-space:nowrap}
+.gpin i{width:10px;height:10px;border-radius:50%;background:#ff3b30;border:2px solid #fff;box-shadow:0 0 0 4px rgba(255,59,48,.3)}
+/* Prévia do PDF de evidências */
+.pdf-pg{display:flex;gap:10px;margin:4px 0 12px}
+.pdf-p{flex:1;aspect-ratio:.72;border-radius:8px;background:#fff;position:relative;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.4);padding:8px 7px}
+.pdf-p .h{font:800 6.5px -apple-system,sans-serif;color:#111;margin-bottom:5px;letter-spacing:.02em}
+.pdf-p .l{height:3px;border-radius:2px;background:#d1d5db;margin-bottom:3px}
+.pdf-p .s{height:28%;border-radius:4px;margin:5px 0;background:linear-gradient(135deg,#ede9fe,#fce7f3);filter:blur(1.5px)}
+.pdf-p .w{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.35);-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);font-size:20px}
+.pdf-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+.pdf-meta b{color:#fff}
 /* Fim do VSL: cartão por cima do vídeo */
 .endov{position:absolute;inset:0;z-index:17;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:rgba(6,6,14,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fadeUp .5s ease-out both}
 .endov.on{display:flex}
@@ -941,6 +1018,8 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 <div id="p-res" class="res hid">
   <div class="res-inner">
 
+    <div class="livebar" id="liveBar" style="opacity:0"></div>
+
     <!-- Abertura: alvo com Instagram + WhatsApp -->
     <div class="rh">
       <div class="rh-k">● BEHAVIORAL RISK REPORT</div>
@@ -968,14 +1047,23 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <!-- Detalhamento -->
     <div class="rcard"><div class="rc-h">Risk breakdown</div><div id="bkList"></div></div>
 
+    <!-- Com quem mais conversa -->
+    <div class="rcard"><div class="rc-h" id="rankTitle">👥 Who they talk to most</div><div id="rankList"></div></div>
+
     <!-- Mensagens apagadas -->
     <div class="delc">
       <div class="delc-h"><span class="ic">🗑️</span><div><b id="delCount">7 deleted messages recovered</b><small>Deleted within the last 48 hours</small></div><span class="lk dm-lock">🔒</span></div>
       <div class="delc-b" id="delBubbles"></div>
     </div>
 
+    <!-- Prévia grátis de uma conversa + descriptografar -->
+    <div class="pvw" id="pvwCard"></div>
+
     <!-- Atividade recente -->
     <div class="rcard"><div class="rc-h">🕐 Recent activity</div><div id="actList"></div></div>
+
+    <!-- Stories dos Close Friends -->
+    <div class="rcard"><div class="rc-h">⭐ Close Friends stories — last 24h</div><div class="cfs" id="cfList"></div></div>
 
     <!-- GPS location card with real map -->
     <div id="gpsCard" style="background:#0a1a0a;border:2px solid rgba(0,180,0,.25);border-radius:var(--r);overflow:hidden;margin-bottom:14px;animation:fadeUp .5s ease-out .4s both">
@@ -1016,6 +1104,9 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     </div>
 
     <!-- Others monitoring alert -->
+    <!-- Locais dos últimos 7 dias -->
+    <div class="rcard"><div class="rc-h">📍 Places visited — last 7 days</div><div id="locList"></div></div>
+
     <div id="othersAlert" style="background:rgba(255,160,60,.08);border:1px solid rgba(255,160,60,.2);border-radius:var(--r);padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px;animation:fadeUp .5s ease-out .45s both">
       <span style="font-size:18px">👁️</span>
       <div style="font-size:12px;color:rgba(255,160,60,.85);font-weight:600" id="othersText">⚠️ 2 other users are currently monitoring this profile</div>
@@ -1049,6 +1140,12 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <!-- Gallery -->
     <div class="ph-head"><span>📸 Gallery Scan</span><span class="dm-lock">🔒 Locked</span></div>
     <div class="ph-grid" id="phGrid"></div>
+
+    <!-- Prévia do PDF de evidências -->
+    <div class="rcard"><div class="rc-h">📄 Evidence report (PDF)</div>
+      <div class="pdf-pg" id="pdfPages"></div>
+      <div class="pdf-meta"><span id="pdfMeta">14 pages · screenshots &amp; timestamps</span><b>🔒 Included in Complete</b></div>
+    </div>
 
     <!-- CTA -->
     <div class="cta-card" id="ctaCard">
@@ -1119,6 +1216,13 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     <button class="btn-ghost" data-plan="basic" style="margin-top:8px">Just the Quick Scan — $67</button>
     <button class="ex-no" onclick="GS.closeExit()">No thanks, I'll lose the access</button>
   </div>
+</div>
+
+<div class="stv" id="stView">
+  <div class="stv-bars" id="stvBars"></div>
+  <div class="stv-hd"><img id="stvAv" src="" alt=""><b id="stvName">—</b><small id="stvAgo">3h</small><span class="cfb">★ Close Friends</span><button onclick="GS.closeStory()" aria-label="Close">×</button></div>
+  <div class="stv-img"><img id="stvImg" src="" alt=""><div class="stv-lk"><div class="i">🔒</div><b>Private story</b><p id="stvTxt">Only shared with Close Friends. Unlock to watch it in full.</p><button data-plan="complete">🔓 Unlock stories</button></div></div>
+  <div style="height:max(14px,env(safe-area-inset-bottom))"></div>
 </div>
 
 <div class="lsheet" id="lockSheet" onclick="if(event.target===this)GS.closeLock()">
@@ -2183,6 +2287,7 @@ function renderResults(){
   $('ctaSocial').textContent=(2800+Math.floor(Math.random()*1200)).toLocaleString()+' people unlocked their report this week';
 
   buildDMs();buildPhotos();buildWaCard();buildOffer();startTimer();
+  try{buildInnov();}catch(e){console.warn('innov',e);}
   vt('results',{dms:D.dms,fakes:(D.contacts||[]).filter(function(c){return c._fake;}).length});
 
   // Typing indicator on first DM
@@ -2319,6 +2424,104 @@ function buildWaCard(){
 }
 window.WA_DEFAULT_AV=WA_DEFAULT_AV;
 
+/* ── Inovações do relatório ───────────────────── */
+function buildInnov(){
+  var P=D.profile||{},un=D.user||'target',he=D.gen==='male'?'he':'she';
+  var sus=filterPersonAccounts(D.contacts.length?D.contacts:D.followers);
+  var real=sus.filter(function(c){return !c._fake;}),pool=real.length>=3?real:sus;
+  function pic(c){var u=c&&(c.profile_pic_url||c.profile_pic_url_hd);return u?proxyImg(u):WA_DEFAULT_AV;}
+  function cn(c){return c?lvCensor(c.full_name||c.username):'•••';}
+  var tAv=P.profile_pic_url?proxyImg(P.profile_pic_url_hd||P.profile_pic_url):WA_DEFAULT_AV;
+  var sd=0,su=String(un);for(var k=0;k<su.length;k++)sd=(sd*31+su.charCodeAt(k))>>>0;
+
+  // Com quem mais conversa (pessoas reais primeiro)
+  $('rankTitle').textContent='👥 Who @'+un+' talks to most';
+  var PC=[34,22,15,9,6],base=180+(sd%140);
+  $('rankList').innerHTML=pool.slice(0,5).map(function(c,i){
+    return '<div class="rk"><span class="rk-n">'+(i+1)+'</span><img src="'+pic(c)+'" onerror="this.src=WA_DEFAULT_AV"><div class="rk-b"><div class="rk-t"><span>'+cn(c)+'</span><small>'+Math.round(base*PC[i]/10)+' msgs · '+PC[i]+'%</small></div><div class="rk-bar"><i data-w="'+Math.round(PC[i]/PC[0]*100)+'"></i></div></div></div>';
+  }).join('');
+  setTimeout(function(){document.querySelectorAll('#rankList .rk-bar i').forEach(function(i){i.style.width=i.getAttribute('data-w')+'%';});},700);
+
+  // Prévia grátis (só a 1ª palavra de cada mensagem nítida) + descriptografar que trava em 73%
+  var c0=pool[0]||{};
+  $('pvwCard').innerHTML='<div class="pvw-k"><span>🔓 FREE PREVIEW · 1 CONVERSATION</span><span>Instagram</span></div>'
+    +'<div class="pvw-hd"><img src="'+pic(c0)+'" onerror="this.src=WA_DEFAULT_AV"><div><b>'+(c0.full_name||c0.username||'')+'</b><small>● Active now</small></div></div>'
+    +'<div class="pvw-msgs"><div class="pm-t">Today 1:47 AM</div>'
+    +'<div class="pm th">hey <span class="bl">are you still awake? can\u2019t stop thinking about</span></div>'
+    +'<div class="pm me">stop <span class="bl">you know I can\u2019t talk when they\u2019re around 🙈</span></div>'
+    +'<div class="pm th">babe <span class="bl">just delete this after, ok?</span></div>'
+    +'<div class="pm me">ok <span class="bl">come here tomorrow, same place</span></div></div>'
+    +'<div class="dcr"><div style="font-size:12.5px;font-weight:700">🔐 This conversation is end-to-end encrypted</div>'
+    +'<div class="dcr-bar"><i id="dcrBar"></i></div><div class="dcr-st"><span id="dcrTx">Ready to decrypt</span><span id="dcrPc">0%</span></div>'
+    +'<button class="dcr-btn" id="dcrBtn">🔓 Decrypt this conversation</button>'
+    +'<div class="dcr-lock" id="dcrLock"><p>⚠️ Decryption paused at 73% — the last layer needs full access</p><button data-plan="complete">🔓 Finish decryption — Complete Access</button></div></div>';
+  $('dcrBtn').onclick=function(){
+    this.style.display='none';vt('decrypt_start');
+    var p=0,ST=['Bypassing layer 1/3…','Extracting session keys…','Decrypting layer 2/3…','Rebuilding messages…','Layer 3/3 locked'];
+    var iv=setInterval(function(){
+      p+=p<40?3:p<62?1.4:.7;if(p>=73)p=73;
+      $('dcrBar').style.width=p+'%';$('dcrPc').textContent=Math.round(p)+'%';$('dcrTx').textContent=ST[Math.min(4,Math.floor(p/16))];
+      if(p>=73){clearInterval(iv);$('dcrBar').style.background='linear-gradient(90deg,#22c55e,#f59e0b)';$('dcrLock').style.display='block';vib([30,40,30]);vt('decrypt_73');}
+    },90);
+  };
+
+  // Stories dos Close Friends (abrem num visualizador com a mídia borrada)
+  var cf=sus.length>8?sus.slice(4,9):sus.slice(0,5),CFA=['42m','1h','3h','5h','9h'];
+  $('cfList').innerHTML=cf.map(function(c,i){
+    return '<div class="cf" data-i="'+i+'"><div class="cf-r"><img src="'+pic(c)+'" onerror="this.src=WA_DEFAULT_AV"></div><div class="cf-n'+(c._fake?' zs-fake-name':'')+'">'+String(c.full_name||c.username||'').split(/\s+/)[0]+'</div><div class="cf-t">'+CFA[i]+'</div></div>';
+  }).join('');
+  var IMG=D.gen==='female'?['men1','men2','men3','men4','men5','men6','men7','men8']:['1mulher','2mulher','3mulher','4mulher','5mulher','6mulher','7mulher','8mulher'];
+  document.querySelectorAll('#cfList .cf').forEach(function(el){
+    el.onclick=function(){
+      var i=+el.getAttribute('data-i'),c=cf[i]||{};
+      $('stvAv').src=pic(c);$('stvName').textContent=cn(c);$('stvAgo').textContent=CFA[i];
+      $('stvImg').src='/insta-stalker/shared/imagens/'+IMG[(i+sd)%IMG.length]+'.jpg';
+      $('stvTxt').textContent='Only shared with Close Friends — @'+un+' watched it '+(2+i)+' times.';
+      var n=2+(i%3);$('stvBars').innerHTML=new Array(n+1).join('<span><i></i></span>');
+      var b=$('stvBars').querySelector('i');b.style.transition='none';b.style.width='0';
+      requestAnimationFrame(function(){b.style.transition='width 1.6s linear';b.style.width='100%';});
+      $('stView').classList.add('on');vib([15]);vt('story_open');
+    };
+  });
+
+  // Locais dos últimos 7 dias + pinos no mapa
+  var g=null;try{g=JSON.parse(ls('userGeo')||'null');}catch(e){}
+  var city=(g&&g.city)||'Home area',kmA=(2+(sd%40)/10).toFixed(1),kmB=(4+(sd%55)/10).toFixed(1),kmC=(5+(sd%70)/10).toFixed(1);
+  var LC=[
+    ['❓','#ff3b30','Unknown address','Sat 2:14 AM · '+kmA+' km away · stayed 2h 40m','SUSPICIOUS'],
+    ['🏨','#ff3b30','<span class="bl">Motel Paradise</span>','Wed 3:05 PM · '+kmC+' km away · 1h 12m','SUSPICIOUS'],
+    ['🍸','#f59e0b','<span class="bl">Lounge bar</span>','Fri 11:38 PM · '+kmB+' km away','LATE NIGHT'],
+    ['🏠','#3b82f6',city,'Most nights · home area',''],
+    ['💼','#22c55e','Work area','Mon–Fri · 9 AM–6 PM','']
+  ];
+  $('locList').innerHTML=LC.map(function(x){
+    return '<div class="lc-row"><span class="lc-ic" style="background:'+x[1]+'22">'+x[0]+'</span><div class="lc-tx"><b>'+x[2]+'</b><small>'+x[3]+'</small></div>'
+      +(x[4]?'<span class="lc-tg" style="color:'+x[1]+';background:'+x[1]+'1a">'+x[4]+'</span>':'')+'</div>';
+  }).join('');
+  try{
+    var ovl=$('gpsCard').querySelector('div[style*="inset:0"]');
+    [[24,38,'SAT 2:14 AM'],[74,64,'WED 3:05 PM'],[66,26,'FRI 11:38 PM']].forEach(function(p){
+      var d=document.createElement('div');d.className='gpin';d.style.left=p[0]+'%';d.style.top=p[1]+'%';d.innerHTML='<span>'+p[2]+'</span><i></i>';ovl.appendChild(d);
+    });
+  }catch(e){}
+
+  // Prévia do PDF de evidências
+  var TT=['EVIDENCE REPORT · @'+un,'DIRECT MESSAGES','WHATSAPP + LOCATIONS'];
+  $('pdfPages').innerHTML=TT.map(function(t){
+    return '<div class="pdf-p"><div class="h">'+t+'</div><div class="l" style="width:90%"></div><div class="l" style="width:70%"></div><div class="s"></div><div class="l" style="width:85%"></div><div class="l" style="width:60%"></div><div class="s"></div><div class="l" style="width:75%"></div><div class="w">🔒</div></div>';
+  }).join('');
+  $('pdfMeta').textContent=(10+Math.round((D.dms||20)/4))+' pages · screenshots & timestamps';
+  $('pdfPages').onclick=function(){choosePlan('complete');};
+
+  // Alerta ao vivo no topo (gira a cada 6s)
+  var waPic=(D.waProfile&&D.waProfile.picture)||WA_DEFAULT_AV;
+  var LB=[[tAv,'<b>@'+un+'</b> is online now'],[pic(pool[0]),'Typing to <b>'+cn(pool[0])+'</b>…'],[pic(pool[1]),'<b>'+cn(pool[1])+'</b> sent a new message'],[tAv,'Watching <b>'+cn(pool[2])+'</b>\u2019s story'],D.phone?[waPic,'Online on <b>WhatsApp</b> right now']:null].filter(Boolean);
+  var li=0,lb=$('liveBar');
+  function tick(){var x=LB[li%LB.length];li++;lb.style.opacity='0';setTimeout(function(){lb.innerHTML='<i></i><img src="'+x[0]+'" onerror="this.src=WA_DEFAULT_AV"><span>'+x[1]+'</span>';lb.style.opacity='1';},300);}
+  setTimeout(tick,2500);setInterval(tick,6000);
+}
+GS.closeStory=function(){$('stView').classList.remove('on');};
+
 /* ── Oferta personalizada ─────────────────────── */
 function buildOffer(){
   var p=D.profile||{},wp=D.waProfile||{},un=D.user||'target',he=D.gen==='male'?'he':'she';
@@ -2400,7 +2603,7 @@ function choosePlan(plan){
 document.addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('[data-plan]');if(!a)return;
   e.preventDefault();e.stopPropagation();
-  closeM('exitOv');choosePlan(a.getAttribute('data-plan'));
+  closeM('exitOv');$('stView').classList.remove('on');choosePlan(a.getAttribute('data-plan'));
 },true);
 function goPlans(){var c=$('ctaCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});}
 
