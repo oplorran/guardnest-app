@@ -319,6 +319,8 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
 .stat{flex:1;text-align:center;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 6px}
 .stat-n{font-size:22px;font-weight:900;margin-bottom:3px}.stat-l{font-size:11px;color:var(--dim)}
 .dm-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;padding:0 2px;margin-bottom:10px;animation:fadeUp .5s ease-out .2s both}
+.dm-head .app{display:inline-flex;align-items:center;gap:8px}
+.dm-head .app svg{width:22px;height:22px;flex:none;display:block}
 .dm-lock{color:#ff9090;font-size:12px}
 .dm{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;margin-bottom:7px;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
 .dm.vis{opacity:1;transform:translateY(0)}
@@ -935,7 +937,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     </div>
 
     <!-- Suspicious contacts -->
-    <div class="dm-head"><span>⚠️ Instagram Direct — intercepted</span><span class="dm-lock">🔒 Locked</span></div>
+    <div class="dm-head"><span class="app"><svg viewBox="0 0 24 24"><defs><radialGradient id="igLg" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs><rect width="24" height="24" rx="6.5" fill="url(#igLg)"/><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="4.2" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.3" cy="7.7" r="1.05" fill="#fff"/></svg>Instagram Direct — intercepted</span><span class="dm-lock">🔒 Locked</span></div>
     <div class="igd">
       <div class="igd-top">
         <svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
@@ -956,7 +958,7 @@ body::after{width:min(400px,60vw);height:min(400px,60vw);background:radial-gradi
     </div>
 
     <!-- WhatsApp do alvo -->
-    <div class="dm-head" id="waHead" style="display:none;margin-top:10px"><span>🟢 WhatsApp — session mirrored</span><span class="dm-lock">🔒 Locked</span></div>
+    <div class="dm-head" id="waHead" style="display:none;margin-top:10px"><span class="app"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" d="M12 4.6a7.4 7.4 0 0 0-6.4 11.1l-1 3.7 3.8-1A7.4 7.4 0 1 0 12 4.6zm0 13.5c-1.1 0-2.2-.3-3.1-.9l-.2-.1-2.3.6.6-2.2-.1-.2A6.1 6.1 0 1 1 12 18.1zm3.4-4.6c-.2-.1-1.1-.5-1.3-.6-.2-.1-.3-.1-.4.1l-.6.7c-.1.1-.2.1-.4 0a5 5 0 0 1-2.5-2.2c-.2-.3.2-.3.5-1 .1-.1 0-.2 0-.3l-.6-1.4c-.1-.4-.3-.3-.4-.3h-.4c-.1 0-.3 0-.5.2-.2.2-.7.7-.7 1.7s.7 2 .8 2.1c.1.1 1.4 2.2 3.5 3.1 1.3.5 1.8.6 2.4.5.4-.1 1.1-.5 1.3-.9.2-.4.2-.8.1-.9l-.3-.1z"/></svg>WhatsApp — session mirrored</span><span class="dm-lock">🔒 Locked</span></div>
     <div class="wai hid" id="waCard"></div>
 
     <!-- Gallery -->
