@@ -74,6 +74,10 @@ export function EmailGate({
           page_url: window.location.href,
           fbc: getCookie("_fbc") || (typeof localStorage !== "undefined" ? localStorage.getItem("_fbc") : "") || undefined,
           fbp: getCookie("_fbp") || (typeof localStorage !== "undefined" ? localStorage.getItem("_fbp") : "") || undefined,
+          fbclid: new URLSearchParams(window.location.search).get("fbclid") || undefined,
+          // `sck` é o slot que carrega o visitor_id até o checkout: o enriquecimento
+          // do Purchase usa ele para reencontrar o IP/UA/cookies deste lead.
+          sck: new URLSearchParams(window.location.search).get("sck") || undefined,
           ...utms(),
         }),
         keepalive: true,

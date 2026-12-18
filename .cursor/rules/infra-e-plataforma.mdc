@@ -1,0 +1,46 @@
+---
+description: Infraestrutura (Cúpula via MCP) e plataforma única de vendas (PerfectPay)
+globs:
+alwaysApply: true
+---
+
+# Infraestrutura e plataforma de vendas
+
+## Infraestrutura
+
+- A infra é a **Cúpula**, operada pelo MCP `user-cupula`. Sites, arquivos,
+  bancos, tabelas, índices, SQL, domínios, vídeos e GitHub passam por ali.
+- Não proponha "acessar o servidor por SSH", "abrir o painel de hospedagem X" ou
+  usar outro MCP quando o `user-cupula` já cobre a operação.
+- Tenha os dados na mão antes de mexer: leia o recurso (site, banco, tabela,
+  arquivo, log) pelo MCP em vez de supor estrutura.
+
+## Plataforma de vendas: só PerfectPay
+
+- **Todo o checkout do projeto é PerfectPay.** Paggins saiu de cena — não o trate
+  como caminho ativo, não sugira configurações, SDK, endpoint ou webhook dele.
+- Onde a PerfectPay aparece:
+
+  | Item | Valor |
+  |---|---|
+  | Webhook | `https://tryfidelo.pro/api/postback/perfectpay` (POST) |
+  | Rota | `backend/src/routes/postbacks.js` → `router.all('/api/postback/perfectpay')` |
+  | Token | `PERFECTPAY_WEBHOOK_TOKEN` + `PERFECTPAY_WEBHOOK_TOKEN_EXTRA` |
+  | API | `PERFECTPAY_API_TOKEN` |
+
+- O token do webhook é emitido **pela PerfectPay, uma vez por URL**. A validação
+  aceita lista (principal + extra, separados por vírgula ou espaço) para não
+  derrubar postback em 403 ao cadastrar URL nova. `PERFECTPAY_WEBHOOK_TOKEN`
+  segue sendo o valor injetado no payload interno.
+- Código de afiliado `PPA…` é PerfectPay. O checkout lê `?ref=` e `?src=` — não
+  `?aff=`.
+- Códigos de função na casa: `PPC…` no corpo de uma venda é prefixo de venda
+  PerfectPay.
+
+## Efeito colateral ao mexer na plataforma
+
+- Trocar token/endpoint exige conferir a env equivalente **em produção** (Railway),
+  não só no `.env` local. Divergência ali vira 403 silencioso e a venda some.
+- `backend/_scripts/` guarda adaptadores e diagnósticos; resíduos de Paggins
+  (`pagginsWebhookHandler`, `_paggins` no `raw_data`) ainda existem em vendas
+  antigas e leem como histórico, não como caminho atual.

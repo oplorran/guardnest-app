@@ -240,7 +240,35 @@ export function checkoutUrl(
   const url = new URL(base);
   if (opts.upsell) url.searchParams.set("upsell", "true");
   if (opts.email) url.searchParams.set("email", opts.email);
+  // O fbc/fbp acompanham o visitante até o checkout: sem eles a venda volta pelo
+  // webhook só com e-mail e o Purchase chega ao Meta sem match (o clique do
+  // anúncio se perde). `sck` leva o visitor_id, que reencontra o lead local.
+  const sinais = sinaisDeMeta();
+  for (const [k, v] of Object.entries(sinais)) url.searchParams.set(k, v);
   return comAff(url.toString(), opts.aff);
+}
+
+/** Cookies/sinais de Meta e o visitor_id da sessão, quando existem. */
+function sinaisDeMeta(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  const url = new URLSearchParams(window.location.search);
+  const cookie = (nome: string) => {
+    const m = document.cookie.match(new RegExp(`(?:^|; )${nome}=([^;]*)`));
+    return m ? decodeURIComponent(m[1]) : "";
+  };
+  let local = "";
+  try { local = localStorage.getItem("_fbc") || ""; } catch { /* modo privado */ }
+  const out: Record<string, string> = {};
+  const fbc = cookie("_fbc") || local;
+  const fbp = cookie("_fbp");
+  const fbclid = url.get("fbclid");
+  const sck = url.get("sck") || url.get("vid");
+  if (fbc) out.fbc = fbc;
+  else if (fbclid) out.fbc = `fb.1.${Date.now()}.${fbclid}`;
+  if (fbp) out.fbp = fbp;
+  if (fbclid) out.fbclid = fbclid;
+  if (sck) out.sck = sck;
+  return out;
 }
 
 /**

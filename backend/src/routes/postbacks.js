@@ -1675,7 +1675,15 @@ async function perfectpayWebhookHandler(req, res) {
         // já trazem o commission e ficam intocados.
         let renovacaoOrigem = null;
         try {
-            const lig = await ligarOrigemRenovacao(pool, { body, transactionId: `PP_${transactionCode}` });
+            const lig = await ligarOrigemRenovacao(pool, {
+                body,
+                transactionId: `PP_${transactionCode}`,
+                // Dicas para achar a origem quando o originOrderId não bate (UUID
+                // de cobrança anterior / formato legado).
+                email: buyerEmail,
+                product: productName,
+                antesDe: dateCreated ? new Date(String(dateCreated).replace(' ', 'T') + '-03:00') : null,
+            });
             if (lig.origem) renovacaoOrigem = lig;
         } catch (ligErr) {
             console.log(`⚠️ Renovação: falha ao ligar origem: ${ligErr.message}`);
@@ -1706,8 +1714,23 @@ async function perfectpayWebhookHandler(req, res) {
         // Omitir o campo `token` não pode ser um jeito de pular a validação:
         // os 3.396 postbacks reais dos últimos 30 dias vieram TODOS com token,
         // então ausência aqui é POST forjado. Só vale quando a env está setada.
-        const perfectPayToken = process.env.PERFECTPAY_WEBHOOK_TOKEN;
-        if (perfectPayToken && webhookToken !== perfectPayToken) {
+        //
+        // A PerfectPay emite um Public token PRÓPRIO por URL cadastrada (e o
+        // token da conta continua valendo enquanto a URL antiga vive). Com um
+        // token só, cadastrar URL nova derrubava 100% dos postbacks em 403 até
+        // alguém trocar a env — e o adaptador do Paggins injeta justamente
+        // PERFECTPAY_WEBHOOK_TOKEN no payload interno, então trocar a env
+        // sozinha quebrava o outro caminho. Por isso a validação aceita a
+        // lista inteira: env principal + complementares (vírgula ou espaço).
+        const tokensValidos = [
+            process.env.PERFECTPAY_WEBHOOK_TOKEN,
+            process.env.PERFECTPAY_WEBHOOK_TOKEN_EXTRA,
+        ]
+            .filter(Boolean)
+            .flatMap((v) => String(v).split(/[\s,]+/))
+            .map((v) => v.trim())
+            .filter(Boolean);
+        if (tokensValidos.length && !tokensValidos.includes(webhookToken)) {
             console.warn(`🚫 PerfectPay webhook rejeitado: token ${webhookToken ? 'diferente' : 'ausente'}`);
             return res.status(403).json({ error: 'Invalid webhook token' });
         }
@@ -2668,6 +2691,27 @@ async function perfectpayWebhookHandler(req, res) {
                     }
                 }
             } catch (_e2) { /* fail-open */ }
+
+            // Afiliado sem commission: a PerfectPay manda o código como
+            // metadata.src (PPA…) e o array commission pode vir vazio. Sem isso a
+            // venda não entra no placar do afiliado e o Purchase não vai pro pixel
+            // dele. O código só é aceito se existir no mapa de afiliados.
+            if (!(Array.isArray(body.commission) && body.commission.length)
+                && metadataSrc && /^PPA[0-9A-Z]{3,}$/i.test(String(metadataSrc).trim())) {
+                try {
+                    const codigoSrc = String(metadataSrc).trim().toUpperCase();
+                    const achou = await pool.query(`SELECT 1 FROM afiliado_codigos WHERE codigo = $1 LIMIT 1`, [codigoSrc]);
+                    if (achou.rows.length) {
+                        body.commission = [{
+                            affiliation_code: codigoSrc,
+                            affiliation_type_enum: '5',
+                            affiliation_type_enum_key: 'affiliate',
+                            commission_amount: 0,
+                        }];
+                        console.log(`🔖 PerfectPay: afiliado ${codigoSrc} recuperado do metadata.src (sem commission)`);
+                    }
+                } catch (_srcAff) { /* fail-open */ }
+            }
 
             if (applyVireonCapiPixel(capiOptions, productName, productCode, body)) {
                 if (!/\/dfc(\/|$)/i.test(eventSourceUrl) && !/vireon/i.test(eventSourceUrl)) {

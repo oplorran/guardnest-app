@@ -57,11 +57,15 @@ async function ensureSchema() {
             fbc VARCHAR(255),
             fbp VARCHAR(255),
             fbclid VARCHAR(255),
+            visitor_id VARCHAR(120),
             ip VARCHAR(64),
             user_agent TEXT,
             page_url TEXT,
             created_at TIMESTAMPTZ DEFAULT NOW()
         )`);
+    // Coluna criada depois: ADD COLUMN porque a tabela pode já existir.
+    await pool.query(`ALTER TABLE mymoney_leads ADD COLUMN IF NOT EXISTS visitor_id VARCHAR(120)`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_mymoney_leads_visitor ON mymoney_leads (visitor_id)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_mymoney_leads_created ON mymoney_leads (created_at DESC)`);
     await pool.query(`
         CREATE TABLE IF NOT EXISTS mymoney_access_sent (
@@ -245,11 +249,11 @@ exports.lead = async (req, res) => {
         if (await ensureSchema()) {
             await pool.query(
                 `INSERT INTO mymoney_leads (email, first_name, funnel, event, utm_source, utm_medium, utm_campaign,
-                    utm_content, utm_term, fbc, fbp, fbclid, ip, user_agent, page_url)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+                    utm_content, utm_term, fbc, fbp, fbclid, visitor_id, ip, user_agent, page_url)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
                 [email, firstName, b.funnel || null, b.event || null, b.utm_source || null, b.utm_medium || null,
                  b.utm_campaign || null, b.utm_content || null, b.utm_term || null, b.fbc || null, b.fbp || null,
-                 b.fbclid || null, ip, ua, b.page_url || null],
+                 b.fbclid || null, b.sck || b.visitor_id || null, ip, ua, b.page_url || null],
             );
         }
     } catch (e) {

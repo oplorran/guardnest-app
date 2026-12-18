@@ -995,6 +995,19 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
                             if (!wa) wa = (await pool.query(`SELECT ${waCols} FROM leads WHERE LOWER(email_checkout) = LOWER($1) AND whatsapp IS NOT NULL AND whatsapp <> '' ORDER BY created_at DESC LIMIT 1`, [email])).rows[0];
                             fill(wa);
                         }
+
+                        // Funil do Cash Club (/csc) grava em `mymoney_leads` — fora das
+                        // duas tabelas acima. Sem esta consulta o Purchase de venda do
+                        // Cash Club saía só com e-mail (IP/UA/fbc/fbp presentes no lead
+                        // eram ignorados). Só completa o que falta, com o visitor_id do
+                        // `sck` como chave forte.
+                        if (!leadData || !leadData.ip_address || !leadData.user_agent || !leadData.fbc || !leadData.fbp) {
+                            const mmCols = 'ip AS ip_address, user_agent, fbc, fbp, visitor_id, first_name AS name';
+                            let mm = null;
+                            if (vidKey) mm = await pool.query(`SELECT ${mmCols} FROM mymoney_leads WHERE visitor_id = $1 ORDER BY created_at DESC LIMIT 1`, [vidKey]).then((r) => r.rows[0]).catch(() => null);
+                            if (!mm) mm = await pool.query(`SELECT ${mmCols} FROM mymoney_leads WHERE LOWER(email) = LOWER($1) ORDER BY created_at DESC LIMIT 1`, [email]).then((r) => r.rows[0]).catch(() => null);
+                            fill(mm);
+                        }
                     } catch (_eExtra) { /* non-blocking */ }
                 }
                 
@@ -1207,8 +1220,18 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
                 try {
                     const rd = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
                     const commission = (rd && Array.isArray(rd.commission)) ? rd.commission : [];
-                    const affCode = (commission.find(c => c.affiliation_type_enum_key === 'affiliate') || {}).affiliation_code
+                    // Renovação sem commission restou sem origem em versões antigas: o
+                    // carimbo guarda o código dela, então também vale como fonte.
+                    const affCode = (commission.find(c => c && c.affiliation_type_enum_key === 'affiliate') || {}).affiliation_code
                         || (rd && rd._paggins && rd._paggins.data && rd._paggins.data.affiliateCode)
+                        || (rd && rd._origemRenovacao && rd._origemRenovacao.affiliateCode)
+                        // `src`/`ref` do metadata: a PerfectPay grava o código do
+                        // afiliado ali e há venda que chega sem o array commission.
+                        // `PPA…` é o mesmo código de afiliado, só com outro prefixo —
+                        // afiliado_codigos aceita as duas formas.
+                        || (rd && rd._paggins && rd._paggins.data && rd._paggins.data.metadata
+                            && (rd._paggins.data.metadata.src || rd._paggins.data.metadata.ref))
+                        || (rd && rd.metadata && (rd.metadata.src || rd.metadata.ref))
                         || null;
                     if (affCode) {
                         const affRows = await pool.query(
