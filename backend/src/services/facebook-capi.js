@@ -704,10 +704,10 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
             LEFT JOIN capi_purchase_logs c ON t.transaction_id = c.transaction_id
             WHERE t.status = 'approved' 
               AND c.transaction_id IS NULL
-              AND t.created_at >= NOW() - ($2 || ' days')::interval
+              AND t.created_at >= NOW() - ($1 || ' days')::interval
               AND t.email IS NOT NULL
             ORDER BY t.created_at DESC
-        `, [LOVETRACK_SKIP_CODES, String(Math.max(1, Number(dias) || 7))]);
+        `, [String(Math.max(1, Number(dias) || 7))]);
         
         if (missingResult.rows.length === 0) {
             console.log('✅ CAPI CATCH-UP: No missing Purchase events found. All approved sales have CAPI logs.');
