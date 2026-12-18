@@ -536,6 +536,16 @@ const LANG_URL = /(?:^|\/)([a-z]{2}(?:-iso)?)\/?$/;
 // próprio, fora do padrão /aff. Também precisam de "externo" (o link sai com o
 // host do produto) e o `externo` avisa o painel a não reescrever para a base.
 const HOSTS_FUNIL = /(^|\.)(cashclub\.lat|vireonprotocol\.pro)$/i;
+// Canal do catálogo (canalDaUrl) -> chave que o painel usa. Rede social vira a
+// letra histórica; funil próprio mantém o nome, que é como o funil já é gravado
+// em `afiliado_codigos`. Desconhecido cai em 'i' só como último recurso.
+const CANAL_DO_PAINEL = {
+    instagram: 'i', whatsapp: 'w', tinder: 't', snapchat: 's',
+    cashclub: 'cashclub', vireon: 'vireon',
+};
+function canalDoPainel(alvo) {
+    return (alvo && CANAL_DO_PAINEL[alvo.canal]) || 'i';
+}
 function ehExterno(url) {
     try {
         const u = new URL(url);
@@ -566,8 +576,11 @@ async function entradasDeProdutos(codigo) {
         const url = String(r.url || '');
         const externo = ehExterno(url);
         const m = LANG_URL.exec(url.replace(/\/+$/, ''));
-        const canal = /tinder/i.test(url) ? 't' : /snap/i.test(url) ? 's'
-            : /whatsapp|zap|wpp/i.test(url) ? 'w' : 'i';
+        // O canal sai do MESMO helper que a plataforma usa. A regex local daqui
+        // só conhecia tinder/snap/whatsapp, então todo funil que não fosse dessas
+        // redes caía em 'i': o /csc (Cash Club) aparecia escrito "Instagram" no
+        // card e ainda herdava a estatística do insta-inglês.
+        const canal = canalDoPainel(plataformaDoProduto.canalDaUrl(url));
         // A plataforma sai do MESMO helper que o resto do painel usa, nunca de
         // palpite aqui: canal do funil + checkout_uuid.
         const plataforma = plataformaDoProduto.plataforma({ funil: url, checkout_uuid: r.checkoutUuid });

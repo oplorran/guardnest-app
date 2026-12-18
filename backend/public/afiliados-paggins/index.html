@@ -42,7 +42,7 @@
     --line:#223651; --line-hover:#2C4664;
     --txt:#F9FAFB; --muted:#94A3B8; --muted2:#94A3B8;
     --accent:#79C7C5; --accent2:#62b5b2; --ok:#20D890; --warn:#F5B82E;
-    --insta:#E83EBA; --wa:#20D890; --tinder:#F05268;
+    --insta:#E83EBA; --wa:#20D890; --tinder:#F05268; --csc:#E3B341; --dfc:#7C8CA0;
     --hover:#1A314B; --btn-txt:#0D1E37;
     --marca1:#2878F0; --marca2:#3D8BFF; --marca-sombra:rgba(40,120,240,.28);
     --ok-bg:rgba(32,216,144,.10); --ok-bg2:rgba(32,216,144,.04);
@@ -200,6 +200,7 @@
     letter-spacing:-.3px;color:var(--txt);margin:8px 0 16px}
   .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
   .dot.i{background:var(--insta)} .dot.w{background:var(--wa)} .dot.t{background:var(--tinder)}
+  .dot.cashclub{background:var(--csc)} .dot.vireon{background:var(--dfc)}
   .item{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:16px;row-gap:12px;align-items:center;
     border:1px solid var(--line);background:var(--panel);border-radius:24px;
     padding:24px 28px;margin-bottom:16px;position:relative;overflow:hidden;
@@ -219,6 +220,10 @@
   .item.rede-w .rede-ico{background:#22c55e}
   .item.rede-i .rede-ico{background:linear-gradient(145deg,#f56040,#833ab4)}
   .item.rede-t .rede-ico{background:#fd5068}
+  /* Cash Club e Vireon não são rede social: cor chapada, sem o degradê do
+     Instagram, para o afiliado não confundir o funil com rede de anúncio. */
+  .item.rede-cashclub .rede-ico{background:#c9a227}
+  .item.rede-vireon .rede-ico{background:#5a6878}
   .item.externo .rede-ico{background:#5a6878}
   .item.top,.cat.top{border-color:#C7EEEA}
   .item-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px}
@@ -241,6 +246,12 @@
   .badge.rede.w::before{background:var(--wa)}
   .badge.rede.t{background:var(--tinder-bg);color:var(--tinder-txt);border-color:var(--tinder-line)}
   .badge.rede.t::before{background:var(--tinder)}
+  /* Produto próprio: tom neutro-âmbar, para não competir com as cores das redes
+     que o afiliado já usa para escolher o criativo. */
+  .badge.rede.cashclub{background:rgba(227,179,65,.12);color:#e8c877;border-color:rgba(227,179,65,.32)}
+  .badge.rede.cashclub::before{background:var(--csc)}
+  .badge.rede.vireon{background:rgba(124,140,160,.12);color:#b9c4d1;border-color:rgba(124,140,160,.32)}
+  .badge.rede.vireon::before{background:var(--dfc)}
   .item-top .badge.rede{background:transparent;color:var(--txt);border:0;font-size:18px;font-weight:700;
     padding:0 2px 0 0;letter-spacing:-.2px}
   .item-top .badge.rede::before{display:none}
@@ -804,7 +815,17 @@
   // primeira venda. Bônus: a lista inteira parou de sair no HTML.
 
   var LANG_LABEL = {en:"Inglês",es:"Espanhol",pt:"Português",fr:"Francês",it:"Italiano",de:"Alemão"};
-  var FUNNEL_LABEL = {i:"Instagram", w:"WhatsApp", t:"Tinder", s:"Snapchat"};
+  // `cashclub` e `vireon` são produto próprio, não rede social: o /csc é o Cash
+  // Club e o /dfc é a entrega da Vireon. Sem entrada aqui os dois caíam em 'i' e
+  // o card anunciava "Instagram" para uma VSL. As chaves são as MESMAS do funil
+  // gravado em `afiliado_codigos`, porque é por elas que a estatística indexa.
+  var FUNNEL_LABEL = {i:"Instagram", w:"WhatsApp", t:"Tinder", s:"Snapchat", cashclub:"Cash Club", vireon:"Vireon"};
+  // Rede social de verdade, a que muda o criativo do anúncio. Funil próprio
+  // (`/csc`, `/dfc`) entra em FUNNEL_LABEL só para as listas de estatística: no
+  // card ele é redundante, porque o nome do produto já diz de que funil é —
+  // "Cash Club /csc — PV11" com uma etiqueta "Instagram" ao lado só confunde.
+  var REDES = {i:1, w:1, t:1, s:1};
+  function ehRede(f){ return !!REDES[f]; }
   var INSTA_PRODUCT = {en:"Gram Detect"};
   var WA_PRODUCT = {en:"ZapSpy.ai"};
   var TINDER_PRODUCT = {};
@@ -1539,6 +1560,12 @@
     var ico = el("div","rede-ico");
     ico.innerHTML = _fora
       ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>'
+      : entry.f === "cashclub"
+      // Moeda: é o cofre/venda que o Cash Club oferece, não um app de rede.
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M14.6 10a2.8 2.8 0 0 0-2.6-1.4c-1.5 0-2.5.9-2.5 2.1 0 2.4 5 1.6 5 4 0 1.3-1.1 2.2-2.6 2.2A2.9 2.9 0 0 1 9.2 15"/></svg>'
+      : entry.f === "vireon"
+      // Escudo: é a verificação/entrega da Vireon.
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M12 3.2l6.8 2.6v5.5c0 4-2.9 6.6-6.8 8.5-3.9-1.9-6.8-4.5-6.8-8.5V5.8z"/><path d="M9.3 11.9l1.9 1.9 3.5-3.6"/></svg>'
       : entry.f === "i"
       ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg>'
       : entry.f === "t"
@@ -1552,8 +1579,9 @@
     // pra Instagram ou pra WhatsApp antes de escolher o criativo. A bolinha
     // colorida sozinha exigia decorar que rosa é Instagram e verde é WhatsApp.
     // Funil de fora não tem rede nem idioma: mostra o domínio dele.
+    // Funil próprio não repete o que o nome do produto já diz (ver REDES).
     if (_fora) top.appendChild(el("span","badge rede", dominioDe(entry) || "Site"));
-    else top.appendChild(el("span","badge rede " + entry.f, FUNNEL_LABEL[entry.f]));
+    else if (ehRede(entry.f)) top.appendChild(el("span","badge rede " + entry.f, FUNNEL_LABEL[entry.f]));
     // Só cria a etiqueta se houver nome. Sem isso ela nascia vazia (el() não
     // escreve textContent undefined) e virava um retângulo azul sem texto.
     var prod = productForEntry(entry);
@@ -1849,7 +1877,7 @@
     var corpo = el("div", "cat-corpo");
     var top = el("div", "item-top");
     if (_fora) top.appendChild(el("span", "badge rede", dominioDe(entry) || "Site"));
-    else top.appendChild(el("span", "badge rede " + entry.f, FUNNEL_LABEL[entry.f]));
+    else if (ehRede(entry.f)) top.appendChild(el("span", "badge rede " + entry.f, FUNNEL_LABEL[entry.f]));
     if (prod) top.appendChild(el("span", "badge prod", prod));
     if (!_fora) top.appendChild(el("span", "badge", LANG_LABEL[entry.l]));
     if (destaque) top.appendChild(el("span", "badge hot", "Melhor média"));
