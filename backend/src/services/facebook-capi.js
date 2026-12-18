@@ -689,18 +689,23 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
     try {
         console.log('🔍 CAPI CATCH-UP: Checking for approved transactions missing Purchase CAPI events...');
         
-        // Find approved transactions from the last 7 days that DON'T have a capi_purchase_logs entry
+        // Find approved transactions from the last 7 days that DON'T have a capi_purchase_logs entry.
+        // Os códigos de LOVETRACK_SKIP_CODES NÃO são mais filtrados no WHERE: a
+        // decisão passou para depois do roteamento de pixel. Antes, venda de
+        // afiliado com produto do LoveTrack era descartada aqui e nunca chegava na
+        // lógica de pixel — mesmo quando o domínio tinha pixel próprio. Agora só
+        // deixa de enviar (mais abaixo) se nenhum pixel de afiliado for resolvido.
         const missingResult = await pool.query(`
             SELECT t.transaction_id, t.email, t.phone, t.name, t.product, t.value, 
                    t.funnel_language, t.funnel_source, t.raw_data, t.created_at,
-                   t.fbc AS tx_fbc, t.fbp AS tx_fbp, t.visitor_id AS tx_visitor_id
+                   t.fbc AS tx_fbc, t.fbp AS tx_fbp, t.visitor_id AS tx_visitor_id,
+                   upper(COALESCE(t.raw_data->'product'->>'code', '')) AS tx_pcode
             FROM transactions t
             LEFT JOIN capi_purchase_logs c ON t.transaction_id = c.transaction_id
             WHERE t.status = 'approved' 
               AND c.transaction_id IS NULL
               AND t.created_at >= NOW() - ($2 || ' days')::interval
               AND t.email IS NOT NULL
-              AND upper(COALESCE(t.raw_data->'product'->>'code', '')) <> ALL($1)
             ORDER BY t.created_at DESC
         `, [LOVETRACK_SKIP_CODES, String(Math.max(1, Number(dias) || 7))]);
         
@@ -1207,91 +1212,52 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
                     console.log(`🔥 CAPI CATCH-UP: Tinder product -> ${TINDER_PIXELS.en.name} ${TINDER_PIXELS.en.id}`);
                 }
 
-                // ── ATALHO: código do afiliado → pixel direto ──────────────
-                // Mais simples e confiável que a cadeia visitor_id → funnel_events.
-                // O webhook (Paggins/PerfectPay) traz commission[].affiliation_code,
-                // que aponta para afiliado_codigos.grupo (email) e de lá para
-                // afiliado_dominio (host + pixel + token). Se resolve, pula tudo.
-                // FIX: busca TODOS os domínios do afiliado e cruza com funnel_events
-                // para escolher o domínio que o visitante realmente usou. Antes usava
-                // LIMIT 1 sem ORDER BY e pegava um domínio arbitrário, mandando o
-                // Purchase pro pixel errado quando o afiliado tem múltiplos domínios.
-                let domainPixelResolved = false;
+                // ── Código de AFILIADO da venda (não de produtor) ──────────
+                // Só código de afiliado (affiliation_type_enum_key 'affiliate')
+                // aponta para um domínio de afiliado. O `src`/`ref` do metadata
+                // costuma trazer o código do PRODUTOR (ex.: PPA269AR), que não tem
+                // linha em afiliado_dominio — por isso ele é o último recurso e só
+                // vale se o dono tiver domínio com pixel.
+                let affCode = null;
                 try {
                     const rd = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
                     const commission = (rd && Array.isArray(rd.commission)) ? rd.commission : [];
                     // Renovação sem commission restou sem origem em versões antigas: o
                     // carimbo guarda o código dela, então também vale como fonte.
-                    const affCode = (commission.find(c => c && c.affiliation_type_enum_key === 'affiliate') || {}).affiliation_code
+                    affCode = (commission.find(c => c && c.affiliation_type_enum_key === 'affiliate') || {}).affiliation_code
                         || (rd && rd._paggins && rd._paggins.data && rd._paggins.data.affiliateCode)
                         || (rd && rd._origemRenovacao && rd._origemRenovacao.affiliateCode)
-                        // `src`/`ref` do metadata: a PerfectPay grava o código do
-                        // afiliado ali e há venda que chega sem o array commission.
-                        // `PPA…` é o mesmo código de afiliado, só com outro prefixo —
-                        // afiliado_codigos aceita as duas formas.
+                        // `src`/`ref` do metadata: a PerfectPay grava o código ali e há
+                        // venda que chega sem o array commission. `PPA…` é o mesmo
+                        // código, só com outro prefixo — afiliado_codigos aceita as duas.
                         || (rd && rd._paggins && rd._paggins.data && rd._paggins.data.metadata
                             && (rd._paggins.data.metadata.src || rd._paggins.data.metadata.ref))
                         || (rd && rd.metadata && (rd.metadata.src || rd.metadata.ref))
                         || null;
-                    if (affCode) {
-                        const affRows = await pool.query(
-                            `SELECT ad.host, ad.pixel_id, ad.pixel_token
-                               FROM afiliado_codigos ac
-                               JOIN afiliado_dominio ad ON ad.email = REPLACE(ac.grupo, 'e:', '')
-                              WHERE ac.codigo = $1
-                                AND ad.pixel_id IS NOT NULL AND ad.pixel_id <> ''
-                                AND ad.pixel_token IS NOT NULL AND ad.pixel_token <> ''`,
-                            [String(affCode).trim().toUpperCase()]
-                        ).catch(() => ({ rows: [] }));
-                        if (affRows.rows.length) {
-                            let aff = affRows.rows[0]; // fallback: primeiro domínio
-                            // Se há mais de um domínio, cruza com funnel_events do
-                            // visitante para descobrir qual domínio ele realmente usou.
-                            if (affRows.rows.length > 1 && rawVid) {
-                                try {
-                                    const hosts = affRows.rows.map(r => r.host);
-                                    const likeClauses = hosts.map((_, i) => `page_url ILIKE $${i + 2}`);
-                                    const feMatch = await pool.query(
-                                        `SELECT page_url FROM funnel_events
-                                          WHERE visitor_id = $1 AND (${likeClauses.join(' OR ')})
-                                            AND page_url NOT ILIKE '%/upsell/%'
-                                          ORDER BY created_at ASC LIMIT 1`,
-                                        [rawVid, ...hosts.map(h => `%${h}%`)]
-                                    ).catch(() => ({ rows: [] }));
-                                    if (feMatch.rows.length) {
-                                        const matchedUrl = feMatch.rows[0].page_url;
-                                        const matched = affRows.rows.find(r => matchedUrl.includes(r.host));
-                                        if (matched) aff = matched;
-                                    }
-                                } catch (_m) { /* fail-open: usa o primeiro */ }
-                            }
-                            capiOptions.pixelIds = [aff.pixel_id];
-                            capiOptions.accessToken = aff.pixel_token;
-                            capiOptions.pixelName = 'pixel do afiliado';
-                            eventSourceUrl = `https://${aff.host}/`;
-                            // Enriquecer com a page_url real do funil (se disponível)
-                            // para melhor atribuição no Meta (URL completa > raiz).
-                            if (rawVid) {
-                                try {
-                                    const feRow = await pool.query(
-                                        `SELECT page_url FROM funnel_events
-                                          WHERE visitor_id = $1 AND page_url ILIKE $2
-                                            AND page_url NOT ILIKE '%/upsell/%'
-                                          ORDER BY created_at ASC LIMIT 1`,
-                                        [rawVid, `%${aff.host}%`]
-                                    ).catch(() => ({ rows: [] }));
-                                    if (feRow.rows.length) eventSourceUrl = feRow.rows[0].page_url;
-                                } catch (_fe) { /* fail-open: mantém https://{host}/ */ }
-                            }
+                } catch (_affErr) { /* fail-open */ }
+                affCode = affCode ? String(affCode).trim().toUpperCase() : null;
+
+                // `Host + pixel do AFILIADO` carimbado na venda (o checkout do funil
+                // manda `aff_host` no metadata). É a fonte mais confiável e a única
+                // que existe quando o visitante nunca gerou evento de funil.
+                let domainPixelResolved = false;
+                try {
+                    const rd = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
+                    const md = (rd && (rd.metadata || (rd._paggins && rd._paggins.data && rd._paggins.data.metadata))) || {};
+                    const carimbo = String(md.aff_host || md.affHost || '').trim().toLowerCase();
+                    if (carimbo) {
+                        const domId = require('./afiliado-dominio').aplicarNoCapi(capiOptions, carimbo);
+                        if (domId) {
+                            eventSourceUrl = `https://${carimbo}/`;
                             domainPixelResolved = true;
-                            console.log(`📸 CAPI CATCH-UP: Afiliado ${affCode} -> ${aff.host} -> pixel ${aff.pixel_id} | url: ${eventSourceUrl}`);
+                            console.log(`📸 CAPI CATCH-UP: aff_host carimbado ${carimbo} -> pixel ${domId}`);
                         }
                     }
-                } catch (_affErr) { /* fail-open */ }
+                } catch (_carimbo) { /* fail-open */ }
 
                 // Pixel próprio do DOMÍNIO de origem (gestor com pixel, ex.: zapstalker).
-                // Fallback: resolve o host via visitor_id -> funnel_events.page_url
-                // quando o atalho por código de afiliado não resolveu.
+                // Resolve o host via visitor_id -> funnel_events.page_url. PRIMEIRO
+                // caminho: o host que o visitante realmente usou vence o código.
                 try {
                     if (!domainPixelResolved && rawVid) {
                         const gd = require('./gestor-domains');
@@ -1345,6 +1311,58 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
                         }
                     }
                 } catch (_e) { /* fail-open: mantém o pixel resolvido acima */ }
+
+                // ── ÚLTIMO recurso: código de afiliado → domínio ──────────
+                // Só entra quando o visitor_id não resolveu host nenhum (o caso do
+                // afiliado que manda link direto pro checkout, sem passar pelo funil).
+                // O código vira DESEMPATE, não prioridade: se o afiliado tem vários
+                // domínios, cruza com funnel_events; sem match, prefere o domínio de
+                // onde ele tem histórico. Antes, com vários domínios, escolhia o
+                // primeiro sem critério (cashlot.pro para venda de infidelit.com).
+                try {
+                    if (!domainPixelResolved && affCode) {
+                        const affRows = await pool.query(
+                            `SELECT ad.host, ad.pixel_id, ad.pixel_token
+                               FROM afiliado_codigos ac
+                               JOIN afiliado_dominio ad ON ad.email = REPLACE(ac.grupo, 'e:', '')
+                              WHERE ac.codigo = $1
+                                AND ad.pixel_id IS NOT NULL AND ad.pixel_id <> ''
+                                AND ad.pixel_token IS NOT NULL AND ad.pixel_token <> ''`,
+                            [affCode]
+                        ).catch(() => ({ rows: [] }));
+                        if (affRows.rows.length) {
+                            let aff = null;
+                            if (rawVid) {
+                                try {
+                                    const hosts = affRows.rows.map(r => r.host);
+                                    const likeClauses = hosts.map((_, i) => `page_url ILIKE $${i + 2}`);
+                                    const feMatch = await pool.query(
+                                        `SELECT page_url FROM funnel_events
+                                          WHERE visitor_id = $1 AND (${likeClauses.join(' OR ')})
+                                            AND page_url NOT ILIKE '%/upsell/%'
+                                          ORDER BY created_at ASC LIMIT 1`,
+                                        [rawVid, ...hosts.map(h => `%${h}%`)]
+                                    ).catch(() => ({ rows: [] }));
+                                    if (feMatch.rows.length) {
+                                        const matchedUrl = feMatch.rows[0].page_url;
+                                        aff = affRows.rows.find(r => matchedUrl.includes(r.host)) || null;
+                                    }
+                                } catch (_m) { /* fail-open */ }
+                            }
+                            // Sem match e com vários domínios: NÃO chuta. Só usa o
+                            // primeiro quando o afiliado tem um único domínio.
+                            if (!aff && affRows.rows.length === 1) aff = affRows.rows[0];
+                            if (aff) {
+                                capiOptions.pixelIds = [aff.pixel_id];
+                                capiOptions.accessToken = aff.pixel_token;
+                                capiOptions.pixelName = 'pixel do afiliado';
+                                eventSourceUrl = `https://${aff.host}/`;
+                                domainPixelResolved = true;
+                                console.log(`📸 CAPI CATCH-UP: Afiliado ${affCode} -> ${aff.host} -> pixel ${aff.pixel_id} (sem page_url)`);
+                            }
+                        }
+                    }
+                } catch (_affErr2) { /* fail-open */ }
 
                 // Sem page_url: o plan.code do checkout identifica o gestor (cada
                 // domínio de gestor tem códigos próprios) e, com ele, o pixel.
@@ -1419,6 +1437,19 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
                         console.log(`💱 CAPI: pixel BR ${finalPixel} -> Purchase em R$${fbCustomData.value} (BRL, sem conversão)`);
                     }
                 } catch (_eBRL) { /* fail-open: mantém USD */ }
+
+                // ── Decisão de SKIP por produto do LoveTrack ────────────────
+                // Produto cujo Purchase/Google sai do lovetrack-web (banco separado)
+                // não deve ser duplicado aqui. Exceção: quando um pixel de AFILIADO
+                // foi resolvido, o Purchase é do domínio dele e nunca passou pelo
+                // LoveTrack — aí envia. Sem pixel de afiliado, mantém o skip.
+                try {
+                    const pcode = String(tx.tx_pcode || productCode || '').toUpperCase();
+                    if (pcode && LOVETRACK_SKIP_CODES.includes(pcode) && !domainPixelResolved) {
+                        console.log(`⏭️ CAPI CATCH-UP: ${transactionId} (${pcode}) é produto do LoveTrack e não resolveu pixel de afiliado — skip`);
+                        continue;
+                    }
+                } catch (_skip) { /* fail-open: envia */ }
 
                 // SEND Purchase event
                 console.log(`📤 CAPI CATCH-UP: Sending Purchase for ${email} (tx: ${transactionId}, value: ${fbCustomData.currency} ${fbCustomData.value}, lang: ${funnelLanguage})...`);

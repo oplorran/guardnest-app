@@ -4515,6 +4515,8 @@ body.theme-light .ca-microcopy { color: #b45309; }
             if (visitorId) {
                 checkoutUrl += '&vid=' + encodeURIComponent(visitorId);
                 checkoutUrl += '&sck=' + encodeURIComponent(visitorId);
+                // Domínio de origem: o CAPI do Purchase vai pro pixel deste host.
+                checkoutUrl += '&aff_host=' + encodeURIComponent(location.hostname);
             }
             var atkTok = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAdToken) ? TrackingUtils.getAdToken() : localStorage.getItem('adToken');
             if (atkTok) checkoutUrl += '&atk=' + encodeURIComponent(atkTok);

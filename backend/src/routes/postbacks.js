@@ -1134,6 +1134,24 @@ router.all('/api/postback/monetizze', async (req, res) => {
             // onde o produtor tem produtos próprios). O postback não traz o host, então
             // resolvemos pelo visitor_id (sck/src) → funnel_events.page_url. Se o host
             // tem pixel próprio, o Purchase/Refund vai pra ele (senão fica no padrão).
+            // DOMÍNIO de ORIGEM da venda.
+            // 1) `aff_host` carimbado pelo checkout do funil no metadata: é o host onde
+            //    o anúncio pousou e a fonte mais confiável — existe mesmo quando o
+            //    visitante nunca gerou evento de funil.
+            // 2) Fallback: o postback não traz o host, então resolvemos pelo visitor_id
+            //    (sck/src) → funnel_events.page_url.
+            // Se o host tem pixel próprio, o Purchase/Refund vai pra ele (senão, padrão).
+            try {
+                const _mdHost = (typeof metadata !== 'undefined' && metadata) || body.metadata || {};
+                const _carimbo = String((_mdHost.aff_host || _mdHost.affHost) || '').trim().toLowerCase();
+                if (_carimbo) {
+                    const domId = require('../services/afiliado-dominio').aplicarNoCapi(capiOptions, _carimbo);
+                    if (domId) {
+                        eventSourceUrl = `https://${_carimbo}/`;
+                        console.log(`📸 aff_host carimbado ${_carimbo} -> Purchase no pixel ${domId}`);
+                    }
+                }
+            } catch (_carimbo) { /* fail-open */ }
             try {
                 const _vid = (typeof postbackVid !== 'undefined' && postbackVid) || (typeof resolvedVid !== 'undefined' && resolvedVid) || null;
                 if (_vid) {
@@ -2606,6 +2624,24 @@ async function perfectpayWebhookHandler(req, res) {
             // onde o produtor tem produtos próprios). O postback não traz o host, então
             // resolvemos pelo visitor_id (sck/src) → funnel_events.page_url. Se o host
             // tem pixel próprio, o Purchase/Refund vai pra ele (senão fica no padrão).
+            // DOMÍNIO de ORIGEM da venda.
+            // 1) `aff_host` carimbado pelo checkout do funil no metadata: é o host onde
+            //    o anúncio pousou e a fonte mais confiável — existe mesmo quando o
+            //    visitante nunca gerou evento de funil.
+            // 2) Fallback: o postback não traz o host, então resolvemos pelo visitor_id
+            //    (sck/src) → funnel_events.page_url.
+            // Se o host tem pixel próprio, o Purchase/Refund vai pra ele (senão, padrão).
+            try {
+                const _mdHost = (typeof metadata !== 'undefined' && metadata) || body.metadata || {};
+                const _carimbo = String((_mdHost.aff_host || _mdHost.affHost) || '').trim().toLowerCase();
+                if (_carimbo) {
+                    const domId = require('../services/afiliado-dominio').aplicarNoCapi(capiOptions, _carimbo);
+                    if (domId) {
+                        eventSourceUrl = `https://${_carimbo}/`;
+                        console.log(`📸 aff_host carimbado ${_carimbo} -> Purchase no pixel ${domId}`);
+                    }
+                }
+            } catch (_carimbo) { /* fail-open */ }
             try {
                 const _vid = (typeof postbackVid !== 'undefined' && postbackVid) || (typeof resolvedVid !== 'undefined' && resolvedVid) || null;
                 if (_vid) {
