@@ -245,6 +245,12 @@ export function checkoutUrl(
   // anúncio se perde). `sck` leva o visitor_id, que reencontra o lead local.
   const sinais = sinaisDeMeta();
   for (const [k, v] of Object.entries(sinais)) url.searchParams.set(k, v);
+  // Host onde o checkout está sendo aberto: é o que decide o pixel do afiliado
+  // no webhook. Sem isso, o mesmo afiliado com dois domínios (e dois pixels)
+  // fica indistinguível quando a venda chega sem `sck`.
+  if (typeof window !== "undefined" && window.location.hostname) {
+    url.searchParams.set("aff_host", window.location.hostname);
+  }
   return comAff(url.toString(), opts.aff);
 }
 

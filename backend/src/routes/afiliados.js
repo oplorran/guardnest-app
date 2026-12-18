@@ -211,7 +211,25 @@ router.post('/api/dominio', async (req, res) => {
         }
         if (body.verificar_meta)   return res.json(await dominio.verificarMeta(email, body.host));
         if (body.verificar_tiktok) return res.json(await dominio.verificarTiktok(email, body.host));
-        if (!body.host) return res.json(await dominio.consultar(email));
+        // Salvar o mapa produto → pixel (popup obrigatório). Aceita { mapa } ou
+        // { codigo_produto, host }. Valida que o host é do próprio afiliado.
+        if (body.produto_pixel_salvar) {
+            const pp = require('../services/afiliado-produto-pixel');
+            if (body.codigos_host) {
+                return res.json(await pp.salvarDoHost(email, body.host, body.codigos_host));
+            }
+            const mapa = body.mapa || (body.codigo_produto ? { [body.codigo_produto]: body.host_produto || body.pixel_host || '' } : {});
+            return res.json(await pp.salvar(email, mapa));
+        }
+        if (!body.host) {
+            const out = await dominio.consultar(email);
+            // Mapa produto → pixel do afiliado, para o popup obrigatório.
+            try {
+                const pp = require('../services/afiliado-produto-pixel');
+                if (out && out.ok) out.produtos_pixel = await pp.listar(email);
+            } catch (_mp) { /* fail-open */ }
+            return res.json(out);
+        }
         res.json(await dominio.salvar(email, body.host));
     } catch (e) {
         console.error('[afiliados] /api/dominio falhou:', e.message);
@@ -257,5 +275,26 @@ async function pagginsProdutos(req, res) {
 }
 router.get('/api/paggins-produtos', pagginsProdutos);
 router.post('/api/paggins-produtos', pagginsProdutos);
+
+/**
+ * GET /api/catalogo-produtos?code=&email=
+ * Catálogo de produtos (código + nome) para o popup de escolha de pixel.
+ * Só devolve para quem se identifica com o par código+e-mail.
+ */
+async function catalogoProdutos(req, res) {
+    res.set('Cache-Control', 'no-store');
+    try {
+        const { code, email } = par(req);
+        const dono = await mapa.resolve(code, email);
+        if (!dono.ok && dono.motivo !== 'desconhecido') return res.json(dono);
+        const pp = require('../services/afiliado-produto-pixel');
+        res.json({ ok: true, produtos: await pp.catalogo() });
+    } catch (e) {
+        console.error('[afiliados] /api/catalogo-produtos:', e.message);
+        res.status(500).json({ ok: false, motivo: 'indisponivel' });
+    }
+}
+router.get('/api/catalogo-produtos', catalogoProdutos);
+router.post('/api/catalogo-produtos', catalogoProdutos);
 
 module.exports = router;
