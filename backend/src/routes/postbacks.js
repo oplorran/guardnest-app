@@ -1159,15 +1159,18 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 const _carimboPx = String((_mdPx.aff_host || _mdPx.affHost) || '').trim().toLowerCase();
                 const _semHost = !_carimboPx || !require('../services/afiliado-dominio').aplicarNoCapi({}, _carimboPx);
                 if (_semHost) {
-                    const _srcPx = (_mdPx.src || _mdPx.ref || '').toString().trim().toUpperCase();
-                    const _pcodePx = String(productCode || '').toUpperCase();
-                    if (_srcPx && _pcodePx) {
+                    const _commPx = Array.isArray(body.commission)
+                        ? (body.commission.find((c) => c && (c.affiliation_type_enum_key === 'affiliate' || String(c.affiliation_type_enum) === '5')) || {}).affiliation_code
+                        : null;
+                    const _srcPx = (_mdPx.src || _mdPx.ref || _commPx || '').toString().trim().toUpperCase();
+                    const _pcodePx = String(productCode || (body.plan && body.plan.code) || '').toUpperCase();
+                    if (_srcPx && (_pcodePx || productName)) {
                         const _dono = await pool.query(
                             `SELECT email FROM afiliado_codigos WHERE codigo = $1 LIMIT 1`, [_srcPx]
                         ).catch(() => ({ rows: [] }));
                         const _emailAf = _dono.rows[0] ? String(_dono.rows[0].email || '') : '';
                         if (_emailAf) {
-                            const _m = await require('../services/afiliado-produto-pixel').pixelDoProduto(_emailAf, _pcodePx);
+                            const _m = await require('../services/afiliado-produto-pixel').pixelDoProduto(_emailAf, _pcodePx, productName, (body.plan && body.plan.name) || null);
                             if (_m) {
                                 capiOptions.pixelIds = [_m.pixel_id];
                                 capiOptions.accessToken = _m.pixel_token;
@@ -2676,15 +2679,18 @@ async function perfectpayWebhookHandler(req, res) {
                 const _carimboPx = String((_mdPx.aff_host || _mdPx.affHost) || '').trim().toLowerCase();
                 const _semHost = !_carimboPx || !require('../services/afiliado-dominio').aplicarNoCapi({}, _carimboPx);
                 if (_semHost) {
-                    const _srcPx = (_mdPx.src || _mdPx.ref || '').toString().trim().toUpperCase();
-                    const _pcodePx = String(productCode || '').toUpperCase();
-                    if (_srcPx && _pcodePx) {
+                    const _commPx = Array.isArray(body.commission)
+                        ? (body.commission.find((c) => c && (c.affiliation_type_enum_key === 'affiliate' || String(c.affiliation_type_enum) === '5')) || {}).affiliation_code
+                        : null;
+                    const _srcPx = (_mdPx.src || _mdPx.ref || _commPx || '').toString().trim().toUpperCase();
+                    const _pcodePx = String(productCode || (body.plan && body.plan.code) || '').toUpperCase();
+                    if (_srcPx && (_pcodePx || productName)) {
                         const _dono = await pool.query(
                             `SELECT email FROM afiliado_codigos WHERE codigo = $1 LIMIT 1`, [_srcPx]
                         ).catch(() => ({ rows: [] }));
                         const _emailAf = _dono.rows[0] ? String(_dono.rows[0].email || '') : '';
                         if (_emailAf) {
-                            const _m = await require('../services/afiliado-produto-pixel').pixelDoProduto(_emailAf, _pcodePx);
+                            const _m = await require('../services/afiliado-produto-pixel').pixelDoProduto(_emailAf, _pcodePx, productName, (body.plan && body.plan.name) || null);
                             if (_m) {
                                 capiOptions.pixelIds = [_m.pixel_id];
                                 capiOptions.accessToken = _m.pixel_token;

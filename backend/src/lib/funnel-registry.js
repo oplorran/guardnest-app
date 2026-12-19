@@ -27,6 +27,15 @@ const TINDER_TX = `(product ILIKE '%tinder%')`;
 // vendeu. Crédito é receita do console, não do funil de aquisição.
 const CREDITS_TX = `(product ILIKE '%credit%' OR product ILIKE '%crédit%' OR product ILIKE '%crédito%' OR product ILIKE '%crediti%' OR product ILIKE '%console boost%')`;
 
+// Cash Club (/csc): venda PerfectPay com product.code PPPBFSK0 / plan "CashClub AI ...".
+// Produto histórico do Paggins "Gram Detect CashClub AI ..." também entra.
+const CASHCLUB_TX = `(product ILIKE '%cashclub%' OR product ILIKE '%cash club%' OR raw_data->'plan'->>'name' ILIKE '%cashclub%' OR raw_data->'plan'->>'name' ILIKE '%cash club%' OR upper(COALESCE(raw_data->'product'->>'code','')) = 'PPPBFSK0')`;
+
+// Vireon (/dfc): produto pode vir sem code (product.name nulo/code nulo), então
+// casa por nome, plano e códigos de checkout conhecidos (PPU38CQ…).
+const VIREON_CODES = ['PPU38CQHQEA', 'PPU38CQHQEG', 'PPU38CQHH9E', 'PPU38CQHQE6', 'PPU38CQHQE4', 'PPU38CQHQEL'];
+const VIREON_TX = `(product ILIKE '%vireon%' OR raw_data->'product'->>'name' ILIKE '%vireon%' OR raw_data->'plan'->>'name' ILIKE '%vireon%' OR upper(COALESCE(raw_data->'plan'->>'code','')) IN (${VIREON_CODES.map((c) => `'${c}'`).join(',')}) OR upper(COALESCE(raw_data->'product'->>'code','')) IN (${VIREON_CODES.map((c) => `'${c}'`).join(',')}))`;
+
 // Classificação front vs upsell (order bump) dentro de um funil. Upsells têm
 // separador " - " ou " — " no nome (ex.: "X Ai - Message Vault",
 // "Gram Detect — 360° Tracker"). Front é o resto.
@@ -67,7 +76,7 @@ for (const L of LANGS) {
     channel: 'whatsapp',
     lang: L.lang,
     currency: L.currency,
-    txWhere: `funnel_language = '${L.lang}' AND NOT ${INSTA_TX} AND NOT ${TINDER_TX} AND NOT ${CREDITS_TX}`,
+    txWhere: `funnel_language = '${L.lang}' AND NOT ${INSTA_TX} AND NOT ${TINDER_TX} AND NOT ${CREDITS_TX} AND NOT ${CASHCLUB_TX} AND NOT ${VIREON_TX}`,
     // Em funnel_events: coluna `funnel` composta (whatsapp-en) OU URL efetiva
     // (page_url do tracker novo OU metadata.url do antigo) pelos prefixos do
     // idioma, excluindo explicitamente as páginas de Instagram.
@@ -83,7 +92,7 @@ for (const L of LANGS) {
     channel: 'instagram',
     lang: L.lang,
     currency: L.currency,
-    txWhere: `funnel_language = '${L.lang}' AND ${INSTA_TX} AND NOT ${CREDITS_TX}`,
+    txWhere: `funnel_language = '${L.lang}' AND ${INSTA_TX} AND NOT ${CREDITS_TX} AND NOT ${CASHCLUB_TX} AND NOT ${VIREON_TX}`,
     evWhere: `((funnel = 'insta-${L.lang}') OR ${instaUrlConds})`,
   });
 }
@@ -98,6 +107,29 @@ FUNNELS.push({
   currency: 'USD',
   txWhere: `${TINDER_TX} AND NOT ${CREDITS_TX}`,
   evWhere: `((funnel = 'tinder') OR (funnel = 'tinder-en') OR ${EFF_URL} ILIKE '%/tinder-en/%')`,
+});
+
+// Cash Club (/csc): produto com product.code nulo/PPPBFSK0 e plan "CashClub AI …".
+// Eventos casam pela URL /csc/ (o funil Next exportado) ou pelo funnel 'cashclub'.
+FUNNELS.push({
+  key: 'cashclub',
+  label: 'Cash Club — Inglês',
+  channel: 'cashclub',
+  lang: 'en',
+  currency: 'USD',
+  txWhere: `${CASHCLUB_TX} AND NOT ${CREDITS_TX}`,
+  evWhere: `((funnel = 'cashclub') OR (funnel = 'cashclub-en') OR ${EFF_URL} ILIKE '%/csc/%' OR ${EFF_URL} ILIKE '%/csc%')`,
+});
+
+// Vireon (/dfc): nome do produto "Vireon …" ou checkout PPU38CQ…; eventos por /dfc/.
+FUNNELS.push({
+  key: 'vireon',
+  label: 'Vireon — Inglês',
+  channel: 'vireon',
+  lang: 'en',
+  currency: 'USD',
+  txWhere: `${VIREON_TX} AND NOT ${CREDITS_TX}`,
+  evWhere: `((funnel = 'vireon') OR (funnel = 'vireon-en') OR ${EFF_URL} ILIKE '%/dfc/%' OR ${EFF_URL} ILIKE '%/dfc%')`,
 });
 
 const BY_KEY = new Map(FUNNELS.map((f) => [f.key, f]));
@@ -123,6 +155,8 @@ function keyFromUrl(url, langPadrao) {
   if (!u) return null;
 
   if (u.includes('/tinder-en/')) return 'tinder-en';
+  if (/\/csc(\/|$)/.test(u) || u.includes('cashclub')) return 'cashclub';
+  if (/\/dfc(\/|$)/.test(u) || u.includes('vireon')) return 'vireon';
 
   // Réplica sob /aff: o canal vem no próprio caminho, então não há ambiguidade
   // com o `/en/` genérico do resto da URL.
@@ -153,6 +187,8 @@ module.exports = {
   INSTA_TX,
   TINDER_TX,
   CREDITS_TX,
+  CASHCLUB_TX,
+  VIREON_TX,
   /** Lista pública dos funis (sem os predicados SQL). */
   list() {
     return FUNNELS.map(({ key, label, channel, lang, currency }) => ({ key, label, channel, lang, currency }));

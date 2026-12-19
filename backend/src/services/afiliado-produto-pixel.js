@@ -131,36 +131,62 @@ async function salvar(email, mapa) {
 }
 
 /**
+ * Códigos candidatos do mapa para um produto do webhook. O `produtoCodigo`
+ * chega como product.code (quase sempre nulo em Cash Club) e pode ser
+ * complementado por nome do produto/plano (ex.: "Vireon…", "CashClub AI…").
+ * Para funis com product.code compartilhado/nulo o afiliado salva a chave do
+ * funil (CASHC LUB / VIREON) e o match aceita qualquer um dos sinais.
+ */
+function chavesDoProduto(produtoCodigo, produtoNome, planoNome) {
+    const chaves = [];
+    const add = (v) => {
+        const c = normCodigo(v);
+        if (c && !chaves.includes(c)) chaves.push(c);
+    };
+    add(produtoCodigo);
+    const nome = `${produtoNome || ''} ${planoNome || ''}`.toLowerCase();
+    if (nome.includes('cashclub') || nome.includes('cash club') || normCodigo(produtoCodigo) === 'PPPBFSK0') {
+        add('CASHCLUB'); add('PPPBFSK0');
+    }
+    if (nome.includes('vireon') || /^PPU38CQ/i.test(normCodigo(produtoCodigo))) add('VIREON');
+    return chaves;
+}
+
+/**
  * Pixel do produto para o afiliado, ou null quando não declarado.
  * Devolve { host, pixel_id, pixel_token } lido de afiliado_dominio.
+ * @param {string} [produtoNome] nome do produto/plano (para Cash Club/Vireon,
+ *   cujo product.code pode ser nulo ou compartilhado).
  */
-async function pixelDoProduto(email, produtoCodigo) {
+async function pixelDoProduto(email, produtoCodigo, produtoNome, planoNome) {
     const emailN = emailDe(email);
-    const codigo = normCodigo(produtoCodigo);
-    if (!emailN || !codigo) return null;
+    const chaves = chavesDoProduto(produtoCodigo, produtoNome, planoNome);
+    if (!emailN || !chaves.length) return null;
     await garanteTabela();
     const { rows } = await pool.query(
         `SELECT m.host, ad.pixel_id, ad.pixel_token
            FROM afiliado_produto_pixel m
            JOIN afiliado_dominio ad ON ad.host = m.host AND ad.status = 'ativo'
-          WHERE m.email = $1 AND m.produto_codigo = $2
+          WHERE m.email = $1 AND m.produto_codigo = ANY($2::text[])
             AND ad.pixel_id IS NOT NULL AND ad.pixel_id <> ''
             AND ad.pixel_token IS NOT NULL AND ad.pixel_token <> ''
+          ORDER BY array_position($2::text[], m.produto_codigo)
           LIMIT 1`,
-        [emailN, codigo]
+        [emailN, chaves]
     );
     return rows[0] || null;
 }
 
 /** Produto declarado pelo afiliado sem pixel configurado (marca "não declarado"). */
-async function declaradoSemPixel(email, produtoCodigo) {
+async function declaradoSemPixel(email, produtoCodigo, produtoNome, planoNome) {
     const emailN = emailDe(email);
-    const codigo = normCodigo(produtoCodigo);
-    if (!emailN || !codigo) return null;
+    const chaves = chavesDoProduto(produtoCodigo, produtoNome, planoNome);
+    if (!emailN || !chaves.length) return null;
     await garanteTabela();
     const { rows } = await pool.query(
-        `SELECT host FROM afiliado_produto_pixel WHERE email = $1 AND produto_codigo = $2 LIMIT 1`,
-        [emailN, codigo]
+        `SELECT host FROM afiliado_produto_pixel WHERE email = $1 AND produto_codigo = ANY($2::text[])
+         ORDER BY array_position($2::text[], produto_codigo) LIMIT 1`,
+        [emailN, chaves]
     );
     return rows[0] ? rows[0].host : null;
 }
@@ -234,7 +260,7 @@ function nomeLimpo(n) {
  * O mapa continua sendo gravado por código (é o que o webhook traz), mas o
  * popup seleciona um funil e salva todos os códigos dele de uma vez.
  */
-async function catalogo() {
+async function catalogo(emailBruto, codeBruto) {
     let skip = [];
     try {
         const mod = require('./facebook-capi');
@@ -280,7 +306,7 @@ async function catalogo() {
     for (const r of nomes) nomeDe[r.codigo] = nomeLimpo(r.nome);
 
     // Funil dominante por código (se um código aparece em dois idiomas, fica no
-    // que tem mais vendas).
+    // que tem mais vendas). O número de vendas é por código no funil vencedor.
     const porCodigo = {};
     for (const r of rows) {
         if (!r.codigo) continue;
@@ -288,11 +314,50 @@ async function catalogo() {
         porCodigo[r.codigo].push([r.funil || 'outros', r.n]);
     }
 
+    // Ofertas atribuídas ao afiliado: a fonte é paggins_afiliado_produtos (o
+    // mesmo vínculo que o painel usa para montar os links). Sem isso, o popup
+    // mostrava todo o histórico global (incluindo funis que o afiliado não tem)
+    // e escondia Cash Club/Vireon, cujos códigos de produto não aparecem em src
+    // PPA no webhook. Se nada for atribuído, cai no catálogo global.
+    let atribuidos = [];
+    const codAf = String(codeBruto || '').trim().toUpperCase();
+    const mailAf = emailDe(emailBruto);
+    try {
+        const conds = [];
+        const params = [];
+        if (codAf) { params.push(codAf); conds.push(`ap.codigo = $${params.length}`); }
+        if (mailAf) {
+            params.push(`e:${mailAf}`);
+            conds.push(`EXISTS (SELECT 1 FROM afiliado_codigos ac WHERE ac.grupo = $${params.length} AND ac.codigo = ap.codigo)`);
+        }
+        if (conds.length) {
+            const q = await pool.query(
+                `SELECT DISTINCT p.id, p.nome, p.funil
+                   FROM paggins_afiliado_produtos ap
+                   JOIN paggins_produtos p ON p.id = ap.produto_id
+                  WHERE (${conds.join(' OR ')}) AND p.ativo`, params
+            ).catch(() => ({ rows: [] }));
+            atribuidos = q.rows || [];
+        }
+    } catch (_e) { /* sem tabela de produtos: cai no catálogo global */ }
+
+    const funisAf = new Set();
+    for (const a of atribuidos) {
+        let alvo = null;
+        try { alvo = require('./plataforma-do-produto').canalDaUrl(a.funil); } catch (_e) { alvo = null; }
+        if (alvo && alvo.canal === 'cashclub') funisAf.add('cashclub');
+        else if (alvo && alvo.canal === 'vireon') funisAf.add('vireon');
+        else if (alvo && alvo.canal === 'instagram') funisAf.add(`insta-${alvo.idioma || 'en'}`);
+        else if (alvo && alvo.canal === 'whatsapp') funisAf.add(`whatsapp-${alvo.idioma || 'en'}`);
+        else if (alvo && alvo.canal === 'tinder') funisAf.add('tinder-en');
+    }
+
     const produtos = [];
     const grupos = {};
     for (const [codigo, arr] of Object.entries(porCodigo)) {
         arr.sort((a, b) => b[1] - a[1]);
         const funil = arr[0][0];
+        if (funisAf.size && !funisAf.has(funil)) continue;
         const vendas = arr.reduce((s, x) => s + x[1], 0);
         const item = {
             codigo,
@@ -317,6 +382,30 @@ async function catalogo() {
         grupos[funil].codigos.push(codigo);
         grupos[funil].vendas += vendas;
         grupos[funil].produtos.push(item);
+    }
+
+    // Funis atribuídos sem venda recente (ex.: Cash Club / Vireon novos) ainda
+    // precisam aparecer para o afiliado declarar o pixel. Cria um grupo com as
+    // chaves que o webhook traz para o funil (código do produto, id do item
+    // Paggins ou a própria chave do funil, usada no match por nome/plano) e
+    // zero vendas.
+    const pseudoCodigos = {
+        cashclub: ['PPPBFSK0', 'CASHCLUB'],
+        vireon: ['VIREON'],
+    };
+    for (const key of funisAf) {
+        if (grupos[key]) continue;
+        const meta = fr && fr.get(key);
+        const cods = (pseudoCodigos[key] || [key]).slice();
+        grupos[key] = {
+            key,
+            label: meta ? meta.label : 'Outros produtos',
+            channel: meta ? meta.channel : 'outros',
+            lang: meta ? meta.lang : null,
+            codigos: cods.slice(),
+            vendas: 0,
+            produtos: cods.map((c) => ({ codigo: c, nome: meta ? meta.label : c, vendas: 0, upsell: false, funil: key })),
+        };
     }
 
     const funis = Object.values(grupos).sort((a, b) => b.vendas - a.vendas);

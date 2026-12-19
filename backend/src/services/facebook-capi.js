@@ -730,6 +730,7 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
                 
                 // Try to extract product code from raw_data
                 let productCode = null;
+                let planName = null;
                 try {
                     const rawData = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
                     if (rawData) {
@@ -739,6 +740,7 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
                             || rawData.code
                             || rawData.plan?.code
                             || null;
+                        planName = rawData.plan?.name || null;
                     }
                 } catch (e) { /* ignore parse errors */ }
 
@@ -1266,8 +1268,8 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
                             `SELECT email FROM afiliado_codigos WHERE codigo = $1 LIMIT 1`, [affCode]
                         ).catch(() => ({ rows: [] }));
                         const emailAf = dono.rows[0] ? String(dono.rows[0].email || '') : '';
-                        if (emailAf && pcode) {
-                            const mapeado = await pp.pixelDoProduto(emailAf, pcode);
+                        if (emailAf && (pcode || productName)) {
+                            const mapeado = await pp.pixelDoProduto(emailAf, pcode, productName, planName);
                             if (mapeado) {
                                 capiOptions.pixelIds = [mapeado.pixel_id];
                                 capiOptions.accessToken = mapeado.pixel_token;

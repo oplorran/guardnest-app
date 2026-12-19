@@ -288,7 +288,7 @@ async function catalogoProdutos(req, res) {
         const dono = await mapa.resolve(code, email);
         if (!dono.ok && dono.motivo !== 'desconhecido') return res.json(dono);
         const pp = require('../services/afiliado-produto-pixel');
-        const cat = await pp.catalogo();
+        const cat = await pp.catalogo(email, code);
         res.json({ ok: true, produtos: cat.produtos, funis: cat.funis });
     } catch (e) {
         console.error('[afiliados] /api/catalogo-produtos:', e.message);
