@@ -11,11 +11,29 @@ se alguma escapar, o script aborta em vez de gravar. Mesmo assim, isto é
 transcrição de trabalho real: pode conter e-mail de cliente e número de
 faturamento. **Mantenha o repositório privado.**
 
-Atualizado em 2026-12-03 — 3179 arquivos, 905.7 MB.
+Atualizado em 2026-12-19 — 3197 arquivos, 907.1 MB.
 
 | Data | Arquivo | Msgs | Assunto |
 |---|---|---|---|
-| 2026-12-03 | [`2026-12-03-5147ae15`](./2026-12-03-5147ae15.md) | 46 | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
+| 2026-12-19 | [`2026-12-19-76a91143`](./2026-12-19-76a91143.md) | 64 | o afliado com painel https://tryfidelo.pro/afiliados-paggins/?k=WP4GuQRyEdXXygM4&code=G... |
+| 2026-12-19 | [`2026-12-19-76a91143-subagentes`](./2026-12-19-76a91143-subagentes.md) | 3 | Investigações delegadas nessa sessão (3) |
+| 2026-12-18 | [`2026-12-18-76a91143-subagentes`](./2026-12-18-76a91143-subagentes.md) | — | Subagentes — 2026-12-18 |
+| 2026-12-18 | [`2026-12-18-76a91143`](./2026-12-18-76a91143.md) | — | o afliado com painel https://tryfidelo.pro/afiliados-paggins/?k=WP4GuQRyEdXXygM4&code=G... |
+| 2026-12-17 | [`2026-12-17-5619a50b`](./2026-12-17-5619a50b.md) | 19 | esse proeto esta sincronizado com o git e a cupula?, |
+| 2026-12-17 | [`2026-12-17-6f738ced`](./2026-12-17-6f738ced.md) | 1 | https://xclubai.online/  aponta para qual repositoria na cupula? |
+| 2026-12-17 | [`2026-12-17-76a91143`](./2026-12-17-76a91143.md) | — | o afliado com painel https://tryfidelo.pro/afiliados-paggins/?k=WP4GuQRyEdXXygM4&code=G... |
+| 2026-12-16 | [`2026-12-16-88610ccc`](./2026-12-16-88610ccc.md) | 10 | leia https://docs.google.com/spreadsheets/d/1nokPz3ZCVulPEbRXTIoQWg_cbgFdsbfl/edit?gid=... |
+| 2026-12-16 | [`2026-12-16-5619a50b`](./2026-12-16-5619a50b.md) | — | esse proeto esta sincronizado com o git e a cupula?, |
+| 2026-12-15 | [`2026-12-15-a51483a0`](./2026-12-15-a51483a0.md) | 12 | aprenda sobre a api da perfect pay |
+| 2026-12-15 | [`2026-12-15-5619a50b`](./2026-12-15-5619a50b.md) | — | esse proeto esta sincronizado com o git e a cupula?, |
+| 2026-12-10 | [`2026-12-10-ae71f46b`](./2026-12-10-ae71f46b.md) | 1 | starta o projeto para mim |
+| 2026-12-09 | [`2026-12-09-3512b830`](./2026-12-09-3512b830.md) | 24 | o serviço da ocean aponta para render certo? |
+| 2026-12-08 | [`2026-12-08-3512b830`](./2026-12-08-3512b830.md) | — | o serviço da ocean aponta para render certo? |
+| 2026-12-07 | [`2026-12-07-5147ae15`](./2026-12-07-5147ae15.md) | 88 | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
+| 2026-12-07 | [`2026-12-07-306914f9`](./2026-12-07-306914f9.md) | 7 | quais os links de checkout do /dfc ? |
+| 2026-12-06 | [`2026-12-06-5147ae15`](./2026-12-06-5147ae15.md) | — | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
+| 2026-12-04 | [`2026-12-04-5147ae15`](./2026-12-04-5147ae15.md) | — | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
+| 2026-12-03 | [`2026-12-03-5147ae15`](./2026-12-03-5147ae15.md) | — | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
 | 2026-12-02 | [`2026-12-02-5147ae15`](./2026-12-02-5147ae15.md) | — | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
 | 2026-12-01 | [`2026-12-01-5147ae15`](./2026-12-01-5147ae15.md) | — | testa pra mim a api de whatsapp en a foto esta demorando a apecer, testa tambem o site ... |
 | 2026-11-30 | [`2026-11-30-b7b1d09e`](./2026-11-30-b7b1d09e.md) | 5 | testa o mcp da cupula |
