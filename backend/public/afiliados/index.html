@@ -681,6 +681,7 @@
     </div>
     <p class="sub" id="dominioTxt" style="margin:12px 0"></p>
     <div id="dominioLista" class="dom-lista"></div>
+    <button class="btn block" id="dominioOfertas" type="button" style="margin:10px 0">Ofertas e pixels por domínio</button>
     <p class="sub" id="dominioPixelAjuda">Em cada domínio o pixel é opcional. Em branco, o funil usa o pixel padrão. Com o ID, o navegador dispara nesse pixel. O token do CAPI, se colado, leva também a compra para ele.</p>
     <label for="dominioHost">Adicionar domínio raiz, sem www</label>
     <input id="dominioHost" type="text" placeholder="exemplo.com" autocomplete="off" spellcheck="false" autocapitalize="off">
@@ -1340,22 +1341,33 @@
   }
 
   function ppPendentes(d){
-    // Só cobra o popup de domínio que tem pixel configurado: sem pixel não há
-    // para onde rotear o produto, e a resposta não serviria para nada.
+    // Só cobra o popup quando NENHUM domínio ativo com pixel tem oferta
+    // declarada. Basta o afiliado atribuir uma oferta a um domínio para o
+    // popup parar de aparecer; para mudar, ele reabre pelo botão "Ofertas e
+    // pixels por domínio". Domínio sem pixel não há para onde rotear.
     var ativos = dominiosDe(d).filter(function(x){
       return x.status === "ativo" && String(x.pixel_id || "").trim();
     });
-    return ativos.filter(function(x){
-      // Considera respondido quando o domínio já tem pelo menos um produto no mapa.
-      var mapa = (d && d.produtos_pixel) || {};
-      return !Object.keys(mapa).some(function(k){ return mapa[k] === x.host; });
+    if (!ativos.length) return [];
+    var mapa = (d && d.produtos_pixel) || {};
+    var jaTem = Object.keys(mapa).some(function(k){
+      var h = mapa[k];
+      return h && ativos.some(function(x){ return x.host === h; });
     });
+    return jaTem ? [] : [ativos[0]];
   }
 
-  function abrePopupPendente(d){
+  function abrePopupPendente(d, forcar){
     if (!d || d.ok === false) return;
     var pendentes = ppPendentes(d);
-    if (!pendentes.length) return;
+    if (!pendentes.length){
+      if (!forcar) return;
+      var ativos = dominiosDe(d).filter(function(x){
+        return x.status === "ativo" && String(x.pixel_id || "").trim();
+      });
+      if (!ativos.length) return;
+      pendentes = [ativos[0]];
+    }
     var host = pendentes[0].host;
     PP_HOST = host;
     PP_MAPA = (d && d.produtos_pixel) || {};
@@ -1450,6 +1462,10 @@
     }).catch(function(){
       msg.textContent = "Não consegui falar com o painel. Tente de novo.";
     });
+  });
+
+  document.getElementById("dominioOfertas").addEventListener("click", function(){
+    postaDominio({}).then(function(d){ abrePopupPendente(d, true); }).catch(function(){});
   });
 
   var PLATAFORMA = "perfectpay";
