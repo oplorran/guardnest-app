@@ -1159,7 +1159,7 @@
   <div class="main">
 
   <h1>Afiliados <span style="color:var(--accent-txt);font-size:0.65em;vertical-align:middle;">MULTI CHECKOUT</span></h1>
-  <p class="sub">Programa de afiliados com checkout Paggins e PerfectPay — o link já sai com o código da plataforma do funil.</p>
+  <p class="sub">Programa de afiliados — o link já sai com o código da plataforma do funil.</p>
 
     <section class="painel on" role="tabpanel" id="tab-visao" aria-labelledby="btnAbaVisao">
     <h2>Visão geral</h2>
@@ -1948,23 +1948,13 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
   function headers(){ return { Authorization: "Bearer " + token, "Content-Type": "application/json" }; }
 
-  // Multi checkout: o painel fala as duas plataformas (Paggins e PerfectPay).
-  // O GET segue filtrado por plataforma para não misturar as listas de código,
-  // e o POST leva plataforma: 'paggins' como padrão no body.
-  var PLATAFORMA = 'paggins';
+  // Plataforma: Paggins saiu de cena, agora tudo é PerfectPay. Sem filtro
+  // de plataforma mostra TODAS as vendas (Paggins legado + PerfectPay ativo).
+  // O backend aceita ?plataforma=paggins|perfectpay para filtrar, ou omitir
+  // para retornar tudo — que é o comportamento padrão agora.
+  // A var continua existindo porque alertas e ofertas ainda comparam com ela.
+  var PLATAFORMA = 'todas';
   function api(path, opts){
-    // GET: injeta plataforma na query string
-    if (!opts || !opts.method || opts.method === 'GET') {
-      path += (path.indexOf('?') === -1 ? '?' : '&') + 'plataforma=' + PLATAFORMA;
-    }
-    // POST: injeta plataforma no body JSON
-    if (opts && opts.body && typeof opts.body === 'string') {
-      try {
-        var b = JSON.parse(opts.body);
-        b.plataforma = PLATAFORMA;
-        opts = Object.assign({}, opts, { body: JSON.stringify(b) });
-      } catch(e){}
-    }
     return fetch(path, Object.assign({ headers: headers() }, opts || {}))
       .then(function(r){
         if (r.status === 401 || r.status === 403){
