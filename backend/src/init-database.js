@@ -129,6 +129,8 @@ async function _initDatabaseCore() {
 
         // URL completa de entrada no funil (primeira página com UTMs, fbclid, etc.)
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS landing_url TEXT;`);
+        // Índice composto: /landing-urls filtra por created_at + funnel_source
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_leads_created_funnel ON leads(created_at DESC, funnel_source);`);
 
         // Durable log of upsell price-cloaking decisions so the admin panel stats
         // survive deploys/restarts (the in-memory counters reset on every build).

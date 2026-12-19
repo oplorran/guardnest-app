@@ -1552,4 +1552,151 @@ router.get('/capi-logs', async (req, res) => {
     }
 });
 
+// ═══════════════════════════════════════════════════════════════════════
+// GET /landing-urls — Landing URLs dos leads com UTMs e paginação
+// ═══════════════════════════════════════════════════════════════════════
+router.get('/landing-urls', async (req, res) => {
+    try {
+        const janela = intervaloVendas(req.query);
+        if (janela.erro) return res.status(400).json({ ok: false, motivo: janela.erro });
+
+        const funil = req.query.funil ? String(req.query.funil).trim() : null;
+        const busca = req.query.busca ? String(req.query.busca).trim() : null;
+        const limite = Math.min(Math.max(parseInt(req.query.limite) || 100, 1), 100);
+        const offset = Math.max(parseInt(req.query.offset) || 0, 0);
+
+        const faixa = `l.created_at >= ($1::date::timestamp AT TIME ZONE '${TZ_BR}')
+                   AND l.created_at < (($2::date + 1)::timestamp AT TIME ZONE '${TZ_BR}')`;
+        const filtroFunil = `($3::text IS NULL OR l.funnel_source = $3)`;
+        const filtroBusca = `($4::text IS NULL OR (
+            l.landing_url ILIKE '%' || $4 || '%'
+            OR l.email ILIKE '%' || $4 || '%'
+            OR l.utm_source ILIKE '%' || $4 || '%'
+            OR l.utm_campaign ILIKE '%' || $4 || '%'))`;
+
+        const { rows } = await poolLeitura.query(`
+            SELECT l.id, l.email, l.landing_url,
+                   l.utm_source, l.utm_medium, l.utm_campaign, l.utm_content, l.utm_term,
+                   l.funnel_language, l.funnel_source, l.country, l.country_code, l.created_at,
+                   COUNT(*) OVER() AS _total
+              FROM leads l
+             WHERE ${faixa} AND ${filtroFunil} AND ${filtroBusca}
+             ORDER BY l.created_at DESC
+             LIMIT $5 OFFSET $6`,
+            [janela.de, janela.ate, funil, busca, limite, offset]);
+
+        const total = rows.length ? Number(rows[0]._total) : 0;
+        const leads = rows.map(({ _total, ...r }) => r);
+
+        // Resumo para KPIs
+        const comUtm = leads.filter(l => l.utm_source || l.utm_medium || l.utm_campaign).length;
+        const sources = new Set(leads.map(l => l.utm_source).filter(Boolean));
+        const paises = new Set(leads.map(l => l.country_code).filter(Boolean));
+
+        res.json({ ok: true, leads, total, periodo: janela.nome, comUtm, sources: sources.size, paises: paises.size });
+    } catch (e) {
+        console.error('[admin-afiliados] /landing-urls:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// GET /vendas-afiliado — Vendas agrupadas por afiliado (ambas plataformas)
+// ═══════════════════════════════════════════════════════════════════════
+router.get('/vendas-afiliado', async (req, res) => {
+    try {
+        const janela = intervaloVendas(req.query);
+        if (janela.erro) return res.status(400).json({ ok: false, motivo: janela.erro });
+
+        const codigo = req.query.codigo ? String(req.query.codigo).trim().toUpperCase() : null;
+        const faixa = `t.created_at >= ($1::date::timestamp AT TIME ZONE '${TZ_BR}')
+                   AND t.created_at < (($2::date + 1)::timestamp AT TIME ZONE '${TZ_BR}')`;
+
+        const produto = `btrim(regexp_replace(COALESCE(
+            NULLIF(t.raw_data::jsonb #>> '{_paggins,data,productName}', ''),
+            NULLIF(t.raw_data::jsonb #>> '{productName}', ''),
+            NULLIF(t.product, ''),
+            'Sem nome'), '[[:space:]]+', ' ', 'g'))`;
+        const emailComprador = `LOWER(COALESCE(
+            NULLIF(t.raw_data::jsonb #>> '{_paggins,data,customer,email}', ''),
+            NULLIF(t.raw_data::jsonb #>> '{customer,email}', ''),
+            NULLIF(t.email, '')))`;
+
+        const filtroCodigo = codigo ? `AND x->>'affiliation_code' = $3` : '';
+        const params = [janela.de, janela.ate];
+        if (codigo) params.push(codigo);
+
+        const { rows } = await poolLeitura.query(`
+            SELECT x->>'affiliation_code' AS codigo,
+                   m.grupo, m.nome, m.email AS email_afiliado,
+                   t.status, t.created_at,
+                   ${produto} AS produto,
+                   CASE WHEN t.value ~ '^[0-9.]+$' THEN t.value::numeric ELSE 0 END AS valor,
+                   (${COMISSAO_USD}) AS comissao_usd,
+                   ${emailComprador} AS email_comprador
+              FROM transactions t
+              CROSS JOIN LATERAL jsonb_array_elements(t.raw_data::jsonb -> 'commission') x
+              LEFT JOIN afiliado_codigos m ON m.codigo = x->>'affiliation_code'
+             WHERE t.status IN ('approved', 'refunded', 'chargeback')
+               AND ${EH_AFILIADO}
+               AND ${faixa}
+               AND t.value ~ '^[0-9.]+$'
+               ${filtroCodigo}`, params);
+
+        // Agrega em JS: evita subselects correlacionados pesados no PG
+        const mapa = new Map();
+        for (const r of rows) {
+            const cod = r.codigo || 'sem_codigo';
+            if (!mapa.has(cod)) {
+                mapa.set(cod, {
+                    codigo: cod, nome: r.nome || null, email: r.email_afiliado || null,
+                    vendas: 0, valor_total: 0, comissao_total: 0, estornos: 0,
+                    _produtos: new Map(), _ultimas: []
+                });
+            }
+            const af = mapa.get(cod);
+            if (!af.nome && r.nome) af.nome = r.nome;
+            if (!af.email && r.email_afiliado) af.email = r.email_afiliado;
+
+            if (r.status === 'approved') {
+                af.vendas++;
+                af.valor_total += Number(r.valor) || 0;
+                af.comissao_total += Number(r.comissao_usd) || 0;
+                const pm = af._produtos;
+                const p = pm.get(r.produto) || { nome: r.produto, vendas: 0, valor: 0 };
+                p.vendas++; p.valor += Number(r.comissao_usd) || 0;
+                pm.set(r.produto, p);
+                af._ultimas.push({
+                    data: r.created_at, produto: r.produto,
+                    valor: Number(r.valor) || 0, email_comprador: r.email_comprador
+                });
+            } else {
+                af.estornos++;
+            }
+        }
+
+        const arred = (n) => Math.round(n * 100) / 100;
+        const afiliados = [...mapa.values()]
+            .map((af) => ({
+                codigo: af.codigo, nome: af.nome, email: af.email,
+                vendas: af.vendas,
+                valor_total: arred(af.valor_total),
+                comissao_total: arred(af.comissao_total),
+                ticket_medio: af.vendas ? arred(af.valor_total / af.vendas) : 0,
+                estornos: af.estornos,
+                produtos: [...af._produtos.values()]
+                    .sort((a, b) => b.valor - a.valor).slice(0, 10)
+                    .map((p) => ({ ...p, valor: arred(p.valor) })),
+                ultimas_vendas: af._ultimas
+                    .sort((a, b) => new Date(b.data) - new Date(a.data)).slice(0, 5)
+            }))
+            .sort((a, b) => b.comissao_total - a.comissao_total);
+
+        res.json({ ok: true, afiliados, periodo: janela.nome });
+    } catch (e) {
+        console.error('[admin-afiliados] /vendas-afiliado:', e.message);
+        res.status(500).json({ ok: false, motivo: e.message });
+    }
+});
+
 module.exports = router;

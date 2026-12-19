@@ -1039,6 +1039,42 @@
   .rec2 .rec-al{margin:0 0 14px}
   /* tela larga: o herói não precisa de mais de 1.360px; o resto ocupa tudo */
   @media (min-width:1600px){ .rec2 .r-hero{grid-template-columns:minmax(0,1fr) 480px} .rec2 .r-3{grid-template-columns:repeat(3,minmax(0,1fr))} }
+
+  /* ═══ Landing URLs ═══ */
+  .land-url{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+    color:var(--muted2);word-break:break-all;line-height:1.35;
+    max-width:340px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  tbody tr:hover .land-url{white-space:normal}
+  #landingTabela .tag{background:var(--neutro-bg);color:var(--neutro-txt);border-color:var(--neutro-line)}
+
+  /* ═══ Vendas por Afiliado ═══ */
+  .vaff-det th{font-size:10.5px !important;padding:6px 6px !important}
+  .vaff-det td{padding:7px 6px !important;font-size:12.5px}
+  .detbox{padding:14px 18px;background:var(--panel2);border-radius:12px;border:1px solid var(--line)}
+  .detgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+  .detgrid .dk{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .detgrid .dv{font-size:17px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .quem{display:flex;align-items:center;gap:9px}
+  .quem .ini{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;color:#fff;flex:0 0 auto}
+  .quem .nm{font-weight:600;font-size:13.5px}
+  .quem .em{font-size:11.5px;color:var(--muted2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .posc{text-align:center;width:36px}
+  .pos{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+    border-radius:7px;background:var(--neutro-bg);color:var(--muted);font-size:12px;font-weight:700}
+  .trilha{width:80px}
+  .fatia{height:8px;border-radius:4px;background:var(--trilho);overflow:hidden}
+  .fatia i{display:block;height:100%;background:var(--accent);border-radius:4px}
+  .acoesl{text-align:center;width:40px}
+  .acoesl .mini.ic{font-size:14px;width:28px;padding:4px;border-radius:7px;cursor:pointer;
+    background:transparent;border:1px solid var(--line);transition:background .15s}
+  .acoesl .mini.ic:hover{background:var(--hover2)}
+  tr.det>td{padding:0 6px 14px !important;border-bottom:1px solid var(--line)}
+  .est{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
+  .est.ativo{background:var(--ok-bg);color:var(--ok-txt);border:1px solid var(--ok-line)}
+  .est.estorno{background:var(--bad-bg);color:var(--bad-txt);border:1px solid var(--bad-line)}
+  .dir{text-align:right}
+  .money{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -1082,6 +1118,13 @@
       <button type="button" role="tab" data-aba="ranking" aria-selected="false" aria-controls="tab-ranking" id="btnAbaRanking">
         <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
         Ranking</button>
+      <button type="button" role="tab" data-aba="vendasaff" aria-selected="false" aria-controls="tab-vendasaff" id="btnAbaVendasAff">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+        Vendas por Afiliado</button>
+      <button type="button" role="tab" data-aba="landing" aria-selected="false" aria-controls="tab-landing" id="btnAbaLanding">
+        <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+        Landing URLs</button>
+      <p class="rotulo">Gestão</p>
       <button type="button" role="tab" data-aba="ofertas" aria-selected="false" aria-controls="tab-ofertas" id="btnAbaOfertas">
         <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3V10.5z"/><path d="M9 21v-6h6v6"/></svg></span>
         Ofertas</button>
@@ -1096,7 +1139,8 @@
         Produtos</button>
       <button type="button" role="tab" data-aba="codigo" aria-selected="false" aria-controls="tab-codigo" id="btnAbaCodigo">
         <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg></span>
-        Checkout</button>
+        Códigos</button>
+      <p class="rotulo">Sistema</p>
       <button type="button" role="tab" data-aba="ferramentas" aria-selected="false" aria-controls="tab-ferramentas" id="btnAbaFerramentas">
         <span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 1 5.4 5.2L10 20.6a2.3 2.3 0 0 1-3.2-3.2L16.9 7.3"/><path d="M14.5 5.5 17 3"/></svg></span>
         Ferramentas</button>
@@ -1723,6 +1767,108 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     </div>
   </details>
 
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       ABA VENDAS POR AFILIADO — relatório agrupado com expand para detalhe
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <section class="painel" role="tabpanel" id="tab-vendasaff" aria-labelledby="btnAbaVendasAff">
+  <h2>Vendas por Afiliado</h2>
+
+  <div class="card" id="secVendasAff">
+    <div class="topo" style="margin-bottom:14px">
+      <label style="margin:0">Relatório de vendas agrupado por afiliado</label>
+      <div class="filtros" id="vendasAffFiltro">
+        <label class="filtro-data">de <input type="date" id="vendasAffDe"></label>
+        <label class="filtro-data">até <input type="date" id="vendasAffAte"></label>
+        <button type="button" data-p="7d" class="on">7 dias</button>
+        <button type="button" data-p="30d">30 dias</button>
+        <button type="button" data-p="mes">Este mês</button>
+        <button type="button" data-p="mesant">Mês passado</button>
+      </div>
+    </div>
+    <div class="row" style="align-items:flex-end;margin-bottom:14px">
+      <div style="min-width:220px">
+        <label for="vendasAffQuem">Afiliado</label>
+        <select id="vendasAffQuem"><option value="">Todos os afiliados</option></select>
+      </div>
+      <div style="flex:0 0 auto">
+        <button class="btn sec" id="btnVendasAffCsv" style="padding:8px 14px;font-size:13px" title="Baixar relatório em CSV">Baixar CSV</button>
+      </div>
+    </div>
+    <div class="nums k4" id="vendasAffNums" style="margin-bottom:16px"><span class="sub" style="margin:0">carregando…</span></div>
+    <div class="rolar">
+      <table id="vendasAffTabela">
+        <thead><tr>
+          <th style="width:36px"></th>
+          <th>Afiliado</th>
+          <th class="dir">Vendas</th>
+          <th class="dir">Comissão</th>
+          <th class="dir">Ticket médio</th>
+          <th>Produto mais vendido</th>
+          <th class="dir" style="width:60px">Fatia</th>
+          <th style="width:40px"></th>
+        </tr></thead>
+        <tbody id="vendasAffBody"></tbody>
+      </table>
+    </div>
+    <div id="vendasAffVazio" class="hidden" style="text-align:center;padding:32px;color:var(--muted)">
+      Nenhuma venda de afiliado no período selecionado.
+    </div>
+    <div class="paginacao" id="vendasAffPag"></div>
+    <div class="note">Comissão e ticket médio em dólar. A fatia é o percentual da comissão total do período.</div>
+  </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       ABA LANDING URLs — URL completa de entrada do lead no funil
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <section class="painel" role="tabpanel" id="tab-landing" aria-labelledby="btnAbaLanding">
+  <h2>Landing URLs</h2>
+
+  <div class="card" id="secLanding">
+    <div class="topo" style="margin-bottom:14px">
+      <label style="margin:0">URLs de entrada dos leads</label>
+      <div class="filtros" id="landingFiltro">
+        <label class="filtro-data">de <input type="date" id="landingDe"></label>
+        <label class="filtro-data">até <input type="date" id="landingAte"></label>
+        <button type="button" data-p="7d" class="on">7 dias</button>
+        <button type="button" data-p="30d">30 dias</button>
+        <button type="button" data-p="mes">Este mês</button>
+      </div>
+    </div>
+    <div class="row" style="align-items:flex-end;margin-bottom:14px">
+      <div style="flex:1;min-width:200px">
+        <label for="landingBusca">Buscar</label>
+        <input id="landingBusca" placeholder="e-mail, URL, UTM ou país" autocomplete="off">
+      </div>
+      <div style="min-width:180px">
+        <label for="landingFunil">Funil</label>
+        <select id="landingFunil"><option value="">Todos os funis</option></select>
+      </div>
+    </div>
+    <div class="nums" id="landingNums" style="margin-bottom:16px"><span class="sub" style="margin:0">carregando…</span></div>
+    <div class="rolar">
+      <table id="landingTabela">
+        <thead><tr>
+          <th>Data</th>
+          <th>E-mail</th>
+          <th>Landing URL</th>
+          <th>Source</th>
+          <th>Medium</th>
+          <th>Campaign</th>
+          <th>Funil</th>
+          <th>País</th>
+        </tr></thead>
+        <tbody id="landingBody"></tbody>
+      </table>
+    </div>
+    <div id="landingVazio" class="hidden" style="text-align:center;padding:32px;color:var(--muted)">
+      Nenhum lead no período selecionado.
+    </div>
+    <div class="paginacao" id="landingPag"></div>
+    <div class="note">A landing URL é capturada no primeiro acesso do lead ao funil, antes de qualquer redirecionamento. UTMs são extraídos automaticamente da URL.</div>
+  </div>
   </section>
 
   <!-- ═══════════════════════════════════════════════════════════════════════
@@ -5171,6 +5317,377 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     pinta();
   });
   pinta();
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Landing URLs — URL de entrada dos leads no funil
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function(){
+  "use strict";
+  var CHAVE = "afl_admin_token";
+  var landingPag = 1;
+  var LANDING_POR_PAG = 50;
+
+  function $(id){ return document.getElementById(id); }
+  function hd(){ return { Authorization: "Bearer " + localStorage.getItem(CHAVE), "Content-Type": "application/json" }; }
+  function mostra(el, v){ el.classList[v ? "remove" : "add"]("hidden"); }
+  function nBR(n){ return (n || 0).toLocaleString("pt-BR"); }
+
+  function diaMais(n){
+    var p = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).split("-");
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n, 15, 0, 0));
+    return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  }
+  function atalho(p){
+    var hoje = diaMais(0);
+    if (p === "7d") return [diaMais(-6), hoje];
+    if (p === "30d") return [diaMais(-29), hoje];
+    if (p === "mes") return [hoje.slice(0, 8) + "01", hoje];
+    return [diaMais(-6), hoje];
+  }
+  function prepDatas(){
+    if (!$("landingDe").value || !$("landingAte").value){
+      var iv = atalho("7d");
+      $("landingDe").value = iv[0]; $("landingAte").value = iv[1];
+    }
+  }
+
+  function carregaLanding(){
+    prepDatas();
+    var de = $("landingDe").value, ate = $("landingAte").value;
+    if (de > ate) return;
+    var funil = $("landingFunil").value;
+    var busca = $("landingBusca").value.trim();
+    var offset = (landingPag - 1) * LANDING_POR_PAG;
+    var url = "/api/admin/afiliados/landing-urls?de=" + de + "&ate=" + ate +
+      "&limite=" + LANDING_POR_PAG + "&offset=" + offset;
+    if (funil) url += "&funil=" + encodeURIComponent(funil);
+    if (busca) url += "&busca=" + encodeURIComponent(busca);
+
+    fetch(url, { headers: hd() }).then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.ok){
+        $("landingNums").textContent = "Não consegui carregar" + (d && d.motivo ? ": " + d.motivo : "") + ".";
+        return;
+      }
+      pintaLandingNums(d);
+      pintaLandingTabela(d.leads, d.total);
+      populaFunis(d.leads);
+    }).catch(function(e){
+      $("landingNums").textContent = "Erro: " + e.message;
+    });
+  }
+
+  function pintaLandingNums(d){
+    function num(v, label){ return '<div class="num"><span>' + label + '</span><b>' + v + '</b></div>'; }
+    $("landingNums").innerHTML =
+      num(nBR(d.total), "Total de leads") +
+      num(nBR(d.comUtm), "Com UTMs") +
+      num(nBR(d.sources), "Sources distintas") +
+      num(nBR(d.paises), "Países");
+  }
+
+  function pintaLandingTabela(leads, total){
+    var body = $("landingBody");
+    if (!leads || !leads.length){
+      body.innerHTML = "";
+      mostra($("landingVazio"), true);
+      $("landingPag").innerHTML = "";
+      return;
+    }
+    mostra($("landingVazio"), false);
+    var html = "";
+    leads.forEach(function(l){
+      var dt = l.created_at ? new Date(l.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+      var utmTag = function(v){ return v ? '<span class="tag">' + esc(v) + '</span>' : '<span style="color:var(--muted2)">—</span>'; };
+      var funil = (l.funnel_source || "—") + (l.funnel_language ? " / " + l.funnel_language : "");
+      var pais = l.country_code ? (bandeira(l.country_code) + " " + l.country_code) : "—";
+      html += "<tr>" +
+        "<td>" + dt + "</td>" +
+        "<td><code>" + esc(l.email || "—") + "</code></td>" +
+        '<td><span class="land-url" title="' + esc(l.landing_url || "") + '">' + esc(l.landing_url || "—") + "</span></td>" +
+        "<td>" + utmTag(l.utm_source) + "</td>" +
+        "<td>" + utmTag(l.utm_medium) + "</td>" +
+        "<td>" + esc(l.utm_campaign || "—") + "</td>" +
+        "<td>" + esc(funil) + "</td>" +
+        "<td>" + pais + "</td>" +
+        "</tr>";
+    });
+    body.innerHTML = html;
+
+    // Paginação
+    var pags = Math.max(1, Math.ceil(total / LANDING_POR_PAG));
+    if (total <= LANDING_POR_PAG){ $("landingPag").innerHTML = "<span>" + nBR(total) + " leads</span>"; return; }
+    var ini = (landingPag - 1) * LANDING_POR_PAG + 1;
+    var fim = Math.min(total, landingPag * LANDING_POR_PAG);
+    $("landingPag").innerHTML = "<span>" + ini + "–" + fim + " de " + nBR(total) +
+      " · página " + landingPag + " de " + pags + "</span>" +
+      "<span class='bts'><button type='button' class='mini' data-lp='ant'" + (landingPag <= 1 ? " disabled" : "") +
+      ">Anterior</button><button type='button' class='mini' data-lp='prox'" + (landingPag >= pags ? " disabled" : "") +
+      ">Próxima</button></span>";
+    $("landingPag").querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        if (b.disabled) return;
+        landingPag += b.getAttribute("data-lp") === "prox" ? 1 : -1;
+        carregaLanding();
+      });
+    });
+  }
+
+  var funisPopulados = false;
+  function populaFunis(leads){
+    if (funisPopulados) return;
+    var sel = $("landingFunil");
+    var set = new Set();
+    leads.forEach(function(l){ if (l.funnel_source) set.add(l.funnel_source); });
+    set.forEach(function(f){
+      var o = document.createElement("option"); o.value = f; o.textContent = f;
+      sel.appendChild(o);
+    });
+    funisPopulados = true;
+  }
+
+  function esc(s){ var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+  function bandeira(cc){
+    if (!cc || cc.length !== 2) return "";
+    return String.fromCodePoint(0x1F1E6 + cc.charCodeAt(0) - 65, 0x1F1E6 + cc.charCodeAt(1) - 65);
+  }
+
+  // Filtros de período
+  $("landingFiltro").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-p]");
+    if (!b) return;
+    var iv = atalho(b.getAttribute("data-p"));
+    $("landingDe").value = iv[0]; $("landingAte").value = iv[1];
+    $("landingFiltro").querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on");
+    landingPag = 1; carregaLanding();
+  });
+  $("landingDe").addEventListener("change", function(){ landingPag = 1; carregaLanding(); });
+  $("landingAte").addEventListener("change", function(){ landingPag = 1; carregaLanding(); });
+  $("landingFunil").addEventListener("change", function(){ landingPag = 1; carregaLanding(); });
+
+  var buscaTimer = null;
+  $("landingBusca").addEventListener("input", function(){
+    clearTimeout(buscaTimer);
+    buscaTimer = setTimeout(function(){ landingPag = 1; carregaLanding(); }, 400);
+  });
+
+  // Carregar quando a aba fica visível
+  var carregou = false;
+  document.querySelectorAll('.menu button[data-aba="landing"]').forEach(function(b){
+    b.addEventListener("click", function(){ if (!carregou){ carregou = true; carregaLanding(); } });
+  });
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Vendas por Afiliado — relatório agrupado com expand
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function(){
+  "use strict";
+  var CHAVE = "afl_admin_token";
+  var VA_DATA = null;
+
+  function $(id){ return document.getElementById(id); }
+  function hd(){ return { Authorization: "Bearer " + localStorage.getItem(CHAVE), "Content-Type": "application/json" }; }
+  function mostra(el, v){ el.classList[v ? "remove" : "add"]("hidden"); }
+  function nBR(n){ return (n || 0).toLocaleString("pt-BR"); }
+  function din(v){ return "US$ " + (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function esc(s){ var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+  function diaMais(n){
+    var p = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).split("-");
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n, 15, 0, 0));
+    return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  }
+  function atalho(p){
+    var hoje = diaMais(0);
+    if (p === "7d") return [diaMais(-6), hoje];
+    if (p === "30d") return [diaMais(-29), hoje];
+    if (p === "mes") return [hoje.slice(0, 8) + "01", hoje];
+    if (p === "mesant"){
+      var partes = hoje.split("-");
+      var pri = new Date(Date.UTC(+partes[0], +partes[1] - 1, 1, 15));
+      var ult = new Date(pri.getTime() - 86400000);
+      var priAnt = new Date(Date.UTC(ult.getUTCFullYear(), ult.getUTCMonth(), 1, 15));
+      var iso = function(d){ return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }); };
+      return [iso(priAnt), iso(ult)];
+    }
+    return [diaMais(-6), hoje];
+  }
+  function prepDatas(){
+    if (!$("vendasAffDe").value || !$("vendasAffAte").value){
+      var iv = atalho("7d");
+      $("vendasAffDe").value = iv[0]; $("vendasAffAte").value = iv[1];
+    }
+  }
+
+  // Cores fixas para iniciais dos afiliados
+  var CORES = ["#2563eb","#7c3aed","#059669","#d97706","#dc2626","#0891b2","#be185d","#4f46e5","#15803d","#9333ea"];
+
+  function carregaVendasAff(){
+    prepDatas();
+    var de = $("vendasAffDe").value, ate = $("vendasAffAte").value;
+    if (de > ate) return;
+    var codigo = $("vendasAffQuem").value;
+    var url = "/api/admin/afiliados/vendas-afiliado?de=" + de + "&ate=" + ate;
+    if (codigo) url += "&codigo=" + encodeURIComponent(codigo);
+
+    $("vendasAffNums").innerHTML = '<span class="sub" style="margin:0">carregando…</span>';
+
+    fetch(url, { headers: hd() }).then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.ok){
+        $("vendasAffNums").textContent = "Não consegui carregar" + (d && d.motivo ? ": " + d.motivo : "") + ".";
+        return;
+      }
+      VA_DATA = d;
+      pintaVANums(d.afiliados);
+      pintaVATabela(d.afiliados);
+      populaSelect(d.afiliados);
+    }).catch(function(e){
+      $("vendasAffNums").textContent = "Erro: " + e.message;
+    });
+  }
+
+  function pintaVANums(afs){
+    var totalVendas = 0, totalComissao = 0, totalValor = 0;
+    afs.forEach(function(a){ totalVendas += a.vendas; totalComissao += a.comissao_total; totalValor += a.valor_total; });
+    var ticket = totalVendas ? totalValor / totalVendas : 0;
+    function num(v, label, cls){ return '<div class="num' + (cls ? " " + cls : "") + '"><span>' + label + '</span><b>' + v + '</b></div>'; }
+    $("vendasAffNums").innerHTML =
+      num(din(totalComissao), "Total comissão", "forte") +
+      num(nBR(totalVendas), "Total de vendas") +
+      num(din(ticket), "Ticket médio") +
+      num(nBR(afs.length), "Afiliados ativos");
+  }
+
+  function pintaVATabela(afs){
+    var body = $("vendasAffBody");
+    if (!afs || !afs.length){
+      body.innerHTML = "";
+      mostra($("vendasAffVazio"), true);
+      $("vendasAffPag").innerHTML = "";
+      return;
+    }
+    mostra($("vendasAffVazio"), false);
+    var totalCom = 0;
+    afs.forEach(function(a){ totalCom += a.comissao_total; });
+
+    var html = "";
+    afs.forEach(function(a, i){
+      var iniciais = ((a.nome || a.codigo || "??").match(/\b[A-Za-z]/g) || []).slice(0, 2).join("").toUpperCase() || "??";
+      var cor = CORES[i % CORES.length];
+      var fatia = totalCom > 0 ? Math.round(a.comissao_total / totalCom * 100) : 0;
+      var topProd = a.produtos && a.produtos[0] ? esc(a.produtos[0].nome) : "—";
+
+      html += '<tr class="va-master" data-idx="' + i + '">' +
+        '<td class="posc"><span class="pos">' + (i + 1) + '</span></td>' +
+        '<td><div class="quem"><span class="ini" style="background:' + cor + '">' + iniciais + '</span><div>' +
+        '<div class="nm">' + esc(a.nome || a.codigo) + '</div>' +
+        '<div class="em">' + esc(a.codigo) + '</div></div></div></td>' +
+        '<td class="dir money">' + nBR(a.vendas) + '</td>' +
+        '<td class="dir money">' + din(a.comissao_total) + '</td>' +
+        '<td class="dir">' + din(a.ticket_medio) + '</td>' +
+        '<td>' + topProd + '</td>' +
+        '<td class="trilha"><div class="fatia"><i style="width:' + fatia + '%"></i></div></td>' +
+        '<td class="acoesl"><button class="mini ic" title="Expandir vendas">▾</button></td>' +
+        '</tr>';
+
+      // Detalhe (hidden)
+      html += '<tr class="det" data-idx="' + i + '" hidden><td colspan="8"><div class="detbox">';
+      html += '<div class="detgrid">';
+      html += '<div><div class="dk">Total de vendas</div><div class="dv">' + nBR(a.vendas) + '</div></div>';
+      html += '<div><div class="dk">Comissão paga</div><div class="dv" style="color:var(--ok-forte)">' + din(a.comissao_total) + '</div></div>';
+      html += '<div><div class="dk">Ticket médio</div><div class="dv">' + din(a.ticket_medio) + '</div></div>';
+      html += '<div><div class="dk">Estornos</div><div class="dv">' + nBR(a.estornos) + '</div></div>';
+      html += '</div>';
+
+      if (a.ultimas_vendas && a.ultimas_vendas.length){
+        html += '<div style="margin-top:14px"><label style="margin:0;font-size:12px">Últimas vendas</label>';
+        html += '<table class="vaff-det" style="margin-top:6px"><thead><tr><th>Data</th><th>Produto</th><th>E-mail</th><th class="dir">Valor</th><th>Status</th></tr></thead><tbody>';
+        a.ultimas_vendas.forEach(function(v){
+          var dt = v.data ? new Date(v.data).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+          html += '<tr><td>' + dt + '</td><td>' + esc(v.produto || "—") + '</td><td><code>' + esc(v.email_comprador || "—") + '</code></td><td class="dir money">' + din(v.valor) + '</td><td><span class="est ativo">Aprovada</span></td></tr>';
+        });
+        html += '</tbody></table></div>';
+      }
+
+      if (a.produtos && a.produtos.length > 1){
+        html += '<div style="margin-top:14px"><label style="margin:0;font-size:12px">Produtos</label>';
+        html += '<table class="vaff-det" style="margin-top:6px"><thead><tr><th>Produto</th><th class="dir">Vendas</th><th class="dir">Comissão</th></tr></thead><tbody>';
+        a.produtos.forEach(function(p){
+          html += '<tr><td>' + esc(p.nome) + '</td><td class="dir">' + nBR(p.vendas) + '</td><td class="dir money">' + din(p.valor) + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+      }
+
+      html += '</div></td></tr>';
+    });
+    body.innerHTML = html;
+
+    $("vendasAffPag").innerHTML = "<span>" + nBR(afs.length) + " afiliados · " +
+      nBR(afs.reduce(function(s, a){ return s + a.vendas; }, 0)) + " vendas no período</span>";
+
+    // Toggle expand
+    body.querySelectorAll("tr.va-master").forEach(function(tr){
+      tr.addEventListener("click", function(){
+        var idx = tr.getAttribute("data-idx");
+        var det = body.querySelector('tr.det[data-idx="' + idx + '"]');
+        if (det){
+          var vis = !det.hidden;
+          det.hidden = vis;
+          var btn = tr.querySelector(".mini.ic");
+          if (btn) btn.textContent = vis ? "▾" : "▴";
+        }
+      });
+    });
+  }
+
+  var selectPopulado = false;
+  function populaSelect(afs){
+    if (selectPopulado) return;
+    var sel = $("vendasAffQuem");
+    afs.forEach(function(a){
+      var o = document.createElement("option");
+      o.value = a.codigo;
+      o.textContent = (a.nome || a.codigo) + " (" + a.codigo + ")";
+      sel.appendChild(o);
+    });
+    selectPopulado = true;
+  }
+
+  // Filtros
+  $("vendasAffFiltro").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-p]");
+    if (!b) return;
+    var iv = atalho(b.getAttribute("data-p"));
+    $("vendasAffDe").value = iv[0]; $("vendasAffAte").value = iv[1];
+    $("vendasAffFiltro").querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on");
+    carregaVendasAff();
+  });
+  $("vendasAffDe").addEventListener("change", carregaVendasAff);
+  $("vendasAffAte").addEventListener("change", carregaVendasAff);
+  $("vendasAffQuem").addEventListener("change", carregaVendasAff);
+
+  // CSV download
+  $("btnVendasAffCsv").addEventListener("click", function(){
+    if (!VA_DATA || !VA_DATA.afiliados) return;
+    var linhas = ["Afiliado,Código,E-mail,Vendas,Comissão USD,Ticket Médio,Estornos"];
+    VA_DATA.afiliados.forEach(function(a){
+      linhas.push([a.nome||"",a.codigo,a.email||"",a.vendas,a.comissao_total,a.ticket_medio,a.estornos].join(","));
+    });
+    var blob = new Blob([linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "vendas-afiliados-" + $("vendasAffDe").value + "_" + $("vendasAffAte").value + ".csv";
+    a.click(); URL.revokeObjectURL(url);
+  });
+
+  // Lazy load
+  var carregou = false;
+  document.querySelectorAll('.menu button[data-aba="vendasaff"]').forEach(function(b){
+    b.addEventListener("click", function(){ if (!carregou){ carregou = true; carregaVendasAff(); } });
+  });
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════
