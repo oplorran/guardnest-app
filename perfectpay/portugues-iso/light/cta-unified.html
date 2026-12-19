@@ -4521,8 +4521,14 @@ body.theme-light .ca-microcopy { color: #b45309; }
             var atkTok = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAdToken) ? TrackingUtils.getAdToken() : localStorage.getItem('adToken');
             if (atkTok) checkoutUrl += '&atk=' + encodeURIComponent(atkTok);
             
-            // fbclid/fbc/fbp ficam no navegador para o pixel. Não entram no link:
-            // a query longa faz a Paggins perder o acceptUrl e cair em /checkout/not-found.
+            // fbc e fbp no link: o Purchase CAPI precisa deles pra match.
+            // (Antes ficavam fora por URL longa na Paggins; PerfectPay aguenta.)
+            try {
+                var _fbc = document.cookie.match(/_fbc=([^;]+)/);
+                var _fbp = document.cookie.match(/_fbp=([^;]+)/);
+                if (_fbc) _extra.push('fbc=' + encodeURIComponent(_fbc[1]));
+                if (_fbp) _extra.push('fbp=' + encodeURIComponent(_fbp[1]));
+            } catch(_e){}
             
             // Add user data from localStorage to pre-fill PerfectPay checkout
             const userName = localStorage.getItem('userName');
