@@ -1256,7 +1256,9 @@ router.post('/api/leads', leadLimiter, async (req, res) => {
             ab_test_id,
             ab_variant,
             // Dedicated ad token (kept out of the utm_* fields so UTMify is untouched)
-            adToken
+            adToken,
+            // URL de entrada no funil (primeira página com todos os parâmetros)
+            landingUrl
         } = req.body;
         
         // Validation
@@ -1273,7 +1275,23 @@ router.post('/api/leads', leadLimiter, async (req, res) => {
         // page URL (TrackingUtils propagates it across funnel pages).
         const _atkFromUrl = (u) => { try { return new URL(u).searchParams.get('atk'); } catch (e) { return null; } };
         const adTokenVal = ((adToken || _atkFromUrl(pageUrl) || '').toString().trim().slice(0, 120)) || null;
-        
+
+        // Landing URL: a primeira URL completa que o visitante acessou no funil.
+        // O frontend pode enviar direto (landingUrl); caso contrário, buscamos
+        // o primeiro page_view/page_visit registrado em funnel_events.
+        let resolvedLandingUrl = (landingUrl || '').toString().trim().slice(0, 2048) || null;
+        if (!resolvedLandingUrl && visitorId) {
+            try {
+                const lRes = await pool.query(
+                    `SELECT page_url FROM funnel_events
+                     WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url <> ''
+                     ORDER BY created_at ASC LIMIT 1`,
+                    [visitorId]
+                );
+                if (lRes.rows[0]) resolvedLandingUrl = lRes.rows[0].page_url;
+            } catch (_) { /* fail-open */ }
+        }
+
         // Get IP address
         const ipAddress = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
         const ua = userAgent || req.headers['user-agent'];
@@ -1334,20 +1352,21 @@ router.post('/api/leads', leadLimiter, async (req, res) => {
                     gclid = COALESCE($24, gclid),
                     ad_token = COALESCE($26, ad_token),
                     email_checkout = COALESCE(email_checkout, $27),
+                    landing_url = COALESCE(landing_url, $29),
                     last_visit_at = NOW(),
                     updated_at = NOW()
                 WHERE id = $13
                 RETURNING id, created_at`,
-                [name || null, targetPhone || null, targetGender || null, ipAddress, referrer || null, ua || null, currentVisitCount + 1, geoData.country, geoData.country_code, geoData.city, visitorId || null, source, existingLead.rows[0].id, utm_source || null, utm_medium || null, utm_campaign || null, utm_content || null, utm_term || null, fbc || null, fbp || null, geoData.state || null, ab_test_id || null, ab_variant || null, gclid || null, whatsapp || '', adTokenVal, emailCheckout || null, visitorIdCanon || null]
+                [name || null, targetPhone || null, targetGender || null, ipAddress, referrer || null, ua || null, currentVisitCount + 1, geoData.country, geoData.country_code, geoData.city, visitorId || null, source, existingLead.rows[0].id, utm_source || null, utm_medium || null, utm_campaign || null, utm_content || null, utm_term || null, fbc || null, fbp || null, geoData.state || null, ab_test_id || null, ab_variant || null, gclid || null, whatsapp || '', adTokenVal, emailCheckout || null, visitorIdCanon || null, resolvedLandingUrl]
             );
             console.log(`Returning lead [${language.toUpperCase()}/${source}]: ${name || 'No name'} - ${email} - ${geoData.country || 'Unknown'} (visit #${currentVisitCount + 1})`);
         } else {
             // Insert new lead
             result = await pool.queryRetry(
-                `INSERT INTO leads (name, email, whatsapp, target_phone, target_gender, ip_address, referrer, user_agent, funnel_language, funnel_source, visit_count, country, country_code, city, state, visitor_id, visitor_id_canon, utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbc, fbp, ab_test_id, ab_variant, gclid, ad_token, email_checkout, created_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1, $11, $12, $13, $14, $15, $28, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, NOW())
+                `INSERT INTO leads (name, email, whatsapp, target_phone, target_gender, ip_address, referrer, user_agent, funnel_language, funnel_source, visit_count, country, country_code, city, state, visitor_id, visitor_id_canon, utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbc, fbp, ab_test_id, ab_variant, gclid, ad_token, email_checkout, landing_url, created_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1, $11, $12, $13, $14, $15, $28, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $29, NOW())
                  RETURNING id, created_at`,
-                [name || null, email, whatsapp, targetPhone || null, targetGender || null, ipAddress, referrer || null, ua || null, language, source, geoData.country, geoData.country_code, geoData.city, geoData.state || null, visitorId || null, utm_source || null, utm_medium || null, utm_campaign || null, utm_content || null, utm_term || null, fbc || null, fbp || null, ab_test_id || null, ab_variant || null, gclid || null, adTokenVal, emailCheckout || null, visitorIdCanon || null]
+                [name || null, email, whatsapp, targetPhone || null, targetGender || null, ipAddress, referrer || null, ua || null, language, source, geoData.country, geoData.country_code, geoData.city, geoData.state || null, visitorId || null, utm_source || null, utm_medium || null, utm_campaign || null, utm_content || null, utm_term || null, fbc || null, fbp || null, ab_test_id || null, ab_variant || null, gclid || null, adTokenVal, emailCheckout || null, visitorIdCanon || null, resolvedLandingUrl]
             );
             isNewLead = true;
             console.log(`New lead captured [${language.toUpperCase()}/${source}]: ${name || 'No name'} - ${email} - ${whatsapp} - ${geoData.country || 'Unknown'}${utm_source ? ` [UTM: ${utm_source}]` : ''}`);

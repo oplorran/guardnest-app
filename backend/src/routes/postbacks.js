@@ -761,20 +761,25 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 // Auto-create lead from postback if approved (customer bought without going through lead capture)
                 if (mappedStatus === 'approved') {
                     try {
+                        // Landing URL: busca o primeiro evento do visitante
+                        let _mzLanding = null;
+                        if (resolvedVid) {
+                            try { const _lr = await pool.query(`SELECT page_url FROM funnel_events WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url <> '' ORDER BY created_at ASC LIMIT 1`, [resolvedVid]); _mzLanding = _lr.rows[0]?.page_url || null; } catch (_) {}
+                        }
                         const newLead = await pool.query(`
                             INSERT INTO leads (email, name, whatsapp, status, funnel_language, funnel_source, 
                                 products_purchased, total_spent, first_purchase_at, last_purchase_at, 
                                 fbc, fbp, utm_source, utm_content, visitor_id,
-                                created_at, updated_at, email_checkout)
+                                created_at, updated_at, email_checkout, landing_url)
                             VALUES (LOWER($1), $2, $3, 'converted', $4, $5, 
                                 ARRAY[$6]::TEXT[], $7, NOW(), NOW(),
                                 $8, $9, $10, $11, $12,
-                                NOW(), NOW(), $13)
+                                NOW(), NOW(), $13, $14)
                             RETURNING id, email
                         `, [emailForLead, buyerName || '', finalPhone || '', funnelLanguage, funnelSource, 
                             productIdentifier, purchaseValue,
                             postbackFbc || null, postbackFbp || null, utmSource, utmContent, resolvedVid || null,
-                            emailForLead ? emailLookalike(emailForLead) : null]);
+                            emailForLead ? emailLookalike(emailForLead) : null, _mzLanding]);
                         console.log(`✅ New lead auto-created from Monetizze postback: ${emailForLead} (id: ${newLead.rows[0]?.id})`);
                     } catch (insertErr) {
                         console.error(`⚠️ Error auto-creating lead from Monetizze postback: ${insertErr.message}`);
@@ -2356,21 +2361,26 @@ async function perfectpayWebhookHandler(req, res) {
                     // Auto-create lead from PerfectPay postback if approved
                     if (mappedStatus === 'approved') {
                         try {
+                            // Landing URL: busca o primeiro evento do visitante
+                            let _ppLanding = null;
+                            if (postbackVid) {
+                                try { const _lr = await pool.query(`SELECT page_url FROM funnel_events WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url <> '' ORDER BY created_at ASC LIMIT 1`, [postbackVid]); _ppLanding = _lr.rows[0]?.page_url || null; } catch (_) {}
+                            }
                             const newLead = await pool.query(`
                                 INSERT INTO leads (email, name, whatsapp, status, funnel_language, funnel_source,
                                     products_purchased, total_spent, first_purchase_at, last_purchase_at,
                                     fbc, fbp, utm_source, utm_medium, utm_campaign, utm_content, utm_term, visitor_id,
-                                    created_at, updated_at, email_checkout)
+                                    created_at, updated_at, email_checkout, landing_url)
                                 VALUES (LOWER($1), $2, $3, 'converted', $4, $5,
                                     ARRAY[$6]::TEXT[], $7, NOW(), NOW(),
                                     $8, $9, $10, $11, $12, $13, $14, $15,
-                                    NOW(), NOW(), $16)
+                                    NOW(), NOW(), $16, $17)
                                 RETURNING id, email
                             `, [buyerEmail, buyerName || '', finalPhone || '', funnelLanguage, funnelSource,
                                 productIdentifier, purchaseValue,
                                 postbackFbc || null, postbackFbp || null, utmSource, utmMedium, utmCampaign,
                                 utmContent, utmTerm, postbackVid || null,
-                                buyerEmail ? emailLookalike(buyerEmail) : null]);
+                                buyerEmail ? emailLookalike(buyerEmail) : null, _ppLanding]);
                             console.log(`✅ New lead auto-created from PerfectPay postback: ${buyerEmail} (id: ${newLead.rows[0]?.id})`);
                         } catch (insertErr) {
                             console.error(`⚠️ PerfectPay: Error auto-creating lead: ${insertErr.message}`);

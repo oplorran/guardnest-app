@@ -127,6 +127,9 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS email_checkout VARCHAR(255);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_leads_email_checkout ON leads(LOWER(email_checkout)) WHERE email_checkout IS NOT NULL;`);
 
+        // URL completa de entrada no funil (primeira página com UTMs, fbclid, etc.)
+        await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS landing_url TEXT;`);
+
         // Durable log of upsell price-cloaking decisions so the admin panel stats
         // survive deploys/restarts (the in-memory counters reset on every build).
         // email is stored already masked (no PII).
