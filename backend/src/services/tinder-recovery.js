@@ -35,6 +35,7 @@ const GAP_HOURS = { 2: parseInt(process.env.TINDER_RECOVERY_GAP_2 || '24', 10), 
 const MAX_AGE_DAYS = parseInt(process.env.TINDER_RECOVERY_MAX_AGE_DAYS || '21', 10);
 const BATCH = parseInt(process.env.TINDER_RECOVERY_BATCH || '120', 10);
 const LAST_NUM = 3;
+const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 
 function esc(s) { return String(s || '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])); }
 function firstName(lead) { return String(lead.name || '').trim().split(/\s+/)[0] || ''; }
@@ -48,6 +49,7 @@ function ctaUrl(lead, emailNum) {
         utm_medium: 'email',
         utm_campaign: `tinder_recovery_${emailNum}`,
     });
+    if (AD_TOKEN) p.set('utm_term', AD_TOKEN);
     if (lead.name) p.set('name', lead.name);
     return `${BASE_URL}/tinder-en/cta.html?${p.toString()}`;
 }

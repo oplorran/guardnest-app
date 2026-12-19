@@ -40,6 +40,7 @@ const blastGuard = require('../services/blast-guard');
 const { estaQueimado } = require('../lib/link-base');
 
 const BLAST_CATEGORY = 'blast_app_console_v1';
+const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const LANGS = ['en', 'es'];
 
 /**
@@ -112,6 +113,7 @@ function buildRegisterUrl(language) {
         utm_content: `blast_app_${language}`,
         src: 'blast_app',
     });
+    if (AD_TOKEN) params.set('utm_term', AD_TOKEN);
     return `${REGISTER_BASE}?${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
 }
 

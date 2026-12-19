@@ -447,9 +447,69 @@ function countActive(now) {
     return { n, h };
 }
 
+// NoVSL tem uma página por etapa (index, alvo, pentest, instagram, relatorio, planos).
+// Os beacons mantêm a presença e os eventos vsl_* indicam a última etapa observada;
+// /painel.html no mesmo domínio não é um visitante.
+const novslHistory = [];
+const NOVSL_PATH = /^\/(?:(?:index|alvo|pentest|instagram|relatorio|planos)(?:\.html)?)?$/;
+function inNovsl(r, now) {
+    return r.host === 'novsl.lovetrackinsta.com' && NOVSL_PATH.test(r.path || '')
+        && !r.bot && isActive(r, now);
+}
+
+function novslStage(event) {
+    const step = String(event || '').replace(/^vsl_/, '');
+    if (step === 'checkout') return 'checkout';
+    if (/^(price_seen|plan|to_plans|br_|exit_|upsell_link)/.test(step)) return 'plans';
+    if (/^(scan|results|email|gallery_|story_|decrypt_|voice_|intercept_)/.test(step)) return 'report';
+    if (/^ig_/.test(step)) return 'instagram';
+    if (/^(wa_|pentest_|gender$)/.test(step)) return 'whatsapp';
+    return 'entry';
+}
+
+// Somente células de aproximadamente 1 grau. Nunca expor IP, identificador ou
+// as coordenadas originais. Geolocalização ausente não é um ponto em (0,0).
+function novslCell(lat, lon) {
+    if (lat == null || lon == null || lat === '' || lon === '') return null;
+    lat = Number(lat); lon = Number(lon);
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || (!lat && !lon)) return null;
+    return { lat: Math.round(lat), lon: Math.round(lon) };
+}
+
+function novslSnapshot(now = Date.now()) {
+    const groups = new Map(), stages = {}, countries = {};
+    let total = 0, unmapped = 0;
+    for (const r of visitors.values()) {
+        if (!inNovsl(r, now)) continue;
+        const stage = novslStage(r.stage);
+        const cc = /^[A-Z]{2}$/.test(r.cc) ? r.cc : '??';
+        total++;
+        inc(stages, stage);
+        inc(countries, cc);
+        const cell = novslCell(r.lat, r.lon);
+        if (!cell) { unmapped++; continue; }
+        const key = `${cc}:${cell.lat}:${cell.lon}`;
+        let point = groups.get(key);
+        const city = r.city || r.region || '';
+        if (!point) {
+            point = { ...cell, cc, city, n: 0, stages: {} };
+            groups.set(key, point);
+        }
+        if (point.city !== city) point.city = '';
+        point.n++;
+        inc(point.stages, stage);
+    }
+    return { total, unmapped, stages, countries, points: [...groups.values()],
+        history: novslHistory.filter(p => now - p.t < RECENT_MS) };
+}
+
 function sampleHistory() {
     const now = Date.now();
     const c = countActive(now);
+    let n = 0;
+    for (const r of visitors.values()) if (inNovsl(r, now)) n++;
+    novslHistory.push({ t: now, n });
+    if (novslHistory.length > HISTORY_MAX) novslHistory.shift();
     history.push({ t: now, n: c.n, h: c.h });
     if (history.length > HISTORY_MAX) history.splice(0, history.length - HISTORY_MAX);
     sweep(now);
@@ -601,4 +661,27 @@ function snapshot() {
     };
 }
 
-module.exports = { setDirectDomains, touch, pushEvent, pushPurchase, snapshot, countActive, resolveFunnel, pageOf, offTarget, TIMEOUT_MS };
+// Conta visitantes na VSL antiga (vsl.lovetrackinsta.com)
+function countVslVisitors(now = Date.now()) {
+    let count = 0;
+    for (const record of visitors.values()) {
+        if (record.host !== 'vsl.lovetrackinsta.com' || record.bot) continue;
+        if (record.path !== '/' && record.path !== '/index.html') continue;
+        if (isActive(record, now)) count++;
+    }
+    return count;
+}
+
+// Retorna Set de visitor_ids online no NoVSL agora (para cruzar com leads no painel)
+function novslOnlineVids(now = Date.now()) {
+    const vids = new Set();
+    for (const r of visitors.values()) {
+        if (inNovsl(r, now)) vids.add(r.vid);
+    }
+    return vids;
+}
+
+module.exports = { setDirectDomains, touch, pushEvent, pushPurchase, snapshot, countActive, countVslVisitors, resolveFunnel, pageOf, offTarget, TIMEOUT_MS };
+module.exports.novslSnapshot = novslSnapshot;
+module.exports.novslCell = novslCell;
+module.exports.novslOnlineVids = novslOnlineVids;

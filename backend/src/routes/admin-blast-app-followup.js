@@ -33,6 +33,7 @@ const LANGS = ['en', 'es'];
 // listado no corpo e ainda assim trouxe 26 registros — não é fluxo morto, é
 // fluxo entregando com o link derrubado pelo filtro.
 const CONSOLE_LIMPO = 'https://stalkerspy.xyz/register';
+const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const REGISTER_BASE = (() => {
     const v = String(process.env.CONSOLE_REGISTER_URL || '').trim();
     return (!v || estaQueimado(v)) ? CONSOLE_LIMPO : v;
@@ -101,6 +102,7 @@ function buildRegisterUrl(language, touch) {
         email: '%EMAIL%', utm_source: 'email_buyers', utm_medium: 'email',
         utm_campaign: 'app_console', utm_content: `blast_app_${touch}_${language}`, src: `blast_app_${touch}`,
     });
+    if (AD_TOKEN) p.set('utm_term', AD_TOKEN);
     return `${REGISTER_BASE}?${p.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
 }
 function buildHtml(touch, language) {

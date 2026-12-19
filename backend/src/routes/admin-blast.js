@@ -26,6 +26,7 @@ const { AC_API_URL, AC_API_KEY } = require('../config');
 const { baseLinks } = require('../lib/link-base');
 
 const TRACKING_BASE = baseLinks();
+const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const BLAST_CATEGORY = 'blast_recovery_v2'; // Wave 2 - new copy campaign
 
 // Filled in after running create-assets. Keep in sync with the IDs the AC
@@ -77,6 +78,7 @@ function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
     utm_content: `blast_email${emailNum}`,
     src: 'ac_blast',
   });
+  if (AD_TOKEN) params.set('utm_term', AD_TOKEN);
   const qs = params.toString().replace(/%25EMAIL%25/g, '%EMAIL%');
 
   // EN: os 3 e-mails levam ao checkout de 50% do Paggins, via bridge /go/pp

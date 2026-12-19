@@ -223,4 +223,89 @@ router.get('/api/insta-vsl/leads', authenticateToken, requireAdmin, async (req, 
     }
 });
 
+
+// ═══ UPSELL STATS (painel NoVSL) ═══
+router.get('/api/insta-vsl/upsell-stats', async (req, res) => {
+    const key = req.headers['x-stats-key'] || '';
+    if (!key || key !== (process.env.NOVSL_KEY || 'nv$2026live')) return res.status(403).json({ error: 'forbidden' });
+    try {
+        const dateFilter = req.query.date || '';
+        const isToday = !dateFilter || dateFilter === new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+        const dayStart = dateFilter ? dateFilter + ' 00:00:00-03' : "date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'";
+        const dayEnd = dateFilter ? dateFilter + ' 23:59:59-03' : 'now()';
+        const dayWhere = dateFilter
+            ? "created_at >= '"+dayStart+"' AND created_at <= '"+dayEnd+"'"
+            : "created_at >= " + dayStart;
+
+        // Eventos de upsell do funnel_events
+        const eventsQ = await pool.query(
+            `SELECT event,
+                    COUNT(*)::int AS n,
+                    COUNT(DISTINCT visitor_id)::int AS visitors,
+                    jsonb_object_agg(
+                        COALESCE(metadata->>'mode', metadata->>'price', 'unknown'),
+                        COALESCE((SELECT COUNT(*) FROM funnel_events f2
+                            WHERE f2.event = funnel_events.event
+                            AND COALESCE(f2.metadata->>'mode', f2.metadata->>'price', 'unknown') = COALESCE(funnel_events.metadata->>'mode', funnel_events.metadata->>'price', 'unknown')
+                            AND ${dayWhere.replace(/created_at/g, 'f2.created_at')}), 0)::text
+                    ) FILTER (WHERE metadata IS NOT NULL) AS breakdown
+             FROM funnel_events
+             WHERE event IN ('upsell_revealed', 'upsell_accept_click', 'upsell_decline_click')
+             AND ${dayWhere}
+             GROUP BY event`
+        );
+
+        // Vendas de upsell (transactions com product type upsell)
+        const salesQ = await pool.query(
+            `SELECT COUNT(*)::int AS n,
+                    COALESCE(SUM(CASE WHEN status = 'approved' THEN (raw_data->>'amount')::numeric ELSE 0 END), 0)::float AS revenue,
+                    COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
+                    COUNT(*) FILTER (WHERE status IN ('refunded','chargeback'))::int AS refunded
+             FROM transactions
+             WHERE ${dayWhere}
+             AND transaction_id LIKE 'PP_%'
+             AND (
+                 raw_data->>'productType' IN ('upsell1','upsell2','upsell3','upsell4','upsell5','upsell6','upsell7')
+                 OR raw_data->'product'->>'name' ILIKE '%message vault%'
+                 OR raw_data->'product'->>'name' ILIKE '%deleted%recovery%'
+             )`
+        );
+
+        // Cloaking mode decisions (from upsell-stats service if available)
+        let cloaking = { customer: 0, review: 0 };
+        try {
+            const upsellStats = require('../services/upsell-stats');
+            const snap = upsellStats.snapshot ? upsellStats.snapshot() : null;
+            if (snap) cloaking = { customer: snap.customer || 0, review: snap.review || 0, reasons: snap.reasons || {} };
+        } catch (_) {}
+
+        const events = {};
+        (eventsQ.rows || []).forEach(r => { events[r.event] = { n: r.n, visitors: r.visitors }; });
+
+        const revealed = events.upsell_revealed || { n: 0, visitors: 0 };
+        const accepted = events.upsell_accept_click || { n: 0, visitors: 0 };
+        const declined = events.upsell_decline_click || { n: 0, visitors: 0 };
+        const abandoned = Math.max(0, revealed.n - accepted.n - declined.n);
+        const sales = salesQ.rows[0] || { n: 0, revenue: 0, approved: 0, refunded: 0 };
+
+        res.json({
+            ok: true,
+            period: isToday ? 'today' : dateFilter,
+            revealed: revealed.n,
+            accepted: accepted.n,
+            declined: declined.n,
+            abandoned,
+            sales: sales.approved,
+            revenue: sales.revenue,
+            refunded: sales.refunded,
+            acceptRate: revealed.n > 0 ? Math.round(accepted.n / revealed.n * 1000) / 10 : 0,
+            conversionRate: revealed.n > 0 ? Math.round(sales.approved / revealed.n * 1000) / 10 : 0,
+            cloaking
+        });
+    } catch (e) {
+        console.error('upsell-stats error:', e.message);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
 module.exports = router;

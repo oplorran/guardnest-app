@@ -785,11 +785,15 @@ router.all('/api/postback/monetizze', async (req, res) => {
         // ==================== FACEBOOK CONVERSIONS API EVENTS ====================
         // Recarga de crédito: NÃO dispara Purchase (mesmo critério do PerfectPay).
         const skipCreditCapi = isCreditProduct(productName, productCode);
+        const skipNonFront = productType !== 'front';
         if (skipCreditCapi) {
             console.log(`🚫 Monetizze credit-recharge (product="${productName}", code=${productCode || '?'}) — skipping Pixel/CAPI/Google Purchase.`);
         }
+        if (skipNonFront) {
+            console.log(`🚫 Monetizze non-front (${productType}: "${productName}") — skipping CAPI Purchase (only front fires).`);
+        }
 
-        if (!skipCreditCapi && (resolvedVid || postbackFbc || postbackFbp)) {
+        if (!skipCreditCapi && !skipNonFront && (resolvedVid || postbackFbc || postbackFbp)) {
             console.log(`📊 CAPI: Custom tracking params from postback: vid=${resolvedVid || 'none'}, fbc=${postbackFbc ? 'Yes' : 'No'}, fbp=${postbackFbp ? 'Yes' : 'No'}`);
         }
         
@@ -1106,8 +1110,8 @@ router.all('/api/postback/monetizze', async (req, res) => {
         
         try {
             // statusStr already defined above (before isFinalized check)
-            if (skipCreditCapi) {
-                // Purchase/Refund CAPI skipped — credit recharge is not a funnel sale
+            if (skipCreditCapi || skipNonFront) {
+                // Purchase/Refund CAPI skipped — credit recharge or non-front product
             } else {
             
             // Options with language for correct pixel selection
@@ -1400,7 +1404,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 await sendToFacebookCAPI('Refund', fbUserData, fbCustomData, eventSourceUrl, `${eventId}_chargeback`, capiOptions);
             }
 
-            } // end !skipCreditCapi
+            } // end !skipCreditCapi && !skipNonFront
             
         } catch (capiError) {
             console.error('CAPI error (non-blocking):', capiError.message);
@@ -2669,6 +2673,14 @@ async function perfectpayWebhookHandler(req, res) {
             
             // Status 2, 8, 10 = approved/authorized/completed -> Purchase
             if (statusEnum === '2' || statusEnum === '8' || statusEnum === '10') {
+                // Skip non-front products (order bumps, upsells) — only the main sale fires CAPI Purchase
+                if (productType !== 'front') {
+                    console.log(`🚫 PerfectPay CAPI: Skipping Purchase for non-front product (${productType}: "${productName}") — only front fires.`);
+                    await markCapiSkipped(pool, {
+                        transactionId, email: buyerEmail, productName,
+                        funnelLanguage, funnelSource, reason: 'skipped_non_front',
+                    }).catch(() => {});
+                } else {
                 // Dedup check
                 let alreadySent = false;
                 try {
@@ -2714,6 +2726,7 @@ async function perfectpayWebhookHandler(req, res) {
                     }, 30000);
                 }
             }
+            } // end productType === 'front' check
             
             // Status 7 = refunded
             if (statusEnum === '7' || mappedStatus === 'refunded') {

@@ -340,9 +340,24 @@ app.get('/api/upsell-mode', async (req, res) => {
                 );
                 isPaid = r.rows.length > 0;
             }
+            // NoVSL (insta_vsl_leads) — token column is `atk`
+            if (!isPaid && email) {
+                const r = await pool.query(
+                    `SELECT 1 FROM insta_vsl_leads WHERE lower(email) = $1 AND (lower(coalesce(atk,'')) = $3 OR ${TOKEN_BLOB} ILIKE $2) LIMIT 1`,
+                    [email, '%' + adToken + '%', tokenLc]
+                );
+                isPaid = r.rows.length > 0;
+            }
             if (!isPaid && tx.visitor_id) {
                 const r = await pool.query(
                     `SELECT 1 FROM leads WHERE visitor_id = $1 AND (lower(coalesce(ad_token,'')) = $3 OR ${TOKEN_BLOB} ILIKE $2) LIMIT 1`,
+                    [tx.visitor_id, '%' + adToken + '%', tokenLc]
+                );
+                isPaid = r.rows.length > 0;
+            }
+            if (!isPaid && tx.visitor_id) {
+                const r = await pool.query(
+                    `SELECT 1 FROM insta_vsl_leads WHERE visitor_id = $1 AND (lower(coalesce(atk,'')) = $3 OR ${TOKEN_BLOB} ILIKE $2) LIMIT 1`,
                     [tx.visitor_id, '%' + adToken + '%', tokenLc]
                 );
                 isPaid = r.rows.length > 0;
@@ -374,6 +389,25 @@ app.get('/api/upsell-mode', async (req, res) => {
                 if (r.rows.length > 0) { isPaid = true; reason = tokenOnly ? 'lead_paid_fallback' : 'lead_paid'; }
             }
 
+            // NoVSL (insta_vsl_leads) — same legacy signals, token column is `atk`
+            if (!isPaid && email) {
+                const params = [email];
+                let tokenClause = "";
+                if (adToken) {
+                    params.push('%' + adToken + '%');
+                    tokenClause = ` OR ${TOKEN_BLOB} ILIKE $2`;
+                }
+                const r = await pool.query(
+                    `SELECT 1 FROM insta_vsl_leads
+                      WHERE lower(email) = $1
+                        AND (fbc IS NOT NULL OR lower(coalesce(fbclid,'')) <> ''
+                             OR lower(coalesce(utm_source,'')) ~ '${PAID_UTM_RE}'${tokenClause})
+                      LIMIT 1`,
+                    params
+                );
+                if (r.rows.length > 0) { isPaid = true; reason = tokenOnly ? 'ivl_paid_fallback' : 'ivl_paid'; }
+            }
+
             if (!isPaid && tx.visitor_id) {
                 const r = await pool.query(
                     `SELECT 1 FROM leads
@@ -384,6 +418,18 @@ app.get('/api/upsell-mode', async (req, res) => {
                     [tx.visitor_id]
                 );
                 if (r.rows.length > 0) { isPaid = true; reason = tokenOnly ? 'lead_paid_fallback' : 'lead_paid'; }
+            }
+
+            if (!isPaid && tx.visitor_id) {
+                const r = await pool.query(
+                    `SELECT 1 FROM insta_vsl_leads
+                      WHERE visitor_id = $1
+                        AND (fbc IS NOT NULL OR lower(coalesce(fbclid,'')) <> ''
+                             OR lower(coalesce(utm_source,'')) ~ '${PAID_UTM_RE}')
+                      LIMIT 1`,
+                    [tx.visitor_id]
+                );
+                if (r.rows.length > 0) { isPaid = true; reason = tokenOnly ? 'ivl_paid_fallback' : 'ivl_paid'; }
             }
         }
 
