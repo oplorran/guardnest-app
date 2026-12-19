@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { fireEvent } from "@/lib/meta-pixel";
+import { getVisitorId } from "@/lib/visitor";
 
 /**
  * Modal de captura de email do funil. Grava no banco (/api/lead), dispara Lead
@@ -20,7 +21,7 @@ function utms(): Record<string, string> {
   const sp = new URLSearchParams(window.location.search);
   const out: Record<string, string> = {};
   ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid"].forEach((k) => {
-    const v = sp.get(k);
+    const v = sp.get(k) || sessionStorage.getItem(`cc_${k}`) || "";
     if (v) out[k] = v;
   });
   return out;
@@ -75,9 +76,8 @@ export function EmailGate({
           fbc: getCookie("_fbc") || (typeof localStorage !== "undefined" ? localStorage.getItem("_fbc") : "") || undefined,
           fbp: getCookie("_fbp") || (typeof localStorage !== "undefined" ? localStorage.getItem("_fbp") : "") || undefined,
           fbclid: new URLSearchParams(window.location.search).get("fbclid") || undefined,
-          // `sck` é o slot que carrega o visitor_id até o checkout: o enriquecimento
-          // do Purchase usa ele para reencontrar o IP/UA/cookies deste lead.
-          sck: new URLSearchParams(window.location.search).get("sck") || undefined,
+          // visitor_id: reencontra este lead no postback de compra (IP, UA, fbc, fbp).
+          sck: new URLSearchParams(window.location.search).get("sck") || getVisitorId() || undefined,
           ...utms(),
         }),
         keepalive: true,

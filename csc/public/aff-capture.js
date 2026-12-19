@@ -40,6 +40,13 @@
         if (u) window.sessionStorage.setItem("cc_" + UTMS[k], u);
       }
     }
+    // 3) Visitor ID — gera e persiste se não existir. É o `sck` que liga a
+    //    visita ao postback da PerfectPay (sem ele o Purchase CAPI fica cego).
+    var VID_KEY = "cc_visitor_id";
+    if (!window.localStorage.getItem(VID_KEY)) {
+      window.localStorage.setItem(VID_KEY,
+        "csc_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9));
+    }
   } catch (_e) {
     /* modo privado ou URL malformada */
   }

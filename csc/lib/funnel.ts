@@ -1,4 +1,5 @@
 import { affAtual, comAff } from "./aff";
+import { getVisitorId } from "./visitor";
 
 export type Answers = Record<string, string | number>;
 
@@ -268,7 +269,7 @@ function sinaisDeMeta(): Record<string, string> {
   const fbc = cookie("_fbc") || local;
   const fbp = cookie("_fbp");
   const fbclid = url.get("fbclid");
-  const sck = url.get("sck") || url.get("vid");
+  const sck = url.get("sck") || url.get("vid") || getVisitorId();
   if (fbc) out.fbc = fbc;
   else if (fbclid) out.fbc = `fb.1.${Date.now()}.${fbclid}`;
   if (fbp) out.fbp = fbp;

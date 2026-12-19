@@ -245,6 +245,8 @@ exports.lead = async (req, res) => {
     const ua = req.headers["user-agent"] || null;
     const ip = clientIp(req) || null;
 
+    const visitorId = (b.sck || b.visitor_id || "").toString().trim().slice(0, 120) || null;
+
     try {
         if (await ensureSchema()) {
             await pool.query(
@@ -253,11 +255,47 @@ exports.lead = async (req, res) => {
                  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
                 [email, firstName, b.funnel || null, b.event || null, b.utm_source || null, b.utm_medium || null,
                  b.utm_campaign || null, b.utm_content || null, b.utm_term || null, b.fbc || null, b.fbp || null,
-                 b.fbclid || null, b.sck || b.visitor_id || null, ip, ua, b.page_url || null],
+                 b.fbclid || null, visitorId, ip, ua, b.page_url || null],
             );
         }
     } catch (e) {
         console.error("[csc/lead] db error (non-blocking):", e.message);
+    }
+
+    // Espelha na tabela principal `leads` — o postback da PerfectPay procura
+    // fbc/fbp/IP/UA aqui para enriquecer o Purchase CAPI.
+    // Atualiza se já existe (nunca sobrescreve com vazio).
+    try {
+        const existingLead = await pool.query(
+            `SELECT id FROM leads WHERE LOWER(email) = LOWER($1) LIMIT 1`, [email]);
+        if (existingLead.rows.length > 0) {
+            await pool.query(`
+                UPDATE leads SET
+                    fbc = COALESCE(fbc, $2),
+                    fbp = COALESCE(fbp, $3),
+                    utm_source = COALESCE(utm_source, $4),
+                    visitor_id = COALESCE(visitor_id, $5),
+                    ip_address = COALESCE(ip_address, $6),
+                    user_agent = COALESCE(user_agent, $7),
+                    landing_url = COALESCE(landing_url, $8),
+                    updated_at = NOW()
+                WHERE id = $1
+            `, [existingLead.rows[0].id, b.fbc || null, b.fbp || null,
+                b.utm_source || null, visitorId, ip, ua, b.page_url || null]);
+        } else {
+            await pool.query(`
+                INSERT INTO leads (email, name, whatsapp, status, funnel_source, funnel_language,
+                    fbc, fbp, utm_source, utm_content, visitor_id,
+                    ip_address, user_agent, landing_url, created_at, updated_at)
+                VALUES (LOWER($1), $2, '', 'lead', 'cashclub', 'en',
+                    $3, $4, $5, $6, $7,
+                    $8, $9, $10, NOW(), NOW())
+            `, [email, firstName, b.fbc || null, b.fbp || null,
+                b.utm_source || null, b.utm_content || null, visitorId,
+                ip, ua, b.page_url || null]);
+        }
+    } catch (e) {
+        console.error("[csc/lead] mirror to leads (non-blocking):", e.message);
     }
 
     const pixelsLead = metaPixels(req);

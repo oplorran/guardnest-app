@@ -909,6 +909,27 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 }
             }
 
+            // ===== LEVEL 4C: Match by visitor_id or email in mymoney_leads (Cash Club) =====
+            if (!leadData && (resolvedVid || emailForCAPI)) {
+                try {
+                    const mmQ = resolvedVid
+                        ? await pool.query(`SELECT ip, user_agent, fbc, fbp, visitor_id FROM mymoney_leads WHERE visitor_id = $1 ORDER BY created_at DESC LIMIT 1`, [resolvedVid])
+                        : await pool.query(`SELECT ip, user_agent, fbc, fbp, visitor_id FROM mymoney_leads WHERE LOWER(email) = LOWER($1) ORDER BY created_at DESC LIMIT 1`, [emailForCAPI]);
+                    if (mmQ.rows.length > 0) {
+                        const mm = mmQ.rows[0];
+                        leadData = {
+                            ip_address: mm.ip, user_agent: mm.user_agent,
+                            fbc: mm.fbc, fbp: mm.fbp,
+                            country_code: null, city: null, state: null,
+                            name: buyerName, target_gender: null,
+                            whatsapp: buyerPhone, visitor_id: mm.visitor_id || resolvedVid,
+                            funnel_language: funnelLanguage, referrer: null
+                        };
+                        matchMethod = 'mymoney_leads';
+                    }
+                } catch (_) { /* tabela pode não existir ainda */ }
+            }
+
             // ===== LEVEL 5: Match by IP address in funnel_events (last 48h) =====
             if (!leadData) {
                 const clientIp = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
