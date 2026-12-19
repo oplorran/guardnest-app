@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { BENEFITS, FAQ, FOR_YOU, INCLUDED, includedTotal, TESTIMONIALS } from "@/lib/quiz";
-import { CHECKOUTS, FRONT_CHECKOUT_PP, TIER_DOWN, TIER_PRICE, checkoutUrl, gatewayDoFunil, goExternal } from "@/lib/funnel";
+import { CHECKOUTS, FRONT_CHECKOUT_PP, TIER_DOWN, TIER_PRICE, VSL_PRICE, checkoutUrl, gatewayDoFunil, goExternal } from "@/lib/funnel";
 import type { PriceTier } from "@/lib/funnel";
 import { track, trackingParams } from "@/lib/track";
+import { fireEvent } from "@/lib/meta-pixel";
 import { Cta } from "../ui/Button";
 
 export function Offer({
@@ -24,6 +25,7 @@ export function Offer({
 
   const go = async () => {
     track("checkout_click", { tier, down, price, ...trackingParams() });
+    fireEvent("InitiateCheckout", { value: price, currency: "USD", content_name: "CashClub Front" });
     const gw = await gatewayDoFunil();
     // Painel forçou PerfectPay sem URL cadastrada: usa o produto CenterPag.
     const alvo = gw.gateway === "perfectpay" && !gw.gatewayUrl ? FRONT_CHECKOUT_PP : CHECKOUTS[tier][down ? "down" : "full"];
