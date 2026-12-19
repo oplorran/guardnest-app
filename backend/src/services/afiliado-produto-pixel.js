@@ -222,10 +222,17 @@ function nomeLimpo(n) {
 }
 
 /**
- * Catálogo para o popup: produtos que alguma venda já viu (com código de
- * afiliado), agrupados pelo código, com o nome mais frequente. Upsells/credits
- * (os que saem pelo LoveTrack) ficam marcados como `upsell` para o popup
- * mostrá-los depois dos produtos principais.
+ * Catálogo para o popup: agrupado por FUNIL (Instagram/WhatsApp/Tinder ×
+ * idioma), porque é o funil que compartilha domínio, pixel e token — ofertas
+ * como "Instagram — Inglês" vendem vários códigos de produto, e o afiliado
+ * reconhece a oferta pelo funil, não pelo código.
+ *
+ * Devolve `{ produtos, funis }`:
+ *   produtos: [{ codigo, nome, vendas, upsell, funil }]
+ *   funis:    [{ key, label, channel, lang, codigos, vendas, produtos }]
+ *
+ * O mapa continua sendo gravado por código (é o que o webhook traz), mas o
+ * popup seleciona um funil e salva todos os códigos dele de uma vez.
  */
 async function catalogo() {
     let skip = [];
@@ -233,33 +240,92 @@ async function catalogo() {
         const mod = require('./facebook-capi');
         skip = (mod && mod.LOVETRACK_SKIP_CODES) || [];
     } catch (_e) { /* sem a lista, tudo vira principal */ }
+
+    let fr = null;
+    try { fr = require('../lib/funnel-registry'); } catch (_e) { /* sem registro */ }
+    const funnels = fr ? fr.list() : [];
+    const caseSql = funnels
+        .map((f) => `WHEN (${fr.get(f.key).txWhere}) THEN '${f.key}'`)
+        .join(' ');
+
     const { rows } = await pool.query(`
-        SELECT upper(t.raw_data->'product'->>'code') AS codigo,
-               COUNT(*)::int AS n
-          FROM transactions t
-         WHERE t.raw_data->'product'->>'code' IS NOT NULL
-           AND t.raw_data->'metadata'->>'src' LIKE 'PPA%'
-           AND t.created_at >= NOW() - INTERVAL '180 days'
-         GROUP BY 1
-         ORDER BY n DESC
-    `);
-    const out = [];
-    for (const r of rows) {
-        const nome = await pool.query(`
-            SELECT raw_data->'product'->>'name' AS nome, COUNT(*)::int AS n
+        SELECT codigo, funil, COUNT(*)::int AS n
+          FROM (
+            SELECT upper(raw_data->'product'->>'code') AS codigo,
+                   CASE ${caseSql || "WHEN false THEN 'outros'"} ELSE 'outros' END AS funil
               FROM transactions
-             WHERE upper(raw_data->'product'->>'code') = $1
+             WHERE raw_data->'product'->>'code' IS NOT NULL
+               AND raw_data->'metadata'->>'src' LIKE 'PPA%'
+               AND created_at >= NOW() - INTERVAL '180 days'
+          ) x
+         GROUP BY 1, 2
+    `);
+
+    // Nome mais frequente por código, numa consulta só.
+    const { rows: nomes } = await pool.query(`
+        SELECT DISTINCT ON (codigo) codigo, nome
+          FROM (
+            SELECT upper(raw_data->'product'->>'code') AS codigo,
+                   raw_data->'product'->>'name' AS nome,
+                   COUNT(*)::int AS n
+              FROM transactions
+             WHERE raw_data->'product'->>'code' IS NOT NULL
                AND raw_data->'product'->>'name' IS NOT NULL
-             GROUP BY 1 ORDER BY n DESC LIMIT 1`, [r.codigo]).catch(() => ({ rows: [] }));
-        const bruto = (nome.rows[0] && nome.rows[0].nome) || r.codigo;
-        out.push({
-            codigo: r.codigo,
-            nome: nomeLimpo(bruto),
-            vendas: r.n,
-            upsell: skip.includes(r.codigo),
-        });
+               AND created_at >= NOW() - INTERVAL '180 days'
+             GROUP BY 1, 2
+          ) y
+         ORDER BY codigo, n DESC
+    `).catch(() => ({ rows: [] }));
+    const nomeDe = {};
+    for (const r of nomes) nomeDe[r.codigo] = nomeLimpo(r.nome);
+
+    // Funil dominante por código (se um código aparece em dois idiomas, fica no
+    // que tem mais vendas).
+    const porCodigo = {};
+    for (const r of rows) {
+        if (!r.codigo) continue;
+        porCodigo[r.codigo] = porCodigo[r.codigo] || [];
+        porCodigo[r.codigo].push([r.funil || 'outros', r.n]);
     }
-    return out;
+
+    const produtos = [];
+    const grupos = {};
+    for (const [codigo, arr] of Object.entries(porCodigo)) {
+        arr.sort((a, b) => b[1] - a[1]);
+        const funil = arr[0][0];
+        const vendas = arr.reduce((s, x) => s + x[1], 0);
+        const item = {
+            codigo,
+            nome: nomeDe[codigo] || codigo,
+            vendas,
+            upsell: skip.includes(codigo),
+            funil,
+        };
+        produtos.push(item);
+        if (!grupos[funil]) {
+            const meta = fr && fr.get(funil);
+            grupos[funil] = {
+                key: funil,
+                label: meta ? meta.label : 'Outros produtos',
+                channel: meta ? meta.channel : 'outros',
+                lang: meta ? meta.lang : null,
+                codigos: [],
+                vendas: 0,
+                produtos: [],
+            };
+        }
+        grupos[funil].codigos.push(codigo);
+        grupos[funil].vendas += vendas;
+        grupos[funil].produtos.push(item);
+    }
+
+    const funis = Object.values(grupos).sort((a, b) => b.vendas - a.vendas);
+    for (const f of funis) {
+        f.produtos.sort((a, b) => b.vendas - a.vendas);
+        f.codigos.sort();
+    }
+    produtos.sort((a, b) => b.vendas - a.vendas);
+    return { produtos, funis };
 }
 
 module.exports = {
