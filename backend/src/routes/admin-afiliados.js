@@ -1622,7 +1622,8 @@ router.get('/vendas-afiliado', async (req, res) => {
             NULLIF(t.raw_data::jsonb #>> '{customer,email}', ''),
             NULLIF(t.email, '')))`;
 
-        const filtroCodigo = codigo ? `AND x->>'affiliation_code' = $3` : '';
+        // Filtro por código: busca no código PPA, no grupo (e:email) ou no nome
+        const filtroCodigo = codigo ? `AND (x->>'affiliation_code' = $3 OR m.grupo = $3 OR m.grupo = 'e:' || LOWER($3) OR UPPER(m.nome) = $3)` : '';
         const params = [janela.de, janela.ate];
         if (codigo) params.push(codigo);
 
@@ -1643,18 +1644,21 @@ router.get('/vendas-afiliado', async (req, res) => {
                AND t.value ~ '^[0-9.]+$'
                ${filtroCodigo}`, params);
 
-        // Agrega em JS: evita subselects correlacionados pesados no PG
+        // Agrega em JS por AFILIADO (grupo ou email), não por código PPA.
+        // Na PerfectPay cada produto tem um código diferente, mas o grupo
+        // (e:email ou nome) identifica a pessoa. Sem grupo, cai no código.
         const mapa = new Map();
         for (const r of rows) {
-            const cod = r.codigo || 'sem_codigo';
-            if (!mapa.has(cod)) {
-                mapa.set(cod, {
-                    codigo: cod, nome: r.nome || null, email: r.email_afiliado || null,
+            const chave = r.grupo || r.email_afiliado || r.codigo || 'sem_codigo';
+            if (!mapa.has(chave)) {
+                mapa.set(chave, {
+                    codigos: new Set(), nome: r.nome || null, email: r.email_afiliado || null,
                     vendas: 0, valor_total: 0, comissao_total: 0, estornos: 0,
                     _produtos: new Map(), _ultimas: []
                 });
             }
-            const af = mapa.get(cod);
+            const af = mapa.get(chave);
+            if (r.codigo) af.codigos.add(r.codigo);
             if (!af.nome && r.nome) af.nome = r.nome;
             if (!af.email && r.email_afiliado) af.email = r.email_afiliado;
 
@@ -1678,7 +1682,8 @@ router.get('/vendas-afiliado', async (req, res) => {
         const arred = (n) => Math.round(n * 100) / 100;
         const afiliados = [...mapa.values()]
             .map((af) => ({
-                codigo: af.codigo, nome: af.nome, email: af.email,
+                codigo: [...af.codigos].join(', '), codigos: [...af.codigos],
+                nome: af.nome, email: af.email,
                 vendas: af.vendas,
                 valor_total: arred(af.valor_total),
                 comissao_total: arred(af.comissao_total),

@@ -5571,11 +5571,15 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       var fatia = totalCom > 0 ? Math.round(a.comissao_total / totalCom * 100) : 0;
       var topProd = a.produtos && a.produtos[0] ? esc(a.produtos[0].nome) : "—";
 
+      var codsLabel = a.codigos && a.codigos.length > 1
+        ? a.codigos.length + ' códigos'
+        : esc(a.codigos && a.codigos[0] || a.codigo);
+
       html += '<tr class="va-master" data-idx="' + i + '">' +
         '<td class="posc"><span class="pos">' + (i + 1) + '</span></td>' +
         '<td><div class="quem"><span class="ini" style="background:' + cor + '">' + iniciais + '</span><div>' +
         '<div class="nm">' + esc(a.nome || a.codigo) + '</div>' +
-        '<div class="em">' + esc(a.codigo) + '</div></div></div></td>' +
+        '<div class="em">' + codsLabel + (a.email ? ' · ' + esc(a.email) : '') + '</div></div></div></td>' +
         '<td class="dir money">' + nBR(a.vendas) + '</td>' +
         '<td class="dir money">' + din(a.comissao_total) + '</td>' +
         '<td class="dir">' + din(a.ticket_medio) + '</td>' +
@@ -5591,6 +5595,9 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       html += '<div><div class="dk">Comissão paga</div><div class="dv" style="color:var(--ok-forte)">' + din(a.comissao_total) + '</div></div>';
       html += '<div><div class="dk">Ticket médio</div><div class="dv">' + din(a.ticket_medio) + '</div></div>';
       html += '<div><div class="dk">Estornos</div><div class="dv">' + nBR(a.estornos) + '</div></div>';
+      if (a.codigos && a.codigos.length){
+        html += '<div style="grid-column:1/-1"><div class="dk">Códigos PPA</div><div class="dv" style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">' + a.codigos.map(esc).join(' · ') + '</div></div>';
+      }
       html += '</div>';
 
       if (a.ultimas_vendas && a.ultimas_vendas.length){
@@ -5640,7 +5647,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     var sel = $("vendasAffQuem");
     afs.forEach(function(a){
       var o = document.createElement("option");
-      o.value = a.codigo;
+      o.value = a.codigos && a.codigos[0] ? a.codigos[0] : a.codigo;
       o.textContent = (a.nome || a.codigo) + " (" + a.codigo + ")";
       sel.appendChild(o);
     });
@@ -5664,9 +5671,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   // CSV download
   $("btnVendasAffCsv").addEventListener("click", function(){
     if (!VA_DATA || !VA_DATA.afiliados) return;
-    var linhas = ["Afiliado,Código,E-mail,Vendas,Comissão USD,Ticket Médio,Estornos"];
+    var linhas = ["Afiliado;Códigos;E-mail;Vendas;Comissão USD;Ticket Médio;Estornos"];
     VA_DATA.afiliados.forEach(function(a){
-      linhas.push([a.nome||"",a.codigo,a.email||"",a.vendas,a.comissao_total,a.ticket_medio,a.estornos].join(","));
+      var cods = a.codigos ? a.codigos.join(' ') : a.codigo;
+      linhas.push([a.nome||"",cods,a.email||"",a.vendas,a.comissao_total,a.ticket_medio,a.estornos].join(";"));
     });
     var blob = new Blob([linhas.join("\n")], { type: "text/csv;charset=utf-8" });
     var url = URL.createObjectURL(blob);
