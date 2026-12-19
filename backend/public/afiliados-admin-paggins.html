@@ -559,7 +559,9 @@
 
   /* Menu lateral: mesmas pílulas do painel do afiliado — item ativo com barra
      turquesa à esquerda e nada de botão em bloco cheio, que pesava. */
-  .menu{display:flex;flex-direction:column;gap:4px}
+  .menu{display:flex;flex-direction:column;gap:4px;
+    overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent;
+    min-height:0;flex:1 1 0}
   .menu .rotulo{font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;
     color:#94A3B8;margin:0 0 8px 11px}
   .menu button{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;
