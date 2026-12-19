@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://connect.facebook.net" crossorigin>
+<link rel="dns-prefetch" href="https://www.facebook.com">
+<script>
+// Primeiro script da página: http vira https (o anúncio apontava para http) e o PageView sai antes de qualquer outro
+// script carregar. O pixel-loader vê o fbq pronto e não inicializa de novo; o CAPI do PageView usa este mesmo eventID.
+(function(){try{
+  if(location.protocol==='http:'&&!/^(localhost|127\.)/.test(location.hostname)){location.replace('https://'+location.host+location.pathname+location.search+location.hash);return;}
+  var PX='1134490595915371',vid=null;
+  try{vid=localStorage.getItem('visitor_id');if(!vid){vid='insta_'+Date.now()+'_'+Math.random().toString(36).substr(2,9);localStorage.setItem('visitor_id',vid);}}catch(e){}
+  var eid='pv_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);window.__ZS_FAST_PV=eid;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  var adv={};if(vid)adv.external_id=vid;try{var em=localStorage.getItem('userEmail');if(em)adv.em=em.trim().toLowerCase();}catch(e){}
+  fbq('set','autoConfig',false,PX);fbq('init',PX,adv);fbq('track','PageView',{},{eventID:eid});
+}catch(e){}})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LoveTrack AI — Discover The Truth</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+<style>html,body{background:#080810;color:#fff}</style>
+<link rel="stylesheet" href="nv.css?v=20261218q">
+</head>
+<body>
+<!-- ═══ PLANOS ══════════════════════════════════ -->
+<div id="p-res" class="res" style="opacity:0;transition:opacity .5s">
+  <div class="res-inner">
+    <!-- CTA -->
+    <div class="cta-card" id="ctaCard">
+      <div class="cta-name" id="ctaName"></div>
+      <div class="of-target" id="ofTarget"></div>
+      <h2 class="cta-h">Your report is <em>ready</em>.</h2>
+      <p class="cta-desc" id="ctaDesc">Choose your access level.</p>
+      <p class="cta-timer">⚠️ Report &amp; discount expire in <strong id="ctaTime">09:59</strong></p>
+
+      <!-- PLANO 1 — Instagram OR WhatsApp $47 -->
+      <div class="pl pl-basic">
+        <div class="pl-hd"><div><div class="pl-nm">Instagram OR WhatsApp</div><div class="pl-sb">1 report, 1 profile or 1 number. One time.</div></div><div class="pl-pr"><b>$47</b><span>one-time</span></div></div>
+        <ul class="pl-ul" id="basicList"></ul>
+        <a href="#" class="pl-btn" data-plan="basic">Get Report — $47</a>
+      </div>
+
+      <!-- PLANO 2 — Instagram + WhatsApp $67 -->
+      <div class="pl pl-basic" style="border-color:rgba(168,85,247,.3)">
+        <div class="pl-hd"><div><div class="pl-nm">Instagram + WhatsApp</div><div class="pl-sb">1 report with both networks. One time.</div></div><div class="pl-pr"><b>$67</b><span>one-time</span></div></div>
+        <ul class="pl-ul" id="fullList"></ul>
+        <a href="#" class="pl-btn" data-plan="full" style="background:linear-gradient(135deg,#a855f7,#7c3aed)">Get Both Networks — $67</a>
+      </div>
+
+      <!-- PLANO 3 — Lifetime Access $97 (MOST POPULAR) -->
+      <div class="pl pl-full">
+        <div class="pl-tag">⭐ MOST POPULAR · PAY ONCE, USE FOREVER</div>
+        <div class="pl-hd"><div><div class="pl-nm">Lifetime Access</div><div class="pl-sb">Unlimited profiles, unlimited numbers, as many times as you want. Forever.</div></div><div class="pl-pr"><s>$497</s><b>$97</b><em class="pl-save">SAVE 80%</em><span style="display:block">one-time payment</span></div></div>
+        <div class="pl-who" id="plWho"></div>
+        <div class="of-list" id="ofList"></div>
+        <div class="pl-stack"><div><span>Everything above — total value</span><s>$497</s></div><div class="now"><span>Your price today</span><b>$97</b></div><div class="up"><span>vs. Monthly</span><span>pays for itself in 2 months</span></div></div>
+        <p class="pl-urg">⏳ Lifetime price expires in <b id="plTime">09:59</b></p>
+        <a href="#" id="ctaBtn" class="cta-btn" data-plan="complete">🔓 Get Lifetime Access — $97</a>
+        <div class="guar-badge"><div class="gb-ic">🛡️</div><div><b>60-DAY MONEY-BACK GUARANTEE</b><span>Not satisfied? Full refund, no questions asked. One-time payment · No subscription ever.</span></div></div>
+      </div>
+
+      <div style="font-size:12px;color:var(--dim);margin-top:4px" id="ctaSocial">3,247 people unlocked their report this week</div>
+      <div class="of-guar"><span class="ic">🛡️</span><div><b>60-day money-back guarantee — Lifetime Access</b><br>100% discreet &amp; confidential. The target is never notified.</div></div>
+      <div class="of-trust"><span>VISA</span><span>Mastercard</span><span>Amex</span><span>Apple Pay</span><span>Google Pay</span><span>🔐 TLS encrypted</span><span>🧾 Discreet billing</span></div>
+      <div class="of-obj">
+        <div><i>📵</i><b>No app to install</b>Runs online, on our servers.</div>
+        <div><i>📱</i><b>No access to their phone</b>Only the @ and the number.</div>
+        <div><i>🙈</i><b>100% invisible</b>They are never notified.</div>
+        <div><i>⚡</i><b>Result in minutes</b>Full access right after payment.</div>
+      </div>
+
+      <!-- TESTIMONIALS -->
+      <div class="tm-sec">
+        <div class="sec-tag">✓ VERIFIED USERS</div>
+        <h3>Real people. Real results.</h3>
+        <p class="sec-sub">Thousands of users already uncovered the truth.</p>
+        <div class="tm-grid">
+
+          <div class="tm-card">
+            <div class="tm-top"><div class="tm-av tm-blur"><svg viewBox="0 0 80 80"><defs><linearGradient id="tg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f093fb"/><stop offset="1" stop-color="#f5576c"/></linearGradient></defs><circle cx="40" cy="40" r="40" fill="url(#tg1)"/><circle cx="40" cy="32" r="14" fill="rgba(255,255,255,.25)"/><ellipse cx="40" cy="62" rx="22" ry="16" fill="rgba(255,255,255,.25)"/></svg><div class="tm-priv">🔒</div></div><div class="tm-name">Jessica M.<small>Texas, US · 3 days ago</small></div><span class="tm-badge">✓ Verified</span></div>
+            <div class="tm-stars">★★★★★</div>
+            <p class="tm-quote">"Every night at 11 PM he'd go to the bathroom with his phone. I told myself it was nothing. <b>LoveTrack showed me 47 deleted messages with the same woman — photos, voice notes, plans to meet.</b> I screenshotted everything before confronting him. He couldn't deny a single thing."</p>
+            <div class="tm-foot"><b>🔒 Lifetime user</b> · Instagram + WhatsApp</div>
+          </div>
+
+          <div class="tm-card">
+            <div class="tm-top"><div class="tm-av tm-blur"><svg viewBox="0 0 80 80"><defs><linearGradient id="tg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4facfe"/><stop offset="1" stop-color="#00f2fe"/></linearGradient></defs><circle cx="40" cy="40" r="40" fill="url(#tg2)"/><circle cx="40" cy="32" r="14" fill="rgba(255,255,255,.25)"/><ellipse cx="40" cy="62" rx="22" ry="16" fill="rgba(255,255,255,.25)"/></svg><div class="tm-priv">🔒</div></div><div class="tm-name">Daniel R.<small>London, UK · 1 week ago</small></div><span class="tm-badge">✓ Verified</span></div>
+            <div class="tm-stars">★★★★★</div>
+            <p class="tm-quote">"Her Instagram was private. I had zero access to her phone. <b>Within 5 minutes I was reading her DMs, seeing who she watches stories at 2 AM, and who she just started following.</b> My hands were shaking. I found what I was afraid of."</p>
+            <div class="tm-foot"><b>🔒 Lifetime user</b> · Instagram</div>
+          </div>
+
+          <div class="tm-card">
+            <div class="tm-top"><div class="tm-av tm-blur"><svg viewBox="0 0 80 80"><defs><linearGradient id="tg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a18cd1"/><stop offset="1" stop-color="#fbc2eb"/></linearGradient></defs><circle cx="40" cy="40" r="40" fill="url(#tg3)"/><circle cx="40" cy="32" r="14" fill="rgba(255,255,255,.25)"/><ellipse cx="40" cy="62" rx="22" ry="16" fill="rgba(255,255,255,.25)"/></svg><div class="tm-priv">🔒</div></div><div class="tm-name">Sarah K.<small>Sydney, AU · 5 days ago</small></div><span class="tm-badge">✓ Verified</span></div>
+            <div class="tm-stars">★★★★★</div>
+            <p class="tm-quote">"My husband had been 'working late' every Thursday. <b>LoveTrack found a second WhatsApp number I didn't even know existed — 200+ messages with his coworker, hotel photos, and locations that didn't match his stories.</b> 8 years of marriage and I finally know the truth."</p>
+            <div class="tm-foot"><b>🔒 Lifetime user</b> · WhatsApp + Instagram</div>
+          </div>
+
+          <div class="tm-card">
+            <div class="tm-top"><div class="tm-av tm-blur"><svg viewBox="0 0 80 80"><defs><linearGradient id="tg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7971e"/><stop offset="1" stop-color="#ffd200"/></linearGradient></defs><circle cx="40" cy="40" r="40" fill="url(#tg4)"/><circle cx="40" cy="32" r="14" fill="rgba(255,255,255,.25)"/><ellipse cx="40" cy="62" rx="22" ry="16" fill="rgba(255,255,255,.25)"/></svg><div class="tm-priv">🔒</div></div><div class="tm-name">Marco T.<small>Toronto, CA · 2 days ago</small></div><span class="tm-badge">✓ Verified</span></div>
+            <div class="tm-stars">★★★★★</div>
+            <p class="tm-quote">"I tried 3 other apps — all scams. They asked for her phone, her password, never worked. <b>This one only needed her @ and phone number. 4 minutes later I had everything: DMs, deleted photos, contacts, locations.</b> I still can't believe how much it found."</p>
+            <div class="tm-foot"><b>🔒 Lifetime user</b> · Instagram</div>
+          </div>
+
+          <div class="tm-card">
+            <div class="tm-top"><div class="tm-av tm-blur"><svg viewBox="0 0 80 80"><defs><linearGradient id="tg5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b6b"/><stop offset="1" stop-color="#ee5a24"/></linearGradient></defs><circle cx="40" cy="40" r="40" fill="url(#tg5)"/><circle cx="40" cy="32" r="14" fill="rgba(255,255,255,.25)"/><ellipse cx="40" cy="62" rx="22" ry="16" fill="rgba(255,255,255,.25)"/></svg><div class="tm-priv">🔒</div></div><div class="tm-name">Amanda L.<small>Miami, US · 1 day ago</small></div><span class="tm-badge">✓ Verified</span></div>
+            <div class="tm-stars">★★★★★</div>
+            <p class="tm-quote">"He swore he deleted everything. <b>LoveTrack recovered 23 messages he thought were gone — including voice notes and view-once photos.</b> I played the voice note in front of him. His face went white. Best $97 I've ever spent."</p>
+            <div class="tm-foot"><b>🔒 Lifetime user</b> · WhatsApp</div>
+          </div>
+
+        </div>
+        <div class="tm-priv-note">🔒 Photos blurred to protect user privacy</div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="fq-sec">
+        <div class="sec-tag">❓ QUESTIONS</div>
+        <h3>Frequently asked questions</h3>
+        <p class="sec-sub">Everything you need to know before starting.</p>
+        <div class="fq-list">
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Will the target know they're being monitored?</span></div><div class="fq-a"><div class="fq-a-in">Absolutely not. LoveTrack AI runs on our servers using cloud-based API analysis. No app is installed on their phone, no notification is sent, and no trace is left on their account. It is 100% invisible and undetectable.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Does it work on private Instagram accounts?</span></div><div class="fq-a"><div class="fq-a-in">Yes. Our system uses advanced cloud intercept techniques that work on both public and private accounts. The report includes DMs, story views, followers activity, and deleted content — regardless of privacy settings.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>What's the difference between the plans?</span></div><div class="fq-a"><div class="fq-a-in"><b>Single Report ($47):</b> One report covering one social network — Instagram or WhatsApp. Delivered by email. 7-day guarantee.<br><br><b>Full Report ($67):</b> Both Instagram and WhatsApp in one complete report. All conversations included. 30-day guarantee.<br><br><b>Lifetime ($97):</b> Unlimited scans of both networks, forever. All tools: deleted messages, locations, TikTok, Messenger, Snapchat, live alerts, evidence PDF, and priority support. 60-day guarantee. The best value for ongoing monitoring.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>How fast do I get results?</span></div><div class="fq-a"><div class="fq-a-in">Immediately. After payment, the system completes the full scan within 2–5 minutes. Your complete report with messages, photos, deleted content, and locations is delivered to your email and available in your dashboard.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Do I need access to their phone?</span></div><div class="fq-a"><div class="fq-a-in">No. You only need their Instagram username or WhatsApp number. That's it. No physical access, no passwords, no installations. Everything is done remotely through our servers.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Is there a money-back guarantee?</span></div><div class="fq-a"><div class="fq-a-in">Yes. Lifetime Access comes with a 60-day money-back guarantee. If for any reason you're not satisfied, we refund your payment — no questions asked.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Can it recover deleted messages and photos?</span></div><div class="fq-a"><div class="fq-a-in">Yes. LoveTrack AI recovers recently deleted messages, photos, and voice notes through cloud backup analysis. Even if they deleted the evidence, our system can retrieve it before it's permanently erased.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Will the charge appear on my bank statement?</span></div><div class="fq-a"><div class="fq-a-in">The charge appears as a discreet description — not as "LoveTrack" or anything related to monitoring. We ensure your privacy as a buyer is fully protected as well.</div></div></div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<div class="live-toast" id="liveToast"></div>
+
+<!-- Email gate (appears over results) -->
+<div class="modal-overlay" id="emailGate">
+  <div class="modal-box eg-box">
+    <!-- sem botão de fechar: e-mail é obrigatório -->
+    <div class="eg-av-wrap"><div class="eg-av" id="egAv"></div><span class="eg-lock">🔒</span></div>
+    <div class="eg-kicker">● Report ready · @<span id="egUser">target</span></div>
+    <h2 class="eg-title">Unlock the <em>full report</em></h2>
+    <div class="eg-chips"><span>💬 <b id="egDm">0</b> chats</span><span>📸 <b id="egPh">0</b> photos</span><span>🗑️ <b id="egDel">0</b> deleted</span></div>
+    <div class="eg-faces" id="egFaces"></div>
+    <input id="iName" class="m-input" type="text" placeholder="Your first name" autocomplete="given-name" style="margin-bottom:10px">
+    <input id="iMail" class="m-input" type="email" placeholder="your@email.com" autocomplete="email" inputmode="email">
+    <button class="m-btn" onclick="GS.submitEmail()">🔓 Unlock My Report →</button>
+    <p class="m-priv">🔒 100% private — the target is never notified</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="exitOv">
+  <div class="modal-box">
+    <div class="ex-ic">⚠️</div>
+    <h2 class="m-title">Wait — your report is about to lock</h2>
+    <p class="m-sub">If you leave now, everything we found on <b id="exUser">@target</b> will be sealed again.</p>
+    <div class="ex-lost" id="exLost"></div>
+    <button class="m-btn" data-plan="complete">🔓 Get Lifetime Access — $97</button>
+    <button class="btn-ghost" data-plan="full" style="margin-top:8px">Get Both Networks — $67</button>
+    <button class="btn-ghost" data-plan="basic" style="margin-top:4px">Get Single Network — $47</button>
+    <button class="ex-no" onclick="GS.closeExit()">No thanks, I'll lose the access</button>
+  </div>
+</div>
+
+<!-- Oferta de saída depois de ver o preço (checkout LoveTrack - BACK REDIRECT $39) -->
+<div class="modal-overlay" id="brOv">
+  <div class="modal-box br-box">
+    <button class="eg-x" onclick="GS.closeBr()" aria-label="Close">×</button>
+    <div class="br-tag">🔥 ONE-TIME OFFER · 42% OFF</div>
+    <h2 class="m-title">Wait — don't leave without the truth</h2>
+    <p class="m-sub">Your report on <b id="brUser">@target</b> is already generated. Unlock it now for 42% off — this discount only exists on this screen.</p>
+    <div class="br-ev"><span>💬 <b id="brDms">0</b> chats</span><span>🗑️ <b id="brDel">0</b> deleted</span><span>📸 <b id="brPh">0</b> photos</span></div>
+    <div class="br-price"><div><s>$67</s><b>$39</b></div><span>One-time Quick Scan · last-chance discount</span></div>
+    <div class="br-tm">⏱ Discount expires in <b id="brTime">10:00</b></div>
+    <a href="#" class="m-btn br-go" data-plan="br">🔓 Yes! Unlock my report for $39</a>
+    <a href="#" class="br-up" data-plan="complete">Want unlimited access + all tools? <b>Get Lifetime for $97 →</b></a>
+    <button class="ex-no" onclick="GS.closeBr()">No thanks, I'll pay full price later</button>
+    <p class="br-note">Quick Scan: recent DMs (last 7 days) + who they talk to most. No money-back guarantee on this offer.</p>
+  </div>
+</div>
+<a href="#" class="br-bar hid" id="brBar" data-plan="br"><span>🔓 Your <b>$39</b> offer is still valid</span><span class="t"><b id="brBarT">--:--</b> · claim →</span></a>
+
+<div class="toast" id="toast"></div>
+
+<script>window.NV_PAGE="planos";</script>
+<script>
+// insta-people.js monta os nomes do acervo na carga: idioma pelo país salvo > fuso horário > idioma do aparelho
+(function(){try{
+  var cc=String(localStorage.getItem('userCountryCode')||'').toUpperCase(),tz='',L=null;
+  try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+  var byCC={BR:'pt',PT:'pt',AO:'pt',MZ:'pt',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',VE:'es',EC:'es',UY:'es',PY:'es',BO:'es',GT:'es',CR:'es',PA:'es',DO:'es',HN:'es',SV:'es',NI:'es',CU:'es',PR:'es',FR:'fr',BE:'fr',LU:'fr',MC:'fr',DE:'de',AT:'de',CH:'de',LI:'de',IT:'it',SM:'it'};
+  if(byCC[cc])L=byCC[cc];
+  else if(/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Araguaina|Maceio|Santarem|Noronha)|^Europe\/Lisbon|^Atlantic\/(Azores|Madeira)/.test(tz))L='pt';
+  else if(/^America\/(Mexico_City|Monterrey|Cancun|Merida|Chihuahua|Tijuana|Hermosillo|Mazatlan|Bogota|Lima|Santiago|Caracas|Guayaquil|La_Paz|Asuncion|Montevideo|Guatemala|Costa_Rica|Panama|Santo_Domingo|Tegucigalpa|El_Salvador|Managua|Havana|Puerto_Rico|Argentina\/)|^Europe\/Madrid|^Atlantic\/Canary/.test(tz))L='es';
+  else if(/^Europe\/(Paris|Brussels|Luxembourg|Monaco)/.test(tz))L='fr';
+  else if(/^Europe\/(Berlin|Vienna|Zurich|Vaduz)/.test(tz))L='de';
+  else if(/^Europe\/Rome/.test(tz))L='it';
+  else{var n=String(navigator.language||'').slice(0,2).toLowerCase();if(/^(pt|es|fr|de|it)$/.test(n))L=n;}
+  if(L)window.__ZS_VPATH='/'+L+'/';
+}catch(e){}})();
+</script>
+<!-- Utmify -->
+<script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+<script src="../../insta-stalker/en/js/pixel-loader.js?v=32"></script>
+<script>try{if(window.__ZS_FAST_PV&&window.sendCAPIEvent)window.sendCAPIEvent('PageView',{},window.__ZS_FAST_PV,{serverOnly:true});}catch(e){}</script>
+<script src="../../insta-stalker/en/js/instagram-api.js" defer></script>
+<script src="../../shared/insta/js/face-gender-detector.js" defer></script>
+<!-- DataProcessor — cópia local (mesmo código do lovetrackinsta.com) -->
+<script src="../../shared/insta/js/insta-people.js?v=37" defer></script>
+<script src="nv.js?v=20261219a"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"197c0bc86fb542a588535f8b826c1c3e","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

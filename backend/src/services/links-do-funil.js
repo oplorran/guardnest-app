@@ -28,6 +28,7 @@ const PADRAO = {
     snapchat: { '*': 'perfectpay' },
     cashclub: { '*': 'perfectpay' },
     vireon: { '*': 'perfectpay' },
+    lovetrack: { '*': 'perfectpay' },
 };
 
 /** Todos os idiomas já abrem no mesmo gateway (CenterPag/PerfectPay). */

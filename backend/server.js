@@ -1593,6 +1593,7 @@ if (fs.existsSync(affPath)) {
         'tinder-spy': ['en'],
         'snap-stalker': ['en'],
         credits: ['en', 'es', 'pt', 'fr', 'it', 'de'],
+        lovetrack: ['en'],
     };
     for (const [canal, langs] of Object.entries(AFF_CANAIS)) {
         for (const lang of langs) {

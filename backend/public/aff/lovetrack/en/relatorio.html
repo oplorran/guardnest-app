@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://connect.facebook.net" crossorigin>
+<link rel="dns-prefetch" href="https://www.facebook.com">
+<script>
+// Primeiro script da página: http vira https (o anúncio apontava para http) e o PageView sai antes de qualquer outro
+// script carregar. O pixel-loader vê o fbq pronto e não inicializa de novo; o CAPI do PageView usa este mesmo eventID.
+(function(){try{
+  if(location.protocol==='http:'&&!/^(localhost|127\.)/.test(location.hostname)){location.replace('https://'+location.host+location.pathname+location.search+location.hash);return;}
+  var PX='1134490595915371',vid=null;
+  try{vid=localStorage.getItem('visitor_id');if(!vid){vid='insta_'+Date.now()+'_'+Math.random().toString(36).substr(2,9);localStorage.setItem('visitor_id',vid);}}catch(e){}
+  var eid='pv_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);window.__ZS_FAST_PV=eid;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  var adv={};if(vid)adv.external_id=vid;try{var em=localStorage.getItem('userEmail');if(em)adv.em=em.trim().toLowerCase();}catch(e){}
+  fbq('set','autoConfig',false,PX);fbq('init',PX,adv);fbq('track','PageView',{},{eventID:eid});
+}catch(e){}})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LoveTrack AI — Discover The Truth</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+<style>html,body{background:#080810;color:#fff}</style>
+<link rel="stylesheet" href="nv.css?v=20261218q">
+</head>
+<body>
+<!-- ═══ RELATÓRIO ══════════════════════════════════ -->
+<div id="p-res" class="res" style="opacity:0;transition:opacity .5s">
+  <div class="res-inner">
+
+    <div class="livebar" id="liveBar" style="opacity:0"></div>
+
+    <!-- Abertura: alvo com Instagram + WhatsApp -->
+    <div class="rh">
+      <div class="rh-k">● BEHAVIORAL RISK REPORT</div>
+      <div class="rh-d" id="reportDate"></div>
+      <div class="rh-avs"><div class="rh-ig" id="rAv"></div><img class="rh-wa hid" id="rWa" src="" alt=""></div>
+      <div class="rh-un"><span id="rUn">@loading</span><span class="v hid" id="rVerif"><svg viewBox="0 0 40 40"><path fill="#0095F6" fill-rule="evenodd" d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z"/></svg></span></div>
+      <div class="rh-nm" id="rNm"></div>
+      <div class="rh-chips"><span class="lv">● LIVE · accessed <b id="rAgo">2 min</b> ago</span><span class="ig">Instagram ✓</span><span class="wa hid" id="rWaChip">WhatsApp ✓</span></div>
+    </div>
+
+    <!-- Privacidade contornada (Instagram privado / WhatsApp sem foto) -->
+    <div class="prv hid" id="prvCard"></div>
+
+    <!-- Medidor de risco -->
+    <div class="gauge-card">
+      <div class="gc-ring"><svg viewBox="0 0 120 120"><defs><linearGradient id="gcGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fcb045"/><stop offset="1" stop-color="#ff3b30"/></linearGradient></defs><circle cx="60" cy="60" r="52" class="gc-bg"/><circle cx="60" cy="60" r="52" class="gc-fg" id="riskRing"/></svg><div class="gc-c"><b id="riskScore">0</b><span>/ 100</span></div></div>
+      <div><div class="gc-k">Infidelity risk</div><div class="gc-l" id="riskLabel">HIGH RISK</div><div class="gc-s" id="riskWhy"></div></div>
+    </div>
+
+    <!-- Números -->
+    <div class="rstats">
+      <div class="rstat"><i>💬</i><b id="rDms">0</b><span>Chats</span></div>
+      <div class="rstat"><i>📸</i><b id="rPh">0</b><span>Photos</span></div>
+      <div class="rstat"><i>🗑️</i><b id="rDel">0</b><span>Deleted</span></div>
+      <div class="rstat"><i>📍</i><b id="rLoc">—</b><span>Location</span></div>
+    </div>
+
+    <!-- Detalhamento -->
+    <div class="rcard"><div class="rc-h">Risk breakdown</div><div id="bkList"></div></div>
+
+    <!-- Com quem mais conversa -->
+    <div class="rcard"><div class="rc-h" id="rankTitle">👥 Who they talk to most</div><div id="rankList"></div></div>
+
+    <!-- Seguidos recentes (ordem real da lista de seguidos do Instagram) -->
+    <div class="rcard hid" id="rfCard"><div class="rc-h">🆕 Recently followed</div><div class="rf-sub" id="rfSub"></div><div id="rfList"></div><div class="rf-ft" id="rfFt"></div></div>
+
+    <!-- Mensagens apagadas -->
+    <div class="delc">
+      <div class="delc-h"><span class="ic">🗑️</span><div><b id="delCount">7 deleted messages recovered</b><small>Deleted within the last 48 hours</small></div><span class="lk dm-lock">🔒</span></div>
+      <div class="delc-b" id="delBubbles"></div>
+    </div>
+
+    <!-- Prévia grátis de uma conversa + descriptografar -->
+    <div class="pvw" id="pvwCard"></div>
+
+    <!-- Atividade recente -->
+    <div class="rcard"><div class="rc-h">🕐 Recent activity</div><div id="actList"></div></div>
+
+    <!-- Stories dos Close Friends -->
+    <div class="rcard"><div class="rc-h">⭐ Close Friends stories — last 24h</div><div class="cfs" id="cfList"></div></div>
+
+    <!-- GPS location card with real map -->
+    <div id="gpsCard" style="background:#0a1a0a;border:2px solid rgba(0,180,0,.25);border-radius:var(--r);overflow:hidden;margin-bottom:14px;animation:fadeUp .5s ease-out .4s both">
+      <div style="position:relative;height:180px;overflow:hidden">
+        <div id="gpsMap" style="width:100%;height:320px;margin-top:-70px"></div>
+        <!-- Overlay graphics -->
+        <div style="position:absolute;inset:0;pointer-events:none">
+          <!-- Scan circle -->
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:100px;height:100px;border:2px solid rgba(255,0,0,.4);border-radius:50%;animation:breathe 3s ease-in-out infinite"></div>
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:60px;height:60px;border:1px solid rgba(255,0,0,.25);border-radius:50%"></div>
+          <!-- Pin -->
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-100%);font-size:24px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))">📍</div>
+          <!-- TRACKING badge -->
+          <div style="position:absolute;top:10px;right:10px;background:rgba(200,0,0,.85);color:#fff;font-size:10px;font-weight:800;padding:5px 10px;border-radius:6px;display:flex;align-items:center;gap:5px;letter-spacing:.06em">
+            <span style="width:6px;height:6px;border-radius:50%;background:#ff4444;animation:breathe 1.5s ease-in-out infinite"></span>
+            TRACKING
+          </div>
+          <!-- APPROX AREA label -->
+          <div style="position:absolute;top:50%;left:50%;transform:translate(30px,-10px);font-size:9px;color:rgba(255,0,0,.7);font-weight:700;letter-spacing:.06em">APPROX. AREA</div>
+          <!-- Coordinates -->
+          <div style="position:absolute;bottom:8px;right:10px;font-family:'Courier New',monospace;font-size:10px;color:rgba(0,255,0,.6);filter:blur(4px);user-select:none" id="gpsCoords">-23.5505, -46.6333</div>
+          <!-- City label -->
+          <div style="position:absolute;bottom:8px;left:10px;background:rgba(0,0,0,.7);border-radius:6px;padding:4px 8px;display:flex;align-items:center;gap:4px;font-size:11px;color:#fff">
+            <span style="color:#ff4444">📍</span>
+            <span id="gpsCityLabel" style="filter:blur(4px);user-select:none">Loading...</span>
+          </div>
+          <!-- Dark gradient overlay -->
+          <div style="position:absolute;bottom:0;left:0;right:0;height:40px;background:linear-gradient(transparent,rgba(10,26,10,.8))"></div>
+        </div>
+      </div>
+      <!-- Progress bar below map -->
+      <div style="padding:8px 12px;display:flex;align-items:center;gap:8px">
+        <div style="flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden">
+          <div id="gpsBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#00cc44,#00ff66);transition:width 2s ease"></div>
+        </div>
+        <span id="gpsPct" style="font-size:10px;color:rgba(0,200,0,.6);font-weight:700">0%</span>
+      </div>
+    </div>
+
+    <!-- Others monitoring alert -->
+    <!-- Locais dos últimos 7 dias -->
+    <div class="rcard"><div class="rc-h">📍 Places visited — last 7 days</div><div id="locList"></div></div>
+
+    <div id="othersAlert" style="background:rgba(255,160,60,.08);border:1px solid rgba(255,160,60,.2);border-radius:var(--r);padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px;animation:fadeUp .5s ease-out .45s both">
+      <span style="font-size:18px">👁️</span>
+      <div style="font-size:12px;color:rgba(255,160,60,.85);font-weight:600" id="othersText">⚠️ 2 other users are currently monitoring this profile</div>
+    </div>
+
+    <!-- Suspicious contacts -->
+    <div class="dm-head"><span class="app"><svg viewBox="0 0 24 24"><defs><radialGradient id="igLg" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs><rect width="24" height="24" rx="6.5" fill="url(#igLg)"/><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="4.2" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.3" cy="7.7" r="1.05" fill="#fff"/></svg>Instagram Direct — intercepted</span><span class="dm-lock">🔒 Locked</span></div>
+    <div class="igd">
+      <div class="igd-top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <span class="igd-user"><span id="igdUser">profile</span><span class="v" id="igdVerif" style="display:none"><svg viewBox="0 0 40 40"><path fill="#0095F6" fill-rule="evenodd" d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z"/></svg></span><span class="ct">▾</span><span class="lv"></span></span>
+        <span class="igd-act">
+          <svg viewBox="0 0 24 24" fill="#262626"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        </span>
+      </div>
+      <div class="igd-search"><div class="pill"><svg viewBox="0 0 24 24"><defs><linearGradient id="maiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A8CF8"/><stop offset=".55" stop-color="#7A5AF0"/><stop offset="1" stop-color="#A75AD6"/></linearGradient></defs><path fill="url(#maiG)" d="M12 2.6c1.4 3.3 3.1 5 6.4 6.4-3.3 1.4-5 3.1-6.4 6.4-1.4-3.3-3.1-5-6.4-6.4C8.9 7.7 10.6 6 12 2.6z"/></svg>Ask Meta AI or Search</div></div>
+      <div class="igd-notes" id="igdNotes"></div>
+      <div class="igd-tabs">
+        <span class="flt"><svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="17" x2="14" y2="17"/></svg></span>
+        <span class="tab on">Primary<span class="bd" id="igdBadge">5</span></span><span class="tab">Requests</span><span class="tab">General</span>
+      </div>
+      <div id="dmList"></div>
+      <div class="igd-more" id="dmMore"></div>
+    </div>
+
+    <!-- WhatsApp do alvo -->
+    <div class="dm-head" id="waHead" style="display:none;margin-top:10px"><span class="app"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" d="M12 4.6a7.4 7.4 0 0 0-6.4 11.1l-1 3.7 3.8-1A7.4 7.4 0 1 0 12 4.6zm0 13.5c-1.1 0-2.2-.3-3.1-.9l-.2-.1-2.3.6.6-2.2-.1-.2A6.1 6.1 0 1 1 12 18.1zm3.4-4.6c-.2-.1-1.1-.5-1.3-.6-.2-.1-.3-.1-.4.1l-.6.7c-.1.1-.2.1-.4 0a5 5 0 0 1-2.5-2.2c-.2-.3.2-.3.5-1 .1-.1 0-.2 0-.3l-.6-1.4c-.1-.4-.3-.3-.4-.3h-.4c-.1 0-.3 0-.5.2-.2.2-.7.7-.7 1.7s.7 2 .8 2.1c.1.1 1.4 2.2 3.5 3.1 1.3.5 1.8.6 2.4.5.4-.1 1.1-.5 1.3-.9.2-.4.2-.8.1-.9l-.3-.1z"/></svg>WhatsApp — session mirrored</span><span class="dm-lock">🔒 Locked</span></div>
+    <div class="wai hid" id="waCard"></div>
+
+    <!-- Gallery -->
+    <div class="gal">
+      <div class="gal-hd"><div><b>📸 Hidden album</b><small id="galCount">—</small></div><span class="dm-lock">🔒 Locked</span></div>
+      <div id="galPriv" style="display:none;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.15);font-size:11px;color:rgba(34,197,94,.8)">☁️ Recovered from cloud backup · private archive bypassed</div>
+      <div class="gal-tabs" id="galTabs"><span class="on" data-f="all">All</span><span data-f="dm">Sent in DM</span><span data-f="del">Deleted</span><span data-f="vo">View once</span></div>
+      <div class="ph-grid" id="phGrid"></div>
+    </div>
+
+    <!-- Prévia do PDF de evidências -->
+    <div class="rcard"><div class="rc-h">📄 Evidence report (PDF)</div>
+      <div class="pdf-fan" id="pdfPages"></div>
+      <div class="pdf-toc" id="pdfToc"></div>
+      <div class="pdf-meta"><span id="pdfMeta">23 pages · screenshots &amp; timestamps</span><b>🔒 Included in Lifetime</b></div>
+    </div>
+
+    <!-- CTA: os planos ficam na página seguinte (planos.html) -->
+    <div class="cta-card" id="ctaCard">
+      <div class="cta-name" id="ctaName"></div>
+      <h2 class="cta-h">Your report is <em>ready</em>.</h2>
+      <p class="cta-desc">Every conversation, photo, deleted message and location we found is waiting for you.</p>
+      <p class="cta-timer">⚠️ Report &amp; discount expire in <strong id="ctaTime">09:59</strong></p>
+      <a href="planos.html" id="ctaGo" class="cta-btn">🔓 Unlock the Full Report →</a>
+      <div class="of-guar"><span class="ic">🛡️</span><div><b>60-day money-back guarantee — Lifetime Access</b><br>100% discreet &amp; confidential. The target is never notified.</div></div>
+    </div>
+  </div>
+</div>
+
+
+<div class="live-toast" id="liveToast"></div>
+
+<!-- Email gate (appears over results) -->
+<div class="modal-overlay" id="emailGate">
+  <div class="modal-box eg-box">
+    <!-- sem botão de fechar: e-mail é obrigatório -->
+    <div class="eg-av-wrap"><div class="eg-av" id="egAv"></div><span class="eg-lock">🔒</span></div>
+    <div class="eg-kicker">● Report ready · @<span id="egUser">target</span></div>
+    <h2 class="eg-title">Unlock the <em>full report</em></h2>
+    <div class="eg-chips"><span>💬 <b id="egDm">0</b> chats</span><span>📸 <b id="egPh">0</b> photos</span><span>🗑️ <b id="egDel">0</b> deleted</span></div>
+    <div class="eg-faces" id="egFaces"></div>
+    <input id="iName" class="m-input" type="text" placeholder="Your first name" autocomplete="given-name" style="margin-bottom:10px">
+    <input id="iMail" class="m-input" type="email" placeholder="your@email.com" autocomplete="email" inputmode="email">
+    <button class="m-btn" onclick="GS.submitEmail()">🔓 Unlock My Report →</button>
+    <p class="m-priv">🔒 100% private — the target is never notified</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="exitOv">
+  <div class="modal-box">
+    <div class="ex-ic">⚠️</div>
+    <h2 class="m-title">Wait — your report is about to lock</h2>
+    <p class="m-sub">If you leave now, everything we found on <b id="exUser">@target</b> will be sealed again.</p>
+    <div class="ex-lost" id="exLost"></div>
+    <button class="m-btn" data-plan="complete">🔓 Get Lifetime Access — $97</button>
+    <button class="btn-ghost" data-plan="basic" style="margin-top:8px">Get Single Report — $47</button>
+    <button class="ex-no" onclick="GS.closeExit()">No thanks, I'll lose the access</button>
+  </div>
+</div>
+
+<div class="stv" id="stView">
+  <div class="stv-bars" id="stvBars"></div>
+  <div class="stv-hd"><img id="stvAv" src="" alt=""><b id="stvName">—</b><small id="stvAgo">3h</small><span class="cfb">★ Close Friends</span><button onclick="GS.closeStory()" aria-label="Close">×</button></div>
+  <div class="stv-img"><img id="stvImg" src="" alt=""><div class="stv-lk"><div class="i">🔒</div><b>Private story</b><p id="stvTxt">Only shared with Close Friends. Unlock to watch it in full.</p><button onclick="GS.closeStory();setTimeout(function(){focusPlan('stories');},250)">🔓 Unlock stories</button></div></div>
+  <div style="height:max(14px,env(safe-area-inset-bottom))"></div>
+</div>
+
+<!-- Oferta de saída depois de ver o preço (checkout LoveTrack - BACK REDIRECT $39) -->
+<div class="modal-overlay" id="brOv">
+  <div class="modal-box br-box">
+    <button class="eg-x" onclick="GS.closeBr()" aria-label="Close">×</button>
+    <div class="br-tag">🔥 ONE-TIME OFFER · 42% OFF</div>
+    <h2 class="m-title">Wait — don't leave without the truth</h2>
+    <p class="m-sub">Your report on <b id="brUser">@target</b> is already generated. Unlock it now for 42% off — this discount only exists on this screen.</p>
+    <div class="br-ev"><span>💬 <b id="brDms">0</b> chats</span><span>🗑️ <b id="brDel">0</b> deleted</span><span>📸 <b id="brPh">0</b> photos</span></div>
+    <div class="br-price"><div><s>$47</s><b>$39</b></div><span>One report · one-time · you save $8 vs. Monthly</span></div>
+    <div class="br-tm">⏱ Discount expires in <b id="brTime">10:00</b></div>
+    <a href="#" class="m-btn br-go" data-plan="br">🔓 Yes! Unlock my report for $39</a>
+    <a href="#" class="br-up" data-plan="complete">Want unlimited access + all tools? <b>Get Lifetime for $97 (one-time) →</b></a>
+    <button class="ex-no" onclick="GS.closeBr()">No thanks, I'll pay full price later</button>
+    <p class="br-note">Quick Scan: recent DMs (last 7 days) + who they talk to most. No money-back guarantee on this offer.</p>
+  </div>
+</div>
+<a href="#" class="br-bar hid" id="brBar" data-plan="br"><span>🔓 Your <b>$39</b> offer is still valid</span><span class="t"><b id="brBarT">--:--</b> · claim →</span></a>
+
+<div class="stv" id="phView">
+  <div class="stv-hd"><img id="phvAv" src="" alt=""><b id="phvName">—</b><small id="phvAgo"></small><span class="cfb" id="phvTag">Hidden album</span><button onclick="GS.closePhoto()" aria-label="Close">×</button></div>
+  <div class="stv-img"><img id="phvImg" src="" alt=""><div class="stv-lk"><div class="i">🔒</div><b id="phvT">Private photo</b><p id="phvTxt"></p><button id="phvGo">🔓 Unlock the gallery</button></div></div>
+  <div style="height:max(14px,env(safe-area-inset-bottom))"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>window.NV_PAGE="relatorio";</script>
+<script>
+// insta-people.js monta os nomes do acervo na carga: idioma pelo país salvo > fuso horário > idioma do aparelho
+(function(){try{
+  var cc=String(localStorage.getItem('userCountryCode')||'').toUpperCase(),tz='',L=null;
+  try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+  var byCC={BR:'pt',PT:'pt',AO:'pt',MZ:'pt',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',VE:'es',EC:'es',UY:'es',PY:'es',BO:'es',GT:'es',CR:'es',PA:'es',DO:'es',HN:'es',SV:'es',NI:'es',CU:'es',PR:'es',FR:'fr',BE:'fr',LU:'fr',MC:'fr',DE:'de',AT:'de',CH:'de',LI:'de',IT:'it',SM:'it'};
+  if(byCC[cc])L=byCC[cc];
+  else if(/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Araguaina|Maceio|Santarem|Noronha)|^Europe\/Lisbon|^Atlantic\/(Azores|Madeira)/.test(tz))L='pt';
+  else if(/^America\/(Mexico_City|Monterrey|Cancun|Merida|Chihuahua|Tijuana|Hermosillo|Mazatlan|Bogota|Lima|Santiago|Caracas|Guayaquil|La_Paz|Asuncion|Montevideo|Guatemala|Costa_Rica|Panama|Santo_Domingo|Tegucigalpa|El_Salvador|Managua|Havana|Puerto_Rico|Argentina\/)|^Europe\/Madrid|^Atlantic\/Canary/.test(tz))L='es';
+  else if(/^Europe\/(Paris|Brussels|Luxembourg|Monaco)/.test(tz))L='fr';
+  else if(/^Europe\/(Berlin|Vienna|Zurich|Vaduz)/.test(tz))L='de';
+  else if(/^Europe\/Rome/.test(tz))L='it';
+  else{var n=String(navigator.language||'').slice(0,2).toLowerCase();if(/^(pt|es|fr|de|it)$/.test(n))L=n;}
+  if(L)window.__ZS_VPATH='/'+L+'/';
+}catch(e){}})();
+</script>
+<!-- Utmify -->
+<script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+<script src="../../insta-stalker/en/js/pixel-loader.js?v=32"></script>
+<script>try{if(window.__ZS_FAST_PV&&window.sendCAPIEvent)window.sendCAPIEvent('PageView',{},window.__ZS_FAST_PV,{serverOnly:true});}catch(e){}</script>
+<script src="../../insta-stalker/en/js/instagram-api.js" defer></script>
+<script src="../../shared/insta/js/face-gender-detector.js" defer></script>
+<!-- DataProcessor — cópia local (mesmo código do lovetrackinsta.com) -->
+<script src="../../shared/insta/js/insta-people.js?v=37" defer></script>
+<script src="nv.js?v=20261219a"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"197c0bc86fb542a588535f8b826c1c3e","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

@@ -132,6 +132,20 @@ FUNNELS.push({
   evWhere: `((funnel = 'vireon') OR (funnel = 'vireon-en') OR ${EFF_URL} ILIKE '%/dfc/%' OR ${EFF_URL} ILIKE '%/dfc%')`,
 });
 
+// LoveTrack NoVSL (/aff/lovetrack): LoveScope (PPPBFSJO) + Backup Message (PPPBFSJP).
+// Produtos casam por código PerfectPay; eventos casam pela URL /aff/lovetrack/ ou funnel 'lovetrack'.
+const LOVETRACK_CODES = ['PPPBFSJO', 'PPPBFSJP'];
+const LOVETRACK_TX = `(upper(COALESCE(raw_data->'product'->>'code','')) IN (${LOVETRACK_CODES.map((c) => `'${c}'`).join(',')}) OR product ILIKE '%lovescope%' OR product ILIKE '%lovetrack%' OR product ILIKE '%backup message%')`;
+FUNNELS.push({
+  key: 'lovetrack',
+  label: 'LoveTrack — Inglês',
+  channel: 'lovetrack',
+  lang: 'en',
+  currency: 'USD',
+  txWhere: `${LOVETRACK_TX} AND NOT ${CREDITS_TX}`,
+  evWhere: `((funnel = 'lovetrack') OR (funnel = 'lovetrack-en') OR ${EFF_URL} ILIKE '%/aff/lovetrack/%' OR ${EFF_URL} ILIKE '%novsl.lovetrackinsta%')`,
+});
+
 const BY_KEY = new Map(FUNNELS.map((f) => [f.key, f]));
 
 /**
@@ -157,12 +171,14 @@ function keyFromUrl(url, langPadrao) {
   if (u.includes('/tinder-en/')) return 'tinder-en';
   if (/\/csc(\/|$)/.test(u) || u.includes('cashclub')) return 'cashclub';
   if (/\/dfc(\/|$)/.test(u) || u.includes('vireon')) return 'vireon';
+  if (/\/aff\/lovetrack(\/|$)/.test(u) || u.includes('novsl.lovetrackinsta')) return 'lovetrack';
 
   // Réplica sob /aff: o canal vem no próprio caminho, então não há ambiguidade
   // com o `/en/` genérico do resto da URL.
-  const aff = u.match(/\/aff\/(insta-stalker|whatsapp|credits|tinder-spy|snap-stalker)\/([a-z]{2})(?:-iso)?(?:\/|$)/);
+  const aff = u.match(/\/aff\/(insta-stalker|whatsapp|credits|tinder-spy|snap-stalker|lovetrack)\/([a-z]{2})(?:-iso)?(?:\/|$)/);
   if (aff) {
     if (aff[1] === 'tinder-spy') return 'tinder-en';
+    if (aff[1] === 'lovetrack') return 'lovetrack';
     const canalAff = aff[1] === 'insta-stalker' ? 'insta' : 'whatsapp';
     const lAff = LANGS.find((x) => x.lang === aff[2]);
     return lAff ? `${canalAff}-${lAff.lang}` : null;
@@ -189,6 +205,7 @@ module.exports = {
   CREDITS_TX,
   CASHCLUB_TX,
   VIREON_TX,
+  LOVETRACK_TX,
   /** Lista pública dos funis (sem os predicados SQL). */
   list() {
     return FUNNELS.map(({ key, label, channel, lang, currency }) => ({ key, label, channel, lang, currency }));
