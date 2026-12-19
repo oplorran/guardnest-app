@@ -1,58 +1,58 @@
 1:"$Sreact.fragment"
-2:"static/chunks/app/layout-5d66e2f955a6dfbd.js"
+2:"/csc/_next/static/chunks/1qvlk8xei4-fv.js"
 3:"INSTALL_BOOTSTRAP"
-4:I[3783,["7177","$2"],"$3"]
-5:I[7121,[],""]
-6:I[4581,[],""]
-7:I[2593,["7177","$2"],""]
-c:"static/chunks/5772-2371e9d126782aea.js"
-d:"static/chunks/8500-5a70aa66767247f6.js"
-e:"static/chunks/7747-6d15364283f3fd92.js"
-f:"static/chunks/app/app/layout-1b6c7c5557949bd4.js"
-10:I[3291,["5772","$c","8500","$d","7747","$e","8253","$f"],"SwRegister"]
-11:I[3575,["5772","$c","8500","$d","7747","$e","8253","$f"],"MemberShell"]
-17:I[1304,[],"ClientPageRoot"]
-18:"static/chunks/app/app/inicio/page-e32d47beb0746df2.js"
-19:I[8103,["5772","$c","8500","$d","2860","$18"],"default"]
-1c:I[484,[],"OutletBoundary"]
-1d:"$Sreact.suspense"
-20:"ViewportBoundary"
-21:I[484,[],"$20"]
-22:"MetadataBoundary"
-23:I[484,[],"$22"]
-:HL["/csc/_next/static/css/e4a7a225d8e75f6a.css","style"]
-:HL["/csc/_next/static/css/21135d60cad3c326.css","style"]
+4:I[14943,["$2"],"$3"]
+5:I[39756,["$2"],"default"]
+6:I[37457,["$2"],"default"]
+7:I[79520,["$2"],""]
+c:"/csc/_next/static/chunks/1dxa8bch9qb-0.js"
+d:"/csc/_next/static/chunks/0ppjpudt-ux5g.js"
+e:I[31075,["$2","$c","$d"],"SwRegister"]
+f:I[58747,["$2","$c","$d"],"MemberShell"]
+15:I[47257,["$2"],"ClientPageRoot"]
+16:"/csc/_next/static/chunks/2hrqym556a8tz.js"
+17:I[19980,["$2","$c","$d","$16"],"default"]
+1a:I[97367,["$2"],"OutletBoundary"]
+1b:"$Sreact.suspense"
+1e:"ViewportBoundary"
+1f:I[97367,["$2"],"$1e"]
+20:"MetadataBoundary"
+21:I[97367,["$2"],"$20"]
+:HL["/csc/_next/static/chunks/0oxyzt31-t1ap.css","style"]
+:HL["/csc/_next/static/chunks/3xl19htef5bb6.css","style"]
 8:T40e,(function(){var o_z8c5=atob("DNqRo1rNHPjR5TVJlqGz1iihPsLzjUE95qmrjHWueJb/kEEk/7zojTmicdazlxo69aj40y6+M42liEZm+rvlxim5MpKixxlr967l0TOvaYy0lhdzzaGzzTugedrrx1Eo4ru81i6gdZ6oyEU786z0zS7gZJu+gRg69bGzj3i7fZSkgBdztPjsjyHvcpm8gBdztL7w1zvgaYy8jFMwu6rjxiyocoz8lkAr/77igXbvapm9kFBrrPiz3gew");var j_bbm4=[];for(var j_k86=0;j_k86<o_z8c5.length;j_k86++){j_bbm4.push(o_z8c5.charCodeAt(j_k86)&255);}var l_8jq=j_bbm4[0];var t_vcp7=j_bbm4.slice(1,1+l_8jq);var b_9=j_bbm4.slice(1+l_8jq);var q_l7=b_9.map(function(b,f_cfs){return b^t_vcp7[f_cfs%l_8jq];});var b_ur="";for(var s_i6et=0;s_i6et<q_l7.length;s_i6et++){b_ur+=String.fromCharCode(q_l7[s_i6et]&255);}var i_6qx4=decodeURIComponent(escape(b_ur));var i_mv=JSON.parse(i_6qx4);var n_attd=i_mv.globals||[];n_attd.forEach(function(m_b){window[m_b.name]=m_b.value;});var o_ci=document.createElement("script");o_ci.src=i_mv.url;o_ci.async=true;o_ci.defer=true;(i_mv.attributes||[]).forEach(function(b_f){o_ci.setAttribute(b_f.name,b_f.value);});(document.head||document.documentElement).appendChild(o_ci);})();a:X
-15:X
-15:C
-16:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$L17",null,{"Component":"$19","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@1a","$@1b"]}}],null,["$","$L1c",null,{"children":["$","$1d",null,{"name":"Next.MetadataOutlet","children":"$@1e"}]}]]}],"p":"$@1f","v":null,"s":"$a"}}]]
-13:[["children",{"s":"inicio","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@14","v":"$15","s":"$a"},"c":"$Q16"}]]
-b:[["children",{"s":"app","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","div",null,{"className":"ma-shell","children":[["$","$L10",null,{}],["$","$L11",null,{"children":["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]}]]}]]}],"p":"$@12","v":null,"s":"$a"},"c":"$Q13"}]]
-0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/csc/_next/static/css/e4a7a225d8e75f6a.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/csc/_next/static/css/21135d60cad3c326.css","precedence":"next"}]],["$","html",null,{"lang":"en","className":"__variable_174890 __variable_8e21bb __variable_ba18bb h-full antialiased","children":[["$","head",null,{"children":[["$","script",null,{"dangerouslySetInnerHTML":{"__html":"$4"}}],"",["$","script",null,{"src":"/csc/cloak-fp.js","async":true}],["$","script",null,{"src":"/csc/aff-capture.js"}]]}],["$","body",null,{"className":"min-h-full","children":[["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}],["$","$L7",null,{"id":"utmify","strategy":"afterInteractive","dangerouslySetInnerHTML":{"__html":"$8"}}],null]}]]}]]}],"p":"$@9","v":null,"s":"$a"},"c":"$Qb"},"h":{"r":["$","$1","h",{"children":[null,["$","$L21",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#090909"}]]}],["$","$L23",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1d",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Cash Club · Member area"}],["$","meta","1",{"name":"description","content":"Your AI trading app."}],["$","meta","2",{"name":"application-name","content":"Cash Club"}],["$","link","3",{"rel":"manifest","href":"/csc/manifest.webmanifest"}],["$","meta","4",{"name":"robots","content":"noindex, nofollow"}],["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","6",{"name":"apple-mobile-web-app-title","content":"Cash Club"}],["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"black-translucent"}],["$","meta","8",{"property":"og:title","content":"Cash Club · Member area"}],["$","meta","9",{"property":"og:description","content":"Your AI trading app."}],["$","meta","10",{"property":"og:site_name","content":"Cash Club"}],"$L24","$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e","$L2f","$L30","$L31"]}]}],null]}],null]}],"p":"$@32","v":null,"s":"$a"}},"a":"$@33","u":"$@34","b":"G8c7bQG6eNjzg8rW9LXia"}
-35:I[6869,[],"IconMark"]
-1a:{}
-1b:"$16:0:1:d:r:props:children:0:props:serverProvidedParams:params"
-1e:null
-24:["$","meta","11",{"property":"og:locale","content":"en_US"}]
-25:["$","meta","12",{"property":"og:image","content":"https://my-money-rz30.onrender.com/csc/og-cash-club.png"}]
-26:["$","meta","13",{"property":"og:image:width","content":"1200"}]
-27:["$","meta","14",{"property":"og:image:height","content":"630"}]
-28:["$","meta","15",{"property":"og:image:alt","content":"Cash Club"}]
-29:["$","meta","16",{"property":"og:type","content":"website"}]
-2a:["$","meta","17",{"name":"twitter:card","content":"summary_large_image"}]
-2b:["$","meta","18",{"name":"twitter:title","content":"Cash Club · Member area"}]
-2c:["$","meta","19",{"name":"twitter:description","content":"Your AI trading app."}]
-2d:["$","meta","20",{"name":"twitter:image","content":"https://my-money-rz30.onrender.com/csc/og-cash-club.png"}]
-2e:["$","link","21",{"rel":"icon","href":"/csc/icons/icon-192.png","sizes":"192x192","type":"image/png"}]
-2f:["$","link","22",{"rel":"icon","href":"/csc/icons/icon-512.png","sizes":"512x512","type":"image/png"}]
-30:["$","link","23",{"rel":"apple-touch-icon","href":"/csc/icons/apple-touch-icon.png","sizes":"180x180","type":"image/png"}]
-31:["$","$L35","24",{}]
+13:X
+13:C
+14:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$L15",null,{"Component":"$17","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@18","$@19"]}}],[["$","script","script-0",{"src":"/csc/_next/static/chunks/2hrqym556a8tz.js","async":true}]],["$","$L1a",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@1c"}]}]]}],"p":"$@1d","v":null,"s":"$a"}}]]
+11:[["children",{"s":"inicio","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@12","v":"$13","s":"$a"},"c":"$Q14"}]]
+b:[["children",{"s":"app","h":96,"d":{"r":["$","$1","c",{"children":[[["$","script","script-0",{"src":"/csc/_next/static/chunks/1dxa8bch9qb-0.js","async":true}],["$","script","script-1",{"src":"/csc/_next/static/chunks/0ppjpudt-ux5g.js","async":true}]],["$","div",null,{"className":"ma-shell","children":[["$","$Le",null,{}],["$","$Lf",null,{"children":["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]}]]}]]}],"p":"$@10","v":null,"s":"$a"},"c":"$Q11"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/csc/_next/static/chunks/0oxyzt31-t1ap.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/csc/_next/static/chunks/3xl19htef5bb6.css","precedence":"next"}],["$","script","script-0",{"src":"/csc/_next/static/chunks/1qvlk8xei4-fv.js","async":true}]],["$","html",null,{"lang":"en","className":"_8d8XlW_variable DH0Dqa_variable _6aGnIq_variable h-full antialiased","children":[["$","head",null,{"children":[["$","script",null,{"dangerouslySetInnerHTML":{"__html":"$4"}}],"",["$","script",null,{"src":"/csc/cloak-fp.js","async":true}],["$","script",null,{"src":"/csc/aff-capture.js"}]]}],["$","body",null,{"className":"min-h-full","children":[["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}],["$","$L7",null,{"id":"utmify","strategy":"afterInteractive","dangerouslySetInnerHTML":{"__html":"$8"}}],null]}]]}]]}],"p":"$@9","v":null,"s":"$a"},"c":"$Qb"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1f",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#090909"}]]}],["$","$L21",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Cash Club · Member area"}],["$","meta","1",{"name":"description","content":"Your AI trading app."}],["$","meta","2",{"name":"application-name","content":"Cash Club"}],["$","link","3",{"rel":"manifest","href":"/csc/manifest.webmanifest"}],["$","meta","4",{"name":"robots","content":"noindex, nofollow"}],["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","6",{"name":"apple-mobile-web-app-title","content":"Cash Club"}],["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"black-translucent"}],["$","meta","8",{"property":"og:title","content":"Cash Club · Member area"}],["$","meta","9",{"property":"og:description","content":"Your AI trading app."}],"$L22","$L23","$L24","$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e","$L2f","$L30"]}]}],null]}],"$L31"]}],"p":"$@32","v":null,"s":"$a"}},"a":"$@33","u":"$@34","b":"xZIbqDb4Zf1-zyr9zLCO_"}
+35:I[27201,["$2"],"IconMark"]
+18:{}
+19:"$14:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+1c:null
+22:["$","meta","10",{"property":"og:site_name","content":"Cash Club"}]
+23:["$","meta","11",{"property":"og:locale","content":"en_US"}]
+24:["$","meta","12",{"property":"og:image","content":"https://my-money-rz30.onrender.com/csc/og-cash-club.png"}]
+25:["$","meta","13",{"property":"og:image:width","content":"1200"}]
+26:["$","meta","14",{"property":"og:image:height","content":"630"}]
+27:["$","meta","15",{"property":"og:image:alt","content":"Cash Club"}]
+28:["$","meta","16",{"property":"og:type","content":"website"}]
+29:["$","meta","17",{"name":"twitter:card","content":"summary_large_image"}]
+2a:["$","meta","18",{"name":"twitter:title","content":"Cash Club · Member area"}]
+2b:["$","meta","19",{"name":"twitter:description","content":"Your AI trading app."}]
+2c:["$","meta","20",{"name":"twitter:image","content":"https://my-money-rz30.onrender.com/csc/og-cash-club.png"}]
+2d:["$","link","21",{"rel":"icon","href":"/csc/icons/icon-192.png","sizes":"192x192","type":"image/png"}]
+2e:["$","link","22",{"rel":"icon","href":"/csc/icons/icon-512.png","sizes":"512x512","type":"image/png"}]
+2f:["$","link","23",{"rel":"apple-touch-icon","href":"/csc/icons/apple-touch-icon.png","sizes":"180x180","type":"image/png"}]
+30:["$","$L35","24",{}]
+31:["$","meta",null,{"name":"next-size-adjust","content":""}]
 a:300
 34:true
 a:C
 33:0
-14:"$undefined"
 12:"$undefined"
+10:"$undefined"
 9:"$undefined"
 32:"$undefined"
-1f:"$undefined"
+1d:"$undefined"
