@@ -254,7 +254,7 @@ export function checkoutUrl(
   return comAff(url.toString(), opts.aff);
 }
 
-/** Cookies/sinais de Meta e o visitor_id da sessão, quando existem. */
+/** Cookies/sinais de Meta, UTMs da sessão e o visitor_id, quando existem. */
 function sinaisDeMeta(): Record<string, string> {
   if (typeof window === "undefined") return {};
   const url = new URLSearchParams(window.location.search);
@@ -274,6 +274,17 @@ function sinaisDeMeta(): Record<string, string> {
   if (fbp) out.fbp = fbp;
   if (fbclid) out.fbclid = fbclid;
   if (sck) out.sck = sck;
+
+  // UTMs: capturados pelo aff-capture.js na entrada e guardados em sessionStorage.
+  // A URL atual tem prioridade (deep-link com UTMs diferentes).
+  const UTMS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "atk"] as const;
+  try {
+    for (const k of UTMS) {
+      const v = url.get(k) || sessionStorage.getItem(`cc_${k}`) || "";
+      if (v) out[k] = v;
+    }
+  } catch { /* modo privado */ }
+
   return out;
 }
 
