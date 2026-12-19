@@ -302,7 +302,7 @@
   .pp-overlay.hidden{display:none}
   .pp-caixa{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;
     background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-  .pp-topo{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+  .pp-topo{position:relative;padding:16px 40px 12px 18px;border-bottom:1px solid var(--line)}
   .pp-topo h3{margin:0 0 4px;font-size:17px;font-weight:700;color:var(--txt)}
   .pp-topo p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
   .pp-corpo{overflow-y:auto;padding:12px 18px;flex:1}
@@ -320,6 +320,18 @@
   .pp-roda{padding:12px 18px 16px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}
   .pp-roda .btn{flex:1}
   .pp-roda .pp-msg{font-size:12px;color:var(--muted);flex:1}
+  .pp-roda .btn.sec{flex:none;min-width:auto}
+  .pp-fechar{position:absolute;top:12px;right:14px;background:none;border:0;font-size:22px;
+    line-height:1;color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:6px}
+  .pp-fechar:hover{color:var(--txt);background:var(--hover)}
+  .pp-sel{margin:10px 0 0;width:100%;padding:8px 10px;font-size:14px;background:var(--field);
+    border:1px solid var(--line);color:var(--txt);border-radius:10px;font-family:inherit}
+  .pp-sel.hidden{display:none}
+  .dom-ofertas{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
+  .dom-ofertas .tag{font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;
+    background:var(--info-bg);color:var(--info-txt);border:1px solid var(--info-line)}
+  .dom-ofertas .tag.vazio{background:var(--warn-bg);color:var(--warn-txt);border-color:var(--warn-line);
+    font-weight:500;font-style:italic}
   .foot{color:var(--muted2);font-size:12px;margin-top:26px;text-align:center}
   .secao{font-size:22px;font-weight:700;letter-spacing:-.3px;text-transform:none;
     color:var(--txt);margin:0 0 16px}
@@ -697,12 +709,15 @@
        aria-labelledby="ppTitulo" aria-describedby="ppDesc">
     <div class="pp-caixa">
       <div class="pp-topo">
-        <h3 id="ppTitulo">Quais produtos rodam neste domínio?</h3>
+        <button class="pp-fechar" id="ppFechar" type="button" aria-label="Fechar">&times;</button>
+        <h3 id="ppTitulo">Ofertas deste domínio</h3>
         <p id="ppDesc"></p>
+        <select class="pp-sel hidden" id="ppSel" aria-label="Domínio"></select>
       </div>
       <div class="pp-corpo" id="ppCorpo"></div>
       <div class="pp-roda">
         <span class="pp-msg" id="ppMsg"></span>
+        <button class="btn sec" id="ppCancelar" type="button">Cancelar</button>
         <button class="btn" id="ppSalvar" type="button">Salvar</button>
       </div>
     </div>
@@ -1194,12 +1209,19 @@
     box.innerHTML = "";
     itens.forEach(function(item){
       var linha = el("div", "dom-item");
+      linha.setAttribute("data-host", item.host);
       var topo = el("div", "topo");
       topo.appendChild(el("div", "host", item.host));
       var st = el("span", "st " + (item.status === "ativo" ? "ativo" : "pendente"),
         item.status === "ativo" ? "Ativo" : "Pendente");
       topo.appendChild(st);
       var acoes = el("div", "acoes");
+      if (item.status === "ativo" && String(item.pixel_id || "").trim()){
+        var ofe = el("button", "btn sec mini js-ofertas", "⚙ Ofertas");
+        ofe.type = "button";
+        ofe.setAttribute("data-host", item.host);
+        acoes.appendChild(ofe);
+      }
       if (item.status !== "ativo"){
         var ver = el("button", "btn sec mini js-ver", "Verificar");
         ver.type = "button";
@@ -1212,6 +1234,11 @@
       acoes.appendChild(rem);
       topo.appendChild(acoes);
       linha.appendChild(topo);
+      if (item.status === "ativo" && String(item.pixel_id || "").trim()){
+        var ofertas = el("div", "dom-ofertas");
+        ofertas.setAttribute("data-host", item.host);
+        linha.appendChild(ofertas);
+      }
       var pix = el("div", "dom-pixel");
       var campo = document.createElement("input");
       campo.type = "text";
@@ -1274,7 +1301,10 @@
       return;
     }
     var itens = dominiosDe(d);
+    if (d && d.produtos_pixel) PP_MAPA = d.produtos_pixel;
     pintaListaDominios(itens);
+    if (!PP_FUNIS) carregaCatalogo().then(function(){ pintaBadgesTodos(); });
+    else pintaBadgesTodos();
     pintaChecagem(d.checagem ? d : null);
     guardaBases(d);
     var ativos = itens.filter(function(x){ return x.status === "ativo"; }).length;
@@ -1340,6 +1370,73 @@
     document.getElementById("ppOverlay").classList.add("hidden");
   }
 
+  function pintaBadgesDeHost(container, host){
+    container.innerHTML = "";
+    var funis = PP_FUNIS || [];
+    if (!funis.length) return;
+    var encontrou = false;
+    funis.forEach(function(f){
+      var temAqui = f.codigos.some(function(c){ return PP_MAPA[c] === host; });
+      if (temAqui){
+        container.appendChild(el("span", "tag", f.label));
+        encontrou = true;
+      }
+    });
+    if (!encontrou){
+      container.appendChild(el("span", "tag vazio", "Nenhuma oferta atribuída"));
+    }
+  }
+
+  function pintaBadgesTodos(){
+    document.querySelectorAll(".dom-ofertas[data-host]").forEach(function(div){
+      pintaBadgesDeHost(div, div.getAttribute("data-host"));
+    });
+  }
+
+  function renderPopupCorpo(host){
+    var funis = PP_FUNIS || [];
+    var corpo = document.getElementById("ppCorpo");
+    corpo.innerHTML = "";
+    document.getElementById("ppMsg").textContent = "";
+    document.getElementById("ppTitulo").textContent = "Ofertas em " + host;
+    document.getElementById("ppDesc").textContent =
+      "Marque as ofertas que você anuncia neste domínio. Todos os produtos da oferta marcada passam a usar o pixel deste domínio.";
+    var principais = funis.filter(function(f){ return f.key !== "outros"; });
+    var outros = funis.filter(function(f){ return f.key === "outros"; });
+    function grupo(titulo, lista){
+      if (!lista.length) return;
+      corpo.appendChild(el("div", "pp-grupo", titulo));
+      lista.forEach(function(f){
+        var linha = el("div", "pp-item");
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.id = "pp_funil_" + f.key;
+        cb.value = f.key;
+        cb.checked = f.codigos.some(function(c){ return PP_MAPA[c] === host; });
+        var lab = document.createElement("label");
+        lab.htmlFor = cb.id;
+        var rotulo = f.key === "outros" ? "Créditos e produtos avulsos" : f.label;
+        lab.appendChild(document.createTextNode(rotulo));
+        lab.appendChild(el("span", "pp-cod",
+          f.codigos.length + (f.codigos.length > 1 ? " códigos" : " código")
+          + (f.vendas ? " · " + f.vendas + " vendas" : "")));
+        var emOutro = {};
+        f.codigos.forEach(function(c){
+          if (PP_MAPA[c] && PP_MAPA[c] !== host) emOutro[PP_MAPA[c]] = true;
+        });
+        Object.keys(emOutro).forEach(function(h){
+          lab.appendChild(el("span", "pp-aviso",
+            "Parte desta oferta está em " + h + " — marcar aqui move para " + host));
+        });
+        linha.appendChild(cb);
+        linha.appendChild(lab);
+        corpo.appendChild(linha);
+      });
+    }
+    grupo("Ofertas por funil", principais);
+    grupo("Créditos e avulsos", outros);
+  }
+
   function ppPendentes(d){
     // Só cobra o popup quando NENHUM domínio ativo com pixel tem oferta
     // declarada. Basta o afiliado atribuir uma oferta a um domínio para o
@@ -1357,73 +1454,43 @@
     return jaTem ? [] : [ativos[0]];
   }
 
-  function abrePopupPendente(d, forcar){
+  function abrePopupPendente(d, forcar, hostAlvo){
     if (!d || d.ok === false) return;
-    var pendentes = ppPendentes(d);
-    if (!pendentes.length){
-      if (!forcar) return;
-      var ativos = dominiosDe(d).filter(function(x){
-        return x.status === "ativo" && String(x.pixel_id || "").trim();
-      });
-      if (!ativos.length) return;
-      pendentes = [ativos[0]];
-    }
-    var host = pendentes[0].host;
-    PP_HOST = host;
-    PP_MAPA = (d && d.produtos_pixel) || {};
-    carregaCatalogo().then(function(funis){
-      if (!funis.length){
-        fechaPopupProdutos();
-        return;
-      }
-      var corpo = document.getElementById("ppCorpo");
-      corpo.innerHTML = "";
-      var msg = document.getElementById("ppMsg");
-      msg.textContent = pendentes.length > 1
-        ? "Faltam " + pendentes.length + " domínios. Comece por " + host + "."
-        : "";
-      document.getElementById("ppTitulo").textContent = "Quais ofertas rodam em " + host + "?";
-      document.getElementById("ppDesc").textContent =
-        "Cada oferta é um funil (ex.: Instagram — Inglês). Marque as ofertas que você anuncia com este domínio — todos os produtos daquela oferta passam a entregar a venda neste pixel.";
-
-      var principais = funis.filter(function(f){ return f.key !== "outros"; });
-      var outros = funis.filter(function(f){ return f.key === "outros"; });
-      function grupo(titulo, itens){
-        if (!itens.length) return;
-        corpo.appendChild(el("div", "pp-grupo", titulo));
-        itens.forEach(function(f){
-          var linha = el("div", "pp-item");
-          var cb = document.createElement("input");
-          cb.type = "checkbox";
-          cb.id = "pp_funil_" + f.key;
-          cb.value = f.key;
-          cb.checked = f.codigos.some(function(c){ return PP_MAPA[c] === host; });
-          var lab = document.createElement("label");
-          lab.htmlFor = cb.id;
-          var rotulo = f.key === "outros" ? "Créditos e produtos avulsos" : f.label;
-          lab.appendChild(document.createTextNode(rotulo));
-          lab.appendChild(el("span", "pp-cod",
-            f.codigos.length + (f.codigos.length > 1 ? " códigos" : " código")
-            + (f.vendas ? " · " + f.vendas + " vendas" : "")));
-          var emOutro = {};
-          f.codigos.forEach(function(c){
-            if (PP_MAPA[c] && PP_MAPA[c] !== host) emOutro[PP_MAPA[c]] = true;
-          });
-          Object.keys(emOutro).forEach(function(h){
-            lab.appendChild(el("span", "pp-aviso",
-              "Parte desta oferta já está em " + h + " — marcar aqui move para " + host));
-          });
-          linha.appendChild(cb);
-          linha.appendChild(lab);
-          corpo.appendChild(linha);
-        });
-      }
-      grupo("Ofertas por funil", principais);
-      grupo("Créditos e avulsos", outros);
-      document.getElementById("ppOverlay").classList.remove("hidden");
-    }).catch(function(){
-      fechaPopupProdutos();
+    var ativos = dominiosDe(d).filter(function(x){
+      return x.status === "ativo" && String(x.pixel_id || "").trim();
     });
+    if (!ativos.length) return;
+    var host;
+    if (hostAlvo) host = hostAlvo;
+    else if (!forcar){
+      var pendentes = ppPendentes(d);
+      if (!pendentes.length) return;
+      host = pendentes[0].host;
+    } else {
+      host = ativos[0].host;
+    }
+    PP_HOST = host;
+    if (d && d.produtos_pixel) PP_MAPA = d.produtos_pixel;
+    carregaCatalogo().then(function(funis){
+      if (!funis.length){ fechaPopupProdutos(); return; }
+      var sel = document.getElementById("ppSel");
+      if (ativos.length > 1){
+        sel.innerHTML = "";
+        ativos.forEach(function(a){
+          var opt = document.createElement("option");
+          opt.value = a.host;
+          opt.textContent = a.host;
+          if (a.host === host) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.classList.remove("hidden");
+      } else {
+        sel.classList.add("hidden");
+      }
+      renderPopupCorpo(host);
+      document.getElementById("ppOverlay").classList.remove("hidden");
+      pintaBadgesTodos();
+    }).catch(function(){ fechaPopupProdutos(); });
   }
 
   document.getElementById("ppSalvar").addEventListener("click", function(){
@@ -1453,8 +1520,10 @@
         return;
       }
       PP_MAPA = (d && d.mapa) || {};
-      // Próximo domínio pendente, se houver.
+      pintaBadgesTodos();
       postaDominio({}).then(function(nd){
+        if (nd && nd.produtos_pixel) PP_MAPA = nd.produtos_pixel;
+        pintaBadgesTodos();
         var pendentes = ppPendentes(nd);
         if (pendentes.length) abrePopupPendente(nd);
         else fechaPopupProdutos();
@@ -1466,6 +1535,21 @@
 
   document.getElementById("dominioOfertas").addEventListener("click", function(){
     postaDominio({}).then(function(d){ abrePopupPendente(d, true); }).catch(function(){});
+  });
+
+  document.getElementById("ppFechar").addEventListener("click", fechaPopupProdutos);
+  document.getElementById("ppCancelar").addEventListener("click", fechaPopupProdutos);
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && !document.getElementById("ppOverlay").classList.contains("hidden")){
+      fechaPopupProdutos();
+    }
+  });
+  document.getElementById("ppOverlay").addEventListener("mousedown", function(e){
+    if (e.target === this) fechaPopupProdutos();
+  });
+  document.getElementById("ppSel").addEventListener("change", function(){
+    PP_HOST = this.value;
+    renderPopupCorpo(PP_HOST);
   });
 
   var PLATAFORMA = "perfectpay";
@@ -2955,6 +3039,10 @@
     var host = b.getAttribute("data-host");
     if (!host) return;
     var box = document.getElementById("dominioChecagem");
+    if (b.classList.contains("js-ofertas")){
+      postaDominio({}).then(function(d){ abrePopupPendente(d, true, host); }).catch(function(){});
+      return;
+    }
     if (b.classList.contains("js-ver")){
       box.className = "checagem espera";
       box.textContent = "Consultando o DNS público…";
