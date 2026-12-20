@@ -8,6 +8,7 @@ import { useVoice } from "@/lib/useVoice";
 import { cleanName, prefetchName } from "@/lib/name";
 import { useRingtone } from "@/lib/useRingtone";
 import { BACK_CHECKOUT_FULL, VSL_PRICE, checkoutUrl, gatewayDoFunil, money, readState, scoreOf, tierFor, writeState } from "@/lib/funnel";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 import { fireEvent } from "@/lib/meta-pixel";
 import { savedEmail } from "@/components/email-gate";
@@ -243,7 +244,7 @@ export default function VslPage() {
     stop();
     // o preço anunciado na chamada é fixo (US$ 29,90), igual ao original ao vivo
     const to = checkoutUrl(BACK_CHECKOUT_FULL, { email: savedEmail(), ...(await gatewayDoFunil()) });
-    router.push(`/hotwt/up1?to=${encodeURIComponent(to)}`);
+    router.push(comParametros(`/hotwt/up1?to=${encodeURIComponent(to)}`));
   };
 
   if (phase === "ringing") {

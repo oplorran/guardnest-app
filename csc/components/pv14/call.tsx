@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BACK_CHECKOUT_FULL, FRONT_CHECKOUT_PP, VSL_PRICE, checkoutUrl, gatewayDoFunil, money, readState, writeState } from "@/lib/funnel";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 import { fireEvent } from "@/lib/meta-pixel";
 import { savedEmail } from "@/components/email-gate";
@@ -248,7 +249,7 @@ export function Pv14Call({ fallback }: { fallback: number }) {
     fireEvent("InitiateCheckout", { value: VSL_PRICE, currency: "USD", content_name: "CashClub Front" });
     const gw = await gatewayDoFunil();
     const alvo = gw.gateway === "perfectpay" && !gw.gatewayUrl ? FRONT_CHECKOUT_PP : BACK_CHECKOUT_FULL;
-    router.push(`/hotwt/up1?to=${encodeURIComponent(checkoutUrl(alvo, { email: savedEmail(), ...gw }))}`);
+    router.push(comParametros(`/hotwt/up1?to=${encodeURIComponent(checkoutUrl(alvo, { email: savedEmail(), ...gw }))}`));
   };
 
   if (phase === "handshake") {
@@ -459,7 +460,7 @@ export function Pv14Call({ fallback }: { fallback: number }) {
 
       <footer className="z-20 flex shrink-0 items-center justify-center gap-6 px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">
         <button
-          onClick={() => router.push("/pv14/withdraw")}
+          onClick={() => router.push(comParametros("/pv14/withdraw"))}
           className="text-[11.5px] font-semibold text-[#666666] underline decoration-[#303030] underline-offset-2"
         >
           I don&apos;t want this offer

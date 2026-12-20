@@ -7,6 +7,7 @@ import { OFFER_RATIO, VslCta, VturbPlayer } from "@/components/vturb-player";
 import { BACK_CHECKOUT_FULL, FRONT_CHECKOUT_PP, VSL_PRICE, checkoutUrl, gatewayDoFunil, money, readState } from "@/lib/funnel";
 import { fireEvent } from "@/lib/meta-pixel";
 import { savedEmail } from "@/components/email-gate";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 
 const MAKERS = [
@@ -144,7 +145,7 @@ export function Pv11Vsl({ fallback, expires = 27 * 60 + 40, next, event, ctaAt }
     });
     const gw = await gatewayDoFunil();
     const alvo = gw.gateway === "perfectpay" && !gw.gatewayUrl ? FRONT_CHECKOUT_PP : BACK_CHECKOUT_FULL;
-    router.push(`${next}?to=${encodeURIComponent(checkoutUrl(alvo, { email: savedEmail(), ...gw }))}`);
+    router.push(comParametros(`${next}?to=${encodeURIComponent(checkoutUrl(alvo, { email: savedEmail(), ...gw }))}`));
   }, [balance, router, next, event]);
 
   return (

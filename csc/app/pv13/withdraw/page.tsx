@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { cleanName } from "@/lib/name";
 import { money, readState, writeState } from "@/lib/funnel";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 import { Logo } from "@/components/marks";
 
@@ -70,7 +71,7 @@ export default function WithdrawPage() {
     if (v.length < 2) return;
     writeState({ firstName: v });
     track("withdraw_verify", { ...trackingParams() });
-    router.push("/pv13/vsl");
+    router.push(comParametros("/pv13/vsl"));
   };
 
   if (phase === "handshake") {

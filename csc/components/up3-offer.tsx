@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { UP3_ACCEPT, MEMBERS_URL, oneClickAccept, oneClickDecline, goExternal } from "@/lib/funnel";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 
 const ACTIVATED = ["Your premium plan", "AI Multiplier", "Pro Mode"];
@@ -19,7 +20,7 @@ export function Up3Offer() {
   const skip = () => {
     track("upsell3_skip", trackingParams());
     const inj = oneClickDecline(""); // último upsell: se o Paggins injetou declineUrl usa; senão vai pra área de membros
-    if (inj) goExternal(inj); else router.push(MEMBERS_URL);
+    if (inj) goExternal(inj); else router.push(comParametros(MEMBERS_URL));
   };
 
   return (

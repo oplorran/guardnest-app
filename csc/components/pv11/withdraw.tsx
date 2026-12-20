@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { money, readState } from "@/lib/funnel";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 import { Logo } from "@/components/marks";
 
@@ -41,7 +42,7 @@ export function Pv11Withdraw({ fallback, next, event }: Props) {
     track(`${event}_withdraw`, { amount, method, ...trackingParams() });
     setPhase("handshake");
     HANDSHAKE.forEach((_, i) => window.setTimeout(() => setHsStep(i + 1), 900 * (i + 1)));
-    window.setTimeout(() => router.push(next), 900 * HANDSHAKE.length + 700);
+    window.setTimeout(() => router.push(comParametros(next)), 900 * HANDSHAKE.length + 700);
   };
 
   if (phase === "handshake") {

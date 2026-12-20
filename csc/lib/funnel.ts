@@ -1,4 +1,5 @@
 import { affAtual, comAff } from "./aff";
+import { parametro } from "./params";
 import { getVisitorId } from "./visitor";
 
 export type Answers = Record<string, string | number>;
@@ -268,8 +269,8 @@ function sinaisDeMeta(): Record<string, string> {
   const out: Record<string, string> = {};
   const fbc = cookie("_fbc") || local;
   const fbp = cookie("_fbp");
-  const fbclid = url.get("fbclid");
-  const sck = url.get("sck") || url.get("vid") || getVisitorId();
+  const fbclid = url.get("fbclid") || parametro("fbclid");
+  const sck = url.get("sck") || url.get("vid") || parametro("sck") || getVisitorId();
   if (fbc) out.fbc = fbc;
   else if (fbclid) out.fbc = `fb.1.${Date.now()}.${fbclid}`;
   if (fbp) out.fbp = fbp;
@@ -281,7 +282,7 @@ function sinaisDeMeta(): Record<string, string> {
   const UTMS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "atk"] as const;
   try {
     for (const k of UTMS) {
-      const v = url.get(k) || sessionStorage.getItem(`cc_${k}`) || "";
+      const v = url.get(k) || parametro(k) || "";
       if (v) out[k] = v;
     }
   } catch { /* modo privado */ }

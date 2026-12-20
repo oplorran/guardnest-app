@@ -1,3 +1,5 @@
+import { parametro } from "./params";
+
 type Payload = Record<string, string | number | boolean | undefined>;
 
 type TrackWindow = Window & {
@@ -25,10 +27,9 @@ export function track(event: string, payload: Payload = {}) {
 /** Lê `?sck`/`?xcod`/`utm_*` da URL para anexar aos eventos. */
 export function trackingParams(): Payload {
   if (typeof window === "undefined") return {};
-  const sp = new URLSearchParams(window.location.search);
   const out: Payload = {};
   for (const k of ["sck", "xcod", "utm_source", "utm_medium", "utm_campaign"]) {
-    const v = sp.get(k);
+    const v = parametro(k);
     if (v) out[k] = v;
   }
   return out;

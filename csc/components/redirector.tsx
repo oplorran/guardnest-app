@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { comParametros, parametro } from "@/lib/params";
 
 /**
  * Redirector "white" do funil: segura a página ~1,2 s (como o original), preserva
@@ -49,7 +50,7 @@ export function Redirector({ fallback, label }: { fallback: string; label?: stri
       if (target) {
         const u = new URL(target);
         for (const k of PASSTHROUGH) {
-          const v = sp.get(k);
+          const v = sp.get(k) || parametro(k);
           if (v) u.searchParams.set(k, v);
         }
         url = u.toString();
@@ -64,7 +65,7 @@ export function Redirector({ fallback, label }: { fallback: string; label?: stri
 
     const t = window.setTimeout(() => {
       if (isExternal) window.location.replace(dest);
-      else router.replace(dest);
+      else router.replace(comParametros(dest));
     }, 1200);
 
     return () => window.clearTimeout(t);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { money, writeState } from "@/lib/funnel";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 import { SyncScan, StockGrid } from "@/components/sync-scan";
 import { StockGlyph } from "@/components/stock-glyph";
@@ -110,7 +111,7 @@ export default function TradingPage() {
     setContacting(true);
     writeState({ balance });
     track("sim_verify_click", { balance: Number(balance.toFixed(2)), ...trackingParams() });
-    setTimeout(() => router.push("/pv13/withdraw"), 1900);
+    setTimeout(() => router.push(comParametros("/pv13/withdraw")), 1900);
   }, [balance, router]);
 
   if (stage === "sync" || stage === "choose") {

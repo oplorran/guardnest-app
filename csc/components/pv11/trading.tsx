@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { money, writeState } from "@/lib/funnel";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 import { StockGlyph } from "@/components/stock-glyph";
 import type { StockKey } from "@/components/stock-glyph";
@@ -149,7 +150,7 @@ export function Pv11Trading({ start, profits, vsl, event, riskStep = false, skip
     done.current = true;
     if (skipPopup) {
       writeState({ balance });
-      const t = window.setTimeout(() => router.push(vsl), 900);
+      const t = window.setTimeout(() => router.push(comParametros(vsl)), 900);
       return () => window.clearTimeout(t);
     }
     const t = window.setTimeout(() => setStage("popup"), 1200);
@@ -176,7 +177,7 @@ export function Pv11Trading({ start, profits, vsl, event, riskStep = false, skip
     setContacting(true);
     writeState({ balance });
     track(`${event}_activate_account`, { balance: Number(balance.toFixed(2)), ...trackingParams() });
-    window.setTimeout(() => router.push(vsl), 700);
+    window.setTimeout(() => router.push(comParametros(vsl)), 700);
   }, [balance, router, vsl, event]);
 
   /* ---------- sincronismo ---------- */

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AiMaker } from "@/components/brands";
 import { GridWall } from "@/components/pv11/grid-wall";
 import { ActivateOverlay } from "@/components/activate-overlay";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 
 const MAKERS = [
@@ -57,7 +58,7 @@ export function Pv11Landing({ balance, speed = 1, next, event }: Props) {
     touch();
     track(`${event}_start`, trackingParams());
     setLoading(true);
-    window.setTimeout(() => router.push(next), 1000 + Math.random() * 400);
+    window.setTimeout(() => router.push(comParametros(next)), 1000 + Math.random() * 400);
   };
 
   return (

@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/app-header";
 import { Ticker } from "@/components/ticker";
 import { AiMaker } from "@/components/brands";
 import { ActivateOverlay } from "@/components/activate-overlay";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 
 /** Mesmo clique curto do /audios/touchsound.mp3 do original, sem baixar arquivo. */
@@ -49,7 +50,7 @@ export function Pv13Landing() {
     touch();
     track("pv13_activate", trackingParams());
     setLoading(true);
-    window.setTimeout(() => router.push("/pv13/trading"), 1000 + Math.random() * 500);
+    window.setTimeout(() => router.push(comParametros("/pv13/trading")), 1000 + Math.random() * 500);
   };
 
   return (

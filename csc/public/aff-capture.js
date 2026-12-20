@@ -1,21 +1,17 @@
 /**
- * Guarda o código do afiliado (?aff= e variantes) e as UTMs na sessão.
+ * Guarda a query da entrada (afiliado, UTMs, fbclid, sck) e a recoloca
+ * na URL depois de cada troca de página, no mesmo esquema do funil WhatsApp.
  *
- * Vive inline no <head> e não no bundle de propósito: precisa rodar antes de
- * qualquer navegação interna, enquanto a query ainda existe. Se esperasse a
- * hidratação, a primeira troca de página levaria o código embora e o checkout
- * sairia sem atribuição.
+ * Vive no <head> e não no bundle: precisa rodar antes da primeira navegação,
+ * enquanto a query ainda existe.
  *
- * sessionStorage e não localStorage: venda do produtor que chega sem código não
- * pode herdar código de uma jornada anterior no mesmo navegador.
- *
- * A troca de página do Next apaga a query. Este script devolve os parâmetros
- * guardados para a barra de endereço, para o e-mail e o checkout ainda lerem.
+ * sessionStorage: a jornada é a da aba atual. Fecha a aba, morre junto.
  */
 (function () {
   "use strict";
 
   var CHAVE = "cc_aff";
+  var CHAVE_QS = "cc_qs";
   var PARAMS = ["aff", "afiliado", "afil", "ref", "src"];
   var UTMS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "atk"];
   var EXTRAS = ["fbclid", "gclid"];
@@ -39,6 +35,10 @@
       function put(k, v) {
         if (v && !cur.get(k)) { cur.set(k, v); changed = true; }
       }
+      var guardada = ssGet(CHAVE_QS);
+      if (guardada) {
+        new URLSearchParams(guardada).forEach(function (v, k) { put(k, v); });
+      }
       var aff = ssGet(CHAVE);
       put("ref", aff);
       put("src", aff);
@@ -59,8 +59,13 @@
 
   try {
     var sp = new URLSearchParams(window.location.search);
+    var qs = window.location.search.replace(/^\?/, "");
+    if (qs) {
+      var merged = new URLSearchParams(ssGet(CHAVE_QS));
+      new URLSearchParams(qs).forEach(function (v, k) { if (v) merged.set(k, v); });
+      ssSet(CHAVE_QS, merged.toString());
+    }
 
-    // 1) Código do afiliado
     for (var i = 0; i < PARAMS.length; i++) {
       var v = sp.get(PARAMS[i]);
       if (v && /^[A-Za-z0-9_-]{3,40}$/.test(v)) {
@@ -69,8 +74,6 @@
       }
     }
 
-    // 2) UTMs — só grava se a URL trouxer pelo menos um; nunca sobrescreve
-    //    com vazio uma sessão que já tem UTMs (deep-link depois de landing).
     var temUtm = false;
     for (var j = 0; j < UTMS.length; j++) {
       if (sp.get(UTMS[j])) { temUtm = true; break; }
@@ -86,8 +89,6 @@
       if (ex) ssSet("cc_" + EXTRAS[x], ex);
     }
 
-    // 3) Visitor ID — gera e persiste se não existir. É o `sck` que liga a
-    //    visita ao postback da PerfectPay (sem ele o Purchase CAPI fica cego).
     var VID_KEY = "cc_visitor_id";
     try {
       if (!window.localStorage.getItem(VID_KEY)) {

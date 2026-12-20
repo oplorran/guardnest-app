@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { money, readState, writeState } from "@/lib/funnel";
+import { comParametros } from "@/lib/params";
 import { track, trackingParams } from "@/lib/track";
 import { Logo } from "@/components/marks";
 
@@ -39,7 +40,7 @@ export function Pv14Withdraw({ fallback, next, event }: Props) {
     setBusy(true);
     writeState({ balance: amount });
     track(`${event}_withdraw`, { amount, method, ...trackingParams() });
-    router.push(`${next}?m=${method}`);
+    router.push(comParametros(`${next}?m=${method}`));
   };
 
   return (

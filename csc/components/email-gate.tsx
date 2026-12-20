@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { fireEvent } from "@/lib/meta-pixel";
+import { parametro, urlComParametros } from "@/lib/params";
 import { getVisitorId } from "@/lib/visitor";
 
 /**
@@ -18,10 +19,9 @@ function getCookie(name: string): string | undefined {
 }
 function utms(): Record<string, string> {
   if (typeof window === "undefined") return {};
-  const sp = new URLSearchParams(window.location.search);
   const out: Record<string, string> = {};
   ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid"].forEach((k) => {
-    const v = sp.get(k) || sessionStorage.getItem(`cc_${k}`) || "";
+    const v = parametro(k);
     if (v) out[k] = v;
   });
   return out;
@@ -72,12 +72,12 @@ export function EmailGate({
           email: v,
           funnel,
           event,
-          page_url: window.location.href,
+          page_url: urlComParametros(),
           fbc: getCookie("_fbc") || (typeof localStorage !== "undefined" ? localStorage.getItem("_fbc") : "") || undefined,
           fbp: getCookie("_fbp") || (typeof localStorage !== "undefined" ? localStorage.getItem("_fbp") : "") || undefined,
-          fbclid: new URLSearchParams(window.location.search).get("fbclid") || undefined,
+          fbclid: parametro("fbclid") || undefined,
           // visitor_id: reencontra este lead no postback de compra (IP, UA, fbc, fbp).
-          sck: new URLSearchParams(window.location.search).get("sck") || getVisitorId() || undefined,
+          sck: parametro("sck") || getVisitorId() || undefined,
           ...utms(),
         }),
         keepalive: true,
