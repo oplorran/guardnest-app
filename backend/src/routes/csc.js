@@ -106,6 +106,24 @@ async function ensureSchema() {
             utm_source VARCHAR(120),
             created_at TIMESTAMPTZ DEFAULT NOW()
         )`);
+    // URL de entrada do funil, gravada sem e-mail. Serve para ver como a
+    // pessoa chegou, inclusive quando ela sai antes de deixar contato.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS mymoney_visits (
+            id SERIAL PRIMARY KEY,
+            page_url TEXT NOT NULL,
+            host VARCHAR(180),
+            ref VARCHAR(80),
+            utm_source VARCHAR(120),
+            utm_medium VARCHAR(120),
+            utm_campaign VARCHAR(160),
+            utm_content VARCHAR(160),
+            utm_term VARCHAR(160),
+            atk VARCHAR(180),
+            fbclid VARCHAR(255),
+            created_at TIMESTAMPTZ DEFAULT NOW()
+        )`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_mymoney_visits_created ON mymoney_visits (created_at DESC)`);
     schemaReady = true;
     return true;
 }
@@ -235,6 +253,64 @@ async function recordCloak({ outcome, reason, country, device, lost }) {
 
 /* ── Handlers ─────────────────────────────────────────────────────────── */
 
+const FUNNEL_VISIT_RE = /^\/pv1[1-4](\/|$)/;
+
+function queryOf(originalUrl) {
+    const i = String(originalUrl || "").indexOf("?");
+    return new URLSearchParams(i >= 0 ? String(originalUrl).slice(i + 1) : "");
+}
+
+/** UTM do corpo do lead; se vier vazio, lê da URL salva. */
+function utmDoLead(b) {
+    let q = new URLSearchParams();
+    try { q = new URL(String(b.page_url || ""), "https://local.invalid").searchParams; } catch (_) { /* URL ausente */ }
+    const pega = (chave, max) => {
+        const v = String(b[chave] || q.get(chave) || "").trim();
+        return v ? v.slice(0, max) : null;
+    };
+    return {
+        utm_source: pega("utm_source", 255),
+        utm_medium: pega("utm_medium", 255),
+        utm_campaign: pega("utm_campaign", 500),
+        utm_content: pega("utm_content", 500),
+        utm_term: pega("utm_term", 255),
+    };
+}
+
+/** Grava a URL com que a pessoa entrou no funil. Sem e-mail, sem IP. */
+exports.recordVisit = function recordVisit(req) {
+    if (!req || req.method !== "GET") return;
+    const p = req.path || "";
+    if (!(p === "/" || p === "" || FUNNEL_VISIT_RE.test(p))) return;
+    if (/\.[a-z0-9]+$/i.test(p)) return;
+    const original = String(req.originalUrl || "");
+    if (!original.startsWith("/csc")) return;
+    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "")
+        .split(",")[0].trim().slice(0, 180);
+    const proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim() || "https";
+    const pageUrl = `${proto}://${host}${original}`.slice(0, 2000);
+    const q = queryOf(original);
+    const clip = (v, n) => {
+        const s = String(v || "").trim();
+        return s ? s.slice(0, n) : null;
+    };
+    const ref = clip(q.get("ref") || q.get("src") || q.get("aff"), 80);
+    setImmediate(() => {
+        ensureSchema().then((ok) => {
+            if (!ok) return;
+            return pool.query(
+                `INSERT INTO mymoney_visits
+                    (page_url, host, ref, utm_source, utm_medium, utm_campaign, utm_content, utm_term, atk, fbclid)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+                [pageUrl, host || null, ref,
+                 clip(q.get("utm_source"), 120), clip(q.get("utm_medium"), 120),
+                 clip(q.get("utm_campaign"), 160), clip(q.get("utm_content"), 160),
+                 clip(q.get("utm_term"), 160), clip(q.get("atk"), 180), clip(q.get("fbclid"), 255)],
+            );
+        }).catch((e) => console.error("[csc/visit]", e.message));
+    });
+};
+
 exports.lead = async (req, res) => {
     const b = req.body || {};
     const email = String(b.email || "").trim().toLowerCase();
@@ -246,6 +322,7 @@ exports.lead = async (req, res) => {
     const ip = clientIp(req) || null;
 
     const visitorId = (b.sck || b.visitor_id || "").toString().trim().slice(0, 120) || null;
+    const utm = utmDoLead(b);
 
     try {
         if (await ensureSchema()) {
@@ -253,8 +330,8 @@ exports.lead = async (req, res) => {
                 `INSERT INTO mymoney_leads (email, first_name, funnel, event, utm_source, utm_medium, utm_campaign,
                     utm_content, utm_term, fbc, fbp, fbclid, visitor_id, ip, user_agent, page_url)
                  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
-                [email, firstName, b.funnel || null, b.event || null, b.utm_source || null, b.utm_medium || null,
-                 b.utm_campaign || null, b.utm_content || null, b.utm_term || null, b.fbc || null, b.fbp || null,
+                [email, firstName, b.funnel || null, b.event || null, utm.utm_source, utm.utm_medium,
+                 utm.utm_campaign, utm.utm_content, utm.utm_term, b.fbc || null, b.fbp || null,
                  b.fbclid || null, visitorId, ip, ua, b.page_url || null],
             );
         }
@@ -274,24 +351,29 @@ exports.lead = async (req, res) => {
                     fbc = COALESCE(fbc, $2),
                     fbp = COALESCE(fbp, $3),
                     utm_source = COALESCE(utm_source, $4),
-                    visitor_id = COALESCE(visitor_id, $5),
-                    ip_address = COALESCE(ip_address, $6),
-                    user_agent = COALESCE(user_agent, $7),
-                    landing_url = COALESCE(landing_url, $8),
+                    utm_medium = COALESCE(utm_medium, $5),
+                    utm_campaign = COALESCE(utm_campaign, $6),
+                    utm_content = COALESCE(utm_content, $7),
+                    utm_term = COALESCE(utm_term, $8),
+                    visitor_id = COALESCE(visitor_id, $9),
+                    ip_address = COALESCE(ip_address, $10),
+                    user_agent = COALESCE(user_agent, $11),
+                    landing_url = COALESCE(landing_url, $12),
                     updated_at = NOW()
                 WHERE id = $1
             `, [existingLead.rows[0].id, b.fbc || null, b.fbp || null,
-                b.utm_source || null, visitorId, ip, ua, b.page_url || null]);
+                utm.utm_source, utm.utm_medium, utm.utm_campaign, utm.utm_content, utm.utm_term,
+                visitorId, ip, ua, b.page_url || null]);
         } else {
             await pool.query(`
                 INSERT INTO leads (email, name, whatsapp, status, funnel_source, funnel_language,
-                    fbc, fbp, utm_source, utm_content, visitor_id,
+                    fbc, fbp, utm_source, utm_medium, utm_campaign, utm_content, utm_term, visitor_id,
                     ip_address, user_agent, landing_url, created_at, updated_at)
                 VALUES (LOWER($1), $2, '', 'lead', 'cashclub', 'en',
-                    $3, $4, $5, $6, $7,
-                    $8, $9, $10, NOW(), NOW())
+                    $3, $4, $5, $6, $7, $8, $9, $10,
+                    $11, $12, $13, NOW(), NOW())
             `, [email, firstName, b.fbc || null, b.fbp || null,
-                b.utm_source || null, b.utm_content || null, visitorId,
+                utm.utm_source, utm.utm_medium, utm.utm_campaign, utm.utm_content, utm.utm_term, visitorId,
                 ip, ua, b.page_url || null]);
         }
     } catch (e) {

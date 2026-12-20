@@ -1565,28 +1565,104 @@ router.get('/landing-urls', async (req, res) => {
         const limite = Math.min(Math.max(parseInt(req.query.limite) || 100, 1), 100);
         const offset = Math.max(parseInt(req.query.offset) || 0, 0);
 
-        const faixa = `l.created_at >= ($1::date::timestamp AT TIME ZONE '${TZ_BR}')
+        const faixaLead = `l.created_at >= ($1::date::timestamp AT TIME ZONE '${TZ_BR}')
                    AND l.created_at < (($2::date + 1)::timestamp AT TIME ZONE '${TZ_BR}')`;
-        const filtroFunil = `($3::text IS NULL OR l.funnel_source = $3)`;
-        const filtroBusca = `($4::text IS NULL OR (
+        const filtroFunilLead = `($3::text IS NULL OR l.funnel_source = $3)`;
+        const filtroBuscaLead = `($4::text IS NULL OR (
             l.landing_url ILIKE '%' || $4 || '%'
             OR l.email ILIKE '%' || $4 || '%'
             OR l.utm_source ILIKE '%' || $4 || '%'
             OR l.utm_campaign ILIKE '%' || $4 || '%'))`;
+        const faixaVisita = `v.created_at >= ($1::date::timestamp AT TIME ZONE '${TZ_BR}')
+                   AND v.created_at < (($2::date + 1)::timestamp AT TIME ZONE '${TZ_BR}')`;
+        const filtroFunilVisita = `($3::text IS NULL OR $3 = 'cashclub')`;
+        const filtroBuscaVisita = `($4::text IS NULL OR (
+            v.page_url ILIKE '%' || $4 || '%'
+            OR v.utm_source ILIKE '%' || $4 || '%'
+            OR v.utm_campaign ILIKE '%' || $4 || '%'
+            OR v.ref ILIKE '%' || $4 || '%'))`;
 
-        const { rows } = await poolLeitura.query(`
-            SELECT l.id, l.email, l.landing_url,
-                   l.utm_source, l.utm_medium, l.utm_campaign, l.utm_content, l.utm_term,
-                   l.funnel_language, l.funnel_source, l.country, l.country_code, l.created_at,
-                   COUNT(*) OVER() AS _total
-              FROM leads l
-             WHERE ${faixa} AND ${filtroFunil} AND ${filtroBusca}
-             ORDER BY l.created_at DESC
-             LIMIT $5 OFFSET $6`,
-            [janela.de, janela.ate, funil, busca, limite, offset]);
+        try {
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS mymoney_visits (
+                    id SERIAL PRIMARY KEY,
+                    page_url TEXT NOT NULL,
+                    host VARCHAR(180),
+                    ref VARCHAR(80),
+                    utm_source VARCHAR(120),
+                    utm_medium VARCHAR(120),
+                    utm_campaign VARCHAR(160),
+                    utm_content VARCHAR(160),
+                    utm_term VARCHAR(160),
+                    atk VARCHAR(180),
+                    fbclid VARCHAR(255),
+                    created_at TIMESTAMPTZ DEFAULT NOW()
+                )`);
+        } catch (_) { /* a lista de leads continua se a tabela de visitas falhar */ }
 
-        const total = rows.length ? Number(rows[0]._total) : 0;
-        const leads = rows.map(({ _total, ...r }) => r);
+        let rows;
+        try {
+            ({ rows } = await poolLeitura.query(`
+                SELECT * FROM (
+                    SELECT l.id, l.email, l.landing_url,
+                           l.utm_source, l.utm_medium, l.utm_campaign, l.utm_content, l.utm_term,
+                           l.funnel_language, l.funnel_source, l.country, l.country_code, l.created_at
+                      FROM leads l
+                     WHERE ${faixaLead} AND ${filtroFunilLead} AND ${filtroBuscaLead}
+                    UNION ALL
+                    SELECT v.id, NULL::text AS email, v.page_url AS landing_url,
+                           v.utm_source, v.utm_medium, v.utm_campaign, v.utm_content, v.utm_term,
+                           'en'::text AS funnel_language, 'cashclub'::text AS funnel_source,
+                           NULL::text AS country, NULL::text AS country_code, v.created_at
+                      FROM mymoney_visits v
+                     WHERE ${faixaVisita} AND ${filtroFunilVisita} AND ${filtroBuscaVisita}
+                ) u
+                ORDER BY u.created_at DESC
+                LIMIT $5 OFFSET $6`,
+                [janela.de, janela.ate, funil, busca, limite, offset]));
+        } catch (e) {
+            ({ rows } = await poolLeitura.query(`
+                SELECT l.id, l.email, l.landing_url,
+                       l.utm_source, l.utm_medium, l.utm_campaign, l.utm_content, l.utm_term,
+                       l.funnel_language, l.funnel_source, l.country, l.country_code, l.created_at
+                  FROM leads l
+                 WHERE ${faixaLead} AND ${filtroFunilLead} AND ${filtroBuscaLead}
+                 ORDER BY l.created_at DESC
+                 LIMIT $5 OFFSET $6`,
+                [janela.de, janela.ate, funil, busca, limite, offset]));
+        }
+
+        let total = 0;
+        try {
+            const tot = await poolLeitura.query(`
+                SELECT (
+                    (SELECT COUNT(*) FROM leads l WHERE ${faixaLead} AND ${filtroFunilLead} AND ${filtroBuscaLead})
+                    +
+                    (SELECT COUNT(*) FROM mymoney_visits v WHERE ${faixaVisita} AND ${filtroFunilVisita} AND ${filtroBuscaVisita})
+                )::int AS n`,
+                [janela.de, janela.ate, funil, busca]);
+            total = tot.rows[0] ? Number(tot.rows[0].n) : 0;
+        } catch (_) {
+            total = rows.length;
+        }
+
+        const leads = rows.map((l) => {
+            let q = null;
+            try { q = new URL(String(l.landing_url || ""), "https://local.invalid").searchParams; } catch (_) { q = null; }
+            const daUrl = (chave) => {
+                if (!q) return null;
+                const v = String(q.get(chave) || "").trim();
+                return v || null;
+            };
+            return {
+                ...l,
+                utm_source: l.utm_source || daUrl("utm_source"),
+                utm_medium: l.utm_medium || daUrl("utm_medium"),
+                utm_campaign: l.utm_campaign || daUrl("utm_campaign"),
+                utm_content: l.utm_content || daUrl("utm_content"),
+                utm_term: l.utm_term || daUrl("utm_term"),
+            };
+        });
 
         // Resumo para KPIs
         const comUtm = leads.filter(l => l.utm_source || l.utm_medium || l.utm_campaign).length;

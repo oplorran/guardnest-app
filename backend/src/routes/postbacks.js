@@ -2341,6 +2341,21 @@ async function perfectpayWebhookHandler(req, res) {
         if (buyerEmail) {
             const purchaseValue = parseFloat(saleAmount) || 0;
             const productIdentifier = `${productType}:${(productName || '').substring(0, 50)}`;
+
+            // URL da jornada: funnel_events (WhatsApp/Insta) e, no Cash Club,
+            // mymoney_leads.page_url. Sem isso o painel mostra "—" mesmo com a
+            // URL gravada no lead do /csc.
+            let _ppLanding = null;
+            try {
+                if (postbackVid) {
+                    const _lr = await pool.query(`SELECT page_url FROM funnel_events WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url <> '' ORDER BY created_at ASC LIMIT 1`, [postbackVid]);
+                    _ppLanding = _lr.rows[0]?.page_url || null;
+                }
+                if (!_ppLanding) {
+                    const _mm = await pool.query(`SELECT page_url FROM mymoney_leads WHERE LOWER(email) = LOWER($1) AND page_url IS NOT NULL AND page_url <> '' ORDER BY created_at DESC LIMIT 1`, [buyerEmail]);
+                    _ppLanding = _mm.rows[0]?.page_url || null;
+                }
+            } catch (_) { /* tabela pode não existir ainda */ }
             
             try {
                 const leadUpdate = await pool.query(`
@@ -2384,12 +2399,13 @@ async function perfectpayWebhookHandler(req, res) {
                     utm_content = COALESCE(utm_content, $11),
                     utm_term = COALESCE(utm_term, $12),
                     visitor_id = COALESCE(visitor_id, $13),
+                    landing_url = COALESCE(landing_url, $14),
                     updated_at = NOW()
                     WHERE LOWER(email) = LOWER($3)
                     RETURNING id, email, status, products_purchased, total_spent
                 `, [mappedStatus, mappedStatus, buyerEmail, productIdentifier, purchaseValue,
                     postbackFbc || null, postbackFbp || null, utmSource, utmMedium, utmCampaign,
-                    utmContent, utmTerm, postbackVid || null]);
+                    utmContent, utmTerm, postbackVid || null, _ppLanding]);
                 
                 if (leadUpdate.rows.length > 0) {
                     const lead = leadUpdate.rows[0];
@@ -2399,11 +2415,6 @@ async function perfectpayWebhookHandler(req, res) {
                     // Auto-create lead from PerfectPay postback if approved
                     if (mappedStatus === 'approved') {
                         try {
-                            // Landing URL: busca o primeiro evento do visitante
-                            let _ppLanding = null;
-                            if (postbackVid) {
-                                try { const _lr = await pool.query(`SELECT page_url FROM funnel_events WHERE visitor_id = $1 AND page_url IS NOT NULL AND page_url <> '' ORDER BY created_at ASC LIMIT 1`, [postbackVid]); _ppLanding = _lr.rows[0]?.page_url || null; } catch (_) {}
-                            }
                             const newLead = await pool.query(`
                                 INSERT INTO leads (email, name, whatsapp, status, funnel_language, funnel_source,
                                     products_purchased, total_spent, first_purchase_at, last_purchase_at,
@@ -2605,6 +2616,40 @@ async function perfectpayWebhookHandler(req, res) {
                     leadData = tinderLead.rows[0];
                     matchMethod = 'tinder_lead';
                 }
+            }
+
+            // Cash Club grava em mymoney_leads. Completa IP/UA/fbc/fbp quando o
+            // match em `leads` veio vazio ou incompleto (espelho atrasado).
+            if (buyerEmail && (!leadData || !leadData.ip_address || !leadData.user_agent || !leadData.fbc || !leadData.fbp)) {
+                try {
+                    const mmQ = await pool.query(
+                        `SELECT ip, user_agent, fbc, fbp, visitor_id FROM mymoney_leads
+                          WHERE LOWER(email) = LOWER($1)
+                             OR ($2 <> '' AND visitor_id = $2)
+                          ORDER BY created_at DESC LIMIT 1`,
+                        [buyerEmail, postbackVid || '']
+                    );
+                    if (mmQ.rows.length > 0) {
+                        const mm = mmQ.rows[0];
+                        if (!leadData) {
+                            leadData = {
+                                ip_address: mm.ip, user_agent: mm.user_agent,
+                                fbc: mm.fbc, fbp: mm.fbp,
+                                country_code: null, city: null, state: null,
+                                name: buyerName, target_gender: null,
+                                whatsapp: buyerPhone, visitor_id: mm.visitor_id || postbackVid,
+                                funnel_language: funnelLanguage, referrer: null
+                            };
+                            matchMethod = 'mymoney_leads';
+                        } else {
+                            if (!leadData.ip_address && mm.ip) leadData.ip_address = mm.ip;
+                            if (!leadData.user_agent && mm.user_agent) leadData.user_agent = mm.user_agent;
+                            if (!leadData.fbc && mm.fbc) leadData.fbc = mm.fbc;
+                            if (!leadData.fbp && mm.fbp) leadData.fbp = mm.fbp;
+                            if (!leadData.visitor_id && mm.visitor_id) leadData.visitor_id = mm.visitor_id;
+                        }
+                    }
+                } catch (_) { /* tabela pode não existir ainda */ }
             }
             
             // Enrichment from funnel_events if needed

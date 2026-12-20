@@ -1830,7 +1830,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
   <div class="card" id="secLanding">
     <div class="topo" style="margin-bottom:14px">
-      <label style="margin:0">URLs de entrada dos leads</label>
+      <label style="margin:0">URLs de entrada</label>
       <div class="filtros" id="landingFiltro">
         <label class="filtro-data">de <input type="date" id="landingDe"></label>
         <label class="filtro-data">até <input type="date" id="landingAte"></label>
@@ -1842,7 +1842,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     <div class="row" style="align-items:flex-end;margin-bottom:14px">
       <div style="flex:1;min-width:200px">
         <label for="landingBusca">Buscar</label>
-        <input id="landingBusca" placeholder="e-mail, URL, UTM ou país" autocomplete="off">
+        <input id="landingBusca" placeholder="URL, UTM, código ou e-mail" autocomplete="off">
       </div>
       <div style="min-width:180px">
         <label for="landingFunil">Funil</label>
@@ -1866,10 +1866,10 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
       </table>
     </div>
     <div id="landingVazio" class="hidden" style="text-align:center;padding:32px;color:var(--muted)">
-      Nenhum lead no período selecionado.
+      Nenhuma URL no período selecionado.
     </div>
     <div class="paginacao" id="landingPag"></div>
-    <div class="note">A landing URL é capturada no primeiro acesso do lead ao funil, antes de qualquer redirecionamento. UTMs são extraídos automaticamente da URL.</div>
+    <div class="note">No Cash Club a URL é gravada na entrada, com os parâmetros, mesmo sem e-mail. Nos outros funis a lista continua sendo a URL salva no lead.</div>
   </div>
   </section>
 
@@ -5372,7 +5372,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   function pintaLandingNums(d){
     function num(v, label){ return '<div class="num"><span>' + label + '</span><b>' + v + '</b></div>'; }
     $("landingNums").innerHTML =
-      num(nBR(d.total), "Total de leads") +
+      num(nBR(d.total), "Total de URLs") +
       num(nBR(d.comUtm), "Com UTMs") +
       num(nBR(d.sources), "Sources distintas") +
       num(nBR(d.paises), "Países");
@@ -5408,7 +5408,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
 
     // Paginação
     var pags = Math.max(1, Math.ceil(total / LANDING_POR_PAG));
-    if (total <= LANDING_POR_PAG){ $("landingPag").innerHTML = "<span>" + nBR(total) + " leads</span>"; return; }
+    if (total <= LANDING_POR_PAG){ $("landingPag").innerHTML = "<span>" + nBR(total) + " URLs</span>"; return; }
     var ini = (landingPag - 1) * LANDING_POR_PAG + 1;
     var fim = Math.min(total, landingPag * LANDING_POR_PAG);
     $("landingPag").innerHTML = "<span>" + ini + "–" + fim + " de " + nBR(total) +

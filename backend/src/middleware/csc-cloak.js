@@ -127,6 +127,11 @@ function logCloak(req, outcome, reason, lost) {
 
 const COOKIE_OPTS = { maxAge: 30 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: "lax", path: "/" };
 
+function allowFunnel(req, res, next) {
+    try { require("../routes/csc").recordVisit(req); } catch (_) { /* visita nunca derruba o funil */ }
+    return next();
+}
+
 function serveWhite(req, res, next) {
     res.cookie("cloak_seen", "w", COOKIE_OPTS);
     const lost = !["meta_ip", "bot", "prefetch"].includes(req._cloakReason) && hasAdSignal(req);
@@ -141,9 +146,9 @@ function serveWhite(req, res, next) {
 
 module.exports = function cscCloak(req, res, next) {
     const host = String(req.headers.host || "").toLowerCase().replace(/^www\./, "").split(":")[0];
-    if (!ENABLED) return next();
-    if (DISABLED_HOSTS.some((d) => host === d || host.endsWith("." + d))) return next();
-    if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return next();
+    if (!ENABLED) return allowFunnel(req, res, next);
+    if (DISABLED_HOSTS.some((d) => host === d || host.endsWith("." + d))) return allowFunnel(req, res, next);
+    if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return allowFunnel(req, res, next);
     if (isSkip(req.path)) return next();
     if (!isFunnelPath(req.path)) return next();
     if (isAsset(req.path)) return next();
@@ -155,7 +160,7 @@ module.exports = function cscCloak(req, res, next) {
     const teste = req.query && (req.query.teste || req.query.test);
     if (teste !== undefined && teste !== "" && teste !== "0") {
         res.set("Cache-Control", "no-store");
-        return next();
+        return allowFunnel(req, res, next);
     }
 
     const ua = req.headers["user-agent"] || "";
@@ -167,9 +172,9 @@ module.exports = function cscCloak(req, res, next) {
         if (q === BYPASS_TOKEN) {
             res.cookie("cloak_bypass", BYPASS_TOKEN, COOKIE_OPTS);
             // token novo: segue na URL original (sem rewrite), só grava o cookie
-            return next();
+            return allowFunnel(req, res, next);
         }
-        if (req.cookies && req.cookies.cloak_bypass === BYPASS_TOKEN) return next();
+        if (req.cookies && req.cookies.cloak_bypass === BYPASS_TOKEN) return allowFunnel(req, res, next);
     }
 
     // Sinal fresco na URL é medição nova e manda mais que a memória do cookie.
@@ -191,7 +196,7 @@ module.exports = function cscCloak(req, res, next) {
         // veto — senão um acesso à home sem sinal fechava o funil pra sempre.
         const sticky = (req.cookies && req.cookies.cloak_seen) || "";
         if (sticky === "w") { req._cloakReason = "sticky"; return serveWhite(req, res, next); }
-        if (sticky === "ok") { logCloak(req, "allowed", "-"); return next(); }
+        if (sticky === "ok") { logCloak(req, "allowed", "-"); return allowFunnel(req, res, next); }
         if (REQUIRE_SIGNAL) reason = "no_signal";
         else if (BLOCK_DESKTOP && !MOBILE_RE.test(ua)) reason = "desktop";
     }
@@ -204,5 +209,5 @@ module.exports = function cscCloak(req, res, next) {
     res.cookie("cloak_seen", "ok", COOKIE_OPTS);
     res.cookie("cloak_pass", "1", COOKIE_OPTS);
     logCloak(req, "allowed", "-");
-    next();
+    allowFunnel(req, res, next);
 };
