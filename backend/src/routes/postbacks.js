@@ -40,14 +40,20 @@ const INSTA_PRODUCT_CODES = [
     // Spanish "Gram Espía | 2027" (domínio de gestor) — front + up1..up7
     'PPPBFIAM', 'PPPBFIAN', 'PPPBFIAO', 'PPPBFIAP', 'PPPBFIAQ', 'PPPBFIAR', 'PPPBFIAS', 'PPPBFIAT',
     // Portuguese "Gram Espião | 2027" (instatrack.online) — front + up1..up7
-    'PPPBFLMI', 'PPPBFLMJ', 'PPPBFLMK', 'PPPBFLML', 'PPPBFLMM', 'PPPBFLMN', 'PPPBFLMO', 'PPPBFLMP'
+    'PPPBFLMI', 'PPPBFLMJ', 'PPPBFLMK', 'PPPBFLML', 'PPPBFLMM', 'PPPBFLMN', 'PPPBFLMO', 'PPPBFLMP',
+    // NoVSL / LoveTrack AI (novsl.lovetrackinsta.com) — front + bumps + up1
+    'PPPBFSK2', 'PPPBFSJO',           // front (GramScope, LoveScope)
+    'PPPBFSSA', 'PPPBFSSB',           // order bumps (Deleted Photos, Deleted Chat)
+    'PPPBFSK3', 'PPPBFSJP'            // upsell 1 (Backup Message)
 ];
 function isInstaProduct(productName, productCode) {
     if (isCreditProduct(productName, productCode)) return false;
     const name = (productName || '').toLowerCase();
     const code = String(productCode || '').toUpperCase();
     // "gram detect" (EN), "gram espia"/"gram espía" (ES), "gram espion" (FR)
-    return name.includes('gram detect') || name.includes('gram esp') || INSTA_PRODUCT_CODES.includes(code);
+    return name.includes('gram detect') || name.includes('gram esp')
+        || name.includes('gramscope') || name.includes('lovescope') || name.includes('lovetrack')
+        || INSTA_PRODUCT_CODES.includes(code);
 }
 
 // Produtos do funil do Tinder. Na PerfectPay o nome comercial começa com
@@ -1157,6 +1163,14 @@ router.all('/api/postback/monetizze', async (req, res) => {
                         // domínio com pixel próprio (ex.: oakandtruth) desviavam o Purchase
                         // pro pixel errado e a campanha não enxergava a venda.
                         if (/\/upsell\//i.test(u.pathname)) continue;
+                        // NoVSL (novsl.lovetrackinsta.com): não é gestor nem afiliado,
+                        // mas o event_source_url precisa refletir o domínio real do
+                        // funil. O pixel já foi resolvido por isInstaProduct() acima.
+                        if (u.hostname.endsWith('lovetrackinsta.com')) {
+                            eventSourceUrl = row.page_url;
+                            console.log(`📸 NoVSL domínio ${u.hostname} -> event_source_url atualizado`);
+                            break;
+                        }
                         try {
                             const domId = require('../services/afiliado-dominio').aplicarNoCapi(capiOptions, u.hostname);
                             if (domId) {
@@ -1978,7 +1992,10 @@ async function perfectpayWebhookHandler(req, res) {
         //                     PPPBF334=UP4, PPPBF335=UP5, PPPBF336=UP6, PPPBF337=UP7
         // (ppCodeStr already computed above)
         let productType = 'front';
-        if (ppCodeStr === 'PPPBE8FH' || ppCodeStr === 'PPPBEGMG' || ppCodeStr === 'PPPBEGMJ' || ppCodeStr === 'PPPBF3OF' || ppCodeStr === 'PPPBF591' || ppCodeStr === 'PPPBF5IQ' || ppCodeStr === 'PPPBF5LB' || ppCodeStr === 'PPPBFG5D' || ppCodeStr === 'PPPBFG55' || ppCodeStr === 'PPPBFIB1' || ppCodeStr === 'PPPBFIAN' || ppCodeStr === 'PPPBFLMJ' || productNameLower.includes('message vault') || productNameLower.includes('coffre à messages') || productNameLower.includes('coffre a messages') || productNameLower.includes('bóveda') || productNameLower.includes('boveda') || productNameLower.includes('recover') || productNameLower.includes('récupération') || productNameLower.includes('recupero totale') || productNameLower.includes('genesung')) {
+        // NoVSL order bumps — NÃO disparam CAPI Purchase (não são front)
+        if (ppCodeStr === 'PPPBFSSA' || ppCodeStr === 'PPPBFSSB') {
+            productType = 'orderbump';
+        } else if (ppCodeStr === 'PPPBE8FH' || ppCodeStr === 'PPPBEGMG' || ppCodeStr === 'PPPBEGMJ' || ppCodeStr === 'PPPBF3OF' || ppCodeStr === 'PPPBF591' || ppCodeStr === 'PPPBF5IQ' || ppCodeStr === 'PPPBF5LB' || ppCodeStr === 'PPPBFG5D' || ppCodeStr === 'PPPBFG55' || ppCodeStr === 'PPPBFIB1' || ppCodeStr === 'PPPBFIAN' || ppCodeStr === 'PPPBFLMJ' || ppCodeStr === 'PPPBFSK3' || ppCodeStr === 'PPPBFSJP' || productNameLower.includes('message vault') || productNameLower.includes('coffre à messages') || productNameLower.includes('coffre a messages') || productNameLower.includes('bóveda') || productNameLower.includes('boveda') || productNameLower.includes('recover') || productNameLower.includes('récupération') || productNameLower.includes('recupero totale') || productNameLower.includes('genesung') || productNameLower.includes('backup message')) {
             productType = 'upsell1';
         } else if (ppCodeStr === 'PPPBE8FI' || ppCodeStr === 'PPPBEGMH' || ppCodeStr === 'PPPBEGMK' || ppCodeStr === 'PPPBF3OG' || ppCodeStr === 'PPPBF592' || ppCodeStr === 'PPPBF5IR' || ppCodeStr === 'PPPBF5LC' || ppCodeStr === 'PPPBFG5E' || ppCodeStr === 'PPPBFG56' || ppCodeStr === 'PPPBFIB2' || ppCodeStr === 'PPPBFIAO' || ppCodeStr === 'PPPBFLMK' || productNameLower.includes('360') || productNameLower.includes('traqueur') || productNameLower.includes('tracker') || productNameLower.includes('rastreador') || productNameLower.includes('social') || productNameLower.includes('vision totale') || productNameLower.includes('visione totale') || productNameLower.includes('rundum-sicht') || productNameLower.includes('rundum')) {
             productType = 'upsell2';
@@ -2592,6 +2609,14 @@ async function perfectpayWebhookHandler(req, res) {
                         // domínio com pixel próprio (ex.: oakandtruth) desviavam o Purchase
                         // pro pixel errado e a campanha não enxergava a venda.
                         if (/\/upsell\//i.test(u.pathname)) continue;
+                        // NoVSL (novsl.lovetrackinsta.com): não é gestor nem afiliado,
+                        // mas o event_source_url precisa refletir o domínio real do
+                        // funil. O pixel já foi resolvido por isInstaProduct() acima.
+                        if (u.hostname.endsWith('lovetrackinsta.com')) {
+                            eventSourceUrl = row.page_url;
+                            console.log(`📸 NoVSL domínio ${u.hostname} -> event_source_url atualizado`);
+                            break;
+                        }
                         try {
                             const domId = require('../services/afiliado-dominio').aplicarNoCapi(capiOptions, u.hostname);
                             if (domId) {
@@ -2673,8 +2698,11 @@ async function perfectpayWebhookHandler(req, res) {
             
             // Status 2, 8, 10 = approved/authorized/completed -> Purchase
             if (statusEnum === '2' || statusEnum === '8' || statusEnum === '10') {
-                // Skip non-front products (order bumps, upsells) — only the main sale fires CAPI Purchase
-                if (productType !== 'front') {
+                // NoVSL: bumps e upsells também disparam Purchase (cada um com seu valor real).
+                // Outros funis continuam disparando apenas o front.
+                const NOVSL_EXTRA_PURCHASE = ['PPPBFSSA', 'PPPBFSSB', 'PPPBFSK3', 'PPPBFSJP'];
+                const allowNovslExtra = NOVSL_EXTRA_PURCHASE.includes(ppCodeStr);
+                if (productType !== 'front' && !allowNovslExtra) {
                     console.log(`🚫 PerfectPay CAPI: Skipping Purchase for non-front product (${productType}: "${productName}") — only front fires.`);
                     await markCapiSkipped(pool, {
                         transactionId, email: buyerEmail, productName,
