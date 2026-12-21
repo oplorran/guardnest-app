@@ -149,12 +149,6 @@ function sanitizeEventSourceUrl(url, language) {
         if (bareHost.includes('vireon') || /\/dfc(\/|$)/i.test(parsed.pathname)) {
             return 'https://' + bareHost + '/dfc/';
         }
-        // NoVSL / LoveTrack: funil serve na raiz de subdomínios de
-        // lovetrackinsta.com (ex.: novsl.lovetrackinsta.com). Caminho
-        // neutro = raiz (/) — SEM query e SEM páginas internas.
-        if (bareHost.endsWith('lovetrackinsta.com')) {
-            return 'https://' + bareHost + '/';
-        }
         if (realHosts.includes(bareHost)) {
             // Reduz a um caminho NEUTRO (só funil+idioma, SEM query nem páginas
             // internas) e só reporta o domínio real se for uma ENTRADA de funil
@@ -1319,15 +1313,6 @@ async function sendMissingCAPIPurchases({ dias = 7 } = {}) {
                             // pixel do domínio do FRONT. Upsells em domínio com pixel próprio
                             // (ex.: oakandtruth) desviavam o Purchase do CATCH-UP pro pixel errado.
                             if (/\/upsell\//i.test(u.pathname)) continue;
-                            // NoVSL (novsl.lovetrackinsta.com): não é gestor nem
-                            // afiliado, mas event_source_url precisa do domínio real.
-                            // O pixel já foi resolvido por isInstaProduct() acima.
-                            if (u.hostname.endsWith('lovetrackinsta.com')) {
-                                eventSourceUrl = row.page_url;
-                                domainPixelResolved = true;
-                                console.log(`📸 CAPI CATCH-UP: NoVSL domínio ${u.hostname} -> event_source_url atualizado`);
-                                break;
-                            }
                             try {
                                 const domId = require('./afiliado-dominio').aplicarNoCapi(capiOptions, u.hostname);
                                 if (domId) {
