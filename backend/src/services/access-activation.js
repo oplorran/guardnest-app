@@ -57,8 +57,8 @@ function smsToques() { const n = parseInt(process.env.ACCESS_ACTIVATION_SMS_TOUC
 // Produtos de ENTRADA (os mesmos do delivery-watchdog). Só comprador de front
 // recebe link de acesso; crédito/boost/upsell têm entrega própria e vão pra
 // quem já tem acesso — insistir com eles seria a mensagem errada.
-const FRONT = new Set(['zapspy.ai', 'x ai monitor', 'gram detect', 'tinder detect', 'gram espião', 'gram espiao', 'whats spy']);
-const FRONT_SQL = "('zapspy.ai','x ai monitor','gram detect','tinder detect','gram espião','gram espiao','whats spy')";
+const FRONT = new Set(['zapspy.ai', 'x ai monitor', 'gramscope', 'lovescope', 'gram detect', 'tinder detect', 'gram espião', 'gram espiao', 'whats spy']);
+const FRONT_SQL = "('zapspy.ai','x ai monitor','gramscope','lovescope','gram detect','tinder detect','gram espião','gram espiao','whats spy')";
 
 function ligado() { return process.env.ACCESS_ACTIVATION_ENABLED === '1'; }
 function tickMin() { const n = parseInt(process.env.ACCESS_ACTIVATION_MIN || '30', 10); return Number.isFinite(n) && n >= 1 ? n : 30; }

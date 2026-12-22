@@ -41,6 +41,8 @@ const delivery = require('./delivery');
 const FRONT = new Map([
     ['zapspy.ai', 'spy'],
     ['x ai monitor', 'spy'],
+    ['gramscope', 'spy'],
+    ['lovescope', 'spy'],
     ['gram detect', 'gram'],
     ['tinder detect', 'tinder'],
 ]);
