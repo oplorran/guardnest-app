@@ -7,5 +7,6 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <Pv11Vsl fallback={404} next="/hotwt/up1" event="pv11" />;
+  // pitch do VTurb: 19:40 — o botão surge e libera no mesmo segundo
+  return <Pv11Vsl fallback={404} next="/hotwt/up1" event="pv11" ctaAt={19 * 60 + 40} ctaLead={0} />;
 }

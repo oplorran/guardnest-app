@@ -196,13 +196,16 @@ export function VslCta({
   onActivate,
   label = "ACTIVATE MY ACCESS",
   ctaAt = UNLOCK_AT,
+  lead = CTA_LEAD,
 }: {
   watched: number;
   onActivate: () => void;
   label?: string;
   ctaAt?: number;
+  /** segundos de antecedência em que o botão aparece travado; 0 = surge já liberado */
+  lead?: number;
 }) {
-  const showAt = Math.max(0, ctaAt - CTA_LEAD);
+  const showAt = Math.max(0, ctaAt - lead);
   const unlocked = watched >= ctaAt;
   const left = Math.max(0, Math.ceil(ctaAt - watched));
 

@@ -92,9 +92,11 @@ type Props = {
   event: string;
   /** segundo do vídeo em que a oferta entra (libera o CTA) */
   ctaAt?: number;
+  /** antecedência com que o CTA aparece travado; 0 = surge e libera no mesmo segundo */
+  ctaLead?: number;
 };
 
-export function Pv11Vsl({ fallback, expires = 27 * 60 + 40, next, event, ctaAt }: Props) {
+export function Pv11Vsl({ fallback, expires = 27 * 60 + 40, next, event, ctaAt, ctaLead }: Props) {
   const router = useRouter();
   const [balance] = useState(() => {
     const b = readState().balance;
@@ -203,7 +205,7 @@ export function Pv11Vsl({ fallback, expires = 27 * 60 + 40, next, event, ctaAt }
             onMeta={(d) => setOfferAt((prev) => prev ?? Math.round(d * OFFER_RATIO))}
           />
 
-          <VslCta watched={watched} onActivate={activate} ctaAt={offerAt} />
+          <VslCta watched={watched} onActivate={activate} ctaAt={offerAt} lead={ctaLead} />
         </div>
 
         {/* audiência */}
