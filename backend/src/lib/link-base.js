@@ -65,7 +65,7 @@ function baseSegura(candidato) {
 // O console é outra aplicação, em outro serviço do Render. Precisa de base
 // própria: cair no HOST_LIMPO (que serve o funil) daria 404 em vez de link
 // limpo, e é justo o link que leva o comprador a recarregar.
-const HOST_CONSOLE = 'https://stalkerspy.xyz';
+const HOST_CONSOLE = 'https://applovetrack.com';
 
 /**
  * Base do console, tentando os candidatos na ordem e recusando os listados.
