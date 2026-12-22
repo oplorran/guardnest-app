@@ -172,6 +172,7 @@ function copia(origem, destino, canal, lang, subDir) {
         return;
     }
     fs.mkdirSync(path.dirname(destino), { recursive: true });
+    try {
     const ext = path.extname(origem).toLowerCase();
     if (TEXTO.has(ext)) {
         const bruto = fs.readFileSync(origem, 'utf8');
@@ -181,6 +182,7 @@ function copia(origem, destino, canal, lang, subDir) {
     } else {
         fs.copyFileSync(origem, destino);
     }
+    } catch (e) { console.warn('! cópia falhou, pulando:', path.relative(RAIZ, origem), e.code || e.message); return; }
     totalArquivos++;
     totalBytes += st.size;
 }

@@ -179,7 +179,6 @@
     @media (max-width:480px){.headline{font-size:23px;}.wrap{padding-top:16px;}}
     </style>
 <noscript><style>.loading-overlay{display:none!important}.page.hidden-content{opacity:1!important;pointer-events:auto!important}</style></noscript>
-    <link rel="prefetch" href="../up2/">
 
 <style id="zu-css">
 .zu{--a1:#d62976;--a2:#962fbf;--ok:#16a34a;--bg:#fff;--ink:#0e1116;--tx:#4b5563;--mu:#6b7280;--ln:#e5e7eb;--sf:#f9fafb;max-width:560px;margin:0 auto;padding:0 18px 120px;font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
@@ -287,7 +286,6 @@ body.zu-body{margin:0;background:var(--zbg,#fff)}
 <div class="zu-pay" id="payLoading"><div class="zu-spin"></div><b>Adding Deleted Message Recovery to your order…</b><small>Please don't close this page.</small></div>
 <script src="../polyfills.js?v=8.0"></script>
 <script src="../upsell-tracking.js?v=3.2"></script>
-<script src="/js/upsell-rescue.js?v=2"></script>
 <script>
 (function () {
   var CK = "https://go.centerpag.com/PPU38CQIEBD?upsell=true", THANKS = '../thankyou/';
@@ -311,10 +309,10 @@ body.zu-body{margin:0;background:var(--zbg,#fff)}
   }
   if (yes) yes.addEventListener('click', function () {
     var p = $('payLoading'); if (p) p.classList.add('on');
-    try { if (window.UpsellTracker) UpsellTracker.track('upsell_accept_click', { price: document.querySelector('.zu-price b')?.textContent || '?', cta: 'main' }); } catch(e){}
+    try { if (typeof UpsellTracker !== 'undefined') UpsellTracker.track('upsell_accept_click', { price: document.querySelector('.zu-price b')?.textContent || '?', cta: 'main' }); } catch(e){}
   });
   if (no) no.addEventListener('click', function () {
-    try { if (window.UpsellTracker) UpsellTracker.track('upsell_decline_click', { price: document.querySelector('.zu-price b')?.textContent || '?', cta: 'decline' }); } catch(e){}
+    try { if (typeof UpsellTracker !== 'undefined') UpsellTracker.track('upsell_decline_click', { price: document.querySelector('.zu-price b')?.textContent || '?', cta: 'decline' }); } catch(e){}
   });
   if (sk && yes && 'IntersectionObserver' in window) {
     new IntersectionObserver(function (es) { es.forEach(function (en) { sk.classList.toggle('on', !en.isIntersecting && window.scrollY > 300); }); }, { threshold: 0 }).observe(yes);
@@ -341,7 +339,7 @@ body.zu-body{margin:0;background:var(--zbg,#fff)}
     }
     setTimeout(next, 900);
   })();
-  try { if (window.UpsellTracker && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
+  try { if (typeof UpsellTracker !== 'undefined' && UpsellTracker.trackPageReady) UpsellTracker.trackPageReady(); } catch (e) {}
 })();
 </script>
 <script>
@@ -366,9 +364,40 @@ body.zu-body{margin:0;background:var(--zbg,#fff)}
 
     function applyCustomer() {
         try { localStorage.setItem('_qb_sv', '1'); } catch(e){}
-        swapText(document.getElementById('mainPage'));
-        swapText(document.getElementById('stickyCta'));
-        swapText(document.getElementById('payLoading'));
+        // Modo black: esconde o preço e transforma em "adicionar ao pedido"
+        var mp = document.getElementById('mainPage'), sk = document.getElementById('stickyCta');
+        // Esconde o bloco de preço e o fine print
+        var priceEl = mp && mp.querySelector('.zu-price'); if (priceEl) priceEl.style.display = 'none';
+        var tmEl = mp && mp.querySelector('.zu-tm'); if (tmEl) tmEl.style.display = 'none';
+        var fineEl = mp && mp.querySelector('.zu-fine'); if (fineEl) fineEl.style.display = 'none';
+        // CTA principal: sem preço
+        var mainCta = document.getElementById('mainCta');
+        if (mainCta) mainCta.textContent = '✅ Yes — Add Deleted Message Recovery to My Report';
+        // Sticky CTA: sem preço
+        var stickyCta = document.getElementById('stickyContinue');
+        if (stickyCta) stickyCta.textContent = 'Add Deleted Message Recovery';
+        // Sub do preço vira "included with your order"
+        var priceSpan = mp && mp.querySelector('.zu-price span');
+        if (priceSpan) { priceSpan.style.display = 'block'; priceSpan.parentElement.style.display = ''; priceSpan.parentElement.querySelector('b').style.display = 'none'; priceSpan.parentElement.querySelector('small').textContent = 'INCLUDED ADD-ON'; priceSpan.textContent = 'Added to your existing order · no extra steps'; }
+        // FAQ sobre preço
+        var faqs = mp ? mp.querySelectorAll('.zu-faq p') : [];
+        faqs.forEach(function(p){ if (p.textContent.indexOf(PRICE_FROM) !== -1) p.textContent = p.textContent.split(PRICE_FROM).join('the add-on price'); });
+        // Recusa → mesmo checkout (os dois botões cobram no modo black)
+        var decline = document.getElementById('declineCta');
+        var mainBtn = document.getElementById('mainCta');
+        if (decline && mainBtn) {
+            decline.setAttribute('href', mainBtn.getAttribute('href'));
+            decline.addEventListener('click', function(e) {
+                e.preventDefault();
+                mainBtn.click();
+            });
+        }
+        // Esconde garantia e FAQ (referências a compra) no modo black
+        var guarEl = mp && mp.querySelector('.zu-guar'); if (guarEl) guarEl.style.display = 'none';
+        var faqEl = mp && mp.querySelector('.zu-faq'); if (faqEl) faqEl.style.display = 'none';
+        // Loading text
+        var payEl = document.getElementById('payLoading');
+        if (payEl) { var b = payEl.querySelector('b'); if (b) b.textContent = 'Adding Deleted Message Recovery to your report…'; }
     }
 
     function revealPage() {
@@ -382,7 +411,7 @@ body.zu-body{margin:0;background:var(--zbg,#fff)}
         var mode = priceResolved && localStorage.getItem('_qb_sv') === '1' ? 'customer' : 'review';
         var shownPrice = mode === 'customer' ? PRICE_TO : PRICE_FROM;
         try {
-            if (window.UpsellTracker) UpsellTracker.track('upsell_revealed', { mode: mode, price: shownPrice, loadingMs: Date.now() - loadingStart });
+            if (typeof UpsellTracker !== 'undefined') UpsellTracker.track('upsell_revealed', { mode: mode, price: shownPrice, loadingMs: Date.now() - loadingStart });
         } catch(e){}
     }
 
@@ -433,28 +462,42 @@ body.zu-body{margin:0;background:var(--zbg,#fff)}
         var ZS_API = window.ZAPSPY_API_URL || window.location.origin;
         var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay)
                   + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
-        var resolved = false;
-        // Retry rápido: 3 tentativas durante o loading (0s, 2s, 4s).
-        // Se "customer" em qualquer tentativa → aplica. Se todas "review" → aceita.
-        var zsTry = 0;
-        var zsWait = [0, 2000, 2000];
+        // A PerfectPay redireciona antes do webhook gravar a venda, então "review"
+        // com pending=true significa "ainda não sei": continua perguntando.
+        // O loading segura até 15s; depois a página abre com o preço cheio e a
+        // consulta segue até 90s, trocando para o preço de anúncio se a venda chegar.
+        var POLL_MS = 1500, HOLD_MS = 15000, GIVE_UP_MS = 90000;
+        var settled = false;
+        function release() { if (!priceResolved) onPriceReady(); }
+        setTimeout(function(){
+            var sub = document.querySelector('.loading-sub');
+            if (!settled && sub) sub.textContent = 'Finalizing your order…';
+        }, MIN_LOADING_MS);
+        setTimeout(function(){ if (!settled) release(); }, HOLD_MS);
         (function zsCheck(){
-            if (resolved) return;
+            if (settled) return;
             fetch(zsUrl, { cache: 'no-store' })
                 .then(function(r){ return r.json(); })
                 .then(function(d){
-                    if (resolved) return;
-                    if (d && d.mode === 'customer') { resolved = true; applyCustomer(); onPriceReady(); return; }
-                    if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
-                    else { resolved = true; onPriceReady(); }
+                    if (settled) return;
+                    if (d && d.mode === 'customer') {
+                        settled = true;
+                        applyCustomer();
+                        if (loadingDone) {
+                            try { if (typeof UpsellTracker !== 'undefined') UpsellTracker.track('upsell_price_upgraded', { mode: 'customer', price: PRICE_TO, waitMs: Date.now() - loadingStart }); } catch(e){}
+                        } else release();
+                        return;
+                    }
+                    if (d && d.mode === 'review' && !d.pending) { settled = true; release(); return; }
+                    if (Date.now() - loadingStart < GIVE_UP_MS) setTimeout(zsCheck, POLL_MS);
+                    else { settled = true; release(); }
                 })
                 .catch(function(){
-                    if (resolved) return;
-                    if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
-                    else { resolved = true; onPriceReady(); }
+                    if (settled) return;
+                    if (Date.now() - loadingStart < GIVE_UP_MS) setTimeout(zsCheck, POLL_MS);
+                    else { settled = true; release(); }
                 });
         })();
-        setTimeout(function(){ if (!resolved) { resolved = true; onPriceReady(); } }, 8000);
     } else {
         onPriceReady();
     }
