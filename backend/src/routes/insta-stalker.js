@@ -2894,6 +2894,25 @@ router.get('/config', async (req, res) => {
         }
     } catch (_e) { /* fail-open: mantém pixel do produtor */ }
 
+    // LoveTrack Zap (skin WhatsApp): no tryfidelo o /api/insta/config devolveria
+    // o pixel GRAM do afiliado. Esta pele vende o produto de WhatsApp, então o
+    // navegador e o CAPI da landing usam o pixel WA EN — até um domínio próprio
+    // com pixel cadastrado sobrescrever abaixo.
+    try {
+        const refZap = req.get('referer') || '';
+        const qPath = String(req.query.path || req.query.lang || '');
+        let isZap = /\/aff\/lovetrack-zap(\/|$)/.test(refZap);
+        if (!isZap) {
+            try { isZap = /lovetrack-zap/.test(new URL(refZap).pathname); } catch (_e) {}
+        }
+        if (isZap) {
+            const waPx = require('../config').FB_PIXELS_BY_LANGUAGE;
+            const waId = (waPx && waPx.en && waPx.en[0] && waPx.en[0].id) || '726299943423075';
+            ['en', 'es', 'pt', 'fr', 'it', 'de'].forEach(l => { cfg['pixel_id_' + l] = waId; });
+            res.set('Cache-Control', 'no-store');
+        }
+    } catch (_e) { /* fail-open */ }
+
     // Domínio próprio do afiliado com pixel cadastrado: um id para todos os
     // idiomas desse host. Sem id, fica o pixel que o config já montou.
     try {

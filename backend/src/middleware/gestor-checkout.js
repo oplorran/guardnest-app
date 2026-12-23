@@ -49,6 +49,7 @@ const DEFAULT_WA_PIXELS = [
 // arquivo compartilhado dos demais domínios. Só age em host gestor (per-host).
 const DEFAULT_INSTA_PIXELS = [
     '1419946402834818', // PABLO - INSTA - 06/10/26 001 (todos os idiomas)
+    '1134490595915371', // afiliado EN (GRAM Detect / LoveTrack gram)
     '1511221260183373', // legado en (GRAM SPY - 2026) — mantido pra swap
     '992392907152672',  // legado es
     '894907326565104',  // legado pt

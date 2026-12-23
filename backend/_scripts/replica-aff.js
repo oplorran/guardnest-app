@@ -31,7 +31,8 @@
  *
  * Uso:
  *   node backend/_scripts/replica-aff.js            # gera
- *   node backend/_scripts/replica-aff.js --limpar   # apaga e gera de novo
+ *   node backend/_scripts/replica-aff.js --limpar   # apaga Canais e gera de novo
+ *                                                 # (preserva /aff/lovetrack*)
  */
 
 const fs = require('fs');
@@ -189,8 +190,12 @@ function copia(origem, destino, canal, lang, subDir) {
 
 function main() {
     if (process.argv.includes('--limpar') && fs.existsSync(DESTINO)) {
-        fs.rmSync(DESTINO, { recursive: true, force: true });
-        console.log('· destino anterior removido');
+        for (const nome of fs.readdirSync(DESTINO)) {
+            // LoveTrack (NoVSL, gram, zap) não entra em Canais: é cópia dedicada.
+            if (/^lovetrack/.test(nome)) continue;
+            fs.rmSync(path.join(DESTINO, nome), { recursive: true, force: true });
+        }
+        console.log('· destino anterior removido (lovetrack* preservado)');
     }
 
     for (const [canal, cfg] of Object.entries(Canais)) {

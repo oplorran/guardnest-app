@@ -4190,7 +4190,12 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
     { grupo: "WhatsApp", funis: funisDoCanal("whatsapp", "WhatsApp",
         { iso: true, idiomas: ["en", "es", "pt", "fr", "it", "de"] }) },
     { grupo: "Tinder", funis: funisDoCanal("tinder-spy", "Tinder") },
-    { grupo: "Snapchat", funis: funisDoCanal("snap-stalker", "Snapchat") }
+    { grupo: "Snapchat", funis: funisDoCanal("snap-stalker", "Snapchat") },
+    { grupo: "LoveTrack", funis: [
+      { url: AFF_BASE + "/lovetrack/en/", label: "LoveTrack NoVSL — English" },
+      { url: AFF_BASE + "/lovetrack-gram/en/", label: "LoveTrack Instagram — English" },
+      { url: AFF_BASE + "/lovetrack-zap/en/", label: "LoveTrack WhatsApp — English" }
+    ] }
   ];
 
   // Coleta URLs de funil que estão em produtos mas não na lista fixa
@@ -5077,7 +5082,7 @@ Quanto mais a linha disser, melhor eu acerto o funil e o idioma:
   var CK_ROTULO_FUNIL = {
     whatsapp: "WhatsApp Detective", instagram: "Instagram Stalker",
     tinder: "Tinder Spy", snapchat: "Snapchat Stalker",
-    cashclub: "Cash Club", vireon: "Vireon Protocol"
+    cashclub: "Cash Club", vireon: "Vireon Protocol", lovetrack: "LoveTrack"
   };
   var CK_ROTULO_PRODUTO = {
     front: "venda (front)", basic: "básico", complete: "completo", essential: "essencial",

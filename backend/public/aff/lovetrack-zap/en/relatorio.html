@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://connect.facebook.net" crossorigin>
+<link rel="dns-prefetch" href="https://www.facebook.com">
+<link rel="preconnect" href="https://go.centerpag.com">
+<link rel="preconnect" href="https://checkout.centerpag.com">
+<script>
+// Primeiro script da página: http vira https (o anúncio apontava para http) e o PageView sai antes de qualquer outro
+// script carregar. O pixel-loader vê o fbq pronto e não inicializa de novo; o CAPI do PageView usa este mesmo eventID.
+(function(){try{
+  if(location.protocol==='http:'&&!/^(localhost|127\.)/.test(location.hostname)){location.replace('https://'+location.host+location.pathname+location.search+location.hash);return;}
+  var PX='726299943423075',vid=null;
+  try{vid=localStorage.getItem('visitor_id');if(!vid){vid='insta_'+Date.now()+'_'+Math.random().toString(36).substr(2,9);localStorage.setItem('visitor_id',vid);}}catch(e){}
+  var eid='pv_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);window.__ZS_FAST_PV=eid;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  var adv={};if(vid)adv.external_id=vid;try{var em=localStorage.getItem('userEmail');if(em)adv.em=em.trim().toLowerCase();}catch(e){}
+  fbq('set','autoConfig',false,PX);fbq('init',PX,adv);fbq('track','PageView',{},{eventID:eid});
+}catch(e){}})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LoveTrack AI — Discover The Truth</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+<style>html,body{background:#FFFFFF;color:#15151F}</style>
+<link rel="stylesheet" href="nv.css?v=zc-3843c549">
+</head>
+<body>
+<!-- ═══ RELATÓRIO ══════════════════════════════════ -->
+<div id="p-res" class="res" style="opacity:0;transition:opacity .5s">
+  <div class="res-inner">
+
+    <div class="livebar" id="liveBar" style="opacity:0"></div>
+
+    <!-- Abertura: alvo com WhatsApp -->
+    <div class="rh">
+      <div class="rh-k">● BEHAVIORAL RISK REPORT</div>
+      <div class="rh-d" id="reportDate"></div>
+      <div class="rh-avs"><div class="rh-ig" id="rAv"></div><img class="rh-wa hid" id="rWa" src="" alt=""></div>
+      <div class="rh-un"><span id="rUn">@loading</span><span class="v hid" id="rVerif"><svg viewBox="0 0 40 40"><path fill="#0095F6" fill-rule="evenodd" d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z"/></svg></span></div>
+      <div class="rh-nm" id="rNm"></div>
+      <div class="rh-chips"><span class="lv">● LIVE · accessed <b id="rAgo">2 min</b> ago</span><span class="ig" style="display:none">Instagram ✓</span><span class="wa hid" id="rWaChip">WhatsApp ✓</span></div>
+    </div>
+
+    <!-- Privacidade contornada (Instagram privado / WhatsApp sem foto) -->
+    <div class="prv hid" id="prvCard"></div>
+
+    <!-- Medidor de risco -->
+    <div class="gauge-card">
+      <div class="gc-ring"><svg viewBox="0 0 120 120"><defs><linearGradient id="gcGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#25D366"/><stop offset="1" stop-color="#ff3b30"/></linearGradient></defs><circle cx="60" cy="60" r="52" class="gc-bg"/><circle cx="60" cy="60" r="52" class="gc-fg" id="riskRing"/></svg><div class="gc-c"><b id="riskScore">0</b><span>/ 100</span></div></div>
+      <div><div class="gc-k">Infidelity risk</div><div class="gc-l" id="riskLabel">HIGH RISK</div><div class="gc-s" id="riskWhy"></div></div>
+    </div>
+
+    <!-- Números -->
+    <div class="rstats" style="grid-template-columns:repeat(3,1fr)">
+      <div class="rstat"><i>💬</i><b id="rDms">0</b><span>Chats</span></div>
+      <div class="rstat"><i>📸</i><b id="rPh">0</b><span>Photos</span></div>
+      <div class="rstat"><i>🗑️</i><b id="rDel">0</b><span>Deleted</span></div>
+      <div class="rstat" style="display:none"><i>📍</i><b id="rLoc">—</b><span>Location</span></div>
+    </div>
+
+    <!-- Detalhamento -->
+    <div class="rcard"><div class="rc-h">Risk breakdown</div><div id="bkList"></div></div>
+
+    <!-- Com quem mais conversa -->
+    <div class="rcard"><div class="rc-h" id="rankTitle">👥 Who they talk to most</div><div id="rankList"></div></div>
+
+    <!-- Seguidos recentes (ordem real da lista de seguidos do Instagram) -->
+    <div class="rcard hid" id="rfCard" style="display:none"><div class="rc-h">🆕 Recently followed</div><div class="rf-sub" id="rfSub"></div><div id="rfList"></div><div class="rf-ft" id="rfFt"></div></div>
+
+    <!-- Mensagens apagadas -->
+    <div class="delc">
+      <div class="delc-h"><span class="ic">🗑️</span><div><b id="delCount">7 deleted messages recovered</b><small>Deleted within the last 48 hours</small></div><span class="lk dm-lock">🔒</span></div>
+      <div class="delc-b" id="delBubbles"></div>
+    </div>
+
+    <!-- Prévia grátis de uma conversa + descriptografar -->
+    <div class="pvw" id="pvwCard"></div>
+
+    <!-- Atividade recente -->
+    <div class="rcard"><div class="rc-h">🕐 Recent activity</div><div id="actList"></div></div>
+
+    <!-- Stories dos Close Friends -->
+    <div class="rcard" style="display:none"><div class="rc-h">⭐ Close Friends stories — last 24h</div><div class="cfs" id="cfList"></div></div>
+
+    <!-- GPS location card with real map -->
+    <div id="gpsCard" style="background:#0a1a0a;border:2px solid rgba(0,180,0,.25);border-radius:var(--r);overflow:hidden;margin-bottom:14px;animation:fadeUp .5s ease-out .4s both">
+      <div style="position:relative;height:180px;overflow:hidden">
+        <div id="gpsMap" style="width:100%;height:320px;margin-top:-70px"></div>
+        <!-- Overlay graphics -->
+        <div style="position:absolute;inset:0;pointer-events:none">
+          <!-- Scan circle -->
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:100px;height:100px;border:2px solid rgba(255,0,0,.4);border-radius:50%;animation:breathe 3s ease-in-out infinite"></div>
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:60px;height:60px;border:1px solid rgba(255,0,0,.25);border-radius:50%"></div>
+          <!-- Pin -->
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-100%);font-size:24px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))">📍</div>
+          <!-- TRACKING badge -->
+          <div style="position:absolute;top:10px;right:10px;background:rgba(200,0,0,.85);color:#fff;font-size:10px;font-weight:800;padding:5px 10px;border-radius:6px;display:flex;align-items:center;gap:5px;letter-spacing:.06em">
+            <span style="width:6px;height:6px;border-radius:50%;background:#ff4444;animation:breathe 1.5s ease-in-out infinite"></span>
+            TRACKING
+          </div>
+          <!-- APPROX AREA label -->
+          <div style="position:absolute;top:50%;left:50%;transform:translate(30px,-10px);font-size:9px;color:rgba(255,0,0,.7);font-weight:700;letter-spacing:.06em">APPROX. AREA</div>
+          <!-- Coordinates -->
+          <div style="position:absolute;bottom:8px;right:10px;font-family:'Courier New',monospace;font-size:10px;color:rgba(0,255,0,.6);filter:blur(4px);user-select:none" id="gpsCoords">-23.5505, -46.6333</div>
+          <!-- City label -->
+          <div style="position:absolute;bottom:8px;left:10px;background:rgba(0,0,0,.7);border-radius:6px;padding:4px 8px;display:flex;align-items:center;gap:4px;font-size:11px;color:#fff">
+            <span style="color:#ff4444">📍</span>
+            <span id="gpsCityLabel" style="filter:blur(4px);user-select:none">Loading...</span>
+          </div>
+          <!-- Dark gradient overlay -->
+          <div style="position:absolute;bottom:0;left:0;right:0;height:40px;background:linear-gradient(transparent,rgba(10,26,10,.8))"></div>
+        </div>
+      </div>
+      <!-- Progress bar below map -->
+      <div style="padding:8px 12px;display:flex;align-items:center;gap:8px">
+        <div style="flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden">
+          <div id="gpsBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#00cc44,#00ff66);transition:width 2s ease"></div>
+        </div>
+        <span id="gpsPct" style="font-size:10px;color:rgba(0,200,0,.6);font-weight:700">0%</span>
+      </div>
+    </div>
+
+    <!-- Others monitoring alert -->
+    <!-- Locais dos últimos 7 dias -->
+    <div class="rcard"><div class="rc-h">📍 Places visited — last 7 days</div><div id="locList"></div></div>
+
+    <div id="othersAlert" style="background:rgba(255,160,60,.08);border:1px solid rgba(255,160,60,.2);border-radius:var(--r);padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px;animation:fadeUp .5s ease-out .45s both">
+      <span style="font-size:18px">👁️</span>
+      <div style="font-size:12px;color:rgba(182,94,0,.9);font-weight:600" id="othersText">⚠️ 2 other users are currently monitoring this profile</div>
+    </div>
+
+    <div id="othersAlert" style="display:none"><div id="othersText"></div></div>
+    <!-- Suspicious contacts -->
+    <div class="dm-head" style="display:none"><span class="app"><svg viewBox="0 0 24 24"><defs><radialGradient id="igLg" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs><rect width="24" height="24" rx="6.5" fill="url(#igLg)"/><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="4.2" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.3" cy="7.7" r="1.05" fill="#fff"/></svg>Instagram Direct — intercepted</span><span class="dm-lock">🔒 Locked</span></div>
+    <div class="igd" style="display:none">
+      <div class="igd-top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <span class="igd-user"><span id="igdUser">profile</span><span class="v" id="igdVerif" style="display:none"><svg viewBox="0 0 40 40"><path fill="#0095F6" fill-rule="evenodd" d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z"/></svg></span><span class="ct">▾</span><span class="lv"></span></span>
+        <span class="igd-act">
+          <svg viewBox="0 0 24 24" fill="#262626"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        </span>
+      </div>
+      <div class="igd-search"><div class="pill"><svg viewBox="0 0 24 24"><defs><linearGradient id="maiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A8CF8"/><stop offset=".55" stop-color="#7A5AF0"/><stop offset="1" stop-color="#A75AD6"/></linearGradient></defs><path fill="url(#maiG)" d="M12 2.6c1.4 3.3 3.1 5 6.4 6.4-3.3 1.4-5 3.1-6.4 6.4-1.4-3.3-3.1-5-6.4-6.4C8.9 7.7 10.6 6 12 2.6z"/></svg>Ask Meta AI or Search</div></div>
+      <div class="igd-notes" id="igdNotes"></div>
+      <div class="igd-tabs">
+        <span class="flt"><svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="17" x2="14" y2="17"/></svg></span>
+        <span class="tab on">Primary<span class="bd" id="igdBadge">5</span></span><span class="tab">Requests</span><span class="tab">General</span>
+      </div>
+      <div id="dmList"></div>
+      <div class="igd-more" id="dmMore"></div>
+    </div>
+
+    <!-- WhatsApp do alvo -->
+    <div class="dm-head" id="waHead" style="display:none;margin-top:10px"><span class="app"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" d="M12 4.6a7.4 7.4 0 0 0-6.4 11.1l-1 3.7 3.8-1A7.4 7.4 0 1 0 12 4.6zm0 13.5c-1.1 0-2.2-.3-3.1-.9l-.2-.1-2.3.6.6-2.2-.1-.2A6.1 6.1 0 1 1 12 18.1zm3.4-4.6c-.2-.1-1.1-.5-1.3-.6-.2-.1-.3-.1-.4.1l-.6.7c-.1.1-.2.1-.4 0a5 5 0 0 1-2.5-2.2c-.2-.3.2-.3.5-1 .1-.1 0-.2 0-.3l-.6-1.4c-.1-.4-.3-.3-.4-.3h-.4c-.1 0-.3 0-.5.2-.2.2-.7.7-.7 1.7s.7 2 .8 2.1c.1.1 1.4 2.2 3.5 3.1 1.3.5 1.8.6 2.4.5.4-.1 1.1-.5 1.3-.9.2-.4.2-.8.1-.9l-.3-.1z"/></svg>WhatsApp — session mirrored</span><span class="dm-lock">🔒 Locked</span></div>
+    <div class="wai hid" id="waCard"></div>
+
+    <!-- Gallery -->
+    <div class="gal">
+      <div class="gal-hd"><div><b>📸 Hidden album</b><small id="galCount">—</small></div><span class="dm-lock">🔒 Locked</span></div>
+      <div id="galPriv" style="display:none;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.15);font-size:11px;color:rgba(23,136,65,.9)">☁️ Recovered from cloud backup · private archive bypassed</div>
+      <div class="gal-tabs" id="galTabs"><span class="on" data-f="all">All</span><span data-f="dm">Sent in DM</span><span data-f="del">Deleted</span><span data-f="vo">View once</span></div>
+      <div class="ph-grid" id="phGrid"></div>
+    </div>
+
+    <!-- Prévia do PDF de evidências -->
+    <div class="rcard"><div class="rc-h">📄 Evidence report (PDF)</div>
+      <div class="pdf-fan" id="pdfPages"></div>
+      <div class="pdf-toc" id="pdfToc"></div>
+      <div class="pdf-meta"><span id="pdfMeta">23 pages · screenshots &amp; timestamps</span><b>🔒 Included in Lifetime</b></div>
+    </div>
+
+      <!-- Mockup do app (7 telas), vindo do /cta.html do lovetrackinsta -->
+    <svg width="0" height="0" style="position:absolute"><defs>
+        <linearGradient id="ltmG" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#E8475F"/><stop offset="1" stop-color="#F06292"/></linearGradient>
+        <symbol id="ltmLogo" viewBox="0 0 100 100"><path d="M50 88C50 88 12 62 12 36c0-14 11-25 25-25 8 0 13 4 13 4s5-4 13-4c14 0 25 11 25 25C88 62 50 88 50 88z" fill="url(#ltmG)"/><circle cx="54" cy="46" r="14" stroke="#fff" stroke-width="6" fill="none"/><line x1="64" y1="56" x2="78" y2="70" stroke="#fff" stroke-width="6" stroke-linecap="round"/></symbol>
+        <symbol id="ltmSig" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></symbol>
+        <symbol id="ltmWifi" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3.3 3.3 0 00-4.4 0L8 11.5zM3.3 6.4a7 7 0 019.4 0l1.6-1.9a9.6 9.6 0 00-12.6 0l1.6 1.9z"/></symbol>
+        <symbol id="ltmBat" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="1.8"/><rect x="23.5" y="4" width="1.8" height="4" rx=".9" opacity=".4"/></symbol>
+        <symbol id="ltmTabs" viewBox="0 0 1 1"></symbol>
+    </defs></svg>
+
+    <div class="ltm">
+        <h3>See What's Inside <em>LoveTrack AI</em></h3>
+        <p class="ltm-sub">This is exactly what you'll see after unlocking</p>
+
+        <div class="ltm-rail" id="ltmRail">
+
+            <!-- 1. DASHBOARD -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-ab"><svg class="lg"><use href="#ltmLogo"/></svg><b>LoveTrack</b><span class="ai">AI</span><span class="st live">LIVE</span></div>
+                    <div class="ltm-t">Dashboard</div>
+                    <div class="ltm-ts">Full target overview · updated now</div>
+                    <div class="ltm-c ltm-tg">
+                        <img class="ltm-av ltm-dyn-av" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+                        <div><div class="n ltm-dyn-name">Target profile</div><div class="u ltm-dyn-user">@target</div><div class="on">● Active 2 min ago</div></div>
+                    </div>
+                    <div class="ltm-g4">
+                        <div><b>186</b><span>DMs</span></div>
+                        <div><b class="r">14</b><span>Deleted</span></div>
+                        <div><b>9</b><span>Calls</span></div>
+                        <div><b>6</b><span>Places</span></div>
+                    </div>
+                    <div class="ltm-c">
+                        
+                        <div class="ltm-row"><span class="ltm-ic" style="background:#25d366"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 .9-2.3c.3-.3.6-.3.7-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.3 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.7-.1 1.3z"/></svg></span><div class="tx"><div class="a">WhatsApp</div><div class="b">Linked via phone number</div></div><span class="ltm-bar"><i style="width:78%"></i></span></div>
+                        <div class="ltm-row"><span class="ltm-ic" style="background:#0a84ff"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg></span><div class="tx"><div class="a">Location</div><div class="b">Last seen 11 min ago</div></div><span class="ltm-bar"><i style="width:64%"></i></span></div>
+                    </div>
+                    <div class="ltm-alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2L1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg><div><div class="a">14 deleted messages found</div><div class="b">Recovered from the last 72h</div></div><span class="k">Open</span></div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#e3f9ea;color:#15803d">LIVE</span><p class="t">Dashboard</p><p class="s">Everything about the profile in one screen — messages, calls, places and activity.</p></div>
+            </div>
+
+            <!-- 2. DIRECT INBOX -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc" style="background:#fff">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-ab"><svg class="lg"><use href="#ltmLogo"/></svg><b>LoveTrack</b><span class="ai">AI</span><span class="st sync">✓ Synced</span></div>
+                    <div class="ltm-t">Direct</div>
+                    <div class="ltm-ts"><span class="ltm-dyn-user">@target</span> · 42 chats · 6 hidden</div>
+                    <div class="ltm-dm"><span class="p" style="background:linear-gradient(135deg,#f472b6,#25D366)" data-n="0">J</span><div class="tx"><div class="a"><span data-nm="0">Jess</span> ✨ <span class="tag d">DELETED</span></div><div class="b bl">don't tell anyone about last night</div></div><div class="m">2:14 AM<br><span class="dot"></span></div></div>
+                    <div class="ltm-dm"><span class="p" style="background:linear-gradient(135deg,#fb923c,#ef4444)" data-n="1">M</span><div class="tx"><div class="a"><span data-nm="1">Mia</span> <span class="tag v">VANISH</span></div><div class="b">Sent a photo · view once</div></div><div class="m">1:47 AM<br><span class="dot"></span></div></div>
+                    <div class="ltm-dm"><span class="p" style="background:linear-gradient(135deg,#38bdf8,#6366f1)" data-n="2">A</span><div class="tx"><div class="a"><span data-nm="2">Alex</span></div><div class="b bl">can you call me when you're alone</div></div><div class="m">11:32 PM</div></div>
+                    <div class="ltm-dm"><span class="p" style="background:linear-gradient(135deg,#34d399,#0ea5e9)" data-n="3">S</span><div class="tx"><div class="a"><span data-nm="3">Sarah</span> <span class="tag h">HIDDEN</span></div><div class="b">Voice message · 0:47</div></div><div class="m">Yesterday</div></div>
+                    <div class="ltm-dm"><span class="p" style="background:#8e8e93">?</span><div class="tx"><div class="a">Unknown <span class="tag d">DELETED</span></div><div class="b">Chat removed · 23 messages</div></div><div class="m">Mon</div></div>
+                    <div class="ltm-tab">
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10H3z"/></svg>Home</span>
+                        <span class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l2-6a9 9 0 113 3z"/></svg>Direct</span>
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 00-8-8z"/></svg>Places</span>
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>Alerts</span>
+                    </div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#e5f1ff;color:#0a6cff">SYNCED</span><p class="t">Every DM, even deleted ones</p><p class="s">Hidden chats, vanish mode and deleted conversations — all in one inbox.</p></div>
+            </div>
+
+            <!-- 3. RECOVERED CHAT -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc ltm-ch">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-chh"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="#0a84ff" stroke-width="2.4"><path d="M8 2L2 8l6 6"/></svg><span class="p" data-n="0">J</span><div><div class="a"><span data-nm="0">Jess</span> ✨</div><div class="b">Active now</div></div><span class="st rec" style="margin-left:auto;font-size:9px;font-weight:800;padding:3px 7px;border-radius:99px">RECOVERED</span></div>
+                    <div class="ltm-msgs">
+                        <div class="ts">Today 1:58 AM</div>
+                        <div class="bb in">are you still awake? 👀</div>
+                        <div class="bb out">yeah can't sleep</div>
+                        <div class="bb in">I keep thinking about <span class="bl">what happened</span></div>
+                        <div class="bb del"><span class="rl">⟲ DELETED · RECOVERED</span>don't tell anyone about <span class="bl">last night ok?</span></div>
+                        <div class="bb out vn"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg><i><b style="height:6px"></b><b style="height:12px"></b><b style="height:9px"></b><b style="height:15px"></b><b style="height:7px"></b><b style="height:13px"></b><b style="height:10px"></b><b style="height:5px"></b><b style="height:11px"></b></i>0:47</div>
+                        <div class="ph"></div>
+                        <div class="bb del"><span class="rl">⟲ DELETED · RECOVERED</span><span class="bl">same place tomorrow? I'll be alone</span></div>
+                        <div class="ts">Seen 2:14 AM</div>
+                    </div>
+                    <div class="ltm-tab">
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10H3z"/></svg>Home</span>
+                        <span class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l2-6a9 9 0 113 3z"/></svg>Direct</span>
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 00-8-8z"/></svg>Places</span>
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>Alerts</span>
+                    </div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#ffe9ee;color:#d6294b">RECOVERED</span><p class="t">Read what they erased</p><p class="s">Deleted texts, voice notes and photos restored inside the original conversation.</p></div>
+            </div>
+
+            <!-- 4. TOP CONTACTS -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-ab"><svg class="lg"><use href="#ltmLogo"/></svg><b>LoveTrack</b><span class="ai">AI</span><span class="st warn">30 DAYS</span></div>
+                    <div class="ltm-t">Top Contacts</div>
+                    <div class="ltm-ts">Who <span class="ltm-dyn-user">@target</span> talks to the most</div>
+                    <div class="ltm-c">
+                        <div class="ltm-ct"><span class="rk top">1</span><span class="p" style="background:linear-gradient(135deg,#f472b6,#25D366)" data-n="0">J</span><div class="tx"><div class="a"><span data-nm="0">Jess</span> <span class="tag d">NOT FOLLOWING</span></div><div class="b">312 msgs · 11 calls · mostly 11PM–3AM</div><div class="ibar"><i style="width:94%"></i></div></div><div class="sc"><b>94</b><span>score</span></div></div>
+                        <div class="ltm-ct"><span class="rk top">2</span><span class="p" style="background:linear-gradient(135deg,#fb923c,#ef4444)" data-n="1">M</span><div class="tx"><div class="a"><span data-nm="1">Mia</span> <span class="tag h">CLOSE FRIENDS</span></div><div class="b">187 msgs · 23 photos · 4 deleted</div><div class="ibar"><i style="width:71%"></i></div></div><div class="sc"><b>71</b><span>score</span></div></div>
+                        <div class="ltm-ct"><span class="rk">3</span><span class="p" style="background:linear-gradient(135deg,#38bdf8,#6366f1)" data-n="2">A</span><div class="tx"><div class="a"><span data-nm="2">Alex</span></div><div class="b">96 msgs · 2 voice notes</div><div class="ibar"><i style="width:48%"></i></div></div><div class="sc"><b>48</b><span>score</span></div></div>
+                        <div class="ltm-ct"><span class="rk">4</span><span class="p" style="background:linear-gradient(135deg,#34d399,#0ea5e9)" data-n="3">S</span><div class="tx"><div class="a"><span data-nm="3">Sarah</span> <span class="tag v">SECRET ACC</span></div><div class="b">54 msgs · 2nd account found</div><div class="ibar"><i style="width:33%"></i></div></div><div class="sc"><b>33</b><span>score</span></div></div>
+                        <div class="ltm-ct"><span class="rk">5</span><span class="p" style="background:linear-gradient(135deg,#a3a3a3,#525252)">You</span><div class="tx"><div class="a">You</div><div class="b">41 msgs this month</div><div class="ibar"><i style="width:19%;background:#8e8e93"></i></div></div><div class="sc"><b>19</b><span>score</span></div></div>
+                    </div>
+                    <div class="ltm-alert" style="background:linear-gradient(135deg,#128C7E,#25D366)"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-5 0-9 2.5-9 5v3h18v-3c0-2.5-4-5-9-5z"/></svg><div><div class="a">#1 contact isn't followed</div><div class="b">Hidden interaction detected</div></div><span class="k" style="color:#128C7E">See</span></div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#fef3c7;color:#b45309">RANKING</span><p class="t">Who they talk to the most</p><p class="s">Ranked by messages, calls and late-night activity — and where you stand.</p></div>
+            </div>
+
+            <!-- 5. NIGHT ACTIVITY -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-ab"><svg class="lg"><use href="#ltmLogo"/></svg><b>LoveTrack</b><span class="ai">AI</span><span class="st rec">⚠ 3 FLAGS</span></div>
+                    <div class="ltm-t">Activity</div>
+                    <div class="ltm-ts">Last 7 days · by hour</div>
+                    <div class="ltm-c">
+                        <div class="ltm-chart">
+                            <i style="height:22%"></i><i class="hot" style="height:88%"></i><i class="hot" style="height:100%"></i><i class="hot" style="height:76%"></i><i style="height:14%"></i><i style="height:6%"></i><i style="height:4%"></i><i style="height:18%"></i><i style="height:32%"></i><i style="height:40%"></i><i style="height:36%"></i><i style="height:44%"></i><i style="height:38%"></i><i style="height:30%"></i><i style="height:28%"></i><i style="height:34%"></i><i style="height:42%"></i><i style="height:36%"></i><i style="height:26%"></i><i style="height:30%"></i><i style="height:48%"></i><i class="warm" style="height:62%"></i><i class="warm" style="height:70%"></i><i class="hot" style="height:82%"></i>
+                        </div>
+                        <div class="ltm-hrs"><span>12AM</span><span>6AM</span><span>12PM</span><span>6PM</span><span>11PM</span></div>
+                    </div>
+                    <div class="ltm-kpi">
+                        <div><b class="r">47 min</b><span>online 1:00–1:47 AM<br>0 messages to you</span></div>
+                        <div><b class="r">14</b><span>messages deleted<br>within 60 seconds</span></div>
+                        <div><b>6×</b><span>"last seen" hidden<br>after 11 PM</span></div>
+                        <div><b>3</b><span>nights with activity<br>while "asleep"</span></div>
+                    </div>
+                    <div class="ltm-alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 22a10 10 0 110-20 10 10 0 010 20zm1-15h-2v6l5 3 1-1.7-4-2.3z"/></svg><div><div class="a">Peak activity at 2 AM</div><div class="b">While you were asleep</div></div><span class="k">View</span></div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#ffe9ee;color:#d6294b">PATTERNS</span><p class="t">What happens at 2 AM</p><p class="s">Hour-by-hour activity with late-night spikes and deleted-within-seconds messages flagged.</p></div>
+            </div>
+
+            <!-- 6. LIVE ALERTS -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc" style="background:linear-gradient(180deg,#1c1c2e,#0f0f1a)">
+                    <div class="ltm-sb" style="color:#fff"><span>2:14</span><span class="r"><svg width="18" height="12" fill="#fff"><use href="#ltmSig"/></svg><svg width="16" height="12" fill="#fff"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#fff"><use href="#ltmBat"/></svg></span></div>
+                    <div style="text-align:center;color:#fff;padding:2px 0 10px"><div style="font-size:46px;font-weight:200;letter-spacing:-2px;line-height:1">2:14</div><div style="font-size:12px;opacity:.75">Saturday, June 14</div></div>
+                    <div class="ltm-nt"><span class="ic" style="background:linear-gradient(135deg,#E8475F,#F06292)"><svg><use href="#ltmLogo"/></svg></span><div class="tx"><div class="h"><span>LoveTrack AI</span><span>now</span></div><div class="a"><span class="ltm-dyn-user">@target</span> is online now</div><div class="b">Active in Direct · 2:14 AM</div></div></div>
+                    <div class="ltm-nt"><span class="ic" style="background:#f43f5e"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></span><div class="tx"><div class="h"><span>LoveTrack AI</span><span>1m ago</span></div><div class="a">Message deleted 3s after sending</div><div class="b">To <span data-nm="0">Jess</span>: "<span class="bl">don't tell anyone about</span>…"</div></div></div>
+                    <div class="ltm-nt"><span class="ic" style="background:linear-gradient(45deg,#ff9ecb,#ff5fa2,#128C7E,#a24bff)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></span><div class="tx"><div class="h"><span>LoveTrack AI</span><span>18m ago</span></div><div class="a">Watched <span data-nm="1">Mia</span>'s story 4× today</div><div class="b">Replied privately · vanish mode</div></div></div>
+                    <div class="ltm-nt"><span class="ic" style="background:#0a84ff"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg></span><div class="tx"><div class="h"><span>LoveTrack AI</span><span>2h ago</span></div><div class="a">Arrived at unknown address</div><div class="b">11:47 PM · 4th visit this week</div></div></div>
+                    <div class="ltm-nt"><span class="ic" style="background:#f59e0b"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 1a4 4 0 014 4v2h1a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2h1V5a4 4 0 014-4zm0 2a2 2 0 00-2 2v2h4V5a2 2 0 00-2-2z"/></svg></span><div class="tx"><div class="h"><span>LoveTrack AI</span><span>5h ago</span></div><div class="a">Added <span data-nm="3">Sarah</span> to Close Friends</div><div class="b">You're not on the list</div></div></div>
+                    <div class="ltm-home" style="background:#fff"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#e3f9ea;color:#15803d">REAL-TIME</span><p class="t">Alerts the second it happens</p><p class="s">Online status, deleted messages, story views and new locations — pushed to your phone instantly.</p></div>
+            </div>
+
+            <!-- 7. LOCATIONS -->
+            <div class="ltm-item">
+                <div class="ltm-ph"><div class="ltm-sc">
+                    <div class="ltm-sb"><span>9:41</span><span class="r"><svg width="18" height="12"><use href="#ltmSig"/></svg><svg width="16" height="12"><use href="#ltmWifi"/></svg><svg width="26" height="12" style="color:#000"><use href="#ltmBat"/></svg></span></div>
+                    <div class="ltm-ab"><svg class="lg"><use href="#ltmLogo"/></svg><b>LoveTrack</b><span class="ai">AI</span><span class="st live">LIVE</span></div>
+                    <div class="ltm-t">Places</div>
+                    <div class="ltm-ts">6 locations · last 7 days</div>
+                    <div class="ltm-map">
+                        <div class="rd" style="left:0;right:0;top:58px;height:9px"></div>
+                        <div class="rd" style="left:0;right:0;top:132px;height:7px"></div>
+                        <div class="rd" style="top:0;bottom:0;left:74px;width:9px"></div>
+                        <div class="rd" style="top:0;bottom:0;left:170px;width:7px"></div>
+                        <div class="pk" style="left:52px;top:34px;background:#ef4444"></div>
+                        <div class="lb" style="left:30px;top:14px">⚠ 4th visit · 11:47 PM</div>
+                        <div class="pk" style="left:150px;top:104px;background:#f59e0b"></div>
+                        <div class="lb" style="left:120px;top:84px">New address</div>
+                        <div class="me" style="left:196px;top:150px"></div>
+                    </div>
+                    <div class="ltm-c">
+                        <div class="ltm-row"><span class="ltm-ic" style="background:#ffe4e8"><svg viewBox="0 0 24 24" fill="#e11d48"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7z"/></svg></span><div class="tx"><div class="a">Unknown address</div><div class="b">Fri 11:47 PM → 2:10 AM</div></div><span class="tag d">4×</span></div>
+                        <div class="ltm-row"><span class="ltm-ic" style="background:#fef3c7"><svg viewBox="0 0 24 24" fill="#b45309"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7z"/></svg></span><div class="tx"><div class="a">Hotel district</div><div class="b">Wed 9:12 PM · 2h 18m</div></div><span class="tag h">NEW</span></div>
+                        <div class="ltm-row"><span class="ltm-ic" style="background:#e5f1ff"><svg viewBox="0 0 24 24" fill="#0a84ff"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7z"/></svg></span><div class="tx"><div class="a">Work</div><div class="b">Mon–Fri · 9 AM</div></div></div>
+                    </div>
+                    <div class="ltm-home"></div>
+                </div></div>
+                <div class="ltm-cap"><span class="k" style="background:#e3f9ea;color:#15803d">GPS</span><p class="t">Where they really go</p><p class="s">Real-time location with history — repeated late-night visits flagged automatically.</p></div>
+            </div>
+
+        </div>
+        <div class="ltm-dots" id="ltmDots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="ltm-hint">Swipe to explore all 7 features →</div>
+    </div>
+
+    <div class="cta-card" id="ctaCard">
+      <div class="cta-name" id="ctaName"></div>
+      <div class="of-target" id="ofTarget"></div>
+      <h2 class="cta-h">Your report is <em>ready</em>.</h2>
+      <p class="cta-desc" id="ctaDesc">Unlock your full WhatsApp report now.</p>
+      <p class="cta-timer">⚠️ Report &amp; discount expire in <strong id="ctaTime">09:59</strong></p>
+
+
+
+      <!-- PLANO 3 — Lifetime Access $69 (MOST POPULAR) -->
+      <div class="pl pl-full">
+        <div style="text-align:center">
+          <div style="display:inline-block;background:linear-gradient(135deg,#ff6b35,#ff2d2d);color:#fff;font-size:12px;font-weight:800;padding:6px 18px;border-radius:99px;margin-bottom:12px;letter-spacing:.03em">🔥 90% OFF · LIMITED TIME</div>
+          <div style="font-size:14px;color:#999;text-decoration:line-through">$497</div>
+          <div style="font-size:56px;font-weight:900;line-height:1;margin:2px 0 4px;color:#15151F">$69</div>
+          <div style="font-size:14px;font-weight:700;color:#16a34a;margin-bottom:6px">You save $450 today!</div>
+          <div style="font-size:12.5px;color:#666;margin-bottom:2px">One-time payment · Lifetime access</div>
+          <div style="font-size:11.5px;color:#888;margin-bottom:12px">Instant access · 60-day guarantee</div>
+        </div>
+        <p class="pl-urg" style="margin-bottom:10px;font-size:12.5px">⏳ Price expires in <b id="plTime">09:59</b></p>
+        <a href="#" id="ctaBtn" class="cta-btn" data-plan="zap" style="font-size:16px;padding:16px 20px;width:100%;box-sizing:border-box">🔓 UNLOCK FULL ACCESS — $69</a>
+        <div style="text-align:center;margin-top:10px;font-size:11px;color:#999">🔒 Secure payment &nbsp;&nbsp;✓ Access in up to 2 minutes</div>
+        <div style="display:flex;justify-content:center;gap:6px;margin-top:8px;flex-wrap:nowrap"><span style="font-size:10px;padding:3px 8px;border:1px solid #ddd;border-radius:4px;color:#666;white-space:nowrap">Visa</span><span style="font-size:10px;padding:3px 8px;border:1px solid #ddd;border-radius:4px;color:#666;white-space:nowrap">Mastercard</span><span style="font-size:10px;padding:3px 8px;border:1px solid #ddd;border-radius:4px;color:#666;white-space:nowrap">Amex</span><span style="font-size:10px;padding:3px 8px;border:1px solid #ddd;border-radius:4px;color:#666;white-space:nowrap">PayPal</span></div>
+        <div class="guar-badge" style="margin-top:12px;padding:10px 14px"><div class="gb-ic">🛡️</div><div><b>60-DAY MONEY-BACK GUARANTEE</b><span>Not satisfied? Full refund, no questions asked.</span></div></div>
+        
+        
+      </div>
+
+      <div style="font-size:12px;color:var(--dim);margin-top:4px" id="ctaSocial">3,247 people unlocked their report this week</div>
+      <div class="of-guar"><span class="ic">🛡️</span><div><b>60-day money-back guarantee — Lifetime Access</b><br>100% discreet &amp; confidential. The target is never notified.</div></div>
+      <div class="of-trust"><span>VISA</span><span>Mastercard</span><span>Amex</span><span>Apple Pay</span><span>Google Pay</span><span>🔐 TLS encrypted</span><span>🧾 Discreet billing</span></div>
+      <div class="of-obj">
+        <div><i>📵</i><b>No app to install</b>Runs online, on our servers.</div>
+        <div><i>📱</i><b>No access to their phone</b>Only the @ and the number.</div>
+        <div><i>🙈</i><b>100% invisible</b>They are never notified.</div>
+        <div><i>⚡</i><b>Result in minutes</b>Full access right after payment.</div>
+      </div>
+
+      <!-- Depoimentos em vídeo (Vturb): só a capa carrega; o player entra ao tocar (/js/vturb-lazy.js) -->
+      <div class="tm-sec vt-sec">
+        <div class="sec-tag">🎥 VIDEO TESTIMONIALS</div>
+        <h3>Hear it from them</h3>
+        <p class="sec-sub">Watch what users found when they discovered the truth.</p>
+        <!-- Verticais (9:16) em cima, horizontais (4:3) embaixo: cada carrossel com cartões do mesmo formato -->
+        <div class="vt-grid vt-port">
+          <div class="vt-item"><div class="vt-lazy" data-player="69ea899eeae9df9d91a72796" data-account="d331dfa7-f65a-427e-934f-2c0eb96fde35"></div></div>
+          <div class="vt-item"><div class="vt-lazy" data-player="69ea89a69473e88e641905de" data-account="d331dfa7-f65a-427e-934f-2c0eb96fde35"></div></div>
+          <div class="vt-item"><div class="vt-lazy" data-player="69ea89acc0499600c50add8f" data-account="d331dfa7-f65a-427e-934f-2c0eb96fde35"></div></div>
+          <div class="vt-item"><div class="vt-lazy" data-player="69ea89a23ddf72965955f9e8" data-account="d331dfa7-f65a-427e-934f-2c0eb96fde35"></div></div>
+          <div class="vt-item"><div class="vt-lazy" data-player="69ea89969c356ea99e8fcff8" data-account="d331dfa7-f65a-427e-934f-2c0eb96fde35"></div></div>
+        </div>
+        <div class="vt-grid vt-land">
+          <div class="vt-item"><div class="vt-lazy" data-player="6a5af187a0145d87d1903f68" data-account="d331dfa7-f65a-427e-934f-2c0eb96fde35"></div></div>
+          <div class="vt-item"><div class="vt-lazy" data-player="6a5af18ff20491d575ccadee" data-account="d331dfa7-f65a-427e-934f-2c0eb96fde35"></div></div>
+          <div class="vt-item"><div class="vt-lazy" data-player="6a5af198f20491d575ccae11" data-account="d331dfa7-f65a-427e-934f-2c0eb96fde35"></div></div>
+          <div class="vt-item"><div class="vt-lazy" data-player="6a5af19f43ae734a43de3d3e" data-account="d331dfa7-f65a-427e-934f-2c0eb96fde35"></div></div>
+          <div class="vt-item"><div class="vt-lazy" data-player="6a5af1a79d610fe101dd377d" data-account="d331dfa7-f65a-427e-934f-2c0eb96fde35"></div></div>
+        </div>
+        <p class="vt-hint">Swipe for more →</p>
+      </div>
+
+      <!-- TESTIMONIALS -->
+      <div class="tm-sec">
+        <div class="sec-tag">✓ VERIFIED USERS</div>
+        <h3>Real people. Real results.</h3>
+        <p class="sec-sub">Thousands of users already uncovered the truth.</p>
+        <div class="tm-grid">
+
+          <div class="tm-card">
+            <div class="tm-top"><div class="tm-av tm-blur"><svg viewBox="0 0 80 80"><defs><linearGradient id="tg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f093fb"/><stop offset="1" stop-color="#f5576c"/></linearGradient></defs><circle cx="40" cy="40" r="40" fill="url(#tg1)"/><circle cx="40" cy="32" r="14" fill="rgba(255,255,255,.25)"/><ellipse cx="40" cy="62" rx="22" ry="16" fill="rgba(255,255,255,.25)"/></svg><div class="tm-priv">🔒</div></div><div class="tm-name">Jessica M.<small>Texas, US · 3 days ago</small></div><span class="tm-badge">✓ Verified</span></div>
+            <div class="tm-stars">★★★★★</div>
+            <p class="tm-quote">"Every night at 11 PM he'd go to the bathroom with his phone. I told myself it was nothing. <b>LoveTrack showed me 47 deleted messages with the same woman — photos, voice notes, plans to meet.</b> I screenshotted everything before confronting him. He couldn't deny a single thing."</p>
+            <div class="tm-foot"><b>🔒 Lifetime user</b> · WhatsApp</div>
+          </div>
+
+          <div class="tm-card">
+            <div class="tm-top"><div class="tm-av tm-blur"><svg viewBox="0 0 80 80"><defs><linearGradient id="tg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4facfe"/><stop offset="1" stop-color="#00f2fe"/></linearGradient></defs><circle cx="40" cy="40" r="40" fill="url(#tg2)"/><circle cx="40" cy="32" r="14" fill="rgba(255,255,255,.25)"/><ellipse cx="40" cy="62" rx="22" ry="16" fill="rgba(255,255,255,.25)"/></svg><div class="tm-priv">🔒</div></div><div class="tm-name">Daniel R.<small>London, UK · 1 week ago</small></div><span class="tm-badge">✓ Verified</span></div>
+            <div class="tm-stars">★★★★★</div>
+            <p class="tm-quote">"Her WhatsApp photo was hidden. I had zero access to her phone. <b>Within 5 minutes I was reading her DMs, seeing who she watches stories at 2 AM, and who she just started following.</b> My hands were shaking. I found what I was afraid of."</p>
+            <div class="tm-foot"><b>🔒 Lifetime user</b> · WhatsApp</div>
+          </div>
+
+          <div class="tm-card">
+            <div class="tm-top"><div class="tm-av tm-blur"><svg viewBox="0 0 80 80"><defs><linearGradient id="tg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a18cd1"/><stop offset="1" stop-color="#fbc2eb"/></linearGradient></defs><circle cx="40" cy="40" r="40" fill="url(#tg3)"/><circle cx="40" cy="32" r="14" fill="rgba(255,255,255,.25)"/><ellipse cx="40" cy="62" rx="22" ry="16" fill="rgba(255,255,255,.25)"/></svg><div class="tm-priv">🔒</div></div><div class="tm-name">Sarah K.<small>Sydney, AU · 5 days ago</small></div><span class="tm-badge">✓ Verified</span></div>
+            <div class="tm-stars">★★★★★</div>
+            <p class="tm-quote">"My husband had been 'working late' every Thursday. <b>LoveTrack found a second WhatsApp number I didn't even know existed — 200+ messages with his coworker, hotel photos, and locations that didn't match his stories.</b> 8 years of marriage and I finally know the truth."</p>
+            <div class="tm-foot"><b>🔒 Lifetime user</b> · WhatsApp</div>
+          </div>
+
+          <div class="tm-card">
+            <div class="tm-top"><div class="tm-av tm-blur"><svg viewBox="0 0 80 80"><defs><linearGradient id="tg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7971e"/><stop offset="1" stop-color="#ffd200"/></linearGradient></defs><circle cx="40" cy="40" r="40" fill="url(#tg4)"/><circle cx="40" cy="32" r="14" fill="rgba(255,255,255,.25)"/><ellipse cx="40" cy="62" rx="22" ry="16" fill="rgba(255,255,255,.25)"/></svg><div class="tm-priv">🔒</div></div><div class="tm-name">Marco T.<small>Toronto, CA · 2 days ago</small></div><span class="tm-badge">✓ Verified</span></div>
+            <div class="tm-stars">★★★★★</div>
+            <p class="tm-quote">"I tried 3 other apps — all scams. They asked for her phone, her password, never worked. <b>This one only needed her @ and phone number. 4 minutes later I had everything: DMs, deleted photos, contacts, locations.</b> I still can't believe how much it found."</p>
+            <div class="tm-foot"><b>🔒 Lifetime user</b> · WhatsApp</div>
+          </div>
+
+          <div class="tm-card">
+            <div class="tm-top"><div class="tm-av tm-blur"><svg viewBox="0 0 80 80"><defs><linearGradient id="tg5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#ee5a24"/></linearGradient></defs><circle cx="40" cy="40" r="40" fill="url(#tg5)"/><circle cx="40" cy="32" r="14" fill="rgba(255,255,255,.25)"/><ellipse cx="40" cy="62" rx="22" ry="16" fill="rgba(255,255,255,.25)"/></svg><div class="tm-priv">🔒</div></div><div class="tm-name">Amanda L.<small>Miami, US · 1 day ago</small></div><span class="tm-badge">✓ Verified</span></div>
+            <div class="tm-stars">★★★★★</div>
+            <p class="tm-quote">"He swore he deleted everything. <b>LoveTrack recovered 23 messages he thought were gone — including voice notes and view-once photos.</b> I played the voice note in front of him. His face went white. Best $69 I've ever spent."</p>
+            <div class="tm-foot"><b>🔒 Lifetime user</b> · WhatsApp</div>
+          </div>
+
+        </div>
+        <div class="tm-priv-note">🔒 Photos blurred to protect user privacy</div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="fq-sec">
+        <div class="sec-tag">❓ QUESTIONS</div>
+        <h3>Frequently asked questions</h3>
+        <p class="sec-sub">Everything you need to know before starting.</p>
+        <div class="fq-list">
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Will the target know they're being monitored?</span></div><div class="fq-a"><div class="fq-a-in">Absolutely not. LoveTrack AI runs on our servers using cloud-based API analysis. No app is installed on their phone, no notification is sent, and no trace is left on their account. It is 100% invisible and undetectable.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Does it work if they hide their WhatsApp photo?</span></div><div class="fq-a"><div class="fq-a-in">Yes. Our system uses advanced cloud techniques that work even when the profile photo and last seen are hidden. The report includes WhatsApp chats, voice notes and deleted messages.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>What do I get with Lifetime Access?</span></div><div class="fq-a"><div class="fq-a-in">Unlimited WhatsApp scans, forever. All tools included: deleted messages, locations, TikTok, Messenger, Snapchat, live alerts, evidence PDF, and priority support. One-time payment of $69 with a 60-day money-back guarantee.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>How fast do I get results?</span></div><div class="fq-a"><div class="fq-a-in">Immediately. After payment, the system completes the full scan within 2–5 minutes. Your complete report with messages, photos, deleted content, and locations is delivered to your email and available in your dashboard.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Do I need access to their phone?</span></div><div class="fq-a"><div class="fq-a-in">No. You only need their WhatsApp number. That's it. No physical access, no passwords, no installations. Everything is done remotely through our servers.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Is there a money-back guarantee?</span></div><div class="fq-a"><div class="fq-a-in">Yes. Lifetime Access comes with a 60-day money-back guarantee. If for any reason you're not satisfied, we refund your payment — no questions asked.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Can it recover deleted messages and photos?</span></div><div class="fq-a"><div class="fq-a-in">Yes. LoveTrack AI recovers recently deleted messages, photos, and voice notes through cloud backup analysis. Even if they deleted the evidence, our system can retrieve it before it's permanently erased.</div></div></div>
+
+          <div class="fq-item"><div class="fq-q" onclick="this.parentElement.classList.toggle('open')"><span class="fq-ic">+</span><span>Will the charge appear on my bank statement?</span></div><div class="fq-a"><div class="fq-a-in">The charge appears as a discreet description — not as "LoveTrack" or anything related to monitoring. We ensure your privacy as a buyer is fully protected as well.</div></div></div>
+
+        </div>
+      </div>
+
+    </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="live-toast" id="liveToast"></div>
+
+<!-- Email gate (appears over results) -->
+<div class="modal-overlay" id="emailGate">
+  <div class="modal-box eg-box">
+    <!-- sem botão de fechar: e-mail é obrigatório -->
+    <div class="eg-av-wrap"><div class="eg-av" id="egAv"></div><span class="eg-lock">🔒</span></div>
+    <div class="eg-kicker">● Report ready · @<span id="egUser">target</span></div>
+    <h2 class="eg-title">Unlock the <em>full report</em></h2>
+    <div class="eg-chips"><span>💬 <b id="egDm">0</b> chats</span><span>📸 <b id="egPh">0</b> photos</span><span>🗑️ <b id="egDel">0</b> deleted</span></div>
+    <div class="eg-faces" id="egFaces"></div>
+    <input id="iName" class="m-input" type="text" placeholder="Your first name" autocomplete="given-name" style="margin-bottom:10px">
+    <input id="iMail" class="m-input" type="email" placeholder="your@email.com" autocomplete="email" inputmode="email">
+    <button class="m-btn" onclick="GS.submitEmail()">🔓 Unlock My Report →</button>
+    <p class="m-priv">🔒 100% private — the target is never notified</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="exitOv">
+  <div class="modal-box">
+    <div class="ex-ic">⚠️</div>
+    <h2 class="m-title">Wait — your report is about to lock</h2>
+    <p class="m-sub">If you leave now, everything we found on <b id="exUser">@target</b> will be sealed again.</p>
+    <div class="ex-lost" id="exLost"></div>
+    <button class="m-btn" data-plan="zap">🔓 Get Lifetime Access — $69</button>
+    <button class="btn-ghost" 
+    <button class="ex-no" onclick="GS.closeExit()">No thanks, I'll lose the access</button>
+  </div>
+</div>
+
+<div class="stv" id="stView">
+  <div class="stv-bars" id="stvBars"></div>
+  <div class="stv-hd"><img id="stvAv" src="" alt=""><b id="stvName">—</b><small id="stvAgo">3h</small><span class="cfb">★ Close Friends</span><button onclick="GS.closeStory()" aria-label="Close">×</button></div>
+  <div class="stv-img"><img id="stvImg" src="" alt=""><div class="stv-lk"><div class="i">🔒</div><b>Private story</b><p id="stvTxt">Only shared with Close Friends. Unlock to watch it in full.</p><button onclick="GS.closeStory();setTimeout(function(){focusPlan('stories');},250)">🔓 Unlock stories</button></div></div>
+  <div style="height:max(14px,env(safe-area-inset-bottom))"></div>
+</div>
+
+<!-- Oferta de saída depois de ver o preço (checkout LoveTrack - BACK REDIRECT $49) -->
+<div class="modal-overlay" id="brOv">
+  <div class="modal-box br-box">
+    <button class="eg-x" onclick="GS.closeBr()" aria-label="Close">×</button>
+    <div class="br-tag">🔥 ONE-TIME OFFER · LIMITED TIME</div>
+    <h2 class="m-title">Wait — don't leave without the truth</h2>
+    <p class="m-sub">Your report on <b id="brUser">@target</b> is already generated. Unlock it now at a reduced price — this discount only exists on this screen.</p>
+    <div class="br-ev"><span>💬 <b id="brDms">0</b> chats</span><span>🗑️ <b id="brDel">0</b> deleted</span><span>📸 <b id="brPh">0</b> photos</span></div>
+    <div class="br-price"><div><s>$69</s><b>$49</b></div><span>One report · one-time · you save $8 vs. Monthly</span></div>
+    <div class="br-tm">⏱ Discount expires in <b id="brTime">10:00</b></div>
+    <a href="#" class="m-btn br-go" data-plan="br">🔓 Yes! Unlock my report for $49</a>
+    <a href="#" class="br-up" data-plan="zap">Want unlimited access + all tools? <b>Get Lifetime for $69 →</b></a>
+    <button class="ex-no" onclick="GS.closeBr()">No thanks, I'll pay full price later</button>
+    <p class="br-note">Quick Scan: recent DMs (last 7 days) + who they talk to most. No money-back guarantee on this offer.</p>
+  </div>
+</div>
+<a href="#" class="br-bar hid" id="brBar" data-plan="br"><span>🔓 Your <b>$49</b> offer is still valid</span><span class="t"><b id="brBarT">--:--</b> · claim →</span></a>
+
+<div class="stv" id="phView">
+  <div class="stv-hd"><img id="phvAv" src="" alt=""><b id="phvName">—</b><small id="phvAgo"></small><span class="cfb" id="phvTag">Hidden album</span><button onclick="GS.closePhoto()" aria-label="Close">×</button></div>
+  <div class="stv-img"><img id="phvImg" src="" alt=""><div class="stv-lk"><div class="i">🔒</div><b id="phvT">Private photo</b><p id="phvTxt"></p><button id="phvGo">🔓 Unlock the gallery</button></div></div>
+  <div style="height:max(14px,env(safe-area-inset-bottom))"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/js/vturb-lazy.js?v=1"></script>
+<script>window.NV_PAGE="relatorio";</script>
+<script>
+// insta-people.js monta os nomes do acervo na carga: idioma pelo país salvo > fuso horário > idioma do aparelho
+(function(){try{
+  var cc=String(localStorage.getItem('userCountryCode')||'').toUpperCase(),tz='',L=null;
+  try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+  var byCC={BR:'pt',PT:'pt',AO:'pt',MZ:'pt',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',VE:'es',EC:'es',UY:'es',PY:'es',BO:'es',GT:'es',CR:'es',PA:'es',DO:'es',HN:'es',SV:'es',NI:'es',CU:'es',PR:'es',FR:'fr',BE:'fr',LU:'fr',MC:'fr',DE:'de',AT:'de',CH:'de',LI:'de',IT:'it',SM:'it'};
+  if(byCC[cc])L=byCC[cc];
+  else if(/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Araguaina|Maceio|Santarem|Noronha)|^Europe\/Lisbon|^Atlantic\/(Azores|Madeira)/.test(tz))L='pt';
+  else if(/^America\/(Mexico_City|Monterrey|Cancun|Merida|Chihuahua|Tijuana|Hermosillo|Mazatlan|Bogota|Lima|Santiago|Caracas|Guayaquil|La_Paz|Asuncion|Montevideo|Guatemala|Costa_Rica|Panama|Santo_Domingo|Tegucigalpa|El_Salvador|Managua|Havana|Puerto_Rico|Argentina\/)|^Europe\/Madrid|^Atlantic\/Canary/.test(tz))L='es';
+  else if(/^Europe\/(Paris|Brussels|Luxembourg|Monaco)/.test(tz))L='fr';
+  else if(/^Europe\/(Berlin|Vienna|Zurich|Vaduz)/.test(tz))L='de';
+  else if(/^Europe\/Rome/.test(tz))L='it';
+  else{var n=String(navigator.language||'').slice(0,2).toLowerCase();if(/^(pt|es|fr|de|it)$/.test(n))L=n;}
+  if(L)window.__ZS_VPATH='/'+L+'/';
+}catch(e){}})();
+</script>
+<!-- Utmify -->
+<script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+<script src="../../insta-stalker/en/js/pixel-loader.js?v=32"></script>
+<script>try{if(window.__ZS_FAST_PV&&window.sendCAPIEvent)window.sendCAPIEvent('PageView',{},window.__ZS_FAST_PV,{serverOnly:true});}catch(e){}</script>
+<script src="../../insta-stalker/en/js/instagram-api.js" defer></script>
+<!-- DataProcessor — cópia local (mesmo código do lovetrackinsta.com) -->
+<script src="../../shared/insta/js/insta-people.js?v=38" defer></script>
+<script src="nv.js?v=zd-e23b6a59"></script>
+
+    <script>
+    (function(){try{
+      var s=JSON.parse(localStorage.getItem('nvState')||'{}');
+      if(!s.waProfile&&!s.phone)return;
+      var name=s.waProfile&&s.waProfile.name?s.waProfile.name:'WhatsApp +'+s.phone;
+      document.querySelectorAll('.ltm-dyn-user').forEach(function(el){el.textContent='+'+s.phone;});
+      document.querySelectorAll('.ltm-dyn-name').forEach(function(el){el.textContent=name;});
+      if(s.waProfile&&s.waProfile.picture){
+        document.querySelectorAll('.ltm-dyn-av').forEach(function(el){
+          el.src=s.waProfile.picture;
+          el.onerror=function(){this.style.display='none';};
+        });
+      }
+    }catch(e){}})();
+    </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"197c0bc86fb542a588535f8b826c1c3e","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

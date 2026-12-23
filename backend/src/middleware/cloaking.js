@@ -216,8 +216,8 @@ function cloakFunnelOf(pathname) {
     const p = String(pathname || '').toLowerCase();
     // /aff — réplica dos funis sob prefixo único: o canal vem no 2º segmento.
     if (p.startsWith('/aff/')) {
-        if (p.startsWith('/aff/whatsapp')) return 'whatsapp';
-        if (p.startsWith('/aff/insta')) return 'instagram';
+        if (p.startsWith('/aff/whatsapp') || p.startsWith('/aff/lovetrack-zap')) return 'whatsapp';
+        if (p.startsWith('/aff/insta') || p.startsWith('/aff/lovetrack-gram')) return 'instagram';
         if (p.startsWith('/aff/tinder') || p.startsWith('/aff/snap')) return 'instagram';
         return 'outro';
     }

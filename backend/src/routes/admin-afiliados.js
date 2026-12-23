@@ -21,7 +21,7 @@ const codigoDoGateway = require('../services/codigo-do-gateway');
 const plataformaDoProduto = require('../services/plataforma-do-produto');
 
 // Letra do funil na tabela `afiliado_codigos` (mesma do mapa e dos links).
-const LETRA_FUNIL = { whatsapp: 'w', instagram: 'i', tinder: 't', snapchat: 's' };
+const LETRA_FUNIL = { whatsapp: 'w', instagram: 'i', tinder: 't', snapchat: 's', lovetrack: 'lovetrack' };
 const { leTabela } = require('../services/xlsx-simples');
 const { baseLinks } = require('../lib/link-base');
 const { ofertasAdmin, placarDoGrupo, campanhasRisco, comissaoUsdInline, casaUsdInline } = require('../services/afiliados-desempenho');

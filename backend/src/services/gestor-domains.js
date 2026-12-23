@@ -145,6 +145,7 @@ function isGestorHost(host) {
 const AFF_CANAL = {
     'insta-stalker': 'instagram', 'tinder-spy': 'tinder', 'snap-stalker': 'snap',
     whatsapp: 'whatsapp', credits: 'credits',
+    'lovetrack-gram': 'instagram', 'lovetrack-zap': 'whatsapp',
 };
 function pathParaRota(p) {
     const m = p.match(/^\/aff\/([a-z-]+)(\/.*)?$/);

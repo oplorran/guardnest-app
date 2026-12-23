@@ -43,10 +43,11 @@ function canalDaUrl(url) {
     // letras: `/aff/whatsapp/ingles/` tem de valer o mesmo que `.../en/`.
     const m = /\/aff\/([^/]+)\/([a-z]{2,12}(?:-iso)?)(?:\/|$)/.exec(caminho);
     if (m) {
-        const canal = m[1] === 'insta-stalker' ? 'instagram'
+        const canal = (m[1] === 'insta-stalker' || m[1] === 'lovetrack-gram') ? 'instagram'
             : m[1] === 'tinder-spy' ? 'tinder'
                 : m[1] === 'snap-stalker' ? 'snapchat'
-                    : m[1] === 'whatsapp' ? 'whatsapp' : '';
+                    : (m[1] === 'whatsapp' || m[1] === 'lovetrack-zap') ? 'whatsapp'
+                        : m[1] === 'lovetrack' ? 'lovetrack' : '';
         if (canal) return { canal, idioma: m[2].toLowerCase() };
     }
     return null;

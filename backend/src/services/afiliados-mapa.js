@@ -541,7 +541,7 @@ const HOSTS_FUNIL = /(^|\.)(cashclub\.lat|vireonprotocol\.pro)$/i;
 // em `afiliado_codigos`. Desconhecido cai em 'i' só como último recurso.
 const CANAL_DO_PAINEL = {
     instagram: 'i', whatsapp: 'w', tinder: 't', snapchat: 's',
-    cashclub: 'cashclub', vireon: 'vireon',
+    cashclub: 'cashclub', vireon: 'vireon', lovetrack: 'lovetrack',
 };
 function canalDoPainel(alvo) {
     return (alvo && CANAL_DO_PAINEL[alvo.canal]) || 'i';

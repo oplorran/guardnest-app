@@ -39,7 +39,7 @@ const RE_PP = /^PPA[0-9A-Z]{3,}$/;
 const RE_PG = /^[A-Z]{3,}(?=[A-Z0-9]*[0-9])[A-Z0-9]{2,}$/;
 
 // Letra que a tabela usa para o funil (é a mesma dos links e do seed).
-const LETRA_FUNIL = { whatsapp: 'w', instagram: 'i', tinder: 't', snapchat: 's' };
+const LETRA_FUNIL = { whatsapp: 'w', instagram: 'i', tinder: 't', snapchat: 's', lovetrack: 'lovetrack' };
 
 // A coluna `idioma` é sigla (`en`, `es`) e os fronts mandam o nome por extenso
 // (`ingles`, `espanhol`). Sem normalizar, o desempate por idioma nunca casava e

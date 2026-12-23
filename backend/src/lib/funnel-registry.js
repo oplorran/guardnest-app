@@ -49,7 +49,7 @@ const CAT_SQL = `CASE
 const LANGS = [
   // instaUrlsExtra: slugs alternativas do MESMO funil de Instagram (ex.: /report-en
   // criada porque o Facebook bloqueou /insta-en). Entram no evWhere de Instagram.
-  { lang: 'en', label: 'Inglês',    currency: 'USD', waUrls: ['/ingles/', '/en/', '/mtz-en/'], instaUrl: '/insta-en/', instaUrlsExtra: ['/report-en/', '/vw/'] },
+  { lang: 'en', label: 'Inglês',    currency: 'USD', waUrls: ['/ingles/', '/en/', '/mtz-en/', '/aff/lovetrack-zap/'], instaUrl: '/insta-en/', instaUrlsExtra: ['/report-en/', '/vw/', '/aff/lovetrack-gram/'] },
   { lang: 'es', label: 'Espanhol',  currency: 'USD', waUrls: ['/espanhol/', '/es/', '/mtz-es/'], instaUrl: '/insta-es/', instaUrlsExtra: ['/vw-es/'] },
   { lang: 'pt', label: 'Português', currency: 'BRL', waUrls: ['/portugues/', '/pt/'], instaUrl: '/insta-pt/', instaUrlsExtra: ['/vw-pt/'] },
   { lang: 'fr', label: 'Francês',   currency: 'USD', waUrls: ['/frances/', '/fr/'], instaUrl: '/insta-fr/', instaUrlsExtra: ['/vw-fr/'] },
@@ -80,7 +80,7 @@ for (const L of LANGS) {
     // Em funnel_events: coluna `funnel` composta (whatsapp-en) OU URL efetiva
     // (page_url do tracker novo OU metadata.url do antigo) pelos prefixos do
     // idioma, excluindo explicitamente as páginas de Instagram.
-    evWhere: `((funnel = 'whatsapp-${L.lang}') OR (${likeAny(EFF_URL, L.waUrls)} AND ${EFF_URL} NOT ILIKE '%/insta-%'))`,
+    evWhere: `((funnel = 'whatsapp-${L.lang}') OR (${likeAny(EFF_URL, L.waUrls)} AND ${EFF_URL} NOT ILIKE '%/insta-%' AND ${EFF_URL} NOT ILIKE '%/aff/lovetrack/%' AND ${EFF_URL} NOT ILIKE '%/aff/lovetrack-gram%'))`,
   });
   // Instagram: idioma + É instagram + NÃO créditos.
   const instaUrlConds = [L.instaUrl, ...(L.instaUrlsExtra || [])]
@@ -171,13 +171,17 @@ function keyFromUrl(url, langPadrao) {
   if (u.includes('/tinder-en/')) return 'tinder-en';
   if (/\/csc(\/|$)/.test(u) || u.includes('cashclub')) return 'cashclub';
   if (/\/dfc(\/|$)/.test(u) || u.includes('vireon')) return 'vireon';
+  if (/\/aff\/lovetrack-gram(\/|$)/.test(u) || u.includes('gram.lovetrackinsta')) return 'insta-en';
+  if (/\/aff\/lovetrack-zap(\/|$)/.test(u) || u.includes('zap.lovetrackinsta')) return 'whatsapp-en';
   if (/\/aff\/lovetrack(\/|$)/.test(u) || u.includes('novsl.lovetrackinsta')) return 'lovetrack';
 
   // Réplica sob /aff: o canal vem no próprio caminho, então não há ambiguidade
   // com o `/en/` genérico do resto da URL.
-  const aff = u.match(/\/aff\/(insta-stalker|whatsapp|credits|tinder-spy|snap-stalker|lovetrack)\/([a-z]{2})(?:-iso)?(?:\/|$)/);
+  const aff = u.match(/\/aff\/(insta-stalker|whatsapp|credits|tinder-spy|snap-stalker|lovetrack-gram|lovetrack-zap|lovetrack)\/([a-z]{2})(?:-iso)?(?:\/|$)/);
   if (aff) {
     if (aff[1] === 'tinder-spy') return 'tinder-en';
+    if (aff[1] === 'lovetrack-gram') return 'insta-en';
+    if (aff[1] === 'lovetrack-zap') return 'whatsapp-en';
     if (aff[1] === 'lovetrack') return 'lovetrack';
     const canalAff = aff[1] === 'insta-stalker' ? 'insta' : 'whatsapp';
     const lAff = LANGS.find((x) => x.lang === aff[2]);

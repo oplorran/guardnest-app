@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://connect.facebook.net" crossorigin>
+<link rel="dns-prefetch" href="https://www.facebook.com">
+<script>
+// Primeiro script da página: http vira https (o anúncio apontava para http) e o PageView sai antes de qualquer outro
+// script carregar. O pixel-loader vê o fbq pronto e não inicializa de novo; o CAPI do PageView usa este mesmo eventID.
+(function(){try{
+  if(location.protocol==='http:'&&!/^(localhost|127\.)/.test(location.hostname)){location.replace('https://'+location.host+location.pathname+location.search+location.hash);return;}
+  var PX='726299943423075',vid=null;
+  try{vid=localStorage.getItem('visitor_id');if(!vid){vid='insta_'+Date.now()+'_'+Math.random().toString(36).substr(2,9);localStorage.setItem('visitor_id',vid);}}catch(e){}
+  var eid='pv_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);window.__ZS_FAST_PV=eid;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  var adv={};if(vid)adv.external_id=vid;try{var em=localStorage.getItem('userEmail');if(em)adv.em=em.trim().toLowerCase();}catch(e){}
+  fbq('set','autoConfig',false,PX);fbq('init',PX,adv);fbq('track','PageView',{},{eventID:eid});
+}catch(e){}})();
+</script>
+<script>
+// Etapa salva há menos de 30 min (minimizou o navegador do Instagram ou voltou pelo anúncio): retoma de onde parou
+(function(){try{
+  // ?novo=1 (testes): apaga o progresso salvo e começa da presell; visitor_id e atribuição ficam
+  var q=new URLSearchParams(location.search);
+  if(q.get('novo')==='1'){
+    ['nvStep','nvVisitV1','nvNavAt','vsl_exit_modal','vsl_br_shown','vsl_price_seen'].forEach(function(k){sessionStorage.removeItem(k);});
+    ['nvStep','nvStepAt','gs_vsl_end','gs_report_end','vsl_br_deadline','targetGender','targetPhone','targetDdi','targetFlag','targetUsername'].forEach(function(k){localStorage.removeItem(k);});
+    localStorage.setItem('nvState',JSON.stringify({at:Date.now()}));
+    q.delete('novo');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash);
+    return;
+  }
+  var s=sessionStorage.getItem('nvStep'),ok=!!s;
+  if(!s){s=localStorage.getItem('nvStep');ok=!!s&&Date.now()-parseInt(localStorage.getItem('nvStepAt')||'0',10)<1800000;}
+  var p={gender:'alvo',wa:'alvo',alvo:'alvo',pentest:'pentest',ig:'instagram',scan:'instagram',instagram:'instagram',relatorio:'relatorio',planos:'planos'}[s];
+  if(ok&&p)location.replace(p+'.html'+location.search);
+}catch(e){}})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LoveTrack AI — Discover The Truth</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+<style>
+/* Presell: só o CSS desta tela, dentro da página (não espera o nv.css no 5G) */
+:root{--bg:#F6F6FA;--grad:linear-gradient(135deg,#25D366,#34D399,#25D366)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:#15151F;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;min-height:100vh;min-height:100dvh}
+button{font:inherit;font-size:16px!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes breathe{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.2;transform:scale(1.4)}}
+@keyframes popIn{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:scale(1)}}
+@keyframes eoPulse{0%{transform:scale(1);box-shadow:0 0 22px rgba(37,211,102,.225),0 0 0 0 rgba(253,29,29,.275)}50%{transform:scale(1.05);box-shadow:0 0 38px rgba(37,211,102,.375),0 0 0 12px rgba(253,29,29,0)}100%{transform:scale(1);box-shadow:0 0 22px rgba(37,211,102,.225),0 0 0 0 rgba(253,29,29,0)}}
+.ps{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 35%,#FFFFFF 0%,#FFFFFF 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:hidden}
+.ps-glow{position:absolute;width:min(500px,90vw);height:min(500px,90vw);border-radius:50%;filter:blur(100px);opacity:.25;pointer-events:none}
+.ps-glow.a{background:radial-gradient(circle,rgba(37,211,102,.4),transparent 70%);top:-15%;left:-10%;animation:breathe 12s ease-in-out infinite}
+.ps-glow.b{background:radial-gradient(circle,rgba(37,211,102,.3),transparent 70%);bottom:-10%;right:-15%;animation:breathe 15s ease-in-out infinite 3s}
+.ps-brand{font-size:13px;font-weight:800;letter-spacing:.02em;color:rgba(21,21,31,.855);margin-bottom:10px;animation:fadeUp .4s ease-out both}
+.ps-logos{display:flex;justify-content:center;gap:8px;margin-bottom:14px;animation:fadeUp .4s ease-out .05s both}
+.ps-logos span{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(20,20,40,.09)}
+.ps-logos .ig{background:linear-gradient(45deg,#34D399,#128C7E,#075E54);color:#fff}.ps-logos .wa{background:#25D366;color:#fff}.ps-logos svg{width:20px;height:20px}
+.ps-phone{position:relative;width:240px;margin:0 auto 20px;animation:popIn .5s ease-out .1s both}
+.ps-phone-frame{width:240px;padding:16px 14px;border-radius:24px;background:linear-gradient(145deg,#FFFFFF,#FFFFFF);border:1px solid rgba(20,20,40,.088);box-shadow:0 20px 60px rgba(20,20,40,.12),inset 0 1px 0 rgba(255,255,255,.05)}
+.ps-phone-notch{width:80px;height:6px;border-radius:3px;background:rgba(20,20,40,.064);margin:0 auto 12px}
+.ps-notif{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(20,20,40,.048);border:1px solid rgba(20,20,40,.07);margin-bottom:8px;animation:fadeUp .4s ease-out .15s both}
+.ps-notif:nth-child(3){animation-delay:.35s}.ps-notif:nth-child(4){animation-delay:.55s}
+.ps-notif .ic{font-size:18px;flex:none}
+.ps-notif .tx{flex:1;font-size:12px;color:rgba(21,21,31,.945);text-align:left;line-height:1.3}
+.ps-notif .bl{filter:blur(4px);user-select:none}
+.ps-notif .tm{font-size:10px;color:rgba(21,21,31,.495);flex:none;white-space:nowrap}
+.ps-h{font-size:clamp(26px,7vw,34px);font-weight:900;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em;max-width:420px}
+.ps-sub{font-size:15px;color:rgba(21,21,31,.72);line-height:1.45;margin:0 0 20px;max-width:360px;animation:fadeUp .4s ease-out .1s both}
+.ps-btn{display:inline-block;padding:18px 36px;border-radius:16px;background:var(--grad);color:#fff;font-size:18px!important;font-weight:900;border:none;box-shadow:0 12px 40px rgba(37,211,102,.2);animation:fadeUp .4s ease-out .1s both,eoPulse 1.8s ease-in-out 1s infinite}
+.ps-ok{font-size:12px;color:rgba(21,21,31,.585);margin-top:8px;animation:fadeUp .4s ease-out .2s both}
+.ps-urg{margin-top:10px;font-size:13px;color:#FF3524;font-weight:700;animation:fadeUp .4s ease-out .25s both}.ps-urg b{color:#15151F;font-variant-numeric:tabular-nums}
+.ps-social{margin-top:12px;font-size:12px;color:rgba(21,21,31,.54);min-height:16px;transition:opacity .3s}
+@media (max-height:720px){.ps{justify-content:flex-start;padding-top:18px;overflow-y:auto}.ps-glow{display:none}.ps-phone{margin-bottom:14px}.ps-notif{padding:7px 10px;margin-bottom:6px}.ps-h{font-size:25px}.ps-sub{font-size:14px;margin-bottom:16px}}
+</style>
+<link rel="prefetch" href="nv.css?v=zc-3843c549" as="style">
+</head>
+<body>
+<div class="ps" id="presell">
+  <div class="ps-glow a"></div><div class="ps-glow b"></div>
+  <div class="ps-brand">🔍 LoveTrack AI</div>
+  <div class="ps-logos"><span class="wa"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.3z"/></svg></span></div>
+  <div class="ps-phone"><div class="ps-phone-frame"><div class="ps-phone-notch"></div>
+    <div class="ps-notif" style="border-color:rgba(37,211,102,.15);background:rgba(37,211,102,.06)"><span class="ic">🗑</span><span class="tx">Message deleted <b>3 seconds</b> after sending</span><span class="tm">2:14 AM</span></div>
+    <div class="ps-notif" style="border-color:rgba(37,211,102,.15);background:rgba(37,211,102,.06)"><span class="ic">🎤</span><span class="tx">Voice note to <span class="bl">unknown contact</span></span><span class="tm">1:47 AM</span></div>
+    <div class="ps-notif" style="border-color:rgba(37,211,102,.15);background:rgba(37,211,102,.06)"><span class="ic">🌙</span><span class="tx">Online at <b>2:14 AM</b> · while you were asleep</span><span class="tm">Sat</span></div>
+  </div></div>
+  <h1 class="ps-h" id="psH">Is your partner hiding something?</h1>
+  <p class="ps-sub">Read their WhatsApp messages, voice notes, deleted chats and hidden photos — using only their phone number.</p>
+  <button class="ps-btn" id="psBtn" onclick="GS.psGo()">🔍 Start Free Scan →</button>
+  <div class="ps-ok">No app · No password · 100% anonymous</div>
+  <div class="ps-urg">⚠️ Free access closes in <b id="psCd">14:59</b></div>
+  <div class="ps-social" id="psSocial"></div>
+</div>
+
+<script>window.NV_PAGE="index";</script>
+<script>
+// insta-people.js monta os nomes do acervo na carga: idioma pelo país salvo > fuso horário > idioma do aparelho
+(function(){try{
+  var cc=String(localStorage.getItem('userCountryCode')||'').toUpperCase(),tz='',L=null;
+  try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+  var byCC={BR:'pt',PT:'pt',AO:'pt',MZ:'pt',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',VE:'es',EC:'es',UY:'es',PY:'es',BO:'es',GT:'es',CR:'es',PA:'es',DO:'es',HN:'es',SV:'es',NI:'es',CU:'es',PR:'es',FR:'fr',BE:'fr',LU:'fr',MC:'fr',DE:'de',AT:'de',CH:'de',LI:'de',IT:'it',SM:'it'};
+  if(byCC[cc])L=byCC[cc];
+  else if(/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Araguaina|Maceio|Santarem|Noronha)|^Europe\/Lisbon|^Atlantic\/(Azores|Madeira)/.test(tz))L='pt';
+  else if(/^America\/(Mexico_City|Monterrey|Cancun|Merida|Chihuahua|Tijuana|Hermosillo|Mazatlan|Bogota|Lima|Santiago|Caracas|Guayaquil|La_Paz|Asuncion|Montevideo|Guatemala|Costa_Rica|Panama|Santo_Domingo|Tegucigalpa|El_Salvador|Managua|Havana|Puerto_Rico|Argentina\/)|^Europe\/Madrid|^Atlantic\/Canary/.test(tz))L='es';
+  else if(/^Europe\/(Paris|Brussels|Luxembourg|Monaco)/.test(tz))L='fr';
+  else if(/^Europe\/(Berlin|Vienna|Zurich|Vaduz)/.test(tz))L='de';
+  else if(/^Europe\/Rome/.test(tz))L='it';
+  else{var n=String(navigator.language||'').slice(0,2).toLowerCase();if(/^(pt|es|fr|de|it)$/.test(n))L=n;}
+  if(L)window.__ZS_VPATH='/'+L+'/';
+}catch(e){}})();
+</script>
+<!-- Utmify -->
+<script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+<script src="../../insta-stalker/en/js/pixel-loader.js?v=32"></script>
+<script>try{if(window.__ZS_FAST_PV&&window.sendCAPIEvent)window.sendCAPIEvent('PageView',{},window.__ZS_FAST_PV,{serverOnly:true});}catch(e){}</script>
+<script src="../../insta-stalker/en/js/instagram-api.js" defer></script>
+<!-- DataProcessor — cópia local (mesmo código do lovetrackinsta.com) -->
+<script src="../../shared/insta/js/insta-people.js?v=38" defer></script>
+<script src="nv.js?v=zd-e23b6a59"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"197c0bc86fb542a588535f8b826c1c3e","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

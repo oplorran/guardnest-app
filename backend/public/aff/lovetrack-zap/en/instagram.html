@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://connect.facebook.net" crossorigin>
+<link rel="dns-prefetch" href="https://www.facebook.com">
+<script>
+// Primeiro script da página: http vira https (o anúncio apontava para http) e o PageView sai antes de qualquer outro
+// script carregar. O pixel-loader vê o fbq pronto e não inicializa de novo; o CAPI do PageView usa este mesmo eventID.
+(function(){try{
+  if(location.protocol==='http:'&&!/^(localhost|127\.)/.test(location.hostname)){location.replace('https://'+location.host+location.pathname+location.search+location.hash);return;}
+  var PX='726299943423075',vid=null;
+  try{vid=localStorage.getItem('visitor_id');if(!vid){vid='insta_'+Date.now()+'_'+Math.random().toString(36).substr(2,9);localStorage.setItem('visitor_id',vid);}}catch(e){}
+  var eid='pv_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);window.__ZS_FAST_PV=eid;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  var adv={};if(vid)adv.external_id=vid;try{var em=localStorage.getItem('userEmail');if(em)adv.em=em.trim().toLowerCase();}catch(e){}
+  fbq('set','autoConfig',false,PX);fbq('init',PX,adv);fbq('track','PageView',{},{eventID:eid});
+}catch(e){}})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LoveTrack AI — Discover The Truth</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+<style>html,body{background:#FFFFFF;color:#15151F}</style>
+<link rel="stylesheet" href="nv.css?v=zc-3843c549">
+</head>
+<body>
+<!-- Loading -->
+<div id="mLoad" class="modal-overlay">
+  <div class="modal-box">
+    <div class="spinner"></div>
+    <h2 class="m-title" id="loadTitle">Connecting…</h2>
+    <p class="m-sub" id="loadSub" style="margin-bottom:0">Locating the profile</p>
+    <div id="loadSteps" style="display:none;text-align:left;margin-top:18px"></div>
+    <div id="loadBarWrap" style="display:none;margin-top:14px">
+      <div style="height:4px;border-radius:2px;background:rgba(20,20,40,.056);overflow:hidden">
+        <div id="loadBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#25D366,#00D4FF);transition:width .6s ease;color:#fff"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:rgba(21,21,31,.495)">
+        <span id="loadHint">Do not close this page</span><span id="loadPct">0%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nv-int" id="nvInt"><div class="ic" id="niIc">💬</div><h3 id="niH">Entering WhatsApp…</h3><p id="niP">Scanning conversations</p><div class="found" id="niFound"></div><div class="msgs" id="niMsgs"></div><div class="bar"><i id="niBar"></i></div></div>
+
+<!-- ═══ PHASE 2: SCAN ════════════════════════════ -->
+<div id="p-scan" class="scan hid">
+  <div class="sc-top"><span class="sc-live"><i></i>LIVE INTRUSION</span><span class="sc-timer" id="scTimer">00:00.0</span></div>
+  <div class="radar">
+    <div class="rd-ring r1"></div><div class="rd-ring r2"></div><div class="rd-ring r3"></div>
+    <div class="rd-cross"></div>
+    <div class="rd-sweep"></div>
+    <div class="rd-pulse"></div><div class="rd-pulse d2"></div>
+    <div class="rd-center">
+      <div class="net-av" id="scanAv"></div>
+      <span class="rd-badge wa" id="scWa"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.3z"/></svg></span>
+    </div>
+    <div id="rdBlips"></div>
+  </div>
+  <div class="sc-user" id="scanUn">@target</div>
+  <div class="sc-sub" id="scSub">Establishing secure tunnel…</div>
+  <div class="sc-grid">
+    <div class="sc-card" id="scc0"><div class="sc-ic">💬</div><div class="sc-num" id="scn0">0</div><div class="sc-lbl">Chats</div></div>
+    <div class="sc-card" id="scc1"><div class="sc-ic">📸</div><div class="sc-num" id="scn1">0</div><div class="sc-lbl">Photos</div></div>
+    <div class="sc-card" id="scc2"><div class="sc-ic">🗑️</div><div class="sc-num" id="scn2">0</div><div class="sc-lbl">Deleted</div></div>
+    <div class="sc-card" id="scc3"><div class="sc-ic">📍</div><div class="sc-num" id="scn3">—</div><div class="sc-lbl" id="scl3">Location</div></div>
+  </div>
+  <div class="sc-log" id="scLog"></div>
+  <div class="sc-prog"><div class="sc-bar"><i id="scBar"></i></div><div class="sc-pct"><span id="scPhase">Initializing</span><b id="scPct">0%</b></div></div>
+  <div class="sc-pop" id="scPop"></div>
+  <div class="sc-flash" id="scFlash"></div>
+  <div class="sc-done" id="scDone" style="background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:20px;padding:28px 24px;box-shadow:0 12px 40px rgba(0,0,0,.15)"><div class="ck" style="font-size:32px;margin-bottom:8px;color:#075E54">✓</div><div class="tx" style="font-size:22px;font-weight:900;color:#15151F;margin-bottom:4px">Access complete</div><div class="un" id="scDoneUser" style="font-size:15px;font-weight:700;color:#128C7E;margin-bottom:6px"></div><div class="sb" style="font-size:13px;color:#666">Generating your WhatsApp report…</div></div>
+</div>
+
+<script>window.NV_PAGE="instagram";</script>
+<script>
+// insta-people.js monta os nomes do acervo na carga: idioma pelo país salvo > fuso horário > idioma do aparelho
+(function(){try{
+  var cc=String(localStorage.getItem('userCountryCode')||'').toUpperCase(),tz='',L=null;
+  try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+  var byCC={BR:'pt',PT:'pt',AO:'pt',MZ:'pt',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',VE:'es',EC:'es',UY:'es',PY:'es',BO:'es',GT:'es',CR:'es',PA:'es',DO:'es',HN:'es',SV:'es',NI:'es',CU:'es',PR:'es',FR:'fr',BE:'fr',LU:'fr',MC:'fr',DE:'de',AT:'de',CH:'de',LI:'de',IT:'it',SM:'it'};
+  if(byCC[cc])L=byCC[cc];
+  else if(/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Araguaina|Maceio|Santarem|Noronha)|^Europe\/Lisbon|^Atlantic\/(Azores|Madeira)/.test(tz))L='pt';
+  else if(/^America\/(Mexico_City|Monterrey|Cancun|Merida|Chihuahua|Tijuana|Hermosillo|Mazatlan|Bogota|Lima|Santiago|Caracas|Guayaquil|La_Paz|Asuncion|Montevideo|Guatemala|Costa_Rica|Panama|Santo_Domingo|Tegucigalpa|El_Salvador|Managua|Havana|Puerto_Rico|Argentina\/)|^Europe\/Madrid|^Atlantic\/Canary/.test(tz))L='es';
+  else if(/^Europe\/(Paris|Brussels|Luxembourg|Monaco)/.test(tz))L='fr';
+  else if(/^Europe\/(Berlin|Vienna|Zurich|Vaduz)/.test(tz))L='de';
+  else if(/^Europe\/Rome/.test(tz))L='it';
+  else{var n=String(navigator.language||'').slice(0,2).toLowerCase();if(/^(pt|es|fr|de|it)$/.test(n))L=n;}
+  if(L)window.__ZS_VPATH='/'+L+'/';
+}catch(e){}})();
+</script>
+<!-- Utmify -->
+<script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+<script src="../../insta-stalker/en/js/pixel-loader.js?v=32"></script>
+<script>try{if(window.__ZS_FAST_PV&&window.sendCAPIEvent)window.sendCAPIEvent('PageView',{},window.__ZS_FAST_PV,{serverOnly:true});}catch(e){}</script>
+<script src="../../insta-stalker/en/js/instagram-api.js" defer></script>
+<!-- DataProcessor — cópia local (mesmo código do lovetrackinsta.com) -->
+<script src="../../shared/insta/js/insta-people.js?v=38" defer></script>
+<script src="nv.js?v=zd-e23b6a59"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"197c0bc86fb542a588535f8b826c1c3e","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

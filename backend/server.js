@@ -1594,6 +1594,8 @@ if (fs.existsSync(affPath)) {
         'snap-stalker': ['en'],
         credits: ['en', 'es', 'pt', 'fr', 'it', 'de'],
         lovetrack: ['en'],
+        'lovetrack-gram': ['en'],
+        'lovetrack-zap': ['en'],
     };
     for (const [canal, langs] of Object.entries(AFF_CANAIS)) {
         for (const lang of langs) {

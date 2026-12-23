@@ -60,6 +60,18 @@ test('produto: canal e idioma saem da URL para achar o código do produto', () =
     assert.equal(alvo.canalDaUrl('https://tryfidelo.pro/sem-padrao'), null);
 });
 
+test('produto: LoveTrack gram/zap EN são PerfectPay com ref+src', () => {
+    assert.deepEqual(alvo.canalDaUrl(url('/aff/lovetrack-gram/en/')), { canal: 'instagram', idioma: 'en' });
+    assert.deepEqual(alvo.canalDaUrl(url('/aff/lovetrack-zap/en/')), { canal: 'whatsapp', idioma: 'en' });
+    assert.deepEqual(alvo.canalDaUrl(url('/aff/lovetrack/en/')), { canal: 'lovetrack', idioma: 'en' });
+    assert.equal(alvo.plataforma({ funil: url('/aff/lovetrack-gram/en/') }), 'perfectpay');
+    assert.equal(alvo.plataforma({ funil: url('/aff/lovetrack-zap/en/') }), 'perfectpay');
+    assert.equal(alvo.plataforma({ funil: url('/aff/lovetrack/en/') }), 'perfectpay');
+    assert.deepEqual(alvo.parametros({ funil: url('/aff/lovetrack-gram/en/') }), ['ref', 'src']);
+    assert.deepEqual(alvo.parametros({ funil: url('/aff/lovetrack-zap/en/') }), ['ref', 'src']);
+    assert.deepEqual(alvo.parametros({ funil: url('/aff/lovetrack/en/') }), ['ref', 'src']);
+});
+
 test('produto: PerfectPay recebe ref+src', () => {
     // PerfectPay tem um código POR produto, então precisa de ref+src. Trocar
     // isso descredita a venda.

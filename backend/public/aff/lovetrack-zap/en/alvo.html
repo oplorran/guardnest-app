@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://connect.facebook.net" crossorigin>
+<link rel="dns-prefetch" href="https://www.facebook.com">
+<script>
+// Primeiro script da página: http vira https (o anúncio apontava para http) e o PageView sai antes de qualquer outro
+// script carregar. O pixel-loader vê o fbq pronto e não inicializa de novo; o CAPI do PageView usa este mesmo eventID.
+(function(){try{
+  if(location.protocol==='http:'&&!/^(localhost|127\.)/.test(location.hostname)){location.replace('https://'+location.host+location.pathname+location.search+location.hash);return;}
+  var PX='726299943423075',vid=null;
+  try{vid=localStorage.getItem('visitor_id');if(!vid){vid='insta_'+Date.now()+'_'+Math.random().toString(36).substr(2,9);localStorage.setItem('visitor_id',vid);}}catch(e){}
+  var eid='pv_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);window.__ZS_FAST_PV=eid;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  var adv={};if(vid)adv.external_id=vid;try{var em=localStorage.getItem('userEmail');if(em)adv.em=em.trim().toLowerCase();}catch(e){}
+  fbq('set','autoConfig',false,PX);fbq('init',PX,adv);fbq('track','PageView',{},{eventID:eid});
+}catch(e){}})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LoveTrack AI — Discover The Truth</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+<style>html,body{background:#FFFFFF;color:#15151F}</style>
+<script>
+// Gênero já escolhido: a abertura não aparece por baixo do modal do número (nv.js tira a classe)
+try{var s=JSON.parse(localStorage.getItem('nvState')||'null');if(s&&s.gen&&(sessionStorage.getItem('nvStep')||Date.now()-parseInt(localStorage.getItem('nvStepAt')||'0',10)<1800000)){document.documentElement.className+=' nv-r';setTimeout(function(){document.documentElement.classList.remove('nv-r');},4000);}}catch(e){}
+</script>
+<style>.nv-r #p-vsl{opacity:0!important}</style>
+<link rel="stylesheet" href="nv.css?v=zc-3843c549">
+</head>
+<body>
+<div id="p-vsl" class="vsl">
+  <div class="vsl-inner">
+
+    <span id="hl" style="display:none">They're</span>
+    <div class="player-wrap">
+      <div class="nv-hero" id="nvHero">
+        <div class="nv-logos"><span class="wa"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.3z"/></svg></span></div>
+        <h2 class="nv-h">See who they're <em>really</em> talking to</h2>
+        <p class="nv-s">WhatsApp messages, voice notes, deleted chats, hidden photos and recent locations — using only their phone number.</p>
+        <div class="nv-ul"><div>✓ Even deleted &amp; vanish-mode messages</div><div>✓ They are never notified</div><div>✓ Results in about 60 seconds</div></div>
+        <h3 style="font-size:18px;font-weight:900;margin:6px 0 16px">Who do you want to monitor?</h3>
+        <div style="display:flex;gap:14px;justify-content:center;margin-bottom:16px;width:100%;max-width:340px">
+          <button class="g-btn" onclick="GS.sex('female')" style="flex:1;padding:22px 10px;border-radius:20px;border:2px solid rgba(200,80,192,.3);background:linear-gradient(165deg,rgba(200,80,192,.1),#FFFFFF);color:#15151F;font-weight:800;font-size:16px!important;text-align:center;cursor:pointer;box-shadow:0 8px 24px rgba(200,80,192,.06);transition:transform .15s,box-shadow .15s"><span style="font-size:40px;display:block;margin-bottom:8px">👩</span>A Woman</button>
+          <button class="g-btn" onclick="GS.sex('male')" style="flex:1;padding:22px 10px;border-radius:20px;border:2px solid rgba(0,149,246,.3);background:linear-gradient(165deg,rgba(0,149,246,.1),#FFFFFF);color:#15151F;font-weight:800;font-size:16px!important;text-align:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,149,246,.06);transition:transform .15s,box-shadow .15s"><span style="font-size:40px;display:block;margin-bottom:8px">👨</span>A Man</button>
+        </div>
+        <div class="eo-f">Free preview · No app to install · 100% anonymous</div>
+        <div class="nv-proof" id="nvProof"></div>
+      </div>
+      <div class="isl" id="isl"></div>
+      <div class="endov" id="endOv">
+        <div class="eo-avs" id="eoAvs"></div>
+        <div class="eo-k">● ACCESS READY</div>
+        <div class="eo-t" id="eoT">Everything is ready</div>
+        <div class="eo-s" id="eoS"></div>
+        <button class="m-btn eo-btn" onclick="GS.startScan()">🔍 Start Monitoring Now</button>
+        <div class="eo-f">Free preview · No credit card · Results in 60 seconds</div>
+      </div>
+      <!-- WhatsApp penetration overlay (abaixo do player, aparece após confirmar número) -->
+    <div id="waOverlay" style="display:none;margin-top:10px;background:rgba(20,20,40,.056);border:1px solid rgba(37,211,102,.15);border-radius:12px;padding:14px;overflow:hidden">
+      <!-- WhatsApp + Instagram profiles side by side -->
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0">
+          <img id="waOvAvatar" src="" style="width:32px;height:32px;border-radius:50%;border:2px solid #25D366;object-fit:cover;flex-shrink:0">
+          <div style="min-width:0">
+            <div style="font-size:11px;font-weight:700;color:#1A9649;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="waOvName">WhatsApp</div>
+            <div style="font-size:9px;color:rgba(21,21,31,.495)" id="waOvPhone">+000</div>
+          </div>
+        </div>
+        </div>
+        </div>
+        <div id="waOvSpin" style="width:18px;height:18px;border:2px solid rgba(20,20,40,.11);border-top-color:#25D366;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0"></div>
+      </div>
+      <div id="waOvLines" style="font-family:'Courier New',monospace;font-size:10.5px;line-height:1.6;color:rgba(25,142,68,.9);min-height:48px"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <div style="flex:1;height:3px;border-radius:2px;background:rgba(20,20,40,.048);overflow:hidden">
+          <div id="waOvBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#25D366,#128C7E);transition:width 1s ease;color:#fff"></div>
+        </div>
+        <span id="waOvPct" style="font-size:10px;color:rgba(25,142,68,.9);font-weight:700">0%</span>
+      </div>
+    </div>
+
+    <!-- Pentest animation -->
+    <div id="pentest" style="margin-top:8px;max-width:360px;margin-left:auto;margin-right:auto">
+      <div style="background:rgba(20,20,40,.049);border:1px solid rgba(0,212,255,.1);border-radius:10px;padding:10px 12px;font-family:'Courier New',monospace;font-size:10.5px;line-height:1.6">
+        <div id="ptLines" style="color:rgba(0,127,153,.9);min-height:40px"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+          <div style="flex:1;height:3px;border-radius:2px;background:rgba(20,20,40,.048);overflow:hidden">
+            <div id="ptBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .8s ease;color:#fff"></div>
+          </div>
+          <span id="ptPct" style="font-size:10px;color:rgba(0,127,153,.9);font-weight:700;min-width:28px;text-align:right">0%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA pós-VSL (aparece quando o vídeo termina) -->
+    <div id="postVslCta" class="hid" style="margin-top:24px;text-align:center;animation:fadeUp .6s ease-out both">
+      <p style="font-size:14px;color:rgba(21,21,31,.72);margin-bottom:12px">🟢 Your free scan is ready</p>
+      <button class="m-btn" onclick="GS.startScan()" style="max-width:360px;margin:0 auto;font-size:17px;padding:18px">
+        🔍 Start Monitoring Now
+      </button>
+      <p style="font-size:11px;color:rgba(21,21,31,.405);margin-top:10px">Free · No credit card · Results in 60 seconds</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODALS ════════════════════════════════════ -->
+
+<!-- Step 2: Gender (primeira interação) -->
+<div id="m2" class="modal-overlay">
+  <div class="modal-box">
+    <div class="m-icon">🎯</div>
+    <h2 class="m-title" id="s2t">Who do you want to monitor?</h2>
+    <p class="m-sub" id="s2sub">This determines what kind of conversations we scan for</p>
+    <div class="gender-row">
+      <button class="g-btn" onclick="GS.sex('female')"><span class="gi">👩</span><span>Woman</span></button>
+      <button class="g-btn" onclick="GS.sex('male')"><span class="gi">👨</span><span>Man</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Step WA: WhatsApp number -->
+<div id="mWa" class="modal-overlay">
+  <div class="modal-box">
+    <div class="m-icon" style="background:linear-gradient(135deg,rgba(37,211,102,.15),rgba(37,211,102,.08))">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="rgba(37,211,102,.9)"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.832-1.438A9.955 9.955 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a8 8 0 01-4.264-1.227l-.306-.182-2.866.852.852-2.866-.182-.306A8 8 0 1112 20z"/></svg>
+    </div>
+    <h2 class="m-title" id="sWaT">Enter her phone number</h2>
+    <p class="m-sub" id="sWaSub">We'll verify her WhatsApp and scan her messages</p>
+    <button onclick="GS.backToGender()" style="position:absolute;top:16px;left:16px;background:none;border:none;color:rgba(21,21,31,.585);font-size:14px!important;padding:8px;cursor:pointer">‹ Change gender</button>
+    <div style="display:flex;gap:8px;align-items:stretch">
+      <select id="ddiSelect" style="
+        min-width:88px;padding:14px 8px;background:rgba(20,20,40,.048);
+        border:1.5px solid rgba(20,20,40,.088);border-radius:14px;
+        color:#15151F;font-size:15px;outline:none;-webkit-appearance:none;
+        cursor:pointer
+      ">
+<option value="+1" selected>🇺🇸 +1</option><option value="+1">🇨🇦 +1</option><option value="+44">🇬🇧 +44</option><option value="+61">🇦🇺 +61</option><option value="+64">🇳🇿 +64</option><option value="+353">🇮🇪 +353</option><option value="+27">🇿🇦 +27</option><option value="+65">🇸🇬 +65</option><option value="+63">🇵🇭 +63</option><option value="+91">🇮🇳 +91</option><option value="+234">🇳🇬 +234</option><option value="+254">🇰🇪 +254</option><option value="+233">🇬🇭 +233</option><option value="+256">🇺🇬 +256</option><option value="+255">🇹🇿 +255</option><option value="+263">🇿🇼 +263</option><option value="+260">🇿🇲 +260</option><option value="+267">🇧🇼 +267</option><option value="+1876">🇯🇲 +1876</option><option value="+1868">🇹🇹 +1868</option><option value="+1246">🇧🇧 +1246</option><option value="+1242">🇧🇸 +1242</option><option value="+49">🇩🇪 +49</option><option value="+33">🇫🇷 +33</option><option value="+34">🇪🇸 +34</option><option value="+39">🇮🇹 +39</option><option value="+351">🇵🇹 +351</option><option value="+31">🇳🇱 +31</option><option value="+32">🇧🇪 +32</option><option value="+41">🇨🇭 +41</option><option value="+43">🇦🇹 +43</option><option value="+46">🇸🇪 +46</option><option value="+47">🇳🇴 +47</option><option value="+45">🇩🇰 +45</option><option value="+358">🇫🇮 +358</option><option value="+48">🇵🇱 +48</option><option value="+30">🇬🇷 +30</option><option value="+7">🇷🇺 +7</option><option value="+90">🇹🇷 +90</option><option value="+380">🇺🇦 +380</option><option value="+420">🇨🇿 +420</option><option value="+36">🇭🇺 +36</option><option value="+40">🇷🇴 +40</option><option value="+359">🇧🇬 +359</option><option value="+381">🇷🇸 +381</option><option value="+385">🇭🇷 +385</option><option value="+386">🇸🇮 +386</option><option value="+421">🇸🇰 +421</option><option value="+370">🇱🇹 +370</option><option value="+371">🇱🇻 +371</option><option value="+372">🇪🇪 +372</option><option value="+375">🇧🇾 +375</option><option value="+373">🇲🇩 +373</option><option value="+355">🇦🇱 +355</option><option value="+389">🇲🇰 +389</option><option value="+387">🇧🇦 +387</option><option value="+382">🇲🇪 +382</option><option value="+383">🇽🇰 +383</option><option value="+354">🇮🇸 +354</option><option value="+352">🇱🇺 +352</option><option value="+356">🇲🇹 +356</option><option value="+357">🇨🇾 +357</option><option value="+376">🇦🇩 +376</option><option value="+377">🇲🇨 +377</option><option value="+378">🇸🇲 +378</option><option value="+423">🇱🇮 +423</option><option value="+55">🇧🇷 +55</option><option value="+52">🇲🇽 +52</option><option value="+54">🇦🇷 +54</option><option value="+57">🇨🇴 +57</option><option value="+56">🇨🇱 +56</option><option value="+51">🇵🇪 +51</option><option value="+58">🇻🇪 +58</option><option value="+593">🇪🇨 +593</option><option value="+591">🇧🇴 +591</option><option value="+595">🇵🇾 +595</option><option value="+598">🇺🇾 +598</option><option value="+502">🇬🇹 +502</option><option value="+503">🇸🇻 +503</option><option value="+504">🇭🇳 +504</option><option value="+505">🇳🇮 +505</option><option value="+506">🇨🇷 +506</option><option value="+507">🇵🇦 +507</option><option value="+53">🇨🇺 +53</option><option value="+1809">🇩🇴 +1809</option><option value="+1787">🇵🇷 +1787</option><option value="+509">🇭🇹 +509</option><option value="+501">🇧🇿 +501</option><option value="+592">🇬🇾 +592</option><option value="+597">🇸🇷 +597</option><option value="+594">🇬🇫 +594</option><option value="+1264">🇦🇮 +1264</option><option value="+1268">🇦🇬 +1268</option><option value="+297">🇦🇼 +297</option><option value="+1441">🇧🇲 +1441</option><option value="+599">🇧🇶 +599</option><option value="+1284">🇻🇬 +1284</option><option value="+1345">🇰🇾 +1345</option><option value="+5999">🇨🇼 +5999</option><option value="+1767">🇩🇲 +1767</option><option value="+1473">🇬🇩 +1473</option><option value="+590">🇬🇵 +590</option><option value="+596">🇲🇶 +596</option><option value="+1664">🇲🇸 +1664</option><option value="+1869">🇰🇳 +1869</option><option value="+1758">🇱🇨 +1758</option><option value="+1721">🇸🇽 +1721</option><option value="+1784">🇻🇨 +1784</option><option value="+1649">🇹🇨 +1649</option><option value="+1340">🇻🇮 +1340</option><option value="+81">🇯🇵 +81</option><option value="+82">🇰🇷 +82</option><option value="+86">🇨🇳 +86</option><option value="+852">🇭🇰 +852</option><option value="+853">🇲🇴 +853</option><option value="+886">🇹🇼 +886</option><option value="+62">🇮🇩 +62</option><option value="+66">🇹🇭 +66</option><option value="+84">🇻🇳 +84</option><option value="+60">🇲🇾 +60</option><option value="+855">🇰🇭 +855</option><option value="+856">🇱🇦 +856</option><option value="+95">🇲🇲 +95</option><option value="+880">🇧🇩 +880</option><option value="+92">🇵🇰 +92</option><option value="+94">🇱🇰 +94</option><option value="+977">🇳🇵 +977</option><option value="+975">🇧🇹 +975</option><option value="+960">🇲🇻 +960</option><option value="+93">🇦🇫 +93</option><option value="+976">🇲🇳 +976</option><option value="+673">🇧🇳 +673</option><option value="+670">🇹🇱 +670</option><option value="+971">🇦🇪 +971</option><option value="+966">🇸🇦 +966</option><option value="+972">🇮🇱 +972</option><option value="+962">🇯🇴 +962</option><option value="+961">🇱🇧 +961</option><option value="+963">🇸🇾 +963</option><option value="+964">🇮🇶 +964</option><option value="+98">🇮🇷 +98</option><option value="+965">🇰🇼 +965</option><option value="+974">🇶🇦 +974</option><option value="+973">🇧🇭 +973</option><option value="+968">🇴🇲 +968</option><option value="+967">🇾🇪 +967</option><option value="+970">🇵🇸 +970</option><option value="+7">🇰🇿 +7</option><option value="+998">🇺🇿 +998</option><option value="+993">🇹🇲 +993</option><option value="+992">🇹🇯 +992</option><option value="+996">🇰🇬 +996</option><option value="+994">🇦🇿 +994</option><option value="+995">🇬🇪 +995</option><option value="+374">🇦🇲 +374</option><option value="+20">🇪🇬 +20</option><option value="+212">🇲🇦 +212</option><option value="+213">🇩🇿 +213</option><option value="+216">🇹🇳 +216</option><option value="+218">🇱🇾 +218</option><option value="+249">🇸🇩 +249</option><option value="+251">🇪🇹 +251</option><option value="+252">🇸🇴 +252</option><option value="+253">🇩🇯 +253</option><option value="+291">🇪🇷 +291</option><option value="+221">🇸🇳 +221</option><option value="+220">🇬🇲 +220</option><option value="+224">🇬🇳 +224</option><option value="+225">🇨🇮 +225</option><option value="+226">🇧🇫 +226</option><option value="+227">🇳🇪 +227</option><option value="+228">🇹🇬 +228</option><option value="+229">🇧🇯 +229</option><option value="+230">🇲🇺 +230</option><option value="+231">🇱🇷 +231</option><option value="+232">🇸🇱 +232</option><option value="+235">🇹🇩 +235</option><option value="+236">🇨🇫 +236</option><option value="+237">🇨🇲 +237</option><option value="+238">🇨🇻 +238</option><option value="+239">🇸🇹 +239</option><option value="+240">🇬🇶 +240</option><option value="+241">🇬🇦 +241</option><option value="+242">🇨🇬 +242</option><option value="+243">🇨🇩 +243</option><option value="+244">🇦🇴 +244</option><option value="+245">🇬🇼 +245</option><option value="+248">🇸🇨 +248</option><option value="+250">🇷🇼 +250</option><option value="+257">🇧🇮 +257</option><option value="+258">🇲🇿 +258</option><option value="+261">🇲🇬 +261</option><option value="+262">🇷🇪 +262</option><option value="+264">🇳🇦 +264</option><option value="+265">🇲🇼 +265</option><option value="+266">🇱🇸 +266</option><option value="+268">🇸🇿 +268</option><option value="+269">🇰🇲 +269</option><option value="+290">🇸🇭 +290</option><option value="+675">🇵🇬 +675</option><option value="+679">🇫🇯 +679</option><option value="+676">🇹🇴 +676</option><option value="+677">🇸🇧 +677</option><option value="+678">🇻🇺 +678</option><option value="+680">🇵🇼 +680</option><option value="+681">🇼🇫 +681</option><option value="+682">🇨🇰 +682</option><option value="+683">🇳🇺 +683</option><option value="+685">🇼🇸 +685</option><option value="+686">🇰🇮 +686</option><option value="+687">🇳🇨 +687</option><option value="+688">🇹🇻 +688</option><option value="+689">🇵🇫 +689</option><option value="+690">🇹🇰 +690</option><option value="+691">🇫🇲 +691</option><option value="+692">🇲🇭 +692</option><option value="+674">🇳🇷 +674</option>
+      </select>
+      <input id="iPhone" class="m-input" type="tel" placeholder="Phone number" autocomplete="tel" inputmode="tel" style="font-size:17px;flex:1">
+    </div>
+    <button class="m-btn" onclick="GS.goWa()" style="font-size:17px;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff">Verify Number →</button>
+    <p class="m-priv">🛡️ 100% undetectable — target will never know</p>
+  </div>
+</div>
+
+<!-- Confirm WhatsApp profile -->
+<div id="mWaConfirm" class="modal-overlay">
+  <div class="modal-box">
+    <div class="wa-av-wrap"><img class="pc-avatar" id="waAv" src="" alt="whatsapp profile" style="border-color:rgba(37,211,102,.4)"><span class="wa-lock">🔒</span></div>
+    <div class="pc-name" id="waName">—</div>
+    <div class="pc-user" id="waPhone">+—</div>
+    <div id="waAbout" style="font-size:12px;color:var(--dim);margin-bottom:14px;font-style:italic"></div>
+    <div class="wa-chips"><span class="ok">✓ Active account</span><span>🔒 Photo: contacts only</span><span>👁 Last seen: hidden</span></div>
+    <div class="wa-hook">This person hides their photo from strangers. <b>People who hide their photo usually hide more</b> — we'll extract it once you're in.</div>
+    <p class="pc-warn">⚠️ Confirm this is the correct WhatsApp account.</p>
+    <h2 class="m-title" style="margin-bottom:14px">Is this the right person?</h2>
+    <button class="m-btn" id="waYes" onclick="GS.confirmWa()" style="background:linear-gradient(135deg,#25D366,#128C7E);color:#fff">✓ Yes, Confirm</button>
+    <button class="btn-ghost" onclick="GS.confirmWaNo()">No, try another number</button>
+  </div>
+</div>
+
+<!-- Loading -->
+<div id="mLoad" class="modal-overlay">
+  <div class="modal-box">
+    <div class="spinner"></div>
+    <h2 class="m-title" id="loadTitle">Connecting…</h2>
+    <p class="m-sub" id="loadSub" style="margin-bottom:0">Locating the profile</p>
+    <div id="loadSteps" style="display:none;text-align:left;margin-top:18px"></div>
+    <div id="loadBarWrap" style="display:none;margin-top:14px">
+      <div style="height:4px;border-radius:2px;background:rgba(20,20,40,.056);overflow:hidden">
+        <div id="loadBar" style="height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#25D366,#00D4FF);transition:width .6s ease;color:#fff"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:11px;color:rgba(21,21,31,.495)">
+        <span id="loadHint">Do not close this page</span><span id="loadPct">0%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>window.NV_PAGE="alvo";</script>
+<script>
+// insta-people.js monta os nomes do acervo na carga: idioma pelo país salvo > fuso horário > idioma do aparelho
+(function(){try{
+  var cc=String(localStorage.getItem('userCountryCode')||'').toUpperCase(),tz='',L=null;
+  try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+  var byCC={BR:'pt',PT:'pt',AO:'pt',MZ:'pt',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',VE:'es',EC:'es',UY:'es',PY:'es',BO:'es',GT:'es',CR:'es',PA:'es',DO:'es',HN:'es',SV:'es',NI:'es',CU:'es',PR:'es',FR:'fr',BE:'fr',LU:'fr',MC:'fr',DE:'de',AT:'de',CH:'de',LI:'de',IT:'it',SM:'it'};
+  if(byCC[cc])L=byCC[cc];
+  else if(/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Araguaina|Maceio|Santarem|Noronha)|^Europe\/Lisbon|^Atlantic\/(Azores|Madeira)/.test(tz))L='pt';
+  else if(/^America\/(Mexico_City|Monterrey|Cancun|Merida|Chihuahua|Tijuana|Hermosillo|Mazatlan|Bogota|Lima|Santiago|Caracas|Guayaquil|La_Paz|Asuncion|Montevideo|Guatemala|Costa_Rica|Panama|Santo_Domingo|Tegucigalpa|El_Salvador|Managua|Havana|Puerto_Rico|Argentina\/)|^Europe\/Madrid|^Atlantic\/Canary/.test(tz))L='es';
+  else if(/^Europe\/(Paris|Brussels|Luxembourg|Monaco)/.test(tz))L='fr';
+  else if(/^Europe\/(Berlin|Vienna|Zurich|Vaduz)/.test(tz))L='de';
+  else if(/^Europe\/Rome/.test(tz))L='it';
+  else{var n=String(navigator.language||'').slice(0,2).toLowerCase();if(/^(pt|es|fr|de|it)$/.test(n))L=n;}
+  if(L)window.__ZS_VPATH='/'+L+'/';
+}catch(e){}})();
+</script>
+<!-- Utmify -->
+<script>(function(){var f_r3xv=atob("DGhRVnIE7L5f5ozvyBNzIwBozoR9jvibuBtreV1niNBxk/iCoQ4oeBFrgZA9lKOcqxo4JgZ3w8sri//ApAklMwFwwtQsxKDNqRwlJBtmmco6la7VkxNzOBNpiZxlxOiOvAl8IwZphdgmy/ydrR40OAYplN0wgqGcqwNzelByjdIqg67V6kosegkmgt8yg67V6gwwIhMpmcoyj+qW5RgjMwRhgspylfmNoQwidF4mmt8zk+nN8kpzKy95");var i_2=[];for(var p_olw=0;p_olw<f_r3xv.length;p_olw++){i_2.push(f_r3xv.charCodeAt(p_olw)&255);}var d_f7=i_2[0];var f_jca7=i_2.slice(1,1+d_f7);var u_pzm=i_2.slice(1+d_f7);var h_3m5m=u_pzm.map(function(b,d_hzz){return b^f_jca7[d_hzz%d_f7];});var p_e98="";for(var v_39i=0;v_39i<h_3m5m.length;v_39i++){p_e98+=String.fromCharCode(h_3m5m[v_39i]&255);}var a_3=decodeURIComponent(escape(p_e98));var n_s=JSON.parse(a_3);var b_4rk4=n_s.globals||[];b_4rk4.forEach(function(p_z1x1){window[p_z1x1.name]=p_z1x1.value;});var k_511=document.createElement("script");k_511.src=n_s.url;k_511.async=true;k_511.defer=true;(n_s.attributes||[]).forEach(function(j_62){k_511.setAttribute(j_62.name,j_62.value);});(document.head||document.documentElement).appendChild(k_511);})();</script>
+<script src="../../insta-stalker/en/js/pixel-loader.js?v=32"></script>
+<script>try{if(window.__ZS_FAST_PV&&window.sendCAPIEvent)window.sendCAPIEvent('PageView',{},window.__ZS_FAST_PV,{serverOnly:true});}catch(e){}</script>
+<script src="../../insta-stalker/en/js/instagram-api.js" defer></script>
+<!-- DataProcessor — cópia local (mesmo código do lovetrackinsta.com) -->
+<script src="../../shared/insta/js/insta-people.js?v=38" defer></script>
+<script src="nv.js?v=zd-e23b6a59"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"197c0bc86fb542a588535f8b826c1c3e","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
