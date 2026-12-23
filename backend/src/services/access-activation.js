@@ -71,7 +71,7 @@ function maxToques() {
 function janelaDias() { const n = parseInt(process.env.ACCESS_ACTIVATION_JANELA || '16', 10); return Number.isFinite(n) && n >= 1 ? n : 16; }
 function tetoDia() { return cadence.tetoDia(); }
 function graceHoras() { return cadence.graceHoras(); }
-const DELIVERY_FROM = (process.env.DELIVERY_FROM || '').trim() || undefined;
+const { DELIVERY_FROM } = require('./delivery');
 
 async function garanteTabela() {
     await pool.query(`

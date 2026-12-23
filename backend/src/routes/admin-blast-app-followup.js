@@ -24,7 +24,7 @@ const pool = require('../database');
 const acService = require('../services/activecampaign');
 const blastGuard = require('../services/blast-guard');
 const { AC_API_URL, AC_API_KEY } = require('../config');
-const { estaQueimado } = require('../lib/link-base');
+const { estaQueimado, consoleDesativado } = require('../lib/link-base');
 
 const LANGS = ['en', 'es'];
 // Mesmo motivo do convite original: o default `stalker.xaimonitor.com` está na
@@ -32,10 +32,10 @@ const LANGS = ['en', 'es'];
 // (127.0.1.4). O lembrete mandou 3.582 e-mails em 08 e 09/09 com esse link
 // listado no corpo e ainda assim trouxe 26 registros — não é fluxo morto, é
 // fluxo entregando com o link derrubado pelo filtro.
-const CONSOLE_LIMPO = 'https://stalkerspy.xyz/register';
+const CONSOLE_LIMPO = 'https://applovetrack.com/register';
 const REGISTER_BASE = (() => {
     const v = String(process.env.CONSOLE_REGISTER_URL || '').trim();
-    return (!v || estaQueimado(v)) ? CONSOLE_LIMPO : v;
+    return (!v || estaQueimado(v) || consoleDesativado(v)) ? CONSOLE_LIMPO : v;
 })();
 const TERMINAL = "('sent','invalid','skipped','error')";
 const GAP_DAYS = Math.min(Math.max(parseInt(process.env.BLAST_APP_FUP_GAP_DAYS || '3', 10), 1), 60);

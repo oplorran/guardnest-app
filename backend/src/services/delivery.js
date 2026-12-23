@@ -93,7 +93,12 @@ async function markSent(email, funnel, lang, campaignId) {
 // Com env própria o acesso vai sozinho (~106/dia, volume de aquecimento sadio
 // pra domínio novo) e o resto fica onde está. Sem DELIVERY_FROM definida cai
 // no RESEND_FROM, então isto é no-op até alguém decidir a troca.
-const DELIVERY_FROM = (process.env.DELIVERY_FROM || '').trim() || undefined;
+// O entregável sai do gramcloud.site; stalkerspy.xyz é o domínio do console desativado.
+const REMETENTE_ACESSO = 'ZapSpy.ai <acesso@gramcloud.site>';
+const DELIVERY_FROM = (() => {
+  const v = (process.env.DELIVERY_FROM || '').trim();
+  return v && !/@stalkerspy\.xyz>?$/i.test(v) ? v : REMETENTE_ACESSO;
+})();
 
 async function sendViaResend({ email, funnel, lang, name, saleCode }) {
   if (!resendMailer.isConfigured()) return { sent: false, reason: 'resend_not_configured' };
@@ -223,4 +228,4 @@ async function sendDeliveryEmail({ email, funnelType, language, productType, nam
   }
 }
 
-module.exports = { sendDeliveryEmail, ensureTables, BACKEND_DELIVERY, acV1Get };
+module.exports = { sendDeliveryEmail, ensureTables, BACKEND_DELIVERY, acV1Get, DELIVERY_FROM };

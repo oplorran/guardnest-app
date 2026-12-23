@@ -9,10 +9,10 @@
 // É o e-mail que entrega o que a pessoa pagou: se o link cai em domínio
 // listado, o comprador não acessa e abre reembolso. Recusa domínio queimado
 // vindo da env em vez de confiar nela.
-const { baseConsole, estaQueimado } = require('../lib/link-base');
+const { baseConsole, estaQueimado, consoleDesativado } = require('../lib/link-base');
 const CONSOLE_REGISTER = (() => {
     const v = String(process.env.CONSOLE_REGISTER_URL || '').trim();
-    return (!v || estaQueimado(v)) ? `${baseConsole()}/register` : v;
+    return (!v || estaQueimado(v) || consoleDesativado(v)) ? `${baseConsole()}/register` : v;
 })();
 const { signAccessToken } = require('../lib/access-token');
 

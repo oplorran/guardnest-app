@@ -77,6 +77,9 @@ function applyTinderCapiPixel(capiOptions, productName, productCode) {
     console.log(`🔥 Tinder product -> ${creds.name} ${creds.pixelId}`);
 }
 
+// Hub AI (front) e upsells da Cash Club — ver cashclub-express/src/routes/webhook-perfectpay.js.
+const PRODUTOS_CASHCLUB = new Set(['PPPBFSJS', 'PPPBFSJT', 'PPPBFSK0', 'PPPBFSK1']);
+
 /** 'tinder' | 'gram' | 'spy' — decide entrega, lista de comprador e pixel. */
 function detectFunnelType(productName, productCode) {
     if (isTinderProduct(productName, productCode)) return 'tinder';
@@ -3060,7 +3063,10 @@ async function perfectpayWebhookHandler(req, res) {
         }
 
         // ==================== BACKEND DELIVERY EMAIL (front purchase) ====================
-        if (buyerEmail && mappedStatus === 'approved' && productType === 'front') {
+        // A Cash Club vende na mesma conta da PerfectPay e entrega o próprio acesso
+        // (cashclub-express). Os códigos dela não estão na classificação de upsell,
+        // então caíam como 'front' e o comprador recebia também o acesso do X Ai Monitor.
+        if (buyerEmail && mappedStatus === 'approved' && productType === 'front' && !PRODUTOS_CASHCLUB.has(ppCodeStr)) {
             setImmediate(async () => {
                 const sendTo = async (toEmail, tag) => {
                     try {

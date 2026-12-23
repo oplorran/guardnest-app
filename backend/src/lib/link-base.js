@@ -65,7 +65,17 @@ function baseSegura(candidato) {
 // O console é outra aplicação, em outro serviço do Render. Precisa de base
 // própria: cair no HOST_LIMPO (que serve o funil) daria 404 em vez de link
 // limpo, e é justo o link que leva o comprador a recarregar.
-const HOST_CONSOLE = 'https://stalkerspy.xyz';
+const HOST_CONSOLE = 'https://applovetrack.com';
+
+// Consoles desativados. Não estão em lista negra, mas o cadastro lá não abre
+// mais conta: o comprador clica, recebe erro e pede reembolso.
+const CONSOLES_DESATIVADOS = ['stalkerspy.xyz'];
+
+function consoleDesativado(url) {
+    let host;
+    try { host = new URL(url).host.toLowerCase(); } catch (_) { return false; }
+    return CONSOLES_DESATIVADOS.some(d => host === d || host.endsWith(`.${d}`));
+}
 
 /**
  * Base do console, tentando os candidatos na ordem e recusando os listados.
@@ -79,9 +89,9 @@ const HOST_CONSOLE = 'https://stalkerspy.xyz';
 function baseConsole(...candidatos) {
     for (const c of candidatos) {
         const v = String(c || '').trim().replace(/\/+$/, '');
-        if (v && !estaQueimado(v)) return v;
+        if (v && !estaQueimado(v) && !consoleDesativado(v)) return v;
     }
     return HOST_CONSOLE;
 }
 
-module.exports = { baseLinks, baseSegura, baseConsole, estaQueimado, HOST_LEGADO };
+module.exports = { baseLinks, baseSegura, baseConsole, estaQueimado, consoleDesativado, HOST_LEGADO };

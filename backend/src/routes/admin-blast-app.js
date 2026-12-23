@@ -37,7 +37,7 @@ const pool = require('../database');
 const acService = require('../services/activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 const blastGuard = require('../services/blast-guard');
-const { estaQueimado } = require('../lib/link-base');
+const { estaQueimado, consoleDesativado } = require('../lib/link-base');
 
 const BLAST_CATEGORY = 'blast_app_console_v1';
 const LANGS = ['en', 'es'];
@@ -63,10 +63,10 @@ const BLAST_APP_VIA = (process.env.BLAST_APP_VIA || 'ac').trim().toLowerCase();
 // entrega um link que o filtro derruba — e era o caso: a env em produção
 // apontava pra `app.zappdetect.com` (DBL 127.0.1.4) e o default do código pra
 // `stalker.xaimonitor.com` (127.0.1.2). Domínio limpo que serve o console hoje.
-const CONSOLE_LIMPO = 'https://stalkerspy.xyz/register';
+const CONSOLE_LIMPO = 'https://applovetrack.com/register';
 const REGISTER_BASE = (() => {
     const v = String(process.env.CONSOLE_REGISTER_URL || '').trim();
-    return (!v || estaQueimado(v)) ? CONSOLE_LIMPO : v;
+    return (!v || estaQueimado(v) || consoleDesativado(v)) ? CONSOLE_LIMPO : v;
 })();
 
 const BLAST_ASSETS = { en: { listId: null, messageId: null, campaignId: null }, es: { listId: null, messageId: null, campaignId: null } };
