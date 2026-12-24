@@ -3,7 +3,12 @@
 /**
  * Email look-alike (checkout obfuscation).
  *
- * ESTRATÉGIA: no checkout do processador (CenterPag/PerfectPay) enviamos uma
+ * DESLIGADO em 12/2026: as páginas e o /go/pp mandam o e-mail REAL pro checkout.
+ * O look-alike gerava bounce no e-mail de acesso e mandava o acesso pro endereço
+ * errado quando a reversão falhava. Este módulo fica só pra resolver as compras
+ * antigas, que o processador ainda devolve com o look-alike.
+ *
+ * ESTRATÉGIA (antiga): no checkout do processador (CenterPag/PerfectPay) enviamos uma
  * variação look-alike do e-mail (typo determinístico), enquanto o e-mail REAL
  * fica no nosso banco. Assim o processador guarda uma caixa que o comprador não
  * monitora -> reduz o reembolso "1 clique" na central do processador (o e-mail
