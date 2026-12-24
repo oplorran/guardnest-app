@@ -2661,8 +2661,8 @@ router.get('/config', async (req, res) => {
         const origem = String(req.headers.origin || '');
         return /\/aff\//.test(ref) || /\/aff\//.test(origem);
     })();
-    const FRONT_EN_AFF = 'https://go.centerpag.com/PPU38CQIEB9?upsell=true';
-    const FRONT_EN_PRODUTOR = 'https://go.centerpag.com/PPU38CQIEB9?upsell=true';
+    const FRONT_EN_AFF = 'https://go.centerpag.com/PPU38CQIJ6L?upsell=true';
+    const FRONT_EN_PRODUTOR = 'https://go.centerpag.com/PPU38CQIJ6L?upsell=true';
     // A resposta muda pelo caminho de origem, então cache/CDN tem de variar.
     res.set('Vary', 'Referer, Origin');
 
@@ -2760,8 +2760,8 @@ router.get('/config', async (req, res) => {
         // PerfectPay (afiliados PPA e escolha forçada no painel) — por idioma,
         // mesmo produto dos links PerfectPay acima. É a rota que o seletor do
         // painel usa quando o gateway do funil é 'perfectpay'.
-        pp_checkout_url_en_basic: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true',
-        pp_checkout_url_en_complete: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true',
+        pp_checkout_url_en_basic: 'https://go.centerpag.com/PPU38CQIJ6L?upsell=true',
+        pp_checkout_url_en_complete: 'https://go.centerpag.com/PPU38CQIKC2?upsell=true',
         pp_checkout_url_es_basic: 'https://go.centerpag.com/PPU38CQEEPN?upsell=true',
         pp_checkout_url_es_complete: 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
         pp_checkout_url_fr_basic: 'https://go.centerpag.com/PPU38CQEF7J?upsell=true',
