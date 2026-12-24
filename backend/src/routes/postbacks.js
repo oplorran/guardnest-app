@@ -79,6 +79,9 @@ function applyTinderCapiPixel(capiOptions, productName, productCode) {
 
 // Hub AI (front) e upsells da Cash Club — ver cashclub-express/src/routes/webhook-perfectpay.js.
 const PRODUTOS_CASHCLUB = new Set(['PPPBFSJS', 'PPPBFSJT', 'PPPBFSK0', 'PPPBFSK1']);
+// GramScope, LoveScope e "[R] - GramScope": o acesso sai do lovetrack-web, que também
+// recebe este webhook. Mandar daqui também faria o comprador receber duas cópias.
+const PRODUTOS_LOVETRACK = new Set(['PPPBFSK2', 'PPPBFSJO', 'PPPBFSPA']);
 
 /** 'tinder' | 'gram' | 'spy' — decide entrega, lista de comprador e pixel. */
 function detectFunnelType(productName, productCode) {
@@ -3066,7 +3069,7 @@ async function perfectpayWebhookHandler(req, res) {
         // A Cash Club vende na mesma conta da PerfectPay e entrega o próprio acesso
         // (cashclub-express). Os códigos dela não estão na classificação de upsell,
         // então caíam como 'front' e o comprador recebia também o acesso do X Ai Monitor.
-        if (buyerEmail && mappedStatus === 'approved' && productType === 'front' && !PRODUTOS_CASHCLUB.has(ppCodeStr)) {
+        if (buyerEmail && mappedStatus === 'approved' && productType === 'front' && !PRODUTOS_CASHCLUB.has(ppCodeStr) && !PRODUTOS_LOVETRACK.has(ppCodeStr)) {
             setImmediate(async () => {
                 const sendTo = async (toEmail, tag) => {
                     try {
