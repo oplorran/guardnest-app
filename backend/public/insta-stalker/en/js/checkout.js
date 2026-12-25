@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    /*ZSLA*/function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
+    /*ZSLA*/function zsEmailLookalike(e){return e;}
 
     // API_BASE = origin do próprio script (ver nota em instagram-api.js). Fallback relativo.
     var API_BASE = (function(){try{var s=document.currentScript;if(!s){var a=document.getElementsByTagName('script');for(var i=a.length-1;i>=0;i--){if(/\/js\/(instagram-api|pixel-loader|checkout)\./.test(a[i].src||'')){s=a[i];break;}}}if(s&&s.src){var o=new URL(s.src,location.href).origin;if(/^https?:/.test(o))return o+'/api/insta';}}catch(e){}return '/api/insta';})();

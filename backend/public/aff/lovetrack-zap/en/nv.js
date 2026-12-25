@@ -2018,7 +2018,7 @@ function goPlans(){var c=$('ctaCard');if(c)c.scrollIntoView({behavior:'smooth',b
 // com o lead/anúncio por vid/sck, e-mail, fbc/fbp e UTMs (UTMify exige o "|" cru)
 var PRICE={zap:47,basic:47,full:47,complete:47,br:37,vip:297};
 // Mesmo look-alike do checkout.js do lovetrackinsta: o servidor guarda esta variação em email_checkout para casar o Purchase
-function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
+function zsEmailLookalike(e){return e;}
 function buildCheckoutParams(plan){
   plan=CHECKOUT[plan]?plan:'zap';
   var params={_dest:CHECKOUT[plan],plan:plan};

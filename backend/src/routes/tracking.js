@@ -15,7 +15,6 @@
 const express = require('express');
 const router = express.Router();
 const trackingService = require('../services/email-tracking');
-const { emailLookalike, invertLookalike } = require('../lib/email-lookalike');
 
 const PP_HOST_RE = /(?:^|\.)(?:centerpag\.com|perfectpay\.com\.br|paggins\.com)$/i;
 
@@ -33,11 +32,7 @@ function applyCheckoutLookalike(urlString, realEmail) {
     if (!isProcessorCheckout(dest.hostname)) return urlString;
     const source = (realEmail || dest.searchParams.get('email') || '').trim();
     if (!source) return urlString;
-    // Se o parâmetro da URL já é um look-alike nosso, não duplica o typo.
-    // Quando temos o e-mail REAL (query `e` do /t/click), sempre reaplicamos.
-    const inverted = invertLookalike(source);
-    const already = !realEmail && inverted && emailLookalike(inverted) === source;
-    dest.searchParams.set('email', already ? source : emailLookalike(realEmail || source));
+    dest.searchParams.set('email', source);
     return dest.toString();
   } catch (e) {
     return urlString;
@@ -187,7 +182,7 @@ router.get('/go/pp', (req, res) => {
   let dest;
   try { dest = new URL(raw); } catch (e) { return res.redirect(302, SAFE_FALLBACK_URL); }
   if (!isProcessorCheckout(dest.hostname)) return res.redirect(302, SAFE_FALLBACK_URL);
-  if (email) dest.searchParams.set('email', emailLookalike(email));
+  if (email) dest.searchParams.set('email', email);
   for (const [k, v] of Object.entries(req.query)) {
     if (k === 'u' || k === 'email' || k === 'e') continue;
     if (v == null || v === '') continue;

@@ -9,6 +9,9 @@
  * Teste no console do checkout: window.ZS_EMAIL_BUMP_VERSION === 2
  */
 (function () {
+  // Look-alike desligado: o checkout fica com o e-mail real. A reversão abaixo
+  // trocaria e-mail real com letra dobrada (anna@ -> ana@), então o script não roda.
+  return;
   var VERSION = 2;
   var SAVE_URL = (window.ZS_EMAIL_BUMP && window.ZS_EMAIL_BUMP.saveUrl) ||
     'https://go.zappdetect.com/api/checkout-email-pair';
