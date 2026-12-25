@@ -144,13 +144,13 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="rmk-comparison">
         <div class="rmk-compare-col dimmed">
             <div class="rmk-compare-label">Regular</div>
-            <div class="rmk-compare-price">$69</div>
+            <div class="rmk-compare-price">$47</div>
             <div class="rmk-compare-note">Website price</div>
         </div>
         <div class="rmk-compare-col highlight">
             <div class="rmk-compare-label">Your Price</div>
-            <div class="rmk-compare-price">$49</div>
-            <div class="rmk-compare-note">Save $20 - Exclusive</div>
+            <div class="rmk-compare-price">$37</div>
+            <div class="rmk-compare-note">Save $10 - Exclusive</div>
         </div>
     </div>
 
@@ -165,7 +165,7 @@ img,video,iframe{max-width:100%;height:auto;}
     <!-- CTA -->
     <button class="rmk-cta primary" onclick="handleCheckout()" style="animation:glowPulse 2s ease-in-out infinite;">
         UNLOCK NOW
-        <span class="rmk-cta-subtitle">Only $49 - Save $20 today</span>
+        <span class="rmk-cta-subtitle">Only $37 - Save $10 today</span>
     </button>
 
     <!-- Trust Badges -->
@@ -275,14 +275,14 @@ img,video,iframe{max-width:100%;height:auto;}
 <!-- Sticky Footer CTA -->
 <div class="rmk-sticky-footer">
     <button class="rmk-cta primary" onclick="handleCheckout()">
-        UNLOCK NOW - $49
+        UNLOCK NOW - $37
     </button>
 </div>
 
 <script src="../js/remarketing-tracking.js"></script>
 <script>
 (function() {
-    RmkTracking.init('Remarketing - Coupon Unlock', 'remarketing_unlock', 49);
+    RmkTracking.init('Remarketing - Coupon Unlock', 'remarketing_unlock', 37);
 
     // Load target data
     var target = RmkTracking.getTargetData();
@@ -320,16 +320,16 @@ img,video,iframe{max-width:100%;height:auto;}
     initExitIntent({
         icon: '\uD83C\uDF81',
         title: 'Wait! Your special price is still active!',
-        text: 'This exclusive price won\'t last. Get full access to all hidden conversations and deleted messages for just $49.',
-        ctaLabel: 'GET FULL ACCESS - $49',
+        text: 'This exclusive price won\'t last. Get full access to all hidden conversations and deleted messages for just $37.',
+        ctaLabel: 'GET FULL ACCESS - $37',
         ctaClass: 'primary',
         ctaAction: 'handleCheckout()'
     });
 })();
 
 function handleCheckout() {
-    RmkTracking.trackInitiateCheckout(49, 'LoveTrack AI - Coupon Unlock');
-    var url = RmkTracking.buildCheckoutUrl('PPU38CQE3JJ', 49);
+    RmkTracking.trackInitiateCheckout(37, 'LoveTrack AI - Coupon Unlock');
+    var url = RmkTracking.buildCheckoutUrl('PPU38CQE3JJ', 37);
     window.location.href = url;
 }
 </script>

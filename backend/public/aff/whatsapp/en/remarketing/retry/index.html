@@ -226,7 +226,7 @@
 
     <!-- Secondary CTA - Discount -->
     <button class="rmk-cta secondary" onclick="handleDiscount()" style="border-color:rgba(233,30,99,0.3);color:var(--green-primary);">
-        &#127873; Get the special price - Pay only $49
+        &#127873; Get the special price - Pay only $37
         <span class="rmk-cta-subtitle" style="color:var(--text-muted);">Lower amounts have higher approval rates</span>
     </button>
 
@@ -293,7 +293,7 @@
 <script src="../js/remarketing-tracking.js"></script>
 <script>
 (function() {
-    RmkTracking.init('Remarketing - Retry', 'remarketing_retry', 49);
+    RmkTracking.init('Remarketing - Retry', 'remarketing_retry', 37);
 
     // Load target data
     var target = RmkTracking.getTargetData();
@@ -332,21 +332,21 @@
         icon: '\uD83D\uDCB3',
         title: 'Your access is still reserved!',
         text: '94% of users resolve payment issues on their second try. Try a different card or use our special price link.',
-        ctaLabel: 'TRY AGAIN - $49',
+        ctaLabel: 'TRY AGAIN - $37',
         ctaClass: 'primary',
         ctaAction: 'handleRetry()'
     });
 })();
 
 function handleRetry() {
-    RmkTracking.trackInitiateCheckout(69, 'LoveTrack AI - Retry Full Price');
-    var url = RmkTracking.buildCheckoutUrl('KKM446018', 69);
+    RmkTracking.trackInitiateCheckout(37, 'LoveTrack AI - Retry Full Price');
+    var url = RmkTracking.buildCheckoutUrl('KKM446018', 37);
     window.location.href = url;
 }
 
 function handleDiscount() {
-    RmkTracking.trackInitiateCheckout(49, 'LoveTrack AI - Retry Special Price');
-    var url = RmkTracking.buildCheckoutUrl('KGQ455954', 49);
+    RmkTracking.trackInitiateCheckout(37, 'LoveTrack AI - Retry Special Price');
+    var url = RmkTracking.buildCheckoutUrl('KGQ455954', 37);
     window.location.href = url;
 }
 </script>

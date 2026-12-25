@@ -194,9 +194,9 @@ const RmkTracking = {
         var _zs = (_q.get('zs_source') || '').toLowerCase();
         var _isEmail = _um === 'email' || _us.indexOf('email') === 0 || _src === 'ac_recovery' || _zs === 'email_recovery';
         // EN migrou pra PAGGINS: todas as páginas de remarketing (unlock/offer/
-        // lastchance/expired/retry) vendem no checkout base $49. O PerfectPay
+        // lastchance/expired/retry) vendem no checkout base $37. O PerfectPay
         // (go.centerpag.com) ficou desligado e cada clique de e-mail morria aqui.
-        var PAGGINS_RECOVERY_50 = 'https://go.centerpag.com/PPU38CQIE91?upsell=true';
+        var PAGGINS_RECOVERY_50 = 'https://go.centerpag.com/PPU38CQIJ6Q?upsell=true';
         var url = PAGGINS_RECOVERY_50;
         var params = [];
         params.push('plan=rmk_' + String(baseCode || '').toLowerCase());

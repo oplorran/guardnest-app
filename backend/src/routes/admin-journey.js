@@ -47,8 +47,8 @@ const FUNNELS = {
             ['oferta', 'CTA (oferta)'],
         ],
         checkout: {
-            // Produtos de front no CenterPag (PPU38CQIEB9); recuperação PPU38CQIEBA.
-            front: ['PPU38CQIEB9'],
+            // Produtos de front no CenterPag (OFFER 47 PPU38CQIJ6L / OFFER 67 PPU38CQIKC2); recuperação PPU38CQIEBA.
+            front: ['PPU38CQIJ6L', 'PPU38CQIKC2'],
             recovery: ['PPU38CQIEBA'],
         },
         upsells: [
@@ -70,9 +70,9 @@ const FUNNELS = {
             ['checkout_click', 'Clicou comprar'],
         ],
         checkout: {
-            // Produtos de front no CenterPag (completo PPU38CQIE8U, básico PPU38CQIE91).
-            front: ['PPU38CQIE8U', 'PPU38CQIE91'],
-            recovery: ['PPU38CQIE91'],
+            // Produtos de front no CenterPag (OFFER 47 PPU38CQIJ6R, básico/recovery OFFER 37 PPU38CQIJ6Q).
+            front: ['PPU38CQIJ6R', 'PPU38CQIJ6Q'],
+            recovery: ['PPU38CQIJ6Q'],
         },
         upsells: [
             ['up1', '%Message Vault%'], ['up2', '%360%'], ['up3', '%VIP%'],

@@ -44,10 +44,10 @@ const MAPA = {
 
     instagram: {
         en: {
-            front: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true' },
-            basic: { env: 'INSTA_CHECKOUT_URL_EN_BASIC', padrao: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true' },
-            complete: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true' },
-            front_produtor: { padrao: 'https://go.centerpag.com/PPU38CQIEB9?upsell=true' },
+            front: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQIKC2?upsell=true' },
+            basic: { env: 'INSTA_CHECKOUT_URL_EN_BASIC', padrao: 'https://go.centerpag.com/PPU38CQIJ6L?upsell=true' },
+            complete: { env: 'INSTA_CHECKOUT_URL_EN_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQIKC2?upsell=true' },
+            front_produtor: { padrao: 'https://go.centerpag.com/PPU38CQIJ6L?upsell=true' },
         },
         es: {
             front: { env: 'INSTA_CHECKOUT_URL_ES_COMPLETE', padrao: 'https://go.centerpag.com/PPU38CQEEPO?upsell=true' },
@@ -146,12 +146,12 @@ function valorEmArquivo(rel, procura) {
 }
 
 /**
- * Os HTMLs do WhatsApp guardam o CÓDIGO do produto (`PPU38CQIE8U`, etc.).
+ * Os HTMLs do WhatsApp guardam o CÓDIGO do produto (`PPU38CQIJ6R`, etc.).
  * Caso apareça a sentinela antiga `PAGGINS`, resolve para o link CenterPag do
  * produto completo EN para o mapa mostrar o checkout que a página abre.
  */
 const SENTINELA_PAGGINS = 'PAGGINS';
-const PAGGINS_PADRAO = 'https://go.centerpag.com/PPU38CQIE8U?upsell=true';
+const PAGGINS_PADRAO = 'https://go.centerpag.com/PPU38CQIJ6R?upsell=true';
 const HOST_PP = 'https://go.centerpag.com/';
 
 function normalizarWhatsApp(valor) {

@@ -7,7 +7,7 @@
  *   zap.lovetrackinsta.com  → /aff/lovetrack-zap/en/
  *
  * Checkout: os mesmos produtos PerfectPay dos funis EN de afiliado
- * (Instagram IEB9 $49 / recovery IEBA $39; WhatsApp IE8U $69 / recovery IE91 $49).
+ * (Instagram IJ6L $47 / recovery IEBA $39; WhatsApp IJ6R $47 / recovery IJ6Q $37).
  * Sem /api/go-checkout (não existe no guardnest). ref+src + aff_host.
  *
  * A escada de upsell é cópia física das escadas já usadas nesses produtos.
@@ -36,9 +36,9 @@ const SKINS = {
   gram: {
     base: 'https://gram.lovetrackinsta.com',
     dest: path.resolve(__dirname, '..', 'public', 'aff', 'lovetrack-gram', 'en'),
-    code: 'PPU38CQIEB9',
+    code: 'PPU38CQIJ6L',
     br: 'PPU38CQIEBA',
-    price: 49,
+    price: 47,
     brPrice: 39,
     key: 'gram',
     pixel: '1134490595915371',
@@ -48,10 +48,10 @@ const SKINS = {
   zap: {
     base: 'https://zap.lovetrackinsta.com',
     dest: path.resolve(__dirname, '..', 'public', 'aff', 'lovetrack-zap', 'en'),
-    code: 'PPU38CQIE8U',
-    br: 'PPU38CQIE91',
-    price: 69,
-    brPrice: 49,
+    code: 'PPU38CQIJ6R',
+    br: 'PPU38CQIJ6Q',
+    price: 47,
+    brPrice: 37,
     key: 'zap',
     pixel: '726299943423075',
     upsellFrom: path.resolve(__dirname, '..', 'public', 'aff', 'whatsapp', 'en', 'upsell'),
@@ -105,7 +105,7 @@ function patchHtml(html, skin) {
 function patchNv(js, skin) {
   const main = `https://go.centerpag.com/${skin.code}?upsell=true`;
   const br = `https://go.centerpag.com/${skin.br}?upsell=true`;
-  const key = skin.key || (skin.code === 'PPU38CQIEB9' ? 'gram' : 'zap');
+  const key = skin.key || (skin.code === 'PPU38CQIJ6L' ? 'gram' : 'zap');
   const checkout = `var CHECKOUT={${key}:'${main}',basic:'${main}',full:'${main}',complete:'${main}',br:'${br}',vip:''}`;
   const price = `var PRICE={${key}:${skin.price},basic:${skin.price},full:${skin.price},complete:${skin.price},br:${skin.brPrice},vip:297}`;
 

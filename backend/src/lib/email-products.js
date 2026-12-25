@@ -61,7 +61,7 @@ const ROLE_TOUCH = { full: 1, recovery: 2, offer: 2, lastchance: 3, unlock: 3, c
 // ANÚNCIO pro produto-de-email. Ficam prontos em PLANS/waConfig pra quando as
 // esteiras FR/IT/DE existirem (aí o funil precisa virar escada de verdade).
 const OLD_WPP = {
-    en: { recovery: 'PPU38CQIE91', offer: 'PPU38CQ848Q', lastchance: 'PPU38CQ848R', expired: 'PPU38CQ85IH', unlock: 'PPU38CQE3JJ' },
+    en: { recovery: 'PPU38CQIJ6Q', offer: 'PPU38CQ848Q', lastchance: 'PPU38CQ848R', expired: 'PPU38CQ85IH', unlock: 'PPU38CQE3JJ' },
     es: { recovery: 'PPU38CQ82HJ', offer: 'PPU38CQ848T', lastchance: 'PPU38CQ848U', expired: 'PPU38CQ85II' },
 };
 
@@ -73,7 +73,7 @@ const OLD_WPP = {
 //   complete ($67) -> email1 ($47) — cobra menos que o exibido (sem chargeback)
 // Anúncio (utm_medium=cpc/paid) NUNCA entra nessa troca. SÓ EN/ES disparam e-mail.
 const OLD_INSTA = {
-    en: { basic: 'PPU38CQIEB9', complete: 'PPU38CQIEB9' },
+    en: { basic: 'PPU38CQIJ6L', complete: 'PPU38CQIKC2' },
     es: { basic: 'PPU38CQEEPN', complete: 'PPU38CQEEPO' },
     fr: { basic: 'PPU38CQEF7J', complete: 'PPU38CQEF7K' },
     it: { basic: 'PPU38CQEINQ', complete: 'PPU38CQEINR' },

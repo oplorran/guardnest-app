@@ -66,7 +66,7 @@ async function acApiV1Post(action, formData) {
 // Checkout único de 50% OFF do WhatsApp (Paggins). Os 3 e-mails EN apontam pra
 // ele; a copy é que muda. Sobrescrevível por env.
 const ZAP_RECOVERY_50OFF = (process.env.ZAP_RECOVERY_CHECKOUT_50OFF_EN
-  || 'https://go.centerpag.com/PPU38CQIE91?upsell=true').trim();
+  || 'https://go.centerpag.com/PPU38CQIJ6Q?upsell=true').trim();
 
 function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
   const params = new URLSearchParams({

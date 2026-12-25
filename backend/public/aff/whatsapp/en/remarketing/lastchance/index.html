@@ -210,13 +210,13 @@
     <div class="rmk-comparison">
         <div class="rmk-compare-col dimmed">
             <div class="rmk-compare-label">Regular</div>
-            <div class="rmk-compare-price">$69</div>
+            <div class="rmk-compare-price">$47</div>
             <div class="rmk-compare-note">Not available</div>
         </div>
         <div class="rmk-compare-col highlight">
             <div class="rmk-compare-label">Final Price</div>
-            <div class="rmk-compare-price">$49</div>
-            <div class="rmk-compare-note">Save $20 - Last chance ever</div>
+            <div class="rmk-compare-price">$37</div>
+            <div class="rmk-compare-note">Save $10 - Last chance ever</div>
         </div>
     </div>
 
@@ -225,7 +225,7 @@
     <!-- CTA -->
     <button class="rmk-cta danger" onclick="handleCheckout()">
         UNLOCK NOW BEFORE IT'S TOO LATE
-        <span class="rmk-cta-subtitle">Save all evidence - Only $49</span>
+        <span class="rmk-cta-subtitle">Save all evidence - Only $37</span>
     </button>
 
     <!-- Trust Badges -->
@@ -291,14 +291,14 @@
 <!-- Sticky Footer CTA -->
 <div class="rmk-sticky-footer">
     <button class="rmk-cta danger" onclick="handleCheckout()">
-        &#128274; LAST CHANCE - $49
+        &#128274; LAST CHANCE - $37
     </button>
 </div>
 
 <script src="../js/remarketing-tracking.js"></script>
 <script>
 (function() {
-    RmkTracking.init('Remarketing - Last Chance', 'remarketing_lastchance', 49);
+    RmkTracking.init('Remarketing - Last Chance', 'remarketing_lastchance', 37);
 
     // Load target data
     var target = RmkTracking.getTargetData();
@@ -378,15 +378,15 @@
         icon: '\uD83D\uDEA8',
         title: 'ALL EVIDENCE WILL BE DESTROYED!',
         text: '23 hidden conversations, 147 deleted messages, and 38 secret photos will be permanently erased. This is your absolute last chance.',
-        ctaLabel: '\uD83D\uDD12 SAVE EVIDENCE NOW - $49',
+        ctaLabel: '\uD83D\uDD12 SAVE EVIDENCE NOW - $37',
         ctaClass: 'danger',
         ctaAction: 'handleCheckout()'
     });
 })();
 
 function handleCheckout() {
-    RmkTracking.trackInitiateCheckout(49, 'LoveTrack AI - Remarketing Email 2');
-    var url = RmkTracking.buildCheckoutUrl('PPU38CQ848R', 49);
+    RmkTracking.trackInitiateCheckout(37, 'LoveTrack AI - Remarketing Email 2');
+    var url = RmkTracking.buildCheckoutUrl('PPU38CQ848R', 37);
     window.location.href = url;
 }
 </script>

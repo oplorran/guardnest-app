@@ -185,7 +185,7 @@
     // ─── CONFIG ──────────────────────────────────────────────────────────
     var DISCOUNT_CHECKOUT = 'https://go.centerpag.com/PPU38CQIEBA?upsell=true'; // $39 special price
     // FRONT: /aff usa o produto novo; o funil do produtor fica no antigo.
-    var FRONT_CHECKOUT    = 'https://go.centerpag.com/PPU38CQIEB9?upsell=true';
+    var FRONT_CHECKOUT    = 'https://go.centerpag.com/PPU38CQIJ6L?upsell=true';
     var PP_CHECKOUT_URL   = 'https://go.centerpag.com/PPU38CQIEBA?upsell=true'; // PerfectPay (afiliados PPA)
     var CHECKOUT_URL = DISCOUNT_CHECKOUT || FRONT_CHECKOUT;
 
@@ -196,7 +196,7 @@
         if (/^PPA[0-9A-Z]{3,}$/i.test(aff) && PP_CHECKOUT_URL) return PP_CHECKOUT_URL;
         return CHECKOUT_URL;
     }
-    var PRICE_OLD = 49, PRICE_NEW = 39;
+    var PRICE_OLD = 47, PRICE_NEW = 39;
     var CTA_PAGE = 'cta.html';
     var FLAG = 'insta_going_br';
 

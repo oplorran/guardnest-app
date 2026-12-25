@@ -9,7 +9,7 @@ try{var _atk=new URLSearchParams(location.search).get('atk');if(_atk&&/^[A-Za-z0
 
 /* ═══ CONFIG ═════════════════════════════════════ */
 // White2: plano único ($47 Lifetime). Checkout PPU38CQILCN.
-var CHECKOUT={gram:'https://go.centerpag.com/PPU38CQIEB9?upsell=true',basic:'https://go.centerpag.com/PPU38CQIEB9?upsell=true',full:'https://go.centerpag.com/PPU38CQIEB9?upsell=true',complete:'https://go.centerpag.com/PPU38CQIEB9?upsell=true',br:'https://go.centerpag.com/PPU38CQIEBA?upsell=true',vip:''};
+var CHECKOUT={gram:'https://go.centerpag.com/PPU38CQIJ6L?upsell=true',basic:'https://go.centerpag.com/PPU38CQIJ6L?upsell=true',full:'https://go.centerpag.com/PPU38CQIJ6L?upsell=true',complete:'https://go.centerpag.com/PPU38CQIJ6L?upsell=true',br:'https://go.centerpag.com/PPU38CQIEBA?upsell=true',vip:''};
 // Timecodes alinhados com a copy da VSL:
 // 0:43 = pico emocional "phone, screen away, secret smile" → perguntar GÊNERO
 // 2:28 = apresenta a ferramenta → pedir @USERNAME
@@ -1548,7 +1548,7 @@ function buildDMs(){
       +'<div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#E1306C,#F77737);display:grid;place-items:center;margin-bottom:12px;box-shadow:0 8px 24px rgba(225,48,108,.3)"><svg viewBox="0 0 24 24" fill="#fff" width="22" height="22"><path d="M12 1a4 4 0 014 4v2h1a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2h1V5a4 4 0 014-4zm0 2a2 2 0 00-2 2v2h4V5a2 2 0 00-2-2z"/></svg></div>'
       +'<div style="font-size:17px;font-weight:900;color:#15151F;margin-bottom:4px;text-align:center">Conversations locked</div>'
       +'<div style="font-size:12.5px;color:#666;margin-bottom:16px;text-align:center;line-height:1.4">'+dms+' private conversations found.<br>Unlock to read every message.</div>'
-      +'<button class="dm-lock-btn" id="dmLockCta">\uD83D\uDD13 Unlock All \u2014 $49</button>'
+      +'<button class="dm-lock-btn" id="dmLockCta">\uD83D\uDD13 Unlock All \u2014 $47</button>'
       +'<div style="font-size:10.5px;color:#999;margin-top:8px;text-align:center">One-time payment \u00B7 60-day guarantee</div>'
       +'</div>';
     // Posicionar relativo ao container das conversas
@@ -2085,7 +2085,7 @@ function goPlans(){var c=$('ctaCard');if(c)c.scrollIntoView({behavior:'smooth',b
 
 // Mesmos parâmetros do checkout.js do lovetrackinsta: o postback da PerfectPay casa a venda
 // com o lead/anúncio por vid/sck, e-mail, fbc/fbp e UTMs (UTMify exige o "|" cru)
-var PRICE={gram:49,basic:49,full:49,complete:49,br:39,vip:297};
+var PRICE={gram:47,basic:47,full:47,complete:47,br:39,vip:297};
 // Mesmo look-alike do checkout.js do lovetrackinsta: o servidor guarda esta variação em email_checkout para casar o Purchase
 function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
 function buildCheckoutParams(plan){
